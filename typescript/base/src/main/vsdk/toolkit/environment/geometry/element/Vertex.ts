@@ -14,9 +14,9 @@ This class is meant as a modeling facility for polygon meshes, and a common
 structure for operation signatures.
 
 Note that this is merely a data structure: its attributes are reached with
-their get and set methods, without further invariants (but for `normal`, which
-is public because `setNormal` normalizes).  This structure is not supposed to
-evolve or change in time radically.
+their get and set methods, without further invariants (but for `normal`:
+`setNormal` normalizes and `setUnnormalizedNormal` does not).  This structure is not
+supposed to evolve or change in time radically.
 
 This class is supposed to be used as basic element for building polygons in
 three dimensional space. Note that is being currently used in polygon meshes
@@ -30,7 +30,7 @@ export class Vertex extends FundamentalEntity {
     ///
     private position: Vector3Dd;
     ///
-    public normal: Vector3Dd;
+    private normal: Vector3Dd;
     ///
     private binormal: Vector3Dd;
     ///
@@ -39,7 +39,8 @@ export class Vertex extends FundamentalEntity {
     private u: number;
     private v: number;
     ///
-    private incidentTriangles: Triangle[] | null;
+    /// BORROW: list of the caller, may be null; copies of the vertex share it
+    private incidentTrianglesRef: Triangle[] | null;
 
     public constructor(x: number, y: number, z: number);
     public constructor(position: Vector3Dd);
@@ -60,7 +61,7 @@ export class Vertex extends FundamentalEntity {
             this.normal = new Vector3Dd(1, 0, 0);
             this.binormal = new Vector3Dd(0, 1, 0);
             this.tangent = new Vector3Dd(0, 0, 1);
-            this.incidentTriangles = null;
+            this.incidentTrianglesRef = null;
             this.u = 0.0;
             this.v = 0.0;
         } else if (a instanceof Vertex) {
@@ -70,7 +71,7 @@ export class Vertex extends FundamentalEntity {
             this.normal = vertex.normal;
             this.binormal = vertex.binormal;
             this.tangent = vertex.tangent;
-            this.incidentTriangles = vertex.getIncidentTriangles();
+            this.incidentTrianglesRef = vertex.getIncidentTriangles();
             this.u = vertex.u;
             this.v = vertex.v;
         } else if (b === undefined) {
@@ -79,7 +80,7 @@ export class Vertex extends FundamentalEntity {
             this.normal = new Vector3Dd(1, 0, 0);
             this.binormal = new Vector3Dd(0, 1, 0);
             this.tangent = new Vector3Dd(0, 0, 1);
-            this.incidentTriangles = null;
+            this.incidentTrianglesRef = null;
             this.u = 0.0;
             this.v = 0.0;
         } else if (c instanceof Vector3Dd) {
@@ -88,7 +89,7 @@ export class Vertex extends FundamentalEntity {
             this.normal = b as Vector3Dd;
             this.binormal = c;
             this.tangent = d as Vector3Dd;
-            this.incidentTriangles = null;
+            this.incidentTrianglesRef = null;
             this.u = 0.0;
             this.v = 0.0;
         } else {
@@ -98,7 +99,7 @@ export class Vertex extends FundamentalEntity {
             this.normal = new Vector3Dd(b as Vector3Dd).normalized();
             this.binormal = new Vector3Dd(0, 1, 0);
             this.tangent = new Vector3Dd(0, 0, 1);
-            this.incidentTriangles = null;
+            this.incidentTrianglesRef = null;
             this.u = c === undefined ? 0.0 : c;
             this.v = c === undefined ? 0.0 : (d as number);
         }
@@ -128,8 +129,9 @@ export class Vertex extends FundamentalEntity {
         return this.v;
     }
 
+    /// BORROW (return): attribute `incidentTrianglesRef`
     public getIncidentTriangles(): Triangle[] | null {
-        return this.incidentTriangles;
+        return this.incidentTrianglesRef;
     }
 
     public setPosition(position: Vector3Dd): void {
@@ -138,6 +140,11 @@ export class Vertex extends FundamentalEntity {
 
     public setNormal(normal: Vector3Dd): void {
         this.normal = new Vector3Dd(normal).normalized();
+    }
+
+    /** Stores the normal as it is, as the meshes keep it: `setNormal` normalizes */
+    public setUnnormalizedNormal(normal: Vector3Dd): void {
+        this.normal = normal;
     }
 
     public setBinormal(binormal: Vector3Dd): void {
@@ -156,20 +163,21 @@ export class Vertex extends FundamentalEntity {
         this.v = v;
     }
 
-    public setIncidentTriangles(incidentTriangles: Triangle[] | null): void {
-        this.incidentTriangles = incidentTriangles;
+    /// BORROW: `incidentTrianglesRef`: kept in attribute `incidentTrianglesRef`
+    public setIncidentTriangles(incidentTrianglesRef: Triangle[] | null): void {
+        this.incidentTrianglesRef = incidentTrianglesRef;
     }
 
     public getIncidentTriangleAt(index: number): Triangle {
-        if (this.incidentTriangles === null) {
+        if (this.incidentTrianglesRef === null) {
             throw new NullPointerException();
         }
-        if (index < 0 || index >= this.incidentTriangles.length) {
+        if (index < 0 || index >= this.incidentTrianglesRef.length) {
             throw new IndexOutOfBoundsException(
-                "Index " + index + " out of bounds for length " + this.incidentTriangles.length,
+                "Index " + index + " out of bounds for length " + this.incidentTrianglesRef.length,
             );
         }
-        return this.incidentTriangles[index]!;
+        return this.incidentTrianglesRef[index]!;
     }
 
     /**

@@ -24,8 +24,10 @@ elements to be refined of the other levels when one of them inserts a point.
 */
 export interface _MeshVisitor<Element> {
     /** The levels receive the visitors by value. */
+    /// OWN (return): new object; the caller owns it
     copy(): _MeshVisitor<Element>;
 
+    /// BORROW (return): object of this one; valid while it lives
     previousLevel(): _MeshVisitor<never>;
 
     beforeConflicts(e: Element, p: Vector2Dd): void;

@@ -70,14 +70,15 @@ export class SpotLight extends Light {
         return (3 - 2 * t) * t * t;
     }
 
-    public override evaluateLightResponseFactor(lightSourceRay: Ray): number {
+    /// BORROW: `lightSourceRayRef`: valid during the call
+    public override evaluateLightResponseFactor(lightSourceRayRef: Ray): number {
         let spotDirection = this.getPointsAt().subtract(this.getPosition());
         const len = spotDirection.length();
         if (len <= 0.0) {
             return 0.0;
         }
         spotDirection = new Vector3Dd(spotDirection.x() / len, spotDirection.y() / len, spotDirection.z() / len);
-        const cosTheta = -lightSourceRay.getDirection().dotProduct(spotDirection);
+        const cosTheta = -lightSourceRayRef.getDirection().dotProduct(spotDirection);
         if (cosTheta <= 0.0) {
             return 0.0;
         }
@@ -88,7 +89,9 @@ export class SpotLight extends Light {
         return attenuation;
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copy(): Light {
+        /// OWN: returned to the caller
         const copy = new SpotLight(
             this.getPosition(),
             this.pointsAt,

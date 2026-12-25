@@ -10,10 +10,12 @@ of the getter and the `(byte)` cast of the setter; the `& 0xff` of the setter
 is kept, because it is the value truncation Java performs, not a sign fix.
 */
 export class IndexedColorImageHDRUncompressed {
+    /// OWN: array held until replaced or released with this object
     private data: Uint8Array | null = null;
     private xSize = 0;
     private ySize = 0;
     private colorMapSize = 0;
+    /// OWN: array released with this object and when `setColorTable` replaces it
     private colorTable: RGBAPixelHDR[] | null = null;
 
     public getXSize(): number {
@@ -40,10 +42,12 @@ export class IndexedColorImageHDRUncompressed {
         this.colorMapSize = n;
     }
 
+    /// BORROW (return): table owned by this image; valid until `setColorTable` or its end
     public getColorTable(): RGBAPixelHDR[] | null {
         return this.colorTable;
     }
 
+    /// OWN: `ct`: array whose ownership passes to this image; released with it; the previous one stays with its owner
     public setColorTable(ct: RGBAPixelHDR[] | null): void {
         this.colorTable = ct;
     }

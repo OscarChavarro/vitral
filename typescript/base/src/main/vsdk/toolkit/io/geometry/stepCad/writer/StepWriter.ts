@@ -46,7 +46,7 @@ export class StepWriter extends FilePersistenceElement {
     Exports the given solid as an AP242 ASCII STEP file in the requested
     length unit.
 
-    @param solid solid to export; must satisfy `validateIntermediate`
+    @param solidRef solid to export; must satisfy `validateIntermediate`
         and have non-zero volume.
     @param outputStream destination stream; not closed by this method.
     @param productName product name to encode in the FILE_NAME and
@@ -54,13 +54,14 @@ export class StepWriter extends FilePersistenceElement {
     @param lengthUnit the unit in which coordinates are written.
     @throws Exception when validation fails or write fails.
     */
+    /// BORROW: `solidRef`: valid during the call
     public static exportSolid(
-        solid: PolyhedralBoundedSolid | null,
+        solidRef: PolyhedralBoundedSolid | null,
         outputStream: OutputStream | null,
         productName: string | null,
         lengthUnit: StepLengthUnit | null = StepLengthUnit.METERS,
     ): void {
-        if (solid === null) {
+        if (solidRef === null) {
             throw new IllegalArgumentException("solid is null");
         }
         if (outputStream === null) {
@@ -72,15 +73,18 @@ export class StepWriter extends FilePersistenceElement {
         // String.isBlank: empty or only Character.isWhitespace code points
         const safeName = productName === null || StepWriter.isBlank(productName) ? "VitralSolid" : productName;
 
-        _StepSolidValidator.validate(solid);
+        _StepSolidValidator.validate(solidRef);
 
-        const numericContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
+        const numericContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef);
         const toleranceMeters = numericContext.bigEpsilon();
 
+        /// OWN: released at the end of this function
         const buffer = new _StepEntityBuffer();
+        /// OWN: released at the end of this function
         const geometry = new _StepGeometryEmitter(buffer);
 
         //- 1. Units, tolerance and geometric representation context -----
+        /// OWN: released at the end of this function
         const unitContext = new _StepUnitContextEmitter(buffer, lengthUnit);
         const contextId = unitContext.emit(toleranceMeters);
 
@@ -91,8 +95,9 @@ export class StepWriter extends FilePersistenceElement {
         const globalAxisPlacementId = geometry.emitAxis2Placement3D(axisOriginCpId, axisZDirId, axisXDirId);
 
         //- 3. Mantyla B-Rep -> STEP topology + geometry -----------------
+        /// OWN: released at the end of this function
         const topology = new _StepTopologyEmitter(buffer, geometry, lengthUnit);
-        const manifoldSolidId = topology.emit(solid, safeName);
+        const manifoldSolidId = topology.emit(solidRef, safeName);
 
         //- 4. Shape representation linking topology to context ----------
         const shapeRepId = buffer.nextId();
@@ -110,6 +115,7 @@ export class StepWriter extends FilePersistenceElement {
         );
 
         //- 5. AP242 product structure -----------------------------------
+        /// OWN: released at the end of this function
         const product = new _StepProductStructureEmitter(buffer);
         product.emit(safeName, shapeRepId);
 

@@ -188,6 +188,7 @@ export class DoomViewerElementPath {
     @param type the type of the element given by the host
     @return the palette the path names, or null when it names no palette
     */
+    /// OWN (return): new object; the caller owns it
     public static paletteOf(elementName: string, type: string): DoomViewerPaletteSelection | null {
         const self = DoomViewerElementPath;
         const segments = elementName.split(".");
@@ -218,6 +219,7 @@ export class DoomViewerElementPath {
     @param type the type of the element given by the host
     @return the light map the path names, or null when it names no light map
     */
+    /// OWN (return): new object; the caller owns it
     public static colorMapOf(elementName: string, type: string): DoomViewerColorMapSelection | null {
         const self = DoomViewerElementPath;
         const segments = elementName.split(".");
@@ -285,6 +287,7 @@ export class DoomViewerElementPath {
     @return the wall texture the path names, of the lump TEXTURE1 or TEXTURE2 of the folder `Patches`, with the patch
     of it when the path names one, and the first one of the lump when it names none; null for any other path
     */
+    /// OWN (return): new object; the caller owns it
     public static textureOf(elementName: string): DoomViewerTextureSelection | null {
         const self = DoomViewerElementPath;
         const segments = self.folderSegmentsOf(elementName, self.PATCHES);
@@ -332,6 +335,7 @@ export class DoomViewerElementPath {
     @return the music the path names (`wad.contents.MIDI.<lump>` or anything inside it), with the event of the lump when
     the path names one; null for any other path. The lump may have its index in the folder, as in soundOf.
     */
+    /// OWN (return): new object; the caller owns it
     public static musicOf(elementName: string): DoomViewerMusicSelection | null {
         const self = DoomViewerElementPath;
         const segments = self.folderSegmentsOf(elementName, self.MIDI);
@@ -365,6 +369,7 @@ export class DoomViewerElementPath {
     @return the instrument of the FM synthesis the path names (`wad.contents.GENMIDI` or anything inside it), with the
     part of it when the path goes into its voices; null for any other path
     */
+    /// OWN (return): new object; the caller owns it
     public static instrumentOf(elementName: string): DoomViewerInstrumentSelection | null {
         const self = DoomViewerElementPath;
         const segments = elementName.split(".");
@@ -481,6 +486,7 @@ export class DoomViewerElementPath {
     lump, its header (or deeper), its offsets or its lists; a block for an offset; a list, and maybe one of its words,
     for a list or deeper
     */
+    /// OWN (return): new object; the caller owns it
     public static blockGridOf(elementName: string, type: string): DoomViewerBlockGridSelection | null {
         const self = DoomViewerElementPath;
         const segments = self.mapSegmentsOf(elementName);
@@ -529,6 +535,7 @@ export class DoomViewerElementPath {
     @param type the type of the element given by the host
     @return the demo the path names, or null when it names no demo
     */
+    /// OWN (return): new object; the caller owns it
     public static demoOf(elementName: string, type: string): DoomViewerDemoSelection | null {
         const self = DoomViewerElementPath;
         const segments = self.folderSegmentsOf(elementName, self.DEMOS);
@@ -556,6 +563,7 @@ export class DoomViewerElementPath {
     @param type the type of the element given by the host
     @return the things of a map the path names, or null when it names no thing
     */
+    /// OWN (return): new object; the caller owns it
     public static thingOf(elementName: string, type: string): DoomViewerThingSelection | null {
         const self = DoomViewerElementPath;
         const segments = self.mapSegmentsOf(elementName);
@@ -580,6 +588,7 @@ export class DoomViewerElementPath {
     @param type the type of the element given by the host
     @return the vertices of a map the path names, or null when it names no vertex
     */
+    /// OWN (return): new object; the caller owns it
     public static vertexOf(elementName: string, type: string): DoomViewerVertexSelection | null {
         const self = DoomViewerElementPath;
         const segments = self.segmentsOfGroupedArray(elementName, self.GEOMETRY, self.VERTICES);
@@ -610,6 +619,7 @@ export class DoomViewerElementPath {
     @param type the type of the element given by the host
     @return the lines of a map the path names, or null when it names no line
     */
+    /// OWN (return): new object; the caller owns it
     public static lineOf(elementName: string, type: string): DoomViewerLineSelection | null {
         const self = DoomViewerElementPath;
         const segments = self.segmentsOfGroupedArray(elementName, self.GEOMETRY, self.LINES);
@@ -640,6 +650,7 @@ export class DoomViewerElementPath {
     @param type the type of the element given by the host
     @return the sides of the lines of a map the path names, or null when it names no side
     */
+    /// OWN (return): new object; the caller owns it
     public static lineSideOf(elementName: string, type: string): DoomViewerLineSideSelection | null {
         const self = DoomViewerElementPath;
         const segments = self.segmentsOfGroupedArray(elementName, self.GEOMETRY, self.LINE_SIDES);
@@ -672,6 +683,7 @@ export class DoomViewerElementPath {
     @param type the type of the element given by the host
     @return the sectors of a map the path names, or null when it names no sector
     */
+    /// OWN (return): new object; the caller owns it
     public static sectorOf(elementName: string, type: string): DoomViewerSectorSelection | null {
         const self = DoomViewerElementPath;
         const segments = self.segmentsOfGroupedArray(elementName, self.GEOMETRY, self.SECTORS);
@@ -702,6 +714,7 @@ export class DoomViewerElementPath {
     @param type the type of the element given by the host
     @return the nodes of the BSP of a map the path names, or null when it names no node
     */
+    /// OWN (return): new object; the caller owns it
     public static nodeOf(elementName: string, type: string): DoomViewerNodeSelection | null {
         const self = DoomViewerElementPath;
         const segments = self.segmentsOfGroupedArray(elementName, self.BSP_2D, self.NODES);
@@ -732,6 +745,7 @@ export class DoomViewerElementPath {
     @param type the type of the element given by the host
     @return the line segments of the BSP of a map the path names, or null when it names no line segment
     */
+    /// OWN (return): new object; the caller owns it
     public static lineSegmentOf(elementName: string, type: string): DoomViewerLineSegmentSelection | null {
         const self = DoomViewerElementPath;
         const segments = self.segmentsOfGroupedArray(elementName, self.BSP_2D, self.LINE_SEGMENTS);
@@ -764,6 +778,7 @@ export class DoomViewerElementPath {
     @param type the type of the element given by the host
     @return the leaves of the BSP of a map the path names, or null when it names no leaf
     */
+    /// OWN (return): new object; the caller owns it
     public static leafOf(elementName: string, type: string): DoomViewerLeafSelection | null {
         const self = DoomViewerElementPath;
         const segments = self.segmentsOfGroupedArray(elementName, self.BSP_2D, self.LEAVES);

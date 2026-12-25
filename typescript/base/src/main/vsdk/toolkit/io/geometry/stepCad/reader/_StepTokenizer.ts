@@ -73,6 +73,7 @@ export class _StepTokenizer {
     }
 
     private static parseDataSection(section: string): IntegerKeyHashMap<_StepEntity> {
+        /// OWN: returned to the caller
         const entities = new IntegerKeyHashMap<_StepEntity>();
         const rawEntities: string[] = _StepTokenizer.splitEntities(section);
         for (const raw of rawEntities) {
@@ -80,6 +81,7 @@ export class _StepTokenizer {
             if (trimmed.length === 0) {
                 continue;
             }
+            /// OWN: handed to list `entities`
             const entity: _StepEntity | null = _StepTokenizer.parseEntityString(trimmed);
             if (entity !== null) {
                 entities.put(entity.getId(), entity);
@@ -148,6 +150,7 @@ export class _StepTokenizer {
     `#id=( NAME(...) NAME(...) )` into a `_StepEntity`.
     Returns null for lines that do not start with `#`.
     */
+    /// OWN (return): new entity, or null for text that is not one; the caller owns it
     private static parseEntityString(raw: string): _StepEntity | null {
         if (raw.length === 0 || raw.charAt(0) !== "#") {
             return null;

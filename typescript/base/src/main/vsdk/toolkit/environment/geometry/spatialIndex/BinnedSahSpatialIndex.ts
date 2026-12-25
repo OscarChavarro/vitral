@@ -46,14 +46,15 @@ class _BinnedSahQueryVisitor<Test extends PrimitiveRayTest>
         return false;
     }
 
+    /// BORROW: `orderRef`: primitive order array of the hierarchy; valid during the call
     public visitLeaf(
-        order: Int32Array,
+        orderRef: Int32Array,
         first: number,
         count: number,
         inOutBestT: number[],
         entryTests: number[],
     ): boolean {
-        return BinnedSahTraversal.visitPrimitives(this, order, first, count, inOutBestT, entryTests);
+        return BinnedSahTraversal.visitPrimitives(this, orderRef, first, count, inOutBestT, entryTests);
     }
 
     public getResult(): SpatialQueryResult {
@@ -151,14 +152,15 @@ export class BinnedSahSpatialIndex extends SpatialIndex {
     the caller; the box of an unbounded primitive is ignored
     @param inUnboundedPrimitives ids of the primitives without a box
     @param maximumLeafSize as in `BinnedSahHierarchy.build`
-    @param inArrayAllocator allocator of the arrays of the hierarchy (Java
+    @param inArrayAllocatorRef allocator of the arrays of the hierarchy (Java
     overloads the constructor without it: the heap)
     */
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `inArrayAllocatorRef`
     public constructor(
         boxes: ArrayList<number>,
         inUnboundedPrimitives: ArrayList<number>,
         maximumLeafSize?: number,
-        inArrayAllocator?: ArrayAllocator,
+        inArrayAllocatorRef?: ArrayAllocator,
     );
     /** The index of `attach` (TypeScript only) */
     public constructor(arrays: BinnedSahSpatialIndexArrays);
@@ -166,7 +168,7 @@ export class BinnedSahSpatialIndex extends SpatialIndex {
         boxesOrArrays: ArrayList<number> | BinnedSahSpatialIndexArrays,
         inUnboundedPrimitives: ArrayList<number> = new ArrayList<number>(),
         maximumLeafSize: number = BinnedSahHierarchy.DEFAULT_MAXIMUM_LEAF_SIZE,
-        inArrayAllocator: ArrayAllocator = HeapArrayAllocator.getInstance(),
+        inArrayAllocatorRef: ArrayAllocator = HeapArrayAllocator.getInstance(),
     ) {
         super();
         this.unboundedPrimitives = new ArrayList<number>();
@@ -186,9 +188,9 @@ export class BinnedSahSpatialIndex extends SpatialIndex {
 
         const boxes = boxesOrArrays;
         this.hierarchy = new BinnedSahHierarchy();
-        this.hierarchy.setArrayAllocator(inArrayAllocator);
+        this.hierarchy.setArrayAllocator(inArrayAllocatorRef);
         this.numberOfPrimitives = Math.trunc(boxes.size() / 6);
-        this.unbounded = inArrayAllocator.allocateUint8(this.numberOfPrimitives);
+        this.unbounded = inArrayAllocatorRef.allocateUint8(this.numberOfPrimitives);
         for (let i = 0; i < inUnboundedPrimitives.size(); i++) {
             const primitive = inUnboundedPrimitives.get(i);
             if (primitive >= 0 && primitive < this.numberOfPrimitives && this.unbounded[primitive] === 0) {
@@ -216,22 +218,23 @@ export class BinnedSahSpatialIndex extends SpatialIndex {
     /**
     The flat arrays of this index, for `attach`. Arrays already in shared
     memory (an index built with a `SharedArrayAllocator`) are given as they
-    are; the others are copied to arrays of `inArrayAllocator`.
+    are; the others are copied to arrays of `inArrayAllocatorRef`.
     TypeScript only.
-    @param inArrayAllocator allocator of the copies (normally a
+    @param inArrayAllocatorRef allocator of the copies (normally a
     `SharedArrayAllocator`)
     */
-    public describe(inArrayAllocator: ArrayAllocator): BinnedSahSpatialIndexArrays {
-        const unboundedPrimitives = inArrayAllocator.allocateInt32(this.unboundedPrimitives.size());
+    /// BORROW: `inArrayAllocatorRef`: valid during the call
+    public describe(inArrayAllocatorRef: ArrayAllocator): BinnedSahSpatialIndexArrays {
+        const unboundedPrimitives = inArrayAllocatorRef.allocateInt32(this.unboundedPrimitives.size());
         for (let i = 0; i < this.unboundedPrimitives.size(); i++) {
             unboundedPrimitives[i] = this.unboundedPrimitives.get(i);
         }
         return {
             numberOfPrimitives: this.numberOfPrimitives,
-            nodeBounds: BinnedSahSpatialIndex.sharedFloat64(this.hierarchy.getNodeBounds(), inArrayAllocator),
-            nodeLinks: BinnedSahSpatialIndex.sharedInt32(this.hierarchy.getNodeLinks(), inArrayAllocator),
-            primitiveOrder: BinnedSahSpatialIndex.sharedInt32(this.hierarchy.getPrimitiveOrder(), inArrayAllocator),
-            unbounded: BinnedSahSpatialIndex.sharedUint8(this.unbounded, inArrayAllocator),
+            nodeBounds: BinnedSahSpatialIndex.sharedFloat64(this.hierarchy.getNodeBounds(), inArrayAllocatorRef),
+            nodeLinks: BinnedSahSpatialIndex.sharedInt32(this.hierarchy.getNodeLinks(), inArrayAllocatorRef),
+            primitiveOrder: BinnedSahSpatialIndex.sharedInt32(this.hierarchy.getPrimitiveOrder(), inArrayAllocatorRef),
+            unbounded: BinnedSahSpatialIndex.sharedUint8(this.unbounded, inArrayAllocatorRef),
             unboundedPrimitives,
         };
     }
@@ -240,6 +243,7 @@ export class BinnedSahSpatialIndex extends SpatialIndex {
     An index over the arrays of `describe`, without building it: the same
     traversal as the described index. TypeScript only.
     */
+    /// OWN (return): new object; the caller owns it
     public static attach(arrays: BinnedSahSpatialIndexArrays): BinnedSahSpatialIndex {
         return new BinnedSahSpatialIndex(arrays);
     }
@@ -248,29 +252,32 @@ export class BinnedSahSpatialIndex extends SpatialIndex {
         return typeof SharedArrayBuffer !== "undefined" && values.buffer instanceof SharedArrayBuffer;
     }
 
-    private static sharedFloat64(values: Float64Array, inArrayAllocator: ArrayAllocator): Float64Array {
+    /// BORROW: `inArrayAllocatorRef`: valid during the call
+    private static sharedFloat64(values: Float64Array, inArrayAllocatorRef: ArrayAllocator): Float64Array {
         if (BinnedSahSpatialIndex.isShared(values)) {
             return values;
         }
-        const copy = inArrayAllocator.allocateFloat64(values.length);
+        const copy = inArrayAllocatorRef.allocateFloat64(values.length);
         copy.set(values);
         return copy;
     }
 
-    private static sharedInt32(values: Int32Array, inArrayAllocator: ArrayAllocator): Int32Array {
+    /// BORROW: `inArrayAllocatorRef`: valid during the call
+    private static sharedInt32(values: Int32Array, inArrayAllocatorRef: ArrayAllocator): Int32Array {
         if (BinnedSahSpatialIndex.isShared(values)) {
             return values;
         }
-        const copy = inArrayAllocator.allocateInt32(values.length);
+        const copy = inArrayAllocatorRef.allocateInt32(values.length);
         copy.set(values);
         return copy;
     }
 
-    private static sharedUint8(values: Uint8Array, inArrayAllocator: ArrayAllocator): Uint8Array {
+    /// BORROW: `inArrayAllocatorRef`: valid during the call
+    private static sharedUint8(values: Uint8Array, inArrayAllocatorRef: ArrayAllocator): Uint8Array {
         if (BinnedSahSpatialIndex.isShared(values)) {
             return values;
         }
-        const copy = inArrayAllocator.allocateUint8(values.length);
+        const copy = inArrayAllocatorRef.allocateUint8(values.length);
         copy.set(values);
         return copy;
     }

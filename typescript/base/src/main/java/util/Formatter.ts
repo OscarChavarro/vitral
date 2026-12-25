@@ -16,11 +16,13 @@ class StreamAppendable implements Appendable, Closeable, Flushable {
     public static readonly [FLUSHABLE] = true;
     private static readonly BUFFER_SIZE = 8192;
 
-    private readonly stream: OutputStream;
+    /// BORROW: stream of the caller; must outlive this object, which closes it but does not own it
+    private readonly streamRef: OutputStream;
     private readonly buffer = new StringBuilder();
 
-    public constructor(stream: OutputStream) {
-        this.stream = stream;
+    /// BORROW: `streamRef`: stream of the caller; must outlive this object, which closes it but does not own it
+    public constructor(streamRef: OutputStream) {
+        this.streamRef = streamRef;
     }
 
     private writeBuffer(): void {
@@ -28,7 +30,7 @@ class StreamAppendable implements Appendable, Closeable, Flushable {
         this.buffer.setLength(0);
         if (text.length > 0) {
             const bytes = new TextEncoder().encode(text);
-            this.stream.writeBytes(bytes, 0, bytes.length);
+            this.streamRef.writeBytes(bytes, 0, bytes.length);
         }
     }
 
@@ -46,14 +48,14 @@ class StreamAppendable implements Appendable, Closeable, Flushable {
 
     public flush(): void {
         this.writeBuffer();
-        this.stream.flush();
+        this.streamRef.flush();
     }
 
     public close(): void {
         try {
             this.flush();
         } finally {
-            this.stream.close();
+            this.streamRef.close();
         }
     }
 }
@@ -68,7 +70,10 @@ export class Formatter implements Closeable, Flushable {
     public static readonly [CLOSEABLE] = true;
     public static readonly [FLUSHABLE] = true;
 
-    private destination: Appendable | null;
+    /// BORROW: the destination made by this formatter, or the one of the caller, which must outlive it; null once
+    /// closed
+    private destinationRef: Appendable | null;
+    /// OWN: part of this object; released with it
     private lastException: IOException | null = null;
 
     /**
@@ -78,21 +83,23 @@ export class Formatter implements Closeable, Flushable {
     - any other `OutputStream`: the text is written to it by `flush` and
       `close`, or when there is much of it.
     */
-    public constructor(destination: Appendable | OutputStream | null = null) {
-        if (destination === null) {
-            this.destination = new StringBuilder();
-        } else if (destination instanceof OutputStream && !(destination instanceof PrintStream)) {
-            this.destination = new StreamAppendable(destination);
+    /// BORROW: `destinationRef`: destination of the caller, or null to make one; must outlive this formatter
+    public constructor(destinationRef: Appendable | OutputStream | null = null) {
+        if (destinationRef === null) {
+            this.destinationRef = new StringBuilder();
+        } else if (destinationRef instanceof OutputStream && !(destinationRef instanceof PrintStream)) {
+            this.destinationRef = new StreamAppendable(destinationRef);
         } else {
-            this.destination = destination;
+            this.destinationRef = destinationRef;
         }
     }
 
+    /// BORROW (return): attribute `destinationRef`
     private requireOpen(): Appendable {
-        if (this.destination === null) {
+        if (this.destinationRef === null) {
             throw new FormatterClosedException();
         }
-        return this.destination;
+        return this.destinationRef;
     }
 
     /** Runs an operation over the destination, recording its `IOException`. */
@@ -108,16 +115,18 @@ export class Formatter implements Closeable, Flushable {
     }
 
     public format(formatText: string, ...args: unknown[]): Formatter {
-        const destination = this.requireOpen();
+        /// BORROW: result of `requireOpen`; valid in this function
+        const destinationRef = this.requireOpen();
         if (formatText === null || formatText === undefined) {
             throw new NullPointerException();
         }
         const text = _CFormatter.toString(formatText, args);
-        this.attempt(() => destination.append(text));
+        this.attempt(() => destinationRef.append(text));
         return this;
     }
 
     /** @return the destination of the text */
+    /// BORROW (return): destination of this formatter or of the caller; valid while the formatter is open
     public out(): Appendable {
         return this.requireOpen();
     }
@@ -128,25 +137,28 @@ export class Formatter implements Closeable, Flushable {
     }
 
     public flush(): void {
-        const destination = this.requireOpen();
-        if (isFlushable(destination)) {
-            this.attempt(() => destination.flush());
+        /// BORROW: result of `requireOpen`; valid in this function
+        const destinationRef = this.requireOpen();
+        if (isFlushable(destinationRef)) {
+            this.attempt(() => destinationRef.flush());
         }
     }
 
     /** Closes also the destination, when it is `Closeable`. */
     public close(): void {
-        const destination = this.destination;
-        if (destination === null) {
+        /// BORROW: attribute `destinationRef`; valid in this function
+        const destinationRef = this.destinationRef;
+        if (destinationRef === null) {
             return;
         }
-        this.destination = null;
-        if (isCloseable(destination)) {
-            this.attempt(() => destination.close());
+        this.destinationRef = null;
+        if (isCloseable(destinationRef)) {
+            this.attempt(() => destinationRef.close());
         }
     }
 
     /** @return the last exception thrown by the destination, or null */
+    /// BORROW (return): exception kept by this formatter, or null; valid until the next one or its end
     public ioException(): IOException | null {
         return this.lastException;
     }

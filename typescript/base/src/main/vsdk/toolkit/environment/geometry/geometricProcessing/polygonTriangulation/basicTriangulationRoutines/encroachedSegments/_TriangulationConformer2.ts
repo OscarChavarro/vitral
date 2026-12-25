@@ -41,15 +41,16 @@ export class _TriangulationConformer2 {
     private readonly clusters: _SubsegmentClusters;
     private readonly subsegmentsLevel: _EncroachedSubsegmentsLevelWithClusters;
 
-    /** @param encroachmentCriterion The criterion, as in `_EncroachedSubsegmentsLevelBase`. */
-    public constructor(triangulation: _ConstrainedMesh, encroachmentCriterion: _EncroachmentCriterion) {
+    /** @param encroachmentCriterionRef The criterion, as in `_EncroachedSubsegmentsLevelBase`. */
+    /// BORROW: `encroachmentCriterionRef`: kept by the levels made here; must outlive this object
+    public constructor(triangulation: _ConstrainedMesh, encroachmentCriterionRef: _EncroachmentCriterion) {
         this.nullLevel = new _NullMesherLevel();
         this.nullVisitor = new _NullMeshVisitor();
         this.clusters = new _SubsegmentClusters(triangulation);
         this.subsegmentsLevel = new _EncroachedSubsegmentsLevelWithClusters(
             triangulation,
             this.clusters,
-            encroachmentCriterion,
+            encroachmentCriterionRef,
             this.nullLevel,
         );
     }

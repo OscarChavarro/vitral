@@ -92,16 +92,17 @@ export class TriangleArrayBuilder {
     }
 
     /**
-    @param minmax bounding box as given by `Geometry.getMinMax()`, or null
+    @param minmaxRef bounding box as given by `Geometry.getMinMax()`, or null
     @return the longest side of the box (1 if there is no box), to be used as
     the characteristic size of a mesh
     */
-    public static characteristicSize(minmax: ArrayLike<number> | null): number {
+    /// BORROW: `minmaxRef`: valid during the call
+    public static characteristicSize(minmaxRef: ArrayLike<number> | null): number {
         let size = 1.0;
-        if (minmax !== null && minmax.length >= 6) {
+        if (minmaxRef !== null && minmaxRef.length >= 6) {
             size = Math.max(
-                Math.abs(minmax[3]! - minmax[0]!),
-                Math.max(Math.abs(minmax[4]! - minmax[1]!), Math.abs(minmax[5]! - minmax[2]!)),
+                Math.abs(minmaxRef[3]! - minmaxRef[0]!),
+                Math.max(Math.abs(minmaxRef[4]! - minmaxRef[1]!), Math.abs(minmaxRef[5]! - minmaxRef[2]!)),
             );
         }
         return size;
@@ -314,14 +315,15 @@ export class TriangleArrayBuilder {
         const biNormals = this.withTangentFrames ? new Float32Array(count * 3) : null;
 
         for (let i = 0; i < count; i++) {
-            const v = all[i]!;
+            /// BORROW: element of `all`; valid in this function
+            const vRef = all[i]!;
 
-            positions.set(v.subarray(0, 3), i * 3);
-            normals.set(v.subarray(3, 6), i * 3);
-            uvs.set(v.subarray(6, 8), i * 2);
+            positions.set(vRef.subarray(0, 3), i * 3);
+            normals.set(vRef.subarray(3, 6), i * 3);
+            uvs.set(vRef.subarray(6, 8), i * 2);
             if (tangents !== null && biNormals !== null) {
-                tangents.set(v.subarray(8, 11), i * 3);
-                biNormals.set(v.subarray(11, 14), i * 3);
+                tangents.set(vRef.subarray(8, 11), i * 3);
+                biNormals.set(vRef.subarray(11, 14), i * 3);
             }
         }
         return new TriangleArrayBuilder.TriangleArrays(

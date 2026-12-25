@@ -235,6 +235,7 @@ export class DoomMapMediaPersistence {
     The media of the map, with the textures of its sides and, when they are
     given, the other textures (C++ has an overload without them)
     */
+    /// OWN (return): new object; the caller owns it
     public static importMedia(
         wad: PersistenceElement,
         directory: WadDirectory,
@@ -246,6 +247,7 @@ export class DoomMapMediaPersistence {
             throw new IOException("DoomMapMediaPersistence: the WAD has no PLAYPAL");
         }
         DoomMapMediaPersistence.seekLump(wad, directory.getLump(playpal));
+        /// OWN: handed to the new `DoomMapMedia`
         const palette = DoomPalettePersistence.importPalette(wad, directory.getLump(playpal).getSize());
         const textureNames = new ArrayList<string>();
         for (let i = 0; i < map.getLineSides().size(); i++) {

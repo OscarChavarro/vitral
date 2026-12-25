@@ -38,8 +38,10 @@ export abstract class CameraController extends Controller {
 
     public abstract processMouseWheelEvent(e: MouseEvent): boolean;
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller
     public abstract getCamera(): Camera;
-    public abstract setCamera(camera: Camera): void;
+    /// BORROW: `cameraRef`: camera of the caller, kept by the controller; must outlive it or be replaced before
+    public abstract setCamera(cameraRef: Camera): void;
     public abstract setDeltaMovement(factor: number): void;
 
     public tick(_inCurrentTime: number): void {}
@@ -129,19 +131,20 @@ export abstract class CameraController extends Controller {
      * volume of the camera: a perspective camera changes its field of view,
      * an orthogonal one divides (or multiplies) its zoom by twice the clicks.
      */
-    protected static changeViewVolume(camera: Camera, clicks: number): void {
-        const orthogonal = camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL;
+    /// BORROW: `cameraRef`: valid during the call
+    protected static changeViewVolume(cameraRef: Camera, clicks: number): void {
+        const orthogonal = cameraRef.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL;
         if (clicks > 0) {
             if (orthogonal) {
-                camera.setOrthogonalZoom(camera.getOrthogonalZoom() / (2 * clicks));
+                cameraRef.setOrthogonalZoom(cameraRef.getOrthogonalZoom() / (2 * clicks));
             } else {
-                camera.setFov(CameraController.widenFov(camera.getFov(), clicks));
+                cameraRef.setFov(CameraController.widenFov(cameraRef.getFov(), clicks));
             }
         } else if (clicks < 0) {
             if (orthogonal) {
-                camera.setOrthogonalZoom(camera.getOrthogonalZoom() * (-2 * clicks));
+                cameraRef.setOrthogonalZoom(cameraRef.getOrthogonalZoom() * (-2 * clicks));
             } else {
-                camera.setFov(CameraController.narrowFov(camera.getFov(), -clicks));
+                cameraRef.setFov(CameraController.narrowFov(cameraRef.getFov(), -clicks));
             }
         }
     }
@@ -153,28 +156,29 @@ export abstract class CameraController extends Controller {
      * (switches between the perspective and the orthogonal projections).
      * @return true for those keys; false, changing nothing, for the others
      */
-    protected static changeViewVolumeWithKey(camera: Camera, keycode: number): boolean {
+    /// BORROW: `cameraRef`: valid during the call
+    protected static changeViewVolumeWithKey(cameraRef: Camera, keycode: number): boolean {
         switch (keycode) {
             case KeyEvent.KEY_A:
-                CameraController.changeViewVolume(camera, 1);
+                CameraController.changeViewVolume(cameraRef, 1);
                 return true;
             case KeyEvent.KEY_a:
-                CameraController.changeViewVolume(camera, -1);
+                CameraController.changeViewVolume(cameraRef, -1);
                 return true;
             case KeyEvent.KEY_N:
-                camera.setNearPlaneDistance(CameraController.augmentLogarithmic(camera.getNearPlaneDistance()));
+                cameraRef.setNearPlaneDistance(CameraController.augmentLogarithmic(cameraRef.getNearPlaneDistance()));
                 return true;
             case KeyEvent.KEY_n:
-                camera.setNearPlaneDistance(CameraController.diminishLogarithmic(camera.getNearPlaneDistance()));
+                cameraRef.setNearPlaneDistance(CameraController.diminishLogarithmic(cameraRef.getNearPlaneDistance()));
                 return true;
             case KeyEvent.KEY_F:
-                camera.setFarPlaneDistance(CameraController.augmentLogarithmic(camera.getFarPlaneDistance()));
+                cameraRef.setFarPlaneDistance(CameraController.augmentLogarithmic(cameraRef.getFarPlaneDistance()));
                 return true;
             case KeyEvent.KEY_f:
-                camera.setFarPlaneDistance(CameraController.diminishLogarithmic(camera.getFarPlaneDistance()));
+                cameraRef.setFarPlaneDistance(CameraController.diminishLogarithmic(cameraRef.getFarPlaneDistance()));
                 return true;
             case KeyEvent.KEY_p:
-                camera.setProjectionMode(CameraController.otherProjectionMode(camera.getProjectionMode()));
+                cameraRef.setProjectionMode(CameraController.otherProjectionMode(cameraRef.getProjectionMode()));
                 return true;
             default:
                 return false;
@@ -221,10 +225,16 @@ export abstract class CameraController extends Controller {
      * Places the camera at the eye position, at the distance of the focused
      * position, and with the rotation (which gives its direction).
      */
-    protected static setPose(camera: Camera, eyePosition: Vector3Dd, focusedPosition: Vector3Dd, R: Matrix4x4d): void {
-        camera.setPosition(eyePosition);
-        camera.setFocusedPositionMaintainingOrthogonality(focusedPosition);
-        camera.setRotation(R);
+    /// BORROW: `cameraRef`: valid during the call
+    protected static setPose(
+        cameraRef: Camera,
+        eyePosition: Vector3Dd,
+        focusedPosition: Vector3Dd,
+        R: Matrix4x4d,
+    ): void {
+        cameraRef.setPosition(eyePosition);
+        cameraRef.setFocusedPositionMaintainingOrthogonality(focusedPosition);
+        cameraRef.setRotation(R);
     }
 
     /**
@@ -232,12 +242,13 @@ export abstract class CameraController extends Controller {
      * along the axes.
      * @return the new focused position
      */
-    protected static translate(camera: Camera, dx: number, dy: number, dz: number): Vector3Dd {
-        let eyePosition = camera.getPosition();
-        let focusedPosition = camera.getFocusedPosition();
+    /// BORROW: `cameraRef`: valid during the call
+    protected static translate(cameraRef: Camera, dx: number, dy: number, dz: number): Vector3Dd {
+        let eyePosition = cameraRef.getPosition();
+        let focusedPosition = cameraRef.getFocusedPosition();
         eyePosition = new Vector3Dd(eyePosition.x() + dx, eyePosition.y() + dy, eyePosition.z() + dz);
         focusedPosition = new Vector3Dd(focusedPosition.x() + dx, focusedPosition.y() + dy, focusedPosition.z() + dz);
-        CameraController.setPose(camera, eyePosition, focusedPosition, camera.getRotation());
+        CameraController.setPose(cameraRef, eyePosition, focusedPosition, cameraRef.getRotation());
         return focusedPosition;
     }
 
@@ -258,19 +269,20 @@ export abstract class CameraController extends Controller {
      * axis by `step` times the vertical one.
      * @return the new focused position
      */
-    protected static moveWithDrag(camera: Camera, deltaX: number, deltaY: number, step: number): Vector3Dd {
-        const R = camera.getRotation();
+    /// BORROW: `cameraRef`: valid during the call
+    protected static moveWithDrag(cameraRef: Camera, deltaX: number, deltaY: number, step: number): Vector3Dd {
+        const R = cameraRef.getRotation();
         const left = CameraController.axis(R, 1);
         const up = CameraController.axis(R, 2);
-        const eyePosition = camera
+        const eyePosition = cameraRef
             .getPosition()
             .subtract(left.multiply(step * deltaX))
             .subtract(up.multiply(step * deltaY));
-        const focusedPosition = camera
+        const focusedPosition = cameraRef
             .getFocusedPosition()
             .subtract(left.multiply(step * deltaX))
             .subtract(up.multiply(step * deltaY));
-        CameraController.setPose(camera, eyePosition, focusedPosition, R);
+        CameraController.setPose(cameraRef, eyePosition, focusedPosition, R);
         return focusedPosition;
     }
 
@@ -279,11 +291,12 @@ export abstract class CameraController extends Controller {
      * change of the mouse (forward when the mouse goes up), and rolls it
      * around that axis by 0.01 radians per unit of the horizontal change.
      */
-    protected static advanceWithDrag(camera: Camera, deltaX: number, deltaY: number, step: number): void {
-        const R = camera.getRotation();
+    /// BORROW: `cameraRef`: valid during the call
+    protected static advanceWithDrag(cameraRef: Camera, deltaX: number, deltaY: number, step: number): void {
+        const R = cameraRef.getRotation();
         const front = CameraController.axis(R, 0);
-        const eyePosition = camera.getPosition().subtract(front.multiply(step * deltaY));
+        const eyePosition = cameraRef.getPosition().subtract(front.multiply(step * deltaY));
         const roll = new Matrix4x4d().axisRotation(0.01 * deltaX, front.x(), front.y(), front.z());
-        CameraController.setPose(camera, eyePosition, camera.getFocusedPosition(), roll.multiply(R));
+        CameraController.setPose(cameraRef, eyePosition, cameraRef.getFocusedPosition(), roll.multiply(R));
     }
 }

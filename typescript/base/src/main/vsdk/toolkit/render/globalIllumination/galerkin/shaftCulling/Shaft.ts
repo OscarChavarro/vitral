@@ -21,38 +21,40 @@ one culling pass.
 export class Shaft {
     private static readonly NO_EXCLUSIONS = new GalerkinRayExclusions();
 
+    /// BORROW: `ownFlagRef`, `otherFlagRef`: valid during the call
     private static lowerBoundContribution(
         own: number,
         other: number,
         epsilon: number,
-        ownFlag: boolean[],
-        otherFlag: boolean[],
+        ownFlagRef: boolean[],
+        otherFlagRef: boolean[],
         index: number,
     ): void {
         if (own < other) {
-            ownFlag[index] = true;
+            ownFlagRef[index] = true;
         } else {
             const difference = own - other;
             if (!(difference > -epsilon && difference < epsilon)) {
-                otherFlag[index] = true;
+                otherFlagRef[index] = true;
             }
         }
     }
 
+    /// BORROW: `ownFlagRef`, `otherFlagRef`: valid during the call
     private static upperBoundContribution(
         own: number,
         other: number,
         epsilon: number,
-        ownFlag: boolean[],
-        otherFlag: boolean[],
+        ownFlagRef: boolean[],
+        otherFlagRef: boolean[],
         index: number,
     ): void {
         if (own > other) {
-            ownFlag[index] = true;
+            ownFlagRef[index] = true;
         } else {
             const difference = own - other;
             if (!(difference > -epsilon && difference < epsilon)) {
-                otherFlag[index] = true;
+                otherFlagRef[index] = true;
             }
         }
     }
@@ -105,11 +107,12 @@ export class Shaft {
     extent box [HAIN1991]. C++ passes each flag by pointer; here the flag arrays
     and the index
     */
+    /// BORROW: `hasMinMax1Ref`, `hasMinMax2Ref`: valid during the call
     private static computeContributionFlags(
         box1: AxisAlignedBoundingBox,
         box2: AxisAlignedBoundingBox,
-        hasMinMax1: boolean[],
-        hasMinMax2: boolean[],
+        hasMinMax1Ref: boolean[],
+        hasMinMax2Ref: boolean[],
         epsilon: number,
     ): void {
         const min1 = box1.getMin();
@@ -122,23 +125,25 @@ export class Shaft {
                 min1.component(axis),
                 min2.component(axis),
                 epsilon,
-                hasMinMax1,
-                hasMinMax2,
+                hasMinMax1Ref,
+                hasMinMax2Ref,
                 axis,
             );
             Shaft.upperBoundContribution(
                 max1.component(axis),
                 max2.component(axis),
                 epsilon,
-                hasMinMax1,
-                hasMinMax2,
+                hasMinMax1Ref,
+                hasMinMax2Ref,
                 upper,
             );
         }
     }
 
-    private readonly faces: GalerkinFaceTable; // Not owned; geometry and bounds of the culled faces
-    private readonly geometries: GalerkinGeometryTable; // Not owned; the nodes culled
+    /// BORROW: table of the state; must outlive this shaft
+    private readonly facesRef: GalerkinFaceTable; // Not owned; geometry and bounds of the culled faces
+    /// BORROW: table of the state; must outlive this shaft
+    private readonly geometriesRef: GalerkinGeometryTable; // Not owned; the nodes culled
 
     private static readonly MAX_SKIP_ELEMENTS = 2;
     // A face is a triangle or a quadrilateral
@@ -148,8 +153,10 @@ export class Shaft {
     private static readonly MIN_MAX_DIMENSIONS = 2 * Shaft.NUMBER_OF_AXES; // Bounds of a box: minimum then maximum corner
     private static readonly NONE = -1;
 
-    private referenceItem1: AxisAlignedBoundingBox | null;
-    private referenceItem2: AxisAlignedBoundingBox | null;
+    /// BORROW: box of the caller of `constructFromBoundingBoxes`; must live during the culling; null for polygons
+    private referenceItem1Ref: AxisAlignedBoundingBox | null;
+    /// BORROW: box of the caller of `constructFromBoundingBoxes`; must live during the culling; null for polygons
+    private referenceItem2Ref: AxisAlignedBoundingBox | null;
     private extentBoundingBox: AxisAlignedBoundingBox;
     private readonly planeSet: ShaftPlane[];
     private numberOfPlanesInSet: number;
@@ -163,11 +170,13 @@ export class Shaft {
     private center2: Vector3Dd;
     private cut: boolean;
 
-    public constructor(inFaces: GalerkinFaceTable, inGeometries: GalerkinGeometryTable) {
-        this.faces = inFaces;
-        this.geometries = inGeometries;
-        this.referenceItem1 = null;
-        this.referenceItem2 = null;
+    /// BORROW: `inFacesRef`: kept in attribute `facesRef`
+    /// BORROW: `inGeometriesRef`: kept in attribute `geometriesRef`
+    public constructor(inFacesRef: GalerkinFaceTable, inGeometriesRef: GalerkinGeometryTable) {
+        this.facesRef = inFacesRef;
+        this.geometriesRef = inGeometriesRef;
+        this.referenceItem1Ref = null;
+        this.referenceItem2Ref = null;
         this.extentBoundingBox = AxisAlignedBoundingBox.empty();
         this.planeSet = new Array<ShaftPlane>(Shaft.SHAFT_MAX_PLANES);
         for (let i = 0; i < this.planeSet.length; i++) {
@@ -205,30 +214,32 @@ export class Shaft {
         this.nodesToAvoidOpening[this.numberOfNodesToAvoidOpen++] = node;
     }
 
+    /// BORROW: `boundingBox1Ref`: kept in attribute `referenceItem1Ref`
+    /// BORROW: `boundingBox2Ref`: kept in attribute `referenceItem2Ref`
     public constructFromBoundingBoxes(
-        boundingBox1: AxisAlignedBoundingBox | null,
-        boundingBox2: AxisAlignedBoundingBox | null,
+        boundingBox1Ref: AxisAlignedBoundingBox | null,
+        boundingBox2Ref: AxisAlignedBoundingBox | null,
         epsilon: number,
     ): void {
         this.numberOfFacesToOmit = 0;
         this.numberOfNodesToAvoidOpen = 0;
         this.cut = false;
 
-        this.referenceItem1 = boundingBox1;
-        this.referenceItem2 = boundingBox2;
-        if (this.referenceItem1 === null || this.referenceItem2 === null) {
+        this.referenceItem1Ref = boundingBox1Ref;
+        this.referenceItem2Ref = boundingBox2Ref;
+        if (this.referenceItem1Ref === null || this.referenceItem2Ref === null) {
             this.numberOfPlanesInSet = 0;
             return;
         }
 
-        this.center1 = this.referenceItem1.centroid();
-        this.center2 = this.referenceItem2.centroid();
+        this.center1 = this.referenceItem1Ref.centroid();
+        this.center2 = this.referenceItem2Ref.centroid();
 
         const hasMinMax1 = new Array<boolean>(Shaft.MIN_MAX_DIMENSIONS).fill(false);
         const hasMinMax2 = new Array<boolean>(Shaft.MIN_MAX_DIMENSIONS).fill(false);
 
-        this.extentBoundingBox = this.referenceItem1.enclosing(this.referenceItem2);
-        Shaft.computeContributionFlags(this.referenceItem1, this.referenceItem2, hasMinMax1, hasMinMax2, epsilon);
+        this.extentBoundingBox = this.referenceItem1Ref.enclosing(this.referenceItem2Ref);
+        Shaft.computeContributionFlags(this.referenceItem1Ref, this.referenceItem2Ref, hasMinMax1, hasMinMax2, epsilon);
 
         let localPlaneIndex = 0;
         for (let i = 0; i < Shaft.MIN_MAX_DIMENSIONS; i++) {
@@ -244,10 +255,10 @@ export class Shaft {
                     continue;
                 }
 
-                const u1 = Shaft.boundValue(this.referenceItem1, i);
-                const v1 = Shaft.boundValue(this.referenceItem1, j);
-                const u2 = Shaft.boundValue(this.referenceItem2, i);
-                const v2 = Shaft.boundValue(this.referenceItem2, j);
+                const u1 = Shaft.boundValue(this.referenceItem1Ref, i);
+                const v1 = Shaft.boundValue(this.referenceItem1Ref, j);
+                const u2 = Shaft.boundValue(this.referenceItem2Ref, i);
+                const v2 = Shaft.boundValue(this.referenceItem2Ref, j);
 
                 let du: number;
                 let dv: number;
@@ -281,8 +292,9 @@ export class Shaft {
         this.numberOfPlanesInSet = localPlaneIndex;
     }
 
+    /// BORROW: `polygonRef`: valid during the call
     private static testPolygonWithRespectToPlane(
-        polygon: ShaftPolygon,
+        polygonRef: ShaftPolygon,
         normal: Vector3Dd,
         d: number,
         epsilon: number,
@@ -290,8 +302,8 @@ export class Shaft {
         let out = false;
         let inside = false;
 
-        for (let i = 0; i < polygon.getNumberOfVertices(); i++) {
-            const vtx = polygon.getVertex(i);
+        for (let i = 0; i < polygonRef.getNumberOfVertices(); i++) {
+            const vtx = polygonRef.getVertex(i);
             const e = normal.dotProduct(vtx) + d;
             const tolerance = Math.abs(d) * epsilon + epsilon * vtx.manhattanLength();
             out = out || e > tolerance;
@@ -307,8 +319,9 @@ export class Shaft {
         return inside ? ShaftPlanePosition.INSIDE : ShaftPlanePosition.COPLANAR;
     }
 
+    /// BORROW: `polygonRef`: valid during the call
     private static verifyPolygonWithRespectToPlane(
-        polygon: ShaftPolygon,
+        polygonRef: ShaftPolygon,
         normal: Vector3Dd,
         d: number,
         side: ShaftPlanePosition,
@@ -317,8 +330,8 @@ export class Shaft {
         let out = false;
         let inside = false;
 
-        for (let i = 0; i < polygon.getNumberOfVertices(); i++) {
-            const vtx = polygon.getVertex(i);
+        for (let i = 0; i < polygonRef.getNumberOfVertices(); i++) {
+            const vtx = polygonRef.getVertex(i);
             const e = normal.dotProduct(vtx) + d;
             const tolerance = Math.abs(d) * epsilon + epsilon * vtx.manhattanLength();
             out = out || e > tolerance;
@@ -360,66 +373,74 @@ export class Shaft {
         return ShaftPlanePosition.COPLANAR;
     }
 
-    private static compareShaftPlanes(plane1: ShaftPlane, plane2: ShaftPlane, epsilon: number): number {
-        if ((plane1.getNormal()[0] ?? 0.0) < (plane2.getNormal()[0] ?? 0.0) - epsilon) {
+    /// BORROW: `plane1Ref`, `plane2Ref`: valid during the call
+    private static compareShaftPlanes(plane1Ref: ShaftPlane, plane2Ref: ShaftPlane, epsilon: number): number {
+        if ((plane1Ref.getNormal()[0] ?? 0.0) < (plane2Ref.getNormal()[0] ?? 0.0) - epsilon) {
             return -1;
-        } else if ((plane1.getNormal()[0] ?? 0.0) > (plane2.getNormal()[0] ?? 0.0) + epsilon) {
+        } else if ((plane1Ref.getNormal()[0] ?? 0.0) > (plane2Ref.getNormal()[0] ?? 0.0) + epsilon) {
             return +1;
         }
 
-        if ((plane1.getNormal()[1] ?? 0.0) < (plane2.getNormal()[1] ?? 0.0) - epsilon) {
+        if ((plane1Ref.getNormal()[1] ?? 0.0) < (plane2Ref.getNormal()[1] ?? 0.0) - epsilon) {
             return -1;
-        } else if ((plane1.getNormal()[1] ?? 0.0) > (plane2.getNormal()[1] ?? 0.0) + epsilon) {
+        } else if ((plane1Ref.getNormal()[1] ?? 0.0) > (plane2Ref.getNormal()[1] ?? 0.0) + epsilon) {
             return +1;
         }
 
-        if ((plane1.getNormal()[2] ?? 0.0) < (plane2.getNormal()[2] ?? 0.0) - epsilon) {
+        if ((plane1Ref.getNormal()[2] ?? 0.0) < (plane2Ref.getNormal()[2] ?? 0.0) - epsilon) {
             return -1;
-        } else if ((plane1.getNormal()[2] ?? 0.0) > (plane2.getNormal()[2] ?? 0.0) + epsilon) {
+        } else if ((plane1Ref.getNormal()[2] ?? 0.0) > (plane2Ref.getNormal()[2] ?? 0.0) + epsilon) {
             return +1;
         }
 
         const tolerance = Math.abs(
-            Math.max(plane1.getConstantCoefficient(), plane2.getConstantCoefficient()) * epsilon,
+            Math.max(plane1Ref.getConstantCoefficient(), plane2Ref.getConstantCoefficient()) * epsilon,
         );
-        if (plane1.getConstantCoefficient() < plane2.getConstantCoefficient() - tolerance) {
+        if (plane1Ref.getConstantCoefficient() < plane2Ref.getConstantCoefficient() - tolerance) {
             return -1;
-        } else if (plane1.getConstantCoefficient() > plane2.getConstantCoefficient() + tolerance) {
+        } else if (plane1Ref.getConstantCoefficient() > plane2Ref.getConstantCoefficient() + tolerance) {
             return +1;
         }
         return 0;
     }
 
-    private uniqueShaftPlane(parameterPlane: ShaftPlane, epsilon: number): boolean {
-        for (let i = 0; this.planeSet[i] !== parameterPlane; i++) {
-            if (Shaft.compareShaftPlanes(this.planeSet[i]!, parameterPlane, epsilon) === 0) {
+    /// BORROW: `parameterPlaneRef`: valid during the call
+    private uniqueShaftPlane(parameterPlaneRef: ShaftPlane, epsilon: number): boolean {
+        for (let i = 0; this.planeSet[i] !== parameterPlaneRef; i++) {
+            if (Shaft.compareShaftPlanes(this.planeSet[i]!, parameterPlaneRef, epsilon) === 0) {
                 return false;
             }
         }
         return true;
     }
 
-    private static fillInPlane(plane: ShaftPlane, nx: number, ny: number, nz: number, d: number): void {
-        plane.getNormal()[0] = nx;
-        plane.getNormal()[1] = ny;
-        plane.getNormal()[2] = nz;
-        plane.setConstantCoefficient(d);
+    /// BORROW: `planeRef`: valid during the call
+    private static fillInPlane(planeRef: ShaftPlane, nx: number, ny: number, nz: number, d: number): void {
+        planeRef.getNormal()[0] = nx;
+        planeRef.getNormal()[1] = ny;
+        planeRef.getNormal()[2] = nz;
+        planeRef.setConstantCoefficient(d);
     }
 
-    private constructPolygonToPolygonPlanes(polygon1: ShaftPolygon, polygon2: ShaftPolygon, epsilon: number): void {
+    /// BORROW: `polygon1Ref`, `polygon2Ref`: valid during the call
+    private constructPolygonToPolygonPlanes(
+        polygon1Ref: ShaftPolygon,
+        polygon2Ref: ShaftPolygon,
+        epsilon: number,
+    ): void {
         let normal = new Vector3Dd();
         let localPlaneIndex = this.numberOfPlanesInSet;
         let maxPlanesPerEdge: number;
 
-        normal = polygon1.getNormal();
-        switch (Shaft.testPolygonWithRespectToPlane(polygon2, normal, polygon1.getPlaneConstant(), epsilon)) {
+        normal = polygon1Ref.getNormal();
+        switch (Shaft.testPolygonWithRespectToPlane(polygon2Ref, normal, polygon1Ref.getPlaneConstant(), epsilon)) {
             case ShaftPlanePosition.INSIDE:
                 Shaft.fillInPlane(
                     this.planeSet[localPlaneIndex]!,
-                    polygon1.getNormal().x(),
-                    polygon1.getNormal().y(),
-                    polygon1.getNormal().z(),
-                    polygon1.getPlaneConstant(),
+                    polygon1Ref.getNormal().x(),
+                    polygon1Ref.getNormal().y(),
+                    polygon1Ref.getNormal().z(),
+                    polygon1Ref.getPlaneConstant(),
                 );
                 if (this.uniqueShaftPlane(this.planeSet[localPlaneIndex]!, epsilon)) {
                     localPlaneIndex++;
@@ -429,10 +450,10 @@ export class Shaft {
             case ShaftPlanePosition.OUTSIDE:
                 Shaft.fillInPlane(
                     this.planeSet[localPlaneIndex]!,
-                    -polygon1.getNormal().x(),
-                    -polygon1.getNormal().y(),
-                    -polygon1.getNormal().z(),
-                    -polygon1.getPlaneConstant(),
+                    -polygon1Ref.getNormal().x(),
+                    -polygon1Ref.getNormal().y(),
+                    -polygon1Ref.getNormal().z(),
+                    -polygon1Ref.getPlaneConstant(),
                 );
                 if (this.uniqueShaftPlane(this.planeSet[localPlaneIndex]!, epsilon)) {
                     localPlaneIndex++;
@@ -446,13 +467,13 @@ export class Shaft {
                 return;
         }
 
-        for (let i = 0; i < polygon1.getNumberOfVertices(); i++) {
-            const current = polygon1.getVertex(i);
-            const next = polygon1.getVertex((i + 1) % polygon1.getNumberOfVertices());
+        for (let i = 0; i < polygon1Ref.getNumberOfVertices(); i++) {
+            const current = polygon1Ref.getVertex(i);
+            const next = polygon1Ref.getVertex((i + 1) % polygon1Ref.getNumberOfVertices());
             let planesFoundForEdge = 0;
 
-            for (let j = 0; j < polygon2.getNumberOfVertices() && planesFoundForEdge < maxPlanesPerEdge; j++) {
-                const other = polygon2.getVertex(j);
+            for (let j = 0; j < polygon2Ref.getNumberOfVertices() && planesFoundForEdge < maxPlanesPerEdge; j++) {
+                const other = polygon2Ref.getVertex(j);
 
                 normal = other.subtract(next).crossProduct(current.subtract(next));
                 const localNorm = normal.length();
@@ -473,17 +494,17 @@ export class Shaft {
                 }
 
                 let side = Shaft.testPointWithRespectToPlane(
-                    polygon1.getVertex((i + 2) % polygon1.getNumberOfVertices()),
+                    polygon1Ref.getVertex((i + 2) % polygon1Ref.getNumberOfVertices()),
                     normal,
                     d,
                     epsilon,
                 );
                 for (
-                    let k = (i + 3) % polygon1.getNumberOfVertices();
+                    let k = (i + 3) % polygon1Ref.getNumberOfVertices();
                     k !== i;
-                    k = (k + 1) % polygon1.getNumberOfVertices()
+                    k = (k + 1) % polygon1Ref.getNumberOfVertices()
                 ) {
-                    const nSide = Shaft.testPointWithRespectToPlane(polygon1.getVertex(k), normal, d, epsilon);
+                    const nSide = Shaft.testPointWithRespectToPlane(polygon1Ref.getVertex(k), normal, d, epsilon);
                     if (side === ShaftPlanePosition.COPLANAR) {
                         side = nSide;
                     } else if (nSide !== ShaftPlanePosition.COPLANAR && side !== nSide) {
@@ -494,7 +515,7 @@ export class Shaft {
                     continue;
                 }
 
-                if (Shaft.verifyPolygonWithRespectToPlane(polygon2, normal, d, side, epsilon)) {
+                if (Shaft.verifyPolygonWithRespectToPlane(polygon2Ref, normal, d, side, epsilon)) {
                     if (side === ShaftPlanePosition.INSIDE) {
                         Shaft.fillInPlane(this.planeSet[localPlaneIndex]!, normal.x(), normal.y(), normal.z(), d);
                     } else {
@@ -511,12 +532,13 @@ export class Shaft {
         this.numberOfPlanesInSet = localPlaneIndex;
     }
 
-    public constructFromPolygonToPolygon(polygon1: ShaftPolygon, polygon2: ShaftPolygon, epsilon: number): void {
-        this.referenceItem1 = null;
-        this.referenceItem2 = null;
+    /// BORROW: `polygon1Ref`, `polygon2Ref`: valid during the call
+    public constructFromPolygonToPolygon(polygon1Ref: ShaftPolygon, polygon2Ref: ShaftPolygon, epsilon: number): void {
+        this.referenceItem1Ref = null;
+        this.referenceItem2Ref = null;
 
-        this.extentBoundingBox = polygon1.getBounds();
-        this.extentBoundingBox = this.extentBoundingBox.enclosing(polygon2.getBounds());
+        this.extentBoundingBox = polygon1Ref.getBounds();
+        this.extentBoundingBox = this.extentBoundingBox.enclosing(polygon2Ref.getBounds());
 
         this.facesToOmit[0] = Shaft.NONE;
         this.facesToOmit[1] = Shaft.NONE;
@@ -526,48 +548,51 @@ export class Shaft {
         this.numberOfNodesToAvoidOpen = 0;
         this.cut = false;
 
-        this.center1 = polygon1.getVertex(0);
-        for (let i = 1; i < polygon1.getNumberOfVertices(); i++) {
-            this.center1 = this.center1.add(polygon1.getVertex(i));
+        this.center1 = polygon1Ref.getVertex(0);
+        for (let i = 1; i < polygon1Ref.getNumberOfVertices(); i++) {
+            this.center1 = this.center1.add(polygon1Ref.getVertex(i));
         }
-        this.center1 = this.center1.multiplyByInverse(polygon1.getNumberOfVertices(), epsilon);
+        this.center1 = this.center1.multiplyByInverse(polygon1Ref.getNumberOfVertices(), epsilon);
 
-        this.center2 = polygon2.getVertex(0);
-        for (let i = 1; i < polygon2.getNumberOfVertices(); i++) {
-            this.center2 = this.center2.add(polygon2.getVertex(i));
+        this.center2 = polygon2Ref.getVertex(0);
+        for (let i = 1; i < polygon2Ref.getNumberOfVertices(); i++) {
+            this.center2 = this.center2.add(polygon2Ref.getVertex(i));
         }
-        this.center2 = this.center2.multiplyByInverse(polygon2.getNumberOfVertices(), epsilon);
+        this.center2 = this.center2.multiplyByInverse(polygon2Ref.getNumberOfVertices(), epsilon);
 
         this.numberOfPlanesInSet = 0;
-        this.constructPolygonToPolygonPlanes(polygon1, polygon2, epsilon);
-        this.constructPolygonToPolygonPlanes(polygon2, polygon1, epsilon);
+        this.constructPolygonToPolygonPlanes(polygon1Ref, polygon2Ref, epsilon);
+        this.constructPolygonToPolygonPlanes(polygon2Ref, polygon1Ref, epsilon);
     }
 
-    private static evaluatePlane(plane: ShaftPlane, x: number, y: number, z: number): number {
+    /// BORROW: `planeRef`: valid during the call
+    private static evaluatePlane(planeRef: ShaftPlane, x: number, y: number, z: number): number {
         return Shaft.fma(
-            plane.getNormal()[1] ?? 0.0,
+            planeRef.getNormal()[1] ?? 0.0,
             y,
             Shaft.fma(
-                plane.getNormal()[0] ?? 0.0,
+                planeRef.getNormal()[0] ?? 0.0,
                 x,
-                Shaft.fma(plane.getNormal()[2] ?? 0.0, z, plane.getConstantCoefficient()),
+                Shaft.fma(planeRef.getNormal()[2] ?? 0.0, z, planeRef.getConstantCoefficient()),
             ),
         );
     }
 
-    private boundingBoxTest(parameterBoundingBox: AxisAlignedBoundingBox, epsilon: number): ShaftPlanePosition {
+    /// BORROW: `parameterBoundingBoxRef`: valid during the call
+    private boundingBoxTest(parameterBoundingBoxRef: AxisAlignedBoundingBox, epsilon: number): ShaftPlanePosition {
         // Test against extent box
-        if (parameterBoundingBox.isDisjointFrom(this.extentBoundingBox)) {
+        if (parameterBoundingBoxRef.isDisjointFrom(this.extentBoundingBox)) {
             return ShaftPlanePosition.OUTSIDE;
         }
 
         // Test against plane set: if nearest corner of the bounding box is on or
         // outside any shaft plane, the object is outside the shaft
         for (let i = 0; i < this.numberOfPlanesInSet; i++) {
-            const localPlane = this.planeSet[i]!;
+            /// BORROW: element of `planeSet`; valid in this function
+            const localPlaneRef = this.planeSet[i]!;
             if (
-                Shaft.nearestCornerValue(localPlane, parameterBoundingBox) >
-                -Math.abs(localPlane.getConstantCoefficient() * epsilon)
+                Shaft.nearestCornerValue(localPlaneRef, parameterBoundingBoxRef) >
+                -Math.abs(localPlaneRef.getConstantCoefficient() * epsilon)
             ) {
                 return ShaftPlanePosition.OUTSIDE;
             }
@@ -575,8 +600,8 @@ export class Shaft {
 
         // Test against reference volumeListsOfItems
         if (
-            (this.referenceItem1 !== null && !parameterBoundingBox.isDisjointFrom(this.referenceItem1)) ||
-            (this.referenceItem2 !== null && !parameterBoundingBox.isDisjointFrom(this.referenceItem2))
+            (this.referenceItem1Ref !== null && !parameterBoundingBoxRef.isDisjointFrom(this.referenceItem1Ref)) ||
+            (this.referenceItem2Ref !== null && !parameterBoundingBoxRef.isDisjointFrom(this.referenceItem2Ref))
         ) {
             return ShaftPlanePosition.OVERLAP;
         }
@@ -585,10 +610,11 @@ export class Shaft {
         // shaft. If the farthest corner of the bounding box is outside any shaft-plane, it
         // overlaps the shaft, otherwise it is inside the shaft
         for (let i = 0; i < this.numberOfPlanesInSet; i++) {
-            const localPlane = this.planeSet[i]!;
+            /// BORROW: element of `planeSet`; valid in this function
+            const localPlaneRef = this.planeSet[i]!;
             if (
-                Shaft.farthestCornerValue(localPlane, parameterBoundingBox) >
-                Math.abs(localPlane.getConstantCoefficient() * epsilon)
+                Shaft.farthestCornerValue(localPlaneRef, parameterBoundingBoxRef) >
+                Math.abs(localPlaneRef.getConstantCoefficient() * epsilon)
             ) {
                 return ShaftPlanePosition.OVERLAP;
             }
@@ -615,7 +641,7 @@ export class Shaft {
         const tMin = Shaft.shaftFaceTestScratchTMin;
         const tMax = Shaft.shaftFaceTestScratchTMax;
         const pTol = Shaft.shaftFaceTestScratchPTol;
-        const face = this.faces.getFace(faceIndex);
+        const face = this.facesRef.getFace(faceIndex);
 
         let someOut = false;
         for (let j = 0; j < face.getNumberOfVertices(); j++) {
@@ -689,7 +715,7 @@ export class Shaft {
             }
         }
 
-        if (this.referenceItem1 !== null || this.referenceItem2 !== null) {
+        if (this.referenceItem1Ref !== null || this.referenceItem2Ref !== null) {
             return ShaftPlanePosition.OVERLAP;
         }
 
@@ -712,7 +738,9 @@ export class Shaft {
         const ray = Ray.fromAffine(this.center1, this.center2.subtract(this.center1));
         const dist = Shaft.shaftFaceTestScratchDistance;
         dist[0] = 1.0 - epsilon;
-        if (GalerkinOccluderTest.faceHit(this.faces, faceIndex, ray, true, true, epsilon, dist, Shaft.NO_EXCLUSIONS)) {
+        if (
+            GalerkinOccluderTest.faceHit(this.facesRef, faceIndex, ray, true, true, epsilon, dist, Shaft.NO_EXCLUSIONS)
+        ) {
             this.cut = true;
             return ShaftPlanePosition.OVERLAP;
         }
@@ -744,12 +772,13 @@ export class Shaft {
     Checks whether the face is inside, outside or overlapping the shaft. An inside
     or overlapping face is appended to culledFaces
     */
-    private cullFace(face: number, culledFaces: number[], epsilon: number): void {
+    /// BORROW: `culledFacesRef`: valid during the call
+    private cullFace(face: number, culledFacesRef: number[], epsilon: number): void {
         if (this.faceIsOnOmitSet(face)) {
             return;
         }
 
-        const boundingBoxSide = this.boundingBoxTest(this.faces.getBounds(face), epsilon);
+        const boundingBoxSide = this.boundingBoxTest(this.facesRef.getBounds(face), epsilon);
         // Face bounding box is inside the shaft, or overlaps with it. If it
         // overlaps, do a more expensive, but definitive, test to see whether
         // the face itself is inside, outside or overlapping the shaft
@@ -758,14 +787,18 @@ export class Shaft {
             (boundingBoxSide === ShaftPlanePosition.INSIDE ||
                 this.shaftFaceTest(face, epsilon) !== ShaftPlanePosition.OUTSIDE)
         ) {
-            culledFaces.push(face);
+            culledFacesRef.push(face);
         }
     }
 
     /** Appends the culled faces, when there are some, as a face set */
-    private addFaceSet(culledFaces: readonly number[], candidateList: GalerkinCandidateList, epsilon: number): void {
+    /// BORROW: `candidateListRef`: valid during the call
+    private addFaceSet(culledFaces: readonly number[], candidateListRef: GalerkinCandidateList, epsilon: number): void {
         if (culledFaces.length > 0) {
-            candidateList.addFaceSet(culledFaces, GalerkinOccluderTest.faceSetBounds(this.faces, culledFaces, epsilon));
+            candidateListRef.addFaceSet(
+                culledFaces,
+                GalerkinOccluderTest.faceSetBounds(this.facesRef, culledFaces, epsilon),
+            );
         }
     }
 
@@ -773,22 +806,23 @@ export class Shaft {
     Breaks the node into its components and does shaft culling on the components:
     the children of an aggregate, the faces of a primitive
     */
+    /// BORROW: `candidateListRef`: valid during the call
     private shaftCullOpenNode(
         node: number,
-        candidateList: GalerkinCandidateList,
+        candidateListRef: GalerkinCandidateList,
         strategy: ShaftCullStrategy,
         epsilon: number,
     ): void {
-        if (this.geometries.isAggregate(node)) {
-            for (let i = 0; i < this.geometries.getNumberOfItems(node) && !this.cut; i++) {
-                this.cullNode(this.geometries.getItem(node, i), candidateList, strategy, epsilon);
+        if (this.geometriesRef.isAggregate(node)) {
+            for (let i = 0; i < this.geometriesRef.getNumberOfItems(node) && !this.cut; i++) {
+                this.cullNode(this.geometriesRef.getItem(node, i), candidateListRef, strategy, epsilon);
             }
         } else {
             const culledFaces: number[] = [];
-            for (let i = 0; i < this.geometries.getNumberOfItems(node) && !this.cut; i++) {
-                this.cullFace(this.geometries.getItem(node, i), culledFaces, epsilon);
+            for (let i = 0; i < this.geometriesRef.getNumberOfItems(node) && !this.cut; i++) {
+                this.cullFace(this.geometriesRef.getItem(node, i), culledFaces, epsilon);
             }
-            this.addFaceSet(culledFaces, candidateList, epsilon);
+            this.addFaceSet(culledFaces, candidateListRef, epsilon);
         }
     }
 
@@ -798,29 +832,30 @@ export class Shaft {
     strategy. Appends to candidateList the node, or its parts, when it overlaps
     or lies inside the shaft
     */
+    /// BORROW: `candidateListRef`: valid during the call
     public cullNode(
         node: number,
-        candidateList: GalerkinCandidateList,
+        candidateListRef: GalerkinCandidateList,
         strategy: ShaftCullStrategy,
         epsilon: number,
     ): void {
         // Unbounded nodes always overlap the shaft
-        const side = this.geometries.isBounded(node)
-            ? this.boundingBoxTest(this.geometries.getBounds(node), epsilon)
+        const side = this.geometriesRef.isBounded(node)
+            ? this.boundingBoxTest(this.geometriesRef.getBounds(node), epsilon)
             : ShaftPlanePosition.OVERLAP;
         switch (side) {
             case ShaftPlanePosition.INSIDE:
                 if (strategy === ShaftCullStrategy.ALWAYS_OPEN && !this.closedNode(node)) {
-                    this.shaftCullOpenNode(node, candidateList, strategy, epsilon);
+                    this.shaftCullOpenNode(node, candidateListRef, strategy, epsilon);
                 } else {
-                    candidateList.addNode(node);
+                    candidateListRef.addNode(node);
                 }
                 break;
             case ShaftPlanePosition.OVERLAP:
                 if (this.closedNode(node)) {
-                    candidateList.addNode(node);
+                    candidateListRef.addNode(node);
                 } else {
-                    this.shaftCullOpenNode(node, candidateList, strategy, epsilon);
+                    this.shaftCullOpenNode(node, candidateListRef, strategy, epsilon);
                 }
                 break;
             default:
@@ -833,37 +868,39 @@ export class Shaft {
     a primitive node that is never closed: kept whole, or broken open into the
     faces inside or overlapping the shaft
     */
+    /// BORROW: `candidateListRef`: valid during the call
     private cullFaceSet(
         world: GalerkinCandidateList,
         entry: number,
-        candidateList: GalerkinCandidateList,
+        candidateListRef: GalerkinCandidateList,
         strategy: ShaftCullStrategy,
         epsilon: number,
     ): void {
         const side = this.boundingBoxTest(world.getBounds(entry), epsilon);
         if (side === ShaftPlanePosition.INSIDE && strategy !== ShaftCullStrategy.ALWAYS_OPEN) {
-            candidateList.addEntryOf(world, entry);
+            candidateListRef.addEntryOf(world, entry);
         } else if (side === ShaftPlanePosition.INSIDE || side === ShaftPlanePosition.OVERLAP) {
             const culledFaces: number[] = [];
             for (let i = 0; i < world.getNumberOfFaces(entry) && !this.cut; i++) {
                 this.cullFace(world.getFace(entry, i), culledFaces, epsilon);
             }
-            this.addFaceSet(culledFaces, candidateList, epsilon);
+            this.addFaceSet(culledFaces, candidateListRef, epsilon);
         }
     }
 
     /** Appends to candidateList the entries of world that overlap or lie inside the shaft */
+    /// BORROW: `worldRef`, `candidateListRef`: valid during the call
     public doCulling(
-        world: GalerkinCandidateList | null,
-        candidateList: GalerkinCandidateList,
+        worldRef: GalerkinCandidateList | null,
+        candidateListRef: GalerkinCandidateList,
         strategy: ShaftCullStrategy,
         epsilon: number,
     ): void {
-        for (let i = 0; world !== null && i < world.size() && !this.cut; i++) {
-            if (world.isFaceSet(i)) {
-                this.cullFaceSet(world, i, candidateList, strategy, epsilon);
+        for (let i = 0; worldRef !== null && i < worldRef.size() && !this.cut; i++) {
+            if (worldRef.isFaceSet(i)) {
+                this.cullFaceSet(worldRef, i, candidateListRef, strategy, epsilon);
             } else {
-                this.cullNode(world.getNode(i), candidateList, strategy, epsilon);
+                this.cullNode(worldRef.getNode(i), candidateListRef, strategy, epsilon);
             }
         }
     }

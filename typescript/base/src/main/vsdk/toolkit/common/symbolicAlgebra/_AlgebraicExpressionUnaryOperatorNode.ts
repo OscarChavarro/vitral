@@ -4,15 +4,18 @@ import { AlgebraicExpressionException } from "./AlgebraicExpressionException.js"
 import { _AlgebraicExpressionNode } from "./_AlgebraicExpressionNode.js";
 
 export class _AlgebraicExpressionUnaryOperatorNode extends _AlgebraicExpressionNode {
+    /// OWN: part of this object until `_AlgebraicExpressionUnaryOperatorNode.setOperand`
     private operand: _AlgebraicExpressionNode | null = null;
 
+    /// BORROW: `_parentRef`: expression that owns the tree of this node, and outlives it
     public constructor(
-        _parent: unknown,
+        _parentRef: unknown,
         private readonly name: string,
     ) {
         super();
     }
 
+    /// OWN: `operand`: ownership passes to this node; held until it is replaced or released with it
     public setOperand(operand: _AlgebraicExpressionNode): void {
         this.operand = operand;
     }

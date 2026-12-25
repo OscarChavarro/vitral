@@ -36,22 +36,25 @@ export class CsgSolidBounds {
         const used = operation === CsgOperation.DIFFERENCE ? 1 : count;
         let combined = new GeometryBounds();
         for (let i = 0; i < used; ++i) {
-            const operand = expression.getOperand(i);
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const operandRef = expression.getOperand(i);
             let bounds = new GeometryBounds();
-            let child: CsgExpression | null = null;
-            if (operand === null) bounds.setIndeterminate();
-            else if ((child = operand.getChildExpression()) !== null) {
+            /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this function
+            let childRef: CsgExpression | null = null;
+            if (operandRef === null) bounds.setIndeterminate();
+            else if ((childRef = operandRef.getChildExpression()) !== null) {
                 const forward: Matrix4x4d[] = [new Matrix4x4d()];
                 const inverse: Matrix4x4d[] = [new Matrix4x4d()];
-                if (!operand.isStructuralTraversalSafe() || !child.isStructuralTraversalSafe()) bounds.setUnsupported();
-                else if (operand.queryAffinePlacement(forward, inverse) !== AffinePlacementStatus.Valid)
+                if (!operandRef.isStructuralTraversalSafe() || !childRef.isStructuralTraversalSafe())
+                    bounds.setUnsupported();
+                else if (operandRef.queryAffinePlacement(forward, inverse) !== AffinePlacementStatus.Valid)
                     bounds.setIndeterminate();
                 else {
                     const local = new GeometryBounds();
-                    CsgSolidBounds.queryExpression(child, path, local);
+                    CsgSolidBounds.queryExpression(childRef, path, local);
                     bounds = local.transformed(forward[0]!);
                 }
-            } else operand.getSolidBounds(bounds);
+            } else operandRef.getSolidBounds(bounds);
             if (i === 0) combined = new GeometryBounds(bounds);
             else
                 combined =

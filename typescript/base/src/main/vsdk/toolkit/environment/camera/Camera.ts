@@ -469,7 +469,9 @@ export class Camera extends Entity {
     The no-argument Java overload passes `(int)viewportXSize` and
     `(int)viewportYSize`.
     */
+    /// OWN (return): new object; the caller owns it
     public exportToCameraSnapshot(): CameraSnapshot;
+    /// OWN (return): new object; the caller owns it
     public exportToCameraSnapshot(viewportXSize: number, viewportYSize: number): CameraSnapshot;
     public exportToCameraSnapshot(viewportXSize?: number, viewportYSize?: number): CameraSnapshot {
         if (viewportXSize === undefined || viewportYSize === undefined) {
@@ -762,6 +764,7 @@ export class Camera extends Entity {
     @return a new plane as part of the 6 planes representing current camera's
     viewing volume
     */
+    /// OWN (return): new object; the caller owns it
     public calculateUPlaneAtPixel(x: number, _y: number): InfinitePlane {
         // 1. Calculate the angle between the front vector and the plane
         this.updateVectors();
@@ -782,6 +785,7 @@ export class Camera extends Entity {
     @return a new plane as part of the 6 planes representing current camera's
     viewing volume
     */
+    /// OWN (return): new object; the caller owns it
     public calculateUPlane(u: number): InfinitePlane {
         if (this.projectionMode === Camera.PROJECTION_MODE_ORTHOGONAL) {
             u /= this.orthogonalZoom;
@@ -821,6 +825,7 @@ export class Camera extends Entity {
         n = n.normalized();
 
         // 3. Build the plane and return
+        /// OWN: returned to the caller
         let plane: InfinitePlane;
 
         plane = new InfinitePlane(n, this.position);
@@ -839,6 +844,7 @@ export class Camera extends Entity {
     @return a new plane as part of the 6 planes representing current camera's
     viewing volume
     */
+    /// OWN (return): new object; the caller owns it
     public calculateVPlaneAtPixel(_x: number, y: number): InfinitePlane {
         // 1. Calculate the angle between the front vector and the plane
         this.updateVectors();
@@ -853,6 +859,7 @@ export class Camera extends Entity {
     @return a new plane as part of the 6 planes representing current camera's
     viewing volume
     */
+    /// OWN (return): new object; the caller owns it
     public calculateVPlane(v: number): InfinitePlane {
         if (this.projectionMode === Camera.PROJECTION_MODE_ORTHOGONAL) {
             v /= this.orthogonalZoom;
@@ -892,6 +899,7 @@ export class Camera extends Entity {
         n = n.normalized();
 
         // 3. Build the plane and return
+        /// OWN: returned to the caller
         let plane: InfinitePlane;
 
         plane = new InfinitePlane(n, this.position);
@@ -908,7 +916,9 @@ export class Camera extends Entity {
     @return a new plane as part of the 6 planes representing current camera's
     viewing volume
     */
+    /// OWN (return): new object; the caller owns it
     public calculateNearPlane(): InfinitePlane {
+        /// OWN: returned to the caller
         let plane: InfinitePlane;
 
         let f: Vector3Dd = new Vector3Dd(this.front);
@@ -931,7 +941,9 @@ export class Camera extends Entity {
     @return a new plane as part of the 6 planes representing current camera's
     viewing volume
     */
+    /// OWN (return): new object; the caller owns it
     public calculateFarPlane(): InfinitePlane {
+        /// OWN: returned to the caller
         let plane: InfinitePlane;
 
         let f: Vector3Dd = new Vector3Dd(this.front);
@@ -952,31 +964,32 @@ export class Camera extends Entity {
     */
     private calculateOutcodeBits(p: Vector4Dd): number;
     private calculateOutcodeBits(p: Vector3Dd): number;
+    /// BORROW: `rightRef`, `leftRef`, `upRef`, `downRef`, `farRef`, `nearRef`: valid during the call
     private calculateOutcodeBits(
         p: Vector3Dd,
-        right: InfinitePlane,
-        left: InfinitePlane,
-        up: InfinitePlane,
-        down: InfinitePlane,
-        far: InfinitePlane,
-        near: InfinitePlane,
+        rightRef: InfinitePlane,
+        leftRef: InfinitePlane,
+        upRef: InfinitePlane,
+        downRef: InfinitePlane,
+        farRef: InfinitePlane,
+        nearRef: InfinitePlane,
     ): number;
     private calculateOutcodeBits(
         p: Vector4Dd | Vector3Dd,
-        right?: InfinitePlane,
-        left?: InfinitePlane,
-        up?: InfinitePlane,
-        down?: InfinitePlane,
-        far?: InfinitePlane,
-        near?: InfinitePlane,
+        rightRef?: InfinitePlane,
+        leftRef?: InfinitePlane,
+        upRef?: InfinitePlane,
+        downRef?: InfinitePlane,
+        farRef?: InfinitePlane,
+        nearRef?: InfinitePlane,
     ): number {
         if (p instanceof Vector4Dd) {
             return this.calculateOutcodeBitsHomogeneous(p);
         }
-        if (right === undefined) {
+        if (rightRef === undefined) {
             return this.calculateOutcodeBitsCanonic(p);
         }
-        return this.calculateOutcodeBitsPlanes(p, right, left!, up!, down!, far!, near!);
+        return this.calculateOutcodeBitsPlanes(p, rightRef, leftRef!, upRef!, downRef!, farRef!, nearRef!);
     }
 
     /**
@@ -1053,33 +1066,34 @@ export class Camera extends Entity {
     line clipping algorithm. The camera view volume should be represented
     by its six bounding planes.
     */
+    /// BORROW: `rightRef`, `leftRef`, `upRef`, `downRef`, `farRef`, `nearRef`: valid during the call
     private calculateOutcodeBitsPlanes(
         p: Vector3Dd,
-        right: InfinitePlane,
-        left: InfinitePlane,
-        up: InfinitePlane,
-        down: InfinitePlane,
-        far: InfinitePlane,
-        near: InfinitePlane,
+        rightRef: InfinitePlane,
+        leftRef: InfinitePlane,
+        upRef: InfinitePlane,
+        downRef: InfinitePlane,
+        farRef: InfinitePlane,
+        nearRef: InfinitePlane,
     ): number {
         let bits = 0x00;
 
-        if (right.doContainmentTestHalfSpace(p, VSDK.EPSILON) === Geometry.OUTSIDE) {
+        if (rightRef.doContainmentTestHalfSpace(p, VSDK.EPSILON) === Geometry.OUTSIDE) {
             bits |= Camera.OPCODE_RIGHT;
         }
-        if (left.doContainmentTestHalfSpace(p, VSDK.EPSILON) === Geometry.OUTSIDE) {
+        if (leftRef.doContainmentTestHalfSpace(p, VSDK.EPSILON) === Geometry.OUTSIDE) {
             bits |= Camera.OPCODE_LEFT;
         }
-        if (up.doContainmentTestHalfSpace(p, VSDK.EPSILON) === Geometry.OUTSIDE) {
+        if (upRef.doContainmentTestHalfSpace(p, VSDK.EPSILON) === Geometry.OUTSIDE) {
             bits |= Camera.OPCODE_UP;
         }
-        if (down.doContainmentTestHalfSpace(p, VSDK.EPSILON) === Geometry.OUTSIDE) {
+        if (downRef.doContainmentTestHalfSpace(p, VSDK.EPSILON) === Geometry.OUTSIDE) {
             bits |= Camera.OPCODE_DOWN;
         }
-        if (far.doContainmentTestHalfSpace(p, VSDK.EPSILON) === Geometry.OUTSIDE) {
+        if (farRef.doContainmentTestHalfSpace(p, VSDK.EPSILON) === Geometry.OUTSIDE) {
             bits |= Camera.OPCODE_FAR;
         }
-        if (near.doContainmentTestHalfSpace(p, VSDK.EPSILON) === Geometry.OUTSIDE) {
+        if (nearRef.doContainmentTestHalfSpace(p, VSDK.EPSILON) === Geometry.OUTSIDE) {
             bits |= Camera.OPCODE_NEAR;
         }
 
@@ -1101,6 +1115,7 @@ export class Camera extends Entity {
     camera view volume, with the endpoints of that segment; not accepted if line
     is to be totally removed on an clipping operation
     */
+    /// OWN (return): new object; the caller owns it
     public clipLineCohenSutherlandPlanes(point0: Vector3Dd, point1: Vector3Dd): ClippedLine3DResult {
         //- Local variables definition ------------------------------------
         let outcode0: number; // 6bit containment code for point0
@@ -1109,12 +1124,19 @@ export class Camera extends Entity {
         let clippingMidPoint: Vector3Dd; // Selected endpoint clipped for iteration
         let testRay: Ray; // Ray use for general line/plane clipping
         let dirFromP0ToP1: Vector3Dd; // Temporary for testRay construction
+        /// OWN: released at the end of this function
         let rightPlane: InfinitePlane; // 6 planes defining current camera
+        /// OWN: released at the end of this function
         let leftPlane: InfinitePlane; //   view volume. Note that intersection
+        /// OWN: released at the end of this function
         let upPlane: InfinitePlane; //   tests are done against these planes
+        /// OWN: released at the end of this function
         let downPlane: InfinitePlane; //   using general case non-optimal
+        /// OWN: released at the end of this function
         let nearPlane: InfinitePlane; //   intersections! This sould be
+        /// OWN: released at the end of this function
         let farPlane: InfinitePlane; //   optimized
+        /// OWN: released at the end of this function
         let clippingPlane: InfinitePlane | null; // Selected plane for each iteration
 
         //- Algorithm initial state ---------------------------------------
@@ -1128,7 +1150,7 @@ export class Camera extends Entity {
         downPlane = this.calculateVPlane(-0.5);
         nearPlane = this.calculateNearPlane();
         farPlane = this.calculateFarPlane();
-        // As in Java, the near plane is passed in the `far` slot and vice versa.
+        // As in Java, the near plane is passed in the `farRef` slot and vice versa.
         outcode0 = this.calculateOutcodeBits(point0, rightPlane, leftPlane, upPlane, downPlane, nearPlane, farPlane);
         outcode1 = this.calculateOutcodeBits(point1, rightPlane, leftPlane, upPlane, downPlane, nearPlane, farPlane);
         dirFromP0ToP1 = point1.subtract(point0);
@@ -1243,6 +1265,7 @@ export class Camera extends Entity {
     @return accepted if at least a segment of the given 3D line is visible from
     current camera, with the endpoints of that segment
     */
+    /// OWN (return): new object; the caller owns it
     public clipLineCohenSutherlandCanonicVolume(point0: Vector3Dd, point1: Vector3Dd): ClippedLine3DResult {
         //- Local variables definition ------------------------------------
         let outcode0: number; // 6bit containment code for point0
@@ -1509,6 +1532,7 @@ export class Camera extends Entity {
             r = new Ray(p, inPoint.subtract(p));
 
             // 3.3. Project point in view plane from perspective eyepoint
+            /// OWN: released at the end of this function
             const hit: Ray | null = viewPlane.doIntersectionFirstHit(r);
             if (hit === null || r.getDirection().length() < VSDK.EPSILON) {
                 return null;
@@ -1591,28 +1615,29 @@ export class Camera extends Entity {
     without an argument this delegates to `Entity.clone()` as Java does.
     */
     public override clone(): unknown;
-    public override clone(other: Camera): void;
-    public override clone(other?: Camera): unknown {
-        if (other === undefined) {
+    /// BORROW: `otherRef`: valid during the call
+    public override clone(otherRef: Camera): void;
+    public override clone(otherRef?: Camera): unknown {
+        if (otherRef === undefined) {
             return super.clone();
         }
-        this.focalDistance = other.focalDistance;
-        this.projectionMode = other.projectionMode;
-        this.fov = other.fov;
-        this.orthogonalZoom = other.orthogonalZoom;
-        this.nearPlaneDistance = other.nearPlaneDistance;
-        this.farPlaneDistance = other.farPlaneDistance;
-        this.viewportXSize = other.viewportXSize;
-        this.viewportYSize = other.viewportYSize;
-        this.up = other.up;
-        this.front = other.front;
-        this.left = other.left;
-        this.position = other.position;
-        this.name = other.name;
-        this.frontWithScale = other.frontWithScale;
-        this.upWithScale = other.upWithScale;
-        this.rightWithScale = other.rightWithScale;
-        this.normalizingTransformation = other.normalizingTransformation;
+        this.focalDistance = otherRef.focalDistance;
+        this.projectionMode = otherRef.projectionMode;
+        this.fov = otherRef.fov;
+        this.orthogonalZoom = otherRef.orthogonalZoom;
+        this.nearPlaneDistance = otherRef.nearPlaneDistance;
+        this.farPlaneDistance = otherRef.farPlaneDistance;
+        this.viewportXSize = otherRef.viewportXSize;
+        this.viewportYSize = otherRef.viewportYSize;
+        this.up = otherRef.up;
+        this.front = otherRef.front;
+        this.left = otherRef.left;
+        this.position = otherRef.position;
+        this.name = otherRef.name;
+        this.frontWithScale = otherRef.frontWithScale;
+        this.upWithScale = otherRef.upWithScale;
+        this.rightWithScale = otherRef.rightWithScale;
+        this.normalizingTransformation = otherRef.normalizingTransformation;
         this.markModified();
         return undefined;
     }

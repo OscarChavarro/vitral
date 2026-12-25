@@ -29,38 +29,44 @@ export class Gizmo2DProjector implements GizmoPrimitiveSink {
     private readonly projection: Matrix4x4d;
     private readonly width: number;
     private readonly height: number;
-    private readonly gizmo2DDrawList: Gizmo2DDrawList;
+    /// BORROW: draw list of the caller; must outlive this projector
+    private readonly gizmo2DDrawListRef: Gizmo2DDrawList;
 
     /**
-    @param camera camera viewing the gizmo, with its viewport size updated,
+    @param cameraRef camera viewing the gizmo, with its viewport size updated,
     or the matrix that takes the primitives to clip space, followed by the
     width and height of the viewport, in pixels
-    @param gizmo2DDrawList list receiving the projected primitives
+    @param gizmo2DDrawListRef list receiving the projected primitives
     */
-    public constructor(camera: Camera, gizmo2DDrawList: Gizmo2DDrawList);
-    public constructor(projection: Matrix4x4d, width: number, height: number, gizmo2DDrawList: Gizmo2DDrawList);
+    /// BORROW: `cameraRef`: valid during the call
+    /// BORROW: `gizmo2DDrawListRef`: kept in attribute `gizmo2DDrawListRef`
+    public constructor(cameraRef: Camera, gizmo2DDrawListRef: Gizmo2DDrawList);
+    /// BORROW: `gizmo2DDrawListRef`: kept in attribute `gizmo2DDrawListRef`
+    public constructor(projection: Matrix4x4d, width: number, height: number, gizmo2DDrawListRef: Gizmo2DDrawList);
     public constructor(
         a: Camera | Matrix4x4d,
         b: Gizmo2DDrawList | number,
         height?: number,
-        gizmo2DDrawList?: Gizmo2DDrawList,
+        gizmo2DDrawListRef?: Gizmo2DDrawList,
     ) {
         if (typeof b !== "number") {
-            const camera = a as Camera;
-            this.projection = camera.calculateProjectionMatrix();
-            this.width = camera.getViewportXSize();
-            this.height = camera.getViewportYSize();
-            this.gizmo2DDrawList = b;
+            /// BORROW: parameter `a`; valid in this function
+            const cameraRef = a as Camera;
+            this.projection = cameraRef.calculateProjectionMatrix();
+            this.width = cameraRef.getViewportXSize();
+            this.height = cameraRef.getViewportYSize();
+            this.gizmo2DDrawListRef = b;
         } else {
             this.projection = a as Matrix4x4d;
             this.width = b;
             this.height = height!;
-            this.gizmo2DDrawList = gizmo2DDrawList!;
+            this.gizmo2DDrawListRef = gizmo2DDrawListRef!;
         }
     }
 
+    /// BORROW (return): attribute `gizmo2DDrawListRef`
     public getGizmo2DDrawList(): Gizmo2DDrawList {
-        return this.gizmo2DDrawList;
+        return this.gizmo2DDrawListRef;
     }
 
     //= Polygons ==========================================================
@@ -89,7 +95,7 @@ export class Gizmo2DProjector implements GizmoPrimitiveSink {
             y[i] = this.toPixelY(ndc.y());
             depth += ndc.z();
         }
-        this.gizmo2DDrawList.addPolygon(x, y, depth / n, color, opacity);
+        this.gizmo2DDrawListRef.addPolygon(x, y, depth / n, color, opacity);
     }
 
     /**
@@ -152,7 +158,7 @@ export class Gizmo2DProjector implements GizmoPrimitiveSink {
         }
         const a = clipped[0]!.dividedByW();
         const b = clipped[1]!.dividedByW();
-        this.gizmo2DDrawList.addLine(
+        this.gizmo2DDrawListRef.addLine(
             this.toPixelX(a.x()),
             this.toPixelY(a.y()),
             this.toPixelX(b.x()),

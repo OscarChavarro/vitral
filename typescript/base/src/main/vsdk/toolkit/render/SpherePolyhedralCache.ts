@@ -16,6 +16,7 @@ export class SpherePolyhedralCacheEntry {
     private readonly radius: number;
     private readonly meridians: number;
     private readonly parallels: number;
+    /// OWN: part of this object; released with it
     private readonly solid: PolyhedralBoundedSolid;
     private readonly positions: Float32Array;
     private readonly normals: Float32Array;
@@ -24,6 +25,7 @@ export class SpherePolyhedralCacheEntry {
     private readonly biNormals: Float32Array;
 
     /** @internal */
+    /// OWN: `solid`: ownership passes to this entry; released with this object
     public constructor(
         radius: number,
         meridians: number,
@@ -72,6 +74,7 @@ export class SpherePolyhedralCacheEntry {
     @return the sphere as a polyhedral bounded solid, shared by every
     user of the entry: it must not be modified
     */
+    /// BORROW (return): attribute `solid`
     public getSolid(): PolyhedralBoundedSolid {
         return this.solid;
     }
@@ -163,18 +166,21 @@ export class SpherePolyhedralCache {
     private constructor() {}
 
     /**
-    @param sphere sphere to tessellate
+    @param sphereRef sphere to tessellate
     @param meridians number of meridians
     @param parallels number of bands between the poles
     @return the cached tessellation of a sphere of that radius, created the
     first time it is asked for
     */
-    public static obtain(sphere: Sphere, meridians: number, parallels: number): SpherePolyhedralCacheEntry {
-        const key: string = sphere.getRadius() + "/" + meridians + "/" + parallels;
+    /// BORROW: `sphereRef`: valid during the call
+    /// BORROW (return): entry of the global cache; valid until the next `obtain` or `clear`
+    public static obtain(sphereRef: Sphere, meridians: number, parallels: number): SpherePolyhedralCacheEntry {
+        const key: string = sphereRef.getRadius() + "/" + meridians + "/" + parallels;
+        /// OWN: handed to list `SpherePolyhedralCache.ENTRIES`, returned to the caller
         let entry: SpherePolyhedralCacheEntry | undefined = SpherePolyhedralCache.ENTRIES.get(key);
 
         if (entry === undefined) {
-            entry = SpherePolyhedralCache.build(sphere, meridians, parallels);
+            entry = SpherePolyhedralCache.build(sphereRef, meridians, parallels);
             if (SpherePolyhedralCache.ENTRIES.size >= SpherePolyhedralCache.MAX_CACHED_ENTRIES) {
                 SpherePolyhedralCache.ENTRIES.clear();
             }
@@ -190,8 +196,11 @@ export class SpherePolyhedralCache {
         SpherePolyhedralCache.ENTRIES.clear();
     }
 
-    private static build(sphere: Sphere, meridians: number, parallels: number): SpherePolyhedralCacheEntry {
-        const solid: PolyhedralBoundedSolid = sphere.exportToPolyhedralBoundedSolid(meridians, parallels);
+    /// BORROW: `sphereRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    private static build(sphereRef: Sphere, meridians: number, parallels: number): SpherePolyhedralCacheEntry {
+        /// OWN: handed to the new `SpherePolyhedralCacheEntry`
+        const solid: PolyhedralBoundedSolid = sphereRef.exportToPolyhedralBoundedSolid(meridians, parallels);
         const triangles: Vector3Dd[] = SpherePolyhedralCache.collectTriangles(solid);
         const vertexCount: number = triangles.length;
         const positions: Float32Array = new Float32Array(vertexCount * 3);
@@ -199,7 +208,7 @@ export class SpherePolyhedralCache {
         const uvs: Float32Array = new Float32Array(vertexCount * 2);
         const tangents: Float32Array = new Float32Array(vertexCount * 3);
         const biNormals: Float32Array = new Float32Array(vertexCount * 3);
-        const radius: number = sphere.getRadius();
+        const radius: number = sphereRef.getRadius();
 
         for (let t: number = 0; t + 2 < vertexCount; t += 3) {
             const theta: number[] = [0, 0, 0];
@@ -222,9 +231,9 @@ export class SpherePolyhedralCache {
             for (let k: number = 0; k < 3; k++) {
                 const i: number = t + k;
                 const p: Vector3Dd = triangles[i]!;
-                const n: Vector3Dd = sphere.sphereNormal(theta[k]!, phi[k]!);
-                const tangent: Vector3Dd = sphere.sphereTangent(theta[k]!, phi[k]!);
-                const biNormal: Vector3Dd = sphere.sphereBinormal(theta[k]!, phi[k]!);
+                const n: Vector3Dd = sphereRef.sphereNormal(theta[k]!, phi[k]!);
+                const tangent: Vector3Dd = sphereRef.sphereTangent(theta[k]!, phi[k]!);
+                const biNormal: Vector3Dd = sphereRef.sphereBinormal(theta[k]!, phi[k]!);
 
                 SpherePolyhedralCache.put(positions, i, p);
                 SpherePolyhedralCache.put(normals, i, n);
@@ -253,20 +262,21 @@ export class SpherePolyhedralCache {
     small ones are taken one turn further), and gives the poles the mean
     angle of the other corners.
     */
-    private static makeContinuous(theta: number[], pole: boolean[]): void {
+    /// BORROW: `thetaRef`, `poleRef`: valid during the call
+    private static makeContinuous(thetaRef: number[], poleRef: boolean[]): void {
         let min: number = Number.MAX_VALUE;
         let max: number = -Number.MAX_VALUE;
 
         for (let k: number = 0; k < 3; k++) {
-            if (!pole[k]) {
-                min = Math.min(min, theta[k]!);
-                max = Math.max(max, theta[k]!);
+            if (!poleRef[k]) {
+                min = Math.min(min, thetaRef[k]!);
+                max = Math.max(max, thetaRef[k]!);
             }
         }
         if (max - min > Math.PI) {
             for (let k: number = 0; k < 3; k++) {
-                if (!pole[k] && theta[k]! < Math.PI) {
-                    theta[k] = theta[k]! + 2 * Math.PI;
+                if (!poleRef[k] && thetaRef[k]! < Math.PI) {
+                    thetaRef[k] = thetaRef[k]! + 2 * Math.PI;
                 }
             }
         }
@@ -275,14 +285,14 @@ export class SpherePolyhedralCache {
         let count: number = 0;
 
         for (let k: number = 0; k < 3; k++) {
-            if (!pole[k]) {
-                sum += theta[k]!;
+            if (!poleRef[k]) {
+                sum += thetaRef[k]!;
                 count++;
             }
         }
         for (let k: number = 0; k < 3; k++) {
-            if (pole[k]) {
-                theta[k] = count > 0 ? sum / count : 0;
+            if (poleRef[k]) {
+                thetaRef[k] = count > 0 ? sum / count : 0;
             }
         }
     }
@@ -292,28 +302,33 @@ export class SpherePolyhedralCache {
     face, from its outer loop), three consecutive per triangle, each one
     counterclockwise seen from outside the sphere
     */
-    private static collectTriangles(solid: PolyhedralBoundedSolid): Vector3Dd[] {
+    /// BORROW: `solidRef`: valid during the call
+    private static collectTriangles(solidRef: PolyhedralBoundedSolid): Vector3Dd[] {
         const triangles: Vector3Dd[] = [];
 
-        for (let f: number = 0; f < solid.getPolygonsList().size(); f++) {
-            const face: _PolyhedralBoundedSolidFace | null = solid.getPolygonsList().get(f) ?? null;
+        for (let f: number = 0; f < solidRef.getPolygonsList().size(); f++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef: _PolyhedralBoundedSolidFace | null = solidRef.getPolygonsList().get(f) ?? null;
 
-            if (face === null || face.getBoundariesList().size() < 1) {
+            if (faceRef === null || faceRef.getBoundariesList().size() < 1) {
                 continue;
             }
-            const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(0) ?? null;
-            const start: _PolyhedralBoundedSolidHalfEdge | null =
-                loop !== null ? loop.getBoundaryStartHalfEdge() : null;
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef: _PolyhedralBoundedSolidLoop | null = faceRef.getBoundariesList().get(0) ?? null;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            const startRef: _PolyhedralBoundedSolidHalfEdge | null =
+                loopRef !== null ? loopRef.getBoundaryStartHalfEdge() : null;
             const polygon: Vector3Dd[] = [];
 
-            if (start === null) {
+            if (startRef === null) {
                 continue;
             }
-            let he: _PolyhedralBoundedSolidHalfEdge | null = start;
+            /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let heRef: _PolyhedralBoundedSolidHalfEdge | null = startRef;
             do {
-                polygon.push(he.getStartingVertex().getPosition());
-                he = he.next();
-            } while (he !== start && he !== null);
+                polygon.push(heRef.getStartingVertex().getPosition());
+                heRef = heRef.next();
+            } while (heRef !== startRef && heRef !== null);
 
             for (let i: number = 1; i + 1 < polygon.length; i++) {
                 const a: Vector3Dd = polygon[0]!;

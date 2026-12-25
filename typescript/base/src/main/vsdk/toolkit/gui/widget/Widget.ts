@@ -15,13 +15,19 @@ hierarchical
 export class Widget extends PresentationElement {
     // Basic / fundamental / atomic elements
 
+    /// ARENA: elements of this widget, which holds them until its end
     private readonly commandList: WidgetCommand[];
+    /// ARENA: elements of this widget, which holds them until its end
     private readonly variableList: WidgetVariable[];
     private readonly messagesTable: Map<string, string>;
     // Composite elements
-    private menubar: WidgetMenu | null;
+    /// ARENA: menu bar of this widget, which holds it until its end or until it is replaced; or null
+    private menubarRef: WidgetMenu | null;
+    /// ARENA: elements of this widget, which holds them until its end; they can also be children of another menu
     private readonly popupMenuList: WidgetMenu[];
+    /// ARENA: elements of this widget, which holds them until its end
     private readonly buttonGroupList: WidgetButtonGroup[];
+    /// ARENA: elements of this widget, which holds them until its end; they can also be children of another dialog
     private dialogList: WidgetDialog[];
 
     public getDialogList(): WidgetDialog[] {
@@ -34,7 +40,7 @@ export class Widget extends PresentationElement {
 
     public constructor() {
         super();
-        this.menubar = null;
+        this.menubarRef = null;
         this.popupMenuList = [];
         this.commandList = [];
         this.buttonGroupList = [];
@@ -59,93 +65,112 @@ export class Widget extends PresentationElement {
         return msg;
     }
 
+    /// OWN: `m`: ownership passes to this widget, which holds it until its end or until it is replaced
     public setMenubar(m: WidgetMenu | null): void {
-        this.menubar = m;
+        this.menubarRef = m;
     }
 
+    /// BORROW (return): attribute `menubarRef`
     public getMenubar(): WidgetMenu | null {
-        return this.menubar;
+        return this.menubarRef;
     }
 
+    /// BORROW (return): command of `commandList`, or null; owned by this widget
     public getCommandByName(name: string): WidgetCommand | null {
-        let command: WidgetCommand | null = null;
-        let candidate: WidgetCommand;
+        /// BORROW: `candidateRef`; valid in this function
+        let commandRef: WidgetCommand | null = null;
+        /// BORROW: element of `commandList`; valid in this function
+        let candidateRef: WidgetCommand;
         let i: number;
 
         for (i = 0; i < this.commandList.length; i++) {
-            candidate = this.commandList[i]!;
-            if (candidate.getId() === name) {
-                command = candidate;
+            candidateRef = this.commandList[i]!;
+            if (candidateRef.getId() === name) {
+                commandRef = candidateRef;
                 break;
             }
         }
-        return command;
+        return commandRef;
     }
 
+    /// BORROW (return): group of `buttonGroupList`, or null; owned by this widget
     public getButtonGroup(name: string | null): WidgetButtonGroup | null {
         if (name === null) {
             return null;
         }
 
-        let group: WidgetButtonGroup | null = null;
-        let candidate: WidgetButtonGroup;
+        /// BORROW: `candidateRef`; valid in this function
+        let groupRef: WidgetButtonGroup | null = null;
+        /// BORROW: element of `buttonGroupList`; valid in this function
+        let candidateRef: WidgetButtonGroup;
         let i: number;
 
         for (i = 0; i < this.buttonGroupList.length; i++) {
-            candidate = this.buttonGroupList[i]!;
-            if (candidate.getName() === name) {
-                group = candidate;
+            candidateRef = this.buttonGroupList[i]!;
+            if (candidateRef.getName() === name) {
+                groupRef = candidateRef;
                 break;
             }
         }
-        return group;
+        return groupRef;
     }
 
+    /// BORROW (return): menu of `popupMenuList`, or null; owned by this widget
     public getPopup(name: string | null): WidgetMenu | null {
-        let menu: WidgetMenu | null = null;
-        let candidate: WidgetMenu;
+        /// BORROW: `candidateRef`; valid in this function
+        let menuRef: WidgetMenu | null = null;
+        /// BORROW: element of `popupMenuList`; valid in this function
+        let candidateRef: WidgetMenu;
 
         let i: number;
         for (i = 0; i < this.popupMenuList.length; i++) {
-            candidate = this.popupMenuList[i]!;
-            if (candidate.getName() === name) {
-                menu = candidate;
+            candidateRef = this.popupMenuList[i]!;
+            if (candidateRef.getName() === name) {
+                menuRef = candidateRef;
                 break;
             }
         }
-        return menu;
+        return menuRef;
     }
 
+    /// OWN: `p`: ownership passes to this widget; released with it
     public addPopupMenu(p: WidgetMenu): void {
         this.popupMenuList.push(p);
     }
 
+    /// OWN: `c`: ownership passes to this widget; released with it
     public addCommand(c: WidgetCommand): void {
         this.commandList.push(c);
     }
 
+    /// OWN: `b`: ownership passes to this widget; released with it
     public addButtonGroup(b: WidgetButtonGroup): void {
         this.buttonGroupList.push(b);
     }
 
+    /// OWN: `dialog`: ownership passes to this widget; released with it
     public addDialog(dialog: WidgetDialog): void {
         this.dialogList.push(dialog);
     }
 
     /** Returns a dialog definition by its stable, shared identifier. */
+    /// BORROW (return): dialog of `dialogList`, or null; owned by this widget
     public getDialogById(id: string): WidgetDialog | null {
-        for (const dialog of this.dialogList) {
-            if (dialog.getId() === id) {
-                return dialog;
+        /// BORROW: element of `dialogList`; valid in this function
+        for (const dialogRef of this.dialogList) {
+            if (dialogRef.getId() === id) {
+                return dialogRef;
             }
         }
         return null;
     }
 
+    /// OWN: `variable`: ownership passes to this widget; released with it
     public addVariable(variable: WidgetVariable): void {
         this.variableList.push(variable);
     }
 
+    /// BORROW (return): variable of `variableList`, or null; owned by this widget
     public getVariableByName(name: string): WidgetVariable | null {
         let i: number;
         for (i = 0; i < this.variableList.length; i++) {
@@ -166,18 +191,19 @@ export class Widget extends PresentationElement {
         msg = msg + "Widget cache structure contains " + this.commandList.length + " commands registered\n";
 
         let i: number;
-        let command: WidgetCommand;
+        /// BORROW: element of `commandList`; valid in this function
+        let commandRef: WidgetCommand;
         for (i = 0; i < this.commandList.length; i++) {
-            command = this.commandList[i]!;
-            msg = msg + command.toString();
+            commandRef = this.commandList[i]!;
+            msg = msg + commandRef.toString();
         }
 
-        if (this.menubar === null) {
+        if (this.menubarRef === null) {
             msg = msg + "There is NO menubar!";
         } else {
-            msg = msg + 'There is a menubar active, called "' + this.menubar.getName() + '"\n';
+            msg = msg + 'There is a menubar active, called "' + this.menubarRef.getName() + '"\n';
             msg = msg + "Dumping menubar tree structure...\n";
-            msg = msg + this.menubar.toString();
+            msg = msg + this.menubarRef.toString();
         }
 
         /**
@@ -185,16 +211,18 @@ export class Widget extends PresentationElement {
          */
 
         //-----------------------------------------------------------------------------------
-        let dialog: WidgetDialog;
+        /// BORROW: element of `dialogList`; valid in this function
+        let dialogRef: WidgetDialog;
         for (i = 0; i < this.dialogList.length; i++) {
-            dialog = this.dialogList[i]!;
-            msg = msg + dialog.toString();
+            dialogRef = this.dialogList[i]!;
+            msg = msg + dialogRef.toString();
         }
 
-        let variable: WidgetVariable;
+        /// BORROW: element of `variableList`; valid in this function
+        let variableRef: WidgetVariable;
         for (i = 0; i < this.variableList.length; i++) {
-            variable = this.variableList[i]!;
-            msg = msg + variable.toString();
+            variableRef = this.variableList[i]!;
+            msg = msg + variableRef.toString();
         }
         //-----------------------------------------------------------------------------------
         msg = msg + "===========================================================================\n";

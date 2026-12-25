@@ -11,6 +11,7 @@ export class FileNotFoundException extends IOException {
     The message of the JDK's native open: the path followed by the operating
     system reason, as `FileInputStream` and `FileOutputStream` report it.
     */
+    /// OWN (return): new object; the caller owns it
     public static forNodeError(path: string, error: unknown): FileNotFoundException {
         const code = (error as { code?: string }).code;
         let reason: string;

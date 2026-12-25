@@ -3,27 +3,29 @@ import { CsgDyadic } from "./CsgDyadic.js";
 
 // Exact homogeneous inverse numerator; no intermediate binary64 rounding.
 export class CsgDyadicTransform {
+    /// BORROW: `aRef`, `bRef`: valid during the call
     public static dot(
-        a: readonly CsgDyadic[] | null,
-        b: readonly CsgDyadic[] | null,
+        aRef: readonly CsgDyadic[] | null,
+        bRef: readonly CsgDyadic[] | null,
         count: number,
         result: CsgDyadic,
     ): boolean {
-        if (a === null || b === null || count <= 0 || count > 4) return false;
+        if (aRef === null || bRef === null || count <= 0 || count > 4) return false;
         const sum = new CsgDyadic();
         for (let i = 0; i < count; ++i) {
             const product = new CsgDyadic();
             const next = new CsgDyadic();
-            if (!CsgDyadic.multiply(a[i]!, b[i]!, product) || !CsgDyadic.add(sum, product, next)) return false;
+            if (!CsgDyadic.multiply(aRef[i]!, bRef[i]!, product) || !CsgDyadic.add(sum, product, next)) return false;
             sum.assign(next);
         }
         result.assign(sum);
         return true;
     }
 
-    public static inverseNumerator(forward: Matrix4x4d, result: CsgDyadic[][] | null): boolean {
+    /// BORROW: `resultRef`: valid during the call
+    public static inverseNumerator(forward: Matrix4x4d, resultRef: CsgDyadic[][] | null): boolean {
         if (
-            result === null ||
+            resultRef === null ||
             forward.get(3, 0) !== 0 ||
             forward.get(3, 1) !== 0 ||
             forward.get(3, 2) !== 0 ||
@@ -66,7 +68,7 @@ export class CsgDyadicTransform {
             if (!CsgDyadicTransform.dot(candidate[i]!, translation, 3, candidate[i]![3]!)) return false;
         }
         candidate[3]![3]!.assign(determinant);
-        for (let i = 0; i < 4; ++i) for (let j = 0; j < 4; ++j) result[i]![j]!.assign(candidate[i]![j]!);
+        for (let i = 0; i < 4; ++i) for (let j = 0; j < 4; ++j) resultRef[i]![j]!.assign(candidate[i]![j]!);
         return true;
     }
 }

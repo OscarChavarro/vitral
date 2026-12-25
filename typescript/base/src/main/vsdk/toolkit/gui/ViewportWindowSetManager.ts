@@ -115,6 +115,7 @@ export class ViewportWindowSetManager extends PresentationElement {
     private globalViewportYSize: number;
     private viewOrderStyle: number;
     private fullViewport: boolean;
+    /// OWN: elements are part of this object; released with it
     private readonly views: ArrayList<ViewportWindow>;
 
     public constructor() {
@@ -183,42 +184,47 @@ export class ViewportWindowSetManager extends PresentationElement {
     several overlap) becomes the selected one and the others are deselected
     @return the view under the position, or null if no active view is there
     */
+    /// BORROW (return): view of `views` under the reference, or null; owned by this manager
     public getSelectedViewFromPointerPosition(x: number, y: number, changeSelection: boolean): ViewportWindow | null {
-        let theView: ViewportWindow | null = null;
+        /// BORROW: `viewRef`; valid in this function
+        let theViewRef: ViewportWindow | null = null;
         const xpercent: number = x / this.getGlobalViewportXSize();
         const ypercent: number = 1 - y / this.getGlobalViewportYSize();
 
         for (let i = 0; i < this.views.size(); i++) {
-            const view: ViewportWindow = this.views.get(i);
-            const under: boolean = view.isActive() && view.inside(xpercent, ypercent);
+            /// BORROW: element of `views`; valid in this function
+            const viewRef: ViewportWindow = this.views.get(i);
+            const under: boolean = viewRef.isActive() && viewRef.inside(xpercent, ypercent);
             if (under) {
-                theView = view;
+                theViewRef = viewRef;
             }
             if (changeSelection) {
-                view.setSelected(under);
+                viewRef.setSelected(under);
                 if (under) {
                     this.setSelectedViewIndex(i);
                 }
             }
         }
-        return theView;
+        return theViewRef;
     }
 
-    private static place(view: ViewportWindow, rectangle: readonly number[]): void {
-        view.setActive(true);
-        view.setViewportStartXPercent(rectangle[0]!);
-        view.setViewportStartYPercent(rectangle[1]!);
-        view.setViewportSizeXPercent(rectangle[2]!);
-        view.setViewportSizeYPercent(rectangle[3]!);
+    /// BORROW: `viewRef`, `rectangleRef`: valid during the call
+    private static place(viewRef: ViewportWindow, rectangleRef: readonly number[]): void {
+        viewRef.setActive(true);
+        viewRef.setViewportStartXPercent(rectangleRef[0]!);
+        viewRef.setViewportStartYPercent(rectangleRef[1]!);
+        viewRef.setViewportSizeXPercent(rectangleRef[2]!);
+        viewRef.setViewportSizeYPercent(rectangleRef[3]!);
     }
 
+    /// BORROW: `layoutsRef`: valid during the call
     private static placeAll(
         views: ArrayList<ViewportWindow>,
-        layouts: readonly (readonly (readonly number[])[])[],
+        layoutsRef: readonly (readonly (readonly number[])[])[],
         style: number,
     ): void {
         // Java's Math.floorMod
-        const layout = layouts[((style % layouts.length) + layouts.length) % layouts.length]!;
+        const layout = layoutsRef[((style % layoutsRef.length) + layoutsRef.length) % layoutsRef.length]!;
         for (let i = 0; i < layout.length; i++) {
             ViewportWindowSetManager.place(views.get(i), layout[i]!);
         }
@@ -232,11 +238,12 @@ export class ViewportWindowSetManager extends PresentationElement {
     private static keepOneSelected(views: ArrayList<ViewportWindow>): number {
         let selected = -1;
         for (let i = 0; i < views.size(); i++) {
-            const view: ViewportWindow = views.get(i);
-            if (selected < 0 && view.getSelected()) {
+            /// BORROW: element of `views`; valid in this function
+            const viewRef: ViewportWindow = views.get(i);
+            if (selected < 0 && viewRef.getSelected()) {
                 selected = i;
             } else {
-                view.setSelected(false);
+                viewRef.setSelected(false);
             }
         }
         if (selected < 0 && !views.isEmpty()) {
@@ -249,12 +256,13 @@ export class ViewportWindowSetManager extends PresentationElement {
     private static doLayout(views: ArrayList<ViewportWindow>, selectedForFullScreen: number, style: number): number {
         if (selectedForFullScreen >= 0 && selectedForFullScreen < views.size()) {
             for (let i = 0; i < views.size(); i++) {
-                const view: ViewportWindow = views.get(i);
+                /// BORROW: element of `views`; valid in this function
+                const viewRef: ViewportWindow = views.get(i);
                 const full: boolean = i === selectedForFullScreen;
-                view.setActive(full);
-                view.setSelected(full);
+                viewRef.setActive(full);
+                viewRef.setSelected(full);
                 if (full) {
-                    ViewportWindowSetManager.place(view, FULL);
+                    ViewportWindowSetManager.place(viewRef, FULL);
                 }
             }
             return selectedForFullScreen;

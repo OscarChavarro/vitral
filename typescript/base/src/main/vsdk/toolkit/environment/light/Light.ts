@@ -78,12 +78,14 @@ export abstract class Light extends Entity {
      * Attenuation contract carried over from the povCpp light hierarchy:
      * lightSourceRay direction points from the surface toward the light,
      * normalized.
-     * @param lightSourceRay surface-to-light ray
+     * @param lightSourceRayRef surface-to-light ray
      * @returns attenuation factor in [0, 1] to multiply into the light's
      * contribution
      */
-    public abstract evaluateLightResponseFactor(lightSourceRay: Ray): number;
+    /// BORROW: `lightSourceRayRef`: valid during the call
+    public abstract evaluateLightResponseFactor(lightSourceRayRef: Ray): number;
 
+    /// OWN (return): new object; the caller owns it
     public abstract copy(): Light;
 }
 

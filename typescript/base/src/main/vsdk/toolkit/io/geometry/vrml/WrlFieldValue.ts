@@ -17,6 +17,7 @@ export class WrlFieldValue {
 
     private strings!: ArrayList<string>;
 
+    /// ARENA: node of the document tables; released with its `WrlDocument`
     private nodes!: ArrayList<WrlNode>;
 
     /**
@@ -117,6 +118,7 @@ export class WrlFieldValue {
         return Math.trunc(this.nodes.size());
     }
 
+    /// ARENA (return): node of the document tables; released with its `WrlDocument`
     public getNode(index: number): WrlNode {
         return this.nodes.get(index);
     }

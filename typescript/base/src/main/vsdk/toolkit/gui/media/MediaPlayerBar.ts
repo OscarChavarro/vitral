@@ -85,16 +85,24 @@ export class MediaPlayerBar {
     private static readonly KNOB_SIDES = 12;
     private static readonly CAMERA_DISTANCE = 50.0;
 
+    /// OWN: part of this object; released with it
     private readonly scene: SimpleScene;
-    private readonly camera: Camera;
-    private readonly light: PointLight;
+    /// BORROW: camera in the `cameras` list of `scene`; released with the scene
+    private readonly cameraRef: Camera;
+    /// BORROW: light in the `lightsRef` list of `scene`; released with the scene
+    private readonly lightRef: PointLight;
     private readonly quality: RendererConfiguration;
+    /// ARENA: bodies in the `simpleBodies` list of `scene`; released with the scene
     private readonly bodies = new ArrayList<SimpleBody>();
     private readonly parts = new ArrayList<number>();
-    private readonly playBody: SimpleBody;
+    /// ARENA: body in the `simpleBodies` list of `scene`; released with the scene
+    private readonly playBodyRef: SimpleBody;
+    /// ARENA: bodies in the `simpleBodies` list of `scene`; released with the scene
     private readonly pauseBodies = new ArrayList<SimpleBody>();
-    private readonly playedBody: SimpleBody;
-    private readonly knobBody: SimpleBody;
+    /// ARENA: body in the `simpleBodies` list of `scene`; released with the scene
+    private readonly playedBodyRef: SimpleBody;
+    /// ARENA: body in the `simpleBodies` list of `scene`; released with the scene
+    private readonly knobBodyRef: SimpleBody;
 
     private title = "";
     private duration = 0.0;
@@ -113,12 +121,12 @@ export class MediaPlayerBar {
 
     public constructor() {
         this.scene = new SimpleScene();
-        this.camera = new Camera();
-        this.camera.setProjectionMode(Camera.PROJECTION_MODE_ORTHOGONAL);
-        this.scene.addCamera(this.camera);
+        this.cameraRef = new Camera();
+        this.cameraRef.setProjectionMode(Camera.PROJECTION_MODE_ORTHOGONAL);
+        this.scene.addCamera(this.cameraRef);
         this.scene.setActiveCameraIndex(0);
-        this.light = new PointLight(new Vector3Dd(), new ColorRgb(1.0, 1.0, 1.0));
-        this.scene.addLight(this.light);
+        this.lightRef = new PointLight(new Vector3Dd(), new ColorRgb(1.0, 1.0, 1.0));
+        this.scene.addLight(this.lightRef);
         this.quality = new RendererConfiguration();
         this.quality.setShadingType(RendererConfiguration.SHADING_TYPE_FLAT);
         this.quality.setSurfaces(true);
@@ -141,7 +149,7 @@ export class MediaPlayerBar {
         triangle.add(new Vector3Dd(bar.PLAY_PAUSE_CENTER - 0.7, -0.8, 0.0));
         triangle.add(new Vector3Dd(bar.PLAY_PAUSE_CENTER + 0.7, 0.0, 0.0));
         triangle.add(new Vector3Dd(bar.PLAY_PAUSE_CENTER - 0.7, 0.8, 0.0));
-        this.playBody = this.addBody(
+        this.playBodyRef = this.addBody(
             PolyhedralBoundedSolidEulerConstructions.createExtrudedLamina(triangle, bar.BUTTON_HEIGHT),
             bar.PLAY_PAUSE,
         );
@@ -165,11 +173,11 @@ export class MediaPlayerBar {
             ),
             bar.TRACK,
         );
-        this.playedBody = this.addBody(
+        this.playedBodyRef = this.addBody(
             bar.box(0.0, -bar.TRACK_WIDTH / 2.0, 0.0, 1.0, bar.TRACK_WIDTH, bar.PLAYED_HEIGHT),
             bar.TRACK,
         );
-        this.knobBody = this.addBody(
+        this.knobBodyRef = this.addBody(
             PolyhedralBoundedSolidEulerConstructions.createExtrudedLamina(
                 bar.circle(bar.KNOB_RADIUS, bar.KNOB_SIDES),
                 bar.KNOB_HEIGHT,
@@ -181,7 +189,10 @@ export class MediaPlayerBar {
         this.updateScene();
     }
 
+    /// OWN: `solid`: ownership passes to the new body; released with the scene
+    /// ARENA (return): new body in the `simpleBodies` list of `scene`; released with the scene
     private addBody(solid: PolyhedralBoundedSolid, part: number): SimpleBody {
+        /// OWN: handed to list `bodies`, handed to `SimpleScene.addBody`, returned to the caller
         const body = new SimpleBody();
         body.setGeometryReference(solid);
         this.bodies.add(body);
@@ -191,6 +202,7 @@ export class MediaPlayerBar {
     }
 
     /** A box from a corner, as the block of a rectangle */
+    /// OWN (return): new object; the caller owns it
     public static box(
         x: number,
         y: number,
@@ -217,16 +229,19 @@ export class MediaPlayerBar {
         return outline;
     }
 
+    /// BORROW (return): attribute `scene`
     public getScene(): SimpleScene {
         return this.scene;
     }
 
+    /// BORROW (return): attribute `cameraRef`
     public getCamera(): Camera {
-        return this.camera;
+        return this.cameraRef;
     }
 
+    /// BORROW (return): attribute `lightRef`
     public getLight(): PointLight {
-        return this.light;
+        return this.lightRef;
     }
 
     /** Flat faces, each with one color, so that the top and the sides of a block look different */
@@ -238,6 +253,7 @@ export class MediaPlayerBar {
         return this.bodies.size();
     }
 
+    /// BORROW (return): element of `bodies`
     public getBody(index: number): SimpleBody {
         return this.bodies.get(index);
     }
@@ -263,11 +279,12 @@ export class MediaPlayerBar {
     its two bars while it plays; the other bodies always
     */
     public isBodyVisible(index: number): boolean {
-        const body = this.bodies.get(index);
-        if (body === this.playBody) {
+        /// BORROW: element of `bodies`; valid in this function
+        const bodyRef = this.bodies.get(index);
+        if (bodyRef === this.playBodyRef) {
             return this.state !== MediaPlayerBar.PLAYING;
         }
-        if (this.pauseBodies.contains(body)) {
+        if (this.pauseBodies.contains(bodyRef)) {
             return this.state === MediaPlayerBar.PLAYING;
         }
         return true;
@@ -348,9 +365,9 @@ export class MediaPlayerBar {
         );
         this.panelX = Math.max(0, Math.trunc((this.surfaceWidth - this.panelWidth - bar.TEXT_SPACE) / 2));
         this.panelY = this.surfaceHeight - bar.MARGIN - this.panelHeight;
-        this.camera.updateViewportResize(this.panelWidth, this.panelHeight);
+        this.cameraRef.updateViewportResize(this.panelWidth, this.panelHeight);
         const aspect = this.panelWidth / this.panelHeight;
-        this.camera.setOrthogonalZoom(bar.FILL / Math.max(extent[1]!, extent[0]! / aspect));
+        this.cameraRef.setOrthogonalZoom(bar.FILL / Math.max(extent[1]!, extent[0]! / aspect));
     }
 
     /** The view of the scene, from the upper left corner of the surface, in pixels: its left side */
@@ -394,12 +411,12 @@ export class MediaPlayerBar {
         const bar = MediaPlayerBar;
         const center = new Vector3Dd(bar.PLATE_LENGTH / 2.0, 0.0, 0.0);
         const towardsCamera = new Vector3Dd(0.0, -Math.cos(bar.VIEW_ELEVATION), Math.sin(bar.VIEW_ELEVATION));
-        this.camera.setPosition(center.add(towardsCamera.multiply(bar.CAMERA_DISTANCE)));
-        this.camera.setUpDirect(new Vector3Dd(0.0, 0.0, 1.0));
-        this.camera.setFocusedPositionMaintainingOrthogonality(center);
-        this.camera.setNearPlaneDistance(1.0);
-        this.camera.setFarPlaneDistance(2.0 * bar.CAMERA_DISTANCE);
-        this.light.setPosition(
+        this.cameraRef.setPosition(center.add(towardsCamera.multiply(bar.CAMERA_DISTANCE)));
+        this.cameraRef.setUpDirect(new Vector3Dd(0.0, 0.0, 1.0));
+        this.cameraRef.setFocusedPositionMaintainingOrthogonality(center);
+        this.cameraRef.setNearPlaneDistance(1.0);
+        this.cameraRef.setFarPlaneDistance(2.0 * bar.CAMERA_DISTANCE);
+        this.lightRef.setPosition(
             center.add(new Vector3Dd(-bar.CAMERA_DISTANCE / 2.0, -bar.CAMERA_DISTANCE, bar.CAMERA_DISTANCE * 2.0)),
         );
     }
@@ -411,8 +428,8 @@ export class MediaPlayerBar {
     private sceneExtent(): number[] {
         const bar = MediaPlayerBar;
         const center = new Vector3Dd(bar.PLATE_LENGTH / 2.0, 0.0, 0.0);
-        const left = this.camera.getLeft();
-        const up = this.camera.getUp();
+        const left = this.cameraRef.getLeft();
+        const up = this.cameraRef.getUp();
         let halfWidth = 0.0;
         let halfHeight = 0.0;
         for (let i = 0; i < 8; i++) {
@@ -431,7 +448,7 @@ export class MediaPlayerBar {
     public rayAt(x: number, y: number): Ray {
         const viewX = x - this.panelX;
         const viewY = y - this.panelY;
-        return new CameraRaySampler(this.camera).generateRayThroughPosition(viewX, viewY);
+        return new CameraRaySampler(this.cameraRef).generateRayThroughPosition(viewX, viewY);
     }
 
     /**
@@ -593,6 +610,7 @@ export class MediaPlayerBar {
         return color;
     }
 
+    /// OWN (return): new object; the caller owns it
     private static materialOf(color: ColorRgb): SimpleMaterial {
         return new SimpleMaterial(
             "mediaPlayerBar",
@@ -610,25 +628,26 @@ export class MediaPlayerBar {
     /** Moves the knob and the played part of the track to the position, sinks the pressed button and colors the parts */
     private updateScene(): void {
         const bar = MediaPlayerBar;
-        if (this.knobBody === undefined) {
+        if (this.knobBodyRef === undefined) {
             return;
         }
         const fraction = this.duration > 0.0 ? this.position / this.duration : 0.0;
         const knobX = bar.TRACK_START + fraction * (bar.TRACK_END - bar.TRACK_START);
-        this.knobBody.setPosition(new Vector3Dd(knobX, 0.0, 0.0));
-        this.playedBody.setPosition(new Vector3Dd(bar.TRACK_START, 0.0, 0.0));
-        this.playedBody.setScale(new Vector3Dd(Math.max(1.0e-3, knobX - bar.TRACK_START), 1.0, 1.0));
+        this.knobBodyRef.setPosition(new Vector3Dd(knobX, 0.0, 0.0));
+        this.playedBodyRef.setPosition(new Vector3Dd(bar.TRACK_START, 0.0, 0.0));
+        this.playedBodyRef.setScale(new Vector3Dd(Math.max(1.0e-3, knobX - bar.TRACK_START), 1.0, 1.0));
         for (let i = 0; i < this.bodies.size(); i++) {
             const part = this.parts.get(i);
-            const body = this.bodies.get(i);
+            /// BORROW: element of `bodies`; valid in this function
+            const bodyRef = this.bodies.get(i);
             if (part === bar.PLAY_PAUSE || part === bar.STOP) {
-                body.setPosition(new Vector3Dd(0.0, 0.0, part === this.pressedPart ? -bar.PRESSED_DEPTH : 0.0));
+                bodyRef.setPosition(new Vector3Dd(0.0, 0.0, part === this.pressedPart ? -bar.PRESSED_DEPTH : 0.0));
             }
             let color = this.getColor(part);
-            if (body === this.playedBody) {
+            if (bodyRef === this.playedBodyRef) {
                 color = new ColorRgb(0.0, 0.8, 1.0);
             }
-            body.setMaterial(MediaPlayerBar.materialOf(color));
+            bodyRef.setMaterial(MediaPlayerBar.materialOf(color));
         }
     }
 

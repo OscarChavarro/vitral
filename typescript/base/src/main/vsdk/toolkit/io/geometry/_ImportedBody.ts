@@ -25,19 +25,24 @@ export class _ImportedBody {
     A body with the geometry at the origin, without rotation, or placed by
     the transformation, which has a translation and a rotation.
     */
-    public static create(geometry: Geometry, material: SimpleMaterial): SimpleBody;
-    public static create(geometry: Geometry, placement: Matrix4x4d, material: SimpleMaterial): SimpleBody;
+    /// BORROW: `geometryRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static create(geometryRef: Geometry, material: SimpleMaterial): SimpleBody;
+    /// BORROW: `geometryRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static create(geometryRef: Geometry, placement: Matrix4x4d, material: SimpleMaterial): SimpleBody;
     public static create(
-        geometry: Geometry,
+        geometryRef: Geometry,
         placementOrMaterial: Matrix4x4d | SimpleMaterial,
         material?: SimpleMaterial,
     ): SimpleBody {
         const placement = placementOrMaterial instanceof Matrix4x4d ? placementOrMaterial : new Matrix4x4d();
         const bodyMaterial = material ?? (placementOrMaterial as SimpleMaterial);
+        /// OWN: returned to the caller
         const body = new SimpleBody();
         const rotation = placement.withoutTranslation();
 
-        body.setGeometry(geometry);
+        body.setGeometry(geometryRef);
         body.setPosition(placement.extractTranslation());
         body.setRotation(rotation);
         body.setRotationInverse(rotation.inverse());

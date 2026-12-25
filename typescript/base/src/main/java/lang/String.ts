@@ -3,13 +3,14 @@ import { _CFormatter } from "../util/_CFormatter.js";
 export class String {
     private value: string;
 
-    public constructor(text?: String | string | null) {
-        if (text instanceof String) {
-            this.value = text.toString();
+    /// BORROW: `textRef`: valid during the call
+    public constructor(textRef?: String | string | null) {
+        if (textRef instanceof String) {
+            this.value = textRef.toString();
             return;
         }
-        if (typeof text === "string") {
-            this.value = text;
+        if (typeof textRef === "string") {
+            this.value = textRef;
             return;
         }
         this.value = "";
@@ -39,14 +40,15 @@ export class String {
         return this.value.charAt(index);
     }
 
-    public equals(other: String | string | null): boolean {
-        if (other === null) {
+    /// BORROW: `otherRef`: valid during the call
+    public equals(otherRef: String | string | null): boolean {
+        if (otherRef === null) {
             return this.value === "";
         }
-        if (other instanceof String) {
-            return this.value === other.toString();
+        if (otherRef instanceof String) {
+            return this.value === otherRef.toString();
         }
-        return this.value === other;
+        return this.value === otherRef;
     }
 
     public substring(beginIndex: number): String;

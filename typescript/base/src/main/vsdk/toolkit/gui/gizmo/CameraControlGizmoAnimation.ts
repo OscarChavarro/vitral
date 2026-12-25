@@ -24,7 +24,8 @@ than 104 days).
 export class CameraControlGizmoAnimation {
     public static readonly DEFAULT_DURATION_IN_SECONDS: number = 0.45;
 
-    private readonly camera: Camera;
+    /// BORROW: camera to turn, of the caller; must outlive this animation
+    private readonly cameraRef: Camera;
     private readonly pivot: Vector3Dd;
     private readonly distance: number;
     private readonly startRotation: Matrix4x4d;
@@ -37,17 +38,18 @@ export class CameraControlGizmoAnimation {
     private running: boolean;
 
     /**
-    @param camera camera to turn
+    @param cameraRef camera to turn
     @param targetRotation orientation to reach (columns front, left, up, as
     `Camera.getRotation()`)
     @param durationInSeconds duration of the turn (0 to jump at once in the
     first `advance`)
     */
-    public constructor(camera: Camera, targetRotation: Matrix4x4d, durationInSeconds: number) {
-        this.camera = camera;
-        this.pivot = camera.getFocusedPosition();
-        this.distance = camera.getFocusedPosition().subtract(camera.getPosition()).length();
-        this.startRotation = camera.getRotation().withoutTranslation();
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef`
+    public constructor(cameraRef: Camera, targetRotation: Matrix4x4d, durationInSeconds: number) {
+        this.cameraRef = cameraRef;
+        this.pivot = cameraRef.getFocusedPosition();
+        this.distance = cameraRef.getFocusedPosition().subtract(cameraRef.getPosition()).length();
+        this.startRotation = cameraRef.getRotation().withoutTranslation();
         this.targetRotation = new Matrix4x4d(targetRotation).withoutTranslation();
         // Java's (long) cast truncates towards zero
         this.durationInNanoseconds = JavaMath.max(0, Math.trunc(durationInSeconds * 1.0e9));
@@ -68,8 +70,9 @@ export class CameraControlGizmoAnimation {
         return this.running;
     }
 
+    /// BORROW (return): attribute `cameraRef`
     public getCamera(): Camera {
-        return this.camera;
+        return this.cameraRef;
     }
 
     /**
@@ -141,9 +144,9 @@ export class CameraControlGizmoAnimation {
     private applyRotation(rotation: Matrix4x4d): void {
         const front = new Vector3Dd(rotation.get(0, 0), rotation.get(1, 0), rotation.get(2, 0)).normalized();
 
-        this.camera.setRotation(rotation);
-        this.camera.setPosition(this.pivot.subtract(front.multiply(this.distance)));
-        this.camera.updateVectors();
+        this.cameraRef.setRotation(rotation);
+        this.cameraRef.setPosition(this.pivot.subtract(front.multiply(this.distance)));
+        this.cameraRef.updateVectors();
     }
 
     /**

@@ -8,6 +8,7 @@ export class GeometryQueryWorkspace {
     private readonly solid = new RaySolidClassification();
     private readonly bounds = new GeometryBounds();
     private readonly hit = new RayHit();
+    /// OWN: elements are part of this object; released with it
     private readonly scratch = new ArrayList<RaySolidClassification>();
     private scratchDepth = 0;
     public solidResult(): RaySolidClassification {
@@ -20,18 +21,22 @@ export class GeometryQueryWorkspace {
         return this.hit;
     }
     // Acquired references remain stable across pool growth; release in reverse order.
+    /// BORROW (return): `resultRef`
     public acquireSolidScratch(): RaySolidClassification | null {
         if (this.scratchDepth === this.scratch.size()) {
+            /// OWN: handed to list `scratch`
             const value = new RaySolidClassification();
             if (!this.scratch.add(value)) return null;
         }
-        const result = this.scratch.get(this.scratchDepth++);
-        result.clear();
-        return result;
+        /// BORROW: element of `scratch`; valid in this function
+        const resultRef = this.scratch.get(this.scratchDepth++);
+        resultRef.clear();
+        return resultRef;
     }
-    public releaseSolidScratch(value: RaySolidClassification | null): boolean {
-        if (this.scratchDepth === 0 || value !== this.scratch.get(this.scratchDepth - 1)) return false;
-        value.clear();
+    /// BORROW: `valueRef`: valid during the call
+    public releaseSolidScratch(valueRef: RaySolidClassification | null): boolean {
+        if (this.scratchDepth === 0 || valueRef !== this.scratch.get(this.scratchDepth - 1)) return false;
+        valueRef.clear();
         this.scratchDepth--;
         return true;
     }

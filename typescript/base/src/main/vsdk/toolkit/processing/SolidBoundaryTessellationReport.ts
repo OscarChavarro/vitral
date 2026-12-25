@@ -47,6 +47,7 @@ export class SolidBoundaryTessellationReport {
         this.cellSize = value;
     }
 
+    /// BORROW (return): attribute `nodeCounts`
     public getNodeCounts(): number[] {
         return this.nodeCounts;
     }

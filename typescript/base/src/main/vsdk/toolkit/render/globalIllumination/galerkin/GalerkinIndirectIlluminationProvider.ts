@@ -39,13 +39,17 @@ while the solver iterates. It owns neither the state nor the locator.
 There is no GLSL counterpart: the scheme is evaluated on the CPU only.
 */
 export class GalerkinIndirectIlluminationProvider extends IndirectIlluminationProvider {
-    private readonly galerkinState: GalerkinState | null;
-    private readonly faceLocator: GalerkinFaceLocator | null;
+    /// BORROW: state of the solver; must outlive this provider
+    private readonly galerkinStateRef: GalerkinState | null;
+    /// BORROW: face locator of the host; must outlive this provider
+    private readonly faceLocatorRef: GalerkinFaceLocator | null;
 
-    public constructor(galerkinState: GalerkinState | null, faceLocator: GalerkinFaceLocator | null) {
+    /// BORROW: `galerkinStateRef`: kept in attribute `galerkinStateRef`
+    /// BORROW: `faceLocatorRef`: kept in attribute `faceLocatorRef`
+    public constructor(galerkinStateRef: GalerkinState | null, faceLocatorRef: GalerkinFaceLocator | null) {
         super();
-        this.galerkinState = galerkinState;
-        this.faceLocator = faceLocator;
+        this.galerkinStateRef = galerkinStateRef;
+        this.faceLocatorRef = faceLocatorRef;
     }
 
     /**
@@ -58,32 +62,37 @@ export class GalerkinIndirectIlluminationProvider extends IndirectIlluminationPr
 
     /** @return E / pi at the point of the query, see the class comment; black off the faces of the solve */
     public evaluateIrradiance(query: IndirectIlluminationQuery): ColorRgb {
-        const galerkinState = this.galerkinState;
-        const hit = query.getHit();
-        if (galerkinState === null || this.faceLocator === null || hit === null) {
+        /// BORROW: attribute `galerkinStateRef`; valid in this function
+        const galerkinStateRef = this.galerkinStateRef;
+        /// BORROW: result of `IndirectIlluminationQuery.getHit`; valid in this function
+        const hitRef = query.getHit();
+        if (galerkinStateRef === null || this.faceLocatorRef === null || hitRef === null) {
             return new ColorRgb(0.0, 0.0, 0.0);
         }
-        const faces = galerkinState.getFaces();
-        if (faces === null) {
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this function
+        const facesRef = galerkinStateRef.getFaces();
+        if (facesRef === null) {
             return new ColorRgb(0.0, 0.0, 0.0);
         }
-        const faceIndex = this.faceLocator.locateFace(query);
-        if (faceIndex < 0 || faceIndex >= faces.getNumberOfFaces()) {
+        const faceIndex = this.faceLocatorRef.locateFace(query);
+        if (faceIndex < 0 || faceIndex >= facesRef.getNumberOfFaces()) {
             return new ColorRgb(0.0, 0.0, 0.0);
         }
-        const topLevelElement = galerkinState.topLevelElementOrNull(faceIndex);
-        if (topLevelElement === null) {
+        /// BORROW: result of `GalerkinState.topLevelElementOrNull`; valid in this function
+        const topLevelElementRef = galerkinStateRef.topLevelElementOrNull(faceIndex);
+        if (topLevelElementRef === null) {
             return new ColorRgb(0.0, 0.0, 0.0);
         }
 
         const uv = new Vector2Dd();
-        faces.getFace(faceIndex).uniformParameters(hit.getPoint(), uv);
+        facesRef.getFace(faceIndex).uniformParameters(hitRef.getPoint(), uv);
         const u = [uv.x()];
         const v = [uv.y()];
-        const leaf = topLevelElement.regularLeafAtPoint(u, v);
-        const radiance = GalerkinBasis.radianceAtPoint(leaf, leaf.getRadiance(), u[0]!, v[0]!);
-        const emitted = topLevelElement.getEd();
-        const reflectance = topLevelElement.getRd();
+        /// BORROW: result of `GalerkinElement.regularLeafAtPoint`; valid in this function
+        const leafRef = topLevelElementRef.regularLeafAtPoint(u, v);
+        const radiance = GalerkinBasis.radianceAtPoint(leafRef, leafRef.getRadiance(), u[0]!, v[0]!);
+        const emitted = topLevelElementRef.getEd();
+        const reflectance = topLevelElementRef.getRd();
 
         let r = GalerkinIndirectIlluminationProvider.irradianceOverPi(
             radiance.getRed(),
@@ -100,10 +109,10 @@ export class GalerkinIndirectIlluminationProvider extends IndirectIlluminationPr
             emitted.getBlue(),
             reflectance.getBlue(),
         );
-        if (galerkinState.getUseAmbientRadiance() !== 0) {
-            r += galerkinState.getAmbientRadiance().getRed();
-            g += galerkinState.getAmbientRadiance().getGreen();
-            b += galerkinState.getAmbientRadiance().getBlue();
+        if (galerkinStateRef.getUseAmbientRadiance() !== 0) {
+            r += galerkinStateRef.getAmbientRadiance().getRed();
+            g += galerkinStateRef.getAmbientRadiance().getGreen();
+            b += galerkinStateRef.getAmbientRadiance().getBlue();
         }
         return new ColorRgb(r, g, b);
     }
@@ -120,7 +129,8 @@ export class GalerkinIndirectIlluminationProvider extends IndirectIlluminationPr
         return "galerkinRadiosity";
     }
 
+    /// OWN (return): new object; the caller owns it
     public copy(): IndirectIlluminationProvider {
-        return new GalerkinIndirectIlluminationProvider(this.galerkinState, this.faceLocator);
+        return new GalerkinIndirectIlluminationProvider(this.galerkinStateRef, this.faceLocatorRef);
     }
 }

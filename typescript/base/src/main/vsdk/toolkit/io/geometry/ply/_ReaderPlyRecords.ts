@@ -11,6 +11,7 @@ three formats once read: an ASCII record is a line of numbers, and a binary
 record is a run of scalars of the types of the header.
 */
 export abstract class _ReaderPlyRecords {
+    /// OWN (return): new object; the caller owns it
     public static of(header: _ReaderPlyHeader, input: InputStream): _ReaderPlyRecords {
         if (header.getFormat() === _ReaderPlyHeader.ASCII) {
             return new _ReaderPlyAsciiRecords(input);

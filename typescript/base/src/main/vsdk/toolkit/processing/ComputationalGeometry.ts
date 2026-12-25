@@ -153,6 +153,7 @@ export class ComputationalGeometry extends ProcessingElement {
         return ComputationalGeometry.cohenSutherlandLineClipping2DResult(p0, p1, min, max, tolerance).accepted();
     }
 
+    /// OWN (return): new object; the caller owns it
     public static cohenSutherlandLineClipping2DResult(
         p0: Vector2Dd,
         p1: Vector2Dd,

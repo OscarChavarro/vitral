@@ -21,6 +21,7 @@ export interface LabelImageProvider {
     @param fontSize the size of the font, in pixels
     @return an image with the text on transparent background
     */
+    /// OWN (return): new image, or null; the caller owns it
     createLabelImage(text: string, color: ColorRgb, fontSize: number): RGBAImageUncompressed;
 }
 

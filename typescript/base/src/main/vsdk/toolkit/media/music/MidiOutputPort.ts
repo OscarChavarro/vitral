@@ -24,7 +24,8 @@ export interface MidiOutputPort {
 
     /**
     Sends a message at a time of the clock, or at once when the time passed
-    @param message its status and its numbers, a byte each
+    @param messageRef its status and its numbers, a byte each
     */
-    send(message: Uint8Array, time: number): void;
+    /// BORROW: `messageRef`: valid during the call
+    send(messageRef: Uint8Array, time: number): void;
 }

@@ -48,14 +48,15 @@ export class GizmoSolidTessellator {
     }
 
     /**
-    @param element element of a gizmo
+    @param elementRef element of a gizmo
     @return the matrix that takes the local frame of the element to world
     space
     */
-    public static localTransform(element: SimpleBody): Matrix4x4d {
-        const position: Vector3Dd = element.getPosition();
+    /// BORROW: `elementRef`: valid during the call
+    public static localTransform(elementRef: SimpleBody): Matrix4x4d {
+        const position: Vector3Dd = elementRef.getPosition();
 
-        return new Matrix4x4d().translation(position).multiply(element.getRotation());
+        return new Matrix4x4d().translation(position).multiply(elementRef.getRotation());
     }
 
     /**

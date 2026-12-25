@@ -116,6 +116,7 @@ export class ViewportSet {
     ];
 
     private name: string;
+    /// OWN: elements are part of this object; released with it
     private readonly viewports: Viewport[];
     private selectedViewportIndex: number;
     private layoutStyle: number;
@@ -124,8 +125,10 @@ export class ViewportSet {
     private sizeYInPixels: number;
     private titleColor: ColorRgb;
     private selectedTitleColor: ColorRgb;
-    private elementScaler: ViewportElementScaler;
-    private i18nContext: Widget | null;
+    /// BORROW: scaler made here, or one of the caller that must outlive this set
+    private elementScalerRef: ViewportElementScaler;
+    /// BORROW: widget context of the application, may be null; must outlive this set or be replaced before
+    private i18nContextRef: Widget | null;
     private availableRenderModes: number[];
 
     public constructor() {
@@ -138,8 +141,8 @@ export class ViewportSet {
         this.sizeYInPixels = 0;
         this.titleColor = new ColorRgb(1, 1, 1);
         this.selectedTitleColor = new ColorRgb(1, 1, 0);
-        this.elementScaler = new ViewportElementScaler();
-        this.i18nContext = null;
+        this.elementScalerRef = new ViewportElementScaler();
+        this.i18nContextRef = null;
         this.availableRenderModes = [Viewport.RENDER_MODE_Z_BUFFER, Viewport.RENDER_MODE_RAYTRACING];
     }
 
@@ -148,13 +151,16 @@ export class ViewportSet {
     Perspective, Top and Front, with the perspective one selected.
     @return a new set, with its layout already updated
     */
+    /// OWN (return): new object; the caller owns it
     public static createStandardSet(name: string): ViewportSet {
+        /// OWN: returned to the caller
         const set = new ViewportSet();
         const numViews = 4;
         let i: number;
 
         set.setName(name);
         for (i = 0; i < numViews; i++) {
+            /// OWN: handed to `ViewportSet.addViewport`
             const viewport = new Viewport();
             viewport.applyDefaultConfiguration(numViews, i);
             set.addViewport(viewport);
@@ -184,18 +190,21 @@ export class ViewportSet {
         return this.viewports.length;
     }
 
+    /// BORROW (return): `viewportRef`
     public getViewport(index: number): Viewport {
-        const viewport: Viewport | undefined = this.viewports[index];
+        /// BORROW: element of `viewports`; valid in this function
+        const viewportRef: Viewport | undefined = this.viewports[index];
 
-        if (viewport === undefined) {
+        if (viewportRef === undefined) {
             throw new RangeError("Index " + index + " out of bounds for length " + this.viewports.length);
         }
-        return viewport;
+        return viewportRef;
     }
 
     /**
     Adds a viewport at the end of the set and updates the layout.
     */
+    /// OWN: `viewport`: ownership passes to `viewports`; released with this set
     public addViewport(viewport: Viewport | null): void {
         if (viewport === null) {
             return;
@@ -241,8 +250,9 @@ export class ViewportSet {
     presented by other technology). Renderers call it before each frame.
     */
     public enforceAvailableRenderModes(): void {
-        for (const viewport of this.viewports) {
-            this.coerceRenderMode(viewport);
+        /// BORROW: element of `viewports`; valid in this function
+        for (const viewportRef of this.viewports) {
+            this.coerceRenderMode(viewportRef);
         }
     }
 
@@ -262,23 +272,25 @@ export class ViewportSet {
     /**
     Changes the render mode of a viewport to the next available one.
     */
-    public cycleRenderMode(viewport: Viewport | null): void {
-        if (viewport === null) {
+    /// BORROW: `viewportRef`: valid during the call
+    public cycleRenderMode(viewportRef: Viewport | null): void {
+        if (viewportRef === null) {
             return;
         }
         let next: number = this.availableRenderModes[0]!;
         for (let i = 0; i < this.availableRenderModes.length; i++) {
-            if (this.availableRenderModes[i] === viewport.getRenderMode()) {
+            if (this.availableRenderModes[i] === viewportRef.getRenderMode()) {
                 next = this.availableRenderModes[(i + 1) % this.availableRenderModes.length]!;
                 break;
             }
         }
-        viewport.setRenderMode(next);
+        viewportRef.setRenderMode(next);
     }
 
-    private coerceRenderMode(viewport: Viewport): void {
-        if (!this.isRenderModeAvailable(viewport.getRenderMode())) {
-            viewport.setRenderMode(this.availableRenderModes[0]!);
+    /// BORROW: `viewportRef`: valid during the call
+    private coerceRenderMode(viewportRef: Viewport): void {
+        if (!this.isRenderModeAvailable(viewportRef.getRenderMode())) {
+            viewportRef.setRenderMode(this.availableRenderModes[0]!);
         }
     }
 
@@ -286,10 +298,12 @@ export class ViewportSet {
     Removes the viewport at the given index (if any) and updates the layout.
     @return the removed viewport, or null if the index is not valid
     */
+    /// OWN (return): viewport taken out of `viewports`, or null; the caller owns it
     public removeViewport(index: number): Viewport | null {
         if (index < 0 || index >= this.viewports.length) {
             return null;
         }
+        /// OWN: taken out of `viewports`; returned to the caller
         const removed: Viewport = this.viewports.splice(index, 1)[0]!;
         this.updateLayout();
         return removed;
@@ -306,6 +320,7 @@ export class ViewportSet {
     /**
     @return the selected viewport, or null if the set is empty
     */
+    /// BORROW (return): element of `viewports`
     public getSelectedViewport(): Viewport | null {
         if (this.viewports.length === 0) {
             return null;
@@ -314,16 +329,18 @@ export class ViewportSet {
         return this.viewports[this.selectedViewportIndex]!;
     }
 
-    public isSelected(viewport: Viewport | null): boolean {
-        return viewport !== null && viewport === this.getSelectedViewport();
+    /// BORROW: `viewportRef`: valid during the call
+    public isSelected(viewportRef: Viewport | null): boolean {
+        return viewportRef !== null && viewportRef === this.getSelectedViewport();
     }
 
     /**
     Makes the given viewport the selected one, if it belongs to this set.
     @return true if the selection was applied
     */
-    public selectViewport(viewport: Viewport | null): boolean {
-        const index: number = viewport === null ? -1 : this.viewports.indexOf(viewport);
+    /// BORROW: `viewportRef`: valid during the call
+    public selectViewport(viewportRef: Viewport | null): boolean {
+        const index: number = viewportRef === null ? -1 : this.viewports.indexOf(viewportRef);
         if (index < 0) {
             return false;
         }
@@ -439,8 +456,9 @@ export class ViewportSet {
     selected by the user) used to present the texts of this set, or null if
     there is none
     */
+    /// BORROW (return): attribute `i18nContextRef`
     public getI18nContext(): Widget | null {
-        return this.i18nContext;
+        return this.i18nContextRef;
     }
 
     /**
@@ -449,48 +467,54 @@ export class ViewportSet {
     with the messages of the new one. With a null context the default texts
     are used.
     */
-    public setI18nContext(i18nContext: Widget | null): void {
-        this.i18nContext = i18nContext;
+    /// BORROW: `i18nContextRef`: kept in attribute `i18nContextRef`
+    public setI18nContext(i18nContextRef: Widget | null): void {
+        this.i18nContextRef = i18nContextRef;
     }
 
     /**
-    @param viewport a viewport of this set
+    @param viewportRef a viewport of this set
     @return the name to present for the viewport: the text of its projection
     location in the `VIEWPORT_SET_PROJECTION_LOCATION` popup of the I18N
     context (falling back to the text of the command, and to the default name
     of the camera if the context does not define them)
     */
-    public getTitleFor(viewport: Viewport): string {
-        const command: string = viewport.getProjectionLocationCommand();
+    /// BORROW: `viewportRef`: valid during the call
+    public getTitleFor(viewportRef: Viewport): string {
+        const command: string = viewportRef.getProjectionLocationCommand();
         let name: string | null = this.findMenuItemName(ViewportSetCommands.POPUP_PROJECTION_LOCATION, command);
 
-        if (name === null && this.i18nContext !== null) {
-            const widgetCommand: WidgetCommand | null = this.i18nContext.getCommandByName(command);
-            if (widgetCommand !== null) {
-                name = widgetCommand.getName();
+        if (name === null && this.i18nContextRef !== null) {
+            /// BORROW: result of `Widget.getCommandByName`; valid in this function
+            const widgetCommandRef: WidgetCommand | null = this.i18nContextRef.getCommandByName(command);
+            if (widgetCommandRef !== null) {
+                name = widgetCommandRef.getName();
             }
         }
         if (name === null || name.length === 0) {
-            return String(viewport.getTitle());
+            return String(viewportRef.getTitle());
         }
         return name;
     }
 
     private findMenuItemName(popupName: string, command: string): string | null {
-        if (this.i18nContext === null) {
+        if (this.i18nContextRef === null) {
             return null;
         }
 
-        const popup: WidgetMenu | null = this.i18nContext.getPopup(popupName);
-        if (popup === null) {
+        /// BORROW: result of `Widget.getPopup`; valid in this function
+        const popupRef: WidgetMenu | null = this.i18nContextRef.getPopup(popupName);
+        if (popupRef === null) {
             return null;
         }
 
-        for (const element of popup.getChildren()) {
-            if (element instanceof WidgetMenuItem) {
-                const item: WidgetMenuItem = element;
-                if (!item.isSeparator() && command === item.getCommandName()) {
-                    return item.getName();
+        /// BORROW: element of `popupRef.getChildren()`; valid in this function
+        for (const elementRef of popupRef.getChildren()) {
+            if (elementRef instanceof WidgetMenuItem) {
+                /// BORROW: `elementRef`; valid in this function
+                const itemRef: WidgetMenuItem = elementRef;
+                if (!itemRef.isSeparator() && command === itemRef.getCommandName()) {
+                    return itemRef.getName();
                 }
             }
         }
@@ -501,27 +525,30 @@ export class ViewportSet {
     @return the scaler that gives the size of the texts of this set for the
     resolution of the screen where the set is presented
     */
+    /// BORROW (return): attribute `elementScalerRef`
     public getElementScaler(): ViewportElementScaler {
-        return this.elementScaler;
+        return this.elementScalerRef;
     }
 
     /**
-    @param elementScaler the scaler for the elements of this set; a null value is
+    @param elementScalerRef the scaler for the elements of this set; a null value is
     ignored
     */
-    public setElementScaler(elementScaler: ViewportElementScaler | null): void {
-        if (elementScaler !== null) {
-            this.elementScaler = elementScaler;
+    /// BORROW: `elementScalerRef`: kept in attribute `elementScalerRef`
+    public setElementScaler(elementScalerRef: ViewportElementScaler | null): void {
+        if (elementScalerRef !== null) {
+            this.elementScalerRef = elementScalerRef;
         }
     }
 
     /**
-    @param viewport a viewport of this set
+    @param viewportRef a viewport of this set
     @return the color to draw the name of the given viewport, depending on
     whether it is the selected one
     */
-    public getTitleColorFor(viewport: Viewport): ColorRgb {
-        if (this.isSelected(viewport)) {
+    /// BORROW: `viewportRef`: valid during the call
+    public getTitleColorFor(viewportRef: Viewport): ColorRgb {
+        if (this.isSelected(viewportRef)) {
             return this.selectedTitleColor;
         }
         return this.titleColor;
@@ -558,16 +585,18 @@ export class ViewportSet {
     pixels of the set.
     */
     public updatePixelAreas(): void {
-        for (const viewport of this.viewports) {
-            viewport.updatePixelArea(this.sizeXInPixels, this.sizeYInPixels);
+        /// BORROW: element of `viewports`; valid in this function
+        for (const viewportRef of this.viewports) {
+            viewportRef.updatePixelArea(this.sizeXInPixels, this.sizeYInPixels);
         }
     }
 
     public countActiveViewports(): number {
         let n = 0;
 
-        for (const viewport of this.viewports) {
-            if (viewport.isActive()) {
+        /// BORROW: element of `viewports`; valid in this function
+        for (const viewportRef of this.viewports) {
+            if (viewportRef.isActive()) {
                 n++;
             }
         }
@@ -580,6 +609,7 @@ export class ViewportSet {
     point (points over shared borders), the last one in the list is returned.
     @return the viewport under the point, or null if none
     */
+    /// BORROW (return): viewport of `viewports` under the point, or null
     public findViewportAt(x: number, y: number): Viewport | null {
         if (this.sizeXInPixels <= 0 || this.sizeYInPixels <= 0) {
             return null;
@@ -587,14 +617,16 @@ export class ViewportSet {
 
         const xPercent: number = x / this.sizeXInPixels;
         const yPercent: number = 1 - y / this.sizeYInPixels;
-        let found: Viewport | null = null;
+        /// BORROW: `viewportRef`; valid in this function
+        let foundRef: Viewport | null = null;
 
-        for (const viewport of this.viewports) {
-            if (viewport.isActive() && viewport.contains(xPercent, yPercent)) {
-                found = viewport;
+        /// BORROW: element of `viewports`; valid in this function
+        for (const viewportRef of this.viewports) {
+            if (viewportRef.isActive() && viewportRef.contains(xPercent, yPercent)) {
+                foundRef = viewportRef;
             }
         }
-        return found;
+        return foundRef;
     }
 
     /**
@@ -602,8 +634,9 @@ export class ViewportSet {
     given viewport.
     @return x relative to the left of the viewport
     */
-    public toViewportX(viewport: Viewport, x: number): number {
-        return x - viewport.getPixelStartX();
+    /// BORROW: `viewportRef`: valid during the call
+    public toViewportX(viewportRef: Viewport, x: number): number {
+        return x - viewportRef.getPixelStartX();
     }
 
     /**
@@ -611,8 +644,9 @@ export class ViewportSet {
     upper left corner) to pixels of the given viewport (same convention).
     @return y relative to the top of the viewport
     */
-    public toViewportY(viewport: Viewport, y: number): number {
-        return y + viewport.getPixelSizeY() - (this.sizeYInPixels - viewport.getPixelStartY());
+    /// BORROW: `viewportRef`: valid during the call
+    public toViewportY(viewportRef: Viewport, y: number): number {
+        return y + viewportRef.getPixelSizeY() - (this.sizeYInPixels - viewportRef.getPixelStartY());
     }
 
     /**
@@ -621,8 +655,9 @@ export class ViewportSet {
     @param x x relative to the left of the viewport
     @return x in the set area
     */
-    public toSetX(viewport: Viewport, x: number): number {
-        return x + viewport.getPixelStartX();
+    /// BORROW: `viewportRef`: valid during the call
+    public toSetX(viewportRef: Viewport, x: number): number {
+        return x + viewportRef.getPixelStartX();
     }
 
     /**
@@ -632,8 +667,9 @@ export class ViewportSet {
     @param y y relative to the top of the viewport
     @return y in the set area
     */
-    public toSetY(viewport: Viewport, y: number): number {
-        return y - viewport.getPixelSizeY() + (this.sizeYInPixels - viewport.getPixelStartY());
+    /// BORROW: `viewportRef`: valid during the call
+    public toSetY(viewportRef: Viewport, y: number): number {
+        return y - viewportRef.getPixelSizeY() + (this.sizeYInPixels - viewportRef.getPixelStartY());
     }
 
     /**
@@ -701,10 +737,11 @@ export class ViewportSet {
         let i: number;
 
         for (i = 0; i < this.viewports.length; i++) {
-            const viewport: Viewport = this.viewports[i]!;
-            viewport.setActive(i === this.selectedViewportIndex);
+            /// BORROW: element of `viewports`; valid in this function
+            const viewportRef: Viewport = this.viewports[i]!;
+            viewportRef.setActive(i === this.selectedViewportIndex);
             if (i === this.selectedViewportIndex) {
-                viewport.setPercentArea(0, 0, 1, 1);
+                viewportRef.setPercentArea(0, 0, 1, 1);
             }
         }
     }
@@ -713,10 +750,11 @@ export class ViewportSet {
         let i: number;
 
         for (i = 0; i < areas.length; i++) {
-            const viewport: Viewport = this.viewports[i]!;
+            /// BORROW: element of `viewports`; valid in this function
+            const viewportRef: Viewport = this.viewports[i]!;
             const area: readonly number[] = areas[i]!;
-            viewport.setActive(true);
-            viewport.setPercentArea(area[0]!, area[1]!, area[2]!, area[3]!);
+            viewportRef.setActive(true);
+            viewportRef.setPercentArea(area[0]!, area[1]!, area[2]!, area[3]!);
         }
     }
 

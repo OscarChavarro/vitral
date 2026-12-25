@@ -34,6 +34,7 @@ export class DoomMapThingPainter {
     public static readonly LIGHT_DISTANCE = 100.0;
 
     private readonly size: number;
+    /// OWN: blocks made on demand by `getSolid`; released with this object
     private readonly solids = new Map<DoomMapThingShape, PolyhedralBoundedSolid>();
     private readonly quality: RendererConfiguration;
 
@@ -55,19 +56,21 @@ export class DoomMapThingPainter {
     }
 
     /** The block of a shape, or of the things of a category, made the first time it is asked for */
+    /// BORROW (return): `solidRef`
     public getSolid(shapeOrCategory: DoomMapThingShape | DoomMapThingCategory): PolyhedralBoundedSolid {
         const shape = DoomMapThingPainter.isShape(shapeOrCategory)
             ? shapeOrCategory
             : DoomMapThingPainter.getShape(shapeOrCategory);
-        let solid = this.solids.get(shape);
-        if (solid === undefined) {
-            solid = DoomMapThingPainter.createSolid(
+        /// ARENA: solid of `solids`, made here when it is missing; released with this painter
+        let solidRef = this.solids.get(shape);
+        if (solidRef === undefined) {
+            solidRef = DoomMapThingPainter.createSolid(
                 DoomMapThingPainter.createOutline(shape, this.size),
                 this.getThickness(),
             );
-            this.solids.set(shape, solid);
+            this.solids.set(shape, solidRef);
         }
-        return solid;
+        return solidRef;
     }
 
     private static isShape(value: DoomMapThingShape | DoomMapThingCategory): value is DoomMapThingShape {
@@ -242,6 +245,7 @@ export class DoomMapThingPainter {
     /**
     The block of an outline, counterclockwise seen from +Z, `thickness` units high
     */
+    /// OWN (return): new object; the caller owns it
     public static createSolid(outline: ArrayList<Vector3Dd>, thickness: number): PolyhedralBoundedSolid {
         return PolyhedralBoundedSolidEulerConstructions.createExtrudedLamina(outline, thickness);
     }

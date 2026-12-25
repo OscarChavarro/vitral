@@ -18,7 +18,9 @@ export class CurveModeler extends ProcessingElement {
     /**
     Creates a 3D line from point (x1, y1, z1) to point (x2, y2, z2).
     */
+    /// OWN (return): new object; the caller owns it
     public static createLine(x1: number, y1: number, z1: number, x2: number, y2: number, z2: number): ParametricCurve {
+        /// OWN: returned to the caller
         let lineModel: ParametricCurve;
         let pointParameters: Vector3Dd[];
 

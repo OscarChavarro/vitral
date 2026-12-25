@@ -13,10 +13,12 @@ export class _MgfColorEntitySupport {
     /**
     Handle color entity
     */
-    public static handleColorEntity(av: ArrayList<string>, state: _MgfReaderState): number {
+    /// BORROW: `stateRef`: valid during the call
+    public static handleColorEntity(av: ArrayList<string>, stateRef: _MgfReaderState): number {
         const ac = av.size();
-        const colors = state.getColors();
-        let templateColor: MgfColor | null;
+        const colors = stateRef.getColors();
+        /// BORROW: result of `_MgfColorRegistry.find`; valid in this function
+        let templateColorRef: MgfColor | null;
         switch (_MgfEntity.number(av.get(0))) {
             case _MgfEntity.COLOR:
                 // Get/set color context
@@ -51,11 +53,11 @@ export class _MgfColorEntitySupport {
                     colors.getCurrentColor()!.assign(MgfColor.getDefault());
                     return MgfError.MGF_OK;
                 }
-                templateColor = colors.find(av.get(3)); // Lookup template
-                if (templateColor === null) {
+                templateColorRef = colors.find(av.get(3)); // Lookup template
+                if (templateColorRef === null) {
                     return MgfError.MGF_ERROR_UNDEFINED_REFERENCE;
                 }
-                colors.getCurrentColor()!.assign(templateColor);
+                colors.getCurrentColor()!.assign(templateColorRef);
                 return MgfError.MGF_OK;
             case _MgfEntity.CXY: {
                 // Assign CIE XY value
@@ -68,12 +70,12 @@ export class _MgfColorEntitySupport {
                 const x = _MgfTokenValidator.parseFloat(av.get(1));
                 const y = _MgfTokenValidator.parseFloat(av.get(2));
                 const insideLocus = MgfColor.isInsideSpectralLocus(x, y);
-                if (!insideLocus && state.getConfiguration().isStrict()) {
+                if (!insideLocus && stateRef.getConfiguration().isStrict()) {
                     return MgfError.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
                 }
                 const status = colors.getCurrentColor()!.setChromaticity(x, y);
                 if (status === MgfError.MGF_OK && !insideLocus) {
-                    _MgfEntityControl.doWarning("cxy outside the spectral locus, kept as given", state);
+                    _MgfEntityControl.doWarning("cxy outside the spectral locus, kept as given", stateRef);
                 }
                 return status;
             }
@@ -114,22 +116,24 @@ export class _MgfColorEntitySupport {
                     return MgfError.MGF_ERROR_ARGUMENT_TYPE;
                 }
                 let wSum = _MgfTokenValidator.parseFloat(av.get(1));
-                templateColor = colors.find(av.get(2));
-                if (templateColor === null) {
+                templateColorRef = colors.find(av.get(2));
+                if (templateColorRef === null) {
                     return MgfError.MGF_ERROR_UNDEFINED_REFERENCE;
                 }
-                const current = colors.getCurrentColor()!;
-                current.assign(templateColor);
+                /// BORROW: result of `_MgfColorRegistry.getCurrentColor`; valid in this function
+                const currentRef = colors.getCurrentColor()!;
+                currentRef.assign(templateColorRef);
                 for (let i = 3; i < ac; i += 2) {
                     if (!_MgfTokenValidator.isFloat(av.get(i))) {
                         return MgfError.MGF_ERROR_ARGUMENT_TYPE;
                     }
                     const w = _MgfTokenValidator.parseFloat(av.get(i));
-                    const mixedColor = colors.find(av.get(i + 1));
-                    if (mixedColor === null) {
+                    /// BORROW: result of `_MgfColorRegistry.find`; valid in this function
+                    const mixedColorRef = colors.find(av.get(i + 1));
+                    if (mixedColorRef === null) {
                         return MgfError.MGF_ERROR_UNDEFINED_REFERENCE;
                     }
-                    current.mix(wSum, current, w, mixedColor);
+                    currentRef.mix(wSum, currentRef, w, mixedColorRef);
                     wSum += w;
                 }
                 if (wSum <= 0.0) {
@@ -146,7 +150,8 @@ export class _MgfColorEntitySupport {
     /**
     Empty context tables
     */
-    public static initColorContextTables(state: _MgfReaderState): void {
-        state.getColors().reset();
+    /// BORROW: `stateRef`: valid during the call
+    public static initColorContextTables(stateRef: _MgfReaderState): void {
+        stateRef.getColors().reset();
     }
 }

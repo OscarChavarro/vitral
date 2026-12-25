@@ -3,54 +3,61 @@ import { ClusterNode } from "./ClusterNode.js";
 
 /** A borrowed cluster or triangle endpoint in a directed transport pair. Immutable. */
 export class ClusterEndpoint {
-    private readonly cluster: ClusterNode | null;
-    private readonly triangle: TriangleElement | null;
+    /// ARENA: node of the `ClusterHierarchy` of the solver; released with the hierarchy
+    private readonly clusterRef: ClusterNode | null;
+    /// ARENA: element of the tree of its `PatchMesh`; released with the patch mesh
+    private readonly triangleRef: TriangleElement | null;
 
-    public constructor(value: ClusterNode | TriangleElement | null = null) {
-        if (value instanceof ClusterNode) {
-            this.cluster = value;
-            this.triangle = null;
+    /// ARENA: `valueRef`: node of the `ClusterHierarchy` of the solver; released with the hierarchy
+    public constructor(valueRef: ClusterNode | TriangleElement | null = null) {
+        if (valueRef instanceof ClusterNode) {
+            this.clusterRef = valueRef;
+            this.triangleRef = null;
         } else {
-            this.cluster = null;
-            this.triangle = value;
+            this.clusterRef = null;
+            this.triangleRef = valueRef;
         }
     }
 
+    /// ARENA (return): node of the `ClusterHierarchy` of the solver; released with the hierarchy
     public getCluster(): ClusterNode | null {
-        return this.cluster;
+        return this.clusterRef;
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh
     public getTriangle(): TriangleElement | null {
-        return this.triangle;
+        return this.triangleRef;
     }
 
     public getFirstFace(): number {
-        return this.cluster !== null ? this.cluster.getFirstFace() : this.triangle!.getMesh().getFaceIndex();
+        return this.clusterRef !== null ? this.clusterRef.getFirstFace() : this.triangleRef!.getMesh().getFaceIndex();
     }
 
     public getLastFace(): number {
-        return this.cluster !== null ? this.cluster.getLastFace() : this.triangle!.getMesh().getFaceIndex();
+        return this.clusterRef !== null ? this.clusterRef.getLastFace() : this.triangleRef!.getMesh().getFaceIndex();
     }
 
     public getNumberOfChildren(): number {
-        if (this.triangle !== null) {
-            return this.triangle.getNumberOfChildren();
+        if (this.triangleRef !== null) {
+            return this.triangleRef.getNumberOfChildren();
         }
-        const mesh = this.cluster!.getMesh();
-        if (mesh !== null) {
-            return mesh.getNumberOfRoots();
+        /// BORROW: result of `ClusterNode.getMesh`; valid in this function
+        const meshRef = this.clusterRef!.getMesh();
+        if (meshRef !== null) {
+            return meshRef.getNumberOfRoots();
         }
-        return this.cluster!.getNumberOfChildren();
+        return this.clusterRef!.getNumberOfChildren();
     }
 
     public getChild(index: number): ClusterEndpoint {
-        if (this.triangle !== null) {
-            return new ClusterEndpoint(this.triangle.getChild(index));
+        if (this.triangleRef !== null) {
+            return new ClusterEndpoint(this.triangleRef.getChild(index));
         }
-        const mesh = this.cluster!.getMesh();
-        if (mesh !== null) {
-            return new ClusterEndpoint(mesh.getRoot(index));
+        /// BORROW: result of `ClusterNode.getMesh`; valid in this function
+        const meshRef = this.clusterRef!.getMesh();
+        if (meshRef !== null) {
+            return new ClusterEndpoint(meshRef.getRoot(index));
         }
-        return new ClusterEndpoint(this.cluster!.getChild(index));
+        return new ClusterEndpoint(this.clusterRef!.getChild(index));
     }
 }

@@ -218,9 +218,9 @@ export class WebImagePersistence {
         for (y = 0; y < h; y++) {
             for (x = 0; x < w; x++) {
                 pixel = (y * w + x) * 4;
-                p.r = VSDK.unsigned8BitInteger2signedByte(raster[pixel]! & 0xff);
-                p.g = VSDK.unsigned8BitInteger2signedByte(raster[pixel + 1]! & 0xff);
-                p.b = VSDK.unsigned8BitInteger2signedByte(raster[pixel + 2]! & 0xff);
+                p.setR(VSDK.unsigned8BitInteger2signedByte(raster[pixel]! & 0xff));
+                p.setG(VSDK.unsigned8BitInteger2signedByte(raster[pixel + 1]! & 0xff));
+                p.setB(VSDK.unsigned8BitInteger2signedByte(raster[pixel + 2]! & 0xff));
                 output.putPixelRgb(x, y, p);
             }
         }

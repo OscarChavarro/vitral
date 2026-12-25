@@ -16,19 +16,21 @@ How a voice sounds is of each synthesizer.
 */
 export class FmNotes extends MidiNotes {
     private readonly bank: FmInstrumentBank;
-    private readonly voices: FmPlayedVoice[];
+    /// BORROW: table of voices of the synthesizer that holds this object, and lives as long as it
+    private readonly voicesRef: FmPlayedVoice[];
 
     /**
-    @param inVoices the ones of the synthesizer, which keeps them too
+    @param inVoicesRef the ones of the synthesizer, which keeps them too
     */
-    public constructor(inBank: FmInstrumentBank, inVoices: FmPlayedVoice[]) {
-        super(inVoices.length);
+    /// BORROW: `inVoicesRef`: table of voices of the synthesizer that holds this object; must outlive it
+    public constructor(inBank: FmInstrumentBank, inVoicesRef: FmPlayedVoice[]) {
+        super(inVoicesRef.length);
         this.bank = inBank;
-        this.voices = inVoices;
+        this.voicesRef = inVoicesRef;
     }
 
     protected override getPlayedVoice(index: number): PlayedVoice {
-        return this.voices[index]!;
+        return this.voicesRef[index]!;
     }
 
     protected override startNote(channel: number, key: number, velocity: number): void {
@@ -48,7 +50,7 @@ export class FmNotes extends MidiNotes {
         if (place === MidiNotes.NO_VOICE) {
             return;
         }
-        this.voices[place]!.start(
+        this.voicesRef[place]!.start(
             instrument.getVoice(index),
             FmSynthesizer.pitchOf(instrument, index, key),
             this.getBend(channel),

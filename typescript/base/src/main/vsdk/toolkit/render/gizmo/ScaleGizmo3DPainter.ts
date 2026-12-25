@@ -25,54 +25,62 @@ export class ScaleGizmo3DPainter {
     private constructor() {}
 
     /**
-    @param out receiver of the primitives
-    @param gizmo gizmo, with its camera, transformation matrix and scale set
+    @param outRef receiver of the primitives
+    @param gizmoRef gizmo, with its camera, transformation matrix and scale set
     */
-    public static paint(out: GizmoPrimitiveSink | null, gizmo: ScaleGizmo | null): void {
-        if (out === null || gizmo === null) {
+    /// BORROW: `outRef`, `gizmoRef`: valid during the call
+    public static paint(outRef: GizmoPrimitiveSink | null, gizmoRef: ScaleGizmo | null): void {
+        if (outRef === null || gizmoRef === null) {
             return;
         }
-        for (const element of gizmo.getElements()) {
-            const g = element.getGeometry();
-            const local = GizmoSolidTessellator.localTransform(element);
+        /// BORROW: element of `gizmoRef.getElements()`; valid in this function
+        for (const elementRef of gizmoRef.getElements()) {
+            /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+            const gRef = elementRef.getGeometry();
+            const local = GizmoSolidTessellator.localTransform(elementRef);
 
-            if (g instanceof Cone) {
+            if (gRef instanceof Cone) {
                 // A shaft: a cylinder (equal base and top radius) from the
                 // local origin of the element, along its local +Z
-                out.addStrip(
-                    GizmoSolidTessellator.buildShaftStrip(local, g.getBottomRadius(), g.getTopRadius(), g.getHeight()),
-                    element.getMaterial()!.getDiffuse(),
+                outRef.addStrip(
+                    GizmoSolidTessellator.buildShaftStrip(
+                        local,
+                        gRef.getBottomRadius(),
+                        gRef.getTopRadius(),
+                        gRef.getHeight(),
+                    ),
+                    elementRef.getMaterial()!.getDiffuse(),
                     1.0,
                 );
-            } else if (g instanceof Box) {
-                for (const face of GizmoSolidTessellator.buildBoxFaceStrips(local, g.getSize())) {
-                    out.addStrip(face, element.getMaterial()!.getDiffuse(), 1.0);
+            } else if (gRef instanceof Box) {
+                for (const face of GizmoSolidTessellator.buildBoxFaceStrips(local, gRef.getSize())) {
+                    outRef.addStrip(face, elementRef.getMaterial()!.getDiffuse(), 1.0);
                 }
             }
         }
-        for (const segment of gizmo.buildContourSegments()) {
-            out.addSegment(
+        for (const segment of gizmoRef.buildContourSegments()) {
+            outRef.addSegment(
                 segment.start(),
                 segment.end(),
                 segment.color(),
-                gizmo.getLineWidth(),
+                gizmoRef.getLineWidth(),
                 ScaleGizmo3DPainter.CONTOUR_DEPTH_BIAS,
             );
         }
 
         //- Interior of the handle selected, translucent over everything --
         for (const group of ScaleGizmo.BAND_GROUPS) {
-            if (gizmo.isBandHighlighted(group)) {
-                out.addStrip(
-                    gizmo.buildBandQuad(group),
+            if (gizmoRef.isBandHighlighted(group)) {
+                outRef.addStrip(
+                    gizmoRef.buildBandQuad(group),
                     ScaleGizmo.HANDLE_FILL_COLOR,
                     ScaleGizmo3DPainter.HANDLE_OPACITY,
                 );
             }
         }
-        if (gizmo.isUniformHighlighted()) {
-            out.addTriangles(
-                gizmo.buildUniformTriangles(),
+        if (gizmoRef.isUniformHighlighted()) {
+            outRef.addTriangles(
+                gizmoRef.buildUniformTriangles(),
                 ScaleGizmo.HANDLE_FILL_COLOR,
                 ScaleGizmo3DPainter.HANDLE_OPACITY,
             );

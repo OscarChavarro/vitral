@@ -14,7 +14,8 @@ interface declarations; any node body may hold PROTO and ROUTE statements
 (`USE`): it belongs to the `WrlDocument`, which deletes it.
 */
 export class WrlNode {
-    private type: WrlNodeType;
+    /// BORROW: built-in type,, or the type inside a `WrlPrototype`, which must outlive this node
+    private typeRef: WrlNodeType;
 
     private defName: string;
 
@@ -26,15 +27,16 @@ export class WrlNode {
 
     private line: number;
 
+    /// BORROW: `inTypeRef`: built-in type, or the type inside a `WrlPrototype`; must outlive this node
     public constructor(
-        inType: WrlNodeType,
+        inTypeRef: WrlNodeType,
         inDefName: string,
         inFields: ArrayList<WrlNodeField>,
         inInterfaceDeclarations: ArrayList<WrlFieldDeclaration>,
         inStatements: ArrayList<WrlStatement>,
         inLine: number,
     ) {
-        this.type = inType;
+        this.typeRef = inTypeRef;
         this.defName = inDefName;
         this.fields = new ArrayList<WrlNodeField>(inFields);
         this.interfaceDeclarations = new ArrayList<WrlFieldDeclaration>(inInterfaceDeclarations);
@@ -42,12 +44,13 @@ export class WrlNode {
         this.line = inLine;
     }
 
+    /// BORROW (return): built-in type, or the type inside a `WrlPrototype`
     public getType(): WrlNodeType {
-        return this.type;
+        return this.typeRef;
     }
 
     public getTypeName(): string {
-        return this.type.getName();
+        return this.typeRef.getName();
     }
 
     public hasDefName(): boolean {
@@ -76,6 +79,7 @@ export class WrlNode {
     /**
     The field written with that name (the last one, if written twice), or nullptr
     */
+    /// BORROW (return): field part of this node; valid while it lives; null when not found
     public findField(fieldName: string): WrlNodeField | null {
         for (let i: number = this.fields.size() - 1; i >= 0; i--) {
             if (this.fields.get(i).getName() === fieldName) {
@@ -104,28 +108,34 @@ export class WrlNode {
     /**
     The declaration of a field of the type or of the node's own interface
     */
+    /// BORROW (return): declaration part of the node or its type; valid while they live; null when not found
     public findDeclaration(fieldName: string): WrlFieldDeclaration | null {
-        let declaration: WrlFieldDeclaration | null = this.type.findDeclaration(fieldName);
-        if (declaration === null) {
-            declaration = WrlNodeType.findIn(this.interfaceDeclarations, fieldName);
+        /// BORROW: result of `WrlNodeType.findDeclaration`, result of `WrlNodeType.findIn`; valid in this function
+        let declarationRef: WrlFieldDeclaration | null = this.typeRef.findDeclaration(fieldName);
+        if (declarationRef === null) {
+            declarationRef = WrlNodeType.findIn(this.interfaceDeclarations, fieldName);
         }
-        return declaration;
+        return declarationRef;
     }
 
+    /// BORROW (return): declaration part of the node or its type; valid while they live; null when not found
     public findEventIn(eventName: string): WrlFieldDeclaration | null {
-        let declaration: WrlFieldDeclaration | null = this.type.findEventIn(eventName);
-        if (declaration === null) {
-            declaration = WrlNodeType.findEventInIn(this.interfaceDeclarations, eventName);
+        /// BORROW: result of `WrlNodeType.findEventIn`, result of `WrlNodeType.findEventInIn`; valid in this function
+        let declarationRef: WrlFieldDeclaration | null = this.typeRef.findEventIn(eventName);
+        if (declarationRef === null) {
+            declarationRef = WrlNodeType.findEventInIn(this.interfaceDeclarations, eventName);
         }
-        return declaration;
+        return declarationRef;
     }
 
+    /// BORROW (return): declaration part of the node or its type; valid while they live; null when not found
     public findEventOut(eventName: string): WrlFieldDeclaration | null {
-        let declaration: WrlFieldDeclaration | null = this.type.findEventOut(eventName);
-        if (declaration === null) {
-            declaration = WrlNodeType.findEventOutIn(this.interfaceDeclarations, eventName);
+        /// BORROW: result of `WrlNodeType.findEventOut`, result of `WrlNodeType.findEventOutIn`; valid in this function
+        let declarationRef: WrlFieldDeclaration | null = this.typeRef.findEventOut(eventName);
+        if (declarationRef === null) {
+            declarationRef = WrlNodeType.findEventOutIn(this.interfaceDeclarations, eventName);
         }
-        return declaration;
+        return declarationRef;
     }
 
     /**
@@ -134,13 +144,15 @@ export class WrlNode {
     exist, is `IS`-mapped, or is declared without a value.
     */
     public getValue(fieldName: string): WrlFieldValue {
-        let field: WrlNodeField | null = this.findField(fieldName);
-        if (field !== null) {
-            return field.getValue();
+        /// BORROW: result of `WrlNode.findField`; valid in this function
+        let fieldRef: WrlNodeField | null = this.findField(fieldName);
+        if (fieldRef !== null) {
+            return fieldRef.getValue();
         }
-        let declaration: WrlFieldDeclaration | null = this.findDeclaration(fieldName);
-        if (declaration !== null && declaration.hasValue() && !declaration.isMapped()) {
-            return declaration.getValue();
+        /// BORROW: result of `WrlNode.findDeclaration`; valid in this function
+        let declarationRef: WrlFieldDeclaration | null = this.findDeclaration(fieldName);
+        if (declarationRef !== null && declarationRef.hasValue() && !declarationRef.isMapped()) {
+            return declarationRef.getValue();
         }
         return new WrlFieldValue();
     }

@@ -161,7 +161,8 @@ export class Sobol {
     The point with index n = seed + SKIP + 1 is the xor of the direction numbers
     selected by the bits of the Gray code of n, n xor (n >> 1) [ANTO1979]
     */
-    public getPoint(seed: number, x: number[]): void {
+    /// BORROW: `xRef`: valid during the call
+    public getPoint(seed: number, xRef: number[]): void {
         if (seed < 0 || seed > Sobol.MAXIMUM_SEED) {
             Logger.reportMessage(
                 "Sobol",
@@ -185,7 +186,7 @@ export class Sobol {
                 c++;
                 gray >>= 1;
             }
-            x[i] = coordinate * Sobol.RECIPROCAL;
+            xRef[i] = coordinate * Sobol.RECIPROCAL;
         }
     }
 }

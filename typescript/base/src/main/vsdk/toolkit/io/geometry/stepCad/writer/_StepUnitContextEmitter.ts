@@ -12,7 +12,8 @@ the requested unit), and the composite GEOMETRIC_REPRESENTATION_CONTEXT.
 This is an internal collaborator of `StepWriter`.
 */
 export class _StepUnitContextEmitter {
-    private readonly buffer: _StepEntityBuffer;
+    /// BORROW: buffer of the writer; must outlive this emitter
+    private readonly bufferRef: _StepEntityBuffer;
     private readonly lengthUnit: StepLengthUnit;
 
     private lengthUnitId = 0;
@@ -20,8 +21,9 @@ export class _StepUnitContextEmitter {
     private solidAngleUnitId = 0;
     private uncertaintyId = 0;
 
-    public constructor(buffer: _StepEntityBuffer, lengthUnit: StepLengthUnit) {
-        this.buffer = buffer;
+    /// BORROW: `bufferRef`: kept in attribute `bufferRef`
+    public constructor(bufferRef: _StepEntityBuffer, lengthUnit: StepLengthUnit) {
+        this.bufferRef = bufferRef;
         this.lengthUnit = lengthUnit;
     }
 
@@ -44,8 +46,8 @@ export class _StepUnitContextEmitter {
     //=================================================================
 
     private emitLengthUnit(): number {
-        const id = this.buffer.nextId();
-        this.buffer.appendEntity(
+        const id = this.bufferRef.nextId();
+        this.bufferRef.appendEntity(
             id,
             "( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(" + this.lengthUnit.getSiPrefix() + ",.METRE.) )",
         );
@@ -53,20 +55,20 @@ export class _StepUnitContextEmitter {
     }
 
     private emitPlaneAngleUnit(): number {
-        const id = this.buffer.nextId();
-        this.buffer.appendEntity(id, "( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) )");
+        const id = this.bufferRef.nextId();
+        this.bufferRef.appendEntity(id, "( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) )");
         return id;
     }
 
     private emitSolidAngleUnit(): number {
-        const id = this.buffer.nextId();
-        this.buffer.appendEntity(id, "( NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT() )");
+        const id = this.bufferRef.nextId();
+        this.bufferRef.appendEntity(id, "( NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT() )");
         return id;
     }
 
     private emitUncertainty(toleranceMeters: number): number {
-        const id = this.buffer.nextId();
-        this.buffer.appendEntity(
+        const id = this.bufferRef.nextId();
+        this.bufferRef.appendEntity(
             id,
             "UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(" +
                 fmt(toleranceMeters) +
@@ -79,8 +81,8 @@ export class _StepUnitContextEmitter {
     }
 
     private emitGeometricRepresentationContext(): number {
-        const id = this.buffer.nextId();
-        this.buffer.appendEntity(
+        const id = this.bufferRef.nextId();
+        this.bufferRef.appendEntity(
             id,
             "( GEOMETRIC_REPRESENTATION_CONTEXT(3) " +
                 "GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#" +

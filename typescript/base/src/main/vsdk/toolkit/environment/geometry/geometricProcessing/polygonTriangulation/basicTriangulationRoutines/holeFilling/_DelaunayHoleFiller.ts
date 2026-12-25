@@ -87,7 +87,8 @@ export class _DelaunayHoleFiller {
     [DEVI1999].4.1).
     */
     public fillHole(firstHole: readonly Edge[]): void {
-        const triangulation = this.triangulation;
+        /// BORROW: attribute `triangulation`; valid in this function
+        const triangulationRef = this.triangulation;
         const i = [0];
 
         // The last hole is the next one to be filled.
@@ -99,7 +100,7 @@ export class _DelaunayHoleFiller {
 
             // if the hole has only three edges, create the triangle
             if (hole.length === 3) {
-                triangulation.createFace(
+                triangulationRef.createFace(
                     hole[0]!.getFirst()!,
                     hole[0]!.getSecond()!,
                     hole[1]!.getFirst()!,
@@ -124,8 +125,8 @@ export class _DelaunayHoleFiller {
                 const face = hole[0]!.getFirst()!;
                 const index = hole[0]!.getSecond()!;
                 if (
-                    triangulation.isInfinite(face.vertex(cw(index))) ||
-                    triangulation.isInfinite(face.vertex(ccw(index)))
+                    triangulationRef.isInfinite(face.vertex(cw(index))) ||
+                    triangulationRef.isInfinite(face.vertex(ccw(index)))
                 ) {
                     hole.push(hole.shift()!);
                 } else {
@@ -140,7 +141,7 @@ export class _DelaunayHoleFiller {
 
             const q0 = ff.vertex(cw(ii));
             const q1 = ff.vertex(ccw(ii));
-            let qi = triangulation.infiniteVertex();
+            let qi = triangulationRef.infiniteVertex();
             const p0 = q0.point();
             const p1 = q1.point();
 
@@ -151,19 +152,20 @@ export class _DelaunayHoleFiller {
             // stop at the before last face;
             for (let hit = 0; hit < hole.length - 1; ++hit) {
                 const vv = hole[hit]!.getFirst()!.vertex(ccw(hole[hit]!.getSecond()!));
-                if (triangulation.isInfinite(vv)) {
-                    if (triangulation.isInfinite(qi)) {
+                if (triangulationRef.isInfinite(vv)) {
+                    if (triangulationRef.isInfinite(qi)) {
                         cutAfter = hit;
                     }
                 } else {
                     // vv is a finite vertex
                     const p = vv.point();
-                    if (triangulation.orientation(p0, p1, p) === _Sign.COUNTERCLOCKWISE) {
-                        if (triangulation.isInfinite(qi)) {
+                    if (triangulationRef.orientation(p0, p1, p) === _Sign.COUNTERCLOCKWISE) {
+                        if (triangulationRef.isInfinite(qi)) {
                             qi = vv;
                             cutAfter = hit;
                         } else if (
-                            triangulation.sideOfOrientedCircle(p0, p1, qi.point(), p, true) === _Sign.ON_POSITIVE_SIDE
+                            triangulationRef.sideOfOrientedCircle(p0, p1, qi.point(), p, true) ===
+                            _Sign.ON_POSITIVE_SIDE
                         ) {
                             qi = vv;
                             cutAfter = hit;
@@ -183,18 +185,18 @@ export class _DelaunayHoleFiller {
             let fn = hole[0]!.getFirst()!;
             let ni = hole[0]!.getSecond()!;
             if (fn.hasVertex(qi, i) && i[0] === ccw(ni)) {
-                newf = triangulation.createFace(ff, ii, fn, ni);
+                newf = triangulationRef.createFace(ff, ii, fn, ni);
                 hole[0] = new _HandlePair(newf, 1);
             } else {
                 const last = hole.length - 1;
                 fn = hole[last]!.getFirst()!;
                 ni = hole[last]!.getSecond()!;
                 if (fn.hasVertex(qi, i) && i[0] === cw(ni)) {
-                    newf = triangulation.createFace(fn, ni, ff, ii);
+                    newf = triangulationRef.createFace(fn, ni, ff, ii);
                     hole[last] = new _HandlePair(newf, 1);
                 } else {
                     // split the hole in two holes
-                    newf = triangulation.createFace(ff, ii, qi);
+                    newf = triangulationRef.createFace(ff, ii, qi);
                     const newHole: Edge[] = [];
                     newHole.push(new _HandlePair(newf, 0));
                     for (let k = 0; k <= cutAfter; ++k) {

@@ -25,27 +25,29 @@ export class TangibleInterfaceEvent2InfinitePlaneGizmoMapper {
     */
     private static readonly GIZMO_DEPTH_OFFSET = 14;
 
-    public constructor(private readonly camera: Camera) {}
+    /// BORROW: `cameraRef`: camera of the caller; must outlive this mapper
+    public constructor(private readonly cameraRef: Camera) {}
 
-    public map(event: TangibleInterfaceEvent | null, gizmo: InfinitePlaneGizmo | null): void {
-        if (event === null || gizmo === null) {
+    /// BORROW: `gizmoRef`: valid during the call
+    public map(event: TangibleInterfaceEvent | null, gizmoRef: InfinitePlaneGizmo | null): void {
+        if (event === null || gizmoRef === null) {
             return;
         }
 
-        this.camera.updateVectors();
+        this.cameraRef.updateVectors();
 
         const netPosition: Vector3Dd = event.getPosition();
         const netNormal: Vector3Dd = event
             .getRotation()
             .rotate(TangibleInterfaceEvent2InfinitePlaneGizmoMapper.MARKER_PLANE_NORMAL);
 
-        const camPos: Vector3Dd = this.camera.getPosition();
-        const nearPlane: number = this.camera.getNearPlaneDistance();
-        const farPlane: number = this.camera.getFarPlaneDistance();
+        const camPos: Vector3Dd = this.cameraRef.getPosition();
+        const nearPlane: number = this.cameraRef.getNearPlaneDistance();
+        const farPlane: number = this.cameraRef.getFarPlaneDistance();
 
-        const camRight: Vector3Dd = this.camera.getLeft().multiply(-1.0);
-        const camUp: Vector3Dd = this.camera.getUp();
-        const camFront: Vector3Dd = this.camera.getFront();
+        const camRight: Vector3Dd = this.cameraRef.getLeft().multiply(-1.0);
+        const camUp: Vector3Dd = this.cameraRef.getUp();
+        const camFront: Vector3Dd = this.cameraRef.getFront();
 
         const midDepth: number = (nearPlane + farPlane) * 0.5;
         const netZRef = 0.5;
@@ -92,7 +94,7 @@ export class TangibleInterfaceEvent2InfinitePlaneGizmoMapper {
             camUp,
         );
 
-        gizmo.setPlane(worldPosition, worldNormal);
+        gizmoRef.setPlane(worldPosition, worldNormal);
     }
 
     private static mapDirection(

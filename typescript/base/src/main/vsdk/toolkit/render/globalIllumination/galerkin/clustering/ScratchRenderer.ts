@@ -10,14 +10,16 @@ export class ScratchRenderer implements ClusterLeafOperation {
     // TypeScript: the vertices of the element drawn, reused from one call to the next
     private readonly v: Vector3Dd[];
 
-    public constructor(inEyePoint: Vector3Dd, inTarget: ScratchVisibilityBuffer) {
+    /// BORROW: `inTargetRef`: kept in attribute `target`; must outlive this object
+    public constructor(inEyePoint: Vector3Dd, inTargetRef: ScratchVisibilityBuffer) {
         this.eyePoint = inEyePoint;
-        this.target = inTarget;
+        this.target = inTargetRef;
         this.v = new Array<Vector3Dd>(4);
     }
 
-    public apply(galerkinElement: GalerkinElement, _galerkinState: GalerkinState, epsilon: number): void {
-        const face = galerkinElement.getFace();
+    /// BORROW: `galerkinElementRef`, `_galerkinStateRef`: valid during the call
+    public apply(galerkinElementRef: GalerkinElement, _galerkinStateRef: GalerkinState, epsilon: number): void {
+        const face = galerkinElementRef.getFace();
 
         // Backface culling test: only render the element if it is turned towards
         // the current eye point
@@ -29,6 +31,6 @@ export class ScratchRenderer implements ClusterLeafOperation {
             this.v[i] = face.getPosition(i);
         }
 
-        this.target.drawPolygon(face.getNumberOfVertices(), this.v, galerkinElement);
+        this.target.drawPolygon(face.getNumberOfVertices(), this.v, galerkinElementRef);
     }
 }

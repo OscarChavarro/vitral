@@ -21,9 +21,11 @@ in `@vitral/fs`: they are told apart by their `getFD` and `getChannel`.
 */
 interface FileStream {
     getFD(): FileDescriptor;
+    /// BORROW (return): object of this one; valid while it lives
     getChannel(): FileChannel;
 }
 
+/// BORROW (return): `candidate`
 function fileStreamOf(stream: InputStream | OutputStream): FileStream | null {
     const candidate = stream as Partial<FileStream>;
     return typeof candidate.getFD === "function" && typeof candidate.getChannel === "function"
@@ -32,6 +34,7 @@ function fileStreamOf(stream: InputStream | OutputStream): FileStream | null {
 }
 
 /** The channel of a file stream, or null for other streams. */
+/// BORROW (return): channel of the file stream, or null for other streams; valid while the stream lives
 function channelOf(stream: InputStream | OutputStream): FileChannel | null {
     return fileStreamOf(stream)?.getChannel() ?? null;
 }
@@ -133,22 +136,24 @@ export class FilePersistenceElement implements PersistenceElement {
     reports the error through `Logger`, fills the rest with zeros and
     returns.
     */
-    public static readBytes(is: InputStream, bytesBuffer: Uint8Array | null): void;
-    public static readBytes(is: InputStream, bytesBuffer: Uint8Array | null, length: number): void;
-    public static readBytes(is: InputStream, bytesBuffer: Uint8Array | null, length?: number): void {
+    /// BORROW: `bytesBufferRef`: valid during the call
+    public static readBytes(is: InputStream, bytesBufferRef: Uint8Array | null): void;
+    /// BORROW: `bytesBufferRef`: valid during the call
+    public static readBytes(is: InputStream, bytesBufferRef: Uint8Array | null, length: number): void;
+    public static readBytes(is: InputStream, bytesBufferRef: Uint8Array | null, length?: number): void {
         if (length !== undefined) {
-            FilePersistenceElement.readBytesUpTo(is, bytesBuffer, length);
+            FilePersistenceElement.readBytesUpTo(is, bytesBufferRef, length);
             return;
         }
-        if (bytesBuffer === null) {
+        if (bytesBufferRef === null) {
             throw new IllegalArgumentException("bytesBuffer can not be null");
         }
 
         let offset = 0;
         let numRead = 0;
-        const fullLength = bytesBuffer.length;
+        const fullLength = bytesBufferRef.length;
         do {
-            numRead = is.readBytes(bytesBuffer, offset, fullLength - offset);
+            numRead = is.readBytes(bytesBufferRef, offset, fullLength - offset);
             if (numRead <= 0) {
                 break;
             }
@@ -200,15 +205,17 @@ export class FilePersistenceElement implements PersistenceElement {
     the first `length` bytes, and reports invalid arguments and write
     failures through `Logger` (use `writeBytesChecked` to know about them).
     */
-    public static writeBytes(os: OutputStream, bytesBuffer: Uint8Array): void;
-    public static writeBytes(os: OutputStream, bytesBuffer: Uint8Array | null, length: number): void;
-    public static writeBytes(os: OutputStream, bytesBuffer: Uint8Array | null, length?: number): void {
+    /// BORROW: `bytesBufferRef`: valid during the call
+    public static writeBytes(os: OutputStream, bytesBufferRef: Uint8Array): void;
+    /// BORROW: `bytesBufferRef`: valid during the call
+    public static writeBytes(os: OutputStream, bytesBufferRef: Uint8Array | null, length: number): void;
+    public static writeBytes(os: OutputStream, bytesBufferRef: Uint8Array | null, length?: number): void {
         if (length === undefined) {
-            const buffer = bytesBuffer as Uint8Array;
+            const buffer = bytesBufferRef as Uint8Array;
             os.writeBytes(buffer, 0, buffer.length);
             return;
         }
-        if (bytesBuffer === null || length < 0) {
+        if (bytesBufferRef === null || length < 0) {
             Logger.reportMessage(null, Logger.ERROR, "FilePersistenceElement::writeBytes", "invalid arguments");
             return;
         }
@@ -216,7 +223,7 @@ export class FilePersistenceElement implements PersistenceElement {
             return;
         }
         try {
-            os.writeBytes(bytesBuffer, 0, length);
+            os.writeBytes(bytesBufferRef, 0, length);
         } catch {
             Logger.reportMessage(null, Logger.ERROR, "FilePersistenceElement::writeBytes", "write error");
         }
@@ -229,8 +236,9 @@ export class FilePersistenceElement implements PersistenceElement {
     Pending to check: verify if inNumberToConvert parameter could be used
     of short type.
     */
+    /// BORROW: `outArrayToBeExportedRef`: valid during the call
     private static signedShort2byteArrayDirect(
-        outArrayToBeExported: Uint8Array,
+        outArrayToBeExportedRef: Uint8Array,
         inStartIndexInsideArray: number,
         inNumberToConvert: number,
     ): void {
@@ -245,7 +253,7 @@ export class FilePersistenceElement implements PersistenceElement {
         // Export subarray to end array
         let cnt: number;
         for (i = inStartIndexInsideArray, cnt = 0; i < inStartIndexInsideArray + length; i++, cnt++) {
-            outArrayToBeExported[i] = FilePersistenceElement.byteBuffer2byte[cnt] as number;
+            outArrayToBeExportedRef[i] = FilePersistenceElement.byteBuffer2byte[cnt] as number;
         }
     }
 
@@ -256,8 +264,9 @@ export class FilePersistenceElement implements PersistenceElement {
     Pending to check: verify if inNumberToConvert parameter could be used
     of short type.
     */
+    /// BORROW: `outArrayToBeExportedRef`: valid during the call
     private static signedShort2byteArrayInvert(
-        outArrayToBeExported: Uint8Array,
+        outArrayToBeExportedRef: Uint8Array,
         inStartIndexInsideArray: number,
         inNumberToConvert: number,
     ): void {
@@ -272,29 +281,32 @@ export class FilePersistenceElement implements PersistenceElement {
         // Export subarray to end array
         let cnt: number;
         for (i = inStartIndexInsideArray, cnt = 0; i < inStartIndexInsideArray + lenght; i++, cnt++) {
-            outArrayToBeExported[i] = FilePersistenceElement.byteBuffer2byte[cnt] as number;
+            outArrayToBeExportedRef[i] = FilePersistenceElement.byteBuffer2byte[cnt] as number;
         }
     }
 
-    private static byteArray2signedShortDirect(arr: Uint8Array, start: number): number {
-        const low = (arr[start] as number) & 0xff;
-        const high = (arr[start + 1] as number) & 0xff;
+    /// BORROW: `arrRef`: valid during the call
+    private static byteArray2signedShortDirect(arrRef: Uint8Array, start: number): number {
+        const low = (arrRef[start] as number) & 0xff;
+        const high = (arrRef[start + 1] as number) & 0xff;
         return (high << 8) | low;
     }
 
-    private static byteArray2signedShortInvert(arr: Uint8Array, start: number): number {
-        const low = (arr[start] as number) & 0xff;
-        const high = (arr[start + 1] as number) & 0xff;
+    /// BORROW: `arrRef`: valid during the call
+    private static byteArray2signedShortInvert(arrRef: Uint8Array, start: number): number {
+        const low = (arrRef[start] as number) & 0xff;
+        const high = (arrRef[start + 1] as number) & 0xff;
         return (low << 8) | high;
     }
 
-    private static byteArray2longDirect(arr: Uint8Array, start: number): number {
+    /// BORROW: `arrRef`: valid during the call
+    private static byteArray2longDirect(arrRef: Uint8Array, start: number): number {
         let i: number;
         const len = 4;
         let cnt = 0;
         const tmp = new Uint8Array(len);
         for (i = start; i < start + len; i++) {
-            tmp[cnt] = arr[i] as number;
+            tmp[cnt] = arrRef[i] as number;
             cnt++;
         }
         let accum = 0n;
@@ -306,7 +318,8 @@ export class FilePersistenceElement implements PersistenceElement {
         return Number(accum);
     }
 
-    private static signedInt2byteArrayDirect(arr: Uint8Array, start: number, num: number): void {
+    /// BORROW: `arrRef`: valid during the call
+    private static signedInt2byteArrayDirect(arrRef: Uint8Array, start: number, num: number): void {
         let i: number;
         const len = 4;
         const tmp = new Uint8Array(len);
@@ -319,11 +332,12 @@ export class FilePersistenceElement implements PersistenceElement {
         // Export subarray to end array
         let cnt: number;
         for (i = start, cnt = 0; i < start + len; i++, cnt++) {
-            arr[i] = tmp[cnt] as number;
+            arrRef[i] = tmp[cnt] as number;
         }
     }
 
-    private static signedInt2byteArrayInvert(arr: Uint8Array, start: number, num: number): void {
+    /// BORROW: `arrRef`: valid during the call
+    private static signedInt2byteArrayInvert(arrRef: Uint8Array, start: number, num: number): void {
         let i: number;
         const len = 4;
         const tmp = new Uint8Array(len);
@@ -336,17 +350,18 @@ export class FilePersistenceElement implements PersistenceElement {
         // Export subarray to end array
         let cnt: number;
         for (i = start, cnt = 0; i < start + len; i++, cnt++) {
-            arr[i] = tmp[cnt] as number;
+            arrRef[i] = tmp[cnt] as number;
         }
     }
 
-    private static byteArray2longInvert(arr: Uint8Array, start: number): number {
+    /// BORROW: `arrRef`: valid during the call
+    private static byteArray2longInvert(arrRef: Uint8Array, start: number): number {
         let i: number;
         const len = 4;
         let cnt = 3;
         const tmp = new Uint8Array(len);
         for (i = start; i < start + len; i++) {
-            tmp[cnt] = arr[i] as number;
+            tmp[cnt] = arrRef[i] as number;
             cnt--;
         }
         let accum = 0n;
@@ -358,14 +373,15 @@ export class FilePersistenceElement implements PersistenceElement {
         return Number(accum);
     }
 
-    private static byteArray2floatDirect(arr: Uint8Array, start: number): number {
+    /// BORROW: `arrRef`: valid during the call
+    private static byteArray2floatDirect(arrRef: Uint8Array, start: number): number {
         let i: number;
         const len = 4;
         let cnt: number;
         const tmp = new Uint8Array(len);
 
         for (i = start, cnt = 0; i < start + len; i++, cnt++) {
-            tmp[cnt] = arr[i] as number;
+            tmp[cnt] = arrRef[i] as number;
         }
         let accum = 0;
         i = 0;
@@ -376,14 +392,15 @@ export class FilePersistenceElement implements PersistenceElement {
         return Float.intBitsToFloat(accum);
     }
 
-    private static byteArray2doubleDirect(arr: Uint8Array, start: number): number {
+    /// BORROW: `arrRef`: valid during the call
+    private static byteArray2doubleDirect(arrRef: Uint8Array, start: number): number {
         let i: number;
         const len = 8;
         let cnt: number;
         const tmp = new Uint8Array(len);
 
         for (i = start, cnt = 0; i < start + len; i++, cnt++) {
-            tmp[cnt] = arr[i] as number;
+            tmp[cnt] = arrRef[i] as number;
         }
         let accum = 0n;
         i = 0;
@@ -394,13 +411,14 @@ export class FilePersistenceElement implements PersistenceElement {
         return Double.longBitsToDouble(BigInt.asIntN(64, accum));
     }
 
-    private static byteArray2floatInvert(arr: Uint8Array, start: number): number {
+    /// BORROW: `arrRef`: valid during the call
+    private static byteArray2floatInvert(arrRef: Uint8Array, start: number): number {
         let i: number;
         const len = 4;
         let cnt = 3;
         const tmp = new Uint8Array(len);
         for (i = start; i < start + len; i++) {
-            tmp[cnt] = arr[i] as number;
+            tmp[cnt] = arrRef[i] as number;
             cnt--;
         }
         let accum = 0;
@@ -412,13 +430,14 @@ export class FilePersistenceElement implements PersistenceElement {
         return Float.intBitsToFloat(accum);
     }
 
-    private static byteArray2doubleInvert(arr: Uint8Array, start: number): number {
+    /// BORROW: `arrRef`: valid during the call
+    private static byteArray2doubleInvert(arrRef: Uint8Array, start: number): number {
         let i: number;
         const len = 8;
         let cnt = 7;
         const tmp = new Uint8Array(len);
         for (i = start; i < start + len; i++) {
-            tmp[cnt] = arr[i] as number;
+            tmp[cnt] = arrRef[i] as number;
             cnt--;
         }
         let accum = 0n;
@@ -435,16 +454,19 @@ export class FilePersistenceElement implements PersistenceElement {
     original data
     @return integer representation for given bit stream on big endian order
     */
-    public static byteArray2signedShortBE(arr: Uint8Array, start: number): number {
-        return FilePersistenceElement.byteArray2signedShortInvert(arr, start);
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2signedShortBE(arrRef: Uint8Array, start: number): number {
+        return FilePersistenceElement.byteArray2signedShortInvert(arrRef, start);
     }
 
-    public static signedShort2byteArrayBE(arr: Uint8Array, start: number, num: number): void {
-        FilePersistenceElement.signedShort2byteArrayInvert(arr, start, num);
+    /// BORROW: `arrRef`: valid during the call
+    public static signedShort2byteArrayBE(arrRef: Uint8Array, start: number, num: number): void {
+        FilePersistenceElement.signedShort2byteArrayInvert(arrRef, start, num);
     }
 
-    public static signedShort2byteArrayLE(arr: Uint8Array, start: number, num: number): void {
-        FilePersistenceElement.signedShort2byteArrayDirect(arr, start, num);
+    /// BORROW: `arrRef`: valid during the call
+    public static signedShort2byteArrayLE(arrRef: Uint8Array, start: number, num: number): void {
+        FilePersistenceElement.signedShort2byteArrayDirect(arrRef, start, num);
     }
 
     /**
@@ -452,8 +474,9 @@ export class FilePersistenceElement implements PersistenceElement {
     original data
     @return integer representation for given bit stream on little endian order
     */
-    public static byteArray2signedShortLE(arr: Uint8Array, start: number): number {
-        return FilePersistenceElement.byteArray2signedShortDirect(arr, start);
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2signedShortLE(arrRef: Uint8Array, start: number): number {
+        return FilePersistenceElement.byteArray2signedShortDirect(arrRef, start);
     }
 
     /**
@@ -461,8 +484,9 @@ export class FilePersistenceElement implements PersistenceElement {
     original data
     @return long integer representation for given bit stream on big endian order
     */
-    public static byteArray2longBE(arr: Uint8Array, start: number): number {
-        return FilePersistenceElement.byteArray2longInvert(arr, start);
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2longBE(arrRef: Uint8Array, start: number): number {
+        return FilePersistenceElement.byteArray2longInvert(arrRef, start);
     }
 
     /**
@@ -471,8 +495,9 @@ export class FilePersistenceElement implements PersistenceElement {
     @return long integer representation for given bit stream on little
     endian order
     */
-    public static byteArray2longLE(arr: Uint8Array, start: number): number {
-        return FilePersistenceElement.byteArray2longDirect(arr, start);
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2longLE(arrRef: Uint8Array, start: number): number {
+        return FilePersistenceElement.byteArray2longDirect(arrRef, start);
     }
 
     /**
@@ -481,18 +506,21 @@ export class FilePersistenceElement implements PersistenceElement {
     @return single precision float number representation for given bit stream
     on big endian order
     */
-    public static byteArray2floatBE(arr: Uint8Array, start: number): number {
-        return FilePersistenceElement.byteArray2floatInvert(arr, start);
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2floatBE(arrRef: Uint8Array, start: number): number {
+        return FilePersistenceElement.byteArray2floatInvert(arrRef, start);
     }
 
-    public static float2byteArrayBE(arr: Uint8Array, start: number, num: number): void {
+    /// BORROW: `arrRef`: valid during the call
+    public static float2byteArrayBE(arrRef: Uint8Array, start: number, num: number): void {
         const a = Float.floatToIntBits(num);
-        FilePersistenceElement.signedInt2byteArrayInvert(arr, start, a);
+        FilePersistenceElement.signedInt2byteArrayInvert(arrRef, start, a);
     }
 
-    public static float2byteArrayLE(arr: Uint8Array, start: number, num: number): void {
+    /// BORROW: `arrRef`: valid during the call
+    public static float2byteArrayLE(arrRef: Uint8Array, start: number, num: number): void {
         const a = Float.floatToIntBits(num);
-        FilePersistenceElement.signedInt2byteArrayDirect(arr, start, a);
+        FilePersistenceElement.signedInt2byteArrayDirect(arrRef, start, a);
     }
 
     /**
@@ -501,8 +529,9 @@ export class FilePersistenceElement implements PersistenceElement {
     @return single precision float representation for given bit stream on
     little endian order
     */
-    public static byteArray2floatLE(arr: Uint8Array, start: number): number {
-        return FilePersistenceElement.byteArray2floatDirect(arr, start);
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2floatLE(arrRef: Uint8Array, start: number): number {
+        return FilePersistenceElement.byteArray2floatDirect(arrRef, start);
     }
 
     /**
@@ -511,16 +540,18 @@ export class FilePersistenceElement implements PersistenceElement {
     @return double precission float representation for given bit stream on
     little endian order
     */
-    public static byteArray2doubleLE(arr: Uint8Array, start: number): number {
-        return FilePersistenceElement.byteArray2doubleDirect(arr, start);
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2doubleLE(arrRef: Uint8Array, start: number): number {
+        return FilePersistenceElement.byteArray2doubleDirect(arrRef, start);
     }
 
     /**
     @return double precission float representation for given bit stream on
     bit endian order
     */
-    public static byteArray2doubleBE(arr: Uint8Array, start: number): number {
-        return FilePersistenceElement.byteArray2doubleInvert(arr, start);
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2doubleBE(arrRef: Uint8Array, start: number): number {
+        return FilePersistenceElement.byteArray2doubleInvert(arrRef, start);
     }
 
     public static readSignedShortLE(is: InputStream): number {
@@ -726,9 +757,10 @@ export class FilePersistenceElement implements PersistenceElement {
         return new TextDecoder("utf-8").decode(bytes);
     }
 
-    private static isInSet(key: number, set: Uint8Array, setLength: number = set.length): boolean {
+    /// BORROW: `setRef`: valid during the call
+    private static isInSet(key: number, setRef: Uint8Array, setLength: number = setRef.length): boolean {
         for (let i = 0; i < setLength; i++) {
-            if (key === set[i]) {
+            if (key === setRef[i]) {
                 return true;
             }
         }
@@ -742,19 +774,21 @@ export class FilePersistenceElement implements PersistenceElement {
     stops too at a null character or at the end of the stream; without it,
     the end of the stream throws `EOFException`.
     */
-    public static readAsciiToken(is: InputStream, separators: Uint8Array): string;
-    public static readAsciiToken(is: InputStream, separators: Uint8Array, separatorsLength: number): string;
-    public static readAsciiToken(is: InputStream, separators: Uint8Array, separatorsLength?: number): string {
+    /// BORROW: `separatorsRef`: valid during the call
+    public static readAsciiToken(is: InputStream, separatorsRef: Uint8Array): string;
+    /// BORROW: `separatorsRef`: valid during the call
+    public static readAsciiToken(is: InputStream, separatorsRef: Uint8Array, separatorsLength: number): string;
+    public static readAsciiToken(is: InputStream, separatorsRef: Uint8Array, separatorsLength?: number): string {
         const character = new Uint8Array(1);
         let msg = "";
 
         if (separatorsLength === undefined) {
             do {
                 FilePersistenceElement.readBytes(is, character);
-                if (!FilePersistenceElement.isInSet(character[0] as number, separators)) {
+                if (!FilePersistenceElement.isInSet(character[0] as number, separatorsRef)) {
                     msg = msg + FilePersistenceElement.latin1Char(character[0] as number);
                 }
-            } while (!FilePersistenceElement.isInSet(character[0] as number, separators));
+            } while (!FilePersistenceElement.isInSet(character[0] as number, separatorsRef));
             return msg;
         }
 
@@ -763,10 +797,10 @@ export class FilePersistenceElement implements PersistenceElement {
             if (character[0] === 0x00) {
                 break;
             }
-            if (!FilePersistenceElement.isInSet(character[0] as number, separators, separatorsLength)) {
+            if (!FilePersistenceElement.isInSet(character[0] as number, separatorsRef, separatorsLength)) {
                 msg = msg + FilePersistenceElement.latin1Char(character[0] as number);
             }
-        } while (!FilePersistenceElement.isInSet(character[0] as number, separators, separatorsLength));
+        } while (!FilePersistenceElement.isInSet(character[0] as number, separatorsRef, separatorsLength));
 
         return msg;
     }
@@ -816,16 +850,17 @@ export class FilePersistenceElement implements PersistenceElement {
     // result is PERSISTENCE_OK). Unlike `readBytes`, a short read is reported,
     // not thrown, logged nor filled with zeros silently.
 
+    /// BORROW: `bytesBufferRef`, `bytesReadRef`: valid during the call
     public static readBytesChecked(
         is: InputStream,
-        bytesBuffer: Uint8Array | null,
+        bytesBufferRef: Uint8Array | null,
         length: number,
-        bytesRead: number[] | null = null,
+        bytesReadRef: number[] | null = null,
     ): PersistenceStatus {
-        if (bytesRead !== null) {
-            bytesRead[0] = 0;
+        if (bytesReadRef !== null) {
+            bytesReadRef[0] = 0;
         }
-        if (bytesBuffer === null || length < 0 || length > bytesBuffer.length) {
+        if (bytesBufferRef === null || length < 0 || length > bytesBufferRef.length) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
         if (!isOpen(is)) {
@@ -834,7 +869,7 @@ export class FilePersistenceElement implements PersistenceElement {
         let offset = 0;
         let status = attempt(() => {
             while (offset < length) {
-                const n = is.readBytes(bytesBuffer, offset, length - offset);
+                const n = is.readBytes(bytesBufferRef, offset, length - offset);
                 if (n <= 0) {
                     break;
                 }
@@ -844,8 +879,8 @@ export class FilePersistenceElement implements PersistenceElement {
         if (status === PersistenceStatus.PERSISTENCE_OK && offset < length) {
             status = PersistenceStatus.PERSISTENCE_END_OF_STREAM;
         }
-        if (bytesRead !== null) {
-            bytesRead[0] = offset;
+        if (bytesReadRef !== null) {
+            bytesReadRef[0] = offset;
         }
         return status;
     }
@@ -855,8 +890,9 @@ export class FilePersistenceElement implements PersistenceElement {
     PERSISTENCE_END_OF_STREAM when the stream ends before the first byte, so
     an empty last line is told apart from the end.
     */
-    public static readAsciiLineChecked(is: InputStream, line: string[] | null): PersistenceStatus {
-        if (line === null) {
+    /// BORROW: `lineRef`: valid during the call
+    public static readAsciiLineChecked(is: InputStream, lineRef: string[] | null): PersistenceStatus {
+        if (lineRef === null) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
         let text = "";
@@ -878,22 +914,23 @@ export class FilePersistenceElement implements PersistenceElement {
                 text += FilePersistenceElement.latin1Char(character[0] as number);
             }
         }
-        line[0] = text;
+        lineRef[0] = text;
         return PersistenceStatus.PERSISTENCE_OK;
     }
 
+    /// BORROW: `bytesBufferRef`: valid during the call
     public static writeBytesChecked(
         os: OutputStream,
-        bytesBuffer: Uint8Array | null,
+        bytesBufferRef: Uint8Array | null,
         length: number,
     ): PersistenceStatus {
-        if (bytesBuffer === null || length < 0 || length > bytesBuffer.length) {
+        if (bytesBufferRef === null || length < 0 || length > bytesBufferRef.length) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
         if (!isOpen(os)) {
             return PersistenceStatus.PERSISTENCE_IO_ERROR;
         }
-        return attempt(() => os.writeBytes(bytesBuffer, 0, length));
+        return attempt(() => os.writeBytes(bytesBufferRef, 0, length));
     }
 
     // Flush and close an output stream, giving a failure (`IOException`)
@@ -913,122 +950,132 @@ export class FilePersistenceElement implements PersistenceElement {
         return attempt(() => os.close());
     }
 
-    public static readInt8(is: InputStream, value: number[] | null): PersistenceStatus {
+    /// BORROW: `valueRef`: valid during the call
+    public static readInt8(is: InputStream, valueRef: number[] | null): PersistenceStatus {
         const arr = new Uint8Array(1);
-        if (value === null) {
+        if (valueRef === null) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
         const status = FilePersistenceElement.readBytesChecked(is, arr, 1);
         if (status === PersistenceStatus.PERSISTENCE_OK) {
-            value[0] = FilePersistenceElement.byteArray2signedByte(arr, 0);
+            valueRef[0] = FilePersistenceElement.byteArray2signedByte(arr, 0);
         }
         return status;
     }
 
-    public static readUnsignedInt8(is: InputStream, value: number[] | null): PersistenceStatus {
+    /// BORROW: `valueRef`: valid during the call
+    public static readUnsignedInt8(is: InputStream, valueRef: number[] | null): PersistenceStatus {
         const arr = new Uint8Array(1);
-        if (value === null) {
+        if (valueRef === null) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
         const status = FilePersistenceElement.readBytesChecked(is, arr, 1);
         if (status === PersistenceStatus.PERSISTENCE_OK) {
-            value[0] = FilePersistenceElement.byteArray2unsignedByte(arr, 0);
+            valueRef[0] = FilePersistenceElement.byteArray2unsignedByte(arr, 0);
         }
         return status;
     }
 
-    public static readInt16LE(is: InputStream, value: number[] | null): PersistenceStatus {
+    /// BORROW: `valueRef`: valid during the call
+    public static readInt16LE(is: InputStream, valueRef: number[] | null): PersistenceStatus {
         const arr = new Uint8Array(2);
-        if (value === null) {
+        if (valueRef === null) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
         const status = FilePersistenceElement.readBytesChecked(is, arr, 2);
         if (status === PersistenceStatus.PERSISTENCE_OK) {
-            value[0] = (FilePersistenceElement.byteArray2unsignedShortLE(arr, 0) << 16) >> 16;
+            valueRef[0] = (FilePersistenceElement.byteArray2unsignedShortLE(arr, 0) << 16) >> 16;
         }
         return status;
     }
 
-    public static readInt16BE(is: InputStream, value: number[] | null): PersistenceStatus {
+    /// BORROW: `valueRef`: valid during the call
+    public static readInt16BE(is: InputStream, valueRef: number[] | null): PersistenceStatus {
         const arr = new Uint8Array(2);
-        if (value === null) {
+        if (valueRef === null) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
         const status = FilePersistenceElement.readBytesChecked(is, arr, 2);
         if (status === PersistenceStatus.PERSISTENCE_OK) {
-            value[0] = (FilePersistenceElement.byteArray2unsignedShortBE(arr, 0) << 16) >> 16;
+            valueRef[0] = (FilePersistenceElement.byteArray2unsignedShortBE(arr, 0) << 16) >> 16;
         }
         return status;
     }
 
-    public static readUnsignedInt16LE(is: InputStream, value: number[] | null): PersistenceStatus {
+    /// BORROW: `valueRef`: valid during the call
+    public static readUnsignedInt16LE(is: InputStream, valueRef: number[] | null): PersistenceStatus {
         const arr = new Uint8Array(2);
-        if (value === null) {
+        if (valueRef === null) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
         const status = FilePersistenceElement.readBytesChecked(is, arr, 2);
         if (status === PersistenceStatus.PERSISTENCE_OK) {
-            value[0] = FilePersistenceElement.byteArray2unsignedShortLE(arr, 0);
+            valueRef[0] = FilePersistenceElement.byteArray2unsignedShortLE(arr, 0);
         }
         return status;
     }
 
-    public static readUnsignedInt16BE(is: InputStream, value: number[] | null): PersistenceStatus {
+    /// BORROW: `valueRef`: valid during the call
+    public static readUnsignedInt16BE(is: InputStream, valueRef: number[] | null): PersistenceStatus {
         const arr = new Uint8Array(2);
-        if (value === null) {
+        if (valueRef === null) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
         const status = FilePersistenceElement.readBytesChecked(is, arr, 2);
         if (status === PersistenceStatus.PERSISTENCE_OK) {
-            value[0] = FilePersistenceElement.byteArray2unsignedShortBE(arr, 0);
+            valueRef[0] = FilePersistenceElement.byteArray2unsignedShortBE(arr, 0);
         }
         return status;
     }
 
-    public static readInt32LE(is: InputStream, value: number[] | null): PersistenceStatus {
+    /// BORROW: `valueRef`: valid during the call
+    public static readInt32LE(is: InputStream, valueRef: number[] | null): PersistenceStatus {
         const arr = new Uint8Array(4);
-        if (value === null) {
+        if (valueRef === null) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
         const status = FilePersistenceElement.readBytesChecked(is, arr, 4);
         if (status === PersistenceStatus.PERSISTENCE_OK) {
-            value[0] = FilePersistenceElement.byteArray2signedIntLE(arr, 0);
+            valueRef[0] = FilePersistenceElement.byteArray2signedIntLE(arr, 0);
         }
         return status;
     }
 
-    public static readInt32BE(is: InputStream, value: number[] | null): PersistenceStatus {
+    /// BORROW: `valueRef`: valid during the call
+    public static readInt32BE(is: InputStream, valueRef: number[] | null): PersistenceStatus {
         const arr = new Uint8Array(4);
-        if (value === null) {
+        if (valueRef === null) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
         const status = FilePersistenceElement.readBytesChecked(is, arr, 4);
         if (status === PersistenceStatus.PERSISTENCE_OK) {
-            value[0] = FilePersistenceElement.byteArray2signedIntBE(arr, 0);
+            valueRef[0] = FilePersistenceElement.byteArray2signedIntBE(arr, 0);
         }
         return status;
     }
 
-    public static readUnsignedInt32LE(is: InputStream, value: number[] | null): PersistenceStatus {
+    /// BORROW: `valueRef`: valid during the call
+    public static readUnsignedInt32LE(is: InputStream, valueRef: number[] | null): PersistenceStatus {
         const arr = new Uint8Array(4);
-        if (value === null) {
+        if (valueRef === null) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
         const status = FilePersistenceElement.readBytesChecked(is, arr, 4);
         if (status === PersistenceStatus.PERSISTENCE_OK) {
-            value[0] = FilePersistenceElement.byteArray2unsignedIntLE(arr, 0);
+            valueRef[0] = FilePersistenceElement.byteArray2unsignedIntLE(arr, 0);
         }
         return status;
     }
 
-    public static readUnsignedInt32BE(is: InputStream, value: number[] | null): PersistenceStatus {
+    /// BORROW: `valueRef`: valid during the call
+    public static readUnsignedInt32BE(is: InputStream, valueRef: number[] | null): PersistenceStatus {
         const arr = new Uint8Array(4);
-        if (value === null) {
+        if (valueRef === null) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
         const status = FilePersistenceElement.readBytesChecked(is, arr, 4);
         if (status === PersistenceStatus.PERSISTENCE_OK) {
-            value[0] = FilePersistenceElement.byteArray2unsignedIntBE(arr, 0);
+            valueRef[0] = FilePersistenceElement.byteArray2unsignedIntBE(arr, 0);
         }
         return status;
     }
@@ -1046,12 +1093,13 @@ export class FilePersistenceElement implements PersistenceElement {
         if (position < 0) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
-        const channel = channelOf(is);
-        if (channel !== null) {
-            if (!channel.isOpen()) {
+        /// BORROW: result of `channelOf`; valid in this function
+        const channelRef = channelOf(is);
+        if (channelRef !== null) {
+            if (!channelRef.isOpen()) {
                 return PersistenceStatus.PERSISTENCE_IO_ERROR;
             }
-            return attempt(() => void channel.position(position));
+            return attempt(() => void channelRef.position(position));
         }
         if (is instanceof ByteArrayInputStream) {
             if (position > is["count"]) {
@@ -1063,19 +1111,21 @@ export class FilePersistenceElement implements PersistenceElement {
         return PersistenceStatus.PERSISTENCE_NOT_SEEKABLE;
     }
 
-    public static tell(is: InputStream, position: number[] | null): PersistenceStatus {
-        if (position === null) {
+    /// BORROW: `positionRef`: valid during the call
+    public static tell(is: InputStream, positionRef: number[] | null): PersistenceStatus {
+        if (positionRef === null) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
-        const channel = channelOf(is);
-        if (channel !== null) {
-            if (!channel.isOpen()) {
+        /// BORROW: result of `channelOf`; valid in this function
+        const channelRef = channelOf(is);
+        if (channelRef !== null) {
+            if (!channelRef.isOpen()) {
                 return PersistenceStatus.PERSISTENCE_IO_ERROR;
             }
-            return attempt(() => void (position[0] = channel.position()));
+            return attempt(() => void (positionRef[0] = channelRef.position()));
         }
         if (is instanceof ByteArrayInputStream) {
-            position[0] = is["pos"];
+            positionRef[0] = is["pos"];
             return PersistenceStatus.PERSISTENCE_OK;
         }
         return PersistenceStatus.PERSISTENCE_NOT_SEEKABLE;
@@ -1128,12 +1178,13 @@ export class FilePersistenceElement implements PersistenceElement {
         if (length === null) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
-        const channel = channelOf(is);
-        if (channel !== null) {
-            if (!channel.isOpen()) {
+        /// BORROW: result of `channelOf`; valid in this function
+        const channelRef = channelOf(is);
+        if (channelRef !== null) {
+            if (!channelRef.isOpen()) {
                 return PersistenceStatus.PERSISTENCE_IO_ERROR;
             }
-            return attempt(() => void (length[0] = channel.size()));
+            return attempt(() => void (length[0] = channelRef.size()));
         }
         if (is instanceof ByteArrayInputStream) {
             length[0] = is["count"];
@@ -1146,29 +1197,32 @@ export class FilePersistenceElement implements PersistenceElement {
         if (position < 0) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
-        const channel = channelOf(os);
-        if (channel === null) {
+        /// BORROW: result of `channelOf`; valid in this function
+        const channelRef = channelOf(os);
+        if (channelRef === null) {
             return PersistenceStatus.PERSISTENCE_NOT_SEEKABLE;
         }
-        if (!channel.isOpen()) {
+        if (!channelRef.isOpen()) {
             return PersistenceStatus.PERSISTENCE_IO_ERROR;
         }
-        return attempt(() => void channel.position(position));
+        return attempt(() => void channelRef.position(position));
     }
 
-    public static tellOutput(os: OutputStream, position: number[] | null): PersistenceStatus {
-        if (position === null) {
+    /// BORROW: `positionRef`: valid during the call
+    public static tellOutput(os: OutputStream, positionRef: number[] | null): PersistenceStatus {
+        if (positionRef === null) {
             return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
         }
-        const channel = channelOf(os);
-        if (channel !== null) {
-            if (!channel.isOpen()) {
+        /// BORROW: result of `channelOf`; valid in this function
+        const channelRef = channelOf(os);
+        if (channelRef !== null) {
+            if (!channelRef.isOpen()) {
                 return PersistenceStatus.PERSISTENCE_IO_ERROR;
             }
-            return attempt(() => void (position[0] = channel.position()));
+            return attempt(() => void (positionRef[0] = channelRef.position()));
         }
         if (os instanceof ByteArrayOutputStream) {
-            position[0] = os.size();
+            positionRef[0] = os.size();
             return PersistenceStatus.PERSISTENCE_OK;
         }
         return PersistenceStatus.PERSISTENCE_NOT_SEEKABLE;
@@ -1177,60 +1231,70 @@ export class FilePersistenceElement implements PersistenceElement {
     // Byte arrays: the cases missing above, independent of the byte order of
     // the machine.
 
-    public static byteArray2signedByte(arr: Uint8Array, start: number): number {
-        return ((arr[start] as number) << 24) >> 24;
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2signedByte(arrRef: Uint8Array, start: number): number {
+        return ((arrRef[start] as number) << 24) >> 24;
     }
 
-    public static byteArray2unsignedByte(arr: Uint8Array, start: number): number {
-        return arr[start] as number;
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2unsignedByte(arrRef: Uint8Array, start: number): number {
+        return arrRef[start] as number;
     }
 
-    public static byteArray2unsignedShortLE(arr: Uint8Array, start: number): number {
-        return (arr[start] as number) | ((arr[start + 1] as number) << 8);
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2unsignedShortLE(arrRef: Uint8Array, start: number): number {
+        return (arrRef[start] as number) | ((arrRef[start + 1] as number) << 8);
     }
 
-    public static byteArray2unsignedShortBE(arr: Uint8Array, start: number): number {
-        return ((arr[start] as number) << 8) | (arr[start + 1] as number);
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2unsignedShortBE(arrRef: Uint8Array, start: number): number {
+        return ((arrRef[start] as number) << 8) | (arrRef[start + 1] as number);
     }
 
-    public static byteArray2signedIntLE(arr: Uint8Array, start: number): number {
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2signedIntLE(arrRef: Uint8Array, start: number): number {
         return (
-            (arr[start] as number) |
-            ((arr[start + 1] as number) << 8) |
-            ((arr[start + 2] as number) << 16) |
-            ((arr[start + 3] as number) << 24)
+            (arrRef[start] as number) |
+            ((arrRef[start + 1] as number) << 8) |
+            ((arrRef[start + 2] as number) << 16) |
+            ((arrRef[start + 3] as number) << 24)
         );
     }
 
-    public static byteArray2signedIntBE(arr: Uint8Array, start: number): number {
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2signedIntBE(arrRef: Uint8Array, start: number): number {
         return (
-            ((arr[start] as number) << 24) |
-            ((arr[start + 1] as number) << 16) |
-            ((arr[start + 2] as number) << 8) |
-            (arr[start + 3] as number)
+            ((arrRef[start] as number) << 24) |
+            ((arrRef[start + 1] as number) << 16) |
+            ((arrRef[start + 2] as number) << 8) |
+            (arrRef[start + 3] as number)
         );
     }
 
-    public static byteArray2unsignedIntLE(arr: Uint8Array, start: number): number {
-        return FilePersistenceElement.byteArray2signedIntLE(arr, start) >>> 0;
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2unsignedIntLE(arrRef: Uint8Array, start: number): number {
+        return FilePersistenceElement.byteArray2signedIntLE(arrRef, start) >>> 0;
     }
 
-    public static byteArray2unsignedIntBE(arr: Uint8Array, start: number): number {
-        return FilePersistenceElement.byteArray2signedIntBE(arr, start) >>> 0;
+    /// BORROW: `arrRef`: valid during the call
+    public static byteArray2unsignedIntBE(arrRef: Uint8Array, start: number): number {
+        return FilePersistenceElement.byteArray2signedIntBE(arrRef, start) >>> 0;
     }
 
-    public static signedInt2byteArrayLE(arr: Uint8Array, start: number, num: number): void {
-        arr[start] = num & 0xff;
-        arr[start + 1] = (num >> 8) & 0xff;
-        arr[start + 2] = (num >> 16) & 0xff;
-        arr[start + 3] = (num >> 24) & 0xff;
+    /// BORROW: `arrRef`: valid during the call
+    public static signedInt2byteArrayLE(arrRef: Uint8Array, start: number, num: number): void {
+        arrRef[start] = num & 0xff;
+        arrRef[start + 1] = (num >> 8) & 0xff;
+        arrRef[start + 2] = (num >> 16) & 0xff;
+        arrRef[start + 3] = (num >> 24) & 0xff;
     }
 
-    public static signedInt2byteArrayBE(arr: Uint8Array, start: number, num: number): void {
-        arr[start] = (num >> 24) & 0xff;
-        arr[start + 1] = (num >> 16) & 0xff;
-        arr[start + 2] = (num >> 8) & 0xff;
-        arr[start + 3] = num & 0xff;
+    /// BORROW: `arrRef`: valid during the call
+    public static signedInt2byteArrayBE(arrRef: Uint8Array, start: number, num: number): void {
+        arrRef[start] = (num >> 24) & 0xff;
+        arrRef[start + 1] = (num >> 16) & 0xff;
+        arrRef[start + 2] = (num >> 8) & 0xff;
+        arrRef[start + 3] = num & 0xff;
     }
 
     public static writeUnsignedShortLE(os: OutputStream, num: number): void {
@@ -1266,8 +1330,10 @@ export class FilePersistenceElement implements PersistenceElement {
     }
     // Instance channel
 
-    private channelInput: InputStream | null = null;
-    private channelOutput: OutputStream | null = null;
+    /// BORROW: stream read, made here from the bytes given or of the caller, or null; closed in `close`
+    private channelInputRef: InputStream | null = null;
+    /// BORROW: stream written, of the caller, or null; closed in `close`
+    private channelOutputRef: OutputStream | null = null;
     private channelPosition = 0;
     private channelInputView: InputStream | null = null;
     private channelOutputView: OutputStream | null = null;
@@ -1280,36 +1346,39 @@ export class FilePersistenceElement implements PersistenceElement {
     that extend this class to use its static methods, the instance can not
     read or write.
     */
-    public constructor(source: InputStream | OutputStream | Uint8Array | null = null) {
-        if (source instanceof Uint8Array) {
-            this.channelInput = new ByteArrayInputStream(source);
-        } else if (source instanceof InputStream) {
-            this.channelInput = source;
+    /// BORROW: `sourceRef`: stream of the caller, must outlive this element, which closes it but does not own it
+    public constructor(sourceRef: InputStream | OutputStream | Uint8Array | null = null) {
+        if (sourceRef instanceof Uint8Array) {
+            this.channelInputRef = new ByteArrayInputStream(sourceRef);
+        } else if (sourceRef instanceof InputStream) {
+            this.channelInputRef = sourceRef;
             const here = [0];
-            if (FilePersistenceElement.tell(source, here) === PersistenceStatus.PERSISTENCE_OK) {
+            if (FilePersistenceElement.tell(sourceRef, here) === PersistenceStatus.PERSISTENCE_OK) {
                 this.channelPosition = here[0]!;
             }
-        } else if (source instanceof OutputStream) {
-            this.channelOutput = source;
+        } else if (sourceRef instanceof OutputStream) {
+            this.channelOutputRef = sourceRef;
             const here = [0];
-            if (FilePersistenceElement.tellOutput(source, here) === PersistenceStatus.PERSISTENCE_OK) {
+            if (FilePersistenceElement.tellOutput(sourceRef, here) === PersistenceStatus.PERSISTENCE_OK) {
                 this.channelPosition = here[0]!;
             }
         }
     }
 
     /** Reads a memory buffer, with random access. */
-    public static ofBytes(data: Uint8Array): FilePersistenceElement {
-        return new FilePersistenceElement(data);
+    /// BORROW: `dataRef`: bytes of the caller; must outlive the new element
+    /// OWN (return): new object; the caller owns it
+    public static ofBytes(dataRef: Uint8Array): FilePersistenceElement {
+        return new FilePersistenceElement(dataRef);
     }
 
     public isSeekable(): boolean {
         const here = [0];
-        if (this.channelInput !== null) {
-            return FilePersistenceElement.streamLength(this.channelInput, here) === PersistenceStatus.PERSISTENCE_OK;
+        if (this.channelInputRef !== null) {
+            return FilePersistenceElement.streamLength(this.channelInputRef, here) === PersistenceStatus.PERSISTENCE_OK;
         }
-        if (this.channelOutput !== null) {
-            return channelOf(this.channelOutput) !== null;
+        if (this.channelOutputRef !== null) {
+            return channelOf(this.channelOutputRef) !== null;
         }
         return false;
     }
@@ -1323,16 +1392,16 @@ export class FilePersistenceElement implements PersistenceElement {
             throw new IOException("Negative position " + String(position));
         }
         let status: PersistenceStatus;
-        if (this.channelInput !== null) {
+        if (this.channelInputRef !== null) {
             const total = this.length();
             if (total >= 0 && position > total) {
                 throw new EOFException(
                     "Position " + String(position) + " is after the end of the data (" + String(total) + ")",
                 );
             }
-            status = FilePersistenceElement.seek(this.channelInput, position);
-        } else if (this.channelOutput !== null) {
-            status = FilePersistenceElement.seekOutput(this.channelOutput, position);
+            status = FilePersistenceElement.seek(this.channelInputRef, position);
+        } else if (this.channelOutputRef !== null) {
+            status = FilePersistenceElement.seekOutput(this.channelOutputRef, position);
         } else {
             status = PersistenceStatus.PERSISTENCE_IO_ERROR;
         }
@@ -1373,13 +1442,14 @@ export class FilePersistenceElement implements PersistenceElement {
 
     public length(): number {
         const total = [0];
-        if (this.channelInput !== null) {
-            return FilePersistenceElement.streamLength(this.channelInput, total) === PersistenceStatus.PERSISTENCE_OK
+        if (this.channelInputRef !== null) {
+            return FilePersistenceElement.streamLength(this.channelInputRef, total) === PersistenceStatus.PERSISTENCE_OK
                 ? total[0]!
                 : -1;
         }
-        const channel = this.channelOutput === null ? null : channelOf(this.channelOutput);
-        return channel === null ? -1 : channel.size();
+        /// BORROW: result of `channelOf`; valid in this function
+        const channelRef = this.channelOutputRef === null ? null : channelOf(this.channelOutputRef);
+        return channelRef === null ? -1 : channelRef.size();
     }
 
     private static requireOk(status: PersistenceStatus, operation: string): void {
@@ -1392,22 +1462,23 @@ export class FilePersistenceElement implements PersistenceElement {
     }
 
     private requireInput(): InputStream {
-        if (this.channelInput === null) {
+        if (this.channelInputRef === null) {
             throw new IOException("The element is not open for reading");
         }
-        return this.channelInput;
+        return this.channelInputRef;
     }
 
     private requireOutput(): OutputStream {
-        if (this.channelOutput === null) {
+        if (this.channelOutputRef === null) {
             throw new IOException("The element is not open for writing");
         }
-        return this.channelOutput;
+        return this.channelOutputRef;
     }
 
-    private readFully(buffer: Uint8Array, offset: number, length: number): void {
-        InputStream.requireRange(buffer, offset, length);
-        const target = offset === 0 ? buffer : buffer.subarray(offset);
+    /// BORROW: `bufferRef`: valid during the call
+    private readFully(bufferRef: Uint8Array, offset: number, length: number): void {
+        InputStream.requireRange(bufferRef, offset, length);
+        const target = offset === 0 ? bufferRef : bufferRef.subarray(offset);
         const done = [0];
         const status = FilePersistenceElement.readBytesChecked(this.requireInput(), target, length, done);
         this.channelPosition += done[0]!;
@@ -1425,11 +1496,12 @@ export class FilePersistenceElement implements PersistenceElement {
         return value;
     }
 
-    private writeFully(buffer: Uint8Array, offset: number, length: number): void {
-        OutputStream.requireRange(buffer, offset, length);
+    /// BORROW: `bufferRef`: valid during the call
+    private writeFully(bufferRef: Uint8Array, offset: number, length: number): void {
+        OutputStream.requireRange(bufferRef, offset, length);
         const status = FilePersistenceElement.writeBytesChecked(
             this.requireOutput(),
-            offset === 0 ? buffer : buffer.subarray(offset),
+            offset === 0 ? bufferRef : bufferRef.subarray(offset),
             length,
         );
         FilePersistenceElement.requireOk(status, "write");
@@ -1468,8 +1540,13 @@ export class FilePersistenceElement implements PersistenceElement {
                     owner.writeScalar(1);
                 }
 
-                public override writeBytes(buffer: Uint8Array, offset = 0, length = buffer.length - offset): void {
-                    owner.writeFully(buffer, offset, length);
+                /// BORROW: `bufferRef`: valid during the call
+                public override writeBytes(
+                    bufferRef: Uint8Array,
+                    offset = 0,
+                    length = bufferRef.length - offset,
+                ): void {
+                    owner.writeFully(bufferRef, offset, length);
                 }
             })();
         }
@@ -1577,8 +1654,8 @@ export class FilePersistenceElement implements PersistenceElement {
         return FilePersistenceElement.readUtf8Line(this.asInputStream());
     }
 
-    public readAsciiToken(separators: Uint8Array): string {
-        return FilePersistenceElement.readAsciiToken(this.asInputStream(), separators);
+    public readAsciiToken(separatorsRef: Uint8Array): string {
+        return FilePersistenceElement.readAsciiToken(this.asInputStream(), separatorsRef);
     }
 
     public writeInt8(value: number): void {
@@ -1662,22 +1739,25 @@ export class FilePersistenceElement implements PersistenceElement {
     }
 
     public flush(): void {
-        this.channelOutput?.flush();
+        this.channelOutputRef?.flush();
     }
 
-    public startLabel(_type: PersistenceLabelType, _name: string): PersistenceLabel {
+    /// BORROW: `_typeRef`: valid during the call
+    /// BORROW (return): label owned by this element, or the shared empty label; valid until `endLabel`
+    public startLabel(_typeRef: PersistenceLabelType, _name: string): PersistenceLabel {
         return PersistenceLabel.NONE;
     }
 
-    public endLabel(_label: PersistenceLabel): void {}
+    /// BORROW: `_labelRef`: valid during the call
+    public endLabel(_labelRef: PersistenceLabel): void {}
 
     public close(): void {
         try {
-            this.channelInput?.close();
-            this.channelOutput?.close();
+            this.channelInputRef?.close();
+            this.channelOutputRef?.close();
         } finally {
-            this.channelInput = null;
-            this.channelOutput = null;
+            this.channelInputRef = null;
+            this.channelOutputRef = null;
         }
     }
 }

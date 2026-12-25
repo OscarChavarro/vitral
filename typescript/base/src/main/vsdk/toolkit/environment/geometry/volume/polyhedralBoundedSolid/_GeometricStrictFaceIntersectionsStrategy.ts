@@ -19,7 +19,16 @@ export class _GeometricStrictFaceIntersectionsStrategy implements _PolyhedralBou
     [MANT1988].15.2, criterion 3, relying on the geometric tests discussed in
     chapter [MANT1988].13.
     */
-    public validate(solid: PolyhedralBoundedSolid, numericContext: ToleranceContext, msg: StringBuilder): boolean {
-        return PolyhedralBoundedSolidGeometricValidator.validateFaceIntersectionsStrict(solid, numericContext, msg);
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
+    public validate(
+        solidRef: PolyhedralBoundedSolid,
+        numericContext: ToleranceContext,
+        msgRef: StringBuilder,
+    ): boolean {
+        return PolyhedralBoundedSolidGeometricValidator.validateFaceIntersectionsStrict(
+            solidRef,
+            numericContext,
+            msgRef,
+        );
     }
 }

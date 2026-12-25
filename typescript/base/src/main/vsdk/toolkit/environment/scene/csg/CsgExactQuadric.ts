@@ -5,22 +5,23 @@ import { CsgExactTransform } from "./CsgExactTransform.js";
 
 // Coefficient order: xx, yy, zz, xy, xz, yz, x, y, z, constant.
 export class CsgExactQuadric {
-    public static world(local: readonly number[] | null, forward: Matrix4x4d, result: number[] | null): boolean {
-        if (local === null || result === null) return false;
-        for (let i = 0; i < 10; ++i) if (!Double.isFinite(local[i]!)) return false;
+    /// BORROW: `localRef`, `resultRef`: valid during the call
+    public static world(localRef: readonly number[] | null, forward: Matrix4x4d, resultRef: number[] | null): boolean {
+        if (localRef === null || resultRef === null) return false;
+        for (let i = 0; i < 10; ++i) if (!Double.isFinite(localRef[i]!)) return false;
         const inverse: number[][] = CsgExactQuadric.zero4x4();
         if (!CsgExactTransform.inverseNumerator(forward, inverse)) return false;
         const q: number[][] = [
-            [local[0]!, 0, 0, 0],
-            [0, local[1]!, 0, 0],
-            [0, 0, local[2]!, 0],
-            [0, 0, 0, local[9]!],
+            [localRef[0]!, 0, 0, 0],
+            [0, localRef[1]!, 0, 0],
+            [0, 0, localRef[2]!, 0],
+            [0, 0, 0, localRef[9]!],
         ];
         const row: number[] = [0, 0, 1, 0, 1, 2];
         const col: number[] = [1, 2, 2, 3, 3, 3];
         for (let k = 0; k < 6; ++k) {
-            const half = local[3 + k]! * 0.5;
-            if (!CsgExactArithmetic.equalProducts(local[3 + k]!, 0.5, half, 1)) return false;
+            const half = localRef[3 + k]! * 0.5;
+            if (!CsgExactArithmetic.equalProducts(localRef[3 + k]!, 0.5, half, 1)) return false;
             q[row[k]!]![col[k]!] = q[col[k]!]![row[k]!] = half;
         }
         const intermediate: number[][] = CsgExactQuadric.zero4x4();
@@ -49,7 +50,7 @@ export class CsgExactQuadric {
             candidate[3 + k] = world[row[k]!]![col[k]!]! * 2;
             if (!CsgExactArithmetic.equalProducts(world[row[k]!]![col[k]!]!, 2, candidate[3 + k]!, 1)) return false;
         }
-        for (let i = 0; i < 10; ++i) result[i] = candidate[i]!;
+        for (let i = 0; i < 10; ++i) resultRef[i] = candidate[i]!;
         return true;
     }
 

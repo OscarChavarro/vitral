@@ -37,12 +37,19 @@ export class Viewport {
 
     private requestedSizeXInPixels: number;
     private requestedSizeYInPixels: number;
-    private activeCamera: Camera;
+    /// BORROW: one of the cameras of this viewport, or one of the caller of `setActiveCamera`
+    private activeCameraRef: Camera;
+    /// OWN: part of this object; released with it
     private readonly perspectiveCamera: Camera;
+    /// OWN: part of this object; released with it
     private readonly topCamera: Camera;
+    /// OWN: part of this object; released with it
     private readonly bottomCamera: Camera;
+    /// OWN: part of this object; released with it
     private readonly leftCamera: Camera;
+    /// OWN: part of this object; released with it
     private readonly frontCamera: Camera;
+    /// OWN: part of this object; released with it
     private readonly rendererConfiguration: RendererConfiguration;
     private title: string | null;
     private renderMode: number;
@@ -109,12 +116,12 @@ export class Viewport {
         this.frontCamera.setOrthogonalZoom(0.25);
         this.frontCamera.setName("Front");
 
-        this.activeCamera = this.perspectiveCamera;
+        this.activeCameraRef = this.perspectiveCamera;
         this.rendererConfiguration = new RendererConfiguration();
         // A new viewport starts with the perspective camera, whose surfaces
         // are shaded with Phong instead of the Gouraud default
         this.rendererConfiguration.setShadingType(RendererConfiguration.SHADING_TYPE_PHONG);
-        this.title = this.activeCamera.getName();
+        this.title = this.activeCameraRef.getName();
         this.renderMode = Viewport.RENDER_MODE_Z_BUFFER;
         this.showGrid = true;
 
@@ -152,35 +159,43 @@ export class Viewport {
         this.requestedSizeYInPixels = requestedSizeYInPixels;
     }
 
+    /// BORROW (return): attribute `activeCameraRef`
     public getActiveCamera(): Camera {
-        return this.activeCamera;
+        return this.activeCameraRef;
     }
 
-    public setActiveCamera(activeCamera: Camera): void {
-        this.activeCamera = activeCamera;
-        this.title = activeCamera.getName();
+    /// BORROW: `activeCameraRef`: kept in attribute `activeCameraRef`
+    public setActiveCamera(activeCameraRef: Camera): void {
+        this.activeCameraRef = activeCameraRef;
+        this.title = activeCameraRef.getName();
     }
 
+    /// BORROW (return): attribute `perspectiveCamera`
     public getPerspectiveCamera(): Camera {
         return this.perspectiveCamera;
     }
 
+    /// BORROW (return): attribute `topCamera`
     public getTopCamera(): Camera {
         return this.topCamera;
     }
 
+    /// BORROW (return): attribute `bottomCamera`
     public getBottomCamera(): Camera {
         return this.bottomCamera;
     }
 
+    /// BORROW (return): attribute `leftCamera`
     public getLeftCamera(): Camera {
         return this.leftCamera;
     }
 
+    /// BORROW (return): attribute `frontCamera`
     public getFrontCamera(): Camera {
         return this.frontCamera;
     }
 
+    /// BORROW (return): attribute `rendererConfiguration`
     public getRendererConfiguration(): RendererConfiguration {
         return this.rendererConfiguration;
     }
@@ -443,13 +458,13 @@ export class Viewport {
     projection location currently used by this viewport
     */
     public getProjectionLocationCommand(): string {
-        if (this.activeCamera === this.topCamera) {
+        if (this.activeCameraRef === this.topCamera) {
             return ViewportSetCommands.IDV_PROJECTION_LOCATION_TOP;
-        } else if (this.activeCamera === this.bottomCamera) {
+        } else if (this.activeCameraRef === this.bottomCamera) {
             return ViewportSetCommands.IDV_PROJECTION_LOCATION_BOTTOM;
-        } else if (this.activeCamera === this.leftCamera) {
+        } else if (this.activeCameraRef === this.leftCamera) {
             return ViewportSetCommands.IDV_PROJECTION_LOCATION_LEFT;
-        } else if (this.activeCamera === this.frontCamera) {
+        } else if (this.activeCameraRef === this.frontCamera) {
             return ViewportSetCommands.IDV_PROJECTION_LOCATION_FRONT;
         }
         return ViewportSetCommands.IDV_PROJECTION_LOCATION_PERSPECTIVE;

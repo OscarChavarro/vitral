@@ -78,7 +78,8 @@ export class StreamedPcmSoundOutput implements PcmSoundOutput, SoundSource {
         this.stop();
     }
 
-    public fill(samples: Int16Array, frames: number): void {
+    /// BORROW: `samplesRef`: valid during the call
+    public fill(samplesRef: Int16Array, frames: number): void {
         const channels = this.device.getChannels();
         const step = this.sound.getSampleRate() / this.device.getSampleRate();
         const given = this.framesGiven;
@@ -86,7 +87,7 @@ export class StreamedPcmSoundOutput implements PcmSoundOutput, SoundSource {
         for (let i = 0; i < frames; i++) {
             const frame = this.firstFrame + (given + i) * step;
             for (let channel = 0; channel < channels; channel++) {
-                samples[at] = PcmSoundConverter.sampleAt(this.sound, frame, channel, channels);
+                samplesRef[at] = PcmSoundConverter.sampleAt(this.sound, frame, channel, channels);
                 at++;
             }
         }

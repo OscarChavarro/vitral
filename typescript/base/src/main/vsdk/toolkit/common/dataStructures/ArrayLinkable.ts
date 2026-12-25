@@ -12,13 +12,15 @@ the first one falls back to a scan, so correctness never depends on it.</p>
 */
 export interface ArrayLinkable {
     /** List that last recorded this element, or null. */
+    /// BORROW (return): list that last recorded this element, or null; only to compare it
     getListOwner(): object | null;
 
     /** Index recorded by {@link #getListOwner()}; meaningless without it. */
     getListIndex(): number;
 
     /** Called by the list only. */
-    setListSlot(owner: object | null, index: number): void;
+    /// BORROW: `ownerRef`: list that holds this element, or null; only compared
+    setListSlot(ownerRef: object | null, index: number): void;
 }
 
 /** Java `instanceof ArrayLinkable` for the structural TypeScript interface. */

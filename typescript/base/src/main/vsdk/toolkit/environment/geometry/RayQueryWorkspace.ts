@@ -21,6 +21,7 @@ temporary scratch, which is meant for cold callers only.
 export class RayQueryWorkspace {
     private readonly binnedSah: BinnedSahTraversalWorkspace;
     private readonly grid: GridTraversalWorkspace;
+    /// OWN: part of this object; released with it
     private readonly meshGroupClosestHit: TriangleMeshGroupClosestHit;
     private readonly statistics: RaytraceCounters;
     private readonly spatialIndex: SpatialIndexWorkspace;
@@ -41,6 +42,7 @@ export class RayQueryWorkspace {
         return this.grid;
     }
 
+    /// BORROW (return): attribute `meshGroupClosestHit`
     public getMeshGroupClosestHit(): TriangleMeshGroupClosestHit {
         return this.meshGroupClosestHit;
     }

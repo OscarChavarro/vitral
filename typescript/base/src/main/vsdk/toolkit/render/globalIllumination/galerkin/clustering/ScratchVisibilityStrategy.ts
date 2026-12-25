@@ -95,18 +95,20 @@ export class ScratchVisibilityStrategy {
     /**
     Create a scratch software renderer for various operations on clusters
     */
-    public static scratchInit(galerkinState: GalerkinState): void {
-        galerkinState.setScratchVisibilityWorkspace(
-            new ScratchVisibilityWorkspace(galerkinState.getScratchFrameBufferSize()),
+    /// BORROW: `galerkinStateRef`: valid during the call
+    public static scratchInit(galerkinStateRef: GalerkinState): void {
+        galerkinStateRef.setScratchVisibilityWorkspace(
+            new ScratchVisibilityWorkspace(galerkinStateRef.getScratchFrameBufferSize()),
         );
     }
 
     /**
     Terminates scratch rendering
     */
-    public static scratchTerminate(galerkinState: GalerkinState): void {
-        if (galerkinState.getScratchVisibilityWorkspace() !== null) {
-            galerkinState.setScratchVisibilityWorkspace(null);
+    /// BORROW: `galerkinStateRef`: valid during the call
+    public static scratchTerminate(galerkinStateRef: GalerkinState): void {
+        if (galerkinStateRef.getScratchVisibilityWorkspace() !== null) {
+            galerkinStateRef.setScratchVisibilityWorkspace(null);
         }
     }
 
@@ -119,22 +121,23 @@ export class ScratchVisibilityStrategy {
     TypeScript: the bounding box returned is the workspace's own (C++ returns a
     copy); the box is immutable, so it stays valid after the next rendering
     */
+    /// BORROW: `clusterRef`, `scratchWorkspaceRef`, `galerkinStateRef`: valid during the call
     public static scratchRenderElements(
-        cluster: GalerkinElement,
+        clusterRef: GalerkinElement,
         eye: Vector3Dd,
-        scratchWorkspace: ScratchVisibilityWorkspace,
-        galerkinState: GalerkinState,
+        scratchWorkspaceRef: ScratchVisibilityWorkspace,
+        galerkinStateRef: GalerkinState,
         epsilon: number,
     ): AxisAlignedBoundingBox {
-        if (scratchWorkspace.holdsRendering(cluster, eye)) {
-            return scratchWorkspace.getBounds();
+        if (scratchWorkspaceRef.holdsRendering(clusterRef, eye)) {
+            return scratchWorkspaceRef.getBounds();
         }
 
         // Cache previously rendered cluster and eye point in order to
         // avoid re-rendering the same situation next time
-        scratchWorkspace.setRendering(cluster, eye);
+        scratchWorkspaceRef.setRendering(clusterRef, eye);
 
-        const center = cluster.midPoint();
+        const center = clusterRef.midPoint();
         let up = new Vector3Dd(0.0, 0.0, 1.0);
         let viewDirection = new Vector3Dd();
 
@@ -146,16 +149,20 @@ export class ScratchVisibilityStrategy {
 
         const lookAt = ScratchVisibilityStrategy.lookAtMatrix(eye, center, up, epsilon);
 
-        const boundingBox = ScratchVisibilityStrategy.transformBoundingBox(cluster.getClusterBounds(), lookAt, epsilon);
-        scratchWorkspace.setBounds(boundingBox);
+        const boundingBox = ScratchVisibilityStrategy.transformBoundingBox(
+            clusterRef.getClusterBounds(),
+            lookAt,
+            epsilon,
+        );
+        scratchWorkspaceRef.setBounds(boundingBox);
 
-        const scratch = scratchWorkspace.getBuffer();
+        const scratch = scratchWorkspaceRef.getBuffer();
         const projection = ScratchVisibilityStrategy.projectionMatrixFromBoundingBox(boundingBox);
         scratch.setTransform(projection.multiply(lookAt));
 
         // Choose a viewport based on the smallest surface element in the cluster.
         let viewportSize = globalThis.Math.trunc(
-            (boundingBox.extent(0) * boundingBox.extent(1)) / cluster.getMinimumArea(),
+            (boundingBox.extent(0) * boundingBox.extent(1)) / clusterRef.getMinimumArea(),
         );
         if (viewportSize < 32) {
             viewportSize = 32;
@@ -167,7 +174,7 @@ export class ScratchVisibilityStrategy {
         scratch.clear();
 
         const leafOperation = new ScratchRenderer(eye, scratch);
-        ClusterTraversalStrategy.traverseAllLeafElements(leafOperation, cluster, galerkinState, epsilon);
+        ClusterTraversalStrategy.traverseAllLeafElements(leafOperation, clusterRef, galerkinStateRef, epsilon);
 
         return boundingBox;
     }
@@ -176,32 +183,34 @@ export class ScratchVisibilityStrategy {
     After rendering element pointers in the scratch frame buffer, this routine
     computes the average radiance of the virtual screen
     */
+    /// BORROW: `scratchWorkspaceRef`, `galerkinStateRef`: valid during the call
     public static scratchRadiance(
-        scratchWorkspace: ScratchVisibilityWorkspace,
-        galerkinState: GalerkinState,
+        scratchWorkspaceRef: ScratchVisibilityWorkspace,
+        galerkinStateRef: GalerkinState,
     ): ColorRgbMutable {
         let rad0 = 0.0;
         let rad1 = 0.0;
         let rad2 = 0.0;
 
-        const scratch = scratchWorkspace.getBuffer();
+        const scratch = scratchWorkspaceRef.getBuffer();
         const viewport = scratch.getViewport();
 
         let nonBackground = 0;
         for (let y = viewport.getMinY(); y <= viewport.getMaxY(); y++) {
             for (let x = viewport.getMinX(); x <= viewport.getMaxX(); x++) {
-                const element = scratch.getSample(x, y);
-                if (element !== null) {
+                /// BORROW: result of `PolygonVisibilityBuffer.getSample`; valid in this function
+                const elementRef = scratch.getSample(x, y);
+                if (elementRef !== null) {
                     if (
-                        galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL ||
-                        galerkinState.isJacobi()
+                        galerkinStateRef.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL ||
+                        galerkinStateRef.isJacobi()
                     ) {
-                        const radiance = (element.getRadiance() as ColorRgbMutable[])[0]!;
+                        const radiance = (elementRef.getRadiance() as ColorRgbMutable[])[0]!;
                         rad0 += radiance.getRed();
                         rad1 += radiance.getGreen();
                         rad2 += radiance.getBlue();
                     } else {
-                        const unShotRadiance = (element.getUnShotRadiance() as ColorRgbMutable[])[0]!;
+                        const unShotRadiance = (elementRef.getUnShotRadiance() as ColorRgbMutable[])[0]!;
                         rad0 += unShotRadiance.getRed();
                         rad1 += unShotRadiance.getGreen();
                         rad2 += unShotRadiance.getBlue();
@@ -220,8 +229,9 @@ export class ScratchVisibilityStrategy {
     }
 
     /** Computes the number of covered samples in the scratch viewport. */
-    public static scratchNonBackgroundPixels(scratchWorkspace: ScratchVisibilityWorkspace): number {
-        const scratch = scratchWorkspace.getBuffer();
+    /// BORROW: `scratchWorkspaceRef`: valid during the call
+    public static scratchNonBackgroundPixels(scratchWorkspaceRef: ScratchVisibilityWorkspace): number {
+        const scratch = scratchWorkspaceRef.getBuffer();
         const viewport = scratch.getViewport();
         let nonBackground = 0;
 
@@ -239,54 +249,65 @@ export class ScratchVisibilityStrategy {
     Counts, in the workspace, the samples covered by each of the solver's
     top-level surface elements in the last rendering
     */
+    /// BORROW: `scratchWorkspaceRef`, `galerkinStateRef`: valid during the call
     public static scratchPixelsPerElement(
-        scratchWorkspace: ScratchVisibilityWorkspace,
-        galerkinState: GalerkinState,
+        scratchWorkspaceRef: ScratchVisibilityWorkspace,
+        galerkinStateRef: GalerkinState,
     ): void {
-        const scratch = scratchWorkspace.getBuffer();
+        const scratch = scratchWorkspaceRef.getBuffer();
         const viewport = scratch.getViewport();
 
-        scratchWorkspace.startCounting();
+        scratchWorkspaceRef.startCounting();
         // Neighbouring samples mostly show the same element: count runs of equal
         // samples and add each run to its element at once
-        let runElement: GalerkinElement | null = null;
+        /// BORROW: `elementRef`; valid in this function
+        let runElementRef: GalerkinElement | null = null;
         let runLength = 0;
         for (let y = viewport.getMinY(); y <= viewport.getMaxY(); y++) {
             for (let x = viewport.getMinX(); x <= viewport.getMaxX(); x++) {
-                const element = scratch.getSample(x, y);
-                if (element === runElement) {
+                /// BORROW: result of `PolygonVisibilityBuffer.getSample`; valid in this function
+                const elementRef = scratch.getSample(x, y);
+                if (elementRef === runElementRef) {
                     runLength++;
                 } else {
-                    ScratchVisibilityStrategy.addSamples(scratchWorkspace, runElement, runLength, galerkinState);
-                    runElement = element;
+                    ScratchVisibilityStrategy.addSamples(
+                        scratchWorkspaceRef,
+                        runElementRef,
+                        runLength,
+                        galerkinStateRef,
+                    );
+                    runElementRef = elementRef;
                     runLength = 1;
                 }
             }
         }
-        ScratchVisibilityStrategy.addSamples(scratchWorkspace, runElement, runLength, galerkinState);
+        ScratchVisibilityStrategy.addSamples(scratchWorkspaceRef, runElementRef, runLength, galerkinStateRef);
     }
 
     /** Adds the samples of a run showing the element (none for the background) */
+    /// BORROW: `scratchWorkspaceRef`, `elementRef`, `galerkinStateRef`: valid during the call
     private static addSamples(
-        scratchWorkspace: ScratchVisibilityWorkspace,
-        element: GalerkinElement | null,
+        scratchWorkspaceRef: ScratchVisibilityWorkspace,
+        elementRef: GalerkinElement | null,
         samples: number,
-        galerkinState: GalerkinState,
+        galerkinStateRef: GalerkinState,
     ): void {
-        if (element === null || samples === 0) {
+        if (elementRef === null || samples === 0) {
             return;
         }
         // Cluster leaves are the same top-level elements bound to the scene faces.
-        const topLevel = galerkinState.topLevelElement(element.getFaceIndex());
-        scratchWorkspace.addSamples(topLevel, topLevel.getId(), samples);
+        /// BORROW: result of `GalerkinState.topLevelElement`; valid in this function
+        const topLevelRef = galerkinStateRef.topLevelElement(elementRef.getFaceIndex());
+        scratchWorkspaceRef.addSamples(topLevelRef, topLevelRef.getId(), samples);
     }
 
     /** Area of the virtual screen that one sample of the last rendering covers */
+    /// BORROW: `scratchWorkspaceRef`: valid during the call
     public static scratchPixelArea(
         boundingBox: AxisAlignedBoundingBox,
-        scratchWorkspace: ScratchVisibilityWorkspace,
+        scratchWorkspaceRef: ScratchVisibilityWorkspace,
     ): number {
-        const scratch = scratchWorkspace.getBuffer();
+        const scratch = scratchWorkspaceRef.getBuffer();
         return (
             (boundingBox.extent(0) * boundingBox.extent(1)) / (scratch.getViewportWidth() * scratch.getViewportHeight())
         );

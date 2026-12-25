@@ -10,8 +10,10 @@ export class BufferedInputStream extends InputStream {
     private markLimit = 0;
     private closed = false;
 
+    /// BORROW: `inputStreamRef`: stream of the caller; must outlive this one, which closes it but does not own it; null
+    /// once closed
     public constructor(
-        private readonly inputStream: InputStream,
+        private readonly inputStreamRef: InputStream,
         bufferSize = 8_192,
     ) {
         super();
@@ -45,12 +47,12 @@ export class BufferedInputStream extends InputStream {
         if (count <= 0) return 0;
         const buffered = globalThis.Math.min(count, this.limit - this.position);
         this.position += buffered;
-        return buffered + this.inputStream.skip(count - buffered);
+        return buffered + this.inputStreamRef.skip(count - buffered);
     }
 
     public override available(): number {
         this.requireOpen();
-        return this.limit - this.position + this.inputStream.available();
+        return this.limit - this.position + this.inputStreamRef.available();
     }
     public override mark(readLimit: number): void {
         this.requireOpen();
@@ -72,14 +74,14 @@ export class BufferedInputStream extends InputStream {
         this.limit = 0;
         this.position = 0;
         this.markPosition = -1;
-        this.inputStream.close();
+        this.inputStreamRef.close();
     }
 
     private fill(): number {
         if (this.markPosition < 0 || this.position - this.markPosition >= this.markLimit) {
             this.markPosition = -1;
             this.position = 0;
-            this.limit = this.inputStream.readBytes(this.buffer);
+            this.limit = this.inputStreamRef.readBytes(this.buffer);
             return this.limit;
         }
         if (this.markPosition > 0) {
@@ -91,10 +93,10 @@ export class BufferedInputStream extends InputStream {
         if (this.limit === this.buffer.length) {
             this.markPosition = -1;
             this.position = 0;
-            this.limit = this.inputStream.readBytes(this.buffer);
+            this.limit = this.inputStreamRef.readBytes(this.buffer);
             return this.limit;
         }
-        const read = this.inputStream.readBytes(this.buffer, this.limit, this.buffer.length - this.limit);
+        const read = this.inputStreamRef.readBytes(this.buffer, this.limit, this.buffer.length - this.limit);
         if (read > 0) this.limit += read;
         return read;
     }

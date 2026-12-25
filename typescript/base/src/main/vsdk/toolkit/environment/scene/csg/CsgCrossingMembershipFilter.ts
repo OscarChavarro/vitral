@@ -54,18 +54,21 @@ export class CsgCrossingMembershipFilter {
         if (operand.queryAffinePlacement(forward, inverse) !== AffinePlacementStatus.Valid)
             return GeometryContainment.Indeterminate;
         const local = inverse[0]!.multiply(point);
-        const child = operand.getChildExpression();
-        if (child === null) {
-            const geometry = operand.getGeometry();
-            return geometry !== null ? geometry.classifyPoint(local, 0) : GeometryContainment.Indeterminate;
+        /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this function
+        const childRef = operand.getChildExpression();
+        if (childRef === null) {
+            /// BORROW: result of `CsgOperandView.getGeometry`; valid in this function
+            const geometryRef = operand.getGeometry();
+            return geometryRef !== null ? geometryRef.classifyPoint(local, 0) : GeometryContainment.Indeterminate;
         }
-        const operation = child.getOperation();
+        const operation = childRef.getOperation();
         let inside = false;
-        for (let j = 0; j < child.getOperandCount(); ++j) {
+        for (let j = 0; j < childRef.getOperandCount(); ++j) {
             if (j > 0 && CsgMembershipRule.isDecided(operation, inside)) break;
-            const next = child.getOperand(j);
-            if (next === null) return GeometryContainment.Indeterminate;
-            const c = CsgCrossingMembershipFilter.signContainment(next, local, depth + 1);
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const nextRef = childRef.getOperand(j);
+            if (nextRef === null) return GeometryContainment.Indeterminate;
+            const c = CsgCrossingMembershipFilter.signContainment(nextRef, local, depth + 1);
             if (
                 c !== GeometryContainment.Inside &&
                 c !== GeometryContainment.Outside &&
@@ -176,10 +179,11 @@ export class CsgCrossingMembershipFilter {
         for (let j = 0; j < expression.getOperandCount() && !excluded; ++j) {
             if (j === operandIndex) continue;
             const mustContain = CsgMembershipRule.requiresContainment(operation, operandIndex, j);
-            const sibling = expression.getOperand(j);
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const siblingRef = expression.getOperand(j);
             const c =
-                sibling !== null
-                    ? CsgCrossingMembershipFilter.classifySibling(sibling, point, tolerance, workspace)
+                siblingRef !== null
+                    ? CsgCrossingMembershipFilter.classifySibling(siblingRef, point, tolerance, workspace)
                     : GeometryContainment.InvalidInput;
             if (c === GeometryContainment.InvalidInput) return RaySolidQueryStatus.InvalidInput;
             if (c === GeometryContainment.Boundary) continue;
@@ -213,15 +217,16 @@ export class CsgCrossingMembershipFilter {
         const operation = expression.getOperation();
         const events = workspace.getEvents();
         for (let i = 0; i < expression.getOperandCount(); ++i) {
-            const operand = expression.getOperand(i)!;
-            const child = operand.getChildExpression();
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const operandRef = expression.getOperand(i)!;
+            const child = operandRef.getChildExpression();
             // This operand's events occupy the stack from `first` on.
             const first = events.size();
             if (child !== null) {
                 // The leaf query has already validated this placement.
                 const forward: Matrix4x4d[] = [new Matrix4x4d()];
                 const inverse: Matrix4x4d[] = [new Matrix4x4d()];
-                if (operand.queryAffinePlacement(forward, inverse) !== AffinePlacementStatus.Valid)
+                if (operandRef.queryAffinePlacement(forward, inverse) !== AffinePlacementStatus.Valid)
                     return RaySolidQueryStatus.Indeterminate;
                 const childRay = Ray.fromAffine(
                     inverse[0]!.multiply(ray.getOrigin()),
@@ -238,9 +243,10 @@ export class CsgCrossingMembershipFilter {
                 );
                 if (status !== RaySolidQueryStatus.Supported) return status;
             } else {
-                const leaf = leaves.get(leafIndex[0]!);
-                if (leaf === null) return RaySolidQueryStatus.Indeterminate;
-                for (let k = 0; k < leaf.getClassification().getBoundaries().size(); ++k)
+                /// BORROW: result of `CsgRayLeafBatch.get`; valid in this function
+                const leafRef = leaves.get(leafIndex[0]!);
+                if (leafRef === null) return RaySolidQueryStatus.Indeterminate;
+                for (let k = 0; k < leafRef.getClassification().getBoundaries().size(); ++k)
                     if (!events.add(new CsgRayEventReference(leafIndex[0]!, k)))
                         return RaySolidQueryStatus.Indeterminate;
                 leafIndex[0] = leafIndex[0]! + 1;

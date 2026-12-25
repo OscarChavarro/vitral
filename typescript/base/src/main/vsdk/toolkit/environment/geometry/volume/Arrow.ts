@@ -17,7 +17,9 @@ export class Arrow extends Solid {
     private baseRadius: number;
     private headRadius: number;
 
+    /// OWN: part of this object; released with it
     private baseCylinder: Cone;
+    /// OWN: part of this object; released with it
     private headCone: Cone;
 
     private static readonly DEFAULT_CIRCUMFERENCE_DIVISIONS = Math.trunc(36 / 4);
@@ -76,7 +78,8 @@ export class Arrow extends Solid {
         this.headCone.setBottomRadius(val);
     }
 
-    private doIntersectionDistanceOnly(inRay: Ray, outHit: RayHit | null): boolean {
+    /// BORROW: `outHitRef`: valid during the call
+    private doIntersectionDistanceOnly(inRay: Ray, outHitRef: RayHit | null): boolean {
         const shiftedHeadOrigin = new Vector3Dd(
             inRay.getOrigin().x(),
             inRay.getOrigin().y(),
@@ -84,26 +87,27 @@ export class Arrow extends Solid {
         );
         const shiftedHeadRay = new Ray(shiftedHeadOrigin, inRay.getDirection(), inRay.getT());
 
-        let candidateHit: RayHit;
+        /// BORROW: parameter `outHitRef`; valid in this function
+        let candidateHitRef: RayHit;
         let shouldStoreRay = false;
-        if (outHit !== null) {
-            candidateHit = outHit;
-            shouldStoreRay = outHit.shouldStoreRay();
+        if (outHitRef !== null) {
+            candidateHitRef = outHitRef;
+            shouldStoreRay = outHitRef.shouldStoreRay();
         } else {
-            candidateHit = new RayHit(RayHit.DETAIL_NONE, false);
+            candidateHitRef = new RayHit(RayHit.DETAIL_NONE, false);
         }
-        candidateHit.setStoreRay(false);
+        candidateHitRef.setStoreRay(false);
 
         let baseT = Arrow.NO_HIT;
-        candidateHit.resetForDistanceOnly();
-        if (this.baseCylinder.doIntersectionFirstHit(inRay, candidateHit)) {
-            baseT = candidateHit.getHitDistance();
+        candidateHitRef.resetForDistanceOnly();
+        if (this.baseCylinder.doIntersectionFirstHit(inRay, candidateHitRef)) {
+            baseT = candidateHitRef.getHitDistance();
         }
 
         let headT = Arrow.NO_HIT;
-        candidateHit.resetForDistanceOnly();
-        if (this.headCone.doIntersectionFirstHit(shiftedHeadRay, candidateHit)) {
-            headT = candidateHit.getHitDistance();
+        candidateHitRef.resetForDistanceOnly();
+        if (this.headCone.doIntersectionFirstHit(shiftedHeadRay, candidateHitRef)) {
+            headT = candidateHitRef.getHitDistance();
         }
 
         const winnerT = baseT < headT ? baseT : headT;
@@ -111,13 +115,13 @@ export class Arrow extends Solid {
             return false;
         }
 
-        if (outHit !== null) {
+        if (outHitRef !== null) {
             if (shouldStoreRay) {
-                outHit.setRay(inRay.withT(winnerT));
+                outHitRef.setRay(inRay.withT(winnerT));
             } else {
-                outHit.setHitDistance(winnerT);
+                outHitRef.setHitDistance(winnerT);
             }
-            outHit.setStoreRay(shouldStoreRay);
+            outHitRef.setStoreRay(shouldStoreRay);
         }
         return true;
     }
@@ -130,18 +134,23 @@ export class Arrow extends Solid {
     @param inOutRay
     @return true if given ray intersects current Arrow
     */
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inOutRay: Ray): Ray | null;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit?: RayHit | null): Ray | null | boolean {
-        if (outHit === undefined) {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef?: RayHit | null): Ray | null | boolean {
+        if (outHitRef === undefined) {
             const inOutRay = inRay;
             const tr = new Vector3Dd(0, 0, -this.baseLength);
 
             const headRay = new Ray(inOutRay.getOrigin().add(tr), inOutRay.getDirection());
             const baseRay = new Ray(inOutRay);
 
+            /// OWN: released at the end of this function
             const baseHit = this.baseCylinder.doIntersectionFirstHit(baseRay);
+            /// OWN: released at the end of this function
             const headHit = this.headCone.doIntersectionFirstHit(headRay);
 
             // On a tie the head wins, as in the other methods
@@ -154,15 +163,15 @@ export class Arrow extends Solid {
             return null;
         }
 
-        if (outHit === null || !outHit.needsAnySurfaceData()) {
-            return this.doIntersectionDistanceOnly(inRay, outHit);
+        if (outHitRef === null || !outHitRef.needsAnySurfaceData()) {
+            return this.doIntersectionDistanceOnly(inRay, outHitRef);
         }
 
         const tr = new Vector3Dd(0, 0, -this.baseLength);
         const shiftedHeadRay = new Ray(inRay.getOrigin().add(tr), inRay.getDirection(), inRay.getT());
 
-        const baseHit = new RayHit(outHit.getRequiredDetailMask());
-        const headHit = new RayHit(outHit.getRequiredDetailMask());
+        const baseHit = new RayHit(outHitRef.getRequiredDetailMask());
+        const headHit = new RayHit(outHitRef.getRequiredDetailMask());
         const hasBase = this.baseCylinder.doIntersectionFirstHit(inRay, baseHit);
         const hasHead = this.headCone.doIntersectionFirstHit(shiftedHeadRay, headHit);
 
@@ -182,17 +191,17 @@ export class Arrow extends Solid {
             : Arrow.NO_HIT;
 
         if (hasBase && (!hasHead || baseT < headT)) {
-            outHit.clone(baseHit);
-            outHit.setRay(inRay.withT(baseT));
+            outHitRef.clone(baseHit);
+            outHitRef.setRay(inRay.withT(baseT));
         } else {
-            outHit.clone(headHit);
-            outHit.setRay(inRay.withT(headT));
-            if (outHit.getPoint() !== null) {
-                outHit.setPoint(
+            outHitRef.clone(headHit);
+            outHitRef.setRay(inRay.withT(headT));
+            if (outHitRef.getPoint() !== null) {
+                outHitRef.setPoint(
                     new Vector3Dd(
-                        outHit.getPoint().x(),
-                        outHit.getPoint().y(),
-                        outHit.getPoint().z() + this.baseLength,
+                        outHitRef.getPoint().x(),
+                        outHitRef.getPoint().y(),
+                        outHitRef.getPoint().z() + this.baseLength,
                     ),
                 );
             }
@@ -205,10 +214,11 @@ export class Arrow extends Solid {
     Geometry.doExtraInformation.
     @param inRay
     @param inT
-    @param outData
+    @param outDataRef
     */
-    public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
-        if (outData === null) {
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outDataRef: RayHit): void {
+        if (outDataRef === null) {
             return;
         }
         // The distance may be that of any surface that the ray crosses: the
@@ -217,14 +227,14 @@ export class Arrow extends Solid {
         const tr = new Vector3Dd(0, 0, -this.baseLength);
         const p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
         if (this.baseCylinder.distanceToSurface(p) < this.headCone.distanceToSurface(p.add(tr))) {
-            this.baseCylinder.doExtraInformation(inRay, inT, outData);
+            this.baseCylinder.doExtraInformation(inRay, inT, outDataRef);
             return;
         }
-        this.headCone.doExtraInformation(new Ray(inRay.getOrigin().add(tr), inRay.getDirection()), inT, outData);
-        outData.setRay(inRay.withT(inT));
-        const point = outData.getPoint();
-        if (outData.needsPoint() && point !== null) {
-            outData.setPoint(new Vector3Dd(point.x(), point.y(), point.z() + this.baseLength));
+        this.headCone.doExtraInformation(new Ray(inRay.getOrigin().add(tr), inRay.getDirection()), inT, outDataRef);
+        outDataRef.setRay(inRay.withT(inT));
+        const point = outDataRef.getPoint();
+        if (outDataRef.needsPoint() && point !== null) {
+            outDataRef.setPoint(new Vector3Dd(point.x(), point.y(), point.z() + this.baseLength));
         }
     }
 
@@ -232,6 +242,7 @@ export class Arrow extends Solid {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array {
         const minmax = new Float64Array(6);
         const r = Math.max(this.baseRadius, this.headRadius);
@@ -250,7 +261,9 @@ export class Arrow extends Solid {
     Java overloads `exportToPolyhedralBoundedSolid()` and
     `exportToPolyhedralBoundedSolid(int circumferenceDivisions, int heightDivisions)`.
     */
+    /// OWN (return): new solid or null; the caller owns it, except a `PolyhedralBoundedSolid`, which returns itself
     public override exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid;
+    /// OWN (return): new solid; the caller owns it
     public override exportToPolyhedralBoundedSolid(
         circumferenceDivisions: number,
         heightDivisions: number,
@@ -284,11 +297,13 @@ export class Arrow extends Solid {
     cylinder is built upon a circular lamina base and an extrusion
     (translational sweep) operation. The cone case is done manually,
     */
+    /// OWN (return): new solid; the caller owns it
     private buildPolyhedralBoundedSolid(nsides: number, heightDivisions: number): PolyhedralBoundedSolid {
         let T: Matrix4x4d;
         let S: Matrix4x4d;
         let M: Matrix4x4d;
 
+        /// OWN: new solid; returned to the caller
         const solid = PolyhedralBoundedSolidEulerConstructions.createCircularLamina(
             0.0,
             0.0,

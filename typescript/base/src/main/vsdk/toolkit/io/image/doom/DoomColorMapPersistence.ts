@@ -17,19 +17,22 @@ export class DoomColorMapPersistence {
     The maps of the lump. Throws IOException when the lump can not be read or has no
     whole map.
     */
+    /// OWN (return): new object; the caller owns it
     public static importColorMaps(input: PersistenceElement, length: number): DoomColorMaps {
         const count = Math.trunc(length / DoomColorMaps.COLORS);
         if (count <= 0) {
             throw new IOException("DoomColorMapPersistence: no whole map");
         }
+        /// OWN: returned to the caller
         const maps = new DoomColorMaps();
-        const mapsLabel = input.startLabel(DoomColorMapPersistence.MAPS_TYPE, "colorMaps");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const mapsLabelRef = input.startLabel(DoomColorMapPersistence.MAPS_TYPE, "colorMaps");
         try {
             for (let k = 0; k < count; k++) {
                 maps.add(DoomColorMapPersistence.importColorMap(input));
             }
         } finally {
-            input.endLabel(mapsLabel);
+            input.endLabel(mapsLabelRef);
         }
         return maps;
     }
@@ -39,7 +42,8 @@ export class DoomColorMapPersistence {
     */
     private static importColorMap(input: PersistenceElement): DoomColorMap {
         const indexes = new Uint8Array(DoomColorMaps.COLORS);
-        const label = input.startLabel(DoomColorMapPersistence.MAP_TYPE, "colorMap");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const labelRef = input.startLabel(DoomColorMapPersistence.MAP_TYPE, "colorMap");
         try {
             input.readBytes(indexes, 0, indexes.length);
         } catch (e) {
@@ -48,7 +52,7 @@ export class DoomColorMapPersistence {
             }
             throw new IOException("DoomColorMapPersistence: can not read the lump", e);
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
         return new DoomColorMap(indexes);
     }

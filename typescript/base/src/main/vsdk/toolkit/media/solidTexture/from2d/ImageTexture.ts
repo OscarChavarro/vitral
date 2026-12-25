@@ -13,7 +13,15 @@ writes the palette index into alongside the color it accumulates. A holder
 object is the TypeScript spelling; see {@link SolidTextureCoordinate}.
 */
 class _MaterialIndex {
-    public value = 0;
+    private value = 0;
+
+    public getValue(): number {
+        return this.value;
+    }
+
+    public setValue(value: number): void {
+        this.value = value;
+    }
 }
 
 /**
@@ -30,31 +38,34 @@ given rather than assigning it.
 export class ImageTexture {
     private static readonly MAX_PTS = 4;
 
+    /// BORROW: `imageRef`: valid during the call
     public imageMap(
         x: number,
         y: number,
         z: number,
-        image: ControlledRGBAImageHDRUncompressed,
+        imageRef: ControlledRGBAImageHDRUncompressed,
         color: ColorRgba,
         smallTolerance: number,
     ): void {
         const mapper = new SolidTextureCoordinateMapper();
+        /// OWN: released at the end of this function
         const coordinate = new SolidTextureCoordinate();
         const regNumber = new _MaterialIndex();
-        if (mapper.map(x, y, z, image, coordinate, smallTolerance)) {
+        if (mapper.map(x, y, z, imageRef, coordinate, smallTolerance)) {
             color.setR(1.0);
             color.setG(1.0);
             color.setB(1.0);
             color.setA(1.0);
             return;
         }
-        ImageTexture.imageColorAt(image, coordinate.getX(), coordinate.getY(), color, regNumber);
+        ImageTexture.imageColorAt(imageRef, coordinate.getX(), coordinate.getY(), color, regNumber);
     }
 
+    /// BORROW: `materialImageRef`: valid during the call
     public materialMap(
         intersectionPoint: Vector3Dd,
         textureTransformationInverse: Matrix4x4d | null,
-        materialImage: ControlledRGBAImageHDRUncompressed,
+        materialImageRef: ControlledRGBAImageHDRUncompressed,
         numberOfMaterials: number,
         smallTolerance: number,
     ): number {
@@ -66,6 +77,7 @@ export class ImageTexture {
         }
 
         const mapper = new SolidTextureCoordinateMapper();
+        /// OWN: released at the end of this function
         const coordinate = new SolidTextureCoordinate();
         const regNumber = new _MaterialIndex();
         let materialNumber: number;
@@ -74,7 +86,7 @@ export class ImageTexture {
                 transformedPoint.x(),
                 transformedPoint.y(),
                 transformedPoint.z(),
-                materialImage,
+                materialImageRef,
                 coordinate,
                 smallTolerance,
             )
@@ -82,11 +94,11 @@ export class ImageTexture {
             materialNumber = 0;
         } else {
             const color = new ColorRgba();
-            ImageTexture.imageColorAt(materialImage, coordinate.getX(), coordinate.getY(), color, regNumber);
-            if (materialImage.getIndexedData() === null) {
+            ImageTexture.imageColorAt(materialImageRef, coordinate.getX(), coordinate.getY(), color, regNumber);
+            if (materialImageRef.getIndexedData() === null) {
                 materialNumber = Math.trunc(color.getR() * 255.0 + 0.5);
             } else {
-                materialNumber = regNumber.value;
+                materialNumber = regNumber.getValue();
             }
         }
         if (numberOfMaterials > 0 && materialNumber >= numberOfMaterials) {
@@ -98,18 +110,20 @@ export class ImageTexture {
         return -1;
     }
 
+    /// BORROW: `bumpImageRef`: valid during the call
     public bumpMap(
         x: number,
         y: number,
         z: number,
-        bumpImage: ControlledRGBAImageHDRUncompressed,
+        bumpImageRef: ControlledRGBAImageHDRUncompressed,
         bumpAmount: number,
         normal: Vector3Dd,
         smallTolerance: number,
     ): Vector3Dd {
         const mapper = new SolidTextureCoordinateMapper();
+        /// OWN: released at the end of this function
         const coordinate = new SolidTextureCoordinate();
-        if (mapper.map(x, y, z, bumpImage, coordinate, smallTolerance)) {
+        if (mapper.map(x, y, z, bumpImageRef, coordinate, smallTolerance)) {
             return normal;
         }
 
@@ -119,28 +133,28 @@ export class ImageTexture {
         const color = new ColorRgba();
         const color2 = new ColorRgba();
         const color3 = new ColorRgba();
-        ImageTexture.imageColorAt(bumpImage, coordinate.getX(), coordinate.getY(), color, index);
+        ImageTexture.imageColorAt(bumpImageRef, coordinate.getX(), coordinate.getY(), color, index);
 
         coordinate.setX(coordinate.getX() - 1);
         coordinate.setY(coordinate.getY() + 1);
-        ImageTexture.wrap(bumpImage, coordinate);
-        ImageTexture.imageColorAt(bumpImage, coordinate.getX(), coordinate.getY(), color2, index2);
+        ImageTexture.wrap(bumpImageRef, coordinate);
+        ImageTexture.imageColorAt(bumpImageRef, coordinate.getX(), coordinate.getY(), color2, index2);
 
         coordinate.setX(coordinate.getX() + 2.0);
-        ImageTexture.wrap(bumpImage, coordinate);
-        ImageTexture.imageColorAt(bumpImage, coordinate.getX(), coordinate.getY(), color3, index3);
+        ImageTexture.wrap(bumpImageRef, coordinate);
+        ImageTexture.imageColorAt(bumpImageRef, coordinate.getX(), coordinate.getY(), color3, index3);
 
         let p1: Vector3Dd;
         let p2: Vector3Dd;
         let p3: Vector3Dd;
-        if (bumpImage.getIndexedData() === null || bumpImage.getUseColorFlag()) {
+        if (bumpImageRef.getIndexedData() === null || bumpImageRef.getUseColorFlag()) {
             p1 = new Vector3Dd(0.0, bumpAmount * ImageTexture.luminance(color), 0.0);
             p2 = new Vector3Dd(0.0, bumpAmount * ImageTexture.luminance(color2), 1.0);
             p3 = new Vector3Dd(1.0, bumpAmount * ImageTexture.luminance(color3), 1.0);
         } else {
-            p1 = new Vector3Dd(0.0, bumpAmount * index.value, 0.0);
-            p2 = new Vector3Dd(0.0, bumpAmount * index2.value, 1.0);
-            p3 = new Vector3Dd(1.0, bumpAmount * index3.value, 1.0);
+            p1 = new Vector3Dd(0.0, bumpAmount * index.getValue(), 0.0);
+            p2 = new Vector3Dd(0.0, bumpAmount * index2.getValue(), 1.0);
+            p3 = new Vector3Dd(1.0, bumpAmount * index3.getValue(), 1.0);
         }
 
         let xPrime: Vector3Dd = p1.subtract(p2);
@@ -168,56 +182,62 @@ export class ImageTexture {
         return xPrime.add(yPrime).add(zPrime).normalized();
     }
 
+    /// BORROW: `imageRef`, `indexRef`: valid during the call
     private static imageColorAt(
-        image: ControlledRGBAImageHDRUncompressed,
+        imageRef: ControlledRGBAImageHDRUncompressed,
         xCoordinate: number,
         yCoordinate: number,
         color: ColorRgba,
-        index: _MaterialIndex,
+        indexRef: _MaterialIndex,
     ): void {
-        if (image.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.NO_INTERPOLATION) {
-            ImageTexture.noInterpolation(image, xCoordinate, yCoordinate, color, index);
+        if (imageRef.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.NO_INTERPOLATION) {
+            ImageTexture.noInterpolation(imageRef, xCoordinate, yCoordinate, color, indexRef);
         } else {
-            ImageTexture.interp(image, xCoordinate, yCoordinate, color, index);
+            ImageTexture.interp(imageRef, xCoordinate, yCoordinate, color, indexRef);
         }
     }
 
+    /// BORROW: `imageRef`, `indexRef`: valid during the call
     private static noInterpolation(
-        image: ControlledRGBAImageHDRUncompressed,
+        imageRef: ControlledRGBAImageHDRUncompressed,
         xCoordinate: number,
         yCoordinate: number,
         color: ColorRgba,
-        index: _MaterialIndex,
+        indexRef: _MaterialIndex,
     ): void {
+        /// OWN: released at the end of this function
         const wrapped = new SolidTextureCoordinate(xCoordinate, yCoordinate);
-        ImageTexture.wrap(image, wrapped);
+        ImageTexture.wrap(imageRef, wrapped);
         const x: number = Math.trunc(wrapped.getX());
         const y: number = Math.trunc(wrapped.getY());
 
-        const indexedData: IndexedColorImageHDRUncompressed | null = image.getIndexedData();
-        if (indexedData === null) {
+        /// BORROW: result of `ControlledRGBAImageHDRUncompressed.getIndexedData`; valid in this function
+        const indexedDataRef: IndexedColorImageHDRUncompressed | null = imageRef.getIndexedData();
+        if (indexedDataRef === null) {
             const pixel = new RGBAPixelHDR();
-            image.getPixel(x, y, pixel);
-            color.setR(color.getR() + pixel.r / 255.0);
-            color.setG(color.getG() + pixel.g / 255.0);
-            color.setB(color.getB() + pixel.b / 255.0);
-            index.value = -1;
+            imageRef.getPixel(x, y, pixel);
+            color.setR(color.getR() + pixel.getR() / 255.0);
+            color.setG(color.getG() + pixel.getG() / 255.0);
+            color.setB(color.getB() + pixel.getB() / 255.0);
+            indexRef.setValue(-1);
         } else {
-            index.value = indexedData.getPixel(x, y);
-            const mapColor: RGBAPixelHDR = indexedData.getColorTable()![index.value]!;
-            color.setR(color.getR() + mapColor.r / 255.0);
-            color.setG(color.getG() + mapColor.g / 255.0);
-            color.setB(color.getB() + mapColor.b / 255.0);
-            color.setA(color.getA() + mapColor.a / 255.0);
+            indexRef.setValue(indexedDataRef.getPixel(x, y));
+            /// BORROW: element of `indexedDataRef.getColorTable()`; valid in this function
+            const mapColorRef: RGBAPixelHDR = indexedDataRef.getColorTable()![indexRef.getValue()]!;
+            color.setR(color.getR() + mapColorRef.getR() / 255.0);
+            color.setG(color.getG() + mapColorRef.getG() / 255.0);
+            color.setB(color.getB() + mapColorRef.getB() / 255.0);
+            color.setA(color.getA() + mapColorRef.getA() / 255.0);
         }
     }
 
+    /// BORROW: `imageRef`, `indexRef`: valid during the call
     private static interp(
-        image: ControlledRGBAImageHDRUncompressed,
+        imageRef: ControlledRGBAImageHDRUncompressed,
         xCoordinate: number,
         yCoordinate: number,
         color: ColorRgba,
-        index: _MaterialIndex,
+        indexRef: _MaterialIndex,
     ): void {
         const cornersIndex = new Array<number>(4).fill(0);
         const indexCrn = new Array<number>(4).fill(0);
@@ -233,22 +253,22 @@ export class ImageTexture {
         const x: number = Math.trunc(xCoordinate);
         const y: number = Math.trunc(yCoordinate);
 
-        if (image.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.BI_LINEAR) {
-            cornersIndex[0] = ImageTexture.noInterpolationAt(image, x + 1.0, y, cornerColor[0]!);
-            cornersIndex[1] = ImageTexture.noInterpolationAt(image, x, y, cornerColor[1]!);
-            cornersIndex[2] = ImageTexture.noInterpolationAt(image, x + 1.0, y - 1.0, cornerColor[2]!);
-            cornersIndex[3] = ImageTexture.noInterpolationAt(image, x, y - 1.0, cornerColor[3]!);
+        if (imageRef.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.BI_LINEAR) {
+            cornersIndex[0] = ImageTexture.noInterpolationAt(imageRef, x + 1.0, y, cornerColor[0]!);
+            cornersIndex[1] = ImageTexture.noInterpolationAt(imageRef, x, y, cornerColor[1]!);
+            cornersIndex[2] = ImageTexture.noInterpolationAt(imageRef, x + 1.0, y - 1.0, cornerColor[2]!);
+            cornersIndex[3] = ImageTexture.noInterpolationAt(imageRef, x, y - 1.0, cornerColor[3]!);
             ImageTexture.fillChannels(cornerColor, redCrn, greenCrn, blueCrn, alphaCrn);
             val1 = ImageTexture.biLinear(redCrn, xCoordinate, yCoordinate);
             val2 = ImageTexture.biLinear(greenCrn, xCoordinate, yCoordinate);
             val3 = ImageTexture.biLinear(blueCrn, xCoordinate, yCoordinate);
             val4 = ImageTexture.biLinear(alphaCrn, xCoordinate, yCoordinate);
         }
-        if (image.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.NORMALIZED_DIST) {
-            cornersIndex[0] = ImageTexture.noInterpolationAt(image, x, y - 1.0, cornerColor[0]!);
-            cornersIndex[1] = ImageTexture.noInterpolationAt(image, x + 1.0, y - 1.0, cornerColor[1]!);
-            cornersIndex[2] = ImageTexture.noInterpolationAt(image, x, y, cornerColor[2]!);
-            cornersIndex[3] = ImageTexture.noInterpolationAt(image, x + 1.0, y, cornerColor[3]!);
+        if (imageRef.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.NORMALIZED_DIST) {
+            cornersIndex[0] = ImageTexture.noInterpolationAt(imageRef, x, y - 1.0, cornerColor[0]!);
+            cornersIndex[1] = ImageTexture.noInterpolationAt(imageRef, x + 1.0, y - 1.0, cornerColor[1]!);
+            cornersIndex[2] = ImageTexture.noInterpolationAt(imageRef, x, y, cornerColor[2]!);
+            cornersIndex[3] = ImageTexture.noInterpolationAt(imageRef, x + 1.0, y, cornerColor[3]!);
             ImageTexture.fillChannels(cornerColor, redCrn, greenCrn, blueCrn, alphaCrn);
             val1 = ImageTexture.normDist(redCrn, xCoordinate, yCoordinate);
             val2 = ImageTexture.normDist(greenCrn, xCoordinate, yCoordinate);
@@ -257,19 +277,21 @@ export class ImageTexture {
         }
 
         if (
-            image.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.NEAREST_NEIGHBOR ||
-            image.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.CUBIC_SPLINE
+            imageRef.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.NEAREST_NEIGHBOR ||
+            imageRef.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.CUBIC_SPLINE
         ) {
             // The pixel (i, j) is at the position (i, j + 1), as in the other cases
             let value = new ColorRgba();
-            index.value = ImageTexture.noInterpolationAt(
-                image,
-                Math.floor(xCoordinate + 0.5),
-                Math.floor(yCoordinate + 0.5) - 1.0,
-                value,
+            indexRef.setValue(
+                ImageTexture.noInterpolationAt(
+                    imageRef,
+                    Math.floor(xCoordinate + 0.5),
+                    Math.floor(yCoordinate + 0.5) - 1.0,
+                    value,
+                ),
             );
-            if (image.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.CUBIC_SPLINE) {
-                value = ImageTexture.cubicSpline(image, xCoordinate, yCoordinate);
+            if (imageRef.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.CUBIC_SPLINE) {
+                value = ImageTexture.cubicSpline(imageRef, xCoordinate, yCoordinate);
             }
             val1 = value.getR();
             val2 = value.getG();
@@ -284,19 +306,20 @@ export class ImageTexture {
         for (let i = 0; i < 4; i++) {
             indexCrn[i] = cornersIndex[i]!;
         }
-        if (image.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.BI_LINEAR) {
-            index.value = Math.trunc(ImageTexture.biLinear(indexCrn, xCoordinate, yCoordinate) + 0.5);
+        if (imageRef.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.BI_LINEAR) {
+            indexRef.setValue(Math.trunc(ImageTexture.biLinear(indexCrn, xCoordinate, yCoordinate) + 0.5));
         }
-        if (image.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.NORMALIZED_DIST) {
-            index.value = Math.trunc(ImageTexture.normDist(indexCrn, xCoordinate, yCoordinate) + 0.5);
+        if (imageRef.getInterpolationTypeEnum() === ImageToSolidTextureInterpolationTypes.NORMALIZED_DIST) {
+            indexRef.setValue(Math.trunc(ImageTexture.normDist(indexCrn, xCoordinate, yCoordinate) + 0.5));
         }
     }
 
     /**
     Catmull-Rom spline over the 4x4 pixels around the given position.
     */
+    /// BORROW: `imageRef`: valid during the call
     private static cubicSpline(
-        image: ControlledRGBAImageHDRUncompressed,
+        imageRef: ControlledRGBAImageHDRUncompressed,
         xCoordinate: number,
         yCoordinate: number,
     ): ColorRgba {
@@ -312,7 +335,7 @@ export class ImageTexture {
             for (let i = 0; i < ImageTexture.MAX_PTS; i++) {
                 const pixelColor = new ColorRgba();
                 const weight: number = xWeights[i]! * yWeights[j]!;
-                ImageTexture.noInterpolationAt(image, x + i - 1.0, y + j - 2.0, pixelColor);
+                ImageTexture.noInterpolationAt(imageRef, x + i - 1.0, y + j - 2.0, pixelColor);
                 r += weight * pixelColor.getR();
                 g += weight * pixelColor.getG();
                 b += weight * pixelColor.getB();
@@ -343,33 +366,37 @@ export class ImageTexture {
         return Math.max(0.0, Math.min(1.0, value));
     }
 
+    /// BORROW: `imageRef`: valid during the call
     private static noInterpolationAt(
-        image: ControlledRGBAImageHDRUncompressed,
+        imageRef: ControlledRGBAImageHDRUncompressed,
         x: number,
         y: number,
         color: ColorRgba,
     ): number {
+        /// OWN: released at the end of this function
         const index = new _MaterialIndex();
-        ImageTexture.noInterpolation(image, x, y, color, index);
-        return index.value;
+        ImageTexture.noInterpolation(imageRef, x, y, color, index);
+        return index.getValue();
     }
 
-    private static biLinear(corners: readonly number[], x: number, y: number): number {
+    /// BORROW: `cornersRef`: valid during the call
+    private static biLinear(cornersRef: readonly number[], x: number, y: number): number {
         const p: number = x - Math.trunc(x);
         const q: number = y - Math.trunc(y);
         return (
-            p * q * corners[0]! +
-            q * (1.0 - p) * corners[1]! +
-            p * (1.0 - q) * corners[2]! +
-            (1.0 - p) * (1.0 - q) * corners[3]!
+            p * q * cornersRef[0]! +
+            q * (1.0 - p) * cornersRef[1]! +
+            p * (1.0 - q) * cornersRef[2]! +
+            (1.0 - p) * (1.0 - q) * cornersRef[3]!
         );
     }
 
-    private static normDist(corners: readonly number[], x: number, y: number): number {
+    /// BORROW: `cornersRef`: valid during the call
+    private static normDist(cornersRef: readonly number[], x: number, y: number): number {
         const p: number = x - Math.trunc(x);
         const q: number = y - Math.trunc(y);
         if (p === 0.0 && q === 0.0) {
-            return corners[0]!;
+            return cornersRef[0]!;
         }
         const wts = new Array<number>(ImageTexture.MAX_PTS).fill(0);
         wts[0] = ImageTexture.pythagoreanSq(p, q);
@@ -380,7 +407,7 @@ export class ImageTexture {
         let sumI = 0.0;
         for (let i = 0; i < ImageTexture.MAX_PTS; i++) {
             sumInvWts += 1.0 / wts[i]!;
-            sumI += corners[i]! / wts[i]!;
+            sumI += cornersRef[i]! / wts[i]!;
         }
         return sumI / sumInvWts;
     }
@@ -408,10 +435,13 @@ export class ImageTexture {
         return 0.299 * color.getR() + 0.587 * color.getG() + 0.114 * color.getB();
     }
 
-    private static wrap(image: ControlledRGBAImageHDRUncompressed, coordinate: SolidTextureCoordinate): void {
-        while (coordinate.getX() < 0.0) coordinate.setX(coordinate.getX() + image.getXSize());
-        while (coordinate.getX() >= image.getXSize()) coordinate.setX(coordinate.getX() - image.getXSize());
-        while (coordinate.getY() < 0.0) coordinate.setY(coordinate.getY() + image.getYSize());
-        while (coordinate.getY() >= image.getYSize()) coordinate.setY(coordinate.getY() - image.getYSize());
+    /// BORROW: `imageRef`, `coordinateRef`: valid during the call
+    private static wrap(imageRef: ControlledRGBAImageHDRUncompressed, coordinateRef: SolidTextureCoordinate): void {
+        while (coordinateRef.getX() < 0.0) coordinateRef.setX(coordinateRef.getX() + imageRef.getXSize());
+        while (coordinateRef.getX() >= imageRef.getXSize())
+            coordinateRef.setX(coordinateRef.getX() - imageRef.getXSize());
+        while (coordinateRef.getY() < 0.0) coordinateRef.setY(coordinateRef.getY() + imageRef.getYSize());
+        while (coordinateRef.getY() >= imageRef.getYSize())
+            coordinateRef.setY(coordinateRef.getY() - imageRef.getYSize());
     }
 }

@@ -102,24 +102,30 @@ export class PolyhedralBoundedSolidNumericPolicy {
         return new ToleranceContext(safeScale, eps, bigEps, unitTol, coplanarDotTol, unitIntervalTol);
     }
 
-    public static forSolid(solid: PolyhedralBoundedSolid | null): ToleranceContext {
+    /// BORROW: `solidRef`: valid during the call
+    public static forSolid(solidRef: PolyhedralBoundedSolid | null): ToleranceContext {
         return PolyhedralBoundedSolidNumericPolicy.fromScale(
-            PolyhedralBoundedSolidNumericPolicy.estimateSolidScale(solid),
+            PolyhedralBoundedSolidNumericPolicy.estimateSolidScale(solidRef),
         );
     }
 
-    public static forSolids(a: PolyhedralBoundedSolid | null, b: PolyhedralBoundedSolid | null): ToleranceContext {
+    /// BORROW: `aRef`, `bRef`: valid during the call
+    public static forSolids(
+        aRef: PolyhedralBoundedSolid | null,
+        bRef: PolyhedralBoundedSolid | null,
+    ): ToleranceContext {
         return PolyhedralBoundedSolidNumericPolicy.fromScale(
             Math.max(
-                PolyhedralBoundedSolidNumericPolicy.estimateSolidScale(a),
-                PolyhedralBoundedSolidNumericPolicy.estimateSolidScale(b),
+                PolyhedralBoundedSolidNumericPolicy.estimateSolidScale(aRef),
+                PolyhedralBoundedSolidNumericPolicy.estimateSolidScale(bRef),
             ),
         );
     }
 
-    public static forFace(face: _PolyhedralBoundedSolidFace | null): ToleranceContext {
+    /// BORROW: `faceRef`: valid during the call
+    public static forFace(faceRef: _PolyhedralBoundedSolidFace | null): ToleranceContext {
         return PolyhedralBoundedSolidNumericPolicy.fromScale(
-            PolyhedralBoundedSolidNumericPolicy.estimateFaceScale(face),
+            PolyhedralBoundedSolidNumericPolicy.estimateFaceScale(faceRef),
         );
     }
 
@@ -139,12 +145,14 @@ export class PolyhedralBoundedSolidNumericPolicy {
         return scale;
     }
 
-    private static estimateSolidScale(solid: PolyhedralBoundedSolid | null): number {
-        if (solid === null) {
+    /// BORROW: `solidRef`: valid during the call
+    private static estimateSolidScale(solidRef: PolyhedralBoundedSolid | null): number {
+        if (solidRef === null) {
             return PolyhedralBoundedSolidNumericPolicy.DEFAULT_SCALE;
         }
 
-        const minMax = solid.getMinMax();
+        /// OWN: released at the end of this function
+        const minMax = solidRef.getMinMax();
         if (minMax === null || minMax.length < 6) {
             return PolyhedralBoundedSolidNumericPolicy.DEFAULT_SCALE;
         }
@@ -158,8 +166,9 @@ export class PolyhedralBoundedSolidNumericPolicy {
         );
     }
 
-    private static estimateFaceScale(face: _PolyhedralBoundedSolidFace | null): number {
-        if (face === null || face.getBoundariesList() === null) {
+    /// BORROW: `faceRef`: valid during the call
+    private static estimateFaceScale(faceRef: _PolyhedralBoundedSolidFace | null): number {
+        if (faceRef === null || faceRef.getBoundariesList() === null) {
             return PolyhedralBoundedSolidNumericPolicy.DEFAULT_SCALE;
         }
 
@@ -173,17 +182,19 @@ export class PolyhedralBoundedSolidNumericPolicy {
 
         let i: number;
         let j: number;
-        for (i = 0; i < face.getBoundariesList().size(); i++) {
-            const loop = face.getBoundariesList().get(i);
-            if (loop === null) {
+        for (i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = faceRef.getBoundariesList().get(i);
+            if (loopRef === null) {
                 continue;
             }
-            for (j = 0; j < loop.getHalfEdgesList().size(); j++) {
-                const he = loop.getHalfEdgesList().get(j);
-                if (he === null || he.getStartingVertex() === null) {
+            for (j = 0; j < loopRef.getHalfEdgesList().size(); j++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const heRef = loopRef.getHalfEdgesList().get(j);
+                if (heRef === null || heRef.getStartingVertex() === null) {
                     continue;
                 }
-                const p = he.getStartingVertex().getPosition();
+                const p = heRef.getStartingVertex().getPosition();
                 if (p === null) {
                     continue;
                 }
@@ -279,12 +290,13 @@ export class PolyhedralBoundedSolidNumericPolicy {
         return Vector3Dd.distance(a, b) > context.bigEpsilon();
     }
 
+    /// BORROW: `faceRef`: valid during the call
     public static testPointInside(
-        face: _PolyhedralBoundedSolidFace,
+        faceRef: _PolyhedralBoundedSolidFace,
         point: Vector3Dd,
         context: ToleranceContext,
     ): number {
-        return face.testPointInside(point, context.bigEpsilon());
+        return faceRef.testPointInside(point, context.bigEpsilon());
     }
 
     public static vectorsColinear(a: Vector3Dd, b: Vector3Dd, _context: ToleranceContext): boolean {

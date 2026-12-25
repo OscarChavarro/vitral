@@ -15,6 +15,7 @@ export class MemoryPool<T> {
         this.initialized = true;
     }
 
+    /// ARENA (return): memory of a block of this pool, or null; valid until `free`, `clear` or the end of the pool
     public allocate(numberOfElements: number): T | null {
         if (!this.initialized || numberOfElements <= 0 || this.available.isEmpty()) {
             return null;

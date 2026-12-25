@@ -24,10 +24,11 @@ export class ShadowCache {
     [epsilon * distance[0], distance[0]], or -1; on a hit distance[0] becomes
     its distance
     */
+    /// BORROW: `rayRef`, `distanceRef`: valid during the call
     public cacheHit(
         faces: GalerkinFaceTable,
-        ray: Ray,
-        distance: number[],
+        rayRef: Ray,
+        distanceRef: number[],
         exclusions: GalerkinRayExclusions,
         epsilon: number,
     ): number {
@@ -37,11 +38,11 @@ export class ShadowCache {
                 GalerkinOccluderTest.faceHit(
                     faces,
                     face,
-                    ray,
+                    rayRef,
                     true,
                     false,
-                    epsilon * distance[0]!,
-                    distance,
+                    epsilon * distanceRef[0]!,
+                    distanceRef,
                     exclusions,
                 )
             ) {

@@ -40,6 +40,7 @@ export class PolygonRasterContext {
     private readonly height: number;
     private viewport: RasterRectangle2D;
     private transform: Matrix4x4d;
+    /// OWN: part of this object; released with it
     private readonly depthBuffer: Float64Array | null;
 
     public constructor(inWidth: number, inHeight: number, depthTesting: boolean) {
@@ -70,6 +71,7 @@ export class PolygonRasterContext {
         return this.viewport;
     }
 
+    /// BORROW (return): attribute `depthBuffer`
     public getDepthBuffer(): Float64Array | null {
         return this.depthBuffer;
     }
@@ -98,7 +100,8 @@ export class PolygonRasterContext {
     Transforms, clips and projects the polygon to the viewport and depth range.
     The result is empty when nothing of the polygon is to be drawn.
     */
-    public projectPolygon(numberOfVertices: number, vertices: readonly Vector3Dd[]): ScreenPolygon {
+    /// BORROW: `verticesRef`: valid during the call
+    public projectPolygon(numberOfVertices: number, verticesRef: readonly Vector3Dd[]): ScreenPolygon {
         const clipBox = new PolygonBox(-1.0, 1.0, -1.0, 1.0, -1.0, 1.0);
 
         if (numberOfVertices < 3 || numberOfVertices > ScreenPolygon.MAXIMUM_SIDES_PER_POLYGON - 6) {
@@ -114,7 +117,7 @@ export class PolygonRasterContext {
         // Transform the vertices and fill in a ScreenPolygon
         const transformed: PolygonVertex[] = [];
         for (let i = 0; i < numberOfVertices; i++) {
-            const vertex = vertices[i]!;
+            const vertex = verticesRef[i]!;
             const v = this.transform.multiply(new Vector4Dd(vertex.x(), vertex.y(), vertex.z(), 1.0));
             transformed[i] = new PolygonVertex(v.x(), v.y(), v.z(), v.w(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
         }

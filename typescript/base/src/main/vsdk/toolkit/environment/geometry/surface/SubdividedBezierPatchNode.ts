@@ -54,10 +54,12 @@ export class SubdividedBezierPatchNode {
         this.radiusSquared = value;
     }
 
+    /// BORROW (return): attribute `corners`
     public getCorners(): Vector3Dd[] {
         return this.corners;
     }
 
+    /// BORROW (return): attribute `children`
     public getChildren(): number[] {
         return this.children;
     }

@@ -28,74 +28,77 @@ export class LightGizmo3DPainter {
     private constructor() {}
 
     /**
-    @param out sink receiving the segments
-    @param light the light
-    @param camera camera that views the light, or null
+    @param outRef sink receiving the segments
+    @param lightRef the light
+    @param cameraRef camera that views the light, or null
     @param style shape of the gizmo
     @param selected true if the light is selected
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
     @param scale factor applied to the size of the gizmo
     */
+    /// BORROW: `outRef`, `lightRef`, `cameraRef`: valid during the call
     public static paint(
-        out: GizmoPrimitiveSink | null,
-        light: Light | null,
-        camera: Camera | null,
+        outRef: GizmoPrimitiveSink | null,
+        lightRef: Light | null,
+        cameraRef: Camera | null,
         style: LightGizmoStyle,
         selected: boolean,
         viewportWidth: number,
         viewportHeight: number,
         scale: number,
     ): void {
-        if (out === null || light === null) {
+        if (outRef === null || lightRef === null) {
             return;
         }
         const P = LightGizmo3DPainter;
-        const p = light.getPosition();
-        const c = selected ? P.SELECTED_COLOR : light.getEmission();
+        const p = lightRef.getPosition();
+        const c = selected ? P.SELECTED_COLOR : lightRef.getEmission();
         const w = selected ? P.SELECTED_LINE_WIDTH : P.LINE_WIDTH;
         const halfSize =
-            LightGizmoOmniBillboard.calculateWorldHalfSize(camera, p, viewportWidth, viewportHeight) * scale;
+            LightGizmoOmniBillboard.calculateWorldHalfSize(cameraRef, p, viewportWidth, viewportHeight) * scale;
 
-        if (style === LightGizmoStyle.OMNI_BILLBOARD && camera !== null) {
-            P.paintBillboard(out, p, camera, 2.0 * halfSize, c, w);
+        if (style === LightGizmoStyle.OMNI_BILLBOARD && cameraRef !== null) {
+            P.paintBillboard(outRef, p, cameraRef, 2.0 * halfSize, c, w);
             return;
         }
-        P.paintCross(out, p, halfSize, c, w);
+        P.paintCross(outRef, p, halfSize, c, w);
     }
 
     /**
     Adds the cross of a light: three segments along x, y and z (in this
     order), centered at p, of half size d.
-    @param out sink receiving the segments
+    @param outRef sink receiving the segments
     @param p center of the cross
     @param d half size of the cross
     @param c color of the segments
     @param w width of the segments
     */
-    public static paintCross(out: GizmoPrimitiveSink, p: Vector3Dd, d: number, c: ColorRgb, w: number): void {
-        out.addSegment(new Vector3Dd(p.x() - d, p.y(), p.z()), new Vector3Dd(p.x() + d, p.y(), p.z()), c, w, 0.0);
-        out.addSegment(new Vector3Dd(p.x(), p.y() - d, p.z()), new Vector3Dd(p.x(), p.y() + d, p.z()), c, w, 0.0);
-        out.addSegment(new Vector3Dd(p.x(), p.y(), p.z() - d), new Vector3Dd(p.x(), p.y(), p.z() + d), c, w, 0.0);
+    /// BORROW: `outRef`: valid during the call
+    public static paintCross(outRef: GizmoPrimitiveSink, p: Vector3Dd, d: number, c: ColorRgb, w: number): void {
+        outRef.addSegment(new Vector3Dd(p.x() - d, p.y(), p.z()), new Vector3Dd(p.x() + d, p.y(), p.z()), c, w, 0.0);
+        outRef.addSegment(new Vector3Dd(p.x(), p.y() - d, p.z()), new Vector3Dd(p.x(), p.y() + d, p.z()), c, w, 0.0);
+        outRef.addSegment(new Vector3Dd(p.x(), p.y(), p.z() - d), new Vector3Dd(p.x(), p.y(), p.z() + d), c, w, 0.0);
     }
 
+    /// BORROW: `outRef`, `cameraRef`: valid during the call
     private static paintBillboard(
-        out: GizmoPrimitiveSink,
+        outRef: GizmoPrimitiveSink,
         center: Vector3Dd,
-        camera: Camera,
+        cameraRef: Camera,
         worldSize: number,
         c: ColorRgb,
         w: number,
     ): void {
-        const right = camera.getLeft().multiply(-1.0).normalized();
-        const up = camera.getUp().normalized();
+        const right = cameraRef.getLeft().multiply(-1.0).normalized();
+        const up = cameraRef.getUp().normalized();
         const pattern = LightGizmoOmniBillboard.createLinePattern();
         const map = LightGizmo3DPainter.mapPatternPointToWorld;
 
         for (let i = 0; i < pattern.getNumLines(); i++) {
             const line = pattern.get2DLine(i);
 
-            out.addSegment(
+            outRef.addSegment(
                 map(line[0], center, right, up, worldSize),
                 map(line[1], center, right, up, worldSize),
                 c,

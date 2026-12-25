@@ -162,6 +162,8 @@ export class SampledInstrumentView extends InstrumentView {
     /**
     The instrument of a file that was missing
     */
+    /// OWN: `instrument`: ownership passes to `bank`; released here when the bank already has the file, or with the
+    /// bank
     public addInstrument(file: string, instrument: SampledInstrument): void {
         if (this.bank.hasFile(file)) {
             return;
@@ -211,19 +213,21 @@ export class SampledInstrumentView extends InstrumentView {
 
     public override getInstrumentTitle(): string {
         const file = this.getFile(this.getInstrumentIndex());
-        const shown = this.getInstrument();
+        /// BORROW: result of `SampledInstrumentView.getInstrument`; valid in this function
+        const shownRef = this.getInstrument();
         return (
             super.getInstrumentTitle() +
             (file === "" ? "" : ": " + file + this.extension) +
-            (shown === null
+            (shownRef === null
                 ? ""
-                : ", " + shown.getRegionCount() + (shown.getRegionCount() === 1 ? " sound" : " sounds"))
+                : ", " + shownRef.getRegionCount() + (shownRef.getRegionCount() === 1 ? " sound" : " sounds"))
         );
     }
 
     /**
     The instrument shown, or null when its file is not there
     */
+    /// BORROW (return): result of `SampledInstrumentBank.getPercussion`, result of `SampledInstrumentBank.getProgram`
     public getInstrument(): SampledInstrument | null {
         return this.isPercussion()
             ? this.bank.getPercussion(this.getPercussionKey())
@@ -248,8 +252,9 @@ export class SampledInstrumentView extends InstrumentView {
 
     protected override showInstrument(): void {
         this.monitor.stop();
-        const shown = this.getInstrument();
-        this.regionIndex = shown === null ? 0 : shown.getRegionIndexOfKey(this.getShownKey());
+        /// BORROW: result of `SampledInstrumentView.getInstrument`; valid in this function
+        const shownRef = this.getInstrument();
+        this.regionIndex = shownRef === null ? 0 : shownRef.getRegionIndexOfKey(this.getShownKey());
     }
 
     /**
@@ -261,15 +266,16 @@ export class SampledInstrumentView extends InstrumentView {
 
     protected override showElement(element: number): void {
         this.selected = SampledInstrumentPart.ofNumber(element);
-        const shown = this.getInstrument();
+        /// BORROW: result of `SampledInstrumentView.getInstrument`; valid in this function
+        const shownRef = this.getInstrument();
         const region = this.selected.getRegion();
-        if (shown === null || region < 0 || region >= shown.getRegionCount() || region === this.regionIndex) {
+        if (shownRef === null || region < 0 || region >= shownRef.getRegionCount() || region === this.regionIndex) {
             return;
         }
         this.regionIndex = region;
         this.monitor.stop();
-        if (!this.isPercussion() && shown.getRegionIndexOfKey(this.getShownKey()) !== region) {
-            const chosen = shown.getRegion(region);
+        if (!this.isPercussion() && shownRef.getRegionIndexOfKey(this.getShownKey()) !== region) {
+            const chosen = shownRef.getRegion(region);
             const pitch = Math.max(
                 Math.ceil(chosen.getLowPitch()),
                 Math.min(Math.floor(chosen.getHighPitch()), Math.round(chosen.getRootPitch())),
@@ -292,9 +298,11 @@ export class SampledInstrumentView extends InstrumentView {
     /**
     The region shown, or null when its file is not there
     */
+    /// BORROW (return): result of `SampledInstrument.getRegion`
     public getRegion(): SampledRegion | null {
-        const shown = this.getInstrument();
-        return shown === null ? null : shown.getRegion(this.regionIndex);
+        /// BORROW: result of `SampledInstrumentView.getInstrument`; valid in this function
+        const shownRef = this.getInstrument();
+        return shownRef === null ? null : shownRef.getRegion(this.regionIndex);
     }
 
     public override getTabCount(): number {
@@ -318,11 +326,12 @@ export class SampledInstrumentView extends InstrumentView {
     //= The notes ==============================================================
 
     protected override startMonitor(key: number): void {
-        const shown = this.getInstrument();
-        if (shown === null) {
+        /// BORROW: result of `SampledInstrumentView.getInstrument`; valid in this function
+        const shownRef = this.getInstrument();
+        if (shownRef === null) {
             return;
         }
-        const played = shown.getRegionIndexOfKey(key);
+        const played = shownRef.getRegionIndexOfKey(key);
         if (played !== this.regionIndex) {
             this.regionIndex = played;
             this.selected = SampledInstrumentPart.ofInstrument();
@@ -489,11 +498,12 @@ export class SampledInstrumentView extends InstrumentView {
     }
 
     protected override findElement(x: number, y: number): number {
-        const shown = this.getInstrument();
-        if (shown === null) {
+        /// BORROW: result of `SampledInstrumentView.getInstrument`; valid in this function
+        const shownRef = this.getInstrument();
+        if (shownRef === null) {
             return InstrumentView.WHOLE_INSTRUMENT;
         }
-        for (let i = 0; i < shown.getRegionCount(); i++) {
+        for (let i = 0; i < shownRef.getRegionCount(); i++) {
             if (this.getRegionBox(i).contains(x, y)) {
                 return new SampledInstrumentPart(SampledInstrumentSection.REGION, i).getNumber();
             }

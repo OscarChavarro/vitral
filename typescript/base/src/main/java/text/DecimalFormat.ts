@@ -19,19 +19,20 @@ export class DecimalFormat {
         this.grouping = whole.includes(",");
     }
 
+    /// BORROW: `positionRef`: valid during the call
     public format(
         value: number | bigint,
         destination?: { append(text: string): unknown },
-        position?: FieldPosition,
+        positionRef?: FieldPosition,
     ): string | { append(text: string): unknown } {
         const text = new Intl.NumberFormat("en-US", {
             useGrouping: this.grouping,
             minimumFractionDigits: this.minimumFractionDigits,
             maximumFractionDigits: this.maximumFractionDigits,
         }).format(value);
-        if (position !== undefined) {
-            position.setBeginIndex(0);
-            position.setEndIndex(text.length);
+        if (positionRef !== undefined) {
+            positionRef.setBeginIndex(0);
+            positionRef.setEndIndex(text.length);
         }
         if (destination === undefined) return text;
         destination.append(text);

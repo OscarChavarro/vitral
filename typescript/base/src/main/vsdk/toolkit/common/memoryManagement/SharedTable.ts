@@ -82,30 +82,36 @@ owner expands it, the columns are replaced; `isCurrent` then tells a worker
 to attach the new descriptor.
 */
 export class SharedTable {
+    /// OWN: own copy of the list; released with this table
     private readonly columnSpecifications: readonly SharedColumnSpecification[];
     private readonly columnIndexes: Map<string, number> = new Map<string, number>();
+    /// OWN: memory of the allocator; the tables attached from the descriptor share it
     private readonly header: Int32Array;
     private data: SharedColumn[];
+    /// OWN: memory of the allocator; the tables attached from the descriptor share it
     private nextFree: Int32Array;
-    private readonly allocator: ArrayAllocator | null;
+    /// BORROW: allocator of the caller, null in an attached table; must outlive this table
+    private readonly allocatorRef: ArrayAllocator | null;
     private layoutVersion: number;
 
     /**
     @param columns schema of the records (unique names, arity from 1)
-    @param allocator where the header and the columns go (a
+    @param allocatorRef where the header and the columns go (a
     `SharedArrayAllocator` to share the table)
     @param initialCapacity rows the columns have room for at first
     */
+    /// BORROW: `allocatorRef`: kept in attribute `allocatorRef`
     public constructor(
         columns: readonly SharedColumnSpecification[],
-        allocator: ArrayAllocator,
+        allocatorRef: ArrayAllocator,
         initialCapacity?: number,
     );
     /** Attaches the columns of another table: see `attach` */
-    public constructor(descriptor: SharedTableDescriptor);
+    /// BORROW: `descriptorRef`: valid during the call
+    public constructor(descriptorRef: SharedTableDescriptor);
     public constructor(
         first: readonly SharedColumnSpecification[] | SharedTableDescriptor,
-        allocator: ArrayAllocator | null = null,
+        allocatorRef: ArrayAllocator | null = null,
         initialCapacity: number = 16,
     ) {
         if (Array.isArray(first)) {
@@ -115,19 +121,20 @@ export class SharedTable {
                 throw new IllegalArgumentException("The initial capacity must be a positive integer");
             }
             this.columnSpecifications = columns.map((c) => ({ name: c.name, type: c.type, arity: c.arity ?? 1 }));
-            this.allocator = allocator;
-            this.header = allocator!.allocateInt32(SharedTableHeader.WORDS);
+            this.allocatorRef = allocatorRef;
+            this.header = allocatorRef!.allocateInt32(SharedTableHeader.WORDS);
             this.header[SharedTableHeader.FREE_HEAD] = -1;
             this.header[SharedTableHeader.CAPACITY] = initialCapacity;
             this.data = this.columnSpecifications.map((c) => this.allocateColumn(c, initialCapacity));
-            this.nextFree = allocator!.allocateInt32(initialCapacity);
+            this.nextFree = allocatorRef!.allocateInt32(initialCapacity);
         } else {
-            const descriptor = first as SharedTableDescriptor;
-            this.columnSpecifications = descriptor.columns;
-            this.allocator = null;
-            this.header = descriptor.header;
-            this.data = [...descriptor.data];
-            this.nextFree = descriptor.nextFree;
+            /// BORROW: parameter `first`; valid in this function
+            const descriptorRef = first as SharedTableDescriptor;
+            this.columnSpecifications = descriptorRef.columns;
+            this.allocatorRef = null;
+            this.header = descriptorRef.header;
+            this.data = [...descriptorRef.data];
+            this.nextFree = descriptorRef.nextFree;
         }
         this.layoutVersion = this.header[SharedTableHeader.LAYOUT_VERSION]!;
         this.columnSpecifications.forEach((c, i) => this.columnIndexes.set(c.name, i));
@@ -136,13 +143,16 @@ export class SharedTable {
     /**
     A table over the columns of the table that described them (in a worker):
     it reads and writes the same rows and can not allocate.
-    @param descriptor what `describe` of the owner gave
+    @param descriptorRef what `describe` of the owner gave
     */
-    public static attach(descriptor: SharedTableDescriptor): SharedTable {
-        return new SharedTable(descriptor);
+    /// BORROW: `descriptorRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static attach(descriptorRef: SharedTableDescriptor): SharedTable {
+        return new SharedTable(descriptorRef);
     }
 
     /** @return what a worker needs to `attach` this table */
+    /// OWN (return): new object; the caller owns it
     public describe(): SharedTableDescriptor {
         return {
             columns: this.columnSpecifications,
@@ -154,7 +164,7 @@ export class SharedTable {
 
     /** @return true when this table can allocate (it is not attached) */
     public isOwner(): boolean {
-        return this.allocator !== null;
+        return this.allocatorRef !== null;
     }
 
     /**
@@ -284,7 +294,7 @@ export class SharedTable {
             column.set(this.data[i]! as never);
             return column;
         });
-        const nextFree: Int32Array = this.allocator!.allocateInt32(capacity);
+        const nextFree: Int32Array = this.allocatorRef!.allocateInt32(capacity);
         nextFree.set(this.nextFree);
         this.nextFree = nextFree;
         this.header[SharedTableHeader.CAPACITY] = capacity;
@@ -293,17 +303,18 @@ export class SharedTable {
         return true;
     }
 
-    private allocateColumn(column: SharedColumnSpecification, rows: number): SharedColumn {
-        const length: number = rows * (column.arity ?? 1);
-        switch (column.type) {
+    /// BORROW: `columnRef`: valid during the call
+    private allocateColumn(columnRef: SharedColumnSpecification, rows: number): SharedColumn {
+        const length: number = rows * (columnRef.arity ?? 1);
+        switch (columnRef.type) {
             case "f64":
-                return this.allocator!.allocateFloat64(length);
+                return this.allocatorRef!.allocateFloat64(length);
             case "f32":
-                return this.allocator!.allocateFloat32(length);
+                return this.allocatorRef!.allocateFloat32(length);
             case "i32":
-                return this.allocator!.allocateInt32(length);
+                return this.allocatorRef!.allocateInt32(length);
             case "u8":
-                return this.allocator!.allocateUint8(length);
+                return this.allocatorRef!.allocateUint8(length);
         }
     }
 
@@ -332,7 +343,7 @@ export class SharedTable {
     }
 
     private checkOwner(): void {
-        if (this.allocator === null) {
+        if (this.allocatorRef === null) {
             throw new IllegalStateException("An attached table can not allocate rows");
         }
     }
@@ -345,18 +356,19 @@ export class SharedTable {
 
     private static checkSchema(columns: readonly SharedColumnSpecification[]): void {
         const names: Set<string> = new Set<string>();
-        for (const column of columns) {
-            const arity: number = column.arity ?? 1;
+        /// BORROW: element of `columns`; valid in this function
+        for (const columnRef of columns) {
+            const arity: number = columnRef.arity ?? 1;
             if (!Number.isInteger(arity) || arity < 1) {
-                throw new IllegalArgumentException("The arity of column " + column.name + " must be from 1");
+                throw new IllegalArgumentException("The arity of column " + columnRef.name + " must be from 1");
             }
-            if (names.has(column.name)) {
-                throw new IllegalArgumentException("Column " + column.name + " appears twice");
+            if (names.has(columnRef.name)) {
+                throw new IllegalArgumentException("Column " + columnRef.name + " appears twice");
             }
-            if (!["f64", "f32", "i32", "u8"].includes(column.type)) {
-                throw new IllegalArgumentException("Column " + column.name + " has an unknown type");
+            if (!["f64", "f32", "i32", "u8"].includes(columnRef.type)) {
+                throw new IllegalArgumentException("Column " + columnRef.name + " has an unknown type");
             }
-            names.add(column.name);
+            names.add(columnRef.name);
         }
     }
 }

@@ -62,7 +62,9 @@ export class _EncroachedSubsegmentsLevelVisitor implements _MeshVisitor<Edge> {
         this.nullMeshVisitor = nullMeshVisitor;
     }
 
+    /// OWN (return): new object; the caller owns it
     public copy(): _EncroachedSubsegmentsLevelVisitor {
+        /// OWN: returned to the caller
         const result = new _EncroachedSubsegmentsLevelVisitor(this.facesMesher, this.edgesMesher, this.nullMeshVisitor);
         result.zoneFaces = this.zoneFaces;
         return result;

@@ -17,24 +17,29 @@ export class InfinitePlaneGizmo3DPainter {
     private constructor() {}
 
     /**
-    @param out receiver of the primitives
-    @param gizmo gizmo to present
-    @param camera camera that views the gizmo
+    @param outRef receiver of the primitives
+    @param gizmoRef gizmo to present
+    @param cameraRef camera that views the gizmo
     */
-    public static paint(out: GizmoPrimitiveSink | null, gizmo: InfinitePlaneGizmo | null, camera: Camera | null): void {
-        if (out === null || gizmo === null || camera === null || !gizmo.isVisible()) {
+    /// BORROW: `outRef`, `gizmoRef`, `cameraRef`: valid during the call
+    public static paint(
+        outRef: GizmoPrimitiveSink | null,
+        gizmoRef: InfinitePlaneGizmo | null,
+        cameraRef: Camera | null,
+    ): void {
+        if (outRef === null || gizmoRef === null || cameraRef === null || !gizmoRef.isVisible()) {
             return;
         }
-        const corners = gizmo.buildFrameCorners(camera);
+        const corners = gizmoRef.buildFrameCorners(cameraRef);
 
         if (corners === null) {
             return;
         }
         // Java checks for a null frame color, which the TypeScript type rules out
-        const color = gizmo.getFrameColor() ?? InfinitePlaneGizmo.DEFAULT_FRAME_COLOR;
+        const color = gizmoRef.getFrameColor() ?? InfinitePlaneGizmo.DEFAULT_FRAME_COLOR;
 
         for (let i = 0; i < corners.length; i++) {
-            out.addSegment(
+            outRef.addSegment(
                 corners[i]!,
                 corners[(i + 1) % corners.length]!,
                 color,

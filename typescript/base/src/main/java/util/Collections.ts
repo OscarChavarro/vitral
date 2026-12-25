@@ -20,9 +20,11 @@ export class Collections {
     `Double.compareTo`, strings as `String.compareTo`, and other objects by
     their `compareTo` method.
     */
-    public static sort<T>(list: T[] | ArrayList<T>, c?: Comparator<T> | null): void {
-        const comparator = c ?? new _NaturalOrderComparator<T>();
-        const compare = (left: T, right: T): number => comparator.compare(left, right);
+    /// BORROW: `cRef`: valid during the call
+    public static sort<T>(list: T[] | ArrayList<T>, cRef?: Comparator<T> | null): void {
+        /// BORROW: parameter `cRef`; valid in this function
+        const comparatorRef = cRef ?? new _NaturalOrderComparator<T>();
+        const compare = (left: T, right: T): number => comparatorRef.compare(left, right);
         if (list instanceof ArrayList) {
             const elements = list.toArray();
             TimSort.sort(elements, 0, elements.length, compare);
@@ -85,33 +87,34 @@ delegated to the backing list, so later changes made through the backing list
 remain visible, and every mutator throws `UnsupportedOperationException`.
 */
 class UnmodifiableArrayList<T> extends ArrayList<T> {
-    private readonly backing: ArrayList<T>;
+    /// BORROW: list of the caller; must outlive this view of it
+    private readonly backingRef: ArrayList<T>;
 
     public constructor(backing: ArrayList<T>) {
         super(0);
-        this.backing = backing;
+        this.backingRef = backing;
     }
 
     public override size(): number {
-        return this.backing.size();
+        return this.backingRef.size();
     }
     public override isEmpty(): boolean {
-        return this.backing.isEmpty();
+        return this.backingRef.isEmpty();
     }
     public override contains(value: T): boolean {
-        return this.backing.contains(value);
+        return this.backingRef.contains(value);
     }
     public override get(index: number): T {
-        return this.backing.get(index);
+        return this.backingRef.get(index);
     }
     public override indexOf(value: T): number {
-        return this.backing.indexOf(value);
+        return this.backingRef.indexOf(value);
     }
     public override lastIndexOf(value: T): number {
-        return this.backing.lastIndexOf(value);
+        return this.backingRef.lastIndexOf(value);
     }
     public override toArray(): T[] {
-        return this.backing.toArray();
+        return this.backingRef.toArray();
     }
 
     public override set(_index: number, _value: T): T {
@@ -136,7 +139,8 @@ class UnmodifiableArrayList<T> extends ArrayList<T> {
     public override removeElement(_value: T): boolean {
         throw new UnsupportedOperationException();
     }
-    public override sort(_c: Comparator<T> | null): void {
+    /// BORROW: `_cRef`: valid during the call
+    public override sort(_cRef: Comparator<T> | null): void {
         throw new UnsupportedOperationException();
     }
     public override clear(): void {
@@ -144,7 +148,7 @@ class UnmodifiableArrayList<T> extends ArrayList<T> {
     }
 
     public override iterator(): Iterator<T> {
-        const delegate = this.backing.iterator();
+        const delegate = this.backingRef.iterator();
         return {
             hasNext: (): boolean => delegate.hasNext(),
             next: (): T => delegate.next(),

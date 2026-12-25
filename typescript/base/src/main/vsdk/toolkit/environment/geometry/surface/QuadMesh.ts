@@ -76,9 +76,9 @@ export class QuadMesh extends Surface<Ray, RayHit> {
         vertex.setPosition(vertex.getPosition().withY(JavaArray.get(this.vertexPositions, 3 * i + 1)));
         vertex.setPosition(vertex.getPosition().withZ(JavaArray.get(this.vertexPositions, 3 * i + 2)));
         if (this.vertexNormals !== null) {
-            vertex.normal = vertex.normal.withX(JavaArray.get(this.vertexNormals, 3 * i));
-            vertex.normal = vertex.normal.withY(JavaArray.get(this.vertexNormals, 3 * i + 1));
-            vertex.normal = vertex.normal.withZ(JavaArray.get(this.vertexNormals, 3 * i + 2));
+            vertex.setUnnormalizedNormal(vertex.getNormal().withX(JavaArray.get(this.vertexNormals, 3 * i)));
+            vertex.setUnnormalizedNormal(vertex.getNormal().withY(JavaArray.get(this.vertexNormals, 3 * i + 1)));
+            vertex.setUnnormalizedNormal(vertex.getNormal().withZ(JavaArray.get(this.vertexNormals, 3 * i + 2)));
         }
         if (this.vertexBinormals !== null) {
             vertex.setBinormal(vertex.getBinormal().withX(JavaArray.get(this.vertexBinormals, 3 * i)));
@@ -141,9 +141,9 @@ export class QuadMesh extends Surface<Ray, RayHit> {
             JavaArray.set(this.vertexPositions, 3 * i, vertex.getPosition().x());
             JavaArray.set(this.vertexPositions, 3 * i + 1, vertex.getPosition().y());
             JavaArray.set(this.vertexPositions, 3 * i + 2, vertex.getPosition().z());
-            JavaArray.set(this.vertexNormals, 3 * i, vertex.normal.x());
-            JavaArray.set(this.vertexNormals, 3 * i + 1, vertex.normal.y());
-            JavaArray.set(this.vertexNormals, 3 * i + 2, vertex.normal.z());
+            JavaArray.set(this.vertexNormals, 3 * i, vertex.getNormal().x());
+            JavaArray.set(this.vertexNormals, 3 * i + 1, vertex.getNormal().y());
+            JavaArray.set(this.vertexNormals, 3 * i + 2, vertex.getNormal().z());
         }
     }
 
@@ -161,9 +161,9 @@ export class QuadMesh extends Surface<Ray, RayHit> {
         JavaArray.set(this.vertexPositions, 3 * i + 1, vertex.getPosition().y());
         JavaArray.set(this.vertexPositions, 3 * i + 2, vertex.getPosition().z());
         if (this.vertexNormals !== null) {
-            JavaArray.set(this.vertexNormals, 3 * i, vertex.normal.x());
-            JavaArray.set(this.vertexNormals, 3 * i + 1, vertex.normal.y());
-            JavaArray.set(this.vertexNormals, 3 * i + 2, vertex.normal.z());
+            JavaArray.set(this.vertexNormals, 3 * i, vertex.getNormal().x());
+            JavaArray.set(this.vertexNormals, 3 * i + 1, vertex.getNormal().y());
+            JavaArray.set(this.vertexNormals, 3 * i + 2, vertex.getNormal().z());
         }
         if (this.vertexBinormals !== null) {
             JavaArray.set(this.vertexBinormals, 3 * i, vertex.getBinormal().x());
@@ -269,7 +269,9 @@ export class QuadMesh extends Surface<Ray, RayHit> {
     }
 
     /** Needed for supplying the Geometry.getMinMax operation */
+    /// OWN (return): new object; the caller owns it
     private calculateMinMaxPositions(): number[] {
+        /// OWN: returned to the caller
         const minMax: number[] = [0, 0, 0, 0, 0, 0];
         let minX = Double.MAX_VALUE;
         let minY = Double.MAX_VALUE;
@@ -308,6 +310,7 @@ export class QuadMesh extends Surface<Ray, RayHit> {
     */
     public override toString(): string {
         let msg: string;
+        /// OWN: released at the end of this function
         const mm = this.getMinMax();
         let p: Vector3Dd;
 
@@ -326,29 +329,34 @@ export class QuadMesh extends Surface<Ray, RayHit> {
     Check the general interface contract in superclass method
     Geometry.doIntersectionFirstHit.
     */
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inOutRay: Ray): Ray | null;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit?: RayHit | null): Ray | null | boolean {
-        if (outHit === undefined) {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef?: RayHit | null): Ray | null | boolean {
+        if (outHitRef === undefined) {
+            /// OWN: released at the end of this function
             const hit = new RayHit(RayHit.DETAIL_NONE, true);
             if (this.doIntersectionFirstHit(inRay, hit)) {
                 return hit.getRay();
             }
             return null;
         }
-        return this.exportToTriangleMeshGroup().doIntersectionFirstHit(inRay, outHit);
+        return this.exportToTriangleMeshGroup().doIntersectionFirstHit(inRay, outHitRef);
     }
 
     /**
     Check the general interface contract in superclass method
     Geometry.doExtraInformation.
     */
-    public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
-        if ((outData as RayHit | null) === null) {
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outDataRef: RayHit): void {
+        if ((outDataRef as RayHit | null) === null) {
             return;
         }
-        this.exportToTriangleMeshGroup().doExtraInformation(inRay, inT, outData);
+        this.exportToTriangleMeshGroup().doExtraInformation(inRay, inT, outDataRef);
     }
 
     /**
@@ -364,12 +372,15 @@ export class QuadMesh extends Surface<Ray, RayHit> {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): number[] {
         return this.calculateMinMaxPositions();
     }
 
     // Todo!
+    /// OWN (return): new object; the caller owns it
     public exportToTriangleMeshGroup(): TriangleMeshGroup {
+        /// OWN: returned to the caller
         const group = new TriangleMeshGroup();
         const nVertices = this.getNumVertices();
         const nQuads = this.getNumQuads();

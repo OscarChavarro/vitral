@@ -3,12 +3,20 @@ import type { _PlanarNumber } from "./_PlanarNumber.js";
 
 /** Coordinates of a point, or of the vector between two points. */
 export class _Coordinates<N extends _PlanarNumber<N>> {
-    public readonly x: N;
-    public readonly y: N;
+    private readonly x: N;
+    private readonly y: N;
 
     private constructor(x: N, y: N) {
         this.x = x;
         this.y = y;
+    }
+
+    public getX(): N {
+        return this.x;
+    }
+
+    public getY(): N {
+        return this.y;
     }
 
     public static ofPoint<N extends _PlanarNumber<N>>(

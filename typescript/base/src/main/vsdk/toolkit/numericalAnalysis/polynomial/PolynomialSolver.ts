@@ -16,11 +16,13 @@ export class PolynomialSolver {
     private static readonly POLYNOMIAL_MAX_DISTANCE = 1.0e7;
 
     public constructor();
-    public constructor(order: number, coefficients: ArrayLike<number>);
+    /// BORROW: `coefficientsRef`: valid during the call
+    public constructor(order: number, coefficientsRef: ArrayLike<number>);
     /** cpp `PolynomialSolver(order, &coefficients[offset])`. */
-    public constructor(order: number, coefficients: ArrayLike<number>, offset: number);
-    public constructor(order?: number, coefficients?: ArrayLike<number>, offset: number = 0) {
-        if (order === undefined || coefficients === undefined) {
+    /// BORROW: `coefficientsRef`: valid during the call
+    public constructor(order: number, coefficientsRef: ArrayLike<number>, offset: number);
+    public constructor(order?: number, coefficientsRef?: ArrayLike<number>, offset: number = 0) {
+        if (order === undefined || coefficientsRef === undefined) {
             this.order = 0;
             return;
         }
@@ -29,15 +31,16 @@ export class PolynomialSolver {
             this.coefficients[coefficientIndex] = 0.0;
         }
         for (let coefficientIndex = 0; coefficientIndex <= order; coefficientIndex++) {
-            this.coefficients[order - coefficientIndex] = coefficients[offset + coefficientIndex]!;
+            this.coefficients[order - coefficientIndex] = coefficientsRef[offset + coefficientIndex]!;
         }
     }
 
     /** cpp copy assignment. */
-    private assign(other: PolynomialSolver): void {
-        this.order = other.order;
+    /// BORROW: `otherRef`: valid during the call
+    private assign(otherRef: PolynomialSolver): void {
+        this.order = otherRef.order;
         for (let i = 0; i <= PolynomialSolver.MAX_ORDER; i++) {
-            this.coefficients[i] = other.coefficients[i]!;
+            this.coefficients[i] = otherRef.coefficients[i]!;
         }
     }
 
@@ -47,25 +50,26 @@ export class PolynomialSolver {
     note: this function assumes the leading coefficient of v
     is 1 or -1
     */
-    private polynomialRemainder(divisor: PolynomialSolver, remainder: PolynomialSolver): number {
+    /// BORROW: `remainderRef`: valid during the call
+    private polynomialRemainder(divisor: PolynomialSolver, remainderRef: PolynomialSolver): number {
         let quotientIndex: number;
         let coefficientIndex: number;
         for (let dividendIndex = 0; dividendIndex <= this.order; dividendIndex++) {
-            remainder.coefficients[dividendIndex] = this.coefficients[dividendIndex]!;
+            remainderRef.coefficients[dividendIndex] = this.coefficients[dividendIndex]!;
         }
         for (let dividendIndex = this.order + 1; dividendIndex <= PolynomialSolver.MAX_ORDER; dividendIndex++) {
-            remainder.coefficients[dividendIndex] = 0.0;
+            remainderRef.coefficients[dividendIndex] = 0.0;
         }
 
         const quotientSign = divisor.coefficients[divisor.order]! < 0.0 ? -1.0 : 1.0;
         for (quotientIndex = this.order - divisor.order; quotientIndex >= 0; quotientIndex--) {
-            const quotient = quotientSign * remainder.coefficients[divisor.order + quotientIndex]!;
+            const quotient = quotientSign * remainderRef.coefficients[divisor.order + quotientIndex]!;
             for (
                 coefficientIndex = divisor.order + quotientIndex - 1;
                 coefficientIndex >= quotientIndex;
                 coefficientIndex--
             ) {
-                remainder.coefficients[coefficientIndex]! -=
+                remainderRef.coefficients[coefficientIndex]! -=
                     quotient * divisor.coefficients[coefficientIndex - quotientIndex]!;
             }
         }
@@ -73,50 +77,52 @@ export class PolynomialSolver {
         quotientIndex = divisor.order - 1;
         while (
             quotientIndex >= 0 &&
-            JavaMath.abs(remainder.coefficients[quotientIndex]!) < PolynomialSolver.COEFFICIENT_LIMIT
+            JavaMath.abs(remainderRef.coefficients[quotientIndex]!) < PolynomialSolver.COEFFICIENT_LIMIT
         ) {
-            remainder.coefficients[quotientIndex] = 0.0;
+            remainderRef.coefficients[quotientIndex] = 0.0;
             quotientIndex--;
         }
-        remainder.order = quotientIndex < 0 ? 0 : quotientIndex;
-        return remainder.order;
+        remainderRef.order = quotientIndex < 0 ? 0 : quotientIndex;
+        return remainderRef.order;
     }
 
     /**
     Build the Sturmian sequence for a Polynomial
     */
-    private buildSturmSequence(sturmSequence: PolynomialSolver[]): number {
+    /// BORROW: `sturmSequenceRef`: valid during the call
+    private buildSturmSequence(sturmSequenceRef: PolynomialSolver[]): number {
         let sequenceTerm: number;
 
-        sturmSequence[0]!.assign(this);
-        sturmSequence[1]!.order = this.order - 1;
+        sturmSequenceRef[0]!.assign(this);
+        sturmSequenceRef[1]!.order = this.order - 1;
 
         // Calculate the derivative and normalize the leading coefficient
-        let normalizationFactor = JavaMath.abs(sturmSequence[0]!.coefficients[this.order]! * this.order);
+        let normalizationFactor = JavaMath.abs(sturmSequenceRef[0]!.coefficients[this.order]! * this.order);
         let normalizedCoefficient = 0;
         let sourceCoefficient = 1;
         for (let coefficientIndex = 1; coefficientIndex <= this.order; coefficientIndex++) {
-            sturmSequence[1]!.coefficients[normalizedCoefficient++] =
-                (sturmSequence[0]!.coefficients[sourceCoefficient++]! * coefficientIndex) / normalizationFactor;
+            sturmSequenceRef[1]!.coefficients[normalizedCoefficient++] =
+                (sturmSequenceRef[0]!.coefficients[sourceCoefficient++]! * coefficientIndex) / normalizationFactor;
         }
 
         // Construct the rest of the Sturm sequence
         for (
             sequenceTerm = 2;
-            sturmSequence[sequenceTerm - 2]!.polynomialRemainder(
-                sturmSequence[sequenceTerm - 1]!,
-                sturmSequence[sequenceTerm]!,
+            sturmSequenceRef[sequenceTerm - 2]!.polynomialRemainder(
+                sturmSequenceRef[sequenceTerm - 1]!,
+                sturmSequenceRef[sequenceTerm]!,
             ) !== 0;
             sequenceTerm++
         ) {
             // Reverse the sign and normalize
-            const term = sturmSequence[sequenceTerm]!;
-            normalizationFactor = -JavaMath.abs(term.coefficients[term.order]!);
-            for (normalizedCoefficient = term.order; normalizedCoefficient >= 0; normalizedCoefficient--) {
-                term.coefficients[normalizedCoefficient]! /= normalizationFactor;
+            /// BORROW: element of `sturmSequenceRef`; valid in this function
+            const termRef = sturmSequenceRef[sequenceTerm]!;
+            normalizationFactor = -JavaMath.abs(termRef.coefficients[termRef.order]!);
+            for (normalizedCoefficient = termRef.order; normalizedCoefficient >= 0; normalizedCoefficient--) {
+                termRef.coefficients[normalizedCoefficient]! /= normalizationFactor;
             }
         }
-        sturmSequence[sequenceTerm]!.coefficients[0] = -sturmSequence[sequenceTerm]!.coefficients[0]!;
+        sturmSequenceRef[sequenceTerm]!.coefficients[0] = -sturmSequenceRef[sequenceTerm]!.coefficients[0]!;
         return sequenceTerm;
     }
 
@@ -163,12 +169,13 @@ export class PolynomialSolver {
     Return the number of sign changes in the Sturm sequence in
     sseq at the value a.
     */
-    private countSignChanges(sequenceLength: number, sturmSequence: PolynomialSolver[], value: number): number {
+    /// BORROW: `sturmSequenceRef`: valid during the call
+    private countSignChanges(sequenceLength: number, sturmSequenceRef: PolynomialSolver[], value: number): number {
         let currentValue: number;
         let signChanges = 0;
-        let lastValue = sturmSequence[0]!.evaluatePolynomial(value);
+        let lastValue = sturmSequenceRef[0]!.evaluatePolynomial(value);
         for (let sequenceTerm = 1; sequenceTerm <= sequenceLength; sequenceTerm++) {
-            currentValue = sturmSequence[sequenceTerm]!.evaluatePolynomial(value);
+            currentValue = sturmSequenceRef[sequenceTerm]!.evaluatePolynomial(value);
             if (lastValue === 0.0 || lastValue * currentValue < 0) {
                 signChanges++;
             }
@@ -187,15 +194,16 @@ export class PolynomialSolver {
     within the interval, the root at the endpoint will be returned rather
     than the one inside.
     */
+    /// BORROW: `sturmSequenceRef`, `rootsRef`: valid during the call
     private bisectRoots(
         sequenceLength: number,
-        sturmSequence: PolynomialSolver[],
+        sturmSequenceRef: PolynomialSolver[],
         minimumValue: number,
         maximumValue: number,
         changesAtMinimum: number,
         changesAtMaximum: number,
         epsilon: number,
-        roots: number[],
+        rootsRef: number[],
         rootOffset: number,
     ): void {
         // cpp leaves midpoint uninitialized; every path assigns it first.
@@ -208,21 +216,21 @@ export class PolynomialSolver {
 
         if (rootCountInInterval === 1) {
             const root: number[] = [0];
-            if (sturmSequence[0]!.solveByRegulaFalsi(minimumValue, maximumValue, epsilon, root) !== 0) {
-                roots[rootOffset] = root[0]!;
+            if (sturmSequenceRef[0]!.solveByRegulaFalsi(minimumValue, maximumValue, epsilon, root) !== 0) {
+                rootsRef[rootOffset] = root[0]!;
                 return;
             }
 
             for (iteration = 0; iteration < PolynomialSolver.MAX_ITERATIONS; iteration++) {
                 midpoint = (minimumValue + maximumValue) / 2;
-                changesAtMidpoint = this.countSignChanges(sequenceLength, sturmSequence, midpoint);
+                changesAtMidpoint = this.countSignChanges(sequenceLength, sturmSequenceRef, midpoint);
                 if (JavaMath.abs(midpoint) > epsilon) {
                     if (JavaMath.abs((maximumValue - minimumValue) / midpoint) < epsilon) {
-                        roots[rootOffset] = midpoint;
+                        rootsRef[rootOffset] = midpoint;
                         return;
                     }
                 } else if (JavaMath.abs(maximumValue - minimumValue) < epsilon) {
-                    roots[rootOffset] = midpoint;
+                    rootsRef[rootOffset] = midpoint;
                     return;
                 }
                 if (changesAtMinimum - changesAtMidpoint === 0) {
@@ -232,36 +240,36 @@ export class PolynomialSolver {
                 }
             }
 
-            roots[rootOffset] = midpoint;
+            rootsRef[rootOffset] = midpoint;
             return;
         }
 
         for (iteration = 0; iteration < PolynomialSolver.MAX_ITERATIONS; iteration++) {
             midpoint = (minimumValue + maximumValue) / 2;
-            changesAtMidpoint = this.countSignChanges(sequenceLength, sturmSequence, midpoint);
+            changesAtMidpoint = this.countSignChanges(sequenceLength, sturmSequenceRef, midpoint);
             rootsInLeftHalf = changesAtMinimum - changesAtMidpoint;
             rootsInRightHalf = changesAtMidpoint - changesAtMaximum;
             if (rootsInLeftHalf !== 0 && rootsInRightHalf !== 0) {
                 this.bisectRoots(
                     sequenceLength,
-                    sturmSequence,
+                    sturmSequenceRef,
                     minimumValue,
                     midpoint,
                     changesAtMinimum,
                     changesAtMidpoint,
                     epsilon,
-                    roots,
+                    rootsRef,
                     rootOffset,
                 );
                 this.bisectRoots(
                     sequenceLength,
-                    sturmSequence,
+                    sturmSequenceRef,
                     midpoint,
                     maximumValue,
                     changesAtMidpoint,
                     changesAtMaximum,
                     epsilon,
-                    roots,
+                    rootsRef,
                     rootOffset + rootsInLeftHalf,
                 );
                 return;
@@ -274,7 +282,7 @@ export class PolynomialSolver {
         }
 
         for (rootsInLeftHalf = changesAtMaximum; rootsInLeftHalf < changesAtMinimum; rootsInLeftHalf++) {
-            roots[rootOffset + rootsInLeftHalf - changesAtMaximum] = midpoint;
+            rootsRef[rootOffset + rootsInLeftHalf - changesAtMaximum] = midpoint;
         }
     }
 
@@ -288,9 +296,10 @@ export class PolynomialSolver {
 
     /**
     Close in on a root by using regula-falsa
-    @param root one-element output holder
+    @param rootRef one-element output holder
     */
-    private solveByRegulaFalsi(a: number, b: number, epsilon: number, root: number[]): number {
+    /// BORROW: `rootRef`: valid during the call
+    private solveByRegulaFalsi(a: number, b: number, epsilon: number, rootRef: number[]): number {
         let estimatedRoot: number;
         let valueAtRoot: number;
         let valueAtA = this.evaluatePolynomial(a);
@@ -301,12 +310,12 @@ export class PolynomialSolver {
         }
 
         if (JavaMath.abs(valueAtA) < PolynomialSolver.COEFFICIENT_LIMIT) {
-            root[0] = a;
+            rootRef[0] = a;
             return 1;
         }
 
         if (JavaMath.abs(valueAtB) < PolynomialSolver.COEFFICIENT_LIMIT) {
-            root[0] = b;
+            rootRef[0] = b;
             return 1;
         }
 
@@ -317,11 +326,11 @@ export class PolynomialSolver {
 
             if (JavaMath.abs(estimatedRoot) > epsilon) {
                 if (JavaMath.abs(valueAtRoot / estimatedRoot) < epsilon) {
-                    root[0] = estimatedRoot;
+                    rootRef[0] = estimatedRoot;
                     return 1;
                 }
             } else if (JavaMath.abs(valueAtRoot) < epsilon) {
-                root[0] = estimatedRoot;
+                rootRef[0] = estimatedRoot;
                 return 1;
             }
 
@@ -353,7 +362,7 @@ export class PolynomialSolver {
                 }
             }
             if (JavaMath.abs(b - a) < epsilon) {
-                root[0] = estimatedRoot;
+                rootRef[0] = estimatedRoot;
                 return 1;
             }
             lastValueAtRoot = valueAtRoot;
@@ -364,7 +373,8 @@ export class PolynomialSolver {
     /**
     Root solver based on the Sturm sequences for a Polynomial
     */
-    public solve(roots: number[], minValue: number, epsilon: number): number {
+    /// BORROW: `rootsRef`: valid during the call
+    public solve(rootsRef: number[], minValue: number, epsilon: number): number {
         const sturmSequence: PolynomialSolver[] = [];
         for (let i = 0; i < PolynomialSolver.MAX_ORDER + 1; i++) {
             sturmSequence.push(new PolynomialSolver());
@@ -397,7 +407,7 @@ export class PolynomialSolver {
             changesAtMinimum[0]!,
             changesAtMaximum[0]!,
             epsilon,
-            roots,
+            rootsRef,
             0,
         );
 

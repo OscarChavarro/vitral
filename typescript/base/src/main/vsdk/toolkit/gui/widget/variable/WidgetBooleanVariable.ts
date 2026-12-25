@@ -3,14 +3,16 @@ import type { Image } from "../../../media/image/Image.js";
 import { WidgetVariable } from "./WidgetVariable.js";
 
 export class WidgetBooleanVariable extends WidgetVariable {
-    private imageForTrueState: Image | null;
-    private imageForFalseState: Image | null;
+    /// BORROW: image of the caller, may be null; must outlive this variable
+    private imageForTrueStateRef: Image | null;
+    /// BORROW: image of the caller, may be null; must outlive this variable
+    private imageForFalseStateRef: Image | null;
 
     public constructor() {
         super();
         this.validRange = "false, true";
-        this.imageForTrueState = null;
-        this.imageForFalseState = null;
+        this.imageForTrueStateRef = null;
+        this.imageForFalseStateRef = null;
     }
 
     public override getType(): string {
@@ -21,12 +23,14 @@ export class WidgetBooleanVariable extends WidgetVariable {
         return this.validRange;
     }
     //New Oscar August 13/2014
+    /// BORROW (return): attribute `imageForTrueStateRef`
     public getImageForTrueState(): Image | null {
-        return this.imageForTrueState;
+        return this.imageForTrueStateRef;
     }
 
+    /// BORROW (return): attribute `imageForFalseStateRef`
     public getImageForFalseState(): Image | null {
-        return this.imageForFalseState;
+        return this.imageForFalseStateRef;
     }
 
     public override setValidRange(_vr: string): void {
@@ -34,11 +38,13 @@ export class WidgetBooleanVariable extends WidgetVariable {
     }
 
     //New Oscar August 13/2014
-    public setImageForTrueState(imageForTrueState: Image | null): void {
-        this.imageForTrueState = imageForTrueState;
+    /// BORROW: `imageForTrueStateRef`: kept in attribute `imageForTrueStateRef`
+    public setImageForTrueState(imageForTrueStateRef: Image | null): void {
+        this.imageForTrueStateRef = imageForTrueStateRef;
     }
 
-    public setImageForFalseState(imageForFalseState: Image | null): void {
-        this.imageForFalseState = imageForFalseState;
+    /// BORROW: `imageForFalseStateRef`: kept in attribute `imageForFalseStateRef`
+    public setImageForFalseState(imageForFalseStateRef: Image | null): void {
+        this.imageForFalseStateRef = imageForFalseStateRef;
     }
 }

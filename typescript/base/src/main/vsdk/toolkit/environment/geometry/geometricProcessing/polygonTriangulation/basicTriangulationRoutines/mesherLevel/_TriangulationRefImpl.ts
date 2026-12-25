@@ -24,10 +24,11 @@ export abstract class _TriangulationRefImpl<
     Geometry extends { equals(other: Geometry): boolean },
 > extends _NoOwnRefinementPointCheck<Element, Geometry> {
     /** The triangulation itself. */
-    protected readonly constrainedTriangulation: _ConstrainedMesh;
+    private readonly constrainedTriangulation: _ConstrainedMesh;
 
-    public constructor(t: _ConstrainedMesh, previous: _PreviousMesherLevel) {
-        super(previous);
+    /// BORROW: `previousRef`: valid during the call
+    public constructor(t: _ConstrainedMesh, previousRef: _PreviousMesherLevel) {
+        super(previousRef);
         this.constrainedTriangulation = t;
     }
 

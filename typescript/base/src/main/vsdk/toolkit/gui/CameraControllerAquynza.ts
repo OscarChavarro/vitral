@@ -18,14 +18,16 @@ import { MouseEvent } from "./MouseEvent.js";
  * or narrows its view volume.
  */
 export class CameraControllerAquynza extends CameraController {
-    private camera: Camera;
+    /// BORROW: controlled camera, of the caller; must outlive this controller
+    private cameraRef: Camera;
     private oldMouseX: number;
     private oldMouseY: number;
     private deltaMovement: number;
 
-    public constructor(camera: Camera) {
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef`
+    public constructor(cameraRef: Camera) {
         super();
-        this.camera = camera;
+        this.cameraRef = cameraRef;
         this.oldMouseX = 0;
         this.oldMouseY = 0;
         this.deltaMovement = 0.25;
@@ -44,16 +46,17 @@ export class CameraControllerAquynza extends CameraController {
      */
     private turn(yawChange: number, pitchChange: number, rollChange: number): void {
         CameraController.setPose(
-            this.camera,
-            this.camera.getPosition(),
-            this.camera.getFocusedPosition(),
-            CameraController.turned(this.camera.getRotation(), yawChange, pitchChange, rollChange),
+            this.cameraRef,
+            this.cameraRef.getPosition(),
+            this.cameraRef.getFocusedPosition(),
+            CameraController.turned(this.cameraRef.getRotation(), yawChange, pitchChange, rollChange),
         );
     }
 
     public override processKeyPressedEvent(keyEvent: KeyEvent): boolean {
-        const angleStep = CameraController.angleStepForFov(this.camera.getFov());
-        const camera = this.camera;
+        const angleStep = CameraController.angleStepForFov(this.cameraRef.getFov());
+        /// BORROW: attribute `cameraRef`; valid in this function
+        const cameraRef = this.cameraRef;
         const delta = this.deltaMovement;
 
         switch (keyEvent.getKeycode()) {
@@ -77,30 +80,30 @@ export class CameraControllerAquynza extends CameraController {
                 return true;
 
             case KeyEvent.KEY_x:
-                CameraController.translate(camera, -delta, 0, 0);
+                CameraController.translate(cameraRef, -delta, 0, 0);
                 return true;
             case KeyEvent.KEY_X:
-                CameraController.translate(camera, delta, 0, 0);
+                CameraController.translate(cameraRef, delta, 0, 0);
                 return true;
             case KeyEvent.KEY_y:
-                CameraController.translate(camera, 0, -delta, 0);
+                CameraController.translate(cameraRef, 0, -delta, 0);
                 return true;
             case KeyEvent.KEY_Y:
-                CameraController.translate(camera, 0, delta, 0);
+                CameraController.translate(cameraRef, 0, delta, 0);
                 return true;
             case KeyEvent.KEY_z:
-                CameraController.translate(camera, 0, 0, -delta);
+                CameraController.translate(cameraRef, 0, 0, -delta);
                 return true;
             case KeyEvent.KEY_Z:
-                CameraController.translate(camera, 0, 0, delta);
+                CameraController.translate(cameraRef, 0, 0, delta);
                 return true;
 
             case KeyEvent.KEY_i:
-                console.log(String(camera));
+                console.log(String(cameraRef));
                 return false;
 
             default:
-                return CameraController.changeViewVolumeWithKey(camera, keyEvent.getKeycode());
+                return CameraController.changeViewVolumeWithKey(cameraRef, keyEvent.getKeycode());
         }
     }
 
@@ -132,13 +135,13 @@ export class CameraControllerAquynza extends CameraController {
      * by 0.01 radians per unit of the vertical change.
      */
     private turnWithDrag(deltaX: number, deltaY: number): void {
-        let R = this.camera.getRotation();
+        let R = this.cameraRef.getRotation();
         const left = CameraController.axis(R, 1);
         const up = CameraController.axis(R, 2);
 
         R = new Matrix4x4d().axisRotation(0.01 * deltaY, left.x(), left.y(), left.z()).multiply(R);
         R = new Matrix4x4d().axisRotation(-0.01 * deltaX, up.x(), up.y(), up.z()).multiply(R);
-        CameraController.setPose(this.camera, this.camera.getPosition(), this.camera.getFocusedPosition(), R);
+        CameraController.setPose(this.cameraRef, this.cameraRef.getPosition(), this.cameraRef.getFocusedPosition(), R);
     }
 
     public override processMouseDraggedEvent(e: MouseEvent): boolean {
@@ -154,26 +157,28 @@ export class CameraControllerAquynza extends CameraController {
             return true;
         }
         if ((modifiers & MouseEvent.BUTTON2_DOWN_MASK) !== 0) {
-            CameraController.moveWithDrag(this.camera, deltaX, deltaY, this.deltaMovement / 5);
+            CameraController.moveWithDrag(this.cameraRef, deltaX, deltaY, this.deltaMovement / 5);
             return true;
         }
         if ((modifiers & MouseEvent.BUTTON3_DOWN_MASK) !== 0) {
-            CameraController.advanceWithDrag(this.camera, deltaX, deltaY, this.deltaMovement / 5);
+            CameraController.advanceWithDrag(this.cameraRef, deltaX, deltaY, this.deltaMovement / 5);
             return true;
         }
         return false;
     }
 
     public override processMouseWheelEvent(e: MouseEvent): boolean {
-        CameraController.changeViewVolume(this.camera, e.getClicks());
+        CameraController.changeViewVolume(this.cameraRef, e.getClicks());
         return e.getClicks() !== 0;
     }
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller
     public override getCamera(): Camera {
-        return this.camera;
+        return this.cameraRef;
     }
 
-    public override setCamera(camera: Camera): void {
-        this.camera = camera;
+    /// BORROW: `cameraRef`: camera of the caller, kept by the controller; must outlive it or be replaced before
+    public override setCamera(cameraRef: Camera): void {
+        this.cameraRef = cameraRef;
     }
 }

@@ -24,32 +24,44 @@ The columns of one chunk of rows of a GalerkinLinkTable, and the handles of
 its rows (none in an attached table, whose handles are made on demand)
 */
 class GalerkinLinkTableChunk {
-    public readonly columns: GalerkinLinkTableColumns;
-    public readonly receiverCells: Int32Array;
-    public readonly sourceCells: Int32Array;
-    public readonly coefficientCells: Float64Array;
-    public readonly deltaKCells: Float64Array;
-    public readonly visibilityCells: Uint8Array;
-    public readonly receiverBasisSizeCells: Uint8Array;
-    public readonly sourceBasisSizeCells: Uint8Array;
-    public readonly receiverCubatureSizeCells: Uint8Array;
-    public readonly links: Interaction[] | null;
+    /// OWN: columns of this chunk; released with the table
+    private readonly columns: GalerkinLinkTableColumns;
+    /// BORROW: cells of the same column of `columns`; released with the table
+    private readonly receiverCellsRef: Int32Array;
+    /// BORROW: cells of the same column of `columns`; released with the table
+    private readonly sourceCellsRef: Int32Array;
+    /// BORROW: cells of the same column of `columns`; released with the table
+    private readonly coefficientCellsRef: Float64Array;
+    /// BORROW: cells of the same column of `columns`; released with the table
+    private readonly deltaKCellsRef: Float64Array;
+    /// BORROW: cells of the same column of `columns`; released with the table
+    private readonly visibilityCellsRef: Uint8Array;
+    /// BORROW: cells of the same column of `columns`; released with the table
+    private readonly receiverBasisSizeCellsRef: Uint8Array;
+    /// BORROW: cells of the same column of `columns`; released with the table
+    private readonly sourceBasisSizeCellsRef: Uint8Array;
+    /// BORROW: cells of the same column of `columns`; released with the table
+    private readonly receiverCubatureSizeCellsRef: Uint8Array;
+    /// OWN: link handles of the rows of this chunk; released with the table; null in an attached table
+    private readonly links: Interaction[] | null;
 
+    /// OWN: `columns`: ownership passes to `columns`
+    /// BORROW: `tableRef`: valid during the call
     public constructor(
         columns: GalerkinLinkTableColumns,
-        table: GalerkinLinkTable,
+        tableRef: GalerkinLinkTable,
         firstRow: number,
         withHandles: boolean,
     ) {
         this.columns = columns;
-        this.receiverCells = columns.receiverCells;
-        this.sourceCells = columns.sourceCells;
-        this.coefficientCells = columns.coefficientCells;
-        this.deltaKCells = columns.deltaKCells;
-        this.visibilityCells = columns.visibilityCells;
-        this.receiverBasisSizeCells = columns.receiverBasisSizeCells;
-        this.sourceBasisSizeCells = columns.sourceBasisSizeCells;
-        this.receiverCubatureSizeCells = columns.receiverCubatureSizeCells;
+        this.receiverCellsRef = columns.receiverCells;
+        this.sourceCellsRef = columns.sourceCells;
+        this.coefficientCellsRef = columns.coefficientCells;
+        this.deltaKCellsRef = columns.deltaKCells;
+        this.visibilityCellsRef = columns.visibilityCells;
+        this.receiverBasisSizeCellsRef = columns.receiverBasisSizeCells;
+        this.sourceBasisSizeCellsRef = columns.sourceBasisSizeCells;
+        this.receiverCubatureSizeCellsRef = columns.receiverCubatureSizeCells;
         if (!withHandles) {
             this.links = null;
             return;
@@ -57,23 +69,67 @@ class GalerkinLinkTableChunk {
         const size = GalerkinLinkTable.CHUNK_SIZE;
         this.links = new Array<Interaction>(size);
         for (let i = 0; i < size; i++) {
+            /// OWN: kept in `links`
             const link = new Interaction();
-            link.attach(table, firstRow + i);
+            link.attach(tableRef, firstRow + i);
             this.links[i] = link;
         }
     }
 
-    public static allocateColumns(allocator: ArrayAllocator, coefficientsPerLink: number): GalerkinLinkTableColumns {
+    /// BORROW (return): attribute `columns`
+    public getColumns(): GalerkinLinkTableColumns {
+        return this.columns;
+    }
+
+    public getReceiverCells(): Int32Array {
+        return this.receiverCellsRef;
+    }
+
+    public getSourceCells(): Int32Array {
+        return this.sourceCellsRef;
+    }
+
+    public getCoefficientCells(): Float64Array {
+        return this.coefficientCellsRef;
+    }
+
+    public getDeltaKCells(): Float64Array {
+        return this.deltaKCellsRef;
+    }
+
+    public getVisibilityCells(): Uint8Array {
+        return this.visibilityCellsRef;
+    }
+
+    public getReceiverBasisSizeCells(): Uint8Array {
+        return this.receiverBasisSizeCellsRef;
+    }
+
+    public getSourceBasisSizeCells(): Uint8Array {
+        return this.sourceBasisSizeCellsRef;
+    }
+
+    public getReceiverCubatureSizeCells(): Uint8Array {
+        return this.receiverCubatureSizeCellsRef;
+    }
+
+    public getLinks(): Interaction[] | null {
+        return this.links;
+    }
+
+    /// BORROW: `allocatorRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static allocateColumns(allocatorRef: ArrayAllocator, coefficientsPerLink: number): GalerkinLinkTableColumns {
         const size = GalerkinLinkTable.CHUNK_SIZE;
         return {
-            receiverCells: allocator.allocateInt32(size),
-            sourceCells: allocator.allocateInt32(size),
-            coefficientCells: allocator.allocateFloat64(size * coefficientsPerLink),
-            deltaKCells: allocator.allocateFloat64(size),
-            visibilityCells: allocator.allocateUint8(size),
-            receiverBasisSizeCells: allocator.allocateUint8(size),
-            sourceBasisSizeCells: allocator.allocateUint8(size),
-            receiverCubatureSizeCells: allocator.allocateUint8(size),
+            receiverCells: allocatorRef.allocateInt32(size),
+            sourceCells: allocatorRef.allocateInt32(size),
+            coefficientCells: allocatorRef.allocateFloat64(size * coefficientsPerLink),
+            deltaKCells: allocatorRef.allocateFloat64(size),
+            visibilityCells: allocatorRef.allocateUint8(size),
+            receiverBasisSizeCells: allocatorRef.allocateUint8(size),
+            sourceBasisSizeCells: allocatorRef.allocateUint8(size),
+            receiverCubatureSizeCells: allocatorRef.allocateUint8(size),
         };
     }
 }
@@ -119,23 +175,29 @@ export class GalerkinLinkTable {
     public static readonly MAXIMUM_CHUNKS = 1 << 17;
 
     private readonly coefficientsPerLink: number;
-    private readonly elements: GalerkinElementTable;
-    private readonly allocator: ArrayAllocator | null;
+    /// BORROW: element table of the state; outlives this table
+    private readonly elementsRef: GalerkinElementTable;
+    /// BORROW: shared allocator (`HeapArrayAllocator.getInstance`); outlives this table
+    private readonly allocatorRef: ArrayAllocator | null;
+    /// OWN: part of this object; released with it
     private readonly chunks: GalerkinLinkTableChunk[] = [];
     private rowCount = 0;
     private readonly freeRows: number[] = [];
 
+    /// BORROW: `inElementsRef`: kept in attribute `elementsRef`
+    /// BORROW: `inAllocatorRef`: kept in attribute `allocatorRef`
     public constructor(
         inCoefficientsPerLink: number,
-        inElements: GalerkinElementTable,
-        inAllocator: ArrayAllocator | null,
+        inElementsRef: GalerkinElementTable,
+        inAllocatorRef: ArrayAllocator | null,
     ) {
         this.coefficientsPerLink = inCoefficientsPerLink;
-        this.elements = inElements;
-        this.allocator = inAllocator;
+        this.elementsRef = inElementsRef;
+        this.allocatorRef = inAllocatorRef;
     }
 
     /** @return the handle of a new cleared row */
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with `Interaction.release`
     public allocate(): Interaction {
         let row: number;
         if (this.freeRows.length > 0) {
@@ -154,7 +216,7 @@ export class GalerkinLinkTable {
             if (chunkIndex >= this.chunks.length) {
                 this.chunks.push(
                     new GalerkinLinkTableChunk(
-                        GalerkinLinkTableChunk.allocateColumns(this.allocator!, this.coefficientsPerLink),
+                        GalerkinLinkTableChunk.allocateColumns(this.allocatorRef!, this.coefficientsPerLink),
                         this,
                         chunkIndex << GalerkinLinkTable.CHUNK_BITS,
                         true,
@@ -168,15 +230,18 @@ export class GalerkinLinkTable {
     }
 
     /** Gives back the row of the handle */
-    public release(link: Interaction): void {
-        this.freeRows.push(link.getRow());
+    /// BORROW: `linkRef`: valid during the call
+    public release(linkRef: Interaction): void {
+        this.freeRows.push(linkRef.getRow());
     }
 
     /** @return the handle of an allocated row */
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with `Interaction.release`
     public getLink(row: number): Interaction {
-        const links = this.chunk(row).links;
+        const links = this.chunk(row).getLinks();
         if (links === null) {
             // An attached table: a handle made for the caller
+            /// OWN: returned to the caller
             const link = new Interaction();
             link.attach(this, row);
             return link;
@@ -189,12 +254,14 @@ export class GalerkinLinkTable {
     }
 
     /** The typed array columns of the chunk, to send to an attached table */
+    /// BORROW (return): result of `GalerkinLinkTableChunk.getColumns`
     public getChunkColumns(chunkIndex: number): GalerkinLinkTableColumns {
-        return this.chunks[chunkIndex]!.columns;
+        return this.chunks[chunkIndex]!.getColumns();
     }
 
     /** An attached table (no allocator) takes the next chunk of the owner's table */
-    public attachChunk(chunkIndex: number, columns: GalerkinLinkTableColumns): void {
+    /// BORROW: `columnsRef`: kept by the new chunk; its cells are shared with the table that made them
+    public attachChunk(chunkIndex: number, columnsRef: GalerkinLinkTableColumns): void {
         if (chunkIndex !== this.chunks.length) {
             VsdkLogger.reportMessage(
                 null,
@@ -203,7 +270,9 @@ export class GalerkinLinkTable {
                 "Chunks attached out of order",
             );
         }
-        this.chunks.push(new GalerkinLinkTableChunk(columns, this, chunkIndex << GalerkinLinkTable.CHUNK_BITS, false));
+        this.chunks.push(
+            new GalerkinLinkTableChunk(columnsRef, this, chunkIndex << GalerkinLinkTable.CHUNK_BITS, false),
+        );
     }
 
     /** @return the number of coefficients of every row */
@@ -211,24 +280,25 @@ export class GalerkinLinkTable {
         return this.coefficientsPerLink;
     }
 
+    /// BORROW (return): attribute `elementsRef`
     public getElements(): GalerkinElementTable {
-        return this.elements;
+        return this.elementsRef;
     }
 
     public getReceiver(row: number): number {
-        return this.chunk(row).receiverCells[row & GalerkinLinkTable.CHUNK_MASK]!;
+        return this.chunk(row).getReceiverCells()[row & GalerkinLinkTable.CHUNK_MASK]!;
     }
 
     public setReceiver(row: number, element: number): void {
-        this.chunk(row).receiverCells[row & GalerkinLinkTable.CHUNK_MASK] = element;
+        this.chunk(row).getReceiverCells()[row & GalerkinLinkTable.CHUNK_MASK] = element;
     }
 
     public getSource(row: number): number {
-        return this.chunk(row).sourceCells[row & GalerkinLinkTable.CHUNK_MASK]!;
+        return this.chunk(row).getSourceCells()[row & GalerkinLinkTable.CHUNK_MASK]!;
     }
 
     public setSource(row: number, element: number): void {
-        this.chunk(row).sourceCells[row & GalerkinLinkTable.CHUNK_MASK] = element;
+        this.chunk(row).getSourceCells()[row & GalerkinLinkTable.CHUNK_MASK] = element;
     }
 
     /**
@@ -236,66 +306,71 @@ export class GalerkinLinkTable {
     coefficient column of its chunk (TypeScript: a new view per call; the
     handles keep theirs, see Interaction.getK)
     */
+    /// BORROW (return): view of the coefficients of the row; valid while the row is in use
     public getCoefficients(row: number): Float64Array {
         const first = (row & GalerkinLinkTable.CHUNK_MASK) * this.coefficientsPerLink;
-        return this.chunk(row).coefficientCells.subarray(first, first + this.coefficientsPerLink);
+        return this.chunk(row)
+            .getCoefficientCells()
+            .subarray(first, first + this.coefficientsPerLink);
     }
 
     public getDeltaK(row: number): number {
-        return this.chunk(row).deltaKCells[row & GalerkinLinkTable.CHUNK_MASK]!;
+        return this.chunk(row).getDeltaKCells()[row & GalerkinLinkTable.CHUNK_MASK]!;
     }
 
     public setDeltaK(row: number, value: number): void {
-        this.chunk(row).deltaKCells[row & GalerkinLinkTable.CHUNK_MASK] = value;
+        this.chunk(row).getDeltaKCells()[row & GalerkinLinkTable.CHUNK_MASK] = value;
     }
 
     public getVisibility(row: number): number {
-        return this.chunk(row).visibilityCells[row & GalerkinLinkTable.CHUNK_MASK]!;
+        return this.chunk(row).getVisibilityCells()[row & GalerkinLinkTable.CHUNK_MASK]!;
     }
 
     public setVisibility(row: number, value: number): void {
-        this.chunk(row).visibilityCells[row & GalerkinLinkTable.CHUNK_MASK] = value;
+        this.chunk(row).getVisibilityCells()[row & GalerkinLinkTable.CHUNK_MASK] = value;
     }
 
     public getReceiverBasisSize(row: number): number {
-        return this.chunk(row).receiverBasisSizeCells[row & GalerkinLinkTable.CHUNK_MASK]!;
+        return this.chunk(row).getReceiverBasisSizeCells()[row & GalerkinLinkTable.CHUNK_MASK]!;
     }
 
     public setReceiverBasisSize(row: number, value: number): void {
-        this.chunk(row).receiverBasisSizeCells[row & GalerkinLinkTable.CHUNK_MASK] = value;
+        this.chunk(row).getReceiverBasisSizeCells()[row & GalerkinLinkTable.CHUNK_MASK] = value;
     }
 
     public getSourceBasisSize(row: number): number {
-        return this.chunk(row).sourceBasisSizeCells[row & GalerkinLinkTable.CHUNK_MASK]!;
+        return this.chunk(row).getSourceBasisSizeCells()[row & GalerkinLinkTable.CHUNK_MASK]!;
     }
 
     public setSourceBasisSize(row: number, value: number): void {
-        this.chunk(row).sourceBasisSizeCells[row & GalerkinLinkTable.CHUNK_MASK] = value;
+        this.chunk(row).getSourceBasisSizeCells()[row & GalerkinLinkTable.CHUNK_MASK] = value;
     }
 
     public getReceiverCubatureSize(row: number): number {
-        return this.chunk(row).receiverCubatureSizeCells[row & GalerkinLinkTable.CHUNK_MASK]!;
+        return this.chunk(row).getReceiverCubatureSizeCells()[row & GalerkinLinkTable.CHUNK_MASK]!;
     }
 
     public setReceiverCubatureSize(row: number, value: number): void {
-        this.chunk(row).receiverCubatureSizeCells[row & GalerkinLinkTable.CHUNK_MASK] = value;
+        this.chunk(row).getReceiverCubatureSizeCells()[row & GalerkinLinkTable.CHUNK_MASK] = value;
     }
 
+    /// BORROW (return): element of `chunks`
     private chunk(row: number): GalerkinLinkTableChunk {
         return this.chunks[row >> GalerkinLinkTable.CHUNK_BITS]!;
     }
 
     private clearRow(row: number): void {
-        const rowChunk = this.chunk(row);
+        /// BORROW: result of `GalerkinLinkTable.chunk`; valid in this function
+        const rowChunkRef = this.chunk(row);
         const index = row & GalerkinLinkTable.CHUNK_MASK;
-        rowChunk.receiverCells[index] = -1;
-        rowChunk.sourceCells[index] = -1;
+        rowChunkRef.getReceiverCells()[index] = -1;
+        rowChunkRef.getSourceCells()[index] = -1;
         const first = index * this.coefficientsPerLink;
-        rowChunk.coefficientCells.fill(0.0, first, first + this.coefficientsPerLink);
-        rowChunk.deltaKCells[index] = 0.0;
-        rowChunk.visibilityCells[index] = 0;
-        rowChunk.receiverBasisSizeCells[index] = 0;
-        rowChunk.sourceBasisSizeCells[index] = 0;
-        rowChunk.receiverCubatureSizeCells[index] = 0;
+        rowChunkRef.getCoefficientCells().fill(0.0, first, first + this.coefficientsPerLink);
+        rowChunkRef.getDeltaKCells()[index] = 0.0;
+        rowChunkRef.getVisibilityCells()[index] = 0;
+        rowChunkRef.getReceiverBasisSizeCells()[index] = 0;
+        rowChunkRef.getSourceBasisSizeCells()[index] = 0;
+        rowChunkRef.getReceiverCubatureSizeCells()[index] = 0;
     }
 }

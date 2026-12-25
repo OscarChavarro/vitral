@@ -8,15 +8,18 @@ export class DialogSession {
     private busy = false;
     private generation = 0;
 
-    private readonly definition: WidgetDialog;
+    /// BORROW: dialog definition of the caller, owned by its `Widget`; must outlive this session
+    private readonly definitionRef: WidgetDialog;
 
-    public constructor(definition: WidgetDialog | null) {
-        if (definition === null) throw new IllegalArgumentException("Missing dialog definition");
-        this.definition = definition;
+    /// BORROW: `definitionRef`: kept in attribute `definitionRef`
+    public constructor(definitionRef: WidgetDialog | null) {
+        if (definitionRef === null) throw new IllegalArgumentException("Missing dialog definition");
+        this.definitionRef = definitionRef;
     }
 
+    /// BORROW (return): attribute `definitionRef`
     public getDefinition(): WidgetDialog {
-        return this.definition;
+        return this.definitionRef;
     }
     public setDraft(binding: string, value: string): void {
         this.drafts.set(binding, value);

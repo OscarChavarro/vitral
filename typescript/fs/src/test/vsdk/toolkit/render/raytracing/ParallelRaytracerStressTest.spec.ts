@@ -106,7 +106,7 @@ function countDifferentPixels(expected: RGBImageUncompressed, actual: RGBImageUn
         for (let x = 0; x < WIDTH; x++) {
             const a = expected.getPixel(x, y);
             const b = actual.getPixel(x, y);
-            if (a.r !== b.r || a.g !== b.g || a.b !== b.b) {
+            if (a.getR() !== b.getR() || a.getG() !== b.getG() || a.getB() !== b.getB()) {
                 differentPixels++;
             }
         }
@@ -120,7 +120,11 @@ function countObjectPixels(image: RGBImageUncompressed): number {
     for (let y = 0; y < HEIGHT; y++) {
         for (let x = 0; x < WIDTH; x++) {
             const p = image.getPixel(x, y);
-            if (p.r !== backgroundPixel.r || p.g !== backgroundPixel.g || p.b !== backgroundPixel.b) {
+            if (
+                p.getR() !== backgroundPixel.getR() ||
+                p.getG() !== backgroundPixel.getG() ||
+                p.getB() !== backgroundPixel.getB()
+            ) {
                 objectPixels++;
             }
         }

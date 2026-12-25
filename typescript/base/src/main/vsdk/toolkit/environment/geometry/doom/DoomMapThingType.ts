@@ -647,6 +647,7 @@ export class DoomMapThingType {
         return DoomMapThingType.UNKNOWN;
     }
 
+    /// OWN (return): new list of the static values; the caller owns it
     public static values(): DoomMapThingType[] {
         return [...DoomMapThingType.VALUES];
     }

@@ -33,8 +33,9 @@ export class NormalMapTexture extends RGBImageUncompressed {
     }
 
     /** Also moves the float samples to the new allocator */
-    public override setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
-        super.setArrayAllocator(inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this image
+    public override setArrayAllocator(inArrayAllocatorRef: ArrayAllocator | null): void {
+        super.setArrayAllocator(inArrayAllocatorRef);
         // The constructor of the superclass may call it before the samples exist
         if (this.floatSamples !== undefined) {
             const moved: Float32Array = this.getArrayAllocator().allocateFloat32(this.floatSamples.length);
@@ -43,6 +44,7 @@ export class NormalMapTexture extends RGBImageUncompressed {
         }
     }
 
+    /// BORROW (return): storage of the samples of this texture; valid while it lives
     public getFloatSamples(): Float32Array {
         return this.floatSamples;
     }

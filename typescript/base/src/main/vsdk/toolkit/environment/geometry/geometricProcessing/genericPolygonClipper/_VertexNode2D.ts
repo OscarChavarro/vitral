@@ -7,7 +7,8 @@ export class _VertexNode2D {
     private y: number;
     private color: ColorRgb;
     private flags: number;
-    private pairNode: _DoubleLinkedListNode<_VertexNode2D> | null;
+    /// ARENA: node of a contour of the other `_Polygon2DWA`; released with that polygon
+    private pairNodeRef: _DoubleLinkedListNode<_VertexNode2D> | null;
 
     public constructor();
     public constructor(x: number, y: number);
@@ -19,14 +20,14 @@ export class _VertexNode2D {
             this.y = a.y;
             this.color = new ColorRgb(a.color);
             this.flags = a.flags;
-            this.pairNode = a.pairNode;
+            this.pairNodeRef = a.pairNodeRef;
             return;
         }
         this.x = a;
         this.y = b;
         this.color = r === undefined ? new ColorRgb() : new ColorRgb(r, g!, blue!);
         this.flags = 0;
-        this.pairNode = null;
+        this.pairNodeRef = null;
     }
 
     public getX(): number {
@@ -49,11 +50,13 @@ export class _VertexNode2D {
         this.flags = value;
     }
 
+    /// ARENA (return): node of a contour of the other `_Polygon2DWA`; released with that polygon
     public getPairNode(): _DoubleLinkedListNode<_VertexNode2D> | null {
-        return this.pairNode;
+        return this.pairNodeRef;
     }
 
-    public setPairNode(value: _DoubleLinkedListNode<_VertexNode2D> | null): void {
-        this.pairNode = value;
+    /// ARENA: `valueRef`: node of a contour of the other `_Polygon2DWA`; released with that polygon
+    public setPairNode(valueRef: _DoubleLinkedListNode<_VertexNode2D> | null): void {
+        this.pairNodeRef = valueRef;
     }
 }

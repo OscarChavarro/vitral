@@ -3,6 +3,8 @@ import { ArithmeticException } from "../../../../java/lang/ArithmeticException.j
 import { ArrayIndexOutOfBoundsException } from "../../../../java/lang/ArrayIndexOutOfBoundsException.js";
 import { IndexOutOfBoundsException } from "../../../../java/lang/IndexOutOfBoundsException.js";
 export const byte = (value: number): number => VSDK.unsigned8BitInteger2signedByte(Math.trunc(value));
+/** Java narrowing conversion `(byte)int`: keeps a signed byte as it is, and takes 128..255 to -128..-1. */
+export const signedByte = (value: number): number => (value << 24) >> 24;
 export const unsigned = (value: number): number => VSDK.signedByte2unsignedInteger(value);
 
 /**

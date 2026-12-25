@@ -21,21 +21,25 @@ export class DoomPalettePersistence {
     /**
     The first palette; throws IOException for a lump shorter than a palette
     */
+    /// OWN (return): new object; the caller owns it
     public static importPalette(input: PersistenceElement, length: number): RGBColorPalette {
         if (length < DoomPalettePersistence.PALETTE_SIZE) {
             throw new IOException("DoomPalettePersistence: the lump is shorter than a palette");
         }
         // A new palette has 256 gray levels
+        /// OWN: returned to the caller
         const palette = new RGBColorPalette();
         palette.init(DoomPalettePersistence.COLORS);
-        const label = input.startLabel(DoomPalettePersistence.PALETTE_TYPE, "palette");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const labelRef = input.startLabel(DoomPalettePersistence.PALETTE_TYPE, "palette");
         try {
             for (let i = 0; i < DoomPalettePersistence.COLORS; i++) {
-                const colorLabel = input.startLabel(DoomPalettePersistence.COLOR_TYPE, "color");
+                /// BORROW: label of the persistence element; valid until its `endLabel`
+                const colorLabelRef = input.startLabel(DoomPalettePersistence.COLOR_TYPE, "color");
                 const red = input.readUInt8();
                 const green = input.readUInt8();
                 const blue = input.readUInt8();
-                input.endLabel(colorLabel);
+                input.endLabel(colorLabelRef);
                 palette.setColorAt(i, red / 255.0, green / 255.0, blue / 255.0);
             }
         } catch (e) {
@@ -44,7 +48,7 @@ export class DoomPalettePersistence {
             }
             throw new IOException("DoomPalettePersistence: can not read the lump", e);
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
         return palette;
     }
@@ -58,13 +62,14 @@ export class DoomPalettePersistence {
             throw new IOException("DoomPalettePersistence: the lump is shorter than a palette");
         }
         const palettes = new ArrayList<RGBColorPalette>();
-        const label = input.startLabel(DoomPalettePersistence.PALETTES_TYPE, "palettes");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const labelRef = input.startLabel(DoomPalettePersistence.PALETTES_TYPE, "palettes");
         try {
             for (let k = 0; k < count; k++) {
                 palettes.add(DoomPalettePersistence.importPalette(input, DoomPalettePersistence.PALETTE_SIZE));
             }
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
         return palettes;
     }

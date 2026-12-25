@@ -17,6 +17,7 @@ export class DitheringPalette {
         this.count = value;
     }
 
+    /// BORROW (return): attribute `rgb`
     public getRgb(): Int32Array<ArrayBuffer> {
         return this.rgb;
     }
@@ -34,6 +35,7 @@ interface CutBox {
 
 class Finder {
     private readonly palette: Int32Array;
+    /// OWN: part of this object; released with it
     private readonly cache = new Int32Array(32768).fill(-1);
     public constructor(private readonly source: DitheringPalette) {
         this.palette = new Int32Array(source.getCount() * 3);
@@ -76,27 +78,29 @@ export class Dithering {
     private static clamp(v: number): number {
         return Math.max(0, Math.min(255, v));
     }
-    public static orderedRgb565(rgb: Uint8Array, width: number, height: number): void {
+    /// BORROW: `rgbRef`: valid during the call
+    public static orderedRgb565(rgbRef: Uint8Array, width: number, height: number): void {
         for (let y = 0; y < height; y++)
             for (let x = 0; x < width; x++) {
                 const pixel = (y * width + x) * 3,
                     threshold = this.bayer(x % 8, y % 8);
                 for (let c = 0; c < 3; c++) {
                     const levels = c === 1 ? 63 : 31,
-                        scaled = rgb[pixel + c]! * levels;
+                        scaled = rgbRef[pixel + c]! * levels;
                     let value = Math.floor(scaled / 255);
                     if ((scaled % 255) * 64 > threshold * 255 && value < levels) value++;
-                    rgb[pixel + c] = Math.floor((value * 255 + levels - 1) / levels);
+                    rgbRef[pixel + c] = Math.floor((value * 255 + levels - 1) / levels);
                 }
             }
     }
+    /// BORROW: `rgbRef`, `indicesRef`: valid during the call
     public static convert(
         method: DitheringMethod,
-        rgb: Uint8Array,
+        rgbRef: Uint8Array,
         width: number,
         height: number,
         palette: DitheringPalette,
-        indices: Uint8Array,
+        indicesRef: Uint8Array,
     ): boolean {
         if (
             !Number.isInteger(palette.getCount()) ||
@@ -106,8 +110,8 @@ export class Dithering {
             !Number.isInteger(height) ||
             width < 0 ||
             height < 0 ||
-            rgb.length < width * height * 3 ||
-            indices.length < width * height
+            rgbRef.length < width * height * 3 ||
+            indicesRef.length < width * height
         )
             return false;
         if (
@@ -129,10 +133,10 @@ export class Dithering {
                         method === DitheringMethod.Ordered
                             ? Math.trunc(((this.bayer(x % 8, y % 8) * 2 + 1 - 64) * spread) / 128)
                             : 0;
-                    indices[i] = finder.nearest(
-                        this.clamp(rgb[p]! + offset),
-                        this.clamp(rgb[p + 1]! + offset),
-                        this.clamp(rgb[p + 2]! + offset),
+                    indicesRef[i] = finder.nearest(
+                        this.clamp(rgbRef[p]! + offset),
+                        this.clamp(rgbRef[p + 1]! + offset),
+                        this.clamp(rgbRef[p + 2]! + offset),
                     );
                 }
             return true;
@@ -147,9 +151,10 @@ export class Dithering {
                 const x = step === 1 ? i : width - 1 - i,
                     p = (y * width + x) * 3,
                     here = (x + 1) * 3;
-                for (let c = 0; c < 3; c++) wanted[c] = this.clamp(rgb[p + c]! + Math.trunc(current[here + c]! / 16));
+                for (let c = 0; c < 3; c++)
+                    wanted[c] = this.clamp(rgbRef[p + c]! + Math.trunc(current[here + c]! / 16));
                 const index = finder.nearest(wanted[0]!, wanted[1]!, wanted[2]!);
-                indices[y * width + x] = index;
+                indicesRef[y * width + x] = index;
                 for (let c = 0; c < 3; c++) {
                     const error = wanted[c]! - finder.component(index, c);
                     current[here + step * 3 + c]! += error * 7;
@@ -164,12 +169,13 @@ export class Dithering {
         }
         return true;
     }
+    /// BORROW: `rgbRef`, `outRef`: valid during the call
     public static optimizePalette(
-        rgb: Uint8Array,
+        rgbRef: Uint8Array,
         width: number,
         height: number,
         colors: number,
-        out: DitheringPalette,
+        outRef: DitheringPalette,
     ): boolean {
         if (
             colors <= 0 ||
@@ -179,12 +185,14 @@ export class Dithering {
             !Number.isInteger(height) ||
             width < 0 ||
             height < 0 ||
-            rgb.length < width * height * 3
+            rgbRef.length < width * height * 3
         )
             return false;
+        /// OWN: released at the end of this function
         const histogram = new Uint32Array(32768);
         for (let i = 0; i < width * height; i++)
-            histogram[((rgb[i * 3]! >> 3) << 10) | ((rgb[i * 3 + 1]! >> 3) << 5) | (rgb[i * 3 + 2]! >> 3)]!++;
+            histogram[((rgbRef[i * 3]! >> 3) << 10) | ((rgbRef[i * 3 + 1]! >> 3) << 5) | (rgbRef[i * 3 + 2]! >> 3)]!++;
+        /// OWN: released at the end of this function
         const entries: { key: number; count: number }[] = [];
         for (let key = 0; key < histogram.length; key++)
             if (histogram[key]) entries.push({ key, count: histogram[key]! });
@@ -250,7 +258,7 @@ export class Dithering {
             measure(upper);
             boxes.push(upper);
         }
-        out.setCount(colors);
+        outRef.setCount(colors);
         for (let b = 0; b < colors; b++) {
             const sum = [0, 0, 0];
             if (b < boxes.length) {
@@ -260,8 +268,8 @@ export class Dithering {
                         const v = channel(entries[i]!.key, c);
                         sum[c]! += ((v << 3) | (v >> 2)) * entries[i]!.count;
                     }
-                for (let c = 0; c < 3; c++) out.getRgb()[b * 3 + c] = Math.floor(sum[c]! / box.pixels) >> 2;
-            } else for (let c = 0; c < 3; c++) out.getRgb()[b * 3 + c] = boxes.length ? out.getRgb()[c]! : 0;
+                for (let c = 0; c < 3; c++) outRef.getRgb()[b * 3 + c] = Math.floor(sum[c]! / box.pixels) >> 2;
+            } else for (let c = 0; c < 3; c++) outRef.getRgb()[b * 3 + c] = boxes.length ? outRef.getRgb()[c]! : 0;
         }
         return true;
     }

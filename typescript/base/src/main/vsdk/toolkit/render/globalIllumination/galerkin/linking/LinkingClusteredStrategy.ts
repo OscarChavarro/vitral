@@ -1,4 +1,3 @@
-import { MemoryPool } from "../../../../common/memoryManagement/MemoryPool.js";
 import { GalerkinBasis } from "../hierarchicalModel/GalerkinBasis.js";
 import { GalerkinElement } from "../hierarchicalModel/GalerkinElement.js";
 import { GalerkinIterationMethod } from "../configuration/GalerkinIterationMethod.js";
@@ -8,58 +7,36 @@ import { Interaction } from "../hierarchicalModel/Interaction.js";
 import { Double } from "../../../../../../java/lang/Double.js";
 
 export class LinkingClusteredStrategy {
-    // Buffers of the form factor matrix of a link, borrowed and returned in LIFO order
-    private static readonly linkingClusteredPool = new MemoryPool<number[]>(() =>
-        new Array<number>(receiverMatrixSize()).fill(0.0),
-    );
-    private static linkingClusteredPoolInitialized = false;
-
-    private static ensureLinkingClusteredPool(): void {
-        if (LinkingClusteredStrategy.linkingClusteredPoolInitialized) {
-            return;
-        }
-        LinkingClusteredStrategy.linkingClusteredPool.init(2048);
-        LinkingClusteredStrategy.linkingClusteredPoolInitialized = true;
-    }
-
-    private static borrowBuffer(): number[] {
-        LinkingClusteredStrategy.ensureLinkingClusteredPool();
-        let v = LinkingClusteredStrategy.linkingClusteredPool.allocate(1);
-        if (v === null) {
-            // The pool has a supplier, so it always grows
-            LinkingClusteredStrategy.linkingClusteredPool.expand(64);
-            v = LinkingClusteredStrategy.linkingClusteredPool.allocate(1);
-        }
-        return v!;
-    }
-
-    private static returnBuffer(_v: number[]): void {
-        LinkingClusteredStrategy.linkingClusteredPool.free(1);
-    }
-
-    public static createInitialLinks(element: GalerkinElement, role: GalerkinRole, galerkinState: GalerkinState): void {
-        let receiverElement: GalerkinElement | null;
-        let sourceElement: GalerkinElement | null;
+    /// BORROW: `elementRef`, `galerkinStateRef`: valid during the call
+    public static createInitialLinks(
+        elementRef: GalerkinElement,
+        role: GalerkinRole,
+        galerkinStateRef: GalerkinState,
+    ): void {
+        /// BORROW: parameter `elementRef`, result of `GalerkinState.getTopCluster`; valid in this function
+        let receiverElementRef: GalerkinElement | null;
+        /// BORROW: result of `GalerkinState.getTopCluster`, parameter `elementRef`; valid in this function
+        let sourceElementRef: GalerkinElement | null;
 
         switch (role) {
             case GalerkinRole.RECEIVER:
-                receiverElement = element;
-                sourceElement = galerkinState.getTopCluster();
+                receiverElementRef = elementRef;
+                sourceElementRef = galerkinStateRef.getTopCluster();
                 break;
             case GalerkinRole.SOURCE:
-                sourceElement = element;
-                receiverElement = galerkinState.getTopCluster();
+                sourceElementRef = elementRef;
+                receiverElementRef = galerkinStateRef.getTopCluster();
                 break;
             default:
                 return;
         }
 
-        if (receiverElement === null || sourceElement === null) {
+        if (receiverElementRef === null || sourceElementRef === null) {
             return;
         }
 
-        let n = receiverElement.getBasisSize() * sourceElement.getBasisSize();
-        const K = LinkingClusteredStrategy.borrowBuffer();
+        let n = receiverElementRef.getBasisSize() * sourceElementRef.getBasisSize();
+        const K = new Array<number>(GalerkinBasis.MAX_BASIS_SIZE * GalerkinBasis.MAX_BASIS_SIZE).fill(0.0);
         if (n <= 0) {
             n = 1;
         }
@@ -67,28 +44,23 @@ export class LinkingClusteredStrategy {
             K[i] = 0.0;
         }
 
-        const newLink = Interaction.create(
-            galerkinState,
-            receiverElement,
-            sourceElement,
+        /// BORROW: result of `Interaction.create`; valid in this function
+        const newLinkRef = Interaction.create(
+            galerkinStateRef,
+            receiverElementRef,
+            sourceElementRef,
             K,
             Double.MAX_VALUE, // Huge value error on the form factor
-            receiverElement.getBasisSize(),
-            sourceElement.getBasisSize(),
+            receiverElementRef.getBasisSize(),
+            sourceElementRef.getBasisSize(),
             1,
             128,
         );
 
-        if (galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
-            sourceElement.addInteraction(newLink);
+        if (galerkinStateRef.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
+            sourceElementRef.addInteraction(newLinkRef);
         } else {
-            receiverElement.addInteraction(newLink);
+            receiverElementRef.addInteraction(newLinkRef);
         }
-
-        LinkingClusteredStrategy.returnBuffer(K);
     }
-}
-
-function receiverMatrixSize(): number {
-    return GalerkinBasis.MAX_BASIS_SIZE * GalerkinBasis.MAX_BASIS_SIZE;
 }

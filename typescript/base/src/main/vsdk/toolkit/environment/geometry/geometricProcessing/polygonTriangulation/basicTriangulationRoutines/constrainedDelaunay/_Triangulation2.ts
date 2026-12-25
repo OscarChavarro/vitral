@@ -658,14 +658,16 @@ export class _Triangulation2 extends _TriangulationCwCcw2 {
 export namespace _Triangulation2 {
     /** This class is used to generate the finite iterators. */
     export class InfiniteTester implements _FilterIterator.Predicate<Face | Vertex | Edge> {
-        private readonly triangulation: _Triangulation2;
+        /// BORROW: triangulation of the caller; must outlive this object
+        private readonly triangulationRef: _Triangulation2;
 
-        public constructor(tr: _Triangulation2) {
-            this.triangulation = tr;
+        /// BORROW: `trRef`: kept in attribute `triangulationRef`
+        public constructor(trRef: _Triangulation2) {
+            this.triangulationRef = trRef;
         }
 
         public test(element: Face | Vertex | Edge): boolean {
-            return this.triangulation.isInfinite(element);
+            return this.triangulationRef.isInfinite(element);
         }
     }
 

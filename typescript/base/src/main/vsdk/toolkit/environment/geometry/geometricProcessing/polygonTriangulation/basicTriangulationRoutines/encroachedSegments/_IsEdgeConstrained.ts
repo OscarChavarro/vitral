@@ -25,13 +25,15 @@ import type { _FilterCirculator } from "./_FilterCirculator.js";
 
 /** Filter of the edges around a vertex: only the constrained ones are part of the clusters. */
 export class _IsEdgeConstrained implements _FilterCirculator.Predicate<_TriangulationDsEdgeCirculator2> {
-    private readonly triangulation: _ConstrainedMesh;
+    /// BORROW: triangulation of the caller; must outlive this object
+    private readonly triangulationRef: _ConstrainedMesh;
 
     public constructor(triangulation: _ConstrainedMesh) {
-        this.triangulation = triangulation;
+        this.triangulationRef = triangulation;
     }
 
-    public test(ec: _TriangulationDsEdgeCirculator2): boolean {
-        return this.triangulation.isConstrained(ec.get());
+    /// BORROW: `ecRef`: valid during the call
+    public test(ecRef: _TriangulationDsEdgeCirculator2): boolean {
+        return this.triangulationRef.isConstrained(ecRef.get());
     }
 }

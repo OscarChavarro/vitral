@@ -96,25 +96,28 @@ export class DoomMapLinePicker {
     }
 
     /**
-    @param camera the camera that shows the map
+    @param cameraRef the camera that shows the map
     @param x the pointer in the viewport of the camera, in pixels from its left
     @param y the pointer in the viewport of the camera, in pixels from its top
     @return the nearest line to the pointer, or null when none is near
     */
-    public pick(camera: Camera, x: number, y: number): DoomMapLinePick | null {
-        return this.pickWith(camera, x, y, DoomMapLinePicker.PREFERENCE);
+    /// BORROW: `cameraRef`: valid during the call
+    public pick(cameraRef: Camera, x: number, y: number): DoomMapLinePick | null {
+        return this.pickWith(cameraRef, x, y, DoomMapLinePicker.PREFERENCE);
     }
 
     /**
     As pick, but an edge of the model is picked only where no line of the map is near
     */
-    public pickSide(camera: Camera, x: number, y: number): DoomMapLinePick | null {
-        return this.pickWith(camera, x, y, DoomMapLinePicker.GRAVITY);
+    /// BORROW: `cameraRef`: valid during the call
+    public pickSide(cameraRef: Camera, x: number, y: number): DoomMapLinePick | null {
+        return this.pickWith(cameraRef, x, y, DoomMapLinePicker.GRAVITY);
     }
 
-    private pickWith(camera: Camera, x: number, y: number, preference: number): DoomMapLinePick | null {
-        camera.updateVectors();
-        const sampler = new CameraRaySampler(camera);
+    /// BORROW: `cameraRef`: valid during the call
+    private pickWith(cameraRef: Camera, x: number, y: number, preference: number): DoomMapLinePick | null {
+        cameraRef.updateVectors();
+        const sampler = new CameraRaySampler(cameraRef);
         const ray = sampler.generateRay(x, y);
         let picked: DoomMapLinePick | null = null;
         let nearest: number = DoomMapLinePicker.GRAVITY;

@@ -70,7 +70,7 @@ class PersistenceWrlTest {
     private static colorAt(image: Image, x: number, y: number): number {
         let pixel: RGBPixel = new RGBPixel();
         image.getPixelRgb(x, y, pixel);
-        return ((pixel.r & 0xff) << 16) | ((pixel.g & 0xff) << 8) | (pixel.b & 0xff);
+        return ((pixel.getR() & 0xff) << 16) | ((pixel.getG() & 0xff) << 8) | (pixel.getB() & 0xff);
     }
 
     private static contains(urls: ArrayList<string>, url: string): boolean {

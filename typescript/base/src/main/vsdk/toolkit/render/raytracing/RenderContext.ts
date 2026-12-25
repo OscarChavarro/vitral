@@ -8,18 +8,20 @@ export class RenderContext {
     private readonly localLightingEnabled: boolean;
     private readonly textureEnabled: boolean;
     private readonly bumpMappingEnabled: boolean;
-    private readonly localShader: Shader;
+    /// BORROW: shader of the render pass; released at the end of `SimpleRaytracer.execute`
+    private readonly localShaderRef: Shader;
 
+    /// BORROW: `localShaderRef`: kept in attribute `localShaderRef`
     public constructor(
         localLightingEnabled: boolean,
         textureEnabled: boolean,
         bumpMappingEnabled: boolean,
-        localShader: Shader,
+        localShaderRef: Shader,
     ) {
         this.localLightingEnabled = localLightingEnabled;
         this.textureEnabled = textureEnabled;
         this.bumpMappingEnabled = bumpMappingEnabled;
-        this.localShader = localShader;
+        this.localShaderRef = localShaderRef;
     }
 
     public isLocalLightingEnabled(): boolean {
@@ -34,7 +36,8 @@ export class RenderContext {
         return this.bumpMappingEnabled;
     }
 
+    /// BORROW (return): shader of the render pass; only `SimpleRaytracer.execute` releases it, at the end of the pass
     public getLocalShader(): Shader {
-        return this.localShader;
+        return this.localShaderRef;
     }
 }

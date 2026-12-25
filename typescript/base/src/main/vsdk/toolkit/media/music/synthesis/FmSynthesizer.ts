@@ -98,13 +98,15 @@ export class FmSynthesizer implements MidiSynthesizer {
         this.notes.processEvent(event);
     }
 
-    public render(samples: Int16Array, firstFrame: number, frames: number): void {
+    /// BORROW: `samplesRef`: valid during the call
+    public render(samplesRef: Int16Array, firstFrame: number, frames: number): void {
         for (let done = 0; done < frames; done += FmSynthesizer.BLOCK) {
-            this.renderBlock(samples, firstFrame + done, Math.min(FmSynthesizer.BLOCK, frames - done));
+            this.renderBlock(samplesRef, firstFrame + done, Math.min(FmSynthesizer.BLOCK, frames - done));
         }
     }
 
-    private renderBlock(samples: Int16Array, firstFrame: number, frames: number): void {
+    /// BORROW: `samplesRef`: valid during the call
+    private renderBlock(samplesRef: Int16Array, firstFrame: number, frames: number): void {
         for (let i = 0; i < frames; i++) {
             this.leftSide[i] = 0.0;
             this.rightSide[i] = 0.0;
@@ -129,8 +131,8 @@ export class FmSynthesizer implements MidiSynthesizer {
             }
         }
         for (let i = 0; i < frames; i++) {
-            samples[2 * (firstFrame + i)] = FmSynthesizer.toSample(this.leftSide[i]!);
-            samples[2 * (firstFrame + i) + 1] = FmSynthesizer.toSample(this.rightSide[i]!);
+            samplesRef[2 * (firstFrame + i)] = FmSynthesizer.toSample(this.leftSide[i]!);
+            samplesRef[2 * (firstFrame + i) + 1] = FmSynthesizer.toSample(this.rightSide[i]!);
         }
         this.time += frames / this.sampleRate;
     }

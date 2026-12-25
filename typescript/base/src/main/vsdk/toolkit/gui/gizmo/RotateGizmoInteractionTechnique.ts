@@ -48,12 +48,14 @@ export class RotateGizmoInteractionTechnique {
     /// ring (that is, sine of the angle with its plane) to measure angles
     private static readonly MIN_RAY_TO_AXIS_COSINE = 0.05;
 
-    private readonly gizmo: RotateGizmo;
+    /// BORROW: gizmo of the caller; must outlive this technique
+    private readonly gizmoRef: RotateGizmo;
     private active: boolean;
 
     // State of the gesture in course (drag of a ring)
     private dragRing = -1;
-    private dragViewport: Viewport | null = null;
+    /// BORROW: viewport of the current drag, of the caller; null without a drag
+    private dragViewportRef: Viewport | null = null;
     private dragStartTransformation: Matrix4x4d | null = null;
     private dragU: Vector3Dd | null = null;
     private dragV: Vector3Dd | null = null;
@@ -63,10 +65,11 @@ export class RotateGizmoInteractionTechnique {
     private dragSweep = 0;
 
     /**
-    @param gizmo gizmo manipulated by this technique
+    @param gizmoRef gizmo manipulated by this technique
     */
-    public constructor(gizmo: RotateGizmo) {
-        this.gizmo = gizmo;
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef`
+    public constructor(gizmoRef: RotateGizmo) {
+        this.gizmoRef = gizmoRef;
         this.active = false;
         this.endGesture();
     }
@@ -74,8 +77,9 @@ export class RotateGizmoInteractionTechnique {
     /**
     @return the gizmo manipulated by this technique
     */
+    /// BORROW (return): attribute `gizmoRef`
     public getGizmo(): RotateGizmo {
-        return this.gizmo;
+        return this.gizmoRef;
     }
 
     /**
@@ -89,8 +93,9 @@ export class RotateGizmoInteractionTechnique {
     @return the viewport where the gesture in course started, or null if there
     is no gesture in course, or it was started without a viewport
     */
+    /// BORROW (return): attribute `dragViewportRef`
     public getDragViewport(): Viewport | null {
-        return this.dragViewport;
+        return this.dragViewportRef;
     }
 
     /**
@@ -107,7 +112,7 @@ export class RotateGizmoInteractionTechnique {
     not process it as any other command
     */
     public isInputGizmoKey(keyEvent: KeyEvent): boolean {
-        return this.gizmo.getInputGizmo().consumesKey(keyEvent);
+        return this.gizmoRef.getInputGizmo().consumesKey(keyEvent);
     }
 
     /**
@@ -116,13 +121,14 @@ export class RotateGizmoInteractionTechnique {
     @return true if the orientation of the gizmo changed
     */
     public processKeyPressedEvent(keyEvent: KeyEvent): boolean {
-        const inputGizmo: InputGizmo = this.gizmo.getInputGizmo();
+        /// BORROW: result of `RotateGizmo.getInputGizmo`; valid in this function
+        const inputGizmoRef: InputGizmo = this.gizmoRef.getInputGizmo();
 
-        if (inputGizmo.processKeyPressedEvent(keyEvent)) {
-            if (inputGizmo.consumeCommit()) {
-                const values: number[] = inputGizmo.getValuesWithEdits();
+        if (inputGizmoRef.processKeyPressedEvent(keyEvent)) {
+            if (inputGizmoRef.consumeCommit()) {
+                const values: number[] = inputGizmoRef.getValuesWithEdits();
 
-                inputGizmo.cancelEditing();
+                inputGizmoRef.cancelEditing();
 
                 let rotation: Matrix4x4d = RotateGizmo.createRotationFromAnglesInDegrees(
                     values[0]!,
@@ -137,12 +143,12 @@ export class RotateGizmoInteractionTechnique {
                     // current camera axis, and goes back to 0
                     const cameraDelta: Matrix4x4d = new Matrix4x4d().axisRotation(
                         JavaMath.toRadians(cameraDeltaDegrees),
-                        this.gizmo.getCameraAxisDirection(),
+                        this.gizmoRef.getCameraAxisDirection(),
                     );
 
                     rotation = cameraDelta.multiply(rotation);
                 }
-                this.gizmo.setTransformationMatrix(rotation.withTranslation(this.gizmo.getPosition()));
+                this.gizmoRef.setTransformationMatrix(rotation.withTranslation(this.gizmoRef.getPosition()));
                 return true;
             }
             return false;
@@ -174,8 +180,8 @@ export class RotateGizmoInteractionTechnique {
                 : -RotateGizmoInteractionTechnique.KEY_ROTATION_STEP;
         const delta: Matrix4x4d = new Matrix4x4d().axisRotation(angle, axis);
 
-        inputGizmo.cancelEditing();
-        this.gizmo.setTransformationMatrix(this.gizmo.getTransformationMatrix().multiply(delta));
+        inputGizmoRef.cancelEditing();
+        this.gizmoRef.setTransformationMatrix(this.gizmoRef.getTransformationMatrix().multiply(delta));
         return true;
     }
 
@@ -191,11 +197,12 @@ export class RotateGizmoInteractionTechnique {
     over a ring (see `isActive`), to let a press over the gizmo grab it,
     instead of selecting what is behind.
     @param e event with coordinates relative to the viewport
-    @param viewport viewport where the button was pressed, if the gesture is
+    @param viewportRef viewport where the button was pressed, if the gesture is
     confined to it
     @return false (a press never changes the gizmo)
     */
-    public processMousePressedEvent(e: MouseEvent, viewport?: Viewport | null): boolean {
+    /// BORROW: `viewportRef`: kept in attribute `dragViewportRef`
+    public processMousePressedEvent(e: MouseEvent, viewportRef?: Viewport | null): boolean {
         this.endGesture();
         const selection: number = this.calculateSelection(e.getX(), e.getY());
 
@@ -205,8 +212,8 @@ export class RotateGizmoInteractionTechnique {
             // camera ring), so they line up as `selection - 1`
             this.beginGesture(selection - 1, e.getX(), e.getY());
         }
-        if (viewport !== undefined) {
-            this.dragViewport = this.isDragging() ? viewport : null;
+        if (viewportRef !== undefined) {
+            this.dragViewportRef = this.isDragging() ? viewportRef : null;
         }
         return false;
     }
@@ -228,13 +235,13 @@ export class RotateGizmoInteractionTechnique {
     @return true if the current selection changed
     */
     public processMouseClickedEvent(e: MouseEvent): boolean {
-        const previousSelection: number = this.gizmo.getCurrentSelection();
+        const previousSelection: number = this.gizmoRef.getCurrentSelection();
         let selection: number = this.calculateSelection(e.getX(), e.getY());
 
         if (selection === RotateGizmo.NULL_GROUP) {
             selection = previousSelection;
         }
-        this.gizmo.setPersistentSelection(selection);
+        this.gizmoRef.setPersistentSelection(selection);
         return selection !== previousSelection;
     }
 
@@ -249,11 +256,11 @@ export class RotateGizmoInteractionTechnique {
             // The ring is fixed while dragging
             return false;
         }
-        const previousSelection: number = this.gizmo.getCurrentSelection();
+        const previousSelection: number = this.gizmoRef.getCurrentSelection();
         const selection: number = this.calculateSelection(e.getX(), e.getY());
 
-        this.gizmo.setVolatileSelection(selection);
-        return this.gizmo.getCurrentSelection() !== previousSelection;
+        this.gizmoRef.setVolatileSelection(selection);
+        return this.gizmoRef.getCurrentSelection() !== previousSelection;
     }
 
     /**
@@ -298,9 +305,11 @@ export class RotateGizmoInteractionTechnique {
             .axisRotation(this.dragSweep, this.dragAxis!)
             .multiply(new Matrix4x4d(dragStartTransformation).withoutTranslation());
 
-        this.gizmo.getInputGizmo().cancelEditing();
-        this.gizmo.setTransformationMatrix(rotationOnly.withTranslation(dragStartTransformation.extractTranslation()));
-        this.gizmo.setArc(this.dragRing, this.dragU!, this.dragV!, this.dragStartAngle, this.dragSweep);
+        this.gizmoRef.getInputGizmo().cancelEditing();
+        this.gizmoRef.setTransformationMatrix(
+            rotationOnly.withTranslation(dragStartTransformation.extractTranslation()),
+        );
+        this.gizmoRef.setArc(this.dragRing, this.dragU!, this.dragV!, this.dragStartAngle, this.dragSweep);
         return true;
     }
 
@@ -316,22 +325,22 @@ export class RotateGizmoInteractionTechnique {
     */
     private beginGesture(ring: number, x: number, y: number): void {
         this.dragRing = ring;
-        this.dragStartTransformation = new Matrix4x4d(this.gizmo.getTransformationMatrix());
+        this.dragStartTransformation = new Matrix4x4d(this.gizmoRef.getTransformationMatrix());
         if (ring === RotateGizmo.CAMERA_RING_INDEX) {
-            this.dragAxis = this.gizmo.getCameraAxisDirection();
-            this.dragU = this.gizmo.getCameraPlaneRightDirection();
-            this.dragV = this.gizmo.getCameraPlaneUpDirection();
-            this.gizmo.setPersistentSelection(RotateGizmo.CAMERA_RING_GROUP);
+            this.dragAxis = this.gizmoRef.getCameraAxisDirection();
+            this.dragU = this.gizmoRef.getCameraPlaneRightDirection();
+            this.dragV = this.gizmoRef.getCameraPlaneUpDirection();
+            this.gizmoRef.setPersistentSelection(RotateGizmo.CAMERA_RING_GROUP);
         } else {
-            this.dragAxis = this.gizmo.getAxisDirection(ring);
-            this.dragU = this.gizmo.getAxisDirection((ring + 1) % RotateGizmo.RING_COUNT);
-            this.dragV = this.gizmo.getAxisDirection((ring + 2) % RotateGizmo.RING_COUNT);
-            this.gizmo.setPersistentSelection(RotateGizmo.groupOfRing(ring));
+            this.dragAxis = this.gizmoRef.getAxisDirection(ring);
+            this.dragU = this.gizmoRef.getAxisDirection((ring + 1) % RotateGizmo.RING_COUNT);
+            this.dragV = this.gizmoRef.getAxisDirection((ring + 2) % RotateGizmo.RING_COUNT);
+            this.gizmoRef.setPersistentSelection(RotateGizmo.groupOfRing(ring));
         }
         this.dragStartAngle = 0;
         this.dragLastAngle = Number.NaN;
         this.dragSweep = 0;
-        this.gizmo.clearArc();
+        this.gizmoRef.clearArc();
 
         // NaN if the ring is seen edge on: the first angle is taken when dragging
         const angle: number = this.calculateAngle(x, y);
@@ -344,7 +353,7 @@ export class RotateGizmoInteractionTechnique {
 
     private endGesture(): void {
         this.dragRing = -1;
-        this.dragViewport = null;
+        this.dragViewportRef = null;
         this.dragStartTransformation = null;
         this.dragU = null;
         this.dragV = null;
@@ -352,7 +361,7 @@ export class RotateGizmoInteractionTechnique {
         this.dragStartAngle = 0;
         this.dragLastAngle = Number.NaN;
         this.dragSweep = 0;
-        this.gizmo.clearArc();
+        this.gizmoRef.clearArc();
     }
 
     /**
@@ -363,11 +372,12 @@ export class RotateGizmoInteractionTechnique {
     the point is behind the camera)
     */
     private calculateAngle(x: number, y: number): number {
-        const camera: Camera = this.gizmo.getCamera();
+        /// BORROW: result of `RotateGizmo.getCamera`; valid in this function
+        const cameraRef: Camera = this.gizmoRef.getCamera();
         const dragAxis: Vector3Dd = this.dragAxis!;
 
-        camera.updateVectors();
-        const ray: Ray = new CameraRaySampler(camera).generateRay(x, y);
+        cameraRef.updateVectors();
+        const ray: Ray = new CameraRaySampler(cameraRef).generateRay(x, y);
         const direction: Vector3Dd = ray.getDirection().normalized();
         const cosine: number = direction.dotProduct(dragAxis);
 
@@ -380,7 +390,7 @@ export class RotateGizmoInteractionTechnique {
 
         // The rays of an orthogonal camera start at a plane, and the gizmo can
         // be behind it
-        if (distance <= 0 && camera.getProjectionMode() !== Camera.PROJECTION_MODE_ORTHOGONAL) {
+        if (distance <= 0 && cameraRef.getProjectionMode() !== Camera.PROJECTION_MODE_ORTHOGONAL) {
             return Number.NaN;
         }
 
@@ -396,12 +406,13 @@ export class RotateGizmoInteractionTechnique {
     @return one of the `*_RING_GROUP` constants of the gizmo, or `NULL_GROUP`
     */
     private calculateSelection(x: number, y: number): number {
-        const camera: Camera = this.gizmo.getCamera();
+        /// BORROW: result of `RotateGizmo.getCamera`; valid in this function
+        const cameraRef: Camera = this.gizmoRef.getCamera();
 
-        this.gizmo.updateGeometryState();
-        camera.updateVectors();
-        const ray: Ray = new CameraRaySampler(camera).generateRay(x, y);
-        const selection: number = this.gizmo.pickRing(ray);
+        this.gizmoRef.updateGeometryState();
+        cameraRef.updateVectors();
+        const ray: Ray = new CameraRaySampler(cameraRef).generateRay(x, y);
+        const selection: number = this.gizmoRef.pickRing(ray);
 
         this.active = selection !== RotateGizmo.NULL_GROUP;
         return selection;

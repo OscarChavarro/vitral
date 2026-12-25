@@ -115,14 +115,15 @@ export class ReferenceFrameGizmo extends Gizmo {
     values (designed for legacy resolutions) multiplied by the scale of the
     given scaler.
 
-    @param scaler scaler informed of the resolution of the screen
+    @param scalerRef scaler informed of the resolution of the screen
     */
-    public applyScale(scaler: ViewportElementScaler | null): void {
-        if (scaler === null) {
+    /// BORROW: `scalerRef`: valid during the call
+    public applyScale(scalerRef: ViewportElementScaler | null): void {
+        if (scalerRef === null) {
             return;
         }
-        this.setSizeInPixels(scaler.scaleSize(ReferenceFrameGizmo.DEFAULT_SIZE_IN_PIXELS));
-        this.setLineWidth(scaler.scaleLength(ReferenceFrameGizmo.DEFAULT_LINE_WIDTH));
+        this.setSizeInPixels(scalerRef.scaleSize(ReferenceFrameGizmo.DEFAULT_SIZE_IN_PIXELS));
+        this.setLineWidth(scalerRef.scaleLength(ReferenceFrameGizmo.DEFAULT_LINE_WIDTH));
     }
 
     public isVisible(): boolean {

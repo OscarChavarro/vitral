@@ -27,8 +27,9 @@ export class PolyhedralBoundedSolidEulerConstructions {
     (degrees, counterclockwise, 0 degrees on +X), starting at vertex
     `vertexId` of face `faceId`.
     */
+    /// BORROW: `solidRef`: valid during the call
     public static addArcToExistingFace(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         faceId: number,
         vertexId: number,
         cx: number,
@@ -59,11 +60,17 @@ export class PolyhedralBoundedSolidEulerConstructions {
             // rounds to zero gives +0.0, never -0.0 (see `JavaMath.round`).
             x = JavaMath.round((cx + radius * Math.cos(angle)) * 1.0e10) / 1.0e10;
             y = JavaMath.round((cy + radius * Math.sin(angle)) * 1.0e10) / 1.0e10;
-            nextVertexId = solid.getMaxVertexId() + 1;
-            PolyhedralBoundedSolidEulerOperators.smev(solid, faceId, prev, nextVertexId, new Vector3Dd(x, y, height));
+            nextVertexId = solidRef.getMaxVertexId() + 1;
+            PolyhedralBoundedSolidEulerOperators.smev(
+                solidRef,
+                faceId,
+                prev,
+                nextVertexId,
+                new Vector3Dd(x, y, height),
+            );
             prev = nextVertexId;
         }
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solidRef, false);
     }
 
     /**
@@ -71,6 +78,7 @@ export class PolyhedralBoundedSolidEulerConstructions {
     vertices as a single face (`mvfs`, arc, `smef`).
     @return a new solid, owned by the caller
     */
+    /// OWN (return): new solid; the caller owns it
     public static createCircularLamina(
         cx: number,
         cy: number,
@@ -78,6 +86,7 @@ export class PolyhedralBoundedSolidEulerConstructions {
         h: number,
         n: number,
     ): PolyhedralBoundedSolid {
+        /// OWN: returned to the caller
         const solid = new PolyhedralBoundedSolid();
         PolyhedralBoundedSolidEulerOperators.mvfs(solid, new Vector3Dd(cx + rad, cy, h), 1, 1);
         PolyhedralBoundedSolidEulerConstructions.addArcToExistingFace(
@@ -103,53 +112,65 @@ export class PolyhedralBoundedSolidEulerConstructions {
     Instead of pure translation, transform `T` can include translation,
     rotation, and scale in the face-local context.
 
-    PRE: `face` is closed and planar.
+    PRE: `faceRef` is closed and planar.
     */
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place
+    /// BORROW: `faceRef`: valid during the call
     public static translationalSweepExtrudeFace(
-        solid: PolyhedralBoundedSolid,
-        face: _PolyhedralBoundedSolidFace | null,
+        solidRef: PolyhedralBoundedSolid,
+        faceRef: _PolyhedralBoundedSolidFace | null,
         transformationMatrix: Matrix4x4d,
     ): void {
-        let l: _PolyhedralBoundedSolidLoop;
-        let first: _PolyhedralBoundedSolidHalfEdge;
-        let scan: _PolyhedralBoundedSolidHalfEdge;
-        let v: _PolyhedralBoundedSolidVertex;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let lRef: _PolyhedralBoundedSolidLoop;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+        let firstRef: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        let scanRef: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+        let vRef: _PolyhedralBoundedSolidVertex;
         let newPos: Vector3Dd;
         let i: number;
 
-        for (i = 0; i < face!.getBoundariesList().size(); i++) {
-            l = face!.getBoundariesList().get(i)!;
-            first = l.getBoundaryStartHalfEdge()!;
-            scan = first.next()!;
-            v = scan.getStartingVertex();
-            newPos = transformationMatrix.multiply(v.getPosition());
-            PolyhedralBoundedSolidEulerOperators.lmev(solid, scan, scan, solid.getMaxVertexId() + 1, newPos);
-            while (scan !== first) {
-                v = scan.next()!.getStartingVertex();
-                newPos = transformationMatrix.multiply(v.getPosition());
+        for (i = 0; i < faceRef!.getBoundariesList().size(); i++) {
+            lRef = faceRef!.getBoundariesList().get(i)!;
+            firstRef = lRef.getBoundaryStartHalfEdge()!;
+            scanRef = firstRef.next()!;
+            vRef = scanRef.getStartingVertex();
+            newPos = transformationMatrix.multiply(vRef.getPosition());
+            PolyhedralBoundedSolidEulerOperators.lmev(
+                solidRef,
+                scanRef,
+                scanRef,
+                solidRef.getMaxVertexId() + 1,
+                newPos,
+            );
+            while (scanRef !== firstRef) {
+                vRef = scanRef.next()!.getStartingVertex();
+                newPos = transformationMatrix.multiply(vRef.getPosition());
                 PolyhedralBoundedSolidEulerOperators.lmev(
-                    solid,
-                    scan.next(),
-                    scan.next(),
-                    solid.getMaxVertexId() + 1,
+                    solidRef,
+                    scanRef.next(),
+                    scanRef.next(),
+                    solidRef.getMaxVertexId() + 1,
                     newPos,
                 );
                 PolyhedralBoundedSolidEulerOperators.lmef(
-                    solid,
-                    scan.previous(),
-                    scan.next()!.next(),
-                    solid.getMaxFaceId() + 1,
+                    solidRef,
+                    scanRef.previous(),
+                    scanRef.next()!.next(),
+                    solidRef.getMaxFaceId() + 1,
                 );
-                scan = scan.next()!.mirrorHalfEdge()!.next()!;
+                scanRef = scanRef.next()!.mirrorHalfEdge()!.next()!;
             }
             PolyhedralBoundedSolidEulerOperators.lmef(
-                solid,
-                scan.previous(),
-                scan.next()!.next(),
-                solid.getMaxFaceId() + 1,
+                solidRef,
+                scanRef.previous(),
+                scanRef.next()!.next(),
+                solidRef.getMaxFaceId() + 1,
             );
         }
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solidRef, false);
     }
 
     /**
@@ -158,55 +179,74 @@ export class PolyhedralBoundedSolidEulerConstructions {
     After sweep generation, each created side face is tested for planarity.
     If a face is non-planar, it is split once (`lmef`) to triangulate it.
     */
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place
+    /// BORROW: `faceRef`: valid during the call
     public static translationalSweepExtrudeFacePlanar(
-        solid: PolyhedralBoundedSolid,
-        face: _PolyhedralBoundedSolidFace | null,
+        solidRef: PolyhedralBoundedSolid,
+        faceRef: _PolyhedralBoundedSolidFace | null,
         transformationMatrix: Matrix4x4d,
     ): void {
-        let l: _PolyhedralBoundedSolidLoop;
-        let first: _PolyhedralBoundedSolidHalfEdge;
-        let scan: _PolyhedralBoundedSolidHalfEdge;
-        let v: _PolyhedralBoundedSolidVertex;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let lRef: _PolyhedralBoundedSolidLoop;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+        let firstRef: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`, result of
+        /// `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+        let scanRef: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+        let vRef: _PolyhedralBoundedSolidVertex;
         let newPos: Vector3Dd;
         const newFaces: number[] = [];
         let i: number;
         let newFaceId: number;
 
-        for (i = 0; i < face!.getBoundariesList().size(); i++) {
-            l = face!.getBoundariesList().get(i)!;
-            first = l.getBoundaryStartHalfEdge()!;
-            scan = first.next()!;
-            v = scan.getStartingVertex();
-            newPos = transformationMatrix.multiply(v.getPosition());
-            PolyhedralBoundedSolidEulerOperators.lmev(solid, scan, scan, solid.getMaxVertexId() + 1, newPos);
-            while (scan !== first) {
-                v = scan.next()!.getStartingVertex();
-                newPos = transformationMatrix.multiply(v.getPosition());
+        for (i = 0; i < faceRef!.getBoundariesList().size(); i++) {
+            lRef = faceRef!.getBoundariesList().get(i)!;
+            firstRef = lRef.getBoundaryStartHalfEdge()!;
+            scanRef = firstRef.next()!;
+            vRef = scanRef.getStartingVertex();
+            newPos = transformationMatrix.multiply(vRef.getPosition());
+            PolyhedralBoundedSolidEulerOperators.lmev(
+                solidRef,
+                scanRef,
+                scanRef,
+                solidRef.getMaxVertexId() + 1,
+                newPos,
+            );
+            while (scanRef !== firstRef) {
+                vRef = scanRef.next()!.getStartingVertex();
+                newPos = transformationMatrix.multiply(vRef.getPosition());
                 PolyhedralBoundedSolidEulerOperators.lmev(
-                    solid,
-                    scan.next(),
-                    scan.next(),
-                    solid.getMaxVertexId() + 1,
+                    solidRef,
+                    scanRef.next(),
+                    scanRef.next(),
+                    solidRef.getMaxVertexId() + 1,
                     newPos,
                 );
-                newFaceId = solid.getMaxFaceId() + 1;
-                PolyhedralBoundedSolidEulerOperators.lmef(solid, scan.previous(), scan.next()!.next(), newFaceId);
+                newFaceId = solidRef.getMaxFaceId() + 1;
+                PolyhedralBoundedSolidEulerOperators.lmef(
+                    solidRef,
+                    scanRef.previous(),
+                    scanRef.next()!.next(),
+                    newFaceId,
+                );
                 newFaces.push(newFaceId);
-                scan = scan.next()!.mirrorHalfEdge()!.next()!;
+                scanRef = scanRef.next()!.mirrorHalfEdge()!.next()!;
             }
-            newFaceId = solid.getMaxFaceId() + 1;
-            PolyhedralBoundedSolidEulerOperators.lmef(solid, scan.previous(), scan.next()!.next(), newFaceId);
+            newFaceId = solidRef.getMaxFaceId() + 1;
+            PolyhedralBoundedSolidEulerOperators.lmef(solidRef, scanRef.previous(), scanRef.next()!.next(), newFaceId);
             newFaces.push(newFaceId);
         }
 
-        let newFace: _PolyhedralBoundedSolidFace;
+        /// BORROW: result of `PolyhedralBoundedSolid.findFace`; valid in this function
+        let newFaceRef: _PolyhedralBoundedSolidFace;
         for (i = 0; i < newFaces.length; i++) {
             newFaceId = newFaces[i]!;
-            newFace = solid.findFace(newFaceId)!;
-            if (!PolyhedralBoundedSolidGeometricValidator.validateFaceIsPlanar(newFace)) {
-                scan = newFace.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
-                newFaceId = solid.getMaxFaceId() + 1;
-                PolyhedralBoundedSolidEulerOperators.lmef(solid, scan.next(), scan.previous(), newFaceId);
+            newFaceRef = solidRef.findFace(newFaceId)!;
+            if (!PolyhedralBoundedSolidGeometricValidator.validateFaceIsPlanar(newFaceRef)) {
+                scanRef = newFaceRef.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
+                newFaceId = solidRef.getMaxFaceId() + 1;
+                PolyhedralBoundedSolidEulerOperators.lmef(solidRef, scanRef.next(), scanRef.previous(), newFaceId);
             }
         }
 
@@ -214,7 +254,7 @@ export class PolyhedralBoundedSolidEulerConstructions {
             newFaces.splice(0, 1);
         }
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solidRef, false);
     }
 
     /**
@@ -223,8 +263,10 @@ export class PolyhedralBoundedSolidEulerConstructions {
     next ones with `smev` and the face closed with `smef`, [MANT1988] 12.2),
     whose face 1 is swept up `height` units.
     */
+    /// OWN (return): new solid; the caller owns it
     public static createExtrudedLamina(outline: ArrayList<Vector3Dd>, height: number): PolyhedralBoundedSolid {
         const count = outline.size();
+        /// OWN: returned to the caller
         const solid = new PolyhedralBoundedSolid();
 
         PolyhedralBoundedSolidEulerOperators.mvfs(solid, outline.get(0), 1, 1);

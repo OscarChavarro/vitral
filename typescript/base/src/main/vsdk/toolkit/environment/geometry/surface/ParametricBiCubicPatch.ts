@@ -39,6 +39,7 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
 
     /// Note that the contourCurve must have 4 points with its respective
     /// control parameters.
+    /// OWN: released with this object and when it is replaced; may be null
     private contourCurve: ParametricCurve | null;
     private controlMeshPoints: Vector3Dd[][] | null = null;
     private type: number;
@@ -77,8 +78,9 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
 
     Note that a Ferguson patch is an Hermite patch with zero valued
     twist vectors.
-    @param curve
+    @param curveRef
     */
+    /// OWN: `curve`: kept in attribute `contourCurve`; released with this patch
     public buildFergusonPatch(curve: ParametricCurve | null): void {
         this.contourCurve = curve;
         this.approximationSteps = ParametricBiCubicPatch.INITIAL_APPROXIMATION_STEPS;
@@ -86,8 +88,9 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
         this.calculateMatrices();
     }
 
-    public buildBezierPatch(controlMeshPoints: Vector3Dd[][] | null): void {
-        this.controlMeshPoints = controlMeshPoints;
+    /// BORROW: `controlMeshPointsRef`: kept in attribute `controlMeshPoints`; must outlive this patch
+    public buildBezierPatch(controlMeshPointsRef: Vector3Dd[][] | null): void {
+        this.controlMeshPoints = controlMeshPointsRef;
         this.approximationSteps = ParametricBiCubicPatch.INITIAL_APPROXIMATION_STEPS;
         this.type = ParametricCurve.BEZIER;
         this.calculateMatrices();
@@ -131,6 +134,7 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
     matrices.
     @return intersector, or null if the patch has not been built yet
     */
+    /// BORROW (return): attribute `rayIntersector`
     private getRayIntersector(): _ParametricBiCubicPatchIntersector | null {
         return this.rayIntersector;
     }
@@ -161,11 +165,12 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
     built
     */
     public getBezierControlPoint(i: number, j: number): Vector3Dd | null {
-        const intersector = this.getRayIntersector();
-        if (intersector === null) {
+        /// BORROW: result of `ParametricBiCubicPatch.getRayIntersector`; valid in this function
+        const intersectorRef = this.getRayIntersector();
+        if (intersectorRef === null) {
             return null;
         }
-        return intersector.getBezierControlPoint(i, j);
+        return intersectorRef.getBezierControlPoint(i, j);
     }
 
     public getApproximationSteps(): number {
@@ -240,19 +245,20 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
         let p = 0;
         let i = 0;
         for (let j = 0; j < 2; j++) {
-            const vp = this.contourPoint(p);
+            /// BORROW: result of `ParametricBiCubicPatch.contourPoint`; valid in this function
+            const vpRef = this.contourPoint(p);
 
-            mx[i]![j] = at(vp, 0).x();
-            my[i]![j] = at(vp, 0).y();
-            mz[i]![j] = at(vp, 0).z();
+            mx[i]![j] = at(vpRef, 0).x();
+            my[i]![j] = at(vpRef, 0).y();
+            mz[i]![j] = at(vpRef, 0).z();
 
-            mx[i]![j + 2] = at(vp, 2 - j).x();
-            my[i]![j + 2] = at(vp, 2 - j).y();
-            mz[i]![j + 2] = at(vp, 2 - j).z();
+            mx[i]![j + 2] = at(vpRef, 2 - j).x();
+            my[i]![j + 2] = at(vpRef, 2 - j).y();
+            mz[i]![j + 2] = at(vpRef, 2 - j).z();
 
-            mx[i + 2]![j] = at(vp, 1 + j).x();
-            my[i + 2]![j] = at(vp, 1 + j).y();
-            mz[i + 2]![j] = at(vp, 1 + j).z();
+            mx[i + 2]![j] = at(vpRef, 1 + j).x();
+            my[i + 2]![j] = at(vpRef, 1 + j).y();
+            mz[i + 2]![j] = at(vpRef, 1 + j).z();
 
             const vn = new Vector3Dd(0, 0, 0);
 
@@ -264,19 +270,20 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
         p = 2;
         i = 1;
         for (let j = 0; j < 2; j++) {
-            const vp = this.contourPoint(p);
+            /// BORROW: result of `ParametricBiCubicPatch.contourPoint`; valid in this function
+            const vpRef = this.contourPoint(p);
 
-            mx[i]![j] = at(vp, 0).x();
-            my[i]![j] = at(vp, 0).y();
-            mz[i]![j] = at(vp, 0).z();
+            mx[i]![j] = at(vpRef, 0).x();
+            my[i]![j] = at(vpRef, 0).y();
+            mz[i]![j] = at(vpRef, 0).z();
 
-            mx[i]![j + 2] = at(vp, j + 1).x();
-            my[i]![j + 2] = at(vp, j + 1).y();
-            mz[i]![j + 2] = at(vp, j + 1).z();
+            mx[i]![j + 2] = at(vpRef, j + 1).x();
+            my[i]![j + 2] = at(vpRef, j + 1).y();
+            mz[i]![j + 2] = at(vpRef, j + 1).z();
 
-            mx[i + 2]![j] = at(vp, 2 - j).x();
-            my[i + 2]![j] = at(vp, 2 - j).y();
-            mz[i + 2]![j] = at(vp, 2 - j).z();
+            mx[i + 2]![j] = at(vpRef, 2 - j).x();
+            my[i + 2]![j] = at(vpRef, 2 - j).y();
+            mz[i + 2]![j] = at(vpRef, 2 - j).z();
 
             const vn = new Vector3Dd(0, 0, 0);
 
@@ -292,8 +299,11 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
     }
 
     public printGeometryMatrices(): void {
+        /// OWN: released at the end of this function
         const mx = this.geometryMatrixX.toArrayCopy();
+        /// OWN: released at the end of this function
         const my = this.geometryMatrixY.toArrayCopy();
+        /// OWN: released at the end of this function
         const mz = this.geometryMatrixZ.toArrayCopy();
 
         platformPrintln(
@@ -418,54 +428,58 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
         const my = ParametricBiCubicPatch.newMatrix();
         const mz = ParametricBiCubicPatch.newMatrix();
         const at = ParametricBiCubicPatch.pointAt;
-        const vp00 = this.contourPoint(0);
-        const vp10 = this.contourPoint(1);
-        const vp11 = this.contourPoint(2);
-        const vp01 = this.contourPoint(3);
+        /// BORROW: result of `ParametricBiCubicPatch.contourPoint`; valid in this function
+        const vp00Ref = this.contourPoint(0);
+        /// BORROW: result of `ParametricBiCubicPatch.contourPoint`; valid in this function
+        const vp10Ref = this.contourPoint(1);
+        /// BORROW: result of `ParametricBiCubicPatch.contourPoint`; valid in this function
+        const vp11Ref = this.contourPoint(2);
+        /// BORROW: result of `ParametricBiCubicPatch.contourPoint`; valid in this function
+        const vp01Ref = this.contourPoint(3);
 
         // Positions with respect to contour curve
-        mx[0]![0] = at(vp00, 0).x();
-        my[0]![0] = at(vp00, 0).y();
-        mz[0]![0] = at(vp00, 0).z();
-        mx[0]![1] = at(vp01, 0).x();
-        my[0]![1] = at(vp01, 0).y();
-        mz[0]![1] = at(vp01, 0).z();
-        mx[1]![0] = at(vp10, 0).x();
-        my[1]![0] = at(vp10, 0).y();
-        mz[1]![0] = at(vp10, 0).z();
-        mx[1]![1] = at(vp11, 0).x();
-        my[1]![1] = at(vp11, 0).y();
-        mz[1]![1] = at(vp11, 0).z();
+        mx[0]![0] = at(vp00Ref, 0).x();
+        my[0]![0] = at(vp00Ref, 0).y();
+        mz[0]![0] = at(vp00Ref, 0).z();
+        mx[0]![1] = at(vp01Ref, 0).x();
+        my[0]![1] = at(vp01Ref, 0).y();
+        mz[0]![1] = at(vp01Ref, 0).z();
+        mx[1]![0] = at(vp10Ref, 0).x();
+        my[1]![0] = at(vp10Ref, 0).y();
+        mz[1]![0] = at(vp10Ref, 0).z();
+        mx[1]![1] = at(vp11Ref, 0).x();
+        my[1]![1] = at(vp11Ref, 0).y();
+        mz[1]![1] = at(vp11Ref, 0).z();
 
         // Partial derivatives with respect to S direction
         // For Hermite contour
-        mx[2]![0] = at(vp00, 2).x();
-        my[2]![0] = at(vp00, 2).y();
-        mz[2]![0] = at(vp00, 2).z();
-        mx[2]![1] = -at(vp01, 1).x();
-        my[2]![1] = -at(vp01, 1).y();
-        mz[2]![1] = -at(vp01, 1).z();
-        mx[3]![0] = at(vp10, 1).x();
-        my[3]![0] = at(vp10, 1).y();
-        mz[3]![0] = at(vp10, 1).z();
-        mx[3]![1] = -at(vp11, 2).x();
-        my[3]![1] = -at(vp11, 2).y();
-        mz[3]![1] = -at(vp11, 2).z();
+        mx[2]![0] = at(vp00Ref, 2).x();
+        my[2]![0] = at(vp00Ref, 2).y();
+        mz[2]![0] = at(vp00Ref, 2).z();
+        mx[2]![1] = -at(vp01Ref, 1).x();
+        my[2]![1] = -at(vp01Ref, 1).y();
+        mz[2]![1] = -at(vp01Ref, 1).z();
+        mx[3]![0] = at(vp10Ref, 1).x();
+        my[3]![0] = at(vp10Ref, 1).y();
+        mz[3]![0] = at(vp10Ref, 1).z();
+        mx[3]![1] = -at(vp11Ref, 2).x();
+        my[3]![1] = -at(vp11Ref, 2).y();
+        mz[3]![1] = -at(vp11Ref, 2).z();
 
         // Partial derivatives with respect to T direction
         // For Hermite contour
-        mx[0]![2] = -at(vp00, 1).x();
-        my[0]![2] = -at(vp00, 1).y();
-        mz[0]![2] = -at(vp00, 1).z();
-        mx[0]![3] = -at(vp01, 2).x();
-        my[0]![3] = -at(vp01, 2).y();
-        mz[0]![3] = -at(vp01, 2).z();
-        mx[1]![2] = at(vp10, 2).x();
-        my[1]![2] = at(vp10, 2).y();
-        mz[1]![2] = at(vp10, 2).z();
-        mx[1]![3] = at(vp11, 1).x();
-        my[1]![3] = at(vp11, 1).y();
-        mz[1]![3] = at(vp11, 1).z();
+        mx[0]![2] = -at(vp00Ref, 1).x();
+        my[0]![2] = -at(vp00Ref, 1).y();
+        mz[0]![2] = -at(vp00Ref, 1).z();
+        mx[0]![3] = -at(vp01Ref, 2).x();
+        my[0]![3] = -at(vp01Ref, 2).y();
+        mz[0]![3] = -at(vp01Ref, 2).z();
+        mx[1]![2] = at(vp10Ref, 2).x();
+        my[1]![2] = at(vp10Ref, 2).y();
+        mz[1]![2] = at(vp10Ref, 2).z();
+        mx[1]![3] = at(vp11Ref, 1).x();
+        my[1]![3] = at(vp11Ref, 1).y();
+        mz[1]![3] = at(vp11Ref, 1).z();
 
         // Ferguson patch: twist vectors (second order partial derivatives)
         // are all 0, as noted on [FOLE1992].11.3.1, equation [FOLE1992].11.84
@@ -637,38 +651,42 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
     copy of given ray with its t set at the nearest intersection, or null if
     the ray misses the patch.
     */
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(r: Ray | null): Ray | null;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
-    public override doIntersectionFirstHit(inRay: Ray | null, outHit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(inRay: Ray | null, outHit?: RayHit | null): Ray | null | boolean {
-        const intersector = this.getRayIntersector();
-        if (outHit === undefined) {
-            if (inRay === null || intersector === null) {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray | null, outHitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(inRay: Ray | null, outHitRef?: RayHit | null): Ray | null | boolean {
+        /// BORROW: result of `ParametricBiCubicPatch.getRayIntersector`; valid in this function
+        const intersectorRef = this.getRayIntersector();
+        if (outHitRef === undefined) {
+            if (inRay === null || intersectorRef === null) {
                 return null;
             }
-            const hit = intersector.intersect(inRay);
+            const hit = intersectorRef.intersect(inRay);
             if (hit === null) {
                 return null;
             }
             return inRay.withT(hit.getT());
         }
-        if (inRay === null || intersector === null) {
+        if (inRay === null || intersectorRef === null) {
             return false;
         }
-        const hit = intersector.intersect(inRay);
+        const hit = intersectorRef.intersect(inRay);
         if (hit === null) {
             return false;
         }
 
-        if (outHit !== null) {
-            if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
+        if (outHitRef !== null) {
+            if (outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData()) {
                 const hitRay = inRay.withT(hit.getT());
-                outHit.setRay(hitRay);
-                if (outHit.needsAnySurfaceData()) {
-                    ParametricBiCubicPatch.fillHitInformation(intersector, hit, inRay, outHit);
+                outHitRef.setRay(hitRay);
+                if (outHitRef.needsAnySurfaceData()) {
+                    ParametricBiCubicPatch.fillHitInformation(intersectorRef, hit, inRay, outHitRef);
                 }
             } else {
-                outHit.setHitDistance(hit.getT());
+                outHitRef.setHitDistance(hit.getT());
             }
         }
         return true;
@@ -683,17 +701,19 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
     information reported is the one for the nearest hit.
     @param inRay ray that intersects current patch
     @param intT ray parameter at the intersection point
-    @param outData receives the intersection details
+    @param outDataRef receives the intersection details
     */
-    public override doExtraInformation(inRay: Ray, intT: number, outData: RayHit): void {
-        const intersector = this.getRayIntersector();
-        if ((inRay as Ray | null) === null || (outData as RayHit | null) === null || intersector === null) {
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, intT: number, outDataRef: RayHit): void {
+        /// BORROW: result of `ParametricBiCubicPatch.getRayIntersector`; valid in this function
+        const intersectorRef = this.getRayIntersector();
+        if ((inRay as Ray | null) === null || (outDataRef as RayHit | null) === null || intersectorRef === null) {
             return;
         }
-        const hit = intersector.intersect(inRay);
+        const hit = intersectorRef.intersect(inRay);
         if (hit === null) {
-            if (outData.needsPoint()) {
-                outData.setPoint(
+            if (outDataRef.needsPoint()) {
+                outDataRef.setPoint(
                     new Vector3Dd(
                         inRay.getOrigin().x() + intT * inRay.getDirection().x(),
                         inRay.getOrigin().y() + intT * inRay.getDirection().y(),
@@ -703,7 +723,7 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
             }
             return;
         }
-        ParametricBiCubicPatch.fillHitInformation(intersector, hit, inRay, outData);
+        ParametricBiCubicPatch.fillHitInformation(intersectorRef, hit, inRay, outDataRef);
     }
 
     /**
@@ -711,16 +731,17 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
     The normal is oriented against the ray direction, as the patch is an
     open surface.
     */
+    /// BORROW: `outDataRef`: valid during the call
     private static fillHitInformation(
         intersector: _ParametricBiCubicPatchIntersector,
         hit: _PatchHit,
         inRay: Ray,
-        outData: RayHit,
+        outDataRef: RayHit,
     ): void {
-        if (outData.needsPoint()) {
-            outData.setPoint(new Vector3Dd(hit.getPointX(), hit.getPointY(), hit.getPointZ()));
+        if (outDataRef.needsPoint()) {
+            outDataRef.setPoint(new Vector3Dd(hit.getPointX(), hit.getPointY(), hit.getPointZ()));
         }
-        if (!outData.needsNormal() && !outData.needsTangent() && !outData.needsTextureCoordinates()) {
+        if (!outDataRef.needsNormal() && !outDataRef.needsTangent() && !outDataRef.needsTextureCoordinates()) {
             return;
         }
 
@@ -740,19 +761,19 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
             normal = normal.multiply(-1);
         }
 
-        if (outData.needsNormal()) {
-            outData.setNormal(normal);
+        if (outDataRef.needsNormal()) {
+            outDataRef.setNormal(normal);
         }
-        if (outData.needsTangent()) {
+        if (outDataRef.needsTangent()) {
             let tangent = dQds;
             if (tangent.length() <= VSDK.EPSILON * VSDK.EPSILON) {
                 tangent = dQdt;
             }
-            outData.setTangent(tangent.normalized());
+            outDataRef.setTangent(tangent.normalized());
         }
-        if (outData.needsTextureCoordinates()) {
-            outData.setU(hit.getU());
-            outData.setV(hit.getV());
+        if (outDataRef.needsTextureCoordinates()) {
+            outDataRef.setU(hit.getU());
+            outDataRef.setV(hit.getV());
         }
     }
 
@@ -763,10 +784,12 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): number[] | Float64Array {
-        const intersector = this.getRayIntersector();
-        if (intersector !== null) {
-            return intersector.getMinMax();
+        /// BORROW: result of `ParametricBiCubicPatch.getRayIntersector`; valid in this function
+        const intersectorRef = this.getRayIntersector();
+        if (intersectorRef !== null) {
+            return intersectorRef.getMinMax();
         } else if (this.contourCurve !== null) {
             return this.contourCurve.getMinMax();
         } else {
@@ -777,6 +800,7 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
             let maxX = -Double.MAX_VALUE;
             let maxY = -Double.MAX_VALUE;
             let maxZ = -Double.MAX_VALUE;
+            /// OWN: returned to the caller
             const minMax: number[] = [0, 0, 0, 0, 0, 0];
             let i: number, j: number;
 
@@ -811,9 +835,11 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
     [0, 1], so the lines of the mesh are isoparametric lines of the patch.
     @return a new mesh
     */
+    /// OWN (return): new object; the caller owns it
     public exportToQuadMesh(): QuadMesh {
         const steps = Math.max(1, this.getApproximationSteps());
         const n = steps + 1;
+        /// OWN: returned to the caller
         const mesh = new QuadMesh();
         let i: number;
         let j: number;
@@ -861,10 +887,12 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
         return this.geometryMatrixZ;
     }
 
+    /// BORROW (return): attribute `contourCurve`
     public getContourCurve(): ParametricCurve | null {
         return this.contourCurve;
     }
 
+    /// OWN: `value`: kept in attribute `contourCurve`; released with this patch; may be null
     public setContourCurve(value: ParametricCurve | null): void {
         this.contourCurve = value;
     }

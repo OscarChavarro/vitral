@@ -85,6 +85,7 @@ export class PlanarHalfSpace extends Solid {
         this.plane.setD(d);
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copyGeometry(): Geometry | null {
         return new PlanarHalfSpace(this.plane);
     }
@@ -97,6 +98,7 @@ export class PlanarHalfSpace extends Solid {
         this.plane.getBounds(result);
     }
 
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array | number[] {
         return this.plane.getMinMax();
     }
@@ -213,28 +215,31 @@ export class PlanarHalfSpace extends Solid {
         throw new IllegalStateException("Planar half-space containment is indeterminate or invalid");
     }
 
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call
     public override queryFirstHit(
         ray: Ray,
         query: RayCrossingQuery,
-        hit: RayHit | null,
-        boundary: RayBoundary | null = null,
+        hitRef: RayHit | null,
+        boundaryRef: RayBoundary | null = null,
     ): RayFirstHitStatus {
-        if (boundary) boundary.assign(new RayBoundary());
+        if (boundaryRef) boundaryRef.assign(new RayBoundary());
         const planeBoundary = new RayBoundary();
-        const status = this.plane.queryFirstHit(ray, query, hit, boundary ? planeBoundary : null);
-        if (status === RayFirstHitStatus.Hit && boundary) boundary.assign(new RayBoundary(planeBoundary.getT(), this));
+        const status = this.plane.queryFirstHit(ray, query, hitRef, boundaryRef ? planeBoundary : null);
+        if (status === RayFirstHitStatus.Hit && boundaryRef)
+            boundaryRef.assign(new RayBoundary(planeBoundary.getT(), this));
         return status;
     }
 
-    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit | null): RayFirstHitStatus {
-        if (hit) hit.clear();
-        if (!hit || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT()))
+    /// BORROW: `hitRef`: valid during the call
+    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hitRef: RayHit | null): RayFirstHitStatus {
+        if (hitRef) hitRef.clear();
+        if (!hitRef || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT()))
             return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() !== 0) return RayFirstHitStatus.Unsupported;
         return this.plane.querySurfaceDetail(
             ray,
             new RayBoundary(boundary.getT(), this.plane, boundary.isNormalReversed()),
-            hit,
+            hitRef,
         );
     }
 
@@ -304,16 +309,19 @@ export class PlanarHalfSpace extends Solid {
         return RaySolidQueryStatus.Supported;
     }
 
-    public override doIntersectionFirstHit(ray: Ray, hit: RayHit): boolean;
-    public override doIntersectionFirstHit(ray: Ray, hit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(ray: Ray, hit: RayHit | null): boolean {
+    /// BORROW: `hitRef`: valid during the call
+    public override doIntersectionFirstHit(ray: Ray, hitRef: RayHit): boolean;
+    /// BORROW: `hitRef`: valid during the call
+    public override doIntersectionFirstHit(ray: Ray, hitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(ray: Ray, hitRef: RayHit | null): boolean {
         return (
-            this.queryFirstHit(ray, new RayCrossingQuery(0, Double.POSITIVE_INFINITY), hit) === RayFirstHitStatus.Hit
+            this.queryFirstHit(ray, new RayCrossingQuery(0, Double.POSITIVE_INFINITY), hitRef) === RayFirstHitStatus.Hit
         );
     }
 
-    public override doExtraInformation(ray: Ray, t: number, hit: RayHit): void {
-        this.plane.doExtraInformation(ray, t, hit);
+    /// BORROW: `hitRef`: valid during the call
+    public override doExtraInformation(ray: Ray, t: number, hitRef: RayHit): void {
+        this.plane.doExtraInformation(ray, t, hitRef);
     }
 
     //= Boundary representation =============================================
@@ -338,7 +346,9 @@ export class PlanarHalfSpace extends Solid {
     @param depth thickness of the slab, below the plane
     @return a new polyhedral solid, or null if the plane is not valid
     */
+    /// OWN (return): new solid or null; the caller owns it, except a `PolyhedralBoundedSolid`, which returns itself
     public override exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid | null;
+    /// OWN (return): new solid; the caller owns it
     public override exportToPolyhedralBoundedSolid(halfSize: number, depth: number): PolyhedralBoundedSolid | null;
     public override exportToPolyhedralBoundedSolid(halfSize?: number, depth?: number): PolyhedralBoundedSolid | null {
         if (halfSize === undefined || depth === undefined) {
@@ -371,6 +381,7 @@ export class PlanarHalfSpace extends Solid {
             [0, 0, 0, 1],
         ]);
 
+        /// OWN: new solid; returned to the caller
         const solid = new Box(
             new Vector3Dd(-halfSize, -halfSize, -depth),
             new Vector3Dd(halfSize, halfSize, 0),

@@ -16,11 +16,12 @@ export class QuarticSolver {
     /** A double root can have a negative discriminant by rounding. */
     private static readonly DOUBLE_ROOT_TOLERANCE = 1.0e-13;
 
-    private static hasDifficultCoefficients(n: number, coefficients: ArrayLike<number>): number {
+    /// BORROW: `coefficientsRef`: valid during the call
+    private static hasDifficultCoefficients(n: number, coefficientsRef: ArrayLike<number>): number {
         let largestCoefficient = 0.0;
         for (let coefficientIndex = 0; coefficientIndex <= n; coefficientIndex++) {
-            if (JavaMath.abs(coefficients[coefficientIndex]!) > largestCoefficient) {
-                largestCoefficient = JavaMath.abs(coefficients[coefficientIndex]!);
+            if (JavaMath.abs(coefficientsRef[coefficientIndex]!) > largestCoefficient) {
+                largestCoefficient = JavaMath.abs(coefficientsRef[coefficientIndex]!);
             }
         }
 
@@ -29,8 +30,11 @@ export class QuarticSolver {
         }
 
         for (let coefficientIndex = 0; coefficientIndex <= n; coefficientIndex++) {
-            if (coefficients[coefficientIndex] !== 0.0) {
-                if (largestCoefficient / JavaMath.abs(coefficients[coefficientIndex]!) > QuarticSolver.FUDGE_FACTOR1) {
+            if (coefficientsRef[coefficientIndex] !== 0.0) {
+                if (
+                    largestCoefficient / JavaMath.abs(coefficientsRef[coefficientIndex]!) >
+                    QuarticSolver.FUDGE_FACTOR1
+                ) {
                     return 1;
                 }
             }
@@ -39,7 +43,13 @@ export class QuarticSolver {
         return 0;
     }
 
-    public static solve(coefficients: ArrayLike<number>, roots: number[], minValue: number, epsilon: number): number {
+    /// BORROW: `coefficientsRef`, `rootsRef`: valid during the call
+    public static solve(
+        coefficientsRef: ArrayLike<number>,
+        rootsRef: number[],
+        minValue: number,
+        epsilon: number,
+    ): number {
         const cubic: number[] = [0, 0, 0, 0];
         const cubicRoots: number[] = [0, 0, 0];
         let normalizedY: number;
@@ -55,36 +65,36 @@ export class QuarticSolver {
         let quadraticCoefficient: number;
         let constantTerm: number;
 
-        if (QuarticSolver.hasDifficultCoefficients(4, coefficients) !== 0) {
-            if (JavaMath.abs(coefficients[0]!) < QuarticSolver.COEFFICIENT_LIMIT) {
-                if (JavaMath.abs(coefficients[1]!) < QuarticSolver.COEFFICIENT_LIMIT) {
-                    return QuadraticSolver.solve(coefficients, 2, roots);
+        if (QuarticSolver.hasDifficultCoefficients(4, coefficientsRef) !== 0) {
+            if (JavaMath.abs(coefficientsRef[0]!) < QuarticSolver.COEFFICIENT_LIMIT) {
+                if (JavaMath.abs(coefficientsRef[1]!) < QuarticSolver.COEFFICIENT_LIMIT) {
+                    return QuadraticSolver.solve(coefficientsRef, 2, rootsRef);
                 }
-                return CubicSolver.solve(coefficients, 1, roots);
+                return CubicSolver.solve(coefficientsRef, 1, rootsRef);
             }
-            const polynomialSolver = new PolynomialSolver(4, coefficients);
-            return polynomialSolver.solve(roots, minValue, epsilon);
+            const polynomialSolver = new PolynomialSolver(4, coefficientsRef);
+            return polynomialSolver.solve(rootsRef, minValue, epsilon);
         }
 
-        const normalizedC0 = coefficients[0]!;
+        const normalizedC0 = coefficientsRef[0]!;
         if (JavaMath.abs(normalizedC0) < QuarticSolver.COEFFICIENT_LIMIT) {
-            return CubicSolver.solve(coefficients, 1, roots);
+            return CubicSolver.solve(coefficientsRef, 1, rootsRef);
         }
-        if (JavaMath.abs(coefficients[4]!) < QuarticSolver.COEFFICIENT_LIMIT) {
-            const cubicRootCount = CubicSolver.solve(coefficients, roots);
-            roots[cubicRootCount] = 0.0;
+        if (JavaMath.abs(coefficientsRef[4]!) < QuarticSolver.COEFFICIENT_LIMIT) {
+            const cubicRootCount = CubicSolver.solve(coefficientsRef, rootsRef);
+            rootsRef[cubicRootCount] = 0.0;
             return cubicRootCount + 1;
         }
         if (normalizedC0 !== 1.0) {
-            normalizedC1 = coefficients[1]! / normalizedC0;
-            normalizedC2 = coefficients[2]! / normalizedC0;
-            normalizedC3 = coefficients[3]! / normalizedC0;
-            normalizedC4 = coefficients[4]! / normalizedC0;
+            normalizedC1 = coefficientsRef[1]! / normalizedC0;
+            normalizedC2 = coefficientsRef[2]! / normalizedC0;
+            normalizedC3 = coefficientsRef[3]! / normalizedC0;
+            normalizedC4 = coefficientsRef[4]! / normalizedC0;
         } else {
-            normalizedC1 = coefficients[1]!;
-            normalizedC2 = coefficients[2]!;
-            normalizedC3 = coefficients[3]!;
-            normalizedC4 = coefficients[4]!;
+            normalizedC1 = coefficientsRef[1]!;
+            normalizedC2 = coefficientsRef[2]!;
+            normalizedC3 = coefficientsRef[3]!;
+            normalizedC4 = coefficientsRef[4]!;
         }
 
         let leadingCoefficient = 4.0 * normalizedC4;
@@ -136,8 +146,8 @@ export class QuarticSolver {
         discriminant = quadraticCoefficient * quadraticCoefficient - 4.0 * constantTerm;
         if (discriminant >= -QuarticSolver.DOUBLE_ROOT_TOLERANCE * quadraticCoefficient * quadraticCoefficient) {
             discriminant = JavaMath.sqrt(JavaMath.max(0.0, discriminant));
-            roots[0] = 0.5 * (quadraticCoefficient + discriminant);
-            roots[1] = 0.5 * (quadraticCoefficient - discriminant);
+            rootsRef[0] = 0.5 * (quadraticCoefficient + discriminant);
+            rootsRef[1] = 0.5 * (quadraticCoefficient - discriminant);
             rootCount = 2;
         }
 
@@ -146,8 +156,8 @@ export class QuarticSolver {
         discriminant = quadraticCoefficient * quadraticCoefficient - 4.0 * constantTerm;
         if (discriminant >= -QuarticSolver.DOUBLE_ROOT_TOLERANCE * quadraticCoefficient * quadraticCoefficient) {
             discriminant = JavaMath.sqrt(JavaMath.max(0.0, discriminant));
-            roots[rootCount++] = 0.5 * (quadraticCoefficient + discriminant);
-            roots[rootCount++] = 0.5 * (quadraticCoefficient - discriminant);
+            rootsRef[rootCount++] = 0.5 * (quadraticCoefficient + discriminant);
+            rootsRef[rootCount++] = 0.5 * (quadraticCoefficient - discriminant);
         }
         return rootCount;
     }

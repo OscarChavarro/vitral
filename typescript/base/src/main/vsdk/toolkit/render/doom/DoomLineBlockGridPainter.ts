@@ -114,17 +114,18 @@ export class DoomLineBlockGridPainter {
 
     /**
     Adds the lines between the blocks, the border and the square of the origin.
-    @param out list that receives the triangles, in map units
+    @param outRef list that receives the triangles, in map units
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     */
-    public static paintGrid(out: Gizmo3DDrawList, grid: DoomLineBlockGrid, height: number, camera: Camera): void {
+    /// BORROW: `outRef`, `cameraRef`: valid during the call
+    public static paintGrid(outRef: Gizmo3DDrawList, grid: DoomLineBlockGrid, height: number, cameraRef: Camera): void {
         const self = DoomLineBlockGridPainter;
         if (grid.getBlockCount() <= 0) {
             return;
         }
-        const view = new CameraRaySampler(camera);
-        const near = camera.getNearPlaneDistance();
+        const view = new CameraRaySampler(cameraRef);
+        const near = cameraRef.getNearPlaneDistance();
         const bounds = grid.getBounds();
         const left = bounds.getMinimum().x();
         const bottom = bounds.getMinimum().y();
@@ -158,31 +159,32 @@ export class DoomLineBlockGridPainter {
                 near,
             );
         }
-        self.addAll(out, triangles, self.GRAY, 1.0);
+        self.addAll(outRef, triangles, self.GRAY, 1.0);
 
         self.addFrame(triangles, bounds, height, self.BORDER_WIDTH, view, near);
         const origin = new Vector2Dd(left, bottom);
         const half = (self.ORIGIN_SIZE / 2.0) * DoomBspNodePainter.unitsPerPixel(origin, height, view, near);
         self.addSquare(triangles, origin, half, height);
-        self.addAll(out, triangles, self.WHITE, 1.0);
+        self.addAll(outRef, triangles, self.WHITE, 1.0);
     }
 
     /**
     Adds the veil and the frame of some blocks.
-    @param out list that receives the triangles, in map units
+    @param outRef list that receives the triangles, in map units
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     */
+    /// BORROW: `outRef`, `cameraRef`: valid during the call
     public static paintBlocks(
-        out: Gizmo3DDrawList,
+        outRef: Gizmo3DDrawList,
         grid: DoomLineBlockGrid,
         blocks: ArrayList<number>,
         height: number,
-        camera: Camera,
+        cameraRef: Camera,
     ): void {
         const self = DoomLineBlockGridPainter;
-        const view = new CameraRaySampler(camera);
-        const near = camera.getNearPlaneDistance();
+        const view = new CameraRaySampler(cameraRef);
+        const near = cameraRef.getNearPlaneDistance();
         const triangles = new ArrayList<Vector3Dd>();
         for (let i = 0; i < blocks.size(); i++) {
             const bounds = grid.getBlockBounds(blocks.get(i));
@@ -197,35 +199,36 @@ export class DoomLineBlockGridPainter {
                 new Vector2Dd(minimum.x(), maximum.y()),
             );
         }
-        self.addAll(out, triangles, self.CYAN, self.BLOCK_VEIL_OPACITY);
+        self.addAll(outRef, triangles, self.CYAN, self.BLOCK_VEIL_OPACITY);
         for (let i = 0; i < blocks.size(); i++) {
             self.addFrame(triangles, grid.getBlockBounds(blocks.get(i)), height, self.BLOCK_FRAME_WIDTH, view, near);
         }
-        self.addAll(out, triangles, self.CYAN, 1.0);
+        self.addAll(outRef, triangles, self.CYAN, 1.0);
     }
 
     /**
     Adds lines of a map: the two sided ones in yellow, then the one sided ones
     in red, then the selected one in white; numbers that are not lines of the
     map are left out.
-    @param out list that receives the triangles, in map units
+    @param outRef list that receives the triangles, in map units
     @param selectedLine the line drawn in white, or -1
     @param width the thickness of the lines, in pixels: LINE_WIDTH or BLOCK_LINE_WIDTH
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     */
+    /// BORROW: `outRef`, `cameraRef`: valid during the call
     public static paintLines(
-        out: Gizmo3DDrawList,
+        outRef: Gizmo3DDrawList,
         map: DoomMap,
         lines: ArrayList<number>,
         selectedLine: number,
         width: number,
         height: number,
-        camera: Camera,
+        cameraRef: Camera,
     ): void {
         const self = DoomLineBlockGridPainter;
-        const view = new CameraRaySampler(camera);
-        const near = camera.getNearPlaneDistance();
+        const view = new CameraRaySampler(cameraRef);
+        const near = cameraRef.getNearPlaneDistance();
         const triangles = new ArrayList<Vector3Dd>();
         for (let pass = 0; pass < 2; pass++) {
             for (let i = 0; i < lines.size(); i++) {
@@ -238,11 +241,11 @@ export class DoomLineBlockGridPainter {
                     self.addLine(triangles, map, line, height, width, view, near);
                 }
             }
-            self.addAll(out, triangles, pass === 0 ? self.YELLOW : self.RED, 1.0);
+            self.addAll(outRef, triangles, pass === 0 ? self.YELLOW : self.RED, 1.0);
         }
         if (selectedLine >= 0 && selectedLine < map.getLines().size()) {
             self.addLine(triangles, map, selectedLine, height, width, view, near);
-            self.addAll(out, triangles, self.WHITE, 1.0);
+            self.addAll(outRef, triangles, self.WHITE, 1.0);
         }
     }
 
@@ -250,22 +253,23 @@ export class DoomLineBlockGridPainter {
     Adds the words of the figure, or nothing for what is out of the view: `origin (x, y)` beside the square of the
     origin, the number of each selected block inside its lower left corner, and the number of each line beside its
     middle, of the color of the line.
-    @param out list that receives the labels, in pixels of the viewport from its upper left corner
+    @param outRef list that receives the labels, in pixels of the viewport from its upper left corner
     @param blocks the selected blocks, none for the whole grid
     @param lines the lines whose numbers are written, none for no numbers
     @param selectedLine the line written in white, or -1
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     */
+    /// BORROW: `outRef`, `cameraRef`: valid during the call
     public static paintLabels(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         grid: DoomLineBlockGrid,
         map: DoomMap,
         blocks: ArrayList<number>,
         lines: ArrayList<number>,
         selectedLine: number,
         height: number,
-        camera: Camera,
+        cameraRef: Camera,
     ): void {
         const self = DoomLineBlockGridPainter;
         if (grid.getBlockCount() <= 0) {
@@ -273,22 +277,22 @@ export class DoomLineBlockGridPainter {
         }
         const origin = grid.getOrigin();
         self.addLabel(
-            out,
+            outRef,
             origin.x(),
             origin.y(),
             height,
-            camera,
+            cameraRef,
             "origin (" + String(origin.x()) + ", " + String(origin.y()) + ")",
             self.WHITE,
         );
         for (let i = 0; i < blocks.size(); i++) {
             const bounds = grid.getBlockBounds(blocks.get(i));
             self.addLabel(
-                out,
+                outRef,
                 bounds.getMinimum().x(),
                 bounds.getMinimum().y(),
                 height,
-                camera,
+                cameraRef,
                 "block " + String(blocks.get(i)),
                 self.CYAN,
             );
@@ -303,11 +307,11 @@ export class DoomLineBlockGridPainter {
             const end = map.getVertices().get(l.getEndVertex());
             const color = line === selectedLine ? self.WHITE : self.isOneSided(map, line) ? self.RED : self.YELLOW;
             self.addLabel(
-                out,
+                outRef,
                 (start.x() + end.x()) / 2.0,
                 (start.y() + end.y()) / 2.0,
                 height,
-                camera,
+                cameraRef,
                 String(line),
                 color,
             );
@@ -318,8 +322,9 @@ export class DoomLineBlockGridPainter {
     Writes the rows of getHudRows in the upper left corner of the view, each
     one of the color of what it says.
     */
+    /// BORROW: `outRef`: valid during the call
     public static paintHud(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         grid: DoomLineBlockGrid,
         map: DoomMap,
         block: number,
@@ -330,7 +335,7 @@ export class DoomLineBlockGridPainter {
         const colors = new ArrayList<ColorRgb>();
         DoomLineBlockGridPainter.addHudRows(rows, colors, grid, map, block, list, word);
         for (let i = 0; i < rows.size(); i++) {
-            out.addOverlayLabel(
+            outRef.addOverlayLabel(
                 DoomBspLeafPainter.HUD_MARGIN,
                 DoomBspLeafPainter.HUD_TOP + (i + 1) * DoomBspLeafPainter.HUD_ROW_HEIGHT,
                 rows.get(i),
@@ -362,9 +367,10 @@ export class DoomLineBlockGridPainter {
         return rows;
     }
 
+    /// BORROW: `rowsRef`, `colorsRef`: valid during the call
     private static addHudRows(
-        rows: ArrayList<string>,
-        colors: ArrayList<ColorRgb>,
+        rowsRef: ArrayList<string>,
+        colorsRef: ArrayList<ColorRgb>,
         grid: DoomLineBlockGrid,
         map: DoomMap,
         block: number,
@@ -373,14 +379,14 @@ export class DoomLineBlockGridPainter {
     ): void {
         const self = DoomLineBlockGridPainter;
         if (!grid.hasHeader()) {
-            self.addRow(rows, colors, "Block map: no header, the lump is too short", self.GRAY);
+            self.addRow(rowsRef, colorsRef, "Block map: no header, the lump is too short", self.GRAY);
             return;
         }
         if (block < 0 && list < 0) {
             const bounds = grid.getBounds();
             self.addRow(
-                rows,
-                colors,
+                rowsRef,
+                colorsRef,
                 "Block map: " +
                     String(grid.getColumns()) +
                     " x " +
@@ -392,8 +398,8 @@ export class DoomLineBlockGridPainter {
                 self.WHITE,
             );
             self.addRow(
-                rows,
-                colors,
+                rowsRef,
+                colorsRef,
                 "from " +
                     self.pointName(bounds.getMinimum()) +
                     " to " +
@@ -403,8 +409,8 @@ export class DoomLineBlockGridPainter {
                     " lists",
                 self.WHITE,
             );
-            self.addRow(rows, colors, "yellow: two sided lines", self.YELLOW);
-            self.addRow(rows, colors, "red: one sided lines, which stop every body", self.RED);
+            self.addRow(rowsRef, colorsRef, "yellow: two sided lines", self.YELLOW);
+            self.addRow(rowsRef, colorsRef, "red: one sided lines, which stop every body", self.RED);
             return;
         }
 
@@ -413,8 +419,8 @@ export class DoomLineBlockGridPainter {
             list >= 0 ? list : block < grid.getBlockCount() ? grid.getListIndexOf(grid.getListOffsetOf(block)) : -1;
         if (list >= 0) {
             self.addRow(
-                rows,
-                colors,
+                rowsRef,
+                colorsRef,
                 "List " +
                     String(list) +
                     ": " +
@@ -428,8 +434,8 @@ export class DoomLineBlockGridPainter {
             const b = blocks.get(i);
             const bounds = grid.getBlockBounds(b);
             self.addRow(
-                rows,
-                colors,
+                rowsRef,
+                colorsRef,
                 "Block " +
                     String(b) +
                     ": column " +
@@ -446,18 +452,18 @@ export class DoomLineBlockGridPainter {
             );
         }
         if (blocks.size() > 2) {
-            self.addRow(rows, colors, "and " + String(blocks.size() - 2) + " blocks more", self.CYAN);
+            self.addRow(rowsRef, colorsRef, "and " + String(blocks.size() - 2) + " blocks more", self.CYAN);
         }
         if (shown < 0) {
-            self.addRow(rows, colors, "the offset is out of the lists", self.GRAY);
+            self.addRow(rowsRef, colorsRef, "the offset is out of the lists", self.GRAY);
             return;
         }
         if (list < 0) {
-            self.addRow(rows, colors, "list " + String(shown), self.WHITE);
+            self.addRow(rowsRef, colorsRef, "list " + String(shown), self.WHITE);
         }
         const words = grid.getListWords(grid.getListStarts().get(shown));
         if (!words.isEmpty() && words.get(0) === DoomLineBlockGrid.LIST_START) {
-            self.addRow(rows, colors, "head 0: the engine checks the line 0 too", self.GRAY);
+            self.addRow(rowsRef, colorsRef, "head 0: the engine checks the line 0 too", self.GRAY);
         }
         const lines = grid.getLinesOf(blocks);
         const oneSided = new ArrayList<number>();
@@ -471,12 +477,12 @@ export class DoomLineBlockGridPainter {
             }
         }
         if (lines.isEmpty()) {
-            self.addRow(rows, colors, "no lines", self.GRAY);
+            self.addRow(rowsRef, colorsRef, "no lines", self.GRAY);
         }
-        self.addNumberRows(rows, colors, "one sided: ", oneSided, self.RED);
-        self.addNumberRows(rows, colors, "two sided: ", twoSided, self.YELLOW);
+        self.addNumberRows(rowsRef, colorsRef, "one sided: ", oneSided, self.RED);
+        self.addNumberRows(rowsRef, colorsRef, "two sided: ", twoSided, self.YELLOW);
         if (list >= 0 && word >= 0) {
-            self.addRow(rows, colors, self.wordName(grid, list, word), self.WHITE);
+            self.addRow(rowsRef, colorsRef, self.wordName(grid, list, word), self.WHITE);
         }
     }
 
@@ -494,9 +500,10 @@ export class DoomLineBlockGridPainter {
         return "word " + String(word) + ": line " + String(words.get(word));
     }
 
+    /// BORROW: `rowsRef`, `colorsRef`: valid during the call
     private static addNumberRows(
-        rows: ArrayList<string>,
-        colors: ArrayList<ColorRgb>,
+        rowsRef: ArrayList<string>,
+        colorsRef: ArrayList<ColorRgb>,
         title: string,
         numbers: ArrayList<number>,
         color: ColorRgb,
@@ -504,7 +511,7 @@ export class DoomLineBlockGridPainter {
         const self = DoomLineBlockGridPainter;
         for (let first = 0; first < numbers.size(); first += self.NUMBERS_PER_ROW) {
             const last = Math.min(numbers.size(), first + self.NUMBERS_PER_ROW);
-            self.addRow(rows, colors, (first === 0 ? title : "") + self.numbers(numbers, first, last), color);
+            self.addRow(rowsRef, colorsRef, (first === 0 ? title : "") + self.numbers(numbers, first, last), color);
         }
     }
 
@@ -520,24 +527,31 @@ export class DoomLineBlockGridPainter {
         return "(" + String(point.x()) + ", " + String(point.y()) + ")";
     }
 
-    private static addRow(rows: ArrayList<string>, colors: ArrayList<ColorRgb>, row: string, color: ColorRgb): void {
-        rows.add(row);
-        colors.add(color);
+    /// BORROW: `rowsRef`, `colorsRef`: valid during the call
+    private static addRow(
+        rowsRef: ArrayList<string>,
+        colorsRef: ArrayList<ColorRgb>,
+        row: string,
+        color: ColorRgb,
+    ): void {
+        rowsRef.add(row);
+        colorsRef.add(color);
     }
 
+    /// BORROW: `outRef`, `cameraRef`: valid during the call
     private static addLabel(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         x: number,
         y: number,
         height: number,
-        camera: Camera,
+        cameraRef: Camera,
         text: string,
         color: ColorRgb,
     ): void {
         const self = DoomLineBlockGridPainter;
-        const point = camera.projectPoint(new Vector3Dd(x, y, height));
+        const point = cameraRef.projectPoint(new Vector3Dd(x, y, height));
         if (point !== null) {
-            out.addOverlayLabel(
+            outRef.addOverlayLabel(
                 point.x() + self.LABEL_GAP,
                 point.y() - self.LABEL_GAP,
                 text,
@@ -548,20 +562,22 @@ export class DoomLineBlockGridPainter {
         }
     }
 
+    /// BORROW: `outRef`, `trianglesRef`: valid during the call
     private static addAll(
-        out: Gizmo3DDrawList,
-        triangles: ArrayList<Vector3Dd>,
+        outRef: Gizmo3DDrawList,
+        trianglesRef: ArrayList<Vector3Dd>,
         color: ColorRgb,
         opacity: number,
     ): void {
-        if (!triangles.isEmpty()) {
-            out.addTriangles(triangles.toArray(), color, opacity);
+        if (!trianglesRef.isEmpty()) {
+            outRef.addTriangles(trianglesRef.toArray(), color, opacity);
         }
-        triangles.clear();
+        trianglesRef.clear();
     }
 
+    /// BORROW: `trianglesRef`: valid during the call
     private static addLine(
-        triangles: ArrayList<Vector3Dd>,
+        trianglesRef: ArrayList<Vector3Dd>,
         map: DoomMap,
         line: number,
         height: number,
@@ -573,7 +589,7 @@ export class DoomLineBlockGridPainter {
         const start = map.getVertices().get(l.getStartVertex());
         const end = map.getVertices().get(l.getEndVertex());
         DoomBspNodePainter.addBand(
-            triangles,
+            trianglesRef,
             new Vector2Dd(start.x(), start.y()),
             new Vector2Dd(end.x(), end.y()),
             height,
@@ -587,8 +603,9 @@ export class DoomLineBlockGridPainter {
     /**
     The four sides of a box, each one longer by half its width at both ends, so that the corners are closed
     */
+    /// BORROW: `trianglesRef`: valid during the call
     private static addFrame(
-        triangles: ArrayList<Vector3Dd>,
+        trianglesRef: ArrayList<Vector3Dd>,
         bounds: Bounds2Di,
         height: number,
         width: number,
@@ -602,13 +619,28 @@ export class DoomLineBlockGridPainter {
             new Vector2Dd(bounds.getMinimum().x(), bounds.getMaximum().y()),
         ];
         for (let i = 0; i < 4; i++) {
-            DoomBspNodePainter.addBand(triangles, corners[i]!, corners[(i + 1) % 4]!, height, width, true, view, near);
+            DoomBspNodePainter.addBand(
+                trianglesRef,
+                corners[i]!,
+                corners[(i + 1) % 4]!,
+                height,
+                width,
+                true,
+                view,
+                near,
+            );
         }
     }
 
-    private static addSquare(triangles: ArrayList<Vector3Dd>, center: Vector2Dd, half: number, height: number): void {
+    /// BORROW: `trianglesRef`: valid during the call
+    private static addSquare(
+        trianglesRef: ArrayList<Vector3Dd>,
+        center: Vector2Dd,
+        half: number,
+        height: number,
+    ): void {
         DoomLineBlockGridPainter.addQuadrilateral(
-            triangles,
+            trianglesRef,
             height,
             new Vector2Dd(center.x() - half, center.y() - half),
             new Vector2Dd(center.x() + half, center.y() - half),
@@ -617,19 +649,20 @@ export class DoomLineBlockGridPainter {
         );
     }
 
+    /// BORROW: `trianglesRef`: valid during the call
     private static addQuadrilateral(
-        triangles: ArrayList<Vector3Dd>,
+        trianglesRef: ArrayList<Vector3Dd>,
         height: number,
         a: Vector2Dd,
         b: Vector2Dd,
         c: Vector2Dd,
         d: Vector2Dd,
     ): void {
-        triangles.add(new Vector3Dd(a.x(), a.y(), height));
-        triangles.add(new Vector3Dd(b.x(), b.y(), height));
-        triangles.add(new Vector3Dd(c.x(), c.y(), height));
-        triangles.add(new Vector3Dd(a.x(), a.y(), height));
-        triangles.add(new Vector3Dd(c.x(), c.y(), height));
-        triangles.add(new Vector3Dd(d.x(), d.y(), height));
+        trianglesRef.add(new Vector3Dd(a.x(), a.y(), height));
+        trianglesRef.add(new Vector3Dd(b.x(), b.y(), height));
+        trianglesRef.add(new Vector3Dd(c.x(), c.y(), height));
+        trianglesRef.add(new Vector3Dd(a.x(), a.y(), height));
+        trianglesRef.add(new Vector3Dd(c.x(), c.y(), height));
+        trianglesRef.add(new Vector3Dd(d.x(), d.y(), height));
     }
 }

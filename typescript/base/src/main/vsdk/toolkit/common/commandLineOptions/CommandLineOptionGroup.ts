@@ -16,8 +16,10 @@ selected.
 export class CommandLineOptionGroup {
     private readonly name: string;
     private readonly title: string;
+    /// BORROW: elements are members of the subclass of this group; they live as long as it
     private readonly options: CommandLineOption[] = [];
-    private requirementSelector: ChoiceOption | null = null;
+    /// BORROW: option of a group of the caller, or null; must outlive this group
+    private requirementSelectorRef: ChoiceOption | null = null;
     private requirementValue = 0;
 
     /**
@@ -38,7 +40,7 @@ export class CommandLineOptionGroup {
     The group applies only when `selector` has the value `value`
     */
     protected setRequirement(selector: ChoiceOption, value: number): void {
-        this.requirementSelector = selector;
+        this.requirementSelectorRef = selector;
         this.requirementValue = value;
     }
 
@@ -63,11 +65,12 @@ export class CommandLineOptionGroup {
     }
 
     public hasRequirement(): boolean {
-        return this.requirementSelector !== null;
+        return this.requirementSelectorRef !== null;
     }
 
+    /// BORROW (return): attribute `requirementSelectorRef`
     public getRequirementSelector(): ChoiceOption | null {
-        return this.requirementSelector;
+        return this.requirementSelectorRef;
     }
 
     public getRequirementValue(): number {
@@ -79,6 +82,6 @@ export class CommandLineOptionGroup {
     required value
     */
     public isApplicable(): boolean {
-        return this.requirementSelector === null || this.requirementSelector.getValue() === this.requirementValue;
+        return this.requirementSelectorRef === null || this.requirementSelectorRef.getValue() === this.requirementValue;
     }
 }

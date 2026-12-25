@@ -12,8 +12,11 @@ including one that can not seek.
 */
 export class _MgfInput {
     private readonly fileName: string;
-    private readonly source: PersistenceElement | null;
-    private readonly ownsSource: boolean;
+    /// OWN: source of an included file; closed in `close` and released with this object; null for the main input
+    private readonly ownedSource: PersistenceElement | null;
+    // The source that is read
+    /// BORROW: `ownedSource` or source of the caller of `MgfReader.read`; may be null; must outlive this input
+    private readonly sourceRef: PersistenceElement | null;
     private readonly id: number;
     private inputLine: string;
     private lineNumber: number;
@@ -21,22 +24,28 @@ export class _MgfInput {
     private firstKeptLineNumber: number; // Line number before the first kept line was read
     private nextKeptLine: number; // Kept line read next; the size of keptLines when reading the input
     private openArrays: number;
-    private readonly previous: _MgfInput | null;
+    /// ARENA: input below in the `_MgfInputStack`; released by the stack when popped
+    private readonly previousRef: _MgfInput | null;
 
     /**
-    @param inSource the input, positioned at its start; closed with this
-    context when inOwnsSource
+    @param inOwnedSource the input, positioned at its start, when this context
+    closes it; or null
+    @param inSourceRef the input, positioned at its start; the same as
+    inOwnedSource when it is not null
     */
+    /// OWN: `inOwnedSource`: ownership passes to this input; may be null
+    /// ARENA: `inPreviousRef`: input below in the `_MgfInputStack`, or null; released by the stack when popped
+    /// BORROW: `inSourceRef`: kept in attribute `sourceRef`
     public constructor(
         inFileName: string,
-        inSource: PersistenceElement | null,
-        inOwnsSource: boolean,
+        inOwnedSource: PersistenceElement | null,
+        inSourceRef: PersistenceElement | null,
         inId: number,
-        inPrevious: _MgfInput | null,
+        inPreviousRef: _MgfInput | null,
     ) {
         this.fileName = inFileName;
-        this.source = inSource;
-        this.ownsSource = inOwnsSource;
+        this.ownedSource = inOwnedSource;
+        this.sourceRef = inSourceRef;
         this.id = inId;
         this.inputLine = "";
         this.lineNumber = 0;
@@ -44,14 +53,14 @@ export class _MgfInput {
         this.firstKeptLineNumber = 0;
         this.nextKeptLine = 0;
         this.openArrays = 0;
-        this.previous = inPrevious;
+        this.previousRef = inPreviousRef;
     }
 
     // Closes the source when it is owned
     public close(): void {
-        if (this.ownsSource && this.source !== null) {
+        if (this.ownedSource !== null) {
             try {
-                this.source.close();
+                this.ownedSource.close();
             } catch (e) {
                 if (!(e instanceof IOException)) {
                     throw e;
@@ -81,8 +90,9 @@ export class _MgfInput {
         return this.inputLine;
     }
 
+    /// ARENA (return): input below in the `_MgfInputStack`, or null; released by the stack when popped
     public getPrevious(): _MgfInput | null {
-        return this.previous;
+        return this.previousRef;
     }
 
     // The next physical line, or null at the end of the input
@@ -91,11 +101,11 @@ export class _MgfInput {
         if (this.nextKeptLine < this.keptLines.size()) {
             line = this.keptLines.get(this.nextKeptLine++);
         } else {
-            if (this.source === null) {
+            if (this.sourceRef === null) {
                 return null;
             }
             try {
-                line = this.source.readAsciiLine();
+                line = this.sourceRef.readAsciiLine();
             } catch (e) {
                 if (!(e instanceof IOException)) {
                     throw e;

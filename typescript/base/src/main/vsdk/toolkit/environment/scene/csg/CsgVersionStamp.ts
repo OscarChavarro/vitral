@@ -9,10 +9,13 @@ import type { CsgOperandView } from "./CsgOperandView.js";
 // through the scene and CSG APIs; geometry parameters changed behind a body's
 // back are not observed. Storage is reused across captures.
 export class CsgVersionStamp {
+    /// BORROW: nodes of the captured CSG expression, which must outlive this stamp
     private readonly expressions: ArrayList<CsgExpression>;
     private readonly expressionVersions: ArrayList<number>;
+    /// BORROW: operands of the captured CSG expression, which must outlive this stamp
     private readonly operands: ArrayList<CsgOperandView>;
     private readonly operandVersions: ArrayList<number>;
+    /// BORROW: expressions being visited; valid during `capture`
     private readonly path: ArrayList<CsgExpression>;
     private complete: boolean;
     private captured: boolean;
@@ -65,16 +68,18 @@ export class CsgVersionStamp {
         if (!expression.queryStructureVersion(version)) this.complete = false;
         if (!this.expressions.add(expression) || !this.expressionVersions.add(version[0]!)) return false;
         for (let i = 0; i < expression.getOperandCount(); ++i) {
-            const operand = expression.getOperand(i);
-            if (operand === null) {
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const operandRef = expression.getOperand(i);
+            if (operandRef === null) {
                 this.complete = false;
                 continue;
             }
             const operandVersion: number[] = [0];
-            if (!operand.queryModificationVersion(operandVersion)) this.complete = false;
-            if (!this.operands.add(operand) || !this.operandVersions.add(operandVersion[0]!)) return false;
-            const child = operand.getChildExpression();
-            if (child !== null && !this.record(child)) return false;
+            if (!operandRef.queryModificationVersion(operandVersion)) this.complete = false;
+            if (!this.operands.add(operandRef) || !this.operandVersions.add(operandVersion[0]!)) return false;
+            /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this function
+            const childRef = operandRef.getChildExpression();
+            if (childRef !== null && !this.record(childRef)) return false;
         }
         this.path.remove(this.path.size() - 1);
         return true;

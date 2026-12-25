@@ -17,13 +17,18 @@ export class _TopologicalIntegrityStrategy implements _PolyhedralBoundedSolidVal
     Validates the basic incidence and cycle properties assumed by the half-edge
     representation in [MANT1988].10.2.1 and [MANT1988].10.2.2.
     */
-    public validate(solid: PolyhedralBoundedSolid, _numericContext: ToleranceContext, msg: StringBuilder): boolean {
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
+    public validate(
+        solidRef: PolyhedralBoundedSolid,
+        _numericContext: ToleranceContext,
+        msgRef: StringBuilder,
+    ): boolean {
         // Validation only reads. A dangling pointer left by an operator is
         // reported; repairing it is PolyhedralBoundedSolidRepair's job, on
         // request (plan-stage11 Phase C).
-        const backPointersOk = _PolyhedralBoundedSolidTopologicalValidator.validateBackPointers(solid, msg);
-        if (!_PolyhedralBoundedSolidTopologicalValidator.validateTopologicalIntegrity(solid)) {
-            msg.append("  - Topological integrity test failed.\n");
+        const backPointersOk = _PolyhedralBoundedSolidTopologicalValidator.validateBackPointers(solidRef, msgRef);
+        if (!_PolyhedralBoundedSolidTopologicalValidator.validateTopologicalIntegrity(solidRef)) {
+            msgRef.append("  - Topological integrity test failed.\n");
             return false;
         }
         return backPointersOk;

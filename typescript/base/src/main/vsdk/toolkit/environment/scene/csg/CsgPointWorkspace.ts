@@ -9,6 +9,7 @@ import { CsgRayWorkspace } from "./CsgRayWorkspace.js";
 // must not be shared between concurrent queries; its contents are meaningful
 // only during a query. The lists are used as stacks by the recursive queries.
 export class CsgPointWorkspace {
+    /// BORROW: expressions being visited by the current query; valid during that query
     private readonly path: ArrayList<CsgExpression>;
     private readonly results: ArrayList<GeometryContainment>;
     private readonly events: ArrayList<CsgRayEventReference>;

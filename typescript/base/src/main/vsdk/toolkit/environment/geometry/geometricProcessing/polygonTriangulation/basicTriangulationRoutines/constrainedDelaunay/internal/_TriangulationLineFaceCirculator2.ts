@@ -39,7 +39,8 @@ along an edge (section [DEVI2002].3.3).
 */
 export class _TriangulationLineFaceCirculator2 extends _TriangulationCwCcw2 {
     private pos: _DelaunayMeshFaceBase2 | null = null;
-    private triangulation: _Triangulation2 | null;
+    /// BORROW: triangulation of the caller; must outlive this object
+    private triangulationRef: _Triangulation2 | null;
     private state: _TriangulationLineFaceCirculator2.State = _TriangulationLineFaceCirculator2.State.UNDEFINED;
     private vertexIndex = 0;
     private readonly origin: Vector2Dd;
@@ -49,27 +50,28 @@ export class _TriangulationLineFaceCirculator2 extends _TriangulationCwCcw2 {
     Finds the first face with a turn around the vertex: it is the "rotary traversal" of section
     [SHEW2015].3, and the initialization step of section [DEVI2002].3.1.
     */
-    public constructor(v: _DelaunayMeshVertexBase2, tr: _Triangulation2, dir: Vector2Dd) {
+    /// BORROW: `trRef`: kept in attribute `triangulationRef`
+    public constructor(v: _DelaunayMeshVertexBase2, trRef: _Triangulation2, dir: Vector2Dd) {
         // begin at the face incident to v, traversed by the ray from v to
         // dir
         // or null iterator
         super();
-        this.triangulation = tr;
+        this.triangulationRef = trRef;
         this.origin = new Vector2Dd(v.point());
         this.target = new Vector2Dd(dir);
 
         // find a finite vertex to the left of the line
         // if there is no, the line_face_circulator is null
-        const fc = tr.incidentFaces(v);
+        const fc = trRef.incidentFaces(v);
         const done = fc.copy();
         let ic = fc.get().index(v);
         let vt = fc.get().vertex(cw(ic));
-        while (tr.isInfinite(vt) || tr.orientation(this.origin, this.target, vt.point()) !== _Sign.LEFT_TURN) {
+        while (trRef.isInfinite(vt) || trRef.orientation(this.origin, this.target, vt.point()) !== _Sign.LEFT_TURN) {
             fc.increment();
             ic = fc.get().index(v);
             vt = fc.get().vertex(cw(ic));
             if (fc.equals(done)) {
-                this.triangulation = null;
+                this.triangulationRef = null;
                 return;
             }
         }
@@ -77,7 +79,10 @@ export class _TriangulationLineFaceCirculator2 extends _TriangulationCwCcw2 {
         // now vt is finite and to the left of the line
         let vr = fc.get().vertex(ccw(ic));
         let pqr = _Sign.RIGHT_TURN; // warning "pqr might be used uninitialized"
-        while (!tr.isInfinite(vr) && (pqr = tr.orientation(this.origin, this.target, vr.point())) === _Sign.LEFT_TURN) {
+        while (
+            !trRef.isInfinite(vr) &&
+            (pqr = trRef.orientation(this.origin, this.target, vr.point())) === _Sign.LEFT_TURN
+        ) {
             fc.decrement();
             ic = fc.get().index(v);
             vr = fc.get().vertex(ccw(ic));
@@ -87,22 +92,22 @@ export class _TriangulationLineFaceCirculator2 extends _TriangulationCwCcw2 {
         // If finite [pqr] is COLLINEAR or RIGHT_TURN
         // reset vt and conclude.  vt is still finite and [pqt] still LEFT_TURN
         ic = fc.get().index(v);
-        if (tr.isInfinite(vr)) {
+        if (trRef.isInfinite(vr)) {
             fc.decrement();
             ic = fc.get().index(v);
             vr = fc.get().vertex(ccw(ic));
-            pqr = tr.orientation(this.origin, this.target, vr.point());
+            pqr = trRef.orientation(this.origin, this.target, vr.point());
             switch (pqr) {
                 case _Sign.RIGHT_TURN:
                 case _Sign.COLLINEAR:
                     fc.increment();
-                    ic = fc.get().index(tr.infiniteVertex());
+                    ic = fc.get().index(trRef.infiniteVertex());
                     this.pos = fc.get();
                     this.state = _TriangulationLineFaceCirculator2.State.VERTEX_VERTEX;
                     this.vertexIndex = ic;
                     break;
                 case _Sign.LEFT_TURN:
-                    this.triangulation = null;
+                    this.triangulationRef = null;
                     break;
                 default:
                     break;
@@ -125,7 +130,8 @@ export class _TriangulationLineFaceCirculator2 extends _TriangulationCwCcw2 {
     line goes through a vertex, there is a turn around it to find the next face.
     */
     public increment(): void {
-        const triangulation = this.triangulation!;
+        /// BORROW: attribute `triangulationRef`; valid in this function
+        const triangulationRef = this.triangulationRef!;
         if (
             this.state === _TriangulationLineFaceCirculator2.State.VERTEX_VERTEX ||
             this.state === _TriangulationLineFaceCirculator2.State.EDGE_VERTEX
@@ -135,12 +141,12 @@ export class _TriangulationLineFaceCirculator2 extends _TriangulationCwCcw2 {
                 const n = this.pos!.neighbor(cw(this.vertexIndex));
                 this.vertexIndex = n.index(this.pos!);
                 this.pos = n;
-                if (n.vertex(this.vertexIndex) === triangulation.infiniteVertex()) {
+                if (n.vertex(this.vertexIndex) === triangulationRef.infiniteVertex()) {
                     o = _Sign.COLLINEAR;
                     this.vertexIndex = cw(this.vertexIndex);
                     break;
                 }
-                o = triangulation.orientation(this.origin, this.target, n.vertex(this.vertexIndex).point());
+                o = triangulationRef.orientation(this.origin, this.target, n.vertex(this.vertexIndex).point());
                 this.vertexIndex = cw(this.vertexIndex);
             } while (o === _Sign.LEFT_TURN);
 
@@ -154,9 +160,9 @@ export class _TriangulationLineFaceCirculator2 extends _TriangulationCwCcw2 {
             const n = this.pos!.neighbor(this.vertexIndex);
             const ni = n.index(this.pos!);
             this.pos = n;
-            const o = triangulation.isInfinite(n.vertex(ni))
+            const o = triangulationRef.isInfinite(n.vertex(ni))
                 ? _Sign.COLLINEAR
-                : triangulation.orientation(this.origin, this.target, n.vertex(ni).point());
+                : triangulationRef.orientation(this.origin, this.target, n.vertex(ni).point());
 
             switch (o) {
                 case _Sign.LEFT_TURN:

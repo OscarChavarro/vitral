@@ -186,25 +186,31 @@ export class ParallelRaytracer {
     private static readonly PROGRESS_POLL_MILLISECONDS = 50;
 
     private readonly numberOfThreads: number;
+    /// OWN: executors of this renderer; closed and released with it
     private workers: WorkerExecutor<ParallelRaytracerTileRequest, ParallelRaytracerTileResult>[] | null = null;
     private sceneVersion = 0;
     private depthBufferMode: DepthBufferMode = DepthBufferMode.NONE;
     private openGlDepthRangeNear = 0.0;
     private openGlDepthRangeFar = 1.0;
     /** Depth buffer of the last `execute` call, reused while its size fits */
+    /// OWN: part of this object until `ParallelRaytracer.execute` or `ParallelRaytracer.setDepthBufferMode`
     private depthBuffer: ZBuffer | null = null;
     private sharedMemoryEnabled = true;
     /** What gave the current scene version: descriptor and image size */
-    private versionDescriptor: WorkerTransferValue = null;
+    /// BORROW: descriptor of the caller, kept only to compare it with the next one
+    private versionDescriptorRef: WorkerTransferValue = null;
     private versionXSize = -1;
     private versionYSize = -1;
     /** Scene version each worker holds (-1: none) */
     private workerSceneVersions: number[] = [];
     /** Shared image and depth buffer the workers write when the caller's are not shared */
+    /// OWN: image over shared memory; released when the size of the frame changes, or with this renderer
     private sharedImage: RGBImageUncompressed | null = null;
+    /// OWN: depth buffer over shared memory; released when the size of the frame changes, or with this renderer
     private sharedDepth: ZBuffer | null = null;
     /** The shared output last encoded, its descriptor and version, and the version each worker holds */
-    private sharedOutputImage: Uint8Array | null = null;
+    /// BORROW: raw data of the last output image of the caller, kept only to compare it with the next one
+    private sharedOutputImageRef: Uint8Array | null = null;
     private sharedOutputDepth: Float32Array | null = null;
     private sharedOutputDescriptor: WorkerTransferValue = null;
     private sharedOutputVersion = 0;
@@ -305,6 +311,7 @@ export class ParallelRaytracer {
     its image, or null if the depth buffer mode is `NONE` or nothing was
     rendered yet. It is reused (overwritten) by the next calls.
     */
+    /// BORROW (return): attribute `depthBuffer`
     public getDepthBuffer(): ZBuffer | null {
         return this.depthBuffer;
     }
@@ -325,77 +332,91 @@ export class ParallelRaytracer {
 
     /**
     Raytraces the scene into the whole image, resolving when it is complete.
-    @param resultingImage image to fill; its size gives the resolution
-    @param rendererConfiguration quality settings
-    @param sceneDescriptor what each worker needs to rebuild the scene
+    @param resultingImageRef image to fill; its size gives the resolution
+    @param rendererConfigurationRef quality settings
+    @param sceneDescriptorRef what each worker needs to rebuild the scene
     @param reportProgress true to report in the console the number of
     threads and the progress
     */
+    /// BORROW: `resultingImageRef`: kept in attribute `resultingImageRef`, `imageRef`
+    /// BORROW: `rendererConfigurationRef`: kept in attribute `rendererConfigurationRef`
+    /// BORROW: `sceneDescriptorRef`: valid during the call
     public async execute(
-        resultingImage: RGBImageUncompressed,
-        rendererConfiguration: RendererConfiguration,
-        sceneDescriptor: WorkerTransferValue,
+        resultingImageRef: RGBImageUncompressed,
+        rendererConfigurationRef: RendererConfiguration,
+        sceneDescriptorRef: WorkerTransferValue,
         reportProgress: boolean,
     ): Promise<void>;
     /**
     Raytraces the scene into the whole image and into a depth buffer given by
     the caller, independently of the configured depth buffer mode.
-    @param resultingImage image to fill; its size gives the resolution
-    @param outDepth depth buffer of the size of the image to fill
-    @param depthMode kind of depth values to write; `NONE` leaves `outDepth`
+    @param resultingImageRef image to fill; its size gives the resolution
+    @param outDepthRef depth buffer of the size of the image to fill
+    @param depthMode kind of depth values to write; `NONE` leaves `outDepthRef`
     untouched
-    @param rendererConfiguration quality settings
-    @param sceneDescriptor what each worker needs to rebuild the scene
+    @param rendererConfigurationRef quality settings
+    @param sceneDescriptorRef what each worker needs to rebuild the scene
     @param reportProgress true to report in the console the number of
     threads and the progress
     */
+    /// BORROW: `resultingImageRef`: kept in attribute `resultingImageRef`, `imageRef`
+    /// BORROW: `outDepthRef`: kept in attribute `depthBuffer`
+    /// BORROW: `rendererConfigurationRef`: kept in attribute `rendererConfigurationRef`
+    /// BORROW: `sceneDescriptorRef`: valid during the call
     public async execute(
-        resultingImage: RGBImageUncompressed,
-        outDepth: ZBuffer | null,
+        resultingImageRef: RGBImageUncompressed,
+        outDepthRef: ZBuffer | null,
         depthMode: DepthBufferMode,
-        rendererConfiguration: RendererConfiguration,
-        sceneDescriptor: WorkerTransferValue,
+        rendererConfigurationRef: RendererConfiguration,
+        sceneDescriptorRef: WorkerTransferValue,
         reportProgress: boolean,
     ): Promise<void>;
     public async execute(
-        resultingImage: RGBImageUncompressed,
+        resultingImageRef: RGBImageUncompressed,
         ...args: (ZBuffer | null | DepthBufferMode | RendererConfiguration | WorkerTransferValue | boolean)[]
     ): Promise<void> {
-        let outDepth: ZBuffer | null;
+        /// BORROW: element of `args`, attribute `depthBuffer`; valid in this function
+        let outDepthRef: ZBuffer | null;
         let depthMode: DepthBufferMode;
-        let rendererConfiguration: RendererConfiguration;
+        /// BORROW: element of `args`; valid in this function
+        let rendererConfigurationRef: RendererConfiguration;
         let sceneDescriptor: WorkerTransferValue;
         let reportProgress: boolean;
 
         if (args.length === 5) {
-            outDepth = args[0] as ZBuffer | null;
+            outDepthRef = args[0] as ZBuffer | null;
             depthMode = args[1] as DepthBufferMode;
-            rendererConfiguration = args[2] as RendererConfiguration;
+            rendererConfigurationRef = args[2] as RendererConfiguration;
             sceneDescriptor = args[3] as WorkerTransferValue;
             reportProgress = args[4] as boolean;
-            if (outDepth === null) {
+            if (outDepthRef === null) {
                 depthMode = DepthBufferMode.NONE;
             }
             if (
                 depthMode !== DepthBufferMode.NONE &&
-                outDepth !== null &&
-                (outDepth.getXSize() !== resultingImage.getXSize() || outDepth.getYSize() !== resultingImage.getYSize())
+                outDepthRef !== null &&
+                (outDepthRef.getXSize() !== resultingImageRef.getXSize() ||
+                    outDepthRef.getYSize() !== resultingImageRef.getYSize())
             ) {
                 throw new IllegalArgumentException("Depth buffer size must match the image size");
             }
         } else {
-            rendererConfiguration = args[0] as RendererConfiguration;
+            rendererConfigurationRef = args[0] as RendererConfiguration;
             sceneDescriptor = args[1] as WorkerTransferValue;
             reportProgress = args[2] as boolean;
             depthMode = this.depthBufferMode;
-            outDepth = null;
-            if (depthMode !== DepthBufferMode.NONE && resultingImage.getXSize() > 0 && resultingImage.getYSize() > 0) {
+            outDepthRef = null;
+            if (
+                depthMode !== DepthBufferMode.NONE &&
+                resultingImageRef.getXSize() > 0 &&
+                resultingImageRef.getYSize() > 0
+            ) {
                 if (
                     this.depthBuffer === null ||
-                    this.depthBuffer.getXSize() !== resultingImage.getXSize() ||
-                    this.depthBuffer.getYSize() !== resultingImage.getYSize()
+                    this.depthBuffer.getXSize() !== resultingImageRef.getXSize() ||
+                    this.depthBuffer.getYSize() !== resultingImageRef.getYSize()
                 ) {
-                    this.depthBuffer = new ZBuffer(resultingImage.getXSize(), resultingImage.getYSize());
+                    this.depthBuffer = new ZBuffer(resultingImageRef.getXSize(), resultingImageRef.getYSize());
                     if (this.isSharedMemoryUsed()) {
                         // The workers write it in place
                         this.depthBuffer.setArrayAllocator(
@@ -403,38 +424,40 @@ export class ParallelRaytracer {
                         );
                     }
                 }
-                outDepth = this.depthBuffer;
+                outDepthRef = this.depthBuffer;
             }
         }
         await this.executeWithDepth(
-            resultingImage,
-            depthMode === DepthBufferMode.NONE ? null : outDepth,
+            resultingImageRef,
+            depthMode === DepthBufferMode.NONE ? null : outDepthRef,
             depthMode,
-            rendererConfiguration,
+            rendererConfigurationRef,
             sceneDescriptor,
             reportProgress,
         );
     }
 
+    /// BORROW: `resultingImageRef`, `outDepthRef`, `rendererConfigurationRef`: valid during the call
     private async executeWithDepth(
-        resultingImage: RGBImageUncompressed,
-        outDepth: ZBuffer | null,
+        resultingImageRef: RGBImageUncompressed,
+        outDepthRef: ZBuffer | null,
         depthMode: DepthBufferMode,
-        rendererConfiguration: RendererConfiguration,
+        rendererConfigurationRef: RendererConfiguration,
         sceneDescriptor: WorkerTransferValue,
         reportProgress: boolean,
     ): Promise<void> {
-        if (resultingImage.getXSize() <= 0 || resultingImage.getYSize() <= 0) {
+        if (resultingImageRef.getXSize() <= 0 || resultingImageRef.getYSize() <= 0) {
             return;
         }
         const tileGenerator: RasterTileGenerator = new RasterTileGenerator(
             RasterTileGenerationStrategy.LINEAR,
-            resultingImage,
-            resultingImage.getXSize(),
-            resultingImage.getYSize(),
+            resultingImageRef,
+            resultingImageRef.getXSize(),
+            resultingImageRef.getYSize(),
             this.numberOfThreads * ParallelRaytracer.BANDS_PER_THREAD,
         );
         const generatedTiles: ArrayList<RasterTileArea> = tileGenerator.getTiles();
+        /// OWN: released at the end of this function
         const pendingTiles: ConcurrentLinkedQueue<RasterTileArea> = new ConcurrentLinkedQueue<RasterTileArea>(
             generatedTiles,
         );
@@ -444,18 +467,19 @@ export class ParallelRaytracer {
         // Another descriptor, or another size (the camera is exported for it)
         if (
             this.versionXSize < 0 ||
-            sceneDescriptor !== this.versionDescriptor ||
-            resultingImage.getXSize() !== this.versionXSize ||
-            resultingImage.getYSize() !== this.versionYSize
+            sceneDescriptor !== this.versionDescriptorRef ||
+            resultingImageRef.getXSize() !== this.versionXSize ||
+            resultingImageRef.getYSize() !== this.versionYSize
         ) {
             this.sceneVersion++;
-            this.versionDescriptor = sceneDescriptor;
-            this.versionXSize = resultingImage.getXSize();
-            this.versionYSize = resultingImage.getYSize();
+            this.versionDescriptorRef = sceneDescriptor;
+            this.versionXSize = resultingImageRef.getXSize();
+            this.versionYSize = resultingImageRef.getYSize();
         }
 
         if (reportProgress) {
             platformPrintln("Starting parallel raytracing with " + this.numberOfThreads + " threads.");
+            /// OWN: released at the end of this function
             const progressEvents: ConcurrentLinkedQueue<ParallelProgressMonitorEvent> =
                 new ConcurrentLinkedQueue<ParallelProgressMonitorEvent>();
             producer = new ParallelProgressMonitorProducer(progressEvents);
@@ -473,10 +497,10 @@ export class ParallelRaytracer {
             if (this.isSharedMemoryUsed()) {
                 await this.renderInSharedMemory(
                     generatedTiles,
-                    resultingImage,
-                    outDepth,
-                    outDepth === null ? DepthBufferMode.NONE : depthMode,
-                    rendererConfiguration,
+                    resultingImageRef,
+                    outDepthRef,
+                    outDepthRef === null ? DepthBufferMode.NONE : depthMode,
+                    rendererConfigurationRef,
                     sceneDescriptor,
                     producer,
                     workerRayStatistics,
@@ -489,10 +513,10 @@ export class ParallelRaytracer {
                         worker,
                         index,
                         pendingTiles,
-                        resultingImage,
-                        outDepth,
-                        outDepth === null ? DepthBufferMode.NONE : depthMode,
-                        rendererConfiguration,
+                        resultingImageRef,
+                        outDepthRef,
+                        outDepthRef === null ? DepthBufferMode.NONE : depthMode,
+                        rendererConfigurationRef,
                         sceneDescriptor,
                         producer,
                         workerRayStatistics[index]!,
@@ -516,8 +540,9 @@ export class ParallelRaytracer {
     /** Stops the workers. The next `execute` creates them again. */
     public dispose(): void {
         if (this.workers !== null) {
-            for (const worker of this.workers) {
-                worker.terminate();
+            /// BORROW: element of `workers`; valid in this function
+            for (const workerRef of this.workers) {
+                workerRef.terminate();
             }
             this.workers = null;
             this.workerSceneVersions = [];
@@ -526,6 +551,7 @@ export class ParallelRaytracer {
     }
 
     /** A region that holds just one array of the given size */
+    /// OWN (return): new object; the caller owns it
     private static sharedAllocator(byteLength: number): SharedArrayAllocator {
         return new SharedArrayAllocator(new SharedRegion(Math.max(SharedRegion.ALIGNMENT, byteLength)));
     }
@@ -535,17 +561,20 @@ export class ParallelRaytracer {
     }
 
     /** @return the caller's image if it is in shared memory, or the shared one of this raytracer */
-    private sharedImageFor(resultingImage: RGBImageUncompressed): RGBImageUncompressed {
-        if (ParallelRaytracer.isShared(resultingImage.getRawImageDirectBuffer())) {
-            return resultingImage;
+    /// BORROW: `resultingImageRef`: valid during the call
+    /// BORROW (return): parameter `resultingImageRef`, attribute `sharedImage`
+    private sharedImageFor(resultingImageRef: RGBImageUncompressed): RGBImageUncompressed {
+        if (ParallelRaytracer.isShared(resultingImageRef.getRawImageDirectBuffer())) {
+            return resultingImageRef;
         }
-        const xSize: number = resultingImage.getXSize();
-        const ySize: number = resultingImage.getYSize();
+        const xSize: number = resultingImageRef.getXSize();
+        const ySize: number = resultingImageRef.getYSize();
         if (
             this.sharedImage === null ||
             this.sharedImage.getXSize() !== xSize ||
             this.sharedImage.getYSize() !== ySize
         ) {
+            /// OWN: kept in attribute `sharedImage`
             const image: RGBImageUncompressed = new RGBImageUncompressed();
             image.setArrayAllocator(ParallelRaytracer.sharedAllocator(xSize * ySize * 3));
             image.initNoFill(xSize, ySize);
@@ -555,16 +584,19 @@ export class ParallelRaytracer {
     }
 
     /** @return the caller's depth buffer if it is in shared memory, or the shared one of this raytracer */
-    private sharedDepthFor(outDepth: ZBuffer): ZBuffer {
-        if (ParallelRaytracer.isShared(outDepth.getZBuffer())) {
-            return outDepth;
+    /// BORROW: `outDepthRef`: valid during the call
+    /// BORROW (return): parameter `outDepthRef`, attribute `sharedDepth`
+    private sharedDepthFor(outDepthRef: ZBuffer): ZBuffer {
+        if (ParallelRaytracer.isShared(outDepthRef.getZBuffer())) {
+            return outDepthRef;
         }
         if (
             this.sharedDepth === null ||
-            this.sharedDepth.getXSize() !== outDepth.getXSize() ||
-            this.sharedDepth.getYSize() !== outDepth.getYSize()
+            this.sharedDepth.getXSize() !== outDepthRef.getXSize() ||
+            this.sharedDepth.getYSize() !== outDepthRef.getYSize()
         ) {
-            const depth: ZBuffer = new ZBuffer(outDepth.getXSize(), outDepth.getYSize());
+            /// OWN: kept in attribute `sharedDepth`
+            const depth: ZBuffer = new ZBuffer(outDepthRef.getXSize(), outDepthRef.getYSize());
             depth.setArrayAllocator(ParallelRaytracer.sharedAllocator(depth.getZBuffer().byteLength));
             this.sharedDepth = depth;
         }
@@ -577,25 +609,28 @@ export class ParallelRaytracer {
     `bandControl` and writes them in place; the owner reads the rows done
     to report progress.
     */
+    /// BORROW: `resultingImageRef`, `outDepthRef`, `rendererConfigurationRef`: valid during the call
     private async renderInSharedMemory(
         generatedTiles: ArrayList<RasterTileArea>,
-        resultingImage: RGBImageUncompressed,
-        outDepth: ZBuffer | null,
+        resultingImageRef: RGBImageUncompressed,
+        outDepthRef: ZBuffer | null,
         depthMode: DepthBufferMode,
-        rendererConfiguration: RendererConfiguration,
+        rendererConfigurationRef: RendererConfiguration,
         sceneDescriptor: WorkerTransferValue,
         progressReporter: ParallelProgressMonitorProducer | null,
         workerRayStatistics: RenderRayStatistics[],
     ): Promise<void> {
-        const image: RGBImageUncompressed = this.sharedImageFor(resultingImage);
-        const depth: ZBuffer | null = outDepth === null ? null : this.sharedDepthFor(outDepth);
+        /// BORROW: result of `ParallelRaytracer.sharedImageFor`; valid in this function
+        const imageRef: RGBImageUncompressed = this.sharedImageFor(resultingImageRef);
+        /// BORROW: result of `ParallelRaytracer.sharedDepthFor`; valid in this function
+        const depthRef: ZBuffer | null = outDepthRef === null ? null : this.sharedDepthFor(outDepthRef);
         if (
-            image.getRawImageDirectBuffer() !== this.sharedOutputImage ||
-            depth?.getZBuffer() !== this.sharedOutputDepth
+            imageRef.getRawImageDirectBuffer() !== this.sharedOutputImageRef ||
+            depthRef?.getZBuffer() !== this.sharedOutputDepth
         ) {
-            this.sharedOutputDescriptor = encodeParallelRaytracerSharedOutput({ image, depth });
-            this.sharedOutputImage = image.getRawImageDirectBuffer();
-            this.sharedOutputDepth = depth === null ? null : depth.getZBuffer();
+            this.sharedOutputDescriptor = encodeParallelRaytracerSharedOutput({ image: imageRef, depth: depthRef });
+            this.sharedOutputImageRef = imageRef.getRawImageDirectBuffer();
+            this.sharedOutputDepth = depthRef === null ? null : depthRef.getZBuffer();
             this.sharedOutputVersion++;
         }
         const numberOfBands: number = generatedTiles.size();
@@ -621,8 +656,9 @@ export class ParallelRaytracer {
                 workers.map(async (worker, index): Promise<ParallelRaytracerTileResult> => {
                     const sendScene: boolean = this.workerSceneVersions[index] !== this.sceneVersion;
                     const sendOutput: boolean = this.workerOutputVersions[index] !== this.sharedOutputVersion;
-                    const result: ParallelRaytracerTileResult = await worker.execute({
-                        ...this.requestFields(resultingImage, rendererConfiguration, depthMode, progressReporter),
+                    /// BORROW: result of `WorkerExecutor.execute`; valid in this function
+                    const resultRef: ParallelRaytracerTileResult = await worker.execute({
+                        ...this.requestFields(resultingImageRef, rendererConfigurationRef, depthMode, progressReporter),
                         sceneDescriptor: sendScene ? sceneDescriptor : null,
                         startX: 0,
                         startY: 0,
@@ -635,13 +671,14 @@ export class ParallelRaytracer {
                     });
                     this.workerSceneVersions[index] = this.sceneVersion;
                     this.workerOutputVersions[index] = this.sharedOutputVersion;
-                    ParallelRaytracer.addStatistics(result);
-                    workerRayStatistics[index]!.addCounters(result.rayStatistics);
-                    return result;
+                    ParallelRaytracer.addStatistics(resultRef);
+                    workerRayStatistics[index]!.addCounters(resultRef.rayStatistics);
+                    return resultRef;
                 }),
             );
-            for (const result of results) {
-                renderedBands += result.bandsRendered;
+            /// BORROW: element of `results`; valid in this function
+            for (const resultRef of results) {
+                renderedBands += resultRef.bandsRendered;
             }
         } finally {
             finished = true;
@@ -655,11 +692,11 @@ export class ParallelRaytracer {
                 "Parallel raytracing finished with " + (numberOfBands - renderedBands) + " pending tiles",
             );
         }
-        if (image !== resultingImage) {
-            resultingImage.getRawImageDirectBuffer().set(image.getRawImageDirectBuffer());
+        if (imageRef !== resultingImageRef) {
+            resultingImageRef.getRawImageDirectBuffer().set(imageRef.getRawImageDirectBuffer());
         }
-        if (outDepth !== null && depth !== null && depth !== outDepth) {
-            outDepth.getZBuffer().set(depth.getZBuffer());
+        if (outDepthRef !== null && depthRef !== null && depthRef !== outDepthRef) {
+            outDepthRef.getZBuffer().set(depthRef.getZBuffer());
         }
     }
 
@@ -706,22 +743,23 @@ export class ParallelRaytracer {
     }
 
     /** The fields of a request that do not depend on the band nor on the mode */
+    /// BORROW: `resultingImageRef`, `rendererConfigurationRef`: valid during the call
     private requestFields(
-        resultingImage: RGBImageUncompressed,
-        rendererConfiguration: RendererConfiguration,
+        resultingImageRef: RGBImageUncompressed,
+        rendererConfigurationRef: RendererConfiguration,
         depthMode: DepthBufferMode,
         progressReporter: ParallelProgressMonitorProducer | null,
     ) {
         return {
             sceneVersion: this.sceneVersion,
             reportProgress: progressReporter !== null,
-            xSize: resultingImage.getXSize(),
-            ySize: resultingImage.getYSize(),
-            shadingType: rendererConfiguration.getShadingType(),
-            texture: rendererConfiguration.isTextureSet(),
-            bumpMap: rendererConfiguration.isBumpMapSet(),
-            meshAccelerationMethod: rendererConfiguration.getMeshAccelerationMethod(),
-            indirectIlluminationModels: rendererConfiguration.getIndirectIlluminationModels(),
+            xSize: resultingImageRef.getXSize(),
+            ySize: resultingImageRef.getYSize(),
+            shadingType: rendererConfigurationRef.getShadingType(),
+            texture: rendererConfigurationRef.isTextureSet(),
+            bumpMap: rendererConfigurationRef.isBumpMapSet(),
+            meshAccelerationMethod: rendererConfigurationRef.getMeshAccelerationMethod(),
+            indirectIlluminationModels: rendererConfigurationRef.getIndirectIlluminationModels(),
             depthMode: depthMode,
             openGlDepthRangeNear: this.openGlDepthRangeNear,
             openGlDepthRangeFar: this.openGlDepthRangeFar,
@@ -730,9 +768,10 @@ export class ParallelRaytracer {
     }
 
     /** Adds what a worker of another realm counted to the statistics here */
-    private static addStatistics(result: ParallelRaytracerTileResult): void {
-        if (result.statistics !== null && result.statisticsRealm !== RaytraceStatistics.getRealmId()) {
-            RaytraceStatistics.addTotals(result.statistics);
+    /// BORROW: `resultRef`: valid during the call
+    private static addStatistics(resultRef: ParallelRaytracerTileResult): void {
+        if (resultRef.statistics !== null && resultRef.statisticsRealm !== RaytraceStatistics.getRealmId()) {
+            RaytraceStatistics.addTotals(resultRef.statistics);
         }
     }
 
@@ -750,32 +789,35 @@ export class ParallelRaytracer {
     queue until it runs dry. The polling happens here rather than inside the
     worker because the queue lives in this heap.
     */
+    /// BORROW: `workerRef`, `pendingTilesRef`, `resultingImageRef`, `outDepthRef`, `rendererConfigurationRef`,
+    /// `rayStatisticsRef`: valid during the call
     private async drainTiles(
-        worker: WorkerExecutor<ParallelRaytracerTileRequest, ParallelRaytracerTileResult>,
+        workerRef: WorkerExecutor<ParallelRaytracerTileRequest, ParallelRaytracerTileResult>,
         workerIndex: number,
-        pendingTiles: ConcurrentLinkedQueue<RasterTileArea>,
-        resultingImage: RGBImageUncompressed,
-        outDepth: ZBuffer | null,
+        pendingTilesRef: ConcurrentLinkedQueue<RasterTileArea>,
+        resultingImageRef: RGBImageUncompressed,
+        outDepthRef: ZBuffer | null,
         depthMode: DepthBufferMode,
-        rendererConfiguration: RendererConfiguration,
+        rendererConfigurationRef: RendererConfiguration,
         sceneDescriptor: WorkerTransferValue,
         progressReporter: ParallelProgressMonitorProducer | null,
-        rayStatistics: RenderRayStatistics,
+        rayStatisticsRef: RenderRayStatistics,
     ): Promise<void> {
         let tile: RasterTileArea | undefined;
         // The worker keeps the scene of a version after its first band
         let sceneSent: boolean = this.workerSceneVersions[workerIndex] === this.sceneVersion;
 
-        while ((tile = pendingTiles.poll()) !== undefined) {
-            if (tile.getStartX() !== 0 || tile.getWidth() !== resultingImage.getXSize()) {
+        while ((tile = pendingTilesRef.poll()) !== undefined) {
+            if (tile.getStartX() !== 0 || tile.getWidth() !== resultingImageRef.getXSize()) {
                 throw new IllegalStateException(
                     "The worker band transfer only supports full-width tiles, which is what " +
                         "RasterTileGenerationStrategy.LINEAR produces",
                 );
             }
-            const result: ParallelRaytracerTileResult = await worker.execute(
+            /// BORROW: result of `WorkerExecutor.execute`; valid in this function
+            const resultRef: ParallelRaytracerTileResult = await workerRef.execute(
                 {
-                    ...this.requestFields(resultingImage, rendererConfiguration, depthMode, progressReporter),
+                    ...this.requestFields(resultingImageRef, rendererConfigurationRef, depthMode, progressReporter),
                     sceneDescriptor: sceneSent ? null : sceneDescriptor,
                     startX: tile.getStartX(),
                     startY: tile.getStartY(),
@@ -790,21 +832,22 @@ export class ParallelRaytracer {
             );
             sceneSent = true;
             this.workerSceneVersions[workerIndex] = this.sceneVersion;
-            ParallelRaytracer.addStatistics(result);
-            rayStatistics.addCounters(result.rayStatistics);
-            ParallelRaytracer.spliceBand(resultingImage, result);
-            if (outDepth !== null && result.depth !== null) {
-                outDepth.getZBuffer().set(result.depth, result.startY * outDepth.getXSize());
+            ParallelRaytracer.addStatistics(resultRef);
+            rayStatisticsRef.addCounters(resultRef.rayStatistics);
+            ParallelRaytracer.spliceBand(resultingImageRef, resultRef);
+            if (outDepthRef !== null && resultRef.depth !== null) {
+                outDepthRef.getZBuffer().set(resultRef.depth, resultRef.startY * outDepthRef.getXSize());
             }
         }
     }
 
     /** Copies a rendered band back into the shared result image. */
-    private static spliceBand(resultingImage: RGBImageUncompressed, result: ParallelRaytracerTileResult): void {
-        const ySize: number = resultingImage.getYSize();
-        const rowStride: number = resultingImage.getXSize() * 3;
-        const raw: Uint8Array = resultingImage.getRawImageDirectBuffer();
-        const start: number = (ySize - (result.startY + result.height)) * rowStride;
-        raw.set(result.bytes, start);
+    /// BORROW: `resultingImageRef`, `resultRef`: valid during the call
+    private static spliceBand(resultingImageRef: RGBImageUncompressed, resultRef: ParallelRaytracerTileResult): void {
+        const ySize: number = resultingImageRef.getYSize();
+        const rowStride: number = resultingImageRef.getXSize() * 3;
+        const raw: Uint8Array = resultingImageRef.getRawImageDirectBuffer();
+        const start: number = (ySize - (resultRef.startY + resultRef.height)) * rowStride;
+        raw.set(resultRef.bytes, start);
     }
 }

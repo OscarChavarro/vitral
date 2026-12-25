@@ -122,7 +122,8 @@ export class DoomWadPersistence {
 
         const patchNames = new DoomPatchNames();
         const foldersRead = new ArrayList<string>();
-        const contentsLabel = wad.startLabel(DoomWadPersistence.CONTENTS_TYPE, "contents");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const contentsLabelRef = wad.startLabel(DoomWadPersistence.CONTENTS_TYPE, "contents");
         for (let k = 0; k < order.size(); k++) {
             const index = order.get(k);
             const kind = kinds.get(index);
@@ -134,7 +135,8 @@ export class DoomWadPersistence {
                 continue;
             }
             // One label per entry of contents, opened here, so that each entry is an iteration of this loop
-            const label = wad.startLabel(
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+            const labelRef = wad.startLabel(
                 folder === null ? DoomWadPersistence.labelType(kind) : DoomWadPersistence.folderType(kind),
                 folder === null ? directory.getLump(index).getName() : folder,
             );
@@ -144,9 +146,9 @@ export class DoomWadPersistence {
                 foldersRead.add(folder);
                 DoomWadPersistence.importFolder(wad, directory, kinds, order, k, patchNames);
             }
-            wad.endLabel(label);
+            wad.endLabel(labelRef);
         }
-        wad.endLabel(contentsLabel);
+        wad.endLabel(contentsLabelRef);
         return directory;
     }
 
@@ -169,12 +171,13 @@ export class DoomWadPersistence {
                 DoomWadPersistence.isRead(directory, kinds, i) &&
                 folder === DoomWadPersistence.folderOf(kinds.get(i))
             ) {
-                const label = wad.startLabel(
+                /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+                const labelRef = wad.startLabel(
                     DoomWadPersistence.labelType(kinds.get(i)),
                     directory.getLump(i).getName(),
                 );
                 DoomWadPersistence.tryImportLump(wad, directory, i, kinds.get(i), patchNames);
-                wad.endLabel(label);
+                wad.endLabel(labelRef);
             }
         }
     }
@@ -397,7 +400,8 @@ export class DoomWadPersistence {
             wad,
             DoomWadPersistence.seekMapLump(wad, directory, marker, DoomMapPersistence.THINGS_LUMP),
         );
-        const geometryLabel = wad.startLabel(DoomWadPersistence.GEOMETRY_TYPE, DoomWadPersistence.GEOMETRY);
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const geometryLabelRef = wad.startLabel(DoomWadPersistence.GEOMETRY_TYPE, DoomWadPersistence.GEOMETRY);
         DoomMapPersistence.importLineDefs(
             wad,
             DoomWadPersistence.seekMapLump(wad, directory, marker, DoomMapPersistence.LINE_DEFS_LUMP),
@@ -414,8 +418,9 @@ export class DoomWadPersistence {
             wad,
             DoomWadPersistence.seekMapLump(wad, directory, marker, DoomMapPersistence.SECTORS_LUMP),
         );
-        wad.endLabel(geometryLabel);
-        const bspLabel = wad.startLabel(DoomWadPersistence.BSP_2D_TYPE, DoomWadPersistence.BSP_2D);
+        wad.endLabel(geometryLabelRef);
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const bspLabelRef = wad.startLabel(DoomWadPersistence.BSP_2D_TYPE, DoomWadPersistence.BSP_2D);
         DoomMapPersistence.importSegs(
             wad,
             DoomWadPersistence.seekMapLump(wad, directory, marker, DoomMapPersistence.SEGS_LUMP),
@@ -428,7 +433,7 @@ export class DoomWadPersistence {
             wad,
             DoomWadPersistence.seekMapLump(wad, directory, marker, DoomMapPersistence.NODES_LUMP),
         );
-        wad.endLabel(bspLabel);
+        wad.endLabel(bspLabelRef);
         DoomMapPersistence.importReject(
             wad,
             DoomWadPersistence.seekMapLump(wad, directory, marker, DoomMapPersistence.REJECT_LUMP),

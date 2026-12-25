@@ -28,6 +28,7 @@ export class SpatialGroupTree {
     private readonly groupBoxes: ArrayList<number>;
     private readonly groupBounded: ArrayList<number>;
     private readonly groupParent: ArrayList<number>;
+    /// OWN: elements are part of this object; released with it
     private readonly groupMembers: ArrayList<ArrayList<number>>;
     private readonly groupPrimitiveCount: ArrayList<number>;
     private readonly primitiveGrouped: ArrayList<number>;
@@ -35,9 +36,10 @@ export class SpatialGroupTree {
 
     /**
     @param inPrimitiveBoxes six values per primitive, ids 0 .. n - 1
-    @param rootBox six values, or null for an unbounded root group
+    @param rootBoxRef six values, or null for an unbounded root group
     */
-    public constructor(inPrimitiveBoxes: ArrayList<number>, rootBox: ArrayLike<number> | null) {
+    /// BORROW: `rootBoxRef`: valid during the call
+    public constructor(inPrimitiveBoxes: ArrayList<number>, rootBoxRef: ArrayLike<number> | null) {
         this.primitiveBoxes = new ArrayList<number>(inPrimitiveBoxes);
         this.groupBoxes = new ArrayList<number>();
         this.groupBounded = new ArrayList<number>();
@@ -49,15 +51,16 @@ export class SpatialGroupTree {
         for (let i = 0; i < this.numberOfPrimitives; i++) {
             this.primitiveGrouped.add(0);
         }
-        this.newGroup(-1, rootBox);
+        this.newGroup(-1, rootBoxRef);
     }
 
-    private newGroup(parent: number, box: ArrayLike<number> | null): number {
+    /// BORROW: `boxRef`: valid during the call
+    private newGroup(parent: number, boxRef: ArrayLike<number> | null): number {
         const group = this.groupParent.size();
         for (let k = 0; k < 6; k++) {
-            this.groupBoxes.add(box !== null ? box[k]! : 0.0);
+            this.groupBoxes.add(boxRef !== null ? boxRef[k]! : 0.0);
         }
-        this.groupBounded.add(box !== null ? 1 : 0);
+        this.groupBounded.add(boxRef !== null ? 1 : 0);
         this.groupParent.add(parent);
         this.groupMembers.add(new ArrayList<number>());
         this.groupPrimitiveCount.add(0);
@@ -66,14 +69,15 @@ export class SpatialGroupTree {
 
     /**
     Adds a group as the last member of `parent`.
-    @param box six values, or null for an unbounded group
+    @param boxRef six values, or null for an unbounded group
     @return the id of the new group, or -1 when `parent` is not a group
     */
-    public addGroup(parent: number, box: ArrayLike<number> | null): number {
+    /// BORROW: `boxRef`: valid during the call
+    public addGroup(parent: number, boxRef: ArrayLike<number> | null): number {
         if (parent < 0 || parent >= this.getNumberOfGroups()) {
             return -1;
         }
-        const group = this.newGroup(parent, box);
+        const group = this.newGroup(parent, boxRef);
         this.groupMembers.get(parent).add(-group - 1);
         return group;
     }

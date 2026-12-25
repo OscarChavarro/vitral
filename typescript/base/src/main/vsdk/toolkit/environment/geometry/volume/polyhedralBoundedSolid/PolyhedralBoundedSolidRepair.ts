@@ -26,54 +26,62 @@ export class PolyhedralBoundedSolidRepair {
     no half-edge starts at are removed from the solid.
     @return what was wrong before the rebuild
     */
+    /// BORROW: `solidRef`: valid during the call
     public static remakeEmanatingHalfEdgeReferences(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
     ): PolyhedralBoundedSolidRepair.Report {
         let relinked = 0;
         let removed = 0;
         let i: number;
         let j: number;
 
-        for (i = 0; i < solid.getVerticesList().size(); i++) {
-            const v = solid.getVerticesList().get(i)!;
-            const he = v.getEmanatingHalfEdge();
+        for (i = 0; i < solidRef.getVerticesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const vRef = solidRef.getVerticesList().get(i)!;
+            /// BORROW: result of `_PolyhedralBoundedSolidVertex.getEmanatingHalfEdge`; valid in this function
+            const heRef = vRef.getEmanatingHalfEdge();
             if (
-                he === null ||
-                he.getStartingVertex() !== v ||
-                he.getParentLoop() === null ||
-                !he.getParentLoop().getHalfEdgesList().contains(he)
+                heRef === null ||
+                heRef.getStartingVertex() !== vRef ||
+                heRef.getParentLoop() === null ||
+                !heRef.getParentLoop().getHalfEdgesList().contains(heRef)
             ) {
                 relinked++;
             }
-            v.setEmanatingHalfEdge(null);
+            vRef.setEmanatingHalfEdge(null);
         }
 
-        for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            const face = solid.getPolygonsList().get(i)!;
-            for (j = 0; j < face.getBoundariesList().size(); j++) {
-                let loop: _PolyhedralBoundedSolidLoop;
-                let he: _PolyhedralBoundedSolidHalfEdge | null;
-                let heStart: _PolyhedralBoundedSolidHalfEdge;
+        for (i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = solidRef.getPolygonsList().get(i)!;
+            for (j = 0; j < faceRef.getBoundariesList().size(); j++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                let loopRef: _PolyhedralBoundedSolidLoop;
+                /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, result of
+                /// `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                let heRef: _PolyhedralBoundedSolidHalfEdge | null;
+                /// BORROW: `heRef`; valid in this function
+                let heStartRef: _PolyhedralBoundedSolidHalfEdge;
 
-                loop = face.getBoundariesList().get(j)!;
-                he = loop.getBoundaryStartHalfEdge();
-                if (he === null) {
+                loopRef = faceRef.getBoundariesList().get(j)!;
+                heRef = loopRef.getBoundaryStartHalfEdge();
+                if (heRef === null) {
                     continue;
                 }
-                heStart = he;
+                heStartRef = heRef;
                 do {
-                    he!.getStartingVertex().setEmanatingHalfEdge(he);
-                    he = he!.next();
-                    if (he === null) {
+                    heRef!.getStartingVertex().setEmanatingHalfEdge(heRef);
+                    heRef = heRef!.next();
+                    if (heRef === null) {
                         break;
                     }
-                } while (he !== heStart);
+                } while (heRef !== heStartRef);
             }
         }
 
-        for (i = 0; i < solid.getVerticesList().size(); i++) {
-            if (solid.getVerticesList().get(i)!.getEmanatingHalfEdge() === null) {
-                solid.getVerticesList().remove(i);
+        for (i = 0; i < solidRef.getVerticesList().size(); i++) {
+            if (solidRef.getVerticesList().get(i)!.getEmanatingHalfEdge() === null) {
+                solidRef.getVerticesList().remove(i);
                 relinked--;
                 removed++;
                 i--;

@@ -25,7 +25,8 @@ export class DoomTextureCompositionLayout {
     public static readonly TILE_GAP = 14;
     private static readonly SMALLEST_FRACTION = 8;
 
-    private readonly composition: DoomTextureComposition;
+    /// BORROW: composition of the caller; must outlive this layout
+    private readonly compositionRef: DoomTextureComposition;
     private readonly columnWidth: number;
     private readonly lineWidths: number[];
     private readonly numberWidths: number[];
@@ -42,21 +43,22 @@ export class DoomTextureCompositionLayout {
     private rowsHeight = 0;
 
     /**
-    @param measurer measures the text as the backend draws it
+    @param measurerRef measures the text as the backend draws it
     */
+    /// BORROW: `measurerRef`: valid during the call
     public constructor(
         composition: DoomTextureComposition,
         viewportWidth: number,
         viewportHeight: number,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ) {
         const margin = DoomTextureLumpPainter.MARGIN;
         const count = composition.getPatchCount();
-        this.composition = composition;
+        this.compositionRef = composition;
         let widest = DoomTextureCompositionLayout.widestOf(
             DoomTextureCompositionPainter.getLabels(composition),
             DoomTextureLumpPainter.FONT_SIZE,
-            measurer,
+            measurerRef,
         );
         this.lineWidths = new Array<number>(count).fill(0);
         this.numberWidths = new Array<number>(count).fill(0);
@@ -67,18 +69,18 @@ export class DoomTextureCompositionLayout {
                 DoomTextureCompositionLayout.widestOf(
                     DoomTextureCompositionPainter.getPatchLabels(composition, p),
                     DoomTextureLumpPainter.FONT_SIZE,
-                    measurer,
+                    measurerRef,
                 ),
             );
             this.lineWidths[p] = DoomTextureCompositionLayout.widestOf(
                 DoomTextureCompositionPainter.getTileLabels(composition, p, true),
                 DoomTextureCompositionLayout.TILE_FONT_SIZE,
-                measurer,
+                measurerRef,
             );
             this.numberWidths[p] = DoomTextureCompositionLayout.widestOf(
                 DoomTextureCompositionPainter.getTileLabels(composition, p, false),
                 DoomTextureCompositionLayout.TILE_FONT_SIZE,
-                measurer,
+                measurerRef,
             );
         }
         this.columnWidth = Math.ceil(widest);
@@ -109,20 +111,21 @@ export class DoomTextureCompositionLayout {
         }
     }
 
+    /// BORROW: `measurerRef`: valid during the call
     private static widestOf(
         labels: ArrayList<string>,
         fontSize: number,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): number {
         let width = 0.0;
         for (let i = 0; i < labels.size(); i++) {
-            width = Math.max(width, measurer.getTextWidth(labels.get(i), fontSize));
+            width = Math.max(width, measurerRef.getTextWidth(labels.get(i), fontSize));
         }
         return width;
     }
 
     private chooseScales(): void {
-        const picture = this.composition.getTexture();
+        const picture = this.compositionRef.getTexture();
         const largest = picture.isEmpty()
             ? 1
             : Math.max(
@@ -175,8 +178,8 @@ export class DoomTextureCompositionLayout {
     }
 
     private fits(scale: number, ofPatches: number, withLines: boolean, atTheSide: boolean): boolean {
-        const width = scale * this.composition.getTexture().getWidth();
-        const height = scale * this.composition.getTexture().getHeight() + DoomTextureLumpPainter.LINE_HEIGHT;
+        const width = scale * this.compositionRef.getTexture().getWidth();
+        const height = scale * this.compositionRef.getTexture().getHeight() + DoomTextureLumpPainter.LINE_HEIGHT;
         const gap = DoomTextureLumpPainter.GAP;
         const freeWidth = atTheSide ? this.roomWidth - width - gap : this.roomWidth;
         const freeHeight = atTheSide ? this.roomHeight : this.roomHeight - height - gap;
@@ -200,8 +203,8 @@ export class DoomTextureCompositionLayout {
         let rowHeight = 0;
         this.tiles.clear();
         this.rowsWidth = 0;
-        for (let p = 0; p < this.composition.getPatchCount(); p++) {
-            const picture = this.composition.getPatchPicture(p);
+        for (let p = 0; p < this.compositionRef.getPatchCount(); p++) {
+            const picture = this.compositionRef.getPatchPicture(p);
             const pictureWidth = Math.ceil(scale * picture.getWidth());
             const pictureHeight = Math.ceil(scale * picture.getHeight());
             const tileWidth = Math.max(
@@ -253,13 +256,13 @@ export class DoomTextureCompositionLayout {
 
     /** @return the patch inside the texture, cut to it, or null when it is out of it */
     public getPatchFrame(patch: number): [number, number, number, number] | null {
-        const picture = this.composition.getPatchPicture(patch);
-        const x = this.composition.getPlacement(patch).getOriginX();
-        const y = this.composition.getPlacement(patch).getOriginY();
+        const picture = this.compositionRef.getPatchPicture(patch);
+        const x = this.compositionRef.getPlacement(patch).getOriginX();
+        const y = this.compositionRef.getPlacement(patch).getOriginY();
         const left = Math.max(0, x);
         const top = Math.max(0, y);
-        const right = Math.min(this.composition.getTexture().getWidth(), x + picture.getWidth());
-        const bottom = Math.min(this.composition.getTexture().getHeight(), y + picture.getHeight());
+        const right = Math.min(this.compositionRef.getTexture().getWidth(), x + picture.getWidth());
+        const bottom = Math.min(this.compositionRef.getTexture().getHeight(), y + picture.getHeight());
         if (right <= left || bottom <= top) {
             return null;
         }

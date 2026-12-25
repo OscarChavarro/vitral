@@ -19,10 +19,12 @@ export class AmbientLight extends Light {
         return new Light.LightDirection(new Vector3Dd(0, 0, 0), 0.0);
     }
 
-    public override evaluateLightResponseFactor(_lightSourceRay: Ray): number {
+    /// BORROW: `_lightSourceRayRef`: valid during the call
+    public override evaluateLightResponseFactor(_lightSourceRayRef: Ray): number {
         return 0.0;
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copy(): Light {
         const copy = new AmbientLight(this.getEmission());
         copy.setId(this.getId());

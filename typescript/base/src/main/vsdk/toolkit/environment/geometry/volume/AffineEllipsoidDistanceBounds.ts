@@ -208,12 +208,13 @@ export class AffineEllipsoidDistanceBounds {
         }
         for (let candidateIndex = 0; candidateIndex < 2; ++candidateIndex) {
             if (!usable[candidateIndex]) continue;
-            const n = normals[candidateIndex]!;
+            /// BORROW: element of `normals`; valid in this function
+            const nRef = normals[candidateIndex]!;
             let projection = FloatingInterval.exact(0);
             let normalSquared = FloatingInterval.exact(0);
             let supportSquared = FloatingInterval.exact(0);
             for (let k = 0; k < 3; ++k) {
-                const ni = FloatingInterval.exact(n[k]!);
+                const ni = FloatingInterval.exact(nRef[k]!);
                 normalSquared = normalSquared.add(ni.square());
                 projection = projection.add(
                     ni.multiply(FloatingInterval.exact(p[k]!).subtract(FloatingInterval.exact(forward.get(k, 3)))),
@@ -221,7 +222,7 @@ export class AffineEllipsoidDistanceBounds {
                 let component = FloatingInterval.exact(0);
                 for (let j = 0; j < 3; ++j)
                     component = component.add(
-                        FloatingInterval.exact(n[j]!).multiply(FloatingInterval.exact(forward.get(j, k))),
+                        FloatingInterval.exact(nRef[j]!).multiply(FloatingInterval.exact(forward.get(j, k))),
                     );
                 supportSquared = supportSquared.add(component.square());
             }

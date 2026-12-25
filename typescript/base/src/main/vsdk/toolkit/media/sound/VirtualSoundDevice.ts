@@ -17,7 +17,8 @@ and the periods are the ones of the mixer, whatever `open` asks for.
 export class VirtualSoundDevice implements SoundDevice, SoundSource {
     private readonly mixer: SoundMixer;
     /** The source, or null when the device is closed */
-    private source: SoundSource | null = null;
+    /// BORROW: source of the caller; must live until `close`; null when closed
+    private sourceRef: SoundSource | null = null;
     /** The format of the mixer when the device was opened */
     private sampleRate = 0;
     private framesPerPeriod = 0;
@@ -33,27 +34,28 @@ export class VirtualSoundDevice implements SoundDevice, SoundSource {
     }
 
     /** False when the mixer is closed or the source is not stereo */
-    public open(_rate: number, channels: number, _periodFrames: number, inSource: SoundSource): boolean {
+    /// BORROW: `inSourceRef`: source of the caller; must live until `close`
+    public open(_rate: number, channels: number, _periodFrames: number, inSourceRef: SoundSource): boolean {
         this.close();
         if (!this.mixer.isOpen() || channels !== SoundMixer.STEREO) {
             return false;
         }
         this.sampleRate = this.mixer.getSampleRate();
         this.framesPerPeriod = this.mixer.getFramesPerPeriod();
-        this.source = inSource;
+        this.sourceRef = inSourceRef;
         this.mixer.addEffect(this);
         return true;
     }
 
     public close(): void {
-        if (this.source !== null) {
+        if (this.sourceRef !== null) {
             this.mixer.removeEffect(this);
-            this.source = null;
+            this.sourceRef = null;
         }
     }
 
     public isOpen(): boolean {
-        return this.source !== null;
+        return this.sourceRef !== null;
     }
 
     public getSampleRate(): number {
@@ -68,13 +70,14 @@ export class VirtualSoundDevice implements SoundDevice, SoundSource {
         return this.framesPerPeriod;
     }
 
-    public fill(samples: Int16Array, frames: number): void {
-        if (this.source === null) {
-            SoundMixer.silence(samples, frames * SoundMixer.STEREO);
+    /// BORROW: `samplesRef`: valid during the call
+    public fill(samplesRef: Int16Array, frames: number): void {
+        if (this.sourceRef === null) {
+            SoundMixer.silence(samplesRef, frames * SoundMixer.STEREO);
             return;
         }
-        this.source.fill(samples, frames);
-        SoundMixer.scale(samples, frames * SoundMixer.STEREO, this.volume);
+        this.sourceRef.fill(samplesRef, frames);
+        SoundMixer.scale(samplesRef, frames * SoundMixer.STEREO, this.volume);
     }
 
     /** As the mixer: it is heard with sounds that start while they are heard */

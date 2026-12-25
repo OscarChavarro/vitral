@@ -11,17 +11,19 @@ appear twice. The values are the `value`s of the chosen choices, in the
 order given.
 */
 export class ChoiceListOption extends CommandLineOption {
-    private readonly choices: readonly CommandLineChoice[];
+    /// BORROW: static table of the program; must outlive this option
+    private readonly choicesRef: readonly CommandLineChoice[];
     private values: number[] = [];
 
-    public constructor(name: string, valueName: string, description: string, choices: readonly CommandLineChoice[]) {
+    /// BORROW: `choicesRef`: kept in attribute `choicesRef`
+    public constructor(name: string, valueName: string, description: string, choicesRef: readonly CommandLineChoice[]) {
         super(name, 1, valueName, description);
-        this.choices = choices;
+        this.choicesRef = choicesRef;
     }
 
     private findChoice(name: string): number {
-        for (let i = 0; i < this.choices.length; i++) {
-            if (name === this.choices[i]?.getName()) {
+        for (let i = 0; i < this.choicesRef.length; i++) {
+            if (name === this.choicesRef[i]?.getName()) {
                 return i;
             }
         }
@@ -38,23 +40,24 @@ export class ChoiceListOption extends CommandLineOption {
                 comma = text.length;
             }
             const name = text.substring(begin, comma);
-            const choice = this.choices[this.findChoice(name)];
-            if (choice === undefined) {
+            /// BORROW: element of `choicesRef`; valid in this function
+            const choiceRef = this.choicesRef[this.findChoice(name)];
+            if (choiceRef === undefined) {
                 let problem = "'" + name + "' is not one of ";
-                for (let i = 0; i < this.choices.length; i++) {
+                for (let i = 0; i < this.choicesRef.length; i++) {
                     if (i > 0) {
                         problem += ", ";
                     }
-                    problem += this.choices[i]?.getName() ?? "";
+                    problem += this.choicesRef[i]?.getName() ?? "";
                 }
                 this.reportValueError(diagnostics, problem);
                 return false;
             }
-            if (parsed.includes(choice.getValue())) {
+            if (parsed.includes(choiceRef.getValue())) {
                 this.reportValueError(diagnostics, "'" + name + "' is given twice");
                 return false;
             }
-            parsed.push(choice.getValue());
+            parsed.push(choiceRef.getValue());
             begin = comma + 1;
         }
         this.values = parsed;
@@ -84,9 +87,10 @@ export class ChoiceListOption extends CommandLineOption {
             if (i > 0) {
                 out.append(",");
             }
-            for (const choice of this.choices) {
-                if (choice.getValue() === this.values[i]) {
-                    out.append(choice.getName());
+            /// BORROW: element of `choicesRef`; valid in this function
+            for (const choiceRef of this.choicesRef) {
+                if (choiceRef.getValue() === this.values[i]) {
+                    out.append(choiceRef.getName());
                     break;
                 }
             }
@@ -94,6 +98,6 @@ export class ChoiceListOption extends CommandLineOption {
     }
 
     public override appendHelpDetails(out: StringBuilder, indent: string, markdown: boolean): void {
-        CommandLineChoiceTable.append(out, indent, markdown, this.choices);
+        CommandLineChoiceTable.append(out, indent, markdown, this.choicesRef);
     }
 }

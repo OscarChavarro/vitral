@@ -31,6 +31,7 @@ export class HudIcon extends PresentationElement {
     private static imageImporter: HudIconImageImporter | null = null;
 
     /// Image to show, can be null
+    /// OWN: part of this object until `HudIcon.setImage`
     private image: RGBAImageUncompressed | null;
 
     /// Position in the viewport, with 0, 0 at its top left corner; a
@@ -82,13 +83,14 @@ export class HudIcon extends PresentationElement {
     }
 
     private loadImage(imageFilename: string): void {
-        let image: RGBAImageUncompressed;
+        /// BORROW: object of another owner; valid in this function
+        let imageRef: RGBAImageUncompressed;
         try {
             const importer: HudIconImageImporter | null = HudIcon.imageImporter;
             if (importer === null) {
                 throw new IOException("No image importer registered for " + imageFilename);
             }
-            image = importer(imageFilename);
+            imageRef = importer(imageFilename);
         } catch (e) {
             Logger.reportMessageWithException(
                 this,
@@ -100,12 +102,12 @@ export class HudIcon extends PresentationElement {
             this.image = null;
             return;
         }
-        this.image = image;
+        this.image = imageRef;
         if (this.xSize === 0) {
-            this.xSize = image.getXSize();
+            this.xSize = imageRef.getXSize();
         }
         if (this.ySize === 0) {
-            this.ySize = image.getYSize();
+            this.ySize = imageRef.getYSize();
         }
     }
 
@@ -216,36 +218,37 @@ export class HudIcon extends PresentationElement {
     Draws the opaque pixels of the image (alpha over 250) over an output
     image, at the position of the icon in it; the pixels that fall outside
     the output image are skipped.
-    @param output Image to where pixels will be drawn
+    @param outputRef Image to where pixels will be drawn
     */
-    public overWritePixels(output: Image): void {
+    /// BORROW: `outputRef`: valid during the call
+    public overWritePixels(outputRef: Image): void {
         if (this.image === null) {
             return;
         }
 
         const myXSize: number = this.image.getXSize();
         const myYSize: number = this.image.getYSize();
-        const left: number = HudIcon.resolve(this.x, myXSize, output.getXSize());
-        const top: number = HudIcon.resolve(this.y, myYSize, output.getYSize());
+        const left: number = HudIcon.resolve(this.x, myXSize, outputRef.getXSize());
+        const top: number = HudIcon.resolve(this.y, myYSize, outputRef.getYSize());
         const origin: RGBAPixel = new RGBAPixel();
         const target: RGBPixel = new RGBPixel();
 
         for (let xi = 0; xi < myXSize; xi++) {
             const outX: number = xi + left;
-            if (outX < 0 || outX >= output.getXSize()) {
+            if (outX < 0 || outX >= outputRef.getXSize()) {
                 continue;
             }
             for (let yi = 0; yi < myYSize; yi++) {
                 const outY: number = yi + top;
-                if (outY < 0 || outY >= output.getYSize()) {
+                if (outY < 0 || outY >= outputRef.getYSize()) {
                     continue;
                 }
                 this.image.getPixelRgba(xi, yi, origin);
-                if (VSDK.signedByte2unsignedInteger(origin.a) > 250) {
-                    target.r = origin.r;
-                    target.g = origin.g;
-                    target.b = origin.b;
-                    output.putPixelRgb(outX, outY, target);
+                if (VSDK.signedByte2unsignedInteger(origin.getA()) > 250) {
+                    target.setR(origin.getR());
+                    target.setG(origin.getG());
+                    target.setB(origin.getB());
+                    outputRef.putPixelRgb(outX, outY, target);
                 }
             }
         }
@@ -254,6 +257,7 @@ export class HudIcon extends PresentationElement {
     /**
     @return the image
     */
+    /// BORROW (return): attribute `image`
     public getImage(): RGBAImageUncompressed | null {
         return this.image;
     }
@@ -261,6 +265,7 @@ export class HudIcon extends PresentationElement {
     /**
     @param image the image to set
     */
+    /// OWN: `image`: ownership passes to this icon; held until it is replaced or released with it
     public setImage(image: RGBAImageUncompressed | null): void {
         this.image = image;
     }

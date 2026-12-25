@@ -16,6 +16,7 @@ C++ owns the palette it is given and forbids copies; TypeScript keeps the
 palette given.
 */
 export class DoomMapMedia {
+    /// OWN: part of this object; released with it
     private readonly palette: RGBColorPalette;
     private readonly textureNames: ArrayList<string>;
     private readonly textures: ArrayList<DoomPicture>;
@@ -25,6 +26,7 @@ export class DoomMapMedia {
     private readonly none: DoomPicture;
     private readonly animations: ArrayList<DoomPictureAnimation>;
 
+    /// OWN: `inPalette`: ownership passes to this object; released with it
     public constructor(
         inPalette: RGBColorPalette,
         inTextureNames: ArrayList<string>,
@@ -86,6 +88,7 @@ export class DoomMapMedia {
     /**
     The animation of a flat or of a wall texture, or null when it does not change
     */
+    /// BORROW (return): animation inside this object, or null; valid while it lives
     public findAnimation(name: string, flat: boolean): DoomPictureAnimation | null {
         for (let i = 0; i < this.animations.size(); i++) {
             if (this.animations.get(i).isFlat() === flat && this.animations.get(i).indexOf(name) >= 0) {

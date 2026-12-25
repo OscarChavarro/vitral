@@ -35,6 +35,7 @@ export interface MitSceneResourceProvider {
     that can not be read.
     @param path name of the image resource
     */
+    /// OWN (return): new object; the caller owns it
     importRGB(path: string): RGBImageUncompressed | null;
 
     /**
@@ -42,20 +43,23 @@ export interface MitSceneResourceProvider {
     that can not be read.
     @param path name of the image resource
     */
+    /// OWN (return): new object; the caller owns it
     importRGBA(path: string): RGBAImageUncompressed | null;
 
     /**
     `EnvironmentPersistence.importEnvironment`: adds to the scene the bodies
     of a geometry file, picked by its extension.
     @param path name of the geometry resource
-    @param scene scene that receives the bodies
+    @param sceneRef scene that receives the bodies
     */
-    importEnvironment(path: string, scene: SimpleScene): void;
+    /// BORROW: `sceneRef`: valid during the call
+    importEnvironment(path: string, sceneRef: SimpleScene): void;
 
     /**
     cpp `ReaderAltimetry::importHeightField`; throws `VSDKFatalException`
     for unreadable or malformed files.
     @param path name of the altimetry resource
     */
+    /// OWN (return): new object; the caller owns it
     importHeightField(path: string): HeightFieldSolid;
 }

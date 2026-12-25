@@ -441,6 +441,7 @@ export class WrlBuiltInNodeTypes {
         null,
     ];
 
+    /// OWN: elements are part of this object; released with it
     private types: ArrayList<WrlNodeType>;
 
     private constructor() {
@@ -451,6 +452,7 @@ export class WrlBuiltInNodeTypes {
             text.append("\n");
         }
         let table: string = text.toString();
+        /// OWN: released at the end of this function
         let source: FilePersistenceElement = FilePersistenceElement.ofBytes(new TextEncoder().encode(table));
         let diagnostics: ArrayList<WrlDiagnostic> = new ArrayList<WrlDiagnostic>();
         let parser: _WrlParser = new _WrlParser(source, diagnostics);
@@ -473,6 +475,7 @@ export class WrlBuiltInNodeTypes {
     /**
     The built-in type of that name, or nullptr
     */
+    /// BORROW (return): type of the built-in table, or null; valid until the program ends
     public static find(name: string): WrlNodeType | null {
         let table: WrlBuiltInNodeTypes = WrlBuiltInNodeTypes.getInstance();
         for (let i: number = 0; i < table.types.size(); i++) {
@@ -487,6 +490,7 @@ export class WrlBuiltInNodeTypes {
         return Math.trunc(WrlBuiltInNodeTypes.getInstance().types.size());
     }
 
+    /// BORROW (return): type of the built-in table; valid until the program ends
     public static get(index: number): WrlNodeType {
         return WrlBuiltInNodeTypes.getInstance().types.get(index);
     }

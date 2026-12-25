@@ -151,6 +151,7 @@ export class JavaRegexTranslator {
     @return ECMAScript source for a `RegExp` with the `v` flag
     */
     public static translate(regex: string, flags: number): string {
+        /// OWN: released at the end of this function
         const translator = new JavaRegexTranslator(regex, flags);
         return translator.translatePattern();
     }
@@ -168,10 +169,12 @@ export class JavaRegexTranslator {
         return out;
     }
 
+    /// OWN (return): new object; the caller owns it
     private error(description: string, index: number): PatternSyntaxException {
         return new PatternSyntaxException(description, this.source, index);
     }
 
+    /// OWN (return): new object; the caller owns it
     private unsupported(construct: string): UnsupportedOperationException {
         return new UnsupportedOperationException(
             "Java regex construct without ECMAScript counterpart: " + construct + " in " + this.source,
@@ -469,6 +472,7 @@ export class JavaRegexTranslator {
     @return an item with class text, or with an empty text and a single
     literal range for an escaped literal
     */
+    /// OWN (return): new object; the caller owns it
     private classEscape(c: number, flags: number, start: number): ClassItem {
         const literal = (value: number): ClassItem => ({ text: "", ranges: [[value, value]] });
         switch (c) {
@@ -693,6 +697,7 @@ export class JavaRegexTranslator {
     }
 
     /** A literal character or an escape inside a class. */
+    /// OWN (return): new object; the caller owns it
     private classAtom(flags: number): ClassItem {
         const start = this.index;
         const c = this.next();

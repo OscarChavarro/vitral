@@ -28,26 +28,31 @@ Keyboard commands:
     requested size.
 */
 export class ViewportSetInteractionTechniques {
-    private readonly viewportSet: ViewportSet;
-    private listener: ViewportSetInteractionListener | null;
+    /// BORROW: viewport set of the caller; must outlive this object
+    private readonly viewportSetRef: ViewportSet;
+    /// BORROW: listener of the caller, may be null; must outlive this object or be replaced before
+    private listenerRef: ViewportSetInteractionListener | null;
     private titlePressArmed: boolean;
 
-    public constructor(viewportSet: ViewportSet) {
-        this.viewportSet = viewportSet;
-        this.listener = null;
+    /// BORROW: `viewportSetRef`: kept in attribute `viewportSetRef`
+    public constructor(viewportSetRef: ViewportSet) {
+        this.viewportSetRef = viewportSetRef;
+        this.listenerRef = null;
         this.titlePressArmed = false;
     }
 
     /**
-    @param listener who receives the requests derived from interaction, or
+    @param listenerRef who receives the requests derived from interaction, or
     null for none
     */
-    public setListener(listener: ViewportSetInteractionListener | null): void {
-        this.listener = listener;
+    /// BORROW: `listenerRef`: kept in attribute `listenerRef`
+    public setListener(listenerRef: ViewportSetInteractionListener | null): void {
+        this.listenerRef = listenerRef;
     }
 
+    /// BORROW (return): attribute `viewportSetRef`
     public getViewportSet(): ViewportSet {
-        return this.viewportSet;
+        return this.viewportSetRef;
     }
 
     /**
@@ -56,20 +61,23 @@ export class ViewportSetInteractionTechniques {
     a viewport works over the selected one; the one with a viewport, over the
     given one.
     @param command the id of the command, starting with `IDV_`
-    @param viewport viewport to work over; the selected one when not given
+    @param viewportRef viewport to work over; the selected one when not given
     @return true if the command was a viewport set one and was processed
     */
-    public processCommand(command: string, viewport?: Viewport | null): boolean {
-        const target: Viewport | null = viewport === undefined ? this.viewportSet.getSelectedViewport() : viewport;
+    /// BORROW: `viewportRef`: valid during the call
+    public processCommand(command: string, viewportRef?: Viewport | null): boolean {
+        /// BORROW: result of `ViewportSet.getSelectedViewport`, parameter `viewportRef`; valid in this function
+        const targetRef: Viewport | null =
+            viewportRef === undefined ? this.viewportSetRef.getSelectedViewport() : viewportRef;
 
-        if (target === null) {
+        if (targetRef === null) {
             return false;
         }
         const renderMode: number = Viewport.renderModeForCommand(command);
-        if (renderMode !== 0 && !this.viewportSet.isRenderModeAvailable(renderMode)) {
+        if (renderMode !== 0 && !this.viewportSetRef.isRenderModeAvailable(renderMode)) {
             return false;
         }
-        return target.selectProjectionLocation(command) || target.selectRenderMode(command);
+        return targetRef.selectProjectionLocation(command) || targetRef.selectRenderMode(command);
     }
 
     /**
@@ -82,14 +90,14 @@ export class ViewportSetInteractionTechniques {
 
         switch (event.getUnicodeId()) {
             case KeyEvent.charCode(";"):
-                this.viewportSet.selectNextViewport();
+                this.viewportSetRef.selectNextViewport();
                 return true;
             case KeyEvent.charCode(","):
-                this.viewportSet.selectNextLayoutStyle();
+                this.viewportSetRef.selectNextLayoutStyle();
                 return true;
             case KeyEvent.charCode("w"):
                 if ((event.getModifierMask() & KeyEvent.MASK_ALT) !== 0) {
-                    this.viewportSet.toggleFullViewport();
+                    this.viewportSetRef.toggleFullViewport();
                     return true;
                 }
                 return false;
@@ -99,45 +107,46 @@ export class ViewportSetInteractionTechniques {
     }
 
     private processSelectedViewportCommand(event: KeyEvent): boolean {
-        const viewport: Viewport | null = this.viewportSet.getSelectedViewport();
+        /// BORROW: result of `ViewportSet.getSelectedViewport`; valid in this function
+        const viewportRef: Viewport | null = this.viewportSetRef.getSelectedViewport();
 
-        if (viewport === null) {
+        if (viewportRef === null) {
             return false;
         }
 
         if (event.getKeycode() === KeyEvent.KEY_9) {
-            this.viewportSet.cycleRenderMode(viewport);
+            this.viewportSetRef.cycleRenderMode(viewportRef);
             return true;
         }
         if (event.getKeycode() === KeyEvent.KEY_NUM0) {
-            viewport.cycleRequestedSize();
+            viewportRef.cycleRequestedSize();
             return true;
         }
 
         switch (event.getUnicodeId()) {
             case KeyEvent.charCode("."):
-                this.viewportSet.cycleRenderMode(viewport);
+                this.viewportSetRef.cycleRenderMode(viewportRef);
                 return true;
             case KeyEvent.charCode("g"):
-                viewport.toggleGrid();
+                viewportRef.toggleGrid();
                 return true;
             case KeyEvent.charCode("t"):
-                viewport.setActiveCamera(viewport.getTopCamera());
+                viewportRef.setActiveCamera(viewportRef.getTopCamera());
                 return true;
             case KeyEvent.charCode("l"):
-                viewport.setActiveCamera(viewport.getLeftCamera());
+                viewportRef.setActiveCamera(viewportRef.getLeftCamera());
                 return true;
             case KeyEvent.charCode("f"):
-                viewport.setActiveCamera(viewport.getFrontCamera());
+                viewportRef.setActiveCamera(viewportRef.getFrontCamera());
                 return true;
             case KeyEvent.charCode("b"):
-                viewport.setActiveCamera(viewport.getBottomCamera());
+                viewportRef.setActiveCamera(viewportRef.getBottomCamera());
                 return true;
             case KeyEvent.charCode("p"):
-                viewport.setActiveCamera(viewport.getPerspectiveCamera());
+                viewportRef.setActiveCamera(viewportRef.getPerspectiveCamera());
                 return true;
             case KeyEvent.charCode("0"):
-                viewport.cycleRequestedSize();
+                viewportRef.cycleRequestedSize();
                 return true;
             default:
                 return false;
@@ -147,8 +156,9 @@ export class ViewportSetInteractionTechniques {
     /**
     @return the active viewport under the pointer, or null if none
     */
+    /// BORROW (return): result of `ViewportSet.findViewportAt`
     public findViewportAt(event: MouseEvent): Viewport | null {
-        return this.viewportSet.findViewportAt(event.getX(), event.getY());
+        return this.viewportSetRef.findViewportAt(event.getX(), event.getY());
     }
 
     /**
@@ -157,9 +167,10 @@ export class ViewportSetInteractionTechniques {
     is, over an area where clicking has an effect
     */
     public isPointerOverTitle(event: MouseEvent): boolean {
-        const viewport: Viewport | null = this.findViewportAt(event);
+        /// BORROW: result of `ViewportSetInteractionTechniques.findViewportAt`; valid in this function
+        const viewportRef: Viewport | null = this.findViewportAt(event);
 
-        return viewport !== null && this.isOverTitle(event, viewport);
+        return viewportRef !== null && this.isOverTitle(event, viewportRef);
     }
 
     /**
@@ -169,14 +180,15 @@ export class ViewportSetInteractionTechniques {
     @return true if there is a viewport under the pointer
     */
     public processMousePressedEvent(event: MouseEvent): boolean {
-        const viewport: Viewport | null = this.findViewportAt(event);
+        /// BORROW: result of `ViewportSetInteractionTechniques.findViewportAt`; valid in this function
+        const viewportRef: Viewport | null = this.findViewportAt(event);
 
         // Must be evaluated before the selection changes
         this.titlePressArmed =
-            viewport !== null &&
+            viewportRef !== null &&
             event.getButton() === MouseEvent.BUTTON1 &&
-            this.viewportSet.isSelected(viewport) &&
-            this.isOverTitle(event, viewport);
+            this.viewportSetRef.isSelected(viewportRef) &&
+            this.isOverTitle(event, viewportRef);
 
         return this.selectViewportUnderPointer(event);
     }
@@ -191,24 +203,25 @@ export class ViewportSetInteractionTechniques {
     */
     public processMouseReleasedEvent(event: MouseEvent): boolean {
         const titleClick: boolean = this.titlePressArmed;
-        const viewport: Viewport | null = this.findViewportAt(event);
+        /// BORROW: result of `ViewportSetInteractionTechniques.findViewportAt`; valid in this function
+        const viewportRef: Viewport | null = this.findViewportAt(event);
 
         this.titlePressArmed = false;
         const selected: boolean = this.selectViewportUnderPointer(event);
 
         if (
             titleClick &&
-            viewport !== null &&
-            this.listener !== null &&
-            this.viewportSet.isSelected(viewport) &&
-            this.isOverTitle(event, viewport)
+            viewportRef !== null &&
+            this.listenerRef !== null &&
+            this.viewportSetRef.isSelected(viewportRef) &&
+            this.isOverTitle(event, viewportRef)
         ) {
             // Just below the title, aligned with it
-            const x: number = viewport.getPixelStartX() + viewport.getTitleAreaStartX();
+            const x: number = viewportRef.getPixelStartX() + viewportRef.getTitleAreaStartX();
             const viewportTop: number =
-                this.viewportSet.getSizeYInPixels() - (viewport.getPixelStartY() + viewport.getPixelSizeY());
-            const y: number = viewportTop + viewport.getTitleAreaStartY() + viewport.getTitleAreaSizeY();
-            this.listener.projectionLocationMenuRequested(viewport, x, y);
+                this.viewportSetRef.getSizeYInPixels() - (viewportRef.getPixelStartY() + viewportRef.getPixelSizeY());
+            const y: number = viewportTop + viewportRef.getTitleAreaStartY() + viewportRef.getTitleAreaSizeY();
+            this.listenerRef.projectionLocationMenuRequested(viewportRef, x, y);
         }
         return selected;
     }
@@ -223,18 +236,20 @@ export class ViewportSetInteractionTechniques {
     }
 
     private selectViewportUnderPointer(event: MouseEvent): boolean {
-        const viewport: Viewport | null = this.findViewportAt(event);
+        /// BORROW: result of `ViewportSetInteractionTechniques.findViewportAt`; valid in this function
+        const viewportRef: Viewport | null = this.findViewportAt(event);
 
-        if (viewport === null) {
+        if (viewportRef === null) {
             return false;
         }
-        return this.viewportSet.selectViewport(viewport);
+        return this.viewportSetRef.selectViewport(viewportRef);
     }
 
-    private isOverTitle(event: MouseEvent, viewport: Viewport): boolean {
-        return viewport.isOverTitle(
-            this.viewportSet.toViewportX(viewport, event.getX()),
-            this.viewportSet.toViewportY(viewport, event.getY()),
+    /// BORROW: `viewportRef`: valid during the call
+    private isOverTitle(event: MouseEvent, viewportRef: Viewport): boolean {
+        return viewportRef.isOverTitle(
+            this.viewportSetRef.toViewportX(viewportRef, event.getX()),
+            this.viewportSetRef.toViewportY(viewportRef, event.getY()),
         );
     }
 
@@ -244,11 +259,12 @@ export class ViewportSetInteractionTechniques {
     left corner).
     @return the translated event
     */
-    public toViewportEvent(event: MouseEvent, viewport: Viewport): MouseEvent {
+    /// BORROW: `viewportRef`: valid during the call
+    public toViewportEvent(event: MouseEvent, viewportRef: Viewport): MouseEvent {
         const translated = new MouseEvent();
 
-        translated.setX(this.viewportSet.toViewportX(viewport, event.getX()));
-        translated.setY(this.viewportSet.toViewportY(viewport, event.getY()));
+        translated.setX(this.viewportSetRef.toViewportX(viewportRef, event.getX()));
+        translated.setY(this.viewportSetRef.toViewportY(viewportRef, event.getY()));
         translated.setButton(event.getButton());
         translated.setModifiers(event.getModifiers());
         translated.setClicks(event.getClicks());

@@ -13,6 +13,7 @@ import { CsgExpression } from "./CsgExpression.js";
 // A borrowed operand view; its geometry, child expression and placement live
 // at least as long as the expression that references this view.
 export abstract class CsgOperandView {
+    /// BORROW (return): geometry of the viewed body, or null for a nested expression; valid while the operand lives
     public abstract getGeometry(): Geometry | null;
     public abstract getAffinePlacement(): Matrix4x4d;
 
@@ -21,6 +22,7 @@ export abstract class CsgOperandView {
         return AffinePlacementStatus.Indeterminate;
     }
 
+    /// BORROW (return): nested expression, or null for a leaf; valid while the operand lives
     public getChildExpression(): CsgExpression | null {
         const geometry: unknown = this.getGeometry();
         return CsgExpression.isInstance(geometry) ? geometry : null;

@@ -40,11 +40,12 @@ subformat, and the catch-all that logs a failure and answers whatever was built
 so far — a `null` when the header itself did not parse.
 */
 export class ImagePersistenceSGI extends FilePersistenceElement {
+    /// BORROW: `cursorRef`, `imgRef`: valid during the call
     private static processScanLineCase8bpp(
-        cursor: _SgiByteCursor,
+        cursorRef: _SgiByteCursor,
         start: number,
         length: number,
-        img: IndexedColorImageUncompressed,
+        imgRef: IndexedColorImageUncompressed,
         y: number,
     ): void {
         let x = 0;
@@ -52,12 +53,12 @@ export class ImagePersistenceSGI extends FilePersistenceElement {
         let i: number;
         let count: number;
 
-        cursor.seek(start);
+        cursorRef.seek(start);
         const buffer: Int8Array = new Int8Array(length);
         let flag: boolean;
-        cursor.readBytes(buffer);
+        cursorRef.readBytes(buffer);
 
-        if (y >= img.getYSize()) return;
+        if (y >= imgRef.getYSize()) return;
 
         for (pos = 0; pos < length; pos++) {
             flag = (buffer[pos]! & 0x80) !== 0x00;
@@ -67,30 +68,33 @@ export class ImagePersistenceSGI extends FilePersistenceElement {
                 // Copy next count bytes
                 for (i = 0; i < count; i++) {
                     pos++;
-                    if (x >= img.getXSize() || pos >= length) {
+                    if (x >= imgRef.getXSize() || pos >= length) {
                         return;
                     }
-                    img.putPixelByte(x, y, buffer[pos]!);
+                    imgRef.putPixelByte(x, y, buffer[pos]!);
                     x++;
                 }
             } else {
                 // RLE Processing: next byte count times
                 pos++;
                 for (i = 0; i < count; i++) {
-                    if (x >= img.getXSize() || pos >= length) {
+                    if (x >= imgRef.getXSize() || pos >= length) {
                         return;
                     }
-                    img.putPixelByte(x, y, buffer[pos]!);
+                    imgRef.putPixelByte(x, y, buffer[pos]!);
                     x++;
                 }
             }
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     public static readImageSGI(fileContent: Uint8Array, sourceName: string): Image | null {
+        /// OWN: returned to the caller
         let img: Image | null = null;
 
         //- Process RGB image file ----------------------------------------
+        /// OWN: released at the end of this function
         const cursor: _SgiByteCursor = new _SgiByteCursor(fileContent);
         const character: Int8Array = new Int8Array(1);
         let irisImageFileMagicNumber: number; // SGI header data
@@ -131,6 +135,7 @@ export class ImagePersistenceSGI extends FilePersistenceElement {
 
             switch (numberOfChannels) {
                 case 1: {
+                    /// OWN: handed to the new `IndexedColorImageUncompressed`
                     const p: GrayScalePalette = new GrayScalePalette();
                     img = new IndexedColorImageUncompressed(p);
                     break;

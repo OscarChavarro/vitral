@@ -9,14 +9,15 @@ written in place.
 export class ColorRgbMath {
     private constructor() {}
 
-    public static arrayCopy(dest: ColorRgbMutable[], src: ColorRgbMutable[], count: number): void {
+    /// BORROW: `destRef`, `srcRef`: valid during the call
+    public static arrayCopy(destRef: ColorRgbMutable[], srcRef: ColorRgbMutable[], count: number): void {
         for (let i = 0; i < count; i++) {
-            let destination = dest[i];
+            let destination = destRef[i];
             if (destination === undefined || destination === null) {
-                dest[i] = new ColorRgbMutable();
-                destination = dest[i];
+                destRef[i] = new ColorRgbMutable();
+                destination = destRef[i];
             }
-            const source = src[i];
+            const source = srcRef[i];
             if (source === undefined || source === null || destination === undefined) {
                 destination?.clear();
             } else {
@@ -25,19 +26,21 @@ export class ColorRgbMath {
         }
     }
 
-    public static arrayAdd(dest: ColorRgbMutable[], src: ColorRgbMutable[], count: number): void {
+    /// BORROW: `destRef`, `srcRef`: valid during the call
+    public static arrayAdd(destRef: ColorRgbMutable[], srcRef: ColorRgbMutable[], count: number): void {
         for (let i = 0; i < count; i++) {
-            const destination = dest[i];
-            const source = src[i];
+            const destination = destRef[i];
+            const source = srcRef[i];
             if (destination !== undefined && source !== undefined) {
                 destination.add(destination, source);
             }
         }
     }
 
-    public static arrayClear(dest: ColorRgbMutable[], count: number): void {
+    /// BORROW: `destRef`: valid during the call
+    public static arrayClear(destRef: ColorRgbMutable[], count: number): void {
         for (let i = 0; i < count; i++) {
-            dest[i]?.clear();
+            destRef[i]?.clear();
         }
     }
 }

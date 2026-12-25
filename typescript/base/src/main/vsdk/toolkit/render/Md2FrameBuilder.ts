@@ -41,9 +41,9 @@ Fills the arrays of a pose, one vertex at a time (Java's private nested
 operation is rounded with `Math.fround`.
 */
 class Md2FrameBuilderInterpolation {
-    public readonly positions: Float32Array;
-    public readonly normals: Float32Array;
-    public readonly uvs: Float32Array;
+    private readonly positions: Float32Array;
+    private readonly normals: Float32Array;
+    private readonly uvs: Float32Array;
     private addedVertexCount = 0;
 
     public constructor(
@@ -59,19 +59,33 @@ class Md2FrameBuilderInterpolation {
         this.uvs = new Float32Array(vertexCount * 2);
     }
 
+    public getPositions(): Float32Array {
+        return this.positions;
+    }
+
+    public getNormals(): Float32Array {
+        return this.normals;
+    }
+
+    public getUvs(): Float32Array {
+        return this.uvs;
+    }
+
     public add(vIndex: number, u: number, v: number): void {
         const f = Math.fround;
         const vi3 = vIndex * 3;
-        const normal = Md2Mesh.anorms[this.normalIdx[vIndex]!]!;
-        const normalN = Md2Mesh.anorms[this.nextNormalIdx[vIndex]!]!;
+        /// BORROW: element of `Md2Mesh.anorms`; valid in this function
+        const normalRef = Md2Mesh.anorms[this.normalIdx[vIndex]!]!;
+        /// BORROW: element of `Md2Mesh.anorms`; valid in this function
+        const normalNRef = Md2Mesh.anorms[this.nextNormalIdx[vIndex]!]!;
         const n = this.addedVertexCount;
 
         for (let k = 0; k < 3; k++) {
             const a = this.verts[vi3 + k]!;
             const b = this.nextVerts[vi3 + k]!;
             this.positions[n * 3 + k] = f(a + f(this.interpolationFactor * f(b - a)));
-            const na = f(normal[k]!);
-            const nb = f(normalN[k]!);
+            const na = f(normalRef[k]!);
+            const nb = f(normalNRef[k]!);
             this.normals[n * 3 + k] = f(na + f(this.interpolationFactor * f(nb - na)));
         }
         this.uvs[n * 2] = u;
@@ -97,15 +111,16 @@ export class Md2FrameBuilder {
     private constructor() {}
 
     /**
-    @param mesh an animated model
+    @param meshRef an animated model
     @return the key frame of the pose, the next key frame and the fraction
     of the way between them (as a float), as {frame, nextFrame, t}
     */
-    public static selectFrames(mesh: Md2Mesh): Float32Array {
+    /// BORROW: `meshRef`: valid during the call
+    public static selectFrames(meshRef: Md2Mesh): Float32Array {
         const animStartEnd = new Int16Array(2);
 
-        mesh.returnStartEndAnim(mesh.getCurrentAnimationInd(), animStartEnd);
-        let t = Math.fround(mesh.getElapsedTimeSeg() / mesh.getFrameTimeSeg());
+        meshRef.returnStartEndAnim(meshRef.getCurrentAnimationInd(), animStartEnd);
+        let t = Math.fround(meshRef.getElapsedTimeSeg() / meshRef.getFrameTimeSeg());
         let length = animStartEnd[1]! - animStartEnd[0]! + 1;
         if (length <= 0) {
             length = 1;
@@ -117,30 +132,37 @@ export class Md2FrameBuilder {
     }
 
     /**
-    @param mesh an animated model
+    @param meshRef an animated model
     @return the triangles of its current pose, or null if it has no frames
     */
-    public static buildFrame(mesh: Md2Mesh | null): Md2FrameBuilderFrame | null {
-        if (mesh === null || mesh.getFrameVertices().length === 0 || mesh.getFrameNormalIndices().length === 0) {
+    /// BORROW: `meshRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static buildFrame(meshRef: Md2Mesh | null): Md2FrameBuilderFrame | null {
+        if (
+            meshRef === null ||
+            meshRef.getFrameVertices().length === 0 ||
+            meshRef.getFrameNormalIndices().length === 0
+        ) {
             return null;
         }
-        const selection = Md2FrameBuilder.selectFrames(mesh);
+        const selection = Md2FrameBuilder.selectFrames(meshRef);
         const frame = Math.trunc(selection[0]!);
         const nextFrame = Math.trunc(selection[1]!);
         const t = selection[2]!;
+        /// OWN: released at the end of this function
         const ip = new Md2FrameBuilderInterpolation(
-            mesh.getFrameVertices()[frame]!,
-            mesh.getFrameVertices()[nextFrame]!,
-            mesh.getFrameNormalIndices()[frame]!,
-            mesh.getFrameNormalIndices()[nextFrame]!,
+            meshRef.getFrameVertices()[frame]!,
+            meshRef.getFrameVertices()[nextFrame]!,
+            meshRef.getFrameNormalIndices()[frame]!,
+            meshRef.getFrameNormalIndices()[nextFrame]!,
             t,
-            Md2FrameBuilder.countVertices(mesh),
+            Md2FrameBuilder.countVertices(meshRef),
         );
 
-        if (mesh.getGlCmdVertIndexStrip().length !== 0 || mesh.getGlCmdVertIndexFan().length !== 0) {
-            for (let i = 0; i < mesh.getGlCmdVertIndexStrip().length; i++) {
-                const strip = mesh.getGlCmdVertIndexStrip()[i]!;
-                const uv = mesh.getGlCmdTexCoordsStrip()[i]!;
+        if (meshRef.getGlCmdVertIndexStrip().length !== 0 || meshRef.getGlCmdVertIndexFan().length !== 0) {
+            for (let i = 0; i < meshRef.getGlCmdVertIndexStrip().length; i++) {
+                const strip = meshRef.getGlCmdVertIndexStrip()[i]!;
+                const uv = meshRef.getGlCmdTexCoordsStrip()[i]!;
                 for (let j = 2; j < strip.length; j++) {
                     // Every other triangle of a strip is turned around
                     const ia = (j & 1) === 0 ? j - 2 : j - 1;
@@ -150,9 +172,9 @@ export class Md2FrameBuilder {
                     ip.add(strip[j]!, uv[j * 2]!, uv[j * 2 + 1]!);
                 }
             }
-            for (let i = 0; i < mesh.getGlCmdVertIndexFan().length; i++) {
-                const fan = mesh.getGlCmdVertIndexFan()[i]!;
-                const uv = mesh.getGlCmdTexCoordsFan()[i]!;
+            for (let i = 0; i < meshRef.getGlCmdVertIndexFan().length; i++) {
+                const fan = meshRef.getGlCmdVertIndexFan()[i]!;
+                const uv = meshRef.getGlCmdTexCoordsFan()[i]!;
                 for (let j = 2; j < fan.length; j++) {
                     ip.add(fan[0]!, uv[0]!, uv[1]!);
                     ip.add(fan[j - 1]!, uv[(j - 1) * 2]!, uv[(j - 1) * 2 + 1]!);
@@ -160,33 +182,34 @@ export class Md2FrameBuilder {
                 }
             }
         } else {
-            for (let i = 0; i < mesh.getNumTriangles(); i++) {
+            for (let i = 0; i < meshRef.getNumTriangles(); i++) {
                 for (let j = 0; j < 3; j++) {
-                    const vIndex = mesh.getTriangles()![i * 2]![j]!;
-                    const tIndex = mesh.getTriangles()![i * 2 + 1]![j]!;
-                    ip.add(vIndex, mesh.getTexCoords()![tIndex * 2]!, mesh.getTexCoords()![tIndex * 2 + 1]!);
+                    const vIndex = meshRef.getTriangles()![i * 2]![j]!;
+                    const tIndex = meshRef.getTriangles()![i * 2 + 1]![j]!;
+                    ip.add(vIndex, meshRef.getTexCoords()![tIndex * 2]!, meshRef.getTexCoords()![tIndex * 2 + 1]!);
                 }
             }
         }
-        return new Md2FrameBuilderFrame(ip.positions, ip.normals, ip.uvs);
+        return new Md2FrameBuilderFrame(ip.getPositions(), ip.getNormals(), ip.getUvs());
     }
 
     /**
     @return number of vertices of the triangles of the model
     */
-    private static countVertices(mesh: Md2Mesh): number {
+    /// BORROW: `meshRef`: valid during the call
+    private static countVertices(meshRef: Md2Mesh): number {
         let count = 0;
 
-        if (mesh.getGlCmdVertIndexStrip().length !== 0 || mesh.getGlCmdVertIndexFan().length !== 0) {
-            for (const strip of mesh.getGlCmdVertIndexStrip()) {
+        if (meshRef.getGlCmdVertIndexStrip().length !== 0 || meshRef.getGlCmdVertIndexFan().length !== 0) {
+            for (const strip of meshRef.getGlCmdVertIndexStrip()) {
                 count += Math.max(0, strip.length - 2) * 3;
             }
-            for (const fan of mesh.getGlCmdVertIndexFan()) {
+            for (const fan of meshRef.getGlCmdVertIndexFan()) {
                 count += Math.max(0, fan.length - 2) * 3;
             }
             return count;
         }
-        return mesh.getNumTriangles() * 3;
+        return meshRef.getNumTriangles() * 3;
     }
 }
 

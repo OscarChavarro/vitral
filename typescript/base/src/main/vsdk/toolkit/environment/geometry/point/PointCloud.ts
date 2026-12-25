@@ -47,8 +47,9 @@ export class PointCloud extends Geometry implements _RayPickVolumes {
         return Math.trunc(this.points.size());
     }
 
-    public pickInterval(index: number, ray: Ray, start: Float64Array, end: Float64Array): boolean {
-        return _RayPickIntervals.sphere(ray, this.points.get(index), this.pickRadius, start, end);
+    /// BORROW: `startRef`, `endRef`: valid during the call
+    public pickInterval(index: number, ray: Ray, startRef: Float64Array, endRef: Float64Array): boolean {
+        return _RayPickIntervals.sphere(ray, this.points.get(index), this.pickRadius, startRef, endRef);
     }
 
     public pickNormal(index: number, p: Vector3Dd): Vector3Dd {
@@ -121,20 +122,22 @@ export class PointCloud extends Geometry implements _RayPickVolumes {
         return this.valid;
     }
 
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean {
         let local: RayHit = new RayHit();
         return (
             this.queryFirstHit(
                 inRay,
                 new RayCrossingQuery(VSDK.EPSILON, Double.POSITIVE_INFINITY),
-                outHit !== null ? outHit : local,
+                outHitRef !== null ? outHitRef : local,
             ) === RayFirstHitStatus.Hit
         );
     }
 
-    public override doExtraInformation(inRay: Ray, inT: number, outHit: RayHit): void {
-        if (outHit !== null) {
-            this.queryFirstHit(inRay, new RayCrossingQuery(inT, inT), outHit);
+    /// BORROW: `outHitRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outHitRef: RayHit): void {
+        if (outHitRef !== null) {
+            this.queryFirstHit(inRay, new RayCrossingQuery(inT, inT), outHitRef);
         }
     }
 
@@ -142,17 +145,19 @@ export class PointCloud extends Geometry implements _RayPickVolumes {
         return _RayPickVolumesDefaults.emitPickCrossings(this, this, ray, query, sink);
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call
     public override queryFirstHit(
         ray: Ray,
         query: RayCrossingQuery,
-        result: RayHit | null,
-        boundary: RayBoundary | null = null,
+        resultRef: RayHit | null,
+        boundaryRef: RayBoundary | null = null,
     ): RayFirstHitStatus {
-        return _RayPickVolumesDefaults.queryPickFirstHit(this, this, ray, query, result!, boundary!);
+        return _RayPickVolumesDefaults.queryPickFirstHit(this, this, ray, query, resultRef!, boundaryRef!);
     }
 
-    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit): RayFirstHitStatus {
-        return _RayPickVolumesDefaults.queryPickSurfaceDetail(this, this, ray, boundary, hit);
+    /// BORROW: `hitRef`: valid during the call
+    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hitRef: RayHit): RayFirstHitStatus {
+        return _RayPickVolumesDefaults.queryPickSurfaceDetail(this, this, ray, boundary, hitRef);
     }
 
     public override getBounds(result: GeometryBounds): void {
@@ -161,7 +166,9 @@ export class PointCloud extends Geometry implements _RayPickVolumes {
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array {
+        /// OWN: returned to the caller
         let m: Float64Array = new Float64Array(6);
         m[0] = this.minimum.x();
         m[1] = this.minimum.y();
@@ -172,6 +179,7 @@ export class PointCloud extends Geometry implements _RayPickVolumes {
         return m;
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copyGeometry(): Geometry {
         return new PointCloud(this.points, this.colors, this.pickRadius);
     }
@@ -180,10 +188,12 @@ export class PointCloud extends Geometry implements _RayPickVolumes {
     @return the boundary representation (see the class), owned by the
     caller, or nullptr when the cloud is not valid
     */
+    /// OWN (return): new solid, null when it can not be built; the caller owns it
     public exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid | null {
         if (!this.valid) {
             return null;
         }
+        /// OWN: returned to the caller
         let solid: PolyhedralBoundedSolid = new PolyhedralBoundedSolid();
         for (let i: number = 0; i < Math.trunc(this.points.size()); i++) {
             PolyhedralBoundedSolidEulerOperators.mvfs(solid, this.points.get(i), i + 1, i + 1);

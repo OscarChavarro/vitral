@@ -8,6 +8,7 @@ import type { CsgRayEventReference } from "./CsgRayEventReference.js";
 // queries by one worker and must not be shared between concurrent queries.
 // Its contents are meaningful only during a query.
 export class CsgRayWorkspace {
+    /// BORROW: expressions being visited by the current query; valid during that query
     private readonly path: ArrayList<CsgExpression>;
     private readonly cursors: ArrayList<CsgRayEventCursor>;
     private readonly group: ArrayList<CsgRayEventReference>;

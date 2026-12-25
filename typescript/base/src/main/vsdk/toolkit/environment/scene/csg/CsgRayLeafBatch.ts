@@ -5,6 +5,7 @@ import { CsgRayLeaf } from "./CsgRayLeaf.js";
 // Leaves are pooled: clear keeps them, and acquire reuses their storage, so a
 // batch reused across queries stops allocating once it has reached its size.
 export class CsgRayLeafBatch {
+    /// OWN: elements are part of this object; released with it
     private readonly pool: ArrayList<CsgRayLeaf>;
     private count: number;
 
@@ -31,20 +32,24 @@ export class CsgRayLeafBatch {
     }
 
     // Appends an empty leaf, or returns null when storage is exhausted.
+    /// BORROW (return): leaf of `pool`, or null; reused after `clear`; released with this batch
     public acquire(): CsgRayLeaf | null {
         if (this.count === this.pool.size()) {
+            /// OWN: handed to list `pool`
             const leaf = new CsgRayLeaf();
             if (!this.pool.add(leaf)) return null;
         }
+        /// OWN: returned to the caller
         const leaf = this.pool.get(this.count++);
         leaf.reset();
         return leaf;
     }
 
     public add(leaf: CsgRayLeaf): boolean {
-        const slot = this.acquire();
-        if (slot === null) return false;
-        slot.assign(leaf);
+        /// BORROW: result of `CsgRayLeafBatch.acquire`; valid in this function
+        const slotRef = this.acquire();
+        if (slotRef === null) return false;
+        slotRef.assign(leaf);
         return true;
     }
 
@@ -52,6 +57,7 @@ export class CsgRayLeafBatch {
         return this.count;
     }
 
+    /// BORROW (return): element of `pool`
     public get(index: number): CsgRayLeaf | null {
         return index >= 0 && index < this.count ? this.pool.get(index) : null;
     }

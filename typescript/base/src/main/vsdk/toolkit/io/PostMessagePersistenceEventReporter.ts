@@ -20,6 +20,7 @@ monitor; `flush()` posts the events not posted yet, and must be called when
 the reader ends. The page rebuilds the events with `eventsOf(message)`.
 */
 export class PostMessagePersistenceEventReporter {
+    /// OWN: events not sent yet; released once they are sent
     private pending: PersistenceEventData[] = [];
 
     /** The sink to give to a `MonitoredPersistenceElement`. */
@@ -31,8 +32,9 @@ export class PostMessagePersistenceEventReporter {
     };
 
     /** @param batchSize the events of each message */
+    /// BORROW: `targetRef`: port or worker of the caller; must outlive this reporter
     public constructor(
-        private readonly target: PersistenceEventMessageTarget,
+        private readonly targetRef: PersistenceEventMessageTarget,
         private readonly batchSize = 1024,
     ) {}
 
@@ -40,9 +42,10 @@ export class PostMessagePersistenceEventReporter {
         if (this.pending.length === 0) {
             return;
         }
+        /// OWN: released at the end of this function
         const message: PersistenceEventBatchMessage = { type: "persistenceEvents", events: this.pending };
         this.pending = [];
-        this.target.postMessage(message);
+        this.targetRef.postMessage(message);
     }
 
     /** True for the messages this class posts. */
@@ -56,8 +59,9 @@ export class PostMessagePersistenceEventReporter {
     }
 
     /** The events of a posted message. */
-    public static eventsOf(message: PersistenceEventBatchMessage): PersistenceEvent[] {
-        return message.events.map((data) => PersistenceEvent.fromJsonObject(data));
+    /// BORROW: `messageRef`: valid during the call
+    public static eventsOf(messageRef: PersistenceEventBatchMessage): PersistenceEvent[] {
+        return messageRef.events.map((data) => PersistenceEvent.fromJsonObject(data));
     }
 
     public getSink(): PersistenceEventSink {

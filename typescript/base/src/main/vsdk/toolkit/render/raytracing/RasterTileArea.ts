@@ -10,14 +10,16 @@ write directly to the target image at those absolute coordinates. The width
 and height values are extents, not a local coordinate system.
 */
 export class RasterTileArea {
-    private readonly image: Image;
+    /// BORROW: image of the caller; must outlive this object
+    private readonly imageRef: Image;
     private readonly startX: number;
     private readonly startY: number;
     private readonly width: number;
     private readonly height: number;
 
-    public constructor(image: Image, startX: number, startY: number, width: number, height: number) {
-        if (image === null) {
+    /// BORROW: `imageRef`: kept in attribute `imageRef`
+    public constructor(imageRef: Image, startX: number, startY: number, width: number, height: number) {
+        if (imageRef === null) {
             throw new IllegalArgumentException("image can not be null");
         }
         if (startX < 0 || startY < 0) {
@@ -26,19 +28,20 @@ export class RasterTileArea {
         if (width <= 0 || height <= 0) {
             throw new IllegalArgumentException("tile size must be > 0");
         }
-        if (startX + width > image.getXSize() || startY + height > image.getYSize()) {
+        if (startX + width > imageRef.getXSize() || startY + height > imageRef.getYSize()) {
             throw new IllegalArgumentException("tile bounds must be inside target image");
         }
 
-        this.image = image;
+        this.imageRef = imageRef;
         this.startX = startX;
         this.startY = startY;
         this.width = width;
         this.height = height;
     }
 
+    /// BORROW (return): attribute `imageRef`
     public getImage(): Image {
-        return this.image;
+        return this.imageRef;
     }
 
     public getStartX(): number {

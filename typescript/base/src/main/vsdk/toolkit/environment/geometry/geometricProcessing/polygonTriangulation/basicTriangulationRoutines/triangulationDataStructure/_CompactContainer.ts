@@ -29,11 +29,13 @@ export class _CompactContainer<T extends _CompactContainerElement> {
     private static readonly END_POSITION: number = Number.MAX_SAFE_INTEGER;
 
     private readonly newPlace: () => T;
+    /// OWN: elements are part of this container, in use or free; released with it
     private places: T[] = [];
     private freePlaces: boolean[] = [];
 
     /** The last one is the next one to be used. */
-    private freeList: T[] = [];
+    /// ARENA: free elements of `places`; released with the container
+    private freeListRef: T[] = [];
 
     /** @param newPlace creates the object of a place that is used for the first time */
     public constructor(newPlace: () => T) {
@@ -54,7 +56,7 @@ export class _CompactContainer<T extends _CompactContainerElement> {
     }
 
     public size(): number {
-        return this.places.length - this.freeList.length;
+        return this.places.length - this.freeListRef.length;
     }
 
     public empty(): boolean {
@@ -63,11 +65,12 @@ export class _CompactContainer<T extends _CompactContainerElement> {
 
     /** Constructs a new element in place. */
     public emplace(): T {
-        const place = this.freeList.pop();
-        if (place !== undefined) {
-            this.freePlaces[place.getTimeStamp()] = false;
-            place.construct();
-            return place;
+        /// ARENA: element of `places`, taken out of `freeListRef`; released with the container
+        const placeRef = this.freeListRef.pop();
+        if (placeRef !== undefined) {
+            this.freePlaces[placeRef.getTimeStamp()] = false;
+            placeRef.construct();
+            return placeRef;
         }
         const element = this.newPlace();
         element.setTimeStamp(this.places.length);
@@ -78,7 +81,7 @@ export class _CompactContainer<T extends _CompactContainerElement> {
 
     public erase(element: T): void {
         this.freePlaces[element.getTimeStamp()] = true;
-        this.freeList.push(element);
+        this.freeListRef.push(element);
     }
 
     /** For the iterators: position of the next element that is in use, or the end. */

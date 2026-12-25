@@ -11,28 +11,30 @@ export class Texture {
     private readonly height: number;
     private readonly channels: number;
     /** First bytes correspond to bottom-left pixel (as in OpenGL) */
+    /// OWN: part of this object; released with it
     private readonly data: Uint8Array | null;
 
     public constructor();
-    public constructor(inWidth: number, inHeight: number, inChannels: number, inData: ArrayLike<number> | null);
-    public constructor(inWidth = 0, inHeight = 0, inChannels = 0, inData: ArrayLike<number> | null = null) {
+    /// BORROW: `inDataRef`: valid during the call
+    public constructor(inWidth: number, inHeight: number, inChannels: number, inDataRef: ArrayLike<number> | null);
+    public constructor(inWidth = 0, inHeight = 0, inChannels = 0, inDataRef: ArrayLike<number> | null = null) {
         this.width = inWidth;
         this.height = inHeight;
         this.channels = inChannels;
         this.data = null;
         const byteCount = this.width * this.height * this.channels;
-        if (byteCount <= 0 || inData === null) {
+        if (byteCount <= 0 || inDataRef === null) {
             return;
         }
         const copy = new Uint8Array(byteCount);
         // System.arraycopy(inData, 0, data, 0, (int)byteCount)
-        if (byteCount > inData.length) {
+        if (byteCount > inDataRef.length) {
             throw new ArrayIndexOutOfBoundsException(
-                "arraycopy: last source index " + byteCount + " out of bounds for byte[" + inData.length + "]",
+                "arraycopy: last source index " + byteCount + " out of bounds for byte[" + inDataRef.length + "]",
             );
         }
         for (let i = 0; i < byteCount; i++) {
-            copy[i] = inData[i]!;
+            copy[i] = inDataRef[i]!;
         }
         this.data = copy;
     }
@@ -49,6 +51,7 @@ export class Texture {
         return this.channels;
     }
 
+    /// BORROW (return): attribute `data`
     public getData(): Uint8Array | null {
         return this.data;
     }

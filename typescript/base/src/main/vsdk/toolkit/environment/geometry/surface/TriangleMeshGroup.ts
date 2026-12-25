@@ -27,7 +27,8 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
     // preparedMeshCount == meshes.size(); -1 when there is none.
     private meshHierarchy: BinnedSahHierarchy;
     // Allocates the arrays of the mesh hierarchy (null: the heap)
-    private arrayAllocator: ArrayAllocator | null = null;
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this object
+    private arrayAllocatorRef: ArrayAllocator | null = null;
     private preparedMeshCount: number;
     private readonly preparedBounds: number[] = [0, 0, 0, 0, 0, 0];
 
@@ -41,12 +42,13 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
             this.meshHierarchy = new BinnedSahHierarchy();
             this.preparedMeshCount = -1;
         } else if (a instanceof TriangleMeshGroup) {
-            const group: TriangleMeshGroup = a;
-            this.meshes = group.getMeshes();
-            this.meshHierarchy = new BinnedSahHierarchy(group.meshHierarchy);
-            this.arrayAllocator = group.arrayAllocator;
-            this.preparedMeshCount = group.preparedMeshCount;
-            for (let i = 0; i < 6; i++) this.preparedBounds[i] = group.preparedBounds[i]!;
+            /// BORROW: parameter `a`; valid in this function
+            const groupRef: TriangleMeshGroup = a;
+            this.meshes = groupRef.getMeshes();
+            this.meshHierarchy = new BinnedSahHierarchy(groupRef.meshHierarchy);
+            this.arrayAllocatorRef = groupRef.arrayAllocatorRef;
+            this.preparedMeshCount = groupRef.preparedMeshCount;
+            for (let i = 0; i < 6; i++) this.preparedBounds[i] = groupRef.preparedBounds[i]!;
         } else {
             this.meshes = a;
             this.meshHierarchy = new BinnedSahHierarchy();
@@ -60,13 +62,15 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
 
     /** The allocator of the arrays of the mesh hierarchy built from now on
     (each mesh has its own, `TriangleMesh.setArrayAllocator`) */
-    public setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
-        this.arrayAllocator = inArrayAllocator;
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef`
+    public setArrayAllocator(inArrayAllocatorRef: ArrayAllocator | null): void {
+        this.arrayAllocatorRef = inArrayAllocatorRef;
     }
 
     /** @return the allocator of the group, `HeapArrayAllocator` by default */
+    /// BORROW (return): attribute `arrayAllocatorRef`, result of `HeapArrayAllocator.getInstance`
     public getArrayAllocator(): ArrayAllocator {
-        return this.arrayAllocator !== null ? this.arrayAllocator : HeapArrayAllocator.getInstance();
+        return this.arrayAllocatorRef !== null ? this.arrayAllocatorRef : HeapArrayAllocator.getInstance();
     }
 
     /**
@@ -99,9 +103,10 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
     public prepareAccelerationStructures(method: TriangleMeshAccelerationMethod): void {
         let changed = false;
         for (let i = 0; i < this.meshes.length; i++) {
-            const before: TriangleAccelerationStructure | null = this.meshes[i]!.getAccelerationStructure();
+            /// BORROW: result of `TriangleMesh.getAccelerationStructure`; valid in this function
+            const beforeRef: TriangleAccelerationStructure | null = this.meshes[i]!.getAccelerationStructure();
             this.meshes[i]!.prepareAccelerationStructure(method);
-            if (this.meshes[i]!.getAccelerationStructure() !== before) changed = true;
+            if (this.meshes[i]!.getAccelerationStructure() !== beforeRef) changed = true;
         }
         if (method === TriangleMeshAccelerationMethod.BRUTE_FORCE) {
             if (this.preparedMeshCount !== -1) this.preparedMeshCount = -1;
@@ -136,18 +141,20 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
     /**
     @return top level hierarchy over the meshes, or null when not prepared
     */
+    /// BORROW (return): attribute `meshHierarchy`
     public getMeshHierarchy(): BinnedSahHierarchy | null {
         return this.preparedMeshCount === this.meshes.length ? this.meshHierarchy : null;
     }
 
     /**
     `getMinMax` from the prepared structures, when every mesh has one.
-    @param outMinMax six values array to fill
-    @return true when `outMinMax` was written
+    @param outMinMaxRef six values array to fill
+    @return true when `outMinMaxRef` was written
     */
-    public getPreparedMinMax(outMinMax: number[] | Float64Array): boolean {
+    /// BORROW: `outMinMaxRef`: valid during the call
+    public getPreparedMinMax(outMinMaxRef: number[] | Float64Array): boolean {
         if (this.preparedMeshCount >= 0 && this.preparedMeshCount === this.meshes.length) {
-            for (let k = 0; k < 6; k++) outMinMax[k] = this.preparedBounds[k]!;
+            for (let k = 0; k < 6; k++) outMinMaxRef[k] = this.preparedBounds[k]!;
             return true;
         }
         // Same combination as computeMinMaxPositions, from cached mesh bounds.
@@ -176,12 +183,12 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
             if (mm[4]! > maxY) maxY = mm[4]!;
             if (mm[5]! > maxZ) maxZ = mm[5]!;
         }
-        outMinMax[0] = minX;
-        outMinMax[1] = minY;
-        outMinMax[2] = minZ;
-        outMinMax[3] = maxX;
-        outMinMax[4] = maxY;
-        outMinMax[5] = maxZ;
+        outMinMaxRef[0] = minX;
+        outMinMaxRef[1] = minY;
+        outMinMaxRef[2] = minZ;
+        outMinMaxRef[3] = maxX;
+        outMinMaxRef[4] = maxY;
+        outMinMaxRef[5] = maxZ;
         return true;
     }
 
@@ -206,6 +213,7 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): number[] {
         return this.computeMinMaxPositions();
     }
@@ -218,7 +226,9 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
         this.computeMinMaxPositions();
     }
 
+    /// OWN (return): new object; the caller owns it
     private computeMinMaxPositions(): number[] {
+        /// OWN: returned to the caller
         const minMax: number[] = [0, 0, 0, 0, 0, 0];
         let first = true;
         let minX = Double.MAX_VALUE,
@@ -281,28 +291,33 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
     (the workspace, scratch of the calling thread, or null for a temporary
     one).
     */
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inOutRay: Ray): Ray | null;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    /// BORROW: `workspaceRef`: kept in attribute `workspaceRef`
     public override doIntersectionFirstHit(
         inRay: Ray,
-        outHit: RayHit | null,
-        workspace?: RayQueryWorkspace | null,
+        outHitRef: RayHit | null,
+        workspaceRef?: RayQueryWorkspace | null,
     ): boolean;
     public override doIntersectionFirstHit(
         inRay: Ray,
-        outHit?: RayHit | null,
-        workspace?: RayQueryWorkspace | null,
+        outHitRef?: RayHit | null,
+        workspaceRef?: RayQueryWorkspace | null,
     ): Ray | null | boolean {
-        if (outHit === undefined) {
+        if (outHitRef === undefined) {
             const hit = new RayHit(RayHit.DETAIL_NONE, true);
             if (this.doIntersectionFirstHit(inRay, hit)) {
                 return hit.getRay();
             }
             return null;
         }
-        const scratch = workspace ?? new RayQueryWorkspace();
-        const closest = scratch.getMeshGroupClosestHit();
-        closest.reset(this.meshes, inRay, scratch);
+        /// BORROW: parameter `workspaceRef`; valid in this function
+        const scratchRef = workspaceRef ?? new RayQueryWorkspace();
+        const closest = scratchRef.getMeshGroupClosestHit();
+        closest.reset(this.meshes, inRay, scratchRef);
         const minT: number[] = [1e308];
         let traversed = false;
         if (this.preparedMeshCount >= 0 && this.preparedMeshCount === this.meshes.length) {
@@ -310,7 +325,7 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
                 inRay,
                 closest,
                 minT,
-                scratch.getBinnedSah(),
+                scratchRef.getBinnedSah(),
                 BinnedSahTraversalWorkspace.MESH_LEVEL,
             );
             if (!traversed) closest.clearBest(); // stack overflow: linear loop below
@@ -319,23 +334,23 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
             minT[0] = 1e308;
             for (let i = 0; i < this.meshes.length; i++) closest.visit(i, minT);
         }
-        if (!workspace) {
+        if (!workspaceRef) {
             // The counts of a temporary workspace reach the totals now
-            RaytraceStatistics.merge(scratch.getStatistics());
+            RaytraceStatistics.merge(scratchRef.getStatistics());
         }
 
         if (!closest.hasBestHit()) {
-            if (outHit !== null) {
-                outHit.setMeshIndex(-1);
-                outHit.setTriangleIndex(-1);
+            if (outHitRef !== null) {
+                outHitRef.setMeshIndex(-1);
+                outHitRef.setTriangleIndex(-1);
             }
             return false;
         }
 
-        if (outHit !== null) {
-            outHit.clone(closest.getBestHit());
-            outHit.setMeshIndex(closest.getBestMesh());
-            outHit.setTriangleIndex(closest.getBestTriangle());
+        if (outHitRef !== null) {
+            outHitRef.clone(closest.getBestHit());
+            outHitRef.setMeshIndex(closest.getBestMesh());
+            outHitRef.setTriangleIndex(closest.getBestTriangle());
         }
         return true;
     }
@@ -344,25 +359,26 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
     Check the general interface contract in superclass method
     Geometry.doExtraInformation.
     */
-    public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
-        if ((outData as RayHit | null) === null) {
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outDataRef: RayHit): void {
+        if ((outDataRef as RayHit | null) === null) {
             return;
         }
         // The mesh of the first-hit query, when outData carries it: only that
         // mesh is asked (TriangleMesh.doExtraInformation then tests only the
         // triangle), as the closest hit visitor would have filled it
-        const mesh = outData.getMeshIndex();
+        const mesh = outDataRef.getMeshIndex();
         if (mesh >= 0 && mesh < this.meshes.length) {
             const meshHit = new RayHit();
-            meshHit.setTriangleIndex(outData.getTriangleIndex());
+            meshHit.setTriangleIndex(outDataRef.getTriangleIndex());
             this.meshes[mesh]!.doExtraInformation(inRay, inT, meshHit);
             if (meshHit.getRay() !== null && meshHit.getTriangleIndex() >= 0) {
-                outData.clone(meshHit);
-                outData.setMeshIndex(mesh);
+                outDataRef.clone(meshHit);
+                outDataRef.setMeshIndex(mesh);
                 return;
             }
         }
-        this.doIntersectionFirstHit(inRay.withT(inT), outData);
+        this.doIntersectionFirstHit(inRay.withT(inT), outDataRef);
     }
 
     /**
@@ -375,14 +391,15 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
     @return INSIDE, OUTSIDE or LIMIT constant value
     */
     public override doContainmentTest(p: Vector3Dd, distanceTolerance: number): number {
-        let mesh: TriangleMesh;
+        /// BORROW: element of `meshes`; valid in this function
+        let meshRef: TriangleMesh;
         let status: number;
         let i: number;
 
         // Chain of responsability behavior design pattern with TriangleMesh
         for (i = 0; i < this.meshes.length; i++) {
-            mesh = this.meshes[i]!;
-            status = mesh.doContainmentTest(p, distanceTolerance);
+            meshRef = this.meshes[i]!;
+            status = meshRef.doContainmentTest(p, distanceTolerance);
             if (status !== TriangleMeshGroup.OUTSIDE) {
                 return status;
             }
@@ -400,7 +417,8 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
         return "TriangleMeshGroup < #Mesh: " + this.meshes.length + " >";
     }
 
+    /// OWN (return): new object, as in the other surfaces; the caller owns it
     public exportToTriangleMeshGroup(): TriangleMeshGroup {
-        return this;
+        return new TriangleMeshGroup(this);
     }
 }

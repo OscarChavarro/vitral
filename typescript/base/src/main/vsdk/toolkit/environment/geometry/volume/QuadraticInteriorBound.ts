@@ -6,11 +6,12 @@ import { FloatingInterval } from "../../../common/numerics/FloatingInterval.js";
 // A^-T A^-1, and an upper bound on its spectral norm. Returns zero if no
 // positive bound can be verified. Caller checks the interval environment.
 export class QuadraticInteriorBound {
+    /// BORROW: `gradientRef`, `quadraticRef`: valid during the call
     public static improve(
         radius: number,
         localSquared: FloatingInterval,
-        gradient: FloatingInterval[],
-        quadratic: FloatingInterval[][],
+        gradientRef: FloatingInterval[],
+        quadraticRef: FloatingInterval[][],
         spectralUpper: number,
     ): number {
         if (!(spectralUpper > 0) || !Double.isFinite(spectralUpper)) return 0;
@@ -22,12 +23,12 @@ export class QuadraticInteriorBound {
         ];
         const g = [0, 0, 0];
         for (let i = 0; i < 3; ++i) {
-            if (!gradient[i]!.isValid()) return 0;
-            g[i] = 0.5 * gradient[i]!.getLower() + 0.5 * gradient[i]!.getUpper();
+            if (!gradientRef[i]!.isValid()) return 0;
+            g[i] = 0.5 * gradientRef[i]!.getLower() + 0.5 * gradientRef[i]!.getUpper();
             if (!Double.isFinite(g[i]!)) return 0;
             for (let j = 0; j < 3; ++j) {
-                if (!quadratic[i]![j]!.isValid()) return 0;
-                q[i]![j] = 0.5 * quadratic[i]![j]!.getLower() + 0.5 * quadratic[i]![j]!.getUpper();
+                if (!quadraticRef[i]![j]!.isValid()) return 0;
+                q[i]![j] = 0.5 * quadraticRef[i]![j]!.getLower() + 0.5 * quadraticRef[i]![j]!.getUpper();
                 if (!Double.isFinite(q[i]![j]!)) return 0;
             }
         }
@@ -60,10 +61,10 @@ export class QuadraticInteriorBound {
             let residualSquared = FloatingInterval.exact(0);
             for (let i = 0; i < 3; ++i) {
                 const zi = FloatingInterval.exact(z[i]!);
-                dot = dot.add(gradient[i]!.multiply(zi));
-                let residual = gradient[i]!;
+                dot = dot.add(gradientRef[i]!.multiply(zi));
+                let residual = gradientRef[i]!;
                 for (let j = 0; j < 3; ++j) {
-                    const p = FloatingInterval.exact(i === j ? lambda : 0).subtract(quadratic[i]![j]!);
+                    const p = FloatingInterval.exact(i === j ? lambda : 0).subtract(quadraticRef[i]![j]!);
                     const pz = p.multiply(FloatingInterval.exact(z[j]!));
                     residual = residual.subtract(pz);
                     quadraticTerm = quadraticTerm.add(zi.multiply(pz));

@@ -40,17 +40,21 @@ This is an internal collaborator of `StepWriter`. Java's
 read into an `int` is Java's unboxing `NullPointerException`.
 */
 export class _StepTopologyEmitter {
-    private readonly buffer: _StepEntityBuffer;
-    private readonly geometry: _StepGeometryEmitter;
+    /// BORROW: buffer of the writer; must outlive this emitter
+    private readonly bufferRef: _StepEntityBuffer;
+    /// BORROW: emitter of the writer; must outlive this one
+    private readonly geometryRef: _StepGeometryEmitter;
     private readonly scale: number;
 
     private readonly vertexPointByVertexId: Map<number, number>;
     private readonly cartesianPointByVertexId: Map<number, number>;
     private readonly edgeCurveByEdgeId: Map<number, number>;
 
-    public constructor(buffer: _StepEntityBuffer, geometry: _StepGeometryEmitter, lengthUnit: StepLengthUnit) {
-        this.buffer = buffer;
-        this.geometry = geometry;
+    /// BORROW: `bufferRef`: kept in attribute `bufferRef`
+    /// BORROW: `geometryRef`: kept in attribute `geometryRef`
+    public constructor(bufferRef: _StepEntityBuffer, geometryRef: _StepGeometryEmitter, lengthUnit: StepLengthUnit) {
+        this.bufferRef = bufferRef;
+        this.geometryRef = geometryRef;
         this.scale = lengthUnit.getMetreScale();
         this.vertexPointByVertexId = new Map();
         this.cartesianPointByVertexId = new Map();
@@ -68,183 +72,208 @@ export class _StepTopologyEmitter {
     Emits the full B-Rep topology of the solid and returns the
     MANIFOLD_SOLID_BREP entity id.
     */
-    public emit(solid: PolyhedralBoundedSolid, productName: string): number {
-        this.emitVertices(solid);
-        this.emitEdges(solid);
-        const faceIds = this.emitFaces(solid);
+    /// BORROW: `solidRef`: valid during the call
+    public emit(solidRef: PolyhedralBoundedSolid, productName: string): number {
+        this.emitVertices(solidRef);
+        this.emitEdges(solidRef);
+        const faceIds = this.emitFaces(solidRef);
         const closedShellId = this.emitClosedShell(faceIds);
         return this.emitManifoldSolidBrep(productName, closedShellId);
     }
 
     //=================================================================
 
-    private emitVertices(solid: PolyhedralBoundedSolid): void {
+    /// BORROW: `solidRef`: valid during the call
+    private emitVertices(solidRef: PolyhedralBoundedSolid): void {
         let i: number;
-        for (i = 0; i < solid.getVerticesList().size(); i++) {
-            const v = solid.getVerticesList().get(i)!;
-            const cpId = this.geometry.emitCartesianPoint(
-                v.getPosition().x() * this.scale,
-                v.getPosition().y() * this.scale,
-                v.getPosition().z() * this.scale,
+        for (i = 0; i < solidRef.getVerticesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const vRef = solidRef.getVerticesList().get(i)!;
+            const cpId = this.geometryRef.emitCartesianPoint(
+                vRef.getPosition().x() * this.scale,
+                vRef.getPosition().y() * this.scale,
+                vRef.getPosition().z() * this.scale,
             );
-            const vpId = this.geometry.emitVertexPoint(cpId);
-            this.cartesianPointByVertexId.set(v.getId(), cpId);
-            this.vertexPointByVertexId.set(v.getId(), vpId);
+            const vpId = this.geometryRef.emitVertexPoint(cpId);
+            this.cartesianPointByVertexId.set(vRef.getId(), cpId);
+            this.vertexPointByVertexId.set(vRef.getId(), vpId);
         }
     }
 
-    private emitEdges(solid: PolyhedralBoundedSolid): void {
+    /// BORROW: `solidRef`: valid during the call
+    private emitEdges(solidRef: PolyhedralBoundedSolid): void {
         let i: number;
-        for (i = 0; i < solid.getEdgesList().size(); i++) {
-            const edge = solid.getEdgesList().get(i)!;
-            this.edgeCurveByEdgeId.set(edge.getId(), this.emitEdgeCurve(edge));
+        for (i = 0; i < solidRef.getEdgesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const edgeRef = solidRef.getEdgesList().get(i)!;
+            this.edgeCurveByEdgeId.set(edgeRef.getId(), this.emitEdgeCurve(edgeRef));
         }
     }
 
-    private emitEdgeCurve(edge: _PolyhedralBoundedSolidEdge): number {
-        const rightHe = edge.getRightHalf();
-        const leftHe = edge.getLeftHalf();
-        if (rightHe === null || leftHe === null) {
+    /// BORROW: `edgeRef`: valid during the call
+    private emitEdgeCurve(edgeRef: _PolyhedralBoundedSolidEdge): number {
+        /// ARENA: result of `_PolyhedralBoundedSolidEdge.getRightHalf`; valid in this function
+        const rightHeRef = edgeRef.getRightHalf();
+        /// ARENA: result of `_PolyhedralBoundedSolidEdge.getLeftHalf`; valid in this function
+        const leftHeRef = edgeRef.getLeftHalf();
+        if (rightHeRef === null || leftHeRef === null) {
             throw new IllegalStateException(
-                "Edge " + edge.getId() + " has a missing half-edge; " + "solid topology is not manifold.",
+                "Edge " + edgeRef.getId() + " has a missing half-edge; " + "solid topology is not manifold.",
             );
         }
 
-        const startVertex = rightHe.getStartingVertex();
-        const endVertex = leftHe.getStartingVertex();
-        const start = startVertex.getPosition();
-        const end = endVertex.getPosition();
+        /// ARENA: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+        const startVertexRef = rightHeRef.getStartingVertex();
+        /// ARENA: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+        const endVertexRef = leftHeRef.getStartingVertex();
+        const start = startVertexRef.getPosition();
+        const end = endVertexRef.getPosition();
         const delta = end.subtract(start);
         const length = delta.length();
         if (length <= 0.0) {
             throw new IllegalStateException(
                 "Edge " +
-                    edge.getId() +
+                    edgeRef.getId() +
                     " has zero length between vertices " +
-                    startVertex.getId() +
+                    startVertexRef.getId() +
                     " and " +
-                    endVertex.getId() +
+                    endVertexRef.getId() +
                     ".",
             );
         }
         const direction = delta.multiply(1.0 / length);
 
-        const directionId = this.geometry.emitDirection(direction.x(), direction.y(), direction.z());
-        const vectorId = this.geometry.emitVector(directionId, length * this.scale);
-        const lineId = this.geometry.emitLine(
-            _StepTopologyEmitter.unbox(this.cartesianPointByVertexId.get(startVertex.getId())),
+        const directionId = this.geometryRef.emitDirection(direction.x(), direction.y(), direction.z());
+        const vectorId = this.geometryRef.emitVector(directionId, length * this.scale);
+        const lineId = this.geometryRef.emitLine(
+            _StepTopologyEmitter.unbox(this.cartesianPointByVertexId.get(startVertexRef.getId())),
             vectorId,
         );
 
-        const vpStart = _StepTopologyEmitter.unbox(this.vertexPointByVertexId.get(startVertex.getId()));
-        const vpEnd = _StepTopologyEmitter.unbox(this.vertexPointByVertexId.get(endVertex.getId()));
+        const vpStart = _StepTopologyEmitter.unbox(this.vertexPointByVertexId.get(startVertexRef.getId()));
+        const vpEnd = _StepTopologyEmitter.unbox(this.vertexPointByVertexId.get(endVertexRef.getId()));
 
-        const id = this.buffer.nextId();
-        this.buffer.appendEntity(id, "EDGE_CURVE('',#" + vpStart + ",#" + vpEnd + ",#" + lineId + ",.T.)");
+        const id = this.bufferRef.nextId();
+        this.bufferRef.appendEntity(id, "EDGE_CURVE('',#" + vpStart + ",#" + vpEnd + ",#" + lineId + ",.T.)");
         return id;
     }
 
-    private emitFaces(solid: PolyhedralBoundedSolid): number[] {
+    /// BORROW: `solidRef`: valid during the call
+    private emitFaces(solidRef: PolyhedralBoundedSolid): number[] {
         const faceIds: number[] = [];
         let i: number;
-        for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            const face = solid.getPolygonsList().get(i)!;
-            faceIds.push(this.emitAdvancedFace(face));
+        for (i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = solidRef.getPolygonsList().get(i)!;
+            faceIds.push(this.emitAdvancedFace(faceRef));
         }
         return faceIds;
     }
 
-    private emitAdvancedFace(face: _PolyhedralBoundedSolidFace): number {
-        const plane = face.getContainingPlane();
+    /// BORROW: `faceRef`: valid during the call
+    private emitAdvancedFace(faceRef: _PolyhedralBoundedSolidFace): number {
+        /// OWN: released at the end of this function
+        const plane = faceRef.getContainingPlane();
         if (plane === null) {
             throw new IllegalStateException(
-                "Face " + face.getId() + " has no containing plane; " + "geometry is degenerate.",
+                "Face " + faceRef.getId() + " has no containing plane; " + "geometry is degenerate.",
             );
         }
         const normal = plane.getNormal().normalized();
-        const origin = _StepTopologyEmitter.chooseFaceAnchor(face);
+        const origin = _StepTopologyEmitter.chooseFaceAnchor(faceRef);
         const refX = _StepTopologyEmitter.chooseReferenceX(normal);
 
-        const originCpId = this.geometry.emitCartesianPoint(
+        const originCpId = this.geometryRef.emitCartesianPoint(
             origin.x() * this.scale,
             origin.y() * this.scale,
             origin.z() * this.scale,
         );
-        const normalDirId = this.geometry.emitDirection(normal.x(), normal.y(), normal.z());
-        const refXDirId = this.geometry.emitDirection(refX.x(), refX.y(), refX.z());
-        const axisId = this.geometry.emitAxis2Placement3D(originCpId, normalDirId, refXDirId);
-        const planeId = this.geometry.emitPlane(axisId);
+        const normalDirId = this.geometryRef.emitDirection(normal.x(), normal.y(), normal.z());
+        const refXDirId = this.geometryRef.emitDirection(refX.x(), refX.y(), refX.z());
+        const axisId = this.geometryRef.emitAxis2Placement3D(originCpId, normalDirId, refXDirId);
+        const planeId = this.geometryRef.emitPlane(axisId);
 
         const boundIds: number[] = [];
         let i: number;
-        for (i = 0; i < face.getBoundariesList().size(); i++) {
-            const loop = face.getBoundariesList().get(i)!;
-            const edgeLoopId = this.emitEdgeLoop(loop);
-            const boundId = this.buffer.nextId();
+        for (i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = faceRef.getBoundariesList().get(i)!;
+            const edgeLoopId = this.emitEdgeLoop(loopRef);
+            const boundId = this.bufferRef.nextId();
             if (i === 0) {
-                this.buffer.appendEntity(boundId, "FACE_OUTER_BOUND('',#" + edgeLoopId + ",.T.)");
+                this.bufferRef.appendEntity(boundId, "FACE_OUTER_BOUND('',#" + edgeLoopId + ",.T.)");
             } else {
-                this.buffer.appendEntity(boundId, "FACE_BOUND('',#" + edgeLoopId + ",.T.)");
+                this.bufferRef.appendEntity(boundId, "FACE_BOUND('',#" + edgeLoopId + ",.T.)");
             }
             boundIds.push(boundId);
         }
 
-        const afId = this.buffer.nextId();
-        this.buffer.appendEntity(afId, "ADVANCED_FACE('',(" + refList(boundIds) + "),#" + planeId + ",.T.)");
+        const afId = this.bufferRef.nextId();
+        this.bufferRef.appendEntity(afId, "ADVANCED_FACE('',(" + refList(boundIds) + "),#" + planeId + ",.T.)");
         return afId;
     }
 
-    private emitEdgeLoop(loop: _PolyhedralBoundedSolidLoop): number {
-        if (loop.getBoundaryStartHalfEdge() === null) {
-            throw new IllegalStateException("Loop without starting half-edge in face " + loop.getParentFace().getId());
+    /// BORROW: `loopRef`: valid during the call
+    private emitEdgeLoop(loopRef: _PolyhedralBoundedSolidLoop): number {
+        if (loopRef.getBoundaryStartHalfEdge() === null) {
+            throw new IllegalStateException(
+                "Loop without starting half-edge in face " + loopRef.getParentFace().getId(),
+            );
         }
         const orientedEdgeIds: number[] = [];
-        const start = loop.getBoundaryStartHalfEdge()!;
-        let he: _PolyhedralBoundedSolidHalfEdge | null = start;
+        /// ARENA: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+        const startRef = loopRef.getBoundaryStartHalfEdge()!;
+        /// ARENA: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        let heRef: _PolyhedralBoundedSolidHalfEdge | null = startRef;
         do {
-            orientedEdgeIds.push(this.emitOrientedEdge(he));
-            he = he.next();
-            if (he === null) {
-                throw new IllegalStateException("Open loop detected in face " + loop.getParentFace().getId());
+            orientedEdgeIds.push(this.emitOrientedEdge(heRef));
+            heRef = heRef.next();
+            if (heRef === null) {
+                throw new IllegalStateException("Open loop detected in face " + loopRef.getParentFace().getId());
             }
-        } while (he !== start);
+        } while (heRef !== startRef);
 
-        const id = this.buffer.nextId();
-        this.buffer.appendEntity(id, "EDGE_LOOP('',(" + refList(orientedEdgeIds) + "))");
+        const id = this.bufferRef.nextId();
+        this.bufferRef.appendEntity(id, "EDGE_LOOP('',(" + refList(orientedEdgeIds) + "))");
         return id;
     }
 
-    private emitOrientedEdge(he: _PolyhedralBoundedSolidHalfEdge): number {
-        if (he.getParentEdge() === null) {
-            throw new IllegalStateException("Half-edge " + he.getId() + " has no parent edge.");
+    /// BORROW: `heRef`: valid during the call
+    private emitOrientedEdge(heRef: _PolyhedralBoundedSolidHalfEdge): number {
+        if (heRef.getParentEdge() === null) {
+            throw new IllegalStateException("Half-edge " + heRef.getId() + " has no parent edge.");
         }
-        const ecId = this.edgeCurveByEdgeId.get(he.getParentEdge()!.getId());
+        const ecId = this.edgeCurveByEdgeId.get(heRef.getParentEdge()!.getId());
         if (ecId === undefined) {
-            throw new IllegalStateException("Edge " + he.getParentEdge()!.getId() + " was not emitted as EDGE_CURVE.");
+            throw new IllegalStateException(
+                "Edge " + heRef.getParentEdge()!.getId() + " was not emitted as EDGE_CURVE.",
+            );
         }
-        const orientation = he === he.getParentEdge()!.getRightHalf() ? ".T." : ".F.";
-        const id = this.buffer.nextId();
-        this.buffer.appendEntity(id, "ORIENTED_EDGE('',*,*,#" + ecId + "," + orientation + ")");
+        const orientation = heRef === heRef.getParentEdge()!.getRightHalf() ? ".T." : ".F.";
+        const id = this.bufferRef.nextId();
+        this.bufferRef.appendEntity(id, "ORIENTED_EDGE('',*,*,#" + ecId + "," + orientation + ")");
         return id;
     }
 
     private emitClosedShell(faceIds: number[]): number {
-        const id = this.buffer.nextId();
-        this.buffer.appendEntity(id, "CLOSED_SHELL('',(" + refList(faceIds) + "))");
+        const id = this.bufferRef.nextId();
+        this.bufferRef.appendEntity(id, "CLOSED_SHELL('',(" + refList(faceIds) + "))");
         return id;
     }
 
     private emitManifoldSolidBrep(productName: string, closedShellId: number): number {
-        const id = this.buffer.nextId();
-        this.buffer.appendEntity(id, "MANIFOLD_SOLID_BREP('" + escape(productName) + "',#" + closedShellId + ")");
+        const id = this.bufferRef.nextId();
+        this.bufferRef.appendEntity(id, "MANIFOLD_SOLID_BREP('" + escape(productName) + "',#" + closedShellId + ")");
         return id;
     }
 
     //=================================================================
 
-    private static chooseFaceAnchor(face: _PolyhedralBoundedSolidFace): Vector3Dd {
-        const outer = face.getBoundariesList().get(0)!;
-        return outer.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
+    /// BORROW: `faceRef`: valid during the call
+    private static chooseFaceAnchor(faceRef: _PolyhedralBoundedSolidFace): Vector3Dd {
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        const outerRef = faceRef.getBoundariesList().get(0)!;
+        return outerRef.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
     }
 
     private static chooseReferenceX(normal: Vector3Dd): Vector3Dd {

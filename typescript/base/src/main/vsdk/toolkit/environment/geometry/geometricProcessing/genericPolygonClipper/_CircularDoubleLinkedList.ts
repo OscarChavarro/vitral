@@ -4,6 +4,7 @@ import { _DoubleLinkedListNode } from "./_DoubleLinkedListNode.js";
 
 /** Circular doubly linked list which deliberately exposes its nodes. */
 export class _CircularDoubleLinkedList<E> {
+    /// OWN: the ring of nodes; each one is held until `remove`
     private head: _DoubleLinkedListNode<E> | null = null;
     private currentSize = 0;
 
@@ -23,25 +24,28 @@ export class _CircularDoubleLinkedList<E> {
             this.append(possibleData);
             return;
         }
+        /// OWN: handed to the ring of this list
         const newNode = this.node(possibleData);
         if (ind === 0) {
-            const oldHead = this.head;
-            oldHead.getPrevious().setNext(newNode);
-            newNode.setPrevious(oldHead.getPrevious());
-            newNode.setNext(oldHead);
+            /// BORROW: attribute `head`; valid in this function
+            const oldHeadRef = this.head;
+            oldHeadRef.getPrevious().setNext(newNode);
+            newNode.setPrevious(oldHeadRef.getPrevious());
+            newNode.setNext(oldHeadRef);
             newNode.setHead(true);
-            oldHead.setPrevious(newNode);
-            oldHead.setHead(false);
+            oldHeadRef.setPrevious(newNode);
+            oldHeadRef.setHead(false);
             this.head = newNode;
             this.currentSize++;
             return;
         }
-        let iterator = this.head;
-        for (let i = 0; i < ind; i++) iterator = iterator.getNext();
-        iterator.getPrevious().setNext(newNode);
-        newNode.setPrevious(iterator.getPrevious());
-        newNode.setNext(iterator);
-        iterator.setPrevious(newNode);
+        /// ARENA: node of this list; held until `remove`
+        let iteratorRef = this.head;
+        for (let i = 0; i < ind; i++) iteratorRef = iteratorRef.getNext();
+        iteratorRef.getPrevious().setNext(newNode);
+        newNode.setPrevious(iteratorRef.getPrevious());
+        newNode.setNext(iteratorRef);
+        iteratorRef.setPrevious(newNode);
         this.currentSize++;
     }
 
@@ -55,28 +59,31 @@ export class _CircularDoubleLinkedList<E> {
             );
             return;
         }
-        const oldHead = this.head!;
+        /// BORROW: attribute `head`; valid in this function
+        const oldHeadRef = this.head!;
         if (this.currentSize === 1) {
             this.head = null;
             this.currentSize = 0;
             return;
         }
         if (ind === 0) {
-            oldHead.getPrevious().setNext(oldHead.getNext());
-            oldHead.getNext().setPrevious(oldHead.getPrevious());
-            this.head = oldHead.getNext();
+            oldHeadRef.getPrevious().setNext(oldHeadRef.getNext());
+            oldHeadRef.getNext().setPrevious(oldHeadRef.getPrevious());
+            this.head = oldHeadRef.getNext();
             this.head.setHead(true);
         } else {
-            let iterator = oldHead;
-            for (let i = 0; i < ind; i++) iterator = iterator.getNext();
-            iterator.getPrevious().setNext(iterator.getNext());
-            iterator.getNext().setPrevious(iterator.getPrevious());
+            /// ARENA: `oldHeadRef`, result of `_DoubleLinkedListNode.getNext`; valid in this function
+            let iteratorRef = oldHeadRef;
+            for (let i = 0; i < ind; i++) iteratorRef = iteratorRef.getNext();
+            iteratorRef.getPrevious().setNext(iteratorRef.getNext());
+            iteratorRef.getNext().setPrevious(iteratorRef.getPrevious());
         }
         this.currentSize--;
     }
 
-    public insertBefore(data: E, node: _DoubleLinkedListNode<E>): _DoubleLinkedListNode<E> | null {
-        if ((node.isHead() && node !== this.head) || this.head === null) {
+    /// ARENA: `nodeRef`: node of this list; held until `remove`
+    public insertBefore(data: E, nodeRef: _DoubleLinkedListNode<E>): _DoubleLinkedListNode<E> | null {
+        if ((nodeRef.isHead() && nodeRef !== this.head) || this.head === null) {
             Logger.reportMessage(
                 this,
                 VSDK.FATAL_ERROR,
@@ -85,30 +92,33 @@ export class _CircularDoubleLinkedList<E> {
             );
             return null;
         }
+        /// OWN: handed to the ring of this list
         const newNode = this.node(data);
-        if (node === this.head) {
-            node.getPrevious().setNext(newNode);
+        if (nodeRef === this.head) {
+            nodeRef.getPrevious().setNext(newNode);
             newNode.setHead(true);
-            newNode.setPrevious(node.getPrevious());
-            newNode.setNext(node);
-            node.setHead(false);
-            node.setPrevious(newNode);
+            newNode.setPrevious(nodeRef.getPrevious());
+            newNode.setNext(nodeRef);
+            nodeRef.setHead(false);
+            nodeRef.setPrevious(newNode);
             this.head = newNode;
         } else {
-            node.getPrevious().setNext(newNode);
-            newNode.setPrevious(node.getPrevious());
-            newNode.setNext(node);
-            node.setPrevious(newNode);
+            nodeRef.getPrevious().setNext(newNode);
+            newNode.setPrevious(nodeRef.getPrevious());
+            newNode.setNext(nodeRef);
+            nodeRef.setPrevious(newNode);
         }
         this.currentSize++;
         return newNode;
     }
 
+    /// ARENA (return): node of this list; held until `remove`
     public getHead(): _DoubleLinkedListNode<E> | null {
         return this.head;
     }
 
     private append(data: E): void {
+        /// OWN: kept in attribute `head`
         const newNode = this.node(data);
         if (this.head === null) {
             newNode.setPrevious(newNode);
@@ -125,7 +135,9 @@ export class _CircularDoubleLinkedList<E> {
         this.currentSize++;
     }
 
+    /// OWN (return): new object; the caller owns it
     private node(data: E): _DoubleLinkedListNode<E> {
+        /// OWN: returned to the caller
         const node = new _DoubleLinkedListNode<E>();
         node.setData(data);
         return node;

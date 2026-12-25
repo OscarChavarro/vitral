@@ -47,10 +47,12 @@ export class ImagePersistencePng extends ImagePersistenceHelper {
     /**
     Encodes the given image as a complete 24-bit RGB PNG file, in memory.
     */
-    public static encodeRGB24(img: Image): Uint8Array {
-        const width = img.getXSize();
-        const height = img.getYSize();
+    /// BORROW: `imgRef`: valid during the call
+    public static encodeRGB24(imgRef: Image): Uint8Array {
+        const width = imgRef.getXSize();
+        const height = imgRef.getYSize();
         const raw = new Uint8Array(height * (1 + width * 3));
+        /// OWN: released at the end of this function
         const pixel = new RGBPixel();
         let offset = 0;
         let x: number;
@@ -59,10 +61,10 @@ export class ImagePersistencePng extends ImagePersistenceHelper {
         for (y = 0; y < height; y++) {
             raw[offset++] = 0; // Per-scanline filter type: none
             for (x = 0; x < width; x++) {
-                img.getPixelRgb(x, y, pixel);
-                raw[offset++] = VSDK.signedByte2unsignedInteger(pixel.r);
-                raw[offset++] = VSDK.signedByte2unsignedInteger(pixel.g);
-                raw[offset++] = VSDK.signedByte2unsignedInteger(pixel.b);
+                imgRef.getPixelRgb(x, y, pixel);
+                raw[offset++] = VSDK.signedByte2unsignedInteger(pixel.getR());
+                raw[offset++] = VSDK.signedByte2unsignedInteger(pixel.getG());
+                raw[offset++] = VSDK.signedByte2unsignedInteger(pixel.getB());
             }
         }
 
@@ -81,22 +83,24 @@ export class ImagePersistencePng extends ImagePersistenceHelper {
     Encodes the image as a complete PNG file of 8 bits per pixel, in memory:
     its indexes and the first 256 colors of its color table. Indexes beyond the
     palette take its last color, as in `getPixelRgb`.
-    @param img
+    @param imgRef
     @return the bytes of the file, or null for an image without pixels or
     without colors
     */
-    public static encodeIndexed8(img: IndexedColorImageUncompressed): Uint8Array | null {
-        const width = img.getXSize();
-        const height = img.getYSize();
-        const colorTable = img.getColorTable();
-        const colors = Math.min(colorTable.size(), ImagePersistencePng.MAXIMUM_COLORS);
+    /// BORROW: `imgRef`: valid during the call
+    public static encodeIndexed8(imgRef: IndexedColorImageUncompressed): Uint8Array | null {
+        const width = imgRef.getXSize();
+        const height = imgRef.getYSize();
+        /// BORROW: result of `IndexedColorImageUncompressed.getColorTable`; valid in this function
+        const colorTableRef = imgRef.getColorTable();
+        const colors = Math.min(colorTableRef.size(), ImagePersistencePng.MAXIMUM_COLORS);
         if (width <= 0 || height <= 0 || colors === 0) {
             return null;
         }
 
         const palette = new Uint8Array(3 * colors);
         for (let i = 0; i < colors; i++) {
-            const color = colorTable.getColorAt(i)!;
+            const color = colorTableRef.getColorAt(i)!;
             palette[3 * i] = Math.trunc(color.r() * 255.0 + 0.5);
             palette[3 * i + 1] = Math.trunc(color.g() * 255.0 + 0.5);
             palette[3 * i + 2] = Math.trunc(color.b() * 255.0 + 0.5);
@@ -107,7 +111,7 @@ export class ImagePersistencePng extends ImagePersistenceHelper {
         for (let y = 0; y < height; y++) {
             raw[offset++] = 0; // Per-scanline filter type: none
             for (let x = 0; x < width; x++) {
-                raw[offset++] = Math.min(img.getPixel(x, y), colors - 1);
+                raw[offset++] = Math.min(imgRef.getPixel(x, y), colors - 1);
             }
         }
 
@@ -233,11 +237,13 @@ export class ImagePersistencePng extends ImagePersistenceHelper {
         return true;
     }
 
-    public override exportPNG(os: OutputStream, img: Image): void {
-        this.exportPNG_24bitRgb(os, img);
+    /// BORROW: `imgRef`: valid during the call
+    public override exportPNG(os: OutputStream, imgRef: Image): void {
+        this.exportPNG_24bitRgb(os, imgRef);
     }
 
-    public override exportPNG_24bitRgb(os: OutputStream, img: Image): void {
-        os.writeBytes(ImagePersistencePng.encodeRGB24(img));
+    /// BORROW: `imgRef`: valid during the call
+    public override exportPNG_24bitRgb(os: OutputStream, imgRef: Image): void {
+        os.writeBytes(ImagePersistencePng.encodeRGB24(imgRef));
     }
 }

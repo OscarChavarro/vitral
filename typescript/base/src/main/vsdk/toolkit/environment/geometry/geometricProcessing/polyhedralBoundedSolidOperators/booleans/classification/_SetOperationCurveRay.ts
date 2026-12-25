@@ -55,11 +55,13 @@ export class _SetOperationCurveRay {
     private segmentId2 = 0;
 
     /** Half of the null edge left for this ray on each solid. */
-    private readonly end: (_PolyhedralBoundedSolidHalfEdge | null)[] =
+    /// ARENA: half-edges of the operand solids, one of each; released with their solid
+    private readonly endRef: (_PolyhedralBoundedSolidHalfEdge | null)[] =
         new Array<_PolyhedralBoundedSolidHalfEdge | null>(2).fill(null);
 
     /** Faces crossed, for segments of kind {@link #ACROSS_TWO_FACES}. */
-    private readonly face: (_PolyhedralBoundedSolidFace | null)[] = new Array<_PolyhedralBoundedSolidFace | null>(
+    /// ARENA: faces of the operand solids, one of each; released with their solid
+    private readonly faceRef: (_PolyhedralBoundedSolidFace | null)[] = new Array<_PolyhedralBoundedSolidFace | null>(
         2,
     ).fill(null);
 
@@ -76,22 +78,27 @@ export class _SetOperationCurveRay {
         return this.direction;
     }
 
+    /// BORROW (return): attribute `place`
     public getPlace(): number[] {
         return this.place;
     }
 
+    /// BORROW (return): attribute `alongSpoke`
     public getAlongSpoke(): boolean[] {
         return this.alongSpoke;
     }
 
+    /// BORROW (return): attribute `angle`
     public getAngle(): number[] {
         return this.angle;
     }
 
+    /// BORROW (return): attribute `insideBefore`
     public getInsideBefore(): boolean[] {
         return this.insideBefore;
     }
 
+    /// BORROW (return): attribute `insideAfter`
     public getInsideAfter(): boolean[] {
         return this.insideAfter;
     }
@@ -120,11 +127,13 @@ export class _SetOperationCurveRay {
         this.segmentId2 = value;
     }
 
+    /// BORROW (return): the two places of the attribute `endRef`; valid while this ray lives
     public getEnd(): (_PolyhedralBoundedSolidHalfEdge | null)[] {
-        return this.end;
+        return this.endRef;
     }
 
+    /// BORROW (return): the two places of the attribute `faceRef`; valid while this ray lives
     public getFace(): (_PolyhedralBoundedSolidFace | null)[] {
-        return this.face;
+        return this.faceRef;
     }
 }

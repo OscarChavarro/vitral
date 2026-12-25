@@ -37,8 +37,9 @@ export abstract class GuiViewerController extends Controller {
     public unselectAllElements(): void {}
 
     /**
-    @param _listener where the viewer sends the requests of the user, or null
+    @param _listenerRef where the viewer sends the requests of the user, or null
     for none. A viewer that sends no requests ignores it.
     */
-    public setGuiViewerListener(_listener: GuiViewerListener | null): void {}
+    /// BORROW: `_listenerRef`: valid during the call
+    public setGuiViewerListener(_listenerRef: GuiViewerListener | null): void {}
 }

@@ -51,8 +51,9 @@ export class RGBImageFloatUncompressed extends Image {
     }
 
     /** Also moves the pixels the image holds to the new allocator */
-    public override setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
-        super.setArrayAllocator(inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this image
+    public override setArrayAllocator(inArrayAllocatorRef: ArrayAllocator | null): void {
+        super.setArrayAllocator(inArrayAllocatorRef);
         if (this.data !== null) {
             const moved: Float64Array = this.getArrayAllocator().allocateFloat64(this.data.length);
             moved.set(this.data);
@@ -151,14 +152,18 @@ export class RGBImageFloatUncompressed extends Image {
         return new ColorRgb(data[index]!, data[index + 1]!, data[index + 2]!);
     }
 
-    public override putPixelRgb(x: number, y: number, p: RGBPixel): void {
-        this.putPixel(x, y, (p.r & 0xff) / 255.0, (p.g & 0xff) / 255.0, (p.b & 0xff) / 255.0);
+    /// BORROW: `pRef`: valid during the call
+    public override putPixelRgb(x: number, y: number, pRef: RGBPixel): void {
+        this.putPixel(x, y, (pRef.getR() & 0xff) / 255.0, (pRef.getG() & 0xff) / 255.0, (pRef.getB() & 0xff) / 255.0);
     }
 
+    /// OWN (return): new object; the caller owns it
     public override getPixelRgb(x: number, y: number): RGBPixel;
-    public override getPixelRgb(x: number, y: number, p: RGBPixel): void;
-    public override getPixelRgb(x: number, y: number, p?: RGBPixel): RGBPixel | void {
-        if (p === undefined) {
+    /// BORROW: `pRef`: valid during the call
+    public override getPixelRgb(x: number, y: number, pRef: RGBPixel): void;
+    public override getPixelRgb(x: number, y: number, pRef?: RGBPixel): RGBPixel | void {
+        if (pRef === undefined) {
+            /// OWN: returned to the caller
             const pixel = new RGBPixel();
             this.getPixelRgb(x, y, pixel);
             return pixel;
@@ -166,11 +171,11 @@ export class RGBImageFloatUncompressed extends Image {
         const index = this.pixelBaseIndex(x, y);
         const data = this.components();
         checkArrayIndex(index, data.length);
-        p.r = RGBImageFloatUncompressed.componentToByte(data[index]!);
+        pRef.setR(RGBImageFloatUncompressed.componentToByte(data[index]!));
         checkArrayIndex(index + 1, data.length);
-        p.g = RGBImageFloatUncompressed.componentToByte(data[index + 1]!);
+        pRef.setG(RGBImageFloatUncompressed.componentToByte(data[index + 1]!));
         checkArrayIndex(index + 2, data.length);
-        p.b = RGBImageFloatUncompressed.componentToByte(data[index + 2]!);
+        pRef.setB(RGBImageFloatUncompressed.componentToByte(data[index + 2]!));
     }
 
     public getXSize(): number {

@@ -12,5 +12,6 @@ export interface MidiOutput {
     /**
     What plays a sequence in this output, silent yet
     */
+    /// OWN (return): new object; the caller owns it
     createEngine(sequence: MidiSequence): MidiEngine;
 }

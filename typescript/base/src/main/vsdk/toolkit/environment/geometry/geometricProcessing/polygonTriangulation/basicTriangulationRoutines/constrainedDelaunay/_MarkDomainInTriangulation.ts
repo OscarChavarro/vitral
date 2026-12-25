@@ -27,33 +27,35 @@ interface Border {
 export class _MarkDomainInTriangulation {
     private constructor() {}
 
+    /// BORROW: `nestingLevelRef`, `borderRef`, `bordersRef`: valid during the call
     private static markNestingLevel(
         ct: _ConstrainedMesh,
-        nestingLevel: _HandleMap<Face, number>,
+        nestingLevelRef: _HandleMap<Face, number>,
         start: Face,
         index: number,
-        border: ArrayDeque<Edge>,
-        borders: Border,
+        borderRef: ArrayDeque<Edge>,
+        bordersRef: Border,
     ): void {
-        if (nestingLevel.get(start) !== -1) {
+        if (nestingLevelRef.get(start) !== -1) {
             return;
         }
+        /// OWN: released at the end of this function
         const queue = new ArrayDeque<Face>();
         queue.addLast(start);
 
         while (!queue.isEmpty()) {
             const fh = queue.removeFirst();
-            if (nestingLevel.get(fh) === -1) {
-                nestingLevel.set(fh, index);
+            if (nestingLevelRef.get(fh) === -1) {
+                nestingLevelRef.set(fh, index);
                 if (index % 2 === 1) {
                     fh.setInDomain(true);
                 }
                 for (let i = 0; i < 3; i++) {
                     const e = new _HandlePair(fh, i);
                     const n = fh.neighbor(i);
-                    if (nestingLevel.get(n) === -1) {
-                        if (borders.isBorder(e)) {
-                            border.addLast(e);
+                    if (nestingLevelRef.get(n) === -1) {
+                        if (bordersRef.isBorder(e)) {
+                            borderRef.addLast(e);
                         } else {
                             queue.addLast(n);
                         }

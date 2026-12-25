@@ -9,10 +9,12 @@ export class _VertexChain {
         return this.point;
     }
 
+    /// BORROW (return): attribute `adjacentVertexIndices`
     public getAdjacentVertexIndices(): Int32Array<ArrayBuffer> {
         return this.adjacentVertexIndices;
     }
 
+    /// BORROW (return): attribute `chainNodeIndicesByAdjacency`
     public getChainNodeIndicesByAdjacency(): Int32Array<ArrayBuffer> {
         return this.chainNodeIndicesByAdjacency;
     }

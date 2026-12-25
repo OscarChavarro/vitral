@@ -77,6 +77,7 @@ export class PcSpeakerSoundSynthesizer {
     The sound at a positive sample rate: mono, signed samples of 16 bits, one
     run of samplesPerTone(sampleRate) samples for each tone
     */
+    /// OWN (return): new object; the caller owns it
     public static toPcmSound(sound: PcSpeakerSound, sampleRate: number): PcmSound {
         const self = PcSpeakerSoundSynthesizer;
         const perTone = self.samplesPerTone(sampleRate);

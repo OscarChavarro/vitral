@@ -36,36 +36,41 @@ and the value is presented as Java's `String.valueOf` would (`1.0` for a
 `double`, `1` for an `int`).
 */
 export abstract class GenericEditor implements EntityListener {
-    protected entity: Entity | null;
+    /// BORROW: edited entity, of the application; set to null when the entity is released
+    protected entityRef: Entity | null;
+    /// OWN: elements are part of this object; released with it
     protected readonly specifications: ControlSpecification[];
-    private listener: GenericEditorListener | null;
+    /// BORROW: listener of the application, may be null; must outlive this editor or be replaced before
+    private listenerRef: GenericEditorListener | null;
     private entityDeleted: boolean;
 
     protected constructor() {
-        this.entity = null;
+        this.entityRef = null;
         this.specifications = [];
-        this.listener = null;
+        this.listenerRef = null;
         this.entityDeleted = false;
     }
 
     /**
-    @param listener object notified after each accepted change, may be null
+    @param listenerRef object notified after each accepted change, may be null
     */
-    public setListener(listener: GenericEditorListener | null): void {
-        this.listener = listener;
+    /// BORROW: `listenerRef`: kept in attribute `listenerRef`
+    public setListener(listenerRef: GenericEditorListener | null): void {
+        this.listenerRef = listenerRef;
     }
 
     /**
     Builds the editor for the given entity: one control per supported control
     specification, or a message when there is nothing to edit.
-    @param entity the entity to edit
+    @param entityRef the entity to edit
     */
-    public build(entity: Entity | null): void {
+    /// BORROW: `entityRef`: kept in attribute `entityRef`
+    public build(entityRef: Entity | null): void {
         this.detach();
-        this.entity = entity;
+        this.entityRef = entityRef;
         this.specifications.length = 0;
 
-        if (entity === null) {
+        if (entityRef === null) {
             Logger.reportMessage(
                 this,
                 VSDK.WARNING,
@@ -78,10 +83,11 @@ export abstract class GenericEditor implements EntityListener {
             return;
         }
 
-        entity.addEntityListener(this);
-        this.beginBuild(GenericEditor.simpleClassName(entity));
+        entityRef.addEntityListener(this);
+        this.beginBuild(GenericEditor.simpleClassName(entityRef));
 
-        for (const text of entity.getControlSpecifications()) {
+        for (const text of entityRef.getControlSpecifications()) {
+            /// OWN: handed to list `specifications`
             const specification: ControlSpecification | null = ControlSpecification.parse(text);
             if (specification === null) {
                 continue;
@@ -96,7 +102,7 @@ export abstract class GenericEditor implements EntityListener {
                         '" in control specification "' +
                         text +
                         '" of class ' +
-                        GenericEditor.simpleClassName(entity) +
+                        GenericEditor.simpleClassName(entityRef) +
                         ", control skipped.",
                 );
                 continue;
@@ -110,7 +116,7 @@ export abstract class GenericEditor implements EntityListener {
         }
 
         if (this.specifications.length === 0) {
-            this.showValidationMessage("No editable attributes for " + GenericEditor.simpleClassName(entity));
+            this.showValidationMessage("No editable attributes for " + GenericEditor.simpleClassName(entityRef));
         } else {
             this.showValidationMessage(null);
         }
@@ -122,10 +128,10 @@ export abstract class GenericEditor implements EntityListener {
     editor is hidden or reused for another entity.
     */
     public detach(): void {
-        if (this.entity !== null) {
-            this.entity.removeEntityListener(this);
+        if (this.entityRef !== null) {
+            this.entityRef.removeEntityListener(this);
         }
-        this.entity = null;
+        this.entityRef = null;
         this.entityDeleted = false;
     }
 
@@ -142,21 +148,22 @@ export abstract class GenericEditor implements EntityListener {
     @param event the event emitted by the entity
     */
     public notifyEntityEvent(event: EntityEvent | null): void {
-        if (event === null || this.entity === null || event.getSource() !== this.entity) {
+        if (event === null || this.entityRef === null || event.getSource() !== this.entityRef) {
             return;
         }
         if (event.getType() === EntityEventType.DELETED) {
-            const className: string = GenericEditor.simpleClassName(this.entity);
-            this.entity.removeEntityListener(this);
-            this.entity = null;
+            const className: string = GenericEditor.simpleClassName(this.entityRef);
+            this.entityRef.removeEntityListener(this);
+            this.entityRef = null;
             this.specifications.length = 0;
             this.entityDeleted = true;
             this.clearControls("Entity deleted (" + className + ").");
         } else if (event.getType() === EntityEventType.UPDATED) {
-            for (const specification of this.specifications) {
-                const value: string | null = this.readValue(specification);
+            /// BORROW: element of `specifications`; valid in this function
+            for (const specificationRef of this.specifications) {
+                const value: string | null = this.readValue(specificationRef);
                 if (value !== null) {
-                    this.setControlValue(specification, value);
+                    this.setControlValue(specificationRef, value);
                 }
             }
         }
@@ -165,8 +172,9 @@ export abstract class GenericEditor implements EntityListener {
     /**
     @return the entity under edition, or null
     */
+    /// BORROW (return): attribute `entityRef`
     public getEntity(): Entity | null {
-        return this.entity;
+        return this.entityRef;
     }
 
     /**
@@ -175,13 +183,14 @@ export abstract class GenericEditor implements EntityListener {
     @return the value as text, or null if the entity has no usable getter
     */
     public readValue(specification: ControlSpecification): string | null {
-        const getter: Accessor | null = this.findGetter(specification);
-        if (getter === null || this.entity === null) {
+        /// BORROW: result of `GenericEditor.findGetter`; valid in this function
+        const getterRef: Accessor | null = this.findGetter(specification);
+        if (getterRef === null || this.entityRef === null) {
             return null;
         }
         let value: unknown;
         try {
-            value = getter.call(this.entity);
+            value = getterRef.call(this.entityRef);
         } catch (e) {
             Logger.reportMessage(
                 this,
@@ -205,56 +214,59 @@ export abstract class GenericEditor implements EntityListener {
     Validates a value typed by the user and, if valid, writes it to the
     entity through its setter and notifies the listener. On failure, the
     reason is presented with `showValidationMessage`.
-    @param specification the attribute to change
+    @param specificationRef the attribute to change
     @param text the new value as typed by the user
     @return true if the value was accepted and written
     */
-    public updateValue(specification: ControlSpecification | null, text: string | null): boolean {
-        if (this.entity === null || specification === null || text === null) {
+    /// BORROW: `specificationRef`: valid during the call
+    public updateValue(specificationRef: ControlSpecification | null, text: string | null): boolean {
+        if (this.entityRef === null || specificationRef === null || text === null) {
             return false;
         }
 
         let value: number;
         try {
-            value = GenericEditor.parseValue(specification.getType(), text.trim());
+            value = GenericEditor.parseValue(specificationRef.getType(), text.trim());
         } catch {
             this.showValidationMessage(
-                specification.getLabel() + ': "' + text + '" is not a valid ' + specification.getType() + ".",
+                specificationRef.getLabel() + ': "' + text + '" is not a valid ' + specificationRef.getType() + ".",
             );
             return false;
         }
 
         const numeric: number = value;
-        if (!specification.contains(numeric)) {
+        if (!specificationRef.contains(numeric)) {
             this.showValidationMessage(
-                specification.getLabel() + " must be in " + specification.getIntervalText() + ".",
+                specificationRef.getLabel() + " must be in " + specificationRef.getIntervalText() + ".",
             );
             return false;
         }
 
-        const setter: Accessor | null = this.findSetter(specification);
-        if (setter === null) {
-            this.showValidationMessage(specification.getLabel() + " cannot be changed.");
+        /// BORROW: result of `GenericEditor.findSetter`; valid in this function
+        const setterRef: Accessor | null = this.findSetter(specificationRef);
+        if (setterRef === null) {
+            this.showValidationMessage(specificationRef.getLabel() + " cannot be changed.");
             return false;
         }
         try {
-            setter.call(this.entity, value);
+            setterRef.call(this.entityRef, value);
         } catch (e) {
             Logger.reportMessage(
                 this,
                 VSDK.WARNING,
                 "GenericEditor.updateValue",
-                "Cannot call set" + specification.getLabel() + ": " + String(e),
+                "Cannot call set" + specificationRef.getLabel() + ": " + String(e),
             );
-            this.showValidationMessage(specification.getLabel() + " could not be changed.");
+            this.showValidationMessage(specificationRef.getLabel() + " could not be changed.");
             return false;
         }
 
         this.showValidationMessage(null);
-        const changed: Entity = this.entity;
-        changed.update();
-        if (this.listener !== null) {
-            this.listener.notifyEntityChanged(changed);
+        /// BORROW: attribute `entityRef`; valid in this function
+        const changedRef: Entity = this.entityRef;
+        changedRef.update();
+        if (this.listenerRef !== null) {
+            this.listenerRef.notifyEntityChanged(changedRef);
         }
         return true;
     }
@@ -268,10 +280,11 @@ export abstract class GenericEditor implements EntityListener {
     /**
     Adds the control for one attribute. When the user confirms a new value,
     the subclass must call `updateValue(specification, text)`.
-    @param specification the attribute presented by the control
+    @param specificationRef the attribute presented by the control
     @param value current value as text
     */
-    protected abstract addControl(specification: ControlSpecification, value: string): void;
+    /// BORROW: `specificationRef`: valid during the call
+    protected abstract addControl(specificationRef: ControlSpecification, value: string): void;
 
     /**
     Finishes the presentation of the editor.
@@ -287,10 +300,11 @@ export abstract class GenericEditor implements EntityListener {
     /**
     Shows a new value in the control of one attribute, after the entity
     emitted `UPDATED`.
-    @param specification the attribute whose control must change
+    @param specificationRef the attribute whose control must change
     @param value current value as text
     */
-    protected abstract setControlValue(specification: ControlSpecification, value: string): void;
+    /// BORROW: `specificationRef`: valid during the call
+    protected abstract setControlValue(specificationRef: ControlSpecification, value: string): void;
 
     /**
     Removes all the controls and presents only a message, used when the
@@ -334,10 +348,11 @@ export abstract class GenericEditor implements EntityListener {
         }
     }
 
+    /// BORROW (return): accessor kept by the edited entity, or null; valid while the entity lives
     private findGetter(specification: ControlSpecification): Accessor | null {
         const methodName: string = "get" + specification.getLabel();
         const getter: unknown =
-            this.entity === null ? undefined : (this.entity as unknown as Record<string, unknown>)[methodName];
+            this.entityRef === null ? undefined : (this.entityRef as unknown as Record<string, unknown>)[methodName];
 
         if (typeof getter !== "function" || (getter as Accessor).length !== 0) {
             this.reportMissingAccessor(specification, methodName + "()");
@@ -346,10 +361,11 @@ export abstract class GenericEditor implements EntityListener {
         return getter as Accessor;
     }
 
+    /// BORROW (return): accessor kept by the edited entity, or null; valid while the entity lives
     private findSetter(specification: ControlSpecification): Accessor | null {
         const methodName: string = "set" + specification.getLabel();
         const setter: unknown =
-            this.entity === null ? undefined : (this.entity as unknown as Record<string, unknown>)[methodName];
+            this.entityRef === null ? undefined : (this.entityRef as unknown as Record<string, unknown>)[methodName];
 
         if (typeof setter !== "function") {
             this.reportMissingAccessor(specification, methodName + "(" + specification.getType() + ")");
@@ -364,7 +380,7 @@ export abstract class GenericEditor implements EntityListener {
             VSDK.WARNING,
             "GenericEditor",
             "Class " +
-                (this.entity === null ? "null" : GenericEditor.simpleClassName(this.entity)) +
+                (this.entityRef === null ? "null" : GenericEditor.simpleClassName(this.entityRef)) +
                 ' declares control "' +
                 specification.getName() +
                 '" but has no public ' +
@@ -387,10 +403,11 @@ export abstract class GenericEditor implements EntityListener {
 
     private static simpleClassNameResolver: ((entity: Entity) => string) | null = null;
 
-    private static simpleClassName(entity: Entity): string {
+    /// BORROW: `entityRef`: valid during the call
+    private static simpleClassName(entityRef: Entity): string {
         if (GenericEditor.simpleClassNameResolver !== null) {
-            return GenericEditor.simpleClassNameResolver(entity);
+            return GenericEditor.simpleClassNameResolver(entityRef);
         }
-        return (entity as unknown as { constructor: { name: string } }).constructor.name;
+        return (entityRef as unknown as { constructor: { name: string } }).constructor.name;
     }
 }

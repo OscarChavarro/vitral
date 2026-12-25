@@ -55,7 +55,8 @@ export interface WorkerExecutionOptions {
 }
 
 export interface WorkerExecutor<TInput extends WorkerTransferValue, TResult extends WorkerTransferValue> {
-    execute(input: TInput, options?: WorkerExecutionOptions): Promise<TResult>;
+    /// BORROW: `optionsRef`: valid during the call
+    execute(input: TInput, optionsRef?: WorkerExecutionOptions): Promise<TResult>;
     terminate(): void;
 }
 
@@ -75,30 +76,31 @@ export function createWorkerMessageHandler<TInput extends WorkerTransferValue, T
 ): (event: Pick<MessageEvent<WorkerRequest<TInput>>, "data">) => void {
     const controllers = new Map<string, AbortController>();
     return (event): void => {
-        const request = event.data;
-        if (request.kind === "cancel") {
-            controllers.get(request.id)?.abort();
+        /// BORROW: attribute `data`; valid in this function
+        const requestRef = event.data;
+        if (requestRef.kind === "cancel") {
+            controllers.get(requestRef.id)?.abort();
             return;
         }
-        const payload = request.payload;
+        const payload = requestRef.payload;
         if (payload === undefined) {
-            post({ id: request.id, ok: false, error: { name: "TypeError", message: "Run request has no payload" } });
+            post({ id: requestRef.id, ok: false, error: { name: "TypeError", message: "Run request has no payload" } });
             return;
         }
         const controller = new AbortController();
-        controllers.set(request.id, controller);
+        controllers.set(requestRef.id, controller);
         const notify = (value: WorkerTransferValue): void => {
-            if (!controller.signal.aborted) post({ id: request.id, ok: "notice", value });
+            if (!controller.signal.aborted) post({ id: requestRef.id, ok: "notice", value });
         };
         void Promise.resolve()
             .then(() => run(payload, controller.signal, notify))
             .then((value) => {
-                if (!controller.signal.aborted) post({ id: request.id, ok: true, value });
+                if (!controller.signal.aborted) post({ id: requestRef.id, ok: true, value });
             })
             .catch((error: unknown) => {
-                if (!controller.signal.aborted) post({ id: request.id, ok: false, error: workerError(error) });
+                if (!controller.signal.aborted) post({ id: requestRef.id, ok: false, error: workerError(error) });
             })
-            .finally(() => controllers.delete(request.id));
+            .finally(() => controllers.delete(requestRef.id));
     };
 }
 

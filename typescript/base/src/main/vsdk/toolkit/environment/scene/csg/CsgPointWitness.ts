@@ -4,6 +4,7 @@ import type { CsgOperandView } from "./CsgOperandView.js";
 // Borrowed root-to-leaf path for a single operand proving a point result.
 // Reversal records difference orientation, not a certified boundary hit.
 export class CsgPointWitness {
+    /// BORROW: operands of the classified CSG expression, which must outlive this witness
     private readonly path: ArrayList<CsgOperandView>;
     private reversed: boolean;
 
@@ -32,10 +33,12 @@ export class CsgPointWitness {
         this.reversed = false;
     }
 
-    public prepend(operand: CsgOperandView | null): boolean {
-        if (operand === null || !this.path.add(operand)) return false;
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in `path`; the expression must outlive this
+    /// witness
+    public prepend(operandRef: CsgOperandView | null): boolean {
+        if (operandRef === null || !this.path.add(operandRef)) return false;
         for (let i = this.path.size() - 1; i > 0; --i) this.path.set(i, this.path.get(i - 1));
-        this.path.set(0, operand);
+        this.path.set(0, operandRef);
         return true;
     }
 
@@ -55,6 +58,7 @@ export class CsgPointWitness {
         return this.path.size();
     }
 
+    /// BORROW (return): element of `path`
     public getOperand(index: number): CsgOperandView | null {
         return index >= 0 && index < this.path.size() ? this.path.get(index) : null;
     }

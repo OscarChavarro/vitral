@@ -34,8 +34,8 @@ describe("DoomSkyFacesTest", () => {
     const redOf = (faces: DoomSkyFaces, face: number, x: number, y: number): number => {
         const pixel = new RGBAPixel();
         faces.getFace(face).getPixelRgba(x, y, pixel);
-        expectEq(255, pixel.a & 0xff);
-        return pixel.r & 0xff;
+        expectEq(255, pixel.getA() & 0xff);
+        return pixel.getR() & 0xff;
     };
 
     it("EachSideShowsItsQuarterOfTheTurnOverTheHorizon", () => {

@@ -166,6 +166,7 @@ export class RefinementWorkers {
 
     private static workerFactory: RefinementWorkerFactory | null = null;
     private static layoutChannelFactory: RefinementLayoutChannelFactory | null = null;
+    /// OWN: workers of the current solve, or null; released when it ends
     private static current: RefinementWorkers | null = null;
     private static joined = false;
     private static missingFactoryReported = false;
@@ -174,19 +175,27 @@ export class RefinementWorkers {
 
     private readonly numberOfThreads: number;
     private readonly worker: number;
-    private readonly control: Int32Array;
-    private readonly values: Float64Array;
+    /// BORROW: shared memory of the solve, of the thread that made the request; every worker refers to it
+    private readonly controlRef: Int32Array;
+    /// BORROW: shared memory of the solve, of the thread that made the request; every worker refers to it
+    private readonly valuesRef: Float64Array;
     private readonly records: Float64Array[];
     private readonly itemRows: Int32Array;
     private readonly itemResults: Int32Array;
     private readonly forkTable: Int32Array;
     private readonly forkData: Float64Array;
     private readonly pendingTasks: Int32Array;
+    /// OWN: part of this object; released with it
     private readonly nextItem: SharedCounter;
+    /// OWN: part of this object; released with it
     private readonly mutex: SharedLock;
+    /// OWN: part of this object; released with it
     private readonly condition: SharedCondition;
+    /// OWN: part of this object; released with it
     private readonly barrier: SharedBarrier;
+    /// OWN: channel of this thread, null without other threads; closed with this object
     private readonly channel: RefinementLayoutChannel | null; // Null without other threads
+    /// OWN: worker threads of the solve; closed and released with this object
     private readonly executors: WorkerExecutor<RefinementWorkerRequest, null>[] = [];
 
     // Main thread: what was published of the tables
@@ -196,35 +205,37 @@ export class RefinementWorkers {
     private publishedListChunks = 0;
     private readonly publishedSegmentChunks: number[] = [];
     // Worker: its state, from the first layout on
+    /// OWN: data of the worker thread, null in the main one; released with this object
     private workerSetup: RefinementWorkerSetup | null = null;
 
-    private constructor(request: RefinementWorkerRequest) {
-        this.numberOfThreads = request.threads;
-        this.worker = request.worker;
-        this.control = request.control;
-        this.values = request.values;
+    /// BORROW: `requestRef`: valid during the call
+    private constructor(requestRef: RefinementWorkerRequest) {
+        this.numberOfThreads = requestRef.threads;
+        this.worker = requestRef.worker;
+        this.controlRef = requestRef.control;
+        this.valuesRef = requestRef.values;
         // Views that follow the length of their growable buffers
-        this.records = request.records.map((view: Float64Array): Float64Array => new Float64Array(view.buffer));
-        this.itemRows = new Int32Array(request.itemRows.buffer);
-        this.itemResults = new Int32Array(request.itemResults.buffer);
-        this.forkTable = new Int32Array(request.forkTable.buffer);
-        this.forkData = new Float64Array(request.forkData.buffer);
-        this.pendingTasks = new Int32Array(request.pendingTasks.buffer);
+        this.records = requestRef.records.map((view: Float64Array): Float64Array => new Float64Array(view.buffer));
+        this.itemRows = new Int32Array(requestRef.itemRows.buffer);
+        this.itemResults = new Int32Array(requestRef.itemResults.buffer);
+        this.forkTable = new Int32Array(requestRef.forkTable.buffer);
+        this.forkData = new Float64Array(requestRef.forkData.buffer);
+        this.pendingTasks = new Int32Array(requestRef.pendingTasks.buffer);
         const wait = RefinementWorkers.WAIT_MILLISECONDS;
-        this.nextItem = new SharedCounter(this.control, RefinementWorkers.NEXT_ITEM);
-        this.mutex = new SharedLock(this.control, RefinementWorkers.LOCK, wait);
-        this.condition = new SharedCondition(this.control, RefinementWorkers.CONDITION, this.mutex, wait);
+        this.nextItem = new SharedCounter(this.controlRef, RefinementWorkers.NEXT_ITEM);
+        this.mutex = new SharedLock(this.controlRef, RefinementWorkers.LOCK, wait);
+        this.condition = new SharedCondition(this.controlRef, RefinementWorkers.CONDITION, this.mutex, wait);
         this.barrier = new SharedBarrier(
-            this.control,
+            this.controlRef,
             RefinementWorkers.BARRIER_COUNT,
             RefinementWorkers.BARRIER_GENERATION,
-            request.threads,
+            requestRef.threads,
             wait,
             RefinementWorkers.FAILED,
         );
         this.channel =
-            request.threads > 1 && RefinementWorkers.layoutChannelFactory !== null
-                ? RefinementWorkers.layoutChannelFactory(request.channel)
+            requestRef.threads > 1 && RefinementWorkers.layoutChannelFactory !== null
+                ? RefinementWorkers.layoutChannelFactory(requestRef.channel)
                 : null;
         for (let k = 0; k <= GalerkinLinkListTable.MAXIMUM_CLASS; k++) {
             this.publishedSegmentChunks.push(0);
@@ -257,8 +268,10 @@ export class RefinementWorkers {
     worker that ends badly (i.e. a fatal error) must not leave the others
     waiting for it: its module calls failWorker when it exits so
     */
-    public static join(request: RefinementWorkerRequest): void {
-        const workers = new RefinementWorkers(request);
+    /// BORROW: `requestRef`: kept by the new object; must outlive it
+    public static join(requestRef: RefinementWorkerRequest): void {
+        /// OWN: kept in attribute `current`
+        const workers = new RefinementWorkers(requestRef);
         RefinementWorkers.current = workers;
         RefinementWorkers.joined = true;
     }
@@ -281,21 +294,22 @@ export class RefinementWorkers {
     a SharedRegion (a worker keeps the heap: its own tables are only those of its
     initialization, replaced by the attached ones)
     */
-    public static prepareAllocator(galerkinState: GalerkinState): void {
+    /// BORROW: `galerkinStateRef`: valid during the call
+    public static prepareAllocator(galerkinStateRef: GalerkinState): void {
         if (
             RefinementWorkers.isWorker() ||
-            galerkinState.getGalerkinIterationMethod() !== GalerkinIterationMethod.PARALLEL_JACOBI ||
-            galerkinState.getNumberOfThreads() === 1 ||
+            galerkinStateRef.getGalerkinIterationMethod() !== GalerkinIterationMethod.PARALLEL_JACOBI ||
+            galerkinStateRef.getNumberOfThreads() === 1 ||
             RefinementWorkers.workerFactory === null ||
             RefinementWorkers.layoutChannelFactory === null ||
             !SharedMemorySupport.isAvailable()
         ) {
             return;
         }
-        if (galerkinState.hasElements() || galerkinState.getArrayAllocator() instanceof SharedArrayAllocator) {
+        if (galerkinStateRef.hasElements() || galerkinStateRef.getArrayAllocator() instanceof SharedArrayAllocator) {
             return;
         }
-        galerkinState.setArrayAllocator(new SharedArrayAllocator(new SharedRegion()));
+        galerkinStateRef.setArrayAllocator(new SharedArrayAllocator(new SharedRegion()));
     }
 
     /**
@@ -303,14 +317,17 @@ export class RefinementWorkers {
     starts the workers; with one thread, or when the state is not shared (no
     worker factory, no shared memory), the main thread is the only worker
     */
-    public static forThreads(numberOfThreads: number, galerkinState: GalerkinState): RefinementWorkers {
-        const current = RefinementWorkers.current;
-        if (current !== null) {
-            return current;
+    /// BORROW: `galerkinStateRef`: valid during the call
+    /// BORROW (return): attribute `current`, made here when there is none
+    public static forThreads(numberOfThreads: number, galerkinStateRef: GalerkinState): RefinementWorkers {
+        /// BORROW: attribute `current`; valid in this function
+        const currentRef = RefinementWorkers.current;
+        if (currentRef !== null) {
+            return currentRef;
         }
 
         let threads = numberOfThreads;
-        if (threads > 1 && !(galerkinState.getArrayAllocator() instanceof SharedArrayAllocator)) {
+        if (threads > 1 && !(galerkinStateRef.getArrayAllocator() instanceof SharedArrayAllocator)) {
             if (!RefinementWorkers.missingFactoryReported) {
                 RefinementWorkers.missingFactoryReported = true;
                 VsdkLogger.reportMessage(
@@ -330,6 +347,7 @@ export class RefinementWorkers {
             records.push(new Float64Array(buffer(8 * 1024, RefinementWorkers.RECORD_MAXIMUM_BYTES)));
         }
         RefinementWorkers.channelCount++;
+        /// OWN: released at the end of this function
         const request: RefinementWorkerRequest = {
             worker: 0,
             threads,
@@ -347,13 +365,15 @@ export class RefinementWorkers {
             forkData: new Float64Array(buffer(8 * 1024, RefinementWorkers.FORK_DATA_MAXIMUM_BYTES)),
             pendingTasks: new Int32Array(buffer(4 * 1024, RefinementWorkers.PENDING_TASKS_MAXIMUM_BYTES)),
         };
+        /// OWN: kept in attribute `current`, returned to the caller
         const workers = new RefinementWorkers(request);
         RefinementWorkers.current = workers;
         for (let w = 1; w < threads; w++) {
-            const executor = RefinementWorkers.workerFactory!();
-            workers.executors.push(executor);
+            /// BORROW: object of another owner; valid in this function
+            const executorRef = RefinementWorkers.workerFactory!();
+            workers.executors.push(executorRef);
             // Never answers while the program runs: the worker ends with it
-            executor.execute({ ...request, worker: w }).catch((): void => {
+            executorRef.execute({ ...request, worker: w }).catch((): void => {
                 workers.fail();
             });
         }
@@ -361,6 +381,7 @@ export class RefinementWorkers {
     }
 
     /** The workers of this thread, or null */
+    /// BORROW (return): attribute `current`
     public static getCurrent(): RefinementWorkers | null {
         return RefinementWorkers.current;
     }
@@ -376,10 +397,11 @@ export class RefinementWorkers {
     }
 
     public getControl(): Int32Array {
-        return this.control;
+        return this.controlRef;
     }
 
     /** The counter the items are taken from */
+    /// BORROW (return): attribute `nextItem`
     public getNextItem(): SharedCounter {
         return this.nextItem;
     }
@@ -410,12 +432,12 @@ export class RefinementWorkers {
 
     /** The number of items of the iteration (after startIteration) */
     public getNumberOfItems(): number {
-        return this.control[RefinementWorkers.NUMBER_OF_ITEMS]!;
+        return this.controlRef[RefinementWorkers.NUMBER_OF_ITEMS]!;
     }
 
     /** The number of the element whose hierarchy is refined (after startIteration) */
     public getParentElement(): number {
-        return this.control[RefinementWorkers.PARENT_ELEMENT]!;
+        return this.controlRef[RefinementWorkers.PARENT_ELEMENT]!;
     }
 
     /**
@@ -456,7 +478,7 @@ export class RefinementWorkers {
 
     /** A worker failed: the others stop */
     public fail(): void {
-        Atomics.store(this.control, RefinementWorkers.FAILED, 1);
+        Atomics.store(this.controlRef, RefinementWorkers.FAILED, 1);
         this.condition.wakeAll();
         this.barrier.wakeAll();
         this.mutex.wakeAll();
@@ -484,10 +506,11 @@ export class RefinementWorkers {
     and lets the workers go
     @param input the input of the workers, asked for once (first iteration)
     */
+    /// BORROW: `parentElementRef`, `galerkinStateRef`: valid during the call
     public startIteration(
         itemRows: number[],
-        parentElement: GalerkinElement,
-        galerkinState: GalerkinState,
+        parentElementRef: GalerkinElement,
+        galerkinStateRef: GalerkinState,
         input: () => RefinementWorkerInputData,
     ): void {
         // All the workers wait for the iteration (and made their layout channel)
@@ -498,18 +521,20 @@ export class RefinementWorkers {
         for (let i = 0; i < numberOfItems; i++) {
             this.itemRows[i] = itemRows[i]!;
         }
-        this.control[RefinementWorkers.NUMBER_OF_ITEMS] = numberOfItems;
-        this.control[RefinementWorkers.PARENT_ELEMENT] = parentElement.getNumber();
-        const values = this.values;
-        values[RefinementWorkers.MINIMUM_AREA] = galerkinState.getRefinementMinimumArea();
-        values[RefinementWorkers.RADIANCE_ERROR_THRESHOLD] = galerkinState.getRefinementRadianceErrorThreshold();
+        this.controlRef[RefinementWorkers.NUMBER_OF_ITEMS] = numberOfItems;
+        this.controlRef[RefinementWorkers.PARENT_ELEMENT] = parentElementRef.getNumber();
+        const values = this.valuesRef;
+        values[RefinementWorkers.MINIMUM_AREA] = galerkinStateRef.getRefinementMinimumArea();
+        values[RefinementWorkers.RADIANCE_ERROR_THRESHOLD] = galerkinStateRef.getRefinementRadianceErrorThreshold();
         values[RefinementWorkers.POWER_ERROR_THRESHOLD_NUMERATOR] =
-            galerkinState.getRefinementPowerErrorThresholdNumerator();
-        values[RefinementWorkers.MAX_DIRECT_POTENTIAL] = galerkinState.getRefinementMaxDirectPotential();
-        values[RefinementWorkers.ITERATION_NUMBER] = galerkinState.getIterationNumber();
-        values[RefinementWorkers.MAX_DIRECT_IMPORTANCE] = galerkinState.getDirectPotentials()!.getMaximumImportance();
+            galerkinStateRef.getRefinementPowerErrorThresholdNumerator();
+        values[RefinementWorkers.MAX_DIRECT_POTENTIAL] = galerkinStateRef.getRefinementMaxDirectPotential();
+        values[RefinementWorkers.ITERATION_NUMBER] = galerkinStateRef.getIterationNumber();
+        values[RefinementWorkers.MAX_DIRECT_IMPORTANCE] = galerkinStateRef
+            .getDirectPotentials()!
+            .getMaximumImportance();
         if (this.getNumberOfWorkers() > 1) {
-            this.publishLayout(galerkinState, input);
+            this.publishLayout(galerkinStateRef, input);
         }
         // Done here, by the main thread, while the workers wait at the next
         // barrier: an action given to arrive would be run only if the main thread
@@ -517,57 +542,63 @@ export class RefinementWorkers {
         // none), and otherwise the counters of the previous iteration would stay
         RefinementWorkers.ensureLength(this.itemResults, 4 * numberOfItems);
         this.nextItem.set(0);
-        Atomics.store(this.control, RefinementWorkers.PENDING_COUNT, 0);
-        Atomics.store(this.control, RefinementWorkers.RUNNING, 0);
-        Atomics.store(this.control, RefinementWorkers.FORK_COUNT, 0);
-        Atomics.store(this.control, RefinementWorkers.FORK_DATA_SIZE, 0);
+        Atomics.store(this.controlRef, RefinementWorkers.PENDING_COUNT, 0);
+        Atomics.store(this.controlRef, RefinementWorkers.RUNNING, 0);
+        Atomics.store(this.controlRef, RefinementWorkers.FORK_COUNT, 0);
+        Atomics.store(this.controlRef, RefinementWorkers.FORK_DATA_SIZE, 0);
 
         this.arrive(null);
     }
 
-    private publishLayout(galerkinState: GalerkinState, input: () => RefinementWorkerInputData): void {
-        const elements = galerkinState.getElements();
-        const links = galerkinState.getLinks();
-        const lists = galerkinState.getLinkLists();
+    /// BORROW: `galerkinStateRef`: valid during the call
+    private publishLayout(galerkinStateRef: GalerkinState, input: () => RefinementWorkerInputData): void {
+        /// BORROW: result of `GalerkinState.getElements`; valid in this function
+        const elementsRef = galerkinStateRef.getElements();
+        /// BORROW: result of `GalerkinState.getLinks`; valid in this function
+        const linksRef = galerkinStateRef.getLinks();
+        /// BORROW: result of `GalerkinState.getLinkLists`; valid in this function
+        const listsRef = galerkinStateRef.getLinkLists();
         const elementChunks: Array<{ index: number; columns: GalerkinElementTableColumns }> = [];
-        for (let i = this.publishedElementChunks; i < elements.getNumberOfChunks(); i++) {
-            elementChunks.push({ index: i, columns: elements.getChunkColumns(i) });
+        for (let i = this.publishedElementChunks; i < elementsRef.getNumberOfChunks(); i++) {
+            elementChunks.push({ index: i, columns: elementsRef.getChunkColumns(i) });
         }
-        this.publishedElementChunks = elements.getNumberOfChunks();
+        this.publishedElementChunks = elementsRef.getNumberOfChunks();
         const linkChunks: Array<{ index: number; columns: GalerkinLinkTableColumns }> = [];
-        for (let i = this.publishedLinkChunks; i < links.getNumberOfChunks(); i++) {
-            linkChunks.push({ index: i, columns: links.getChunkColumns(i) });
+        for (let i = this.publishedLinkChunks; i < linksRef.getNumberOfChunks(); i++) {
+            linkChunks.push({ index: i, columns: linksRef.getChunkColumns(i) });
         }
-        this.publishedLinkChunks = links.getNumberOfChunks();
+        this.publishedLinkChunks = linksRef.getNumberOfChunks();
         const listChunks: Array<{ index: number; columns: GalerkinLinkListTableChunk }> = [];
-        for (let i = this.publishedListChunks; i < lists.getNumberOfChunks(); i++) {
-            const chunk = lists.getChunk(i);
-            if (chunk !== undefined) {
-                listChunks.push({ index: i, columns: chunk });
+        for (let i = this.publishedListChunks; i < listsRef.getNumberOfChunks(); i++) {
+            /// BORROW: result of `GalerkinLinkListTable.getChunk`; valid in this function
+            const chunkRef = listsRef.getChunk(i);
+            if (chunkRef !== undefined) {
+                listChunks.push({ index: i, columns: chunkRef });
             }
         }
-        this.publishedListChunks = lists.getNumberOfChunks();
+        this.publishedListChunks = listsRef.getNumberOfChunks();
         const segmentChunks: Array<{ segmentClass: number; index: number; rows: Int32Array }> = [];
         for (let k = GalerkinLinkListTable.MINIMUM_CLASS; k <= GalerkinLinkListTable.MAXIMUM_CLASS; k++) {
-            for (let i = this.publishedSegmentChunks[k]!; i < lists.getNumberOfSegmentChunks(k); i++) {
-                segmentChunks.push({ segmentClass: k, index: i, rows: lists.getSegmentChunk(k, i) });
+            for (let i = this.publishedSegmentChunks[k]!; i < listsRef.getNumberOfSegmentChunks(k); i++) {
+                segmentChunks.push({ segmentClass: k, index: i, rows: listsRef.getSegmentChunk(k, i) });
             }
-            this.publishedSegmentChunks[k] = lists.getNumberOfSegmentChunks(k);
+            this.publishedSegmentChunks[k] = listsRef.getNumberOfSegmentChunks(k);
         }
         this.layoutSequence++;
+        /// OWN: released at the end of this function
         const layout: RefinementLayout = {
             sequence: this.layoutSequence,
             input: this.layoutSequence === 1 ? input() : null,
-            coefficientsPerElement: elements.getCoefficientsPerElement(),
-            coefficientsPerLink: links.getCoefficientsPerLink(),
-            numberOfElements: elements.size(),
+            coefficientsPerElement: elementsRef.getCoefficientsPerElement(),
+            coefficientsPerLink: linksRef.getCoefficientsPerLink(),
+            numberOfElements: elementsRef.size(),
             elementChunks,
             linkChunks,
             listChunks,
             segmentChunks,
         };
         this.channel!.postMessage(layout);
-        Atomics.store(this.control, RefinementWorkers.LAYOUT_SEQUENCE, this.layoutSequence);
+        Atomics.store(this.controlRef, RefinementWorkers.LAYOUT_SEQUENCE, this.layoutSequence);
     }
 
     /**
@@ -575,10 +606,11 @@ export class RefinementWorkers {
     main thread's tables (the first time, makes its state with the
     initializer) and takes the thresholds of the iteration
     */
+    /// BORROW (return): `setupRef`
     private startWorkerIteration(initializer: RefinementWorkerInitializer): RefinementWorkerSetup {
         this.arrive(null);
         this.arrive(null);
-        const sequence = Atomics.load(this.control, RefinementWorkers.LAYOUT_SEQUENCE);
+        const sequence = Atomics.load(this.controlRef, RefinementWorkers.LAYOUT_SEQUENCE);
         while (this.layoutSequence < sequence) {
             const received = this.channel!.receive();
             if (received === undefined) {
@@ -591,13 +623,14 @@ export class RefinementWorkers {
                     );
                 }
                 // The message is on its way
-                Atomics.wait(this.control, RefinementWorkers.HEADER_SIZE - 1, 0, 1);
+                Atomics.wait(this.controlRef, RefinementWorkers.HEADER_SIZE - 1, 0, 1);
                 continue;
             }
             this.attachLayout(received as RefinementLayout, initializer);
         }
-        const setup = this.workerSetup;
-        if (setup === null) {
+        /// BORROW: attribute `workerSetup`; valid in this function
+        const setupRef = this.workerSetup;
+        if (setupRef === null) {
             VsdkLogger.reportMessage(
                 null,
                 VsdkLogger.FATAL_ERROR,
@@ -605,28 +638,30 @@ export class RefinementWorkers {
                 "No table layout for the worker",
             );
         }
-        const galerkinState = setup!.galerkinState;
-        const values = this.values;
-        galerkinState.setRefinementMinimumArea(values[RefinementWorkers.MINIMUM_AREA]!);
-        galerkinState.setRefinementRadianceErrorThreshold(values[RefinementWorkers.RADIANCE_ERROR_THRESHOLD]!);
-        galerkinState.setRefinementPowerErrorThresholdNumerator(
+        /// BORROW: attribute `galerkinState`; valid in this function
+        const galerkinStateRef = setupRef!.galerkinState;
+        const values = this.valuesRef;
+        galerkinStateRef.setRefinementMinimumArea(values[RefinementWorkers.MINIMUM_AREA]!);
+        galerkinStateRef.setRefinementRadianceErrorThreshold(values[RefinementWorkers.RADIANCE_ERROR_THRESHOLD]!);
+        galerkinStateRef.setRefinementPowerErrorThresholdNumerator(
             values[RefinementWorkers.POWER_ERROR_THRESHOLD_NUMERATOR]!,
         );
-        galerkinState.setRefinementMaxDirectPotential(values[RefinementWorkers.MAX_DIRECT_POTENTIAL]!);
-        galerkinState.setIterationNumber(values[RefinementWorkers.ITERATION_NUMBER]!);
+        galerkinStateRef.setRefinementMaxDirectPotential(values[RefinementWorkers.MAX_DIRECT_POTENTIAL]!);
+        galerkinStateRef.setIterationNumber(values[RefinementWorkers.ITERATION_NUMBER]!);
         // The direct potential maxima of the main thread's table (its values are
         // not read by the refinement)
-        galerkinState
+        galerkinStateRef
             .getDirectPotentials()!
             .setMaximums(
                 values[RefinementWorkers.MAX_DIRECT_POTENTIAL]!,
                 values[RefinementWorkers.MAX_DIRECT_IMPORTANCE]!,
             );
-        return setup!;
+        return setupRef!;
     }
 
-    private attachLayout(layout: RefinementLayout, initializer: RefinementWorkerInitializer): void {
-        if (layout.sequence !== this.layoutSequence + 1) {
+    /// BORROW: `layoutRef`: valid during the call
+    private attachLayout(layoutRef: RefinementLayout, initializer: RefinementWorkerInitializer): void {
+        if (layoutRef.sequence !== this.layoutSequence + 1) {
             VsdkLogger.reportMessage(
                 null,
                 VsdkLogger.FATAL_ERROR,
@@ -634,11 +669,11 @@ export class RefinementWorkers {
                 "Parallel Jacobi table layouts out of order",
             );
         }
-        this.layoutSequence = layout.sequence;
-        if (layout.sequence === 1) {
+        this.layoutSequence = layoutRef.sequence;
+        if (layoutRef.sequence === 1) {
             // The attached tables of the main thread's state, then the worker's
             // state over them
-            if (layout.input === null) {
+            if (layoutRef.input === null) {
                 VsdkLogger.reportMessage(
                     null,
                     VsdkLogger.FATAL_ERROR,
@@ -646,54 +681,54 @@ export class RefinementWorkers {
                     "The first table layout carries no worker input",
                 );
             }
-            const elements = new GalerkinElementTable(layout.coefficientsPerElement, null);
-            const links = new GalerkinLinkTable(layout.coefficientsPerLink, elements, null);
+            /// OWN: released at the end of this function
+            const elements = new GalerkinElementTable(layoutRef.coefficientsPerElement, null);
+            /// OWN: released at the end of this function
+            const links = new GalerkinLinkTable(layoutRef.coefficientsPerLink, elements, null);
+            /// OWN: released at the end of this function
             const lists = new GalerkinLinkListTable(null);
-            RefinementWorkers.attachChunks(layout, elements, links, lists);
-            const setup = initializer(layout.input!, elements, links, lists);
-            const galerkinState = setup.galerkinState;
+            RefinementWorkers.attachChunks(layoutRef, elements, links, lists);
+            /// BORROW: object of another owner; valid in this function
+            const setupRef = initializer(layoutRef.input!, elements, links, lists);
+            /// BORROW: attribute `galerkinState`; valid in this function
+            const galerkinStateRef = setupRef.galerkinState;
             elements.setHandleFactory(
                 (number: number): GalerkinElement =>
-                    new GalerkinElement(galerkinState, number, elements, GalerkinElement.ATTACHED),
+                    new GalerkinElement(galerkinStateRef, number, elements, GalerkinElement.ATTACHED),
             );
-            this.workerSetup = setup;
+            this.workerSetup = setupRef;
             return;
         }
-        const galerkinState = this.workerSetup!.galerkinState;
+        /// BORROW: attribute `galerkinState`; valid in this function
+        const galerkinStateRef = this.workerSetup!.galerkinState;
         RefinementWorkers.attachChunks(
-            layout,
-            galerkinState.getElements(),
-            galerkinState.getLinks(),
-            galerkinState.getLinkLists(),
+            layoutRef,
+            galerkinStateRef.getElements(),
+            galerkinStateRef.getLinks(),
+            galerkinStateRef.getLinkLists(),
         );
     }
 
+    /// BORROW: `layoutRef`, `elementsRef`, `linksRef`, `listsRef`: valid during the call
     private static attachChunks(
-        layout: RefinementLayout,
-        elements: GalerkinElementTable,
-        links: GalerkinLinkTable,
-        lists: GalerkinLinkListTable,
+        layoutRef: RefinementLayout,
+        elementsRef: GalerkinElementTable,
+        linksRef: GalerkinLinkTable,
+        listsRef: GalerkinLinkListTable,
     ): void {
-        for (const chunk of layout.elementChunks) {
-            elements.attachChunk(chunk.index, chunk.columns);
+        for (const chunk of layoutRef.elementChunks) {
+            elementsRef.attachChunk(chunk.index, chunk.columns);
         }
-        elements.setAttachedSize(layout.numberOfElements);
-        for (const chunk of layout.linkChunks) {
-            links.attachChunk(chunk.index, chunk.columns);
+        elementsRef.setAttachedSize(layoutRef.numberOfElements);
+        for (const chunk of layoutRef.linkChunks) {
+            linksRef.attachChunk(chunk.index, chunk.columns);
         }
-        for (const chunk of layout.listChunks) {
+        for (const chunk of layoutRef.listChunks) {
             // A structured clone: the columns, without the prototype
-            lists.attachChunk(
-                chunk.index,
-                new GalerkinLinkListTableChunk(
-                    chunk.columns.segmentClassCells,
-                    chunk.columns.segmentCells,
-                    chunk.columns.sizeCells,
-                ),
-            );
+            listsRef.attachChunk(chunk.index, GalerkinLinkListTableChunk.fromStructuredClone(chunk.columns));
         }
-        for (const chunk of layout.segmentChunks) {
-            lists.attachSegmentChunk(chunk.segmentClass, chunk.index, chunk.rows);
+        for (const chunk of layoutRef.segmentChunks) {
+            listsRef.attachSegmentChunk(chunk.segmentClass, chunk.index, chunk.rows);
         }
     }
 
@@ -701,25 +736,27 @@ export class RefinementWorkers {
     End of the refinement phase of an iteration: publishes the size of this
     thread's record and its shadow ray counters, and waits for all the threads
     */
-    public endRefinement(recordSize: number, shadowStatistics: RenderRayStatistics): void {
+    /// BORROW: `shadowStatisticsRef`: valid during the call
+    public endRefinement(recordSize: number, shadowStatisticsRef: RenderRayStatistics): void {
         const base = RefinementWorkers.HEADER_SIZE + RefinementWorkers.WORDS_PER_WORKER * this.worker;
-        this.control[base + RefinementWorkers.RECORD_SIZE] = recordSize;
+        this.controlRef[base + RefinementWorkers.RECORD_SIZE] = recordSize;
         const shadow = RefinementWorkers.VALUES_HEADER_SIZE + 2 * this.worker;
-        this.values[shadow] = shadowStatistics.getShadowRays();
-        this.values[shadow + 1] = shadowStatistics.getShadowCacheHits();
+        this.valuesRef[shadow] = shadowStatisticsRef.getShadowRays();
+        this.valuesRef[shadow + 1] = shadowStatisticsRef.getShadowCacheHits();
         this.arrive(null);
     }
 
     /** After endRefinement: the shadow ray counters of all the threads, in their order */
-    public addShadowStatistics(shadowStatistics: RenderRayStatistics): void {
+    /// BORROW: `shadowStatisticsRef`: valid during the call
+    public addShadowStatistics(shadowStatisticsRef: RenderRayStatistics): void {
         // The counters in the order of RenderRayStatistics.exportCounters: rays,
         // shadow rays, shadow cache hits, reflected, refracted, transmitted
         const counters = new Float64Array(6);
         for (let w = 0; w < this.getNumberOfWorkers(); w++) {
             const shadow = RefinementWorkers.VALUES_HEADER_SIZE + 2 * w;
-            counters[1] = this.values[shadow]!;
-            counters[2] = this.values[shadow + 1]!;
-            shadowStatistics.addCounters(counters);
+            counters[1] = this.valuesRef[shadow]!;
+            counters[2] = this.valuesRef[shadow + 1]!;
+            shadowStatisticsRef.addCounters(counters);
         }
     }
 
@@ -733,11 +770,14 @@ export class RefinementWorkers {
         refinementPhase: (setup: RefinementWorkerSetup, parentElement: GalerkinElement) => void,
     ): never {
         for (;;) {
-            const setup = this.startWorkerIteration(initializer);
-            const elements = setup.galerkinState.getElements();
-            const parentElement = elements.getElement(this.getParentElement())!;
-            refinementPhase(setup, parentElement);
-            elements.forgetTransientHandles();
+            /// BORROW: result of `RefinementWorkers.startWorkerIteration`; valid in this function
+            const setupRef = this.startWorkerIteration(initializer);
+            /// BORROW: result of `GalerkinState.getElements`; valid in this function
+            const elementsRef = setupRef.galerkinState.getElements();
+            /// ARENA: result of `GalerkinElementTable.getElement`; valid in this function
+            const parentElementRef = elementsRef.getElement(this.getParentElement())!;
+            refinementPhase(setupRef, parentElementRef);
+            elementsRef.forgetTransientHandles();
             if (RefinementWorkers.memoryReclaimer !== null) {
                 RefinementWorkers.memoryReclaimer();
             }

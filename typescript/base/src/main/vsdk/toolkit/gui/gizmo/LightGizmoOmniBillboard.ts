@@ -21,14 +21,15 @@ export class LightGizmoOmniBillboard {
     world radius of its outermost rays. The gizmo keeps a constant apparent
     size in the viewport, so this depends on the distance to the camera.
     This value is shared by the gizmo drawing and by the picking of lights.
-    @param camera camera that views the gizmo, or null
+    @param cameraRef camera that views the gizmo, or null
     @param position position of the light, in world coordinates
     @param viewportWidth width of the viewport in pixels
     @param viewportHeight height of the viewport in pixels
     @return half the size of the gizmo, in world units
     */
+    /// BORROW: `cameraRef`: valid during the call
     public static calculateWorldHalfSize(
-        camera: Camera | null,
+        cameraRef: Camera | null,
         position: Vector3Dd,
         viewportWidth: number,
         viewportHeight: number,
@@ -36,21 +37,21 @@ export class LightGizmoOmniBillboard {
         const targetPixels: number =
             LightGizmoOmniBillboard.VIEWPORT_FRACTION * Math.min(viewportWidth, viewportHeight);
 
-        if (camera === null) {
+        if (cameraRef === null) {
             return Math.max(0.05, targetPixels / Math.max(viewportHeight, 1));
         }
 
-        if (camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
-            const worldViewHeight: number = 2.0 / camera.getOrthogonalZoom();
+        if (cameraRef.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
+            const worldViewHeight: number = 2.0 / cameraRef.getOrthogonalZoom();
             const worldPerPixel: number = worldViewHeight / Math.max(viewportHeight, 1);
             return Math.max(1e-5, 0.5 * targetPixels * worldPerPixel);
         }
 
-        const toLight: Vector3Dd = position.subtract(camera.getPosition());
-        let depth: number = Math.abs(toLight.dotProduct(camera.getFront()));
-        depth = Math.max(depth, camera.getNearPlaneDistance());
+        const toLight: Vector3Dd = position.subtract(cameraRef.getPosition());
+        let depth: number = Math.abs(toLight.dotProduct(cameraRef.getFront()));
+        depth = Math.max(depth, cameraRef.getNearPlaneDistance());
 
-        const fovRadians: number = JavaMath.toRadians(camera.getFov());
+        const fovRadians: number = JavaMath.toRadians(cameraRef.getFov());
         const worldViewHeightAtDepth: number = 2.0 * depth * Math.tan(fovRadians / 2.0);
         const worldPerPixel: number = worldViewHeightAtDepth / Math.max(viewportHeight, 1);
         return Math.max(1e-5, 0.5 * targetPixels * worldPerPixel);

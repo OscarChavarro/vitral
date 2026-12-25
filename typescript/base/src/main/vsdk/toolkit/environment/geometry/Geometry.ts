@@ -29,6 +29,7 @@ export abstract class Geometry<
     public static readonly OUTSIDE = Containment.OUTSIDE;
 
     // An independent mathematical copy, or null when copying is unsupported.
+    /// OWN (return): new object; the caller owns it
     public copyGeometry(): Geometry | null {
         return null;
     }
@@ -46,21 +47,23 @@ export abstract class Geometry<
     }
 
     // Inclusive explicit interval; unsupported implementations clear output.
+    /// BORROW: `resultRef`: valid during the call
     public queryFirstHit(
         _ray: Ray,
         _query: RayCrossingQuery,
-        result: RayHit | null,
+        resultRef: RayHit | null,
         boundary: RayBoundary | null = null,
     ): RayFirstHitStatus {
-        if (result) result.clear();
+        if (resultRef) resultRef.clear();
         if (boundary) boundary.assign(new RayBoundaryValue());
         return RayFirstHitStatus.Unsupported;
     }
 
     // Resolve detail for a boundary in this geometry's local coordinates.
     // Hit means evaluated; unsupported and numerical failures remain explicit.
-    public querySurfaceDetail(_ray: Ray, _boundary: RayBoundary, result: RayHit | null): RayFirstHitStatus {
-        if (result) result.clear();
+    /// BORROW: `resultRef`: valid during the call
+    public querySurfaceDetail(_ray: Ray, _boundary: RayBoundary, resultRef: RayHit | null): RayFirstHitStatus {
+        if (resultRef) resultRef.clear();
         return RayFirstHitStatus.Unsupported;
     }
 
@@ -72,16 +75,23 @@ export abstract class Geometry<
     of creating it, so concurrent queries over one geometry only read it. A
     geometry that does not declare the parameter ignores the workspace (the
     Java default).
-    @param workspace scratch of the calling thread, or null (or omitted) for
+    @param workspaceRef scratch of the calling thread, or null (or omitted) for
     a temporary one (cold callers)
     */
-    public abstract doIntersectionFirstHit(inRay: TRay, outHit: THit, workspace?: RayQueryWorkspace | null): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    /// BORROW: `workspaceRef`: kept in attribute `workspaceRef`
+    public abstract doIntersectionFirstHit(
+        inRay: TRay,
+        outHitRef: THit,
+        workspaceRef?: RayQueryWorkspace | null,
+    ): boolean;
 
     /**
      * Default geometries have no additional hit attributes. Concrete surfaces
      * override this to populate point, normal, UV, or tangent information.
      */
-    public doExtraInformation(_inRay: TRay, _inT: number, _outHit: THit): void {}
+    /// BORROW: `_outHitRef`: valid during the call
+    public doExtraInformation(_inRay: TRay, _inT: number, _outHitRef: THit): void {}
 
     /** Default transparent-geometry visibility classification. */
     public computeQuantitativeInvisibility(_origin: Vector3Dd, _p: Vector3Dd): number {
@@ -94,6 +104,7 @@ export abstract class Geometry<
     }
 
     /** Axis-aligned local bounds: min xyz followed by max xyz. */
+    /// OWN (return): new object; the caller owns it
     public abstract getMinMax(): Float64Array | number[];
 
     // Typed containment; unsupported is explicit here.

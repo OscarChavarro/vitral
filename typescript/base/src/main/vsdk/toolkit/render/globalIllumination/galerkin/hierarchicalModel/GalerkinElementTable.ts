@@ -38,80 +38,213 @@ of its rows
 */
 class GalerkinElementTableChunk {
     // Colour columns: three cells (r, g, b) per colour, through the ArrayAllocator
-    public readonly radianceCells: Float64Array;
-    public readonly receivedRadianceCells: Float64Array;
-    public unShotRadianceCells: Float64Array | null; // Allocated when a row of the chunk asks for it
-    public readonly selfEmittedRadianceCells: Float64Array;
-    public readonly diffuseReflectanceCells: Float64Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly radianceCells: Float64Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly receivedRadianceCells: Float64Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table; null until a row asks for it
+    private unShotRadianceCells: Float64Array | null; // Allocated when a row of the chunk asks for it
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly selfEmittedRadianceCells: Float64Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly diffuseReflectanceCells: Float64Array;
     // Scalar columns
-    public readonly areaCells: Float64Array;
-    public readonly minimumAreaCells: Float64Array;
-    public readonly blockerSizeCells: Float64Array;
-    public readonly potentialCells: Float64Array;
-    public readonly receivedPotentialCells: Float64Array;
-    public readonly unShotPotentialCells: Float64Array;
-    public readonly directPotentialCells: Float64Array;
-    public readonly flagsCells: Uint8Array;
-    public readonly basisSizeCells: Uint8Array;
-    public readonly basisUsedCells: Uint8Array;
-    public readonly childNumberCells: Uint8Array;
-    public readonly hasUnShotRadianceCells: Uint8Array;
-    public readonly numberOfPatchesCells: Int32Array;
-    public readonly parentCells: Int32Array;
-    public readonly firstRegularChildCells: Int32Array;
-    public readonly handleCells: Array<GalerkinElement | null>;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly areaCells: Float64Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly minimumAreaCells: Float64Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly blockerSizeCells: Float64Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly potentialCells: Float64Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly receivedPotentialCells: Float64Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly unShotPotentialCells: Float64Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly directPotentialCells: Float64Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly flagsCells: Uint8Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly basisSizeCells: Uint8Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly basisUsedCells: Uint8Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly childNumberCells: Uint8Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly hasUnShotRadianceCells: Uint8Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly numberOfPatchesCells: Int32Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly parentCells: Int32Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly firstRegularChildCells: Int32Array;
+    /// OWN: element handles of the rows of this chunk, made on demand; released with the table
+    private readonly handleCells: Array<GalerkinElement | null>;
 
-    public constructor(columns: GalerkinElementTableColumns) {
-        this.radianceCells = columns.radianceCells;
-        this.receivedRadianceCells = columns.receivedRadianceCells;
-        this.unShotRadianceCells = columns.unShotRadianceCells;
-        this.selfEmittedRadianceCells = columns.selfEmittedRadianceCells;
-        this.diffuseReflectanceCells = columns.diffuseReflectanceCells;
-        this.areaCells = columns.areaCells;
-        this.minimumAreaCells = columns.minimumAreaCells;
-        this.blockerSizeCells = columns.blockerSizeCells;
-        this.potentialCells = columns.potentialCells;
-        this.receivedPotentialCells = columns.receivedPotentialCells;
-        this.unShotPotentialCells = columns.unShotPotentialCells;
-        this.directPotentialCells = columns.directPotentialCells;
-        this.flagsCells = columns.flagsCells;
-        this.basisSizeCells = columns.basisSizeCells;
-        this.basisUsedCells = columns.basisUsedCells;
-        this.childNumberCells = columns.childNumberCells;
-        this.hasUnShotRadianceCells = columns.hasUnShotRadianceCells;
-        this.numberOfPatchesCells = columns.numberOfPatchesCells;
-        this.parentCells = columns.parentCells;
-        this.firstRegularChildCells = columns.firstRegularChildCells;
+    /// BORROW: `columnsRef`: valid during the call
+    public constructor(columnsRef: GalerkinElementTableColumns) {
+        this.radianceCells = columnsRef.radianceCells;
+        this.receivedRadianceCells = columnsRef.receivedRadianceCells;
+        this.unShotRadianceCells = columnsRef.unShotRadianceCells;
+        this.selfEmittedRadianceCells = columnsRef.selfEmittedRadianceCells;
+        this.diffuseReflectanceCells = columnsRef.diffuseReflectanceCells;
+        this.areaCells = columnsRef.areaCells;
+        this.minimumAreaCells = columnsRef.minimumAreaCells;
+        this.blockerSizeCells = columnsRef.blockerSizeCells;
+        this.potentialCells = columnsRef.potentialCells;
+        this.receivedPotentialCells = columnsRef.receivedPotentialCells;
+        this.unShotPotentialCells = columnsRef.unShotPotentialCells;
+        this.directPotentialCells = columnsRef.directPotentialCells;
+        this.flagsCells = columnsRef.flagsCells;
+        this.basisSizeCells = columnsRef.basisSizeCells;
+        this.basisUsedCells = columnsRef.basisUsedCells;
+        this.childNumberCells = columnsRef.childNumberCells;
+        this.hasUnShotRadianceCells = columnsRef.hasUnShotRadianceCells;
+        this.numberOfPatchesCells = columnsRef.numberOfPatchesCells;
+        this.parentCells = columnsRef.parentCells;
+        this.firstRegularChildCells = columnsRef.firstRegularChildCells;
         this.handleCells = new Array<GalerkinElement | null>(GalerkinElementTable.CHUNK_SIZE).fill(null);
     }
 
-    public static allocate(allocator: ArrayAllocator, coefficientsPerElement: number): GalerkinElementTableChunk {
+    public getRadianceCells(): Float64Array {
+        return this.radianceCells;
+    }
+
+    public getReceivedRadianceCells(): Float64Array {
+        return this.receivedRadianceCells;
+    }
+
+    public getUnShotRadianceCells(): Float64Array | null {
+        return this.unShotRadianceCells;
+    }
+
+    public setUnShotRadianceCells(value: Float64Array | null): void {
+        this.unShotRadianceCells = value;
+    }
+
+    public getSelfEmittedRadianceCells(): Float64Array {
+        return this.selfEmittedRadianceCells;
+    }
+
+    public getDiffuseReflectanceCells(): Float64Array {
+        return this.diffuseReflectanceCells;
+    }
+
+    public getAreaCells(): Float64Array {
+        return this.areaCells;
+    }
+
+    public getMinimumAreaCells(): Float64Array {
+        return this.minimumAreaCells;
+    }
+
+    public getBlockerSizeCells(): Float64Array {
+        return this.blockerSizeCells;
+    }
+
+    public getPotentialCells(): Float64Array {
+        return this.potentialCells;
+    }
+
+    public getReceivedPotentialCells(): Float64Array {
+        return this.receivedPotentialCells;
+    }
+
+    public getUnShotPotentialCells(): Float64Array {
+        return this.unShotPotentialCells;
+    }
+
+    public getDirectPotentialCells(): Float64Array {
+        return this.directPotentialCells;
+    }
+
+    public getFlagsCells(): Uint8Array {
+        return this.flagsCells;
+    }
+
+    public getBasisSizeCells(): Uint8Array {
+        return this.basisSizeCells;
+    }
+
+    public getBasisUsedCells(): Uint8Array {
+        return this.basisUsedCells;
+    }
+
+    public getChildNumberCells(): Uint8Array {
+        return this.childNumberCells;
+    }
+
+    public getHasUnShotRadianceCells(): Uint8Array {
+        return this.hasUnShotRadianceCells;
+    }
+
+    public getNumberOfPatchesCells(): Int32Array {
+        return this.numberOfPatchesCells;
+    }
+
+    public getParentCells(): Int32Array {
+        return this.parentCells;
+    }
+
+    public getFirstRegularChildCells(): Int32Array {
+        return this.firstRegularChildCells;
+    }
+
+    public getHandleCells(): Array<GalerkinElement | null> {
+        return this.handleCells;
+    }
+
+    /// BORROW: `allocatorRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static allocate(allocatorRef: ArrayAllocator, coefficientsPerElement: number): GalerkinElementTableChunk {
         const size = GalerkinElementTable.CHUNK_SIZE;
         return new GalerkinElementTableChunk({
-            radianceCells: allocator.allocateFloat64(size * coefficientsPerElement * 3),
-            receivedRadianceCells: allocator.allocateFloat64(size * coefficientsPerElement * 3),
+            radianceCells: allocatorRef.allocateFloat64(size * coefficientsPerElement * 3),
+            receivedRadianceCells: allocatorRef.allocateFloat64(size * coefficientsPerElement * 3),
             unShotRadianceCells: null,
-            selfEmittedRadianceCells: allocator.allocateFloat64(size * 3),
-            diffuseReflectanceCells: allocator.allocateFloat64(size * 3),
-            areaCells: allocator.allocateFloat64(size),
-            minimumAreaCells: allocator.allocateFloat64(size),
-            blockerSizeCells: allocator.allocateFloat64(size),
-            potentialCells: allocator.allocateFloat64(size),
-            receivedPotentialCells: allocator.allocateFloat64(size),
-            unShotPotentialCells: allocator.allocateFloat64(size),
-            directPotentialCells: allocator.allocateFloat64(size),
-            flagsCells: allocator.allocateUint8(size),
-            basisSizeCells: allocator.allocateUint8(size),
-            basisUsedCells: allocator.allocateUint8(size),
-            childNumberCells: allocator.allocateUint8(size),
-            hasUnShotRadianceCells: allocator.allocateUint8(size),
-            numberOfPatchesCells: allocator.allocateInt32(size),
-            parentCells: allocator.allocateInt32(size),
-            firstRegularChildCells: allocator.allocateInt32(size),
+            selfEmittedRadianceCells: allocatorRef.allocateFloat64(size * 3),
+            diffuseReflectanceCells: allocatorRef.allocateFloat64(size * 3),
+            areaCells: allocatorRef.allocateFloat64(size),
+            minimumAreaCells: allocatorRef.allocateFloat64(size),
+            blockerSizeCells: allocatorRef.allocateFloat64(size),
+            potentialCells: allocatorRef.allocateFloat64(size),
+            receivedPotentialCells: allocatorRef.allocateFloat64(size),
+            unShotPotentialCells: allocatorRef.allocateFloat64(size),
+            directPotentialCells: allocatorRef.allocateFloat64(size),
+            flagsCells: allocatorRef.allocateUint8(size),
+            basisSizeCells: allocatorRef.allocateUint8(size),
+            basisUsedCells: allocatorRef.allocateUint8(size),
+            childNumberCells: allocatorRef.allocateUint8(size),
+            hasUnShotRadianceCells: allocatorRef.allocateUint8(size),
+            numberOfPatchesCells: allocatorRef.allocateInt32(size),
+            parentCells: allocatorRef.allocateInt32(size),
+            firstRegularChildCells: allocatorRef.allocateInt32(size),
         });
     }
 
     /** The typed array columns (not the handles) */
+    /// OWN (return): new object; the caller owns it
     public getColumns(): GalerkinElementTableColumns {
         return {
             radianceCells: this.radianceCells,
@@ -188,37 +321,44 @@ export class GalerkinElementTable {
     public static readonly SCRATCH_FIRST_NUMBER = 1 << 30;
 
     private readonly coefficientsPerElement: number;
-    private readonly allocator: ArrayAllocator | null;
+    /// BORROW: shared allocator (`HeapArrayAllocator.getInstance`); outlives this table
+    private readonly allocatorRef: ArrayAllocator | null;
+    /// OWN: part of this object; released with it
     private readonly chunks: GalerkinElementTableChunk[] = [];
     private readonly firstNumber: number;
-    private readonly base: GalerkinElementTable | null;
+    /// BORROW: table that resolves the numbers below the first one of this scratch table; must outlive it; null in a
+    /// table of its own
+    private readonly baseRef: GalerkinElementTable | null;
     private rowCount = 0;
     private numberOfLiveElements = 0;
     // Attached table (parallel Jacobi worker): makes the handles of the rows on
     // demand, and remembers them to forget them after each refinement phase
     private handleFactory: ((number: number) => GalerkinElement) | null = null;
     private readonly transientNumbers: number[] = [];
+    /// ARENA: handles of `handleCells` in use; released with this table
     private readonly materialized: GalerkinElement[] = [];
 
     /**
-    @param inAllocator null for a table whose chunks are attached (attachChunk)
-    @param inBase for a scratch table: the table of the numbers below
+    @param inAllocatorRef null for a table whose chunks are attached (attachChunk)
+    @param inBaseRef for a scratch table: the table of the numbers below
     SCRATCH_FIRST_NUMBER, which getElement resolves there
     */
+    /// BORROW: `inAllocatorRef`: kept in attribute `allocatorRef`
+    /// BORROW: `inBaseRef`: kept in attribute `baseRef`
     public constructor(
         inCoefficientsPerElement: number,
-        inAllocator: ArrayAllocator | null,
-        inBase: GalerkinElementTable | null = null,
+        inAllocatorRef: ArrayAllocator | null,
+        inBaseRef: GalerkinElementTable | null = null,
     ) {
         this.coefficientsPerElement = inCoefficientsPerElement;
-        this.allocator = inAllocator;
-        this.base = inBase;
-        this.firstNumber = inBase === null ? 0 : GalerkinElementTable.SCRATCH_FIRST_NUMBER;
+        this.allocatorRef = inAllocatorRef;
+        this.baseRef = inBaseRef;
+        this.firstNumber = inBaseRef === null ? 0 : GalerkinElementTable.SCRATCH_FIRST_NUMBER;
     }
 
     /** True for a scratch table (see the constructor) */
     public isScratch(): boolean {
-        return this.base !== null;
+        return this.baseRef !== null;
     }
 
     /** True when the number is a row of a scratch table */
@@ -231,6 +371,7 @@ export class GalerkinElementTable {
     }
 
     /** The typed array columns of the chunk, to send to an attached table */
+    /// OWN (return): new object; the caller owns it
     public getChunkColumns(chunkIndex: number): GalerkinElementTableColumns {
         return this.chunks[chunkIndex]!.getColumns();
     }
@@ -239,9 +380,10 @@ export class GalerkinElementTable {
     An attached table takes the chunk of the owner's table (a new chunk, or the
     un-shot column it got since)
     */
-    public attachChunk(chunkIndex: number, columns: GalerkinElementTableColumns): void {
+    /// BORROW: `columnsRef`: kept by the new chunk; its cells are shared with the table that made them
+    public attachChunk(chunkIndex: number, columnsRef: GalerkinElementTableColumns): void {
         if (chunkIndex < this.chunks.length) {
-            this.chunks[chunkIndex]!.unShotRadianceCells = columns.unShotRadianceCells;
+            this.chunks[chunkIndex]!.setUnShotRadianceCells(columnsRef.unShotRadianceCells);
             return;
         }
         if (chunkIndex !== this.chunks.length) {
@@ -252,12 +394,12 @@ export class GalerkinElementTable {
                 "Chunks attached out of order",
             );
         }
-        this.chunks.push(new GalerkinElementTableChunk(columns));
+        this.chunks.push(new GalerkinElementTableChunk(columnsRef));
     }
 
     /** True for an attached table (no allocator, not a scratch table) */
     public isAttached(): boolean {
-        return this.allocator === null && this.base === null;
+        return this.allocatorRef === null && this.baseRef === null;
     }
 
     /**
@@ -269,8 +411,9 @@ export class GalerkinElementTable {
     }
 
     /** An attached handle made its regular sub-elements on demand */
-    public noteMaterialized(element: GalerkinElement): void {
-        this.materialized.push(element);
+    /// ARENA: `elementRef`: kept in attribute `materialized`
+    public noteMaterialized(elementRef: GalerkinElement): void {
+        this.materialized.push(elementRef);
     }
 
     /**
@@ -286,7 +429,7 @@ export class GalerkinElementTable {
         this.materialized.length = 0;
         for (let i = 0; i < this.transientNumbers.length; i++) {
             const number = this.transientNumbers[i]!;
-            this.chunk(number).handleCells[number & GalerkinElementTable.CHUNK_MASK] = null;
+            this.chunk(number).getHandleCells()[number & GalerkinElementTable.CHUNK_MASK] = null;
             this.numberOfLiveElements--;
         }
         this.transientNumbers.length = 0;
@@ -315,7 +458,7 @@ export class GalerkinElementTable {
                 );
             }
             if (chunkIndex >= this.chunks.length) {
-                this.chunks.push(GalerkinElementTableChunk.allocate(this.allocator!, this.coefficientsPerElement));
+                this.chunks.push(GalerkinElementTableChunk.allocate(this.allocatorRef!, this.coefficientsPerElement));
             }
             this.rowCount++;
             this.clearRow(number);
@@ -324,8 +467,9 @@ export class GalerkinElementTable {
     }
 
     /** Binds the handle of a reserved row */
-    public attach(number: number, element: GalerkinElement): void {
-        this.chunk(number).handleCells[number & GalerkinElementTable.CHUNK_MASK] = element;
+    /// ARENA: `elementRef`: handle of the row; owned by its parent element or by the solver
+    public attach(number: number, elementRef: GalerkinElement): void {
+        this.chunk(number).getHandleCells()[number & GalerkinElementTable.CHUNK_MASK] = elementRef;
         this.numberOfLiveElements++;
     }
 
@@ -334,28 +478,29 @@ export class GalerkinElementTable {
         if (
             number >= this.firstNumber &&
             number < this.firstNumber + this.rowCount &&
-            this.chunk(number).handleCells[number & GalerkinElementTable.CHUNK_MASK] !== null
+            this.chunk(number).getHandleCells()[number & GalerkinElementTable.CHUNK_MASK] !== null
         ) {
-            this.chunk(number).handleCells[number & GalerkinElementTable.CHUNK_MASK] = null;
+            this.chunk(number).getHandleCells()[number & GalerkinElementTable.CHUNK_MASK] = null;
             this.numberOfLiveElements--;
         }
     }
 
     /** @return the handle of the number, or null after release */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree by the solver
     public getElement(number: number): GalerkinElement | null {
         if (number < this.firstNumber) {
-            return this.base!.getElement(number);
+            return this.baseRef!.getElement(number);
         }
         if (
             this.handleFactory !== null &&
             number >= 0 &&
             number < this.rowCount &&
-            this.chunk(number).handleCells[number & GalerkinElementTable.CHUNK_MASK] === null
+            this.chunk(number).getHandleCells()[number & GalerkinElementTable.CHUNK_MASK] === null
         ) {
             this.transientNumbers.push(number);
             return this.handleFactory(number);
         }
-        return this.chunk(number).handleCells[number & GalerkinElementTable.CHUNK_MASK]!;
+        return this.chunk(number).getHandleCells()[number & GalerkinElementTable.CHUNK_MASK]!;
     }
 
     /** @return how many numbers were given */
@@ -375,12 +520,12 @@ export class GalerkinElementTable {
 
     /** The radiance column of the chunk of the row (see getCoefficientOffset) */
     public getRadianceCells(number: number): Float64Array {
-        return this.chunk(number).radianceCells;
+        return this.chunk(number).getRadianceCells();
     }
 
     /** The received radiance column of the chunk of the row (see getCoefficientOffset) */
     public getReceivedRadianceCells(number: number): Float64Array {
-        return this.chunk(number).receivedRadianceCells;
+        return this.chunk(number).getReceivedRadianceCells();
     }
 
     /**
@@ -388,11 +533,12 @@ export class GalerkinElementTable {
     getCoefficientOffset), or null when the row has no un-shot radiance
     */
     public getUnShotRadianceCells(number: number): Float64Array | null {
-        const rowChunk = this.chunk(number);
-        if (rowChunk.hasUnShotRadianceCells[number & GalerkinElementTable.CHUNK_MASK] === 0) {
+        /// BORROW: result of `GalerkinElementTable.chunk`; valid in this function
+        const rowChunkRef = this.chunk(number);
+        if (rowChunkRef.getHasUnShotRadianceCells()[number & GalerkinElementTable.CHUNK_MASK] === 0) {
             return null;
         }
-        return rowChunk.unShotRadianceCells;
+        return rowChunkRef.getUnShotRadianceCells();
     }
 
     /**
@@ -404,7 +550,7 @@ export class GalerkinElementTable {
     }
 
     public hasUnShotRadiance(number: number): boolean {
-        return this.chunk(number).hasUnShotRadianceCells[number & GalerkinElementTable.CHUNK_MASK] !== 0;
+        return this.chunk(number).getHasUnShotRadianceCells()[number & GalerkinElementTable.CHUNK_MASK] !== 0;
     }
 
     /**
@@ -412,32 +558,33 @@ export class GalerkinElementTable {
     the coefficients are kept while the row keeps it
     */
     public setHasUnShotRadiance(number: number, value: boolean): void {
-        const rowChunk = this.chunk(number);
+        /// BORROW: result of `GalerkinElementTable.chunk`; valid in this function
+        const rowChunkRef = this.chunk(number);
         const index = number & GalerkinElementTable.CHUNK_MASK;
         if (!value) {
-            rowChunk.hasUnShotRadianceCells[index] = 0;
+            rowChunkRef.getHasUnShotRadianceCells()[index] = 0;
             return;
         }
-        if (rowChunk.unShotRadianceCells === null) {
-            rowChunk.unShotRadianceCells = this.allocator!.allocateFloat64(
-                GalerkinElementTable.CHUNK_SIZE * this.coefficientsPerElement * 3,
+        if (rowChunkRef.getUnShotRadianceCells() === null) {
+            rowChunkRef.setUnShotRadianceCells(
+                this.allocatorRef!.allocateFloat64(GalerkinElementTable.CHUNK_SIZE * this.coefficientsPerElement * 3),
             );
         }
-        if (rowChunk.hasUnShotRadianceCells[index] === 0) {
+        if (rowChunkRef.getHasUnShotRadianceCells()[index] === 0) {
             const first = this.getCoefficientOffset(number);
-            rowChunk.unShotRadianceCells.fill(0.0, first, first + this.coefficientsPerElement * 3);
-            rowChunk.hasUnShotRadianceCells[index] = 1;
+            rowChunkRef.getUnShotRadianceCells()!.fill(0.0, first, first + this.coefficientsPerElement * 3);
+            rowChunkRef.getHasUnShotRadianceCells()[index] = 1;
         }
     }
 
     /** The Ed column of the chunk of the row (see getColorOffset) */
     public getEdCells(number: number): Float64Array {
-        return this.chunk(number).selfEmittedRadianceCells;
+        return this.chunk(number).getSelfEmittedRadianceCells();
     }
 
     /** The Rd column of the chunk of the row (see getColorOffset) */
     public getRdCells(number: number): Float64Array {
-        return this.chunk(number).diffuseReflectanceCells;
+        return this.chunk(number).getDiffuseReflectanceCells();
     }
 
     /** Offset of the r cell of the row in the Ed and Rd columns */
@@ -447,12 +594,20 @@ export class GalerkinElementTable {
 
     /** Copies the colour into the Ed cells of the row */
     public setEd(number: number, value: ColorRgbMutable): void {
-        GalerkinElementTable.copyColor(this.chunk(number).selfEmittedRadianceCells, this.getColorOffset(number), value);
+        GalerkinElementTable.copyColor(
+            this.chunk(number).getSelfEmittedRadianceCells(),
+            this.getColorOffset(number),
+            value,
+        );
     }
 
     /** Copies the colour into the Rd cells of the row */
     public setRd(number: number, value: ColorRgbMutable): void {
-        GalerkinElementTable.copyColor(this.chunk(number).diffuseReflectanceCells, this.getColorOffset(number), value);
+        GalerkinElementTable.copyColor(
+            this.chunk(number).getDiffuseReflectanceCells(),
+            this.getColorOffset(number),
+            value,
+        );
     }
 
     private static copyColor(cells: Float64Array, offset: number, value: ColorRgbMutable): void {
@@ -465,148 +620,150 @@ export class GalerkinElementTable {
     }
 
     public getArea(number: number): number {
-        return this.chunk(number).areaCells[number & GalerkinElementTable.CHUNK_MASK]!;
+        return this.chunk(number).getAreaCells()[number & GalerkinElementTable.CHUNK_MASK]!;
     }
 
     public setArea(number: number, value: number): void {
-        this.chunk(number).areaCells[number & GalerkinElementTable.CHUNK_MASK] = value;
+        this.chunk(number).getAreaCells()[number & GalerkinElementTable.CHUNK_MASK] = value;
     }
 
     public getMinimumArea(number: number): number {
-        return this.chunk(number).minimumAreaCells[number & GalerkinElementTable.CHUNK_MASK]!;
+        return this.chunk(number).getMinimumAreaCells()[number & GalerkinElementTable.CHUNK_MASK]!;
     }
 
     public setMinimumArea(number: number, value: number): void {
-        this.chunk(number).minimumAreaCells[number & GalerkinElementTable.CHUNK_MASK] = value;
+        this.chunk(number).getMinimumAreaCells()[number & GalerkinElementTable.CHUNK_MASK] = value;
     }
 
     public getBlockerSize(number: number): number {
-        return this.chunk(number).blockerSizeCells[number & GalerkinElementTable.CHUNK_MASK]!;
+        return this.chunk(number).getBlockerSizeCells()[number & GalerkinElementTable.CHUNK_MASK]!;
     }
 
     public setBlockerSize(number: number, value: number): void {
-        this.chunk(number).blockerSizeCells[number & GalerkinElementTable.CHUNK_MASK] = value;
+        this.chunk(number).getBlockerSizeCells()[number & GalerkinElementTable.CHUNK_MASK] = value;
     }
 
     public getPotential(number: number): number {
-        return this.chunk(number).potentialCells[number & GalerkinElementTable.CHUNK_MASK]!;
+        return this.chunk(number).getPotentialCells()[number & GalerkinElementTable.CHUNK_MASK]!;
     }
 
     public setPotential(number: number, value: number): void {
-        this.chunk(number).potentialCells[number & GalerkinElementTable.CHUNK_MASK] = value;
+        this.chunk(number).getPotentialCells()[number & GalerkinElementTable.CHUNK_MASK] = value;
     }
 
     public getReceivedPotential(number: number): number {
-        return this.chunk(number).receivedPotentialCells[number & GalerkinElementTable.CHUNK_MASK]!;
+        return this.chunk(number).getReceivedPotentialCells()[number & GalerkinElementTable.CHUNK_MASK]!;
     }
 
     public setReceivedPotential(number: number, value: number): void {
-        this.chunk(number).receivedPotentialCells[number & GalerkinElementTable.CHUNK_MASK] = value;
+        this.chunk(number).getReceivedPotentialCells()[number & GalerkinElementTable.CHUNK_MASK] = value;
     }
 
     public getUnShotPotential(number: number): number {
-        return this.chunk(number).unShotPotentialCells[number & GalerkinElementTable.CHUNK_MASK]!;
+        return this.chunk(number).getUnShotPotentialCells()[number & GalerkinElementTable.CHUNK_MASK]!;
     }
 
     public setUnShotPotential(number: number, value: number): void {
-        this.chunk(number).unShotPotentialCells[number & GalerkinElementTable.CHUNK_MASK] = value;
+        this.chunk(number).getUnShotPotentialCells()[number & GalerkinElementTable.CHUNK_MASK] = value;
     }
 
     public getDirectPotential(number: number): number {
-        return this.chunk(number).directPotentialCells[number & GalerkinElementTable.CHUNK_MASK]!;
+        return this.chunk(number).getDirectPotentialCells()[number & GalerkinElementTable.CHUNK_MASK]!;
     }
 
     public setDirectPotential(number: number, value: number): void {
-        this.chunk(number).directPotentialCells[number & GalerkinElementTable.CHUNK_MASK] = value;
+        this.chunk(number).getDirectPotentialCells()[number & GalerkinElementTable.CHUNK_MASK] = value;
     }
 
     /** 0..255 (unsigned char, as the C++ getter) */
     public getFlags(number: number): number {
-        return this.chunk(number).flagsCells[number & GalerkinElementTable.CHUNK_MASK]!;
+        return this.chunk(number).getFlagsCells()[number & GalerkinElementTable.CHUNK_MASK]!;
     }
 
     public setFlags(number: number, value: number): void {
-        this.chunk(number).flagsCells[number & GalerkinElementTable.CHUNK_MASK] = value;
+        this.chunk(number).getFlagsCells()[number & GalerkinElementTable.CHUNK_MASK] = value;
     }
 
     public getBasisSize(number: number): number {
-        return this.chunk(number).basisSizeCells[number & GalerkinElementTable.CHUNK_MASK]!;
+        return this.chunk(number).getBasisSizeCells()[number & GalerkinElementTable.CHUNK_MASK]!;
     }
 
     public setBasisSize(number: number, value: number): void {
-        this.chunk(number).basisSizeCells[number & GalerkinElementTable.CHUNK_MASK] = value;
+        this.chunk(number).getBasisSizeCells()[number & GalerkinElementTable.CHUNK_MASK] = value;
     }
 
     public getBasisUsed(number: number): number {
-        return this.chunk(number).basisUsedCells[number & GalerkinElementTable.CHUNK_MASK]!;
+        return this.chunk(number).getBasisUsedCells()[number & GalerkinElementTable.CHUNK_MASK]!;
     }
 
     public setBasisUsed(number: number, value: number): void {
-        this.chunk(number).basisUsedCells[number & GalerkinElementTable.CHUNK_MASK] = value;
+        this.chunk(number).getBasisUsedCells()[number & GalerkinElementTable.CHUNK_MASK] = value;
     }
 
     /** Signed, as the C++ `signed char` cast of the Uint8 cell */
     public getChildNumber(number: number): number {
-        return (this.chunk(number).childNumberCells[number & GalerkinElementTable.CHUNK_MASK]! << 24) >> 24;
+        return (this.chunk(number).getChildNumberCells()[number & GalerkinElementTable.CHUNK_MASK]! << 24) >> 24;
     }
 
     public setChildNumber(number: number, value: number): void {
-        this.chunk(number).childNumberCells[number & GalerkinElementTable.CHUNK_MASK] = value;
+        this.chunk(number).getChildNumberCells()[number & GalerkinElementTable.CHUNK_MASK] = value;
     }
 
     public getNumberOfPatches(number: number): number {
-        return this.chunk(number).numberOfPatchesCells[number & GalerkinElementTable.CHUNK_MASK]!;
+        return this.chunk(number).getNumberOfPatchesCells()[number & GalerkinElementTable.CHUNK_MASK]!;
     }
 
     public setNumberOfPatches(number: number, value: number): void {
-        this.chunk(number).numberOfPatchesCells[number & GalerkinElementTable.CHUNK_MASK] = value;
+        this.chunk(number).getNumberOfPatchesCells()[number & GalerkinElementTable.CHUNK_MASK] = value;
     }
 
     public getParent(number: number): number {
-        return this.chunk(number).parentCells[number & GalerkinElementTable.CHUNK_MASK]!;
+        return this.chunk(number).getParentCells()[number & GalerkinElementTable.CHUNK_MASK]!;
     }
 
     public setParent(number: number, value: number): void {
-        this.chunk(number).parentCells[number & GalerkinElementTable.CHUNK_MASK] = value;
+        this.chunk(number).getParentCells()[number & GalerkinElementTable.CHUNK_MASK] = value;
     }
 
     public getFirstRegularChild(number: number): number {
-        return this.chunk(number).firstRegularChildCells[number & GalerkinElementTable.CHUNK_MASK]!;
+        return this.chunk(number).getFirstRegularChildCells()[number & GalerkinElementTable.CHUNK_MASK]!;
     }
 
     public setFirstRegularChild(number: number, value: number): void {
-        this.chunk(number).firstRegularChildCells[number & GalerkinElementTable.CHUNK_MASK] = value;
+        this.chunk(number).getFirstRegularChildCells()[number & GalerkinElementTable.CHUNK_MASK] = value;
     }
 
+    /// BORROW (return): element of `chunks`
     private chunk(number: number): GalerkinElementTableChunk {
         return this.chunks[(number - this.firstNumber) >> GalerkinElementTable.CHUNK_BITS]!;
     }
 
     private clearRow(number: number): void {
-        const rowChunk = this.chunk(number);
+        /// BORROW: result of `GalerkinElementTable.chunk`; valid in this function
+        const rowChunkRef = this.chunk(number);
         const index = number & GalerkinElementTable.CHUNK_MASK;
         const first = this.getCoefficientOffset(number);
         const end = first + this.coefficientsPerElement * 3;
-        rowChunk.radianceCells.fill(0.0, first, end);
-        rowChunk.receivedRadianceCells.fill(0.0, first, end);
+        rowChunkRef.getRadianceCells().fill(0.0, first, end);
+        rowChunkRef.getReceivedRadianceCells().fill(0.0, first, end);
         const colorOffset = this.getColorOffset(number);
-        rowChunk.selfEmittedRadianceCells.fill(0.0, colorOffset, colorOffset + 3);
-        rowChunk.diffuseReflectanceCells.fill(0.0, colorOffset, colorOffset + 3);
-        rowChunk.areaCells[index] = 0.0;
-        rowChunk.minimumAreaCells[index] = 0.0;
-        rowChunk.blockerSizeCells[index] = 0.0;
-        rowChunk.potentialCells[index] = 0.0;
-        rowChunk.receivedPotentialCells[index] = 0.0;
-        rowChunk.unShotPotentialCells[index] = 0.0;
-        rowChunk.directPotentialCells[index] = 0.0;
-        rowChunk.flagsCells[index] = 0;
-        rowChunk.basisSizeCells[index] = 0;
-        rowChunk.basisUsedCells[index] = 0;
-        rowChunk.childNumberCells[index] = 0;
-        rowChunk.hasUnShotRadianceCells[index] = 0;
-        rowChunk.numberOfPatchesCells[index] = 0;
-        rowChunk.parentCells[index] = -1;
-        rowChunk.firstRegularChildCells[index] = -1;
-        rowChunk.handleCells[index] = null;
+        rowChunkRef.getSelfEmittedRadianceCells().fill(0.0, colorOffset, colorOffset + 3);
+        rowChunkRef.getDiffuseReflectanceCells().fill(0.0, colorOffset, colorOffset + 3);
+        rowChunkRef.getAreaCells()[index] = 0.0;
+        rowChunkRef.getMinimumAreaCells()[index] = 0.0;
+        rowChunkRef.getBlockerSizeCells()[index] = 0.0;
+        rowChunkRef.getPotentialCells()[index] = 0.0;
+        rowChunkRef.getReceivedPotentialCells()[index] = 0.0;
+        rowChunkRef.getUnShotPotentialCells()[index] = 0.0;
+        rowChunkRef.getDirectPotentialCells()[index] = 0.0;
+        rowChunkRef.getFlagsCells()[index] = 0;
+        rowChunkRef.getBasisSizeCells()[index] = 0;
+        rowChunkRef.getBasisUsedCells()[index] = 0;
+        rowChunkRef.getChildNumberCells()[index] = 0;
+        rowChunkRef.getHasUnShotRadianceCells()[index] = 0;
+        rowChunkRef.getNumberOfPatchesCells()[index] = 0;
+        rowChunkRef.getParentCells()[index] = -1;
+        rowChunkRef.getFirstRegularChildCells()[index] = -1;
+        rowChunkRef.getHandleCells()[index] = null;
     }
 }

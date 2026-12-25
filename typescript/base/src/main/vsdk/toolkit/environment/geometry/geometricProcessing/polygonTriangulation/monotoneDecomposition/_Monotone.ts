@@ -35,7 +35,7 @@ export class _Monotone {
         this.monotoneChainNodes = Array.from({ length: 5 * n + 1 }, () => new _MonotoneChainNode());
         this.vertexChains = Array.from({ length: n + 1 }, () => new _VertexChain());
         this.monotonePolygonEntryNode = new Int32Array(2 * n + 1);
-        this.visitedTrapezoids = new Int32Array(_Construct.trapezoids.length);
+        this.visitedTrapezoids = new Int32Array(_Construct.getTrapezoids().length);
         this.reflexChain = new Int32Array(n + 1);
         this.pendingTrapezoids.length = 0;
     }
@@ -82,21 +82,22 @@ export class _Monotone {
 
     private static makeNewMonotonePolygon(current: number, v0: number, v1: number): number {
         if (v0 <= 0 || v1 <= 0) return current;
-        const first = this.vertexChains[v0]!,
-            second = this.vertexChains[v1]!;
+        /// BORROW: `firstRef`, `secondRef`: element of `vertexChains`; valid in this function
+        const firstRef = this.vertexChains[v0]!,
+            secondRef = this.vertexChains[v1]!;
         if (
-            first.getAdjacencySlotCount() >= first.getAdjacentVertexIndices().length ||
-            second.getAdjacencySlotCount() >= second.getAdjacentVertexIndices().length ||
+            firstRef.getAdjacencySlotCount() >= firstRef.getAdjacentVertexIndices().length ||
+            secondRef.getAdjacencySlotCount() >= secondRef.getAdjacentVertexIndices().length ||
             this.nextMonotonePolygonIndex + 1 >= this.monotonePolygonEntryNode.length ||
             this.nextChainNodeIndex + 2 >= this.monotoneChainNodes.length
         ) {
             throw new VSDKFatalException(_Construct.INVALID_CONTOURS);
         }
-        const ip = this.findSlot(first, second.getPoint()),
-            iq = this.findSlot(second, first.getPoint()),
+        const ip = this.findSlot(firstRef, secondRef.getPoint()),
+            iq = this.findSlot(secondRef, firstRef.getPoint()),
             created = this.newMonotone();
-        const p = first.getChainNodeIndicesByAdjacency()[ip]!,
-            q = second.getChainNodeIndicesByAdjacency()[iq]!;
+        const p = firstRef.getChainNodeIndicesByAdjacency()[ip]!,
+            q = secondRef.getChainNodeIndicesByAdjacency()[iq]!;
         const i = this.newChainElement(),
             j = this.newChainElement();
         this.monotoneChainNodes[i]!.setVertexIndex(v0);
@@ -109,16 +110,16 @@ export class _Monotone {
         this.monotoneChainNodes[this.monotoneChainNodes[q]!.getPreviousNodeIndex()]!.setNextNodeIndex(j);
         this.monotoneChainNodes[p]!.setNextNodeIndex(q);
         this.monotoneChainNodes[q]!.setPreviousNodeIndex(p);
-        const nf0 = first.getAdjacencySlotCount(),
-            nf1 = second.getAdjacencySlotCount();
-        first.getAdjacentVertexIndices()[ip] = v1;
-        first.getChainNodeIndicesByAdjacency()[nf0] = i;
-        first.getAdjacentVertexIndices()[nf0] =
+        const nf0 = firstRef.getAdjacencySlotCount(),
+            nf1 = secondRef.getAdjacencySlotCount();
+        firstRef.getAdjacentVertexIndices()[ip] = v1;
+        firstRef.getChainNodeIndicesByAdjacency()[nf0] = i;
+        firstRef.getAdjacentVertexIndices()[nf0] =
             this.monotoneChainNodes[this.monotoneChainNodes[i]!.getNextNodeIndex()]!.getVertexIndex();
-        second.getChainNodeIndicesByAdjacency()[nf1] = j;
-        second.getAdjacentVertexIndices()[nf1] = v0;
-        first.setAdjacencySlotCount(first.getAdjacencySlotCount() + 1);
-        second.setAdjacencySlotCount(second.getAdjacencySlotCount() + 1);
+        secondRef.getChainNodeIndicesByAdjacency()[nf1] = j;
+        secondRef.getAdjacentVertexIndices()[nf1] = v0;
+        firstRef.setAdjacencySlotCount(firstRef.getAdjacencySlotCount() + 1);
+        secondRef.setAdjacencySlotCount(secondRef.getAdjacencySlotCount() + 1);
         this.monotonePolygonEntryNode[current] = p;
         this.monotonePolygonEntryNode[created] = i;
         return created;
@@ -127,34 +128,39 @@ export class _Monotone {
     public static monotonateTrapezoids(vertexCount: number): number {
         this.prepareTables(vertexCount);
         let startIndex = -1;
-        for (let i = 0; i < _Construct.trapezoids.length; i++) {
-            const candidate = _Construct.trapezoids[i];
-            if (candidate && candidate.insidePolygon() !== 0) {
+        for (let i = 0; i < _Construct.getTrapezoids().length; i++) {
+            /// BORROW: element of `_Construct.getTrapezoids()`; valid in this function
+            const candidateRef = _Construct.getTrapezoids()[i];
+            if (candidateRef && candidateRef.insidePolygon() !== 0) {
                 startIndex = i;
                 break;
             }
         }
         if (startIndex < 0) return 0;
         for (let i = 1; i <= vertexCount; i++) {
-            const node = this.monotoneChainNodes[i]!,
-                segment = _Construct.segmentAt(i),
-                vertex = this.vertexChains[i]!;
-            node.setPreviousNodeIndex(segment.getPreviousSegmentIndex());
-            node.setNextNodeIndex(segment.getNextSegmentIndex());
-            node.setVertexIndex(i);
-            vertex.getPoint().set(segment.getStartPoint());
-            vertex.getAdjacentVertexIndices()[0] = segment.getNextSegmentIndex();
-            vertex.getChainNodeIndicesByAdjacency()[0] = i;
-            vertex.setAdjacencySlotCount(1);
+            /// BORROW: `nodeRef`: element of `monotoneChainNodes`; valid in this function
+            /// BORROW: `segmentRef`: result of `_Construct.segmentAt`; valid in this function
+            /// BORROW: `vertexRef`: element of `vertexChains`; valid in this function
+            const nodeRef = this.monotoneChainNodes[i]!,
+                segmentRef = _Construct.segmentAt(i),
+                vertexRef = this.vertexChains[i]!;
+            nodeRef.setPreviousNodeIndex(segmentRef.getPreviousSegmentIndex());
+            nodeRef.setNextNodeIndex(segmentRef.getNextSegmentIndex());
+            nodeRef.setVertexIndex(i);
+            vertexRef.getPoint().set(segmentRef.getStartPoint());
+            vertexRef.getAdjacentVertexIndices()[0] = segmentRef.getNextSegmentIndex();
+            vertexRef.getChainNodeIndicesByAdjacency()[0] = i;
+            vertexRef.setAdjacencySlotCount(1);
         }
         this.nextChainNodeIndex = vertexCount;
         this.nextMonotonePolygonIndex = 0;
         this.monotonePolygonEntryNode[0] = 1;
-        const start = _Construct.trapezoidAt(startIndex);
-        if (start.getUpperLeftTrapezoidIndex() > 0)
-            this.traversePolygon(startIndex, start.getUpperLeftTrapezoidIndex(), this.TR_FROM_UP);
-        else if (start.getLowerLeftTrapezoidIndex() > 0)
-            this.traversePolygon(startIndex, start.getLowerLeftTrapezoidIndex(), this.TR_FROM_DN);
+        /// ARENA: result of `_Construct.trapezoidAt`; valid in this function
+        const startRef = _Construct.trapezoidAt(startIndex);
+        if (startRef.getUpperLeftTrapezoidIndex() > 0)
+            this.traversePolygon(startIndex, startRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_UP);
+        else if (startRef.getLowerLeftTrapezoidIndex() > 0)
+            this.traversePolygon(startIndex, startRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_DN);
         return this.newMonotone();
     }
 
@@ -181,87 +187,89 @@ export class _Monotone {
 
     private static visitTrapezoid(current: number, index: number, from: number, direction: number): void {
         if (this.visitedTrapezoids[index] !== 0) return;
-        const trapezoid = _Construct.trapezoidAt(index);
+        /// BORROW: result of `_Construct.trapezoidAt`; valid in this function
+        const trapezoidRef = _Construct.trapezoidAt(index);
         this.visitedTrapezoids[index] = 1;
         const visit = (polygon: number, next: number, dir: number) => this.visitLater(polygon, next, index, dir);
         const noSplit = () => {
-            visit(current, trapezoid.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
-            visit(current, trapezoid.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
-            visit(current, trapezoid.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
-            visit(current, trapezoid.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
+            visit(current, trapezoidRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
+            visit(current, trapezoidRef.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
+            visit(current, trapezoidRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
+            visit(current, trapezoidRef.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
         };
-        const twoUp = trapezoid.getUpperLeftTrapezoidIndex() > 0 && trapezoid.getUpperRightTrapezoidIndex() > 0;
-        const twoDown = trapezoid.getLowerLeftTrapezoidIndex() > 0 && trapezoid.getLowerRightTrapezoidIndex() > 0;
-        if (trapezoid.getUpperLeftTrapezoidIndex() <= 0 && trapezoid.getUpperRightTrapezoidIndex() <= 0) {
+        const twoUp = trapezoidRef.getUpperLeftTrapezoidIndex() > 0 && trapezoidRef.getUpperRightTrapezoidIndex() > 0;
+        const twoDown = trapezoidRef.getLowerLeftTrapezoidIndex() > 0 && trapezoidRef.getLowerRightTrapezoidIndex() > 0;
+        if (trapezoidRef.getUpperLeftTrapezoidIndex() <= 0 && trapezoidRef.getUpperRightTrapezoidIndex() <= 0) {
             if (!twoDown) {
                 noSplit();
                 return;
             }
-            const v0 = _Construct.trapezoidAt(trapezoid.getLowerRightTrapezoidIndex()).getLeftSegmentIndex(),
-                v1 = trapezoid.getLeftSegmentIndex();
-            if (from === trapezoid.getLowerRightTrapezoidIndex()) {
+            const v0 = _Construct.trapezoidAt(trapezoidRef.getLowerRightTrapezoidIndex()).getLeftSegmentIndex(),
+                v1 = trapezoidRef.getLeftSegmentIndex();
+            if (from === trapezoidRef.getLowerRightTrapezoidIndex()) {
                 const created = this.makeNewMonotonePolygon(current, v1, v0);
-                visit(current, trapezoid.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
-                visit(created, trapezoid.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
+                visit(current, trapezoidRef.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
+                visit(created, trapezoidRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
             } else {
                 const created = this.makeNewMonotonePolygon(current, v0, v1);
-                visit(current, trapezoid.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
-                visit(created, trapezoid.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
+                visit(current, trapezoidRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
+                visit(created, trapezoidRef.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
             }
             return;
         }
-        if (trapezoid.getLowerLeftTrapezoidIndex() <= 0 && trapezoid.getLowerRightTrapezoidIndex() <= 0) {
+        if (trapezoidRef.getLowerLeftTrapezoidIndex() <= 0 && trapezoidRef.getLowerRightTrapezoidIndex() <= 0) {
             if (!twoUp) {
                 noSplit();
                 return;
             }
-            const v0 = trapezoid.getRightSegmentIndex(),
-                v1 = _Construct.trapezoidAt(trapezoid.getUpperLeftTrapezoidIndex()).getRightSegmentIndex();
-            if (from === trapezoid.getUpperRightTrapezoidIndex()) {
+            const v0 = trapezoidRef.getRightSegmentIndex(),
+                v1 = _Construct.trapezoidAt(trapezoidRef.getUpperLeftTrapezoidIndex()).getRightSegmentIndex();
+            if (from === trapezoidRef.getUpperRightTrapezoidIndex()) {
                 const created = this.makeNewMonotonePolygon(current, v1, v0);
-                visit(current, trapezoid.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
-                visit(created, trapezoid.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
+                visit(current, trapezoidRef.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
+                visit(created, trapezoidRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
             } else {
                 const created = this.makeNewMonotonePolygon(current, v0, v1);
-                visit(current, trapezoid.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
-                visit(created, trapezoid.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
+                visit(current, trapezoidRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
+                visit(created, trapezoidRef.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
             }
             return;
         }
         if (twoUp && twoDown) {
-            const v0 = _Construct.trapezoidAt(trapezoid.getLowerRightTrapezoidIndex()).getLeftSegmentIndex(),
-                v1 = _Construct.trapezoidAt(trapezoid.getUpperLeftTrapezoidIndex()).getRightSegmentIndex();
+            const v0 = _Construct.trapezoidAt(trapezoidRef.getLowerRightTrapezoidIndex()).getLeftSegmentIndex(),
+                v1 = _Construct.trapezoidAt(trapezoidRef.getUpperLeftTrapezoidIndex()).getRightSegmentIndex();
             const right =
-                (direction === this.TR_FROM_DN && trapezoid.getLowerRightTrapezoidIndex() === from) ||
-                (direction === this.TR_FROM_UP && trapezoid.getUpperRightTrapezoidIndex() === from);
+                (direction === this.TR_FROM_DN && trapezoidRef.getLowerRightTrapezoidIndex() === from) ||
+                (direction === this.TR_FROM_UP && trapezoidRef.getUpperRightTrapezoidIndex() === from);
             const created = this.makeNewMonotonePolygon(current, right ? v1 : v0, right ? v0 : v1);
             if (right) {
-                visit(current, trapezoid.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
-                visit(current, trapezoid.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
-                visit(created, trapezoid.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
-                visit(created, trapezoid.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
+                visit(current, trapezoidRef.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
+                visit(current, trapezoidRef.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
+                visit(created, trapezoidRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
+                visit(created, trapezoidRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
             } else {
-                visit(current, trapezoid.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
-                visit(current, trapezoid.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
-                visit(created, trapezoid.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
-                visit(created, trapezoid.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
+                visit(current, trapezoidRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
+                visit(current, trapezoidRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
+                visit(created, trapezoidRef.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
+                visit(created, trapezoidRef.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
             }
             return;
         }
         if (twoUp) {
             const leftCase = _Construct.equalTo(
-                trapezoid.getLowerPoint(),
-                _Construct.segmentAt(trapezoid.getLeftSegmentIndex()).getEndPoint(),
+                trapezoidRef.getLowerPoint(),
+                _Construct.segmentAt(trapezoidRef.getLeftSegmentIndex()).getEndPoint(),
             );
             const v0 = leftCase
-                ? _Construct.trapezoidAt(trapezoid.getUpperLeftTrapezoidIndex()).getRightSegmentIndex()
-                : trapezoid.getRightSegmentIndex();
+                ? _Construct.trapezoidAt(trapezoidRef.getUpperLeftTrapezoidIndex()).getRightSegmentIndex()
+                : trapezoidRef.getRightSegmentIndex();
             const v1 = leftCase
-                ? _Construct.segmentAt(trapezoid.getLeftSegmentIndex()).getNextSegmentIndex()
-                : _Construct.trapezoidAt(trapezoid.getUpperLeftTrapezoidIndex()).getRightSegmentIndex();
+                ? _Construct.segmentAt(trapezoidRef.getLeftSegmentIndex()).getNextSegmentIndex()
+                : _Construct.trapezoidAt(trapezoidRef.getUpperLeftTrapezoidIndex()).getRightSegmentIndex();
             const comesFromSplitSide =
                 direction === this.TR_FROM_UP &&
-                (leftCase ? trapezoid.getUpperLeftTrapezoidIndex() : trapezoid.getUpperRightTrapezoidIndex()) === from;
+                (leftCase ? trapezoidRef.getUpperLeftTrapezoidIndex() : trapezoidRef.getUpperRightTrapezoidIndex()) ===
+                    from;
             const created = this.makeNewMonotonePolygon(
                 current,
                 comesFromSplitSide ? v1 : v0,
@@ -269,116 +277,119 @@ export class _Monotone {
             );
             if (leftCase) {
                 if (comesFromSplitSide) {
-                    visit(current, trapezoid.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
-                    visit(created, trapezoid.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
-                    visit(created, trapezoid.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
-                    visit(created, trapezoid.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
+                    visit(current, trapezoidRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
+                    visit(created, trapezoidRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
+                    visit(created, trapezoidRef.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
+                    visit(created, trapezoidRef.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
                 } else {
-                    visit(current, trapezoid.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
-                    visit(current, trapezoid.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
-                    visit(current, trapezoid.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
-                    visit(created, trapezoid.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
+                    visit(current, trapezoidRef.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
+                    visit(current, trapezoidRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
+                    visit(current, trapezoidRef.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
+                    visit(created, trapezoidRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
                 }
             } else if (comesFromSplitSide) {
-                visit(current, trapezoid.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
-                visit(created, trapezoid.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
-                visit(created, trapezoid.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
-                visit(created, trapezoid.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
+                visit(current, trapezoidRef.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
+                visit(created, trapezoidRef.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
+                visit(created, trapezoidRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
+                visit(created, trapezoidRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
             } else {
-                visit(current, trapezoid.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
-                visit(current, trapezoid.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
-                visit(current, trapezoid.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
-                visit(created, trapezoid.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
+                visit(current, trapezoidRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
+                visit(current, trapezoidRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
+                visit(current, trapezoidRef.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
+                visit(created, trapezoidRef.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
             }
             return;
         }
-        if ((trapezoid.getUpperLeftTrapezoidIndex() > 0 || trapezoid.getUpperRightTrapezoidIndex() > 0) && twoDown) {
+        if (
+            (trapezoidRef.getUpperLeftTrapezoidIndex() > 0 || trapezoidRef.getUpperRightTrapezoidIndex() > 0) &&
+            twoDown
+        ) {
             const leftCase = _Construct.equalTo(
-                trapezoid.getUpperPoint(),
-                _Construct.segmentAt(trapezoid.getLeftSegmentIndex()).getStartPoint(),
+                trapezoidRef.getUpperPoint(),
+                _Construct.segmentAt(trapezoidRef.getLeftSegmentIndex()).getStartPoint(),
             );
-            const v0 = _Construct.trapezoidAt(trapezoid.getLowerRightTrapezoidIndex()).getLeftSegmentIndex();
+            const v0 = _Construct.trapezoidAt(trapezoidRef.getLowerRightTrapezoidIndex()).getLeftSegmentIndex();
             const v1 = leftCase
-                ? trapezoid.getLeftSegmentIndex()
-                : _Construct.segmentAt(trapezoid.getRightSegmentIndex()).getNextSegmentIndex();
+                ? trapezoidRef.getLeftSegmentIndex()
+                : _Construct.segmentAt(trapezoidRef.getRightSegmentIndex()).getNextSegmentIndex();
             const splitSide = leftCase
-                ? trapezoid.getLowerLeftTrapezoidIndex()
-                : trapezoid.getLowerRightTrapezoidIndex();
+                ? trapezoidRef.getLowerLeftTrapezoidIndex()
+                : trapezoidRef.getLowerRightTrapezoidIndex();
             const comesFromSplitSide = direction === this.TR_FROM_DN && splitSide === from;
             const reverse = leftCase ? !comesFromSplitSide : comesFromSplitSide;
             const created = this.makeNewMonotonePolygon(current, reverse ? v1 : v0, reverse ? v0 : v1);
             if (leftCase) {
                 if (!comesFromSplitSide) {
-                    visit(current, trapezoid.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
-                    visit(current, trapezoid.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
-                    visit(current, trapezoid.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
-                    visit(created, trapezoid.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
+                    visit(current, trapezoidRef.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
+                    visit(current, trapezoidRef.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
+                    visit(current, trapezoidRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
+                    visit(created, trapezoidRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
                 } else {
-                    visit(current, trapezoid.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
-                    visit(created, trapezoid.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
-                    visit(created, trapezoid.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
-                    visit(created, trapezoid.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
+                    visit(current, trapezoidRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
+                    visit(created, trapezoidRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
+                    visit(created, trapezoidRef.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
+                    visit(created, trapezoidRef.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
                 }
             } else if (comesFromSplitSide) {
-                visit(current, trapezoid.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
-                visit(created, trapezoid.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
-                visit(created, trapezoid.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
-                visit(created, trapezoid.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
+                visit(current, trapezoidRef.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
+                visit(created, trapezoidRef.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
+                visit(created, trapezoidRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
+                visit(created, trapezoidRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
             } else {
-                visit(current, trapezoid.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
-                visit(current, trapezoid.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
-                visit(current, trapezoid.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
-                visit(created, trapezoid.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
+                visit(current, trapezoidRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
+                visit(current, trapezoidRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
+                visit(current, trapezoidRef.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
+                visit(created, trapezoidRef.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
             }
             return;
         }
-        if (trapezoid.getLeftSegmentIndex() <= 0 || trapezoid.getRightSegmentIndex() <= 0) {
+        if (trapezoidRef.getLeftSegmentIndex() <= 0 || trapezoidRef.getRightSegmentIndex() <= 0) {
             noSplit();
             return;
         }
         const lowerSplit =
             _Construct.equalTo(
-                trapezoid.getUpperPoint(),
-                _Construct.segmentAt(trapezoid.getLeftSegmentIndex()).getStartPoint(),
+                trapezoidRef.getUpperPoint(),
+                _Construct.segmentAt(trapezoidRef.getLeftSegmentIndex()).getStartPoint(),
             ) &&
             _Construct.equalTo(
-                trapezoid.getLowerPoint(),
-                _Construct.segmentAt(trapezoid.getRightSegmentIndex()).getStartPoint(),
+                trapezoidRef.getLowerPoint(),
+                _Construct.segmentAt(trapezoidRef.getRightSegmentIndex()).getStartPoint(),
             );
         const upperSplit =
             _Construct.equalTo(
-                trapezoid.getUpperPoint(),
-                _Construct.segmentAt(trapezoid.getRightSegmentIndex()).getEndPoint(),
+                trapezoidRef.getUpperPoint(),
+                _Construct.segmentAt(trapezoidRef.getRightSegmentIndex()).getEndPoint(),
             ) &&
             _Construct.equalTo(
-                trapezoid.getLowerPoint(),
-                _Construct.segmentAt(trapezoid.getLeftSegmentIndex()).getEndPoint(),
+                trapezoidRef.getLowerPoint(),
+                _Construct.segmentAt(trapezoidRef.getLeftSegmentIndex()).getEndPoint(),
             );
         if (!lowerSplit && !upperSplit) {
             noSplit();
             return;
         }
         const v0 = lowerSplit
-            ? trapezoid.getRightSegmentIndex()
-            : _Construct.segmentAt(trapezoid.getRightSegmentIndex()).getNextSegmentIndex();
+            ? trapezoidRef.getRightSegmentIndex()
+            : _Construct.segmentAt(trapezoidRef.getRightSegmentIndex()).getNextSegmentIndex();
         const v1 = lowerSplit
-            ? trapezoid.getLeftSegmentIndex()
-            : _Construct.segmentAt(trapezoid.getLeftSegmentIndex()).getNextSegmentIndex();
+            ? trapezoidRef.getLeftSegmentIndex()
+            : _Construct.segmentAt(trapezoidRef.getLeftSegmentIndex()).getNextSegmentIndex();
         const created = this.makeNewMonotonePolygon(
             current,
             direction === this.TR_FROM_UP ? v1 : v0,
             direction === this.TR_FROM_UP ? v0 : v1,
         );
         if (direction === this.TR_FROM_UP) {
-            visit(current, trapezoid.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
-            visit(current, trapezoid.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
-            visit(created, trapezoid.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
-            visit(created, trapezoid.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
+            visit(current, trapezoidRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
+            visit(current, trapezoidRef.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
+            visit(created, trapezoidRef.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
+            visit(created, trapezoidRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
         } else {
-            visit(current, trapezoid.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
-            visit(current, trapezoid.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
-            visit(created, trapezoid.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
-            visit(created, trapezoid.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
+            visit(current, trapezoidRef.getLowerRightTrapezoidIndex(), this.TR_FROM_UP);
+            visit(current, trapezoidRef.getLowerLeftTrapezoidIndex(), this.TR_FROM_UP);
+            visit(created, trapezoidRef.getUpperLeftTrapezoidIndex(), this.TR_FROM_DN);
+            visit(created, trapezoidRef.getUpperRightTrapezoidIndex(), this.TR_FROM_DN);
         }
     }
 

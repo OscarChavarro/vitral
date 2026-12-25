@@ -3,14 +3,43 @@ import { Logger as VsdkLogger } from "../../../../common/logging/Logger.js";
 
 /** The per-element columns of a chunk of GalerkinLinkListTable */
 export class GalerkinLinkListTableChunk {
-    public readonly segmentClassCells: Uint8Array;
-    public readonly segmentCells: Int32Array;
-    public readonly sizeCells: Int32Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly segmentClassCells: Uint8Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly segmentCells: Int32Array;
+    /// OWN: column of this chunk, in shared memory when the allocator is shared: the tables attached by the workers
+    /// read the same cells; released with the table
+    private readonly sizeCells: Int32Array;
 
     public constructor(inSegmentClassCells: Uint8Array, inSegmentCells: Int32Array, inSizeCells: Int32Array) {
         this.segmentClassCells = inSegmentClassCells;
         this.segmentCells = inSegmentCells;
         this.sizeCells = inSizeCells;
+    }
+
+    /**
+    The chunk that a worker receives is a structured clone: its columns,
+    without the prototype (so without the accessors). This rebuilds the chunk
+    over the same cells.
+    */
+    /// BORROW: `cloneRef`: valid during the call; its cells are kept by the new chunk
+    /// OWN (return): new object; the caller owns it
+    public static fromStructuredClone(cloneRef: GalerkinLinkListTableChunk): GalerkinLinkListTableChunk {
+        return new GalerkinLinkListTableChunk(cloneRef.segmentClassCells, cloneRef.segmentCells, cloneRef.sizeCells);
+    }
+
+    public getSegmentClassCells(): Uint8Array {
+        return this.segmentClassCells;
+    }
+
+    public getSegmentCells(): Int32Array {
+        return this.segmentCells;
+    }
+
+    public getSizeCells(): Int32Array {
+        return this.sizeCells;
     }
 }
 
@@ -51,20 +80,24 @@ export class GalerkinLinkListTable {
     public static readonly MAXIMUM_SEGMENT_CHUNKS = 1 << 14;
     private static readonly NUMBER_OF_CLASSES = GalerkinLinkListTable.MAXIMUM_CLASS + 1;
 
-    private readonly allocator: ArrayAllocator | null;
+    /// BORROW: shared allocator (`HeapArrayAllocator.getInstance`); outlives this table
+    private readonly allocatorRef: ArrayAllocator | null;
+    /// OWN: part of this object; released with it
     private readonly chunks: Array<GalerkinLinkListTableChunk | undefined> = [];
     // Directories, per class: the chunks of segments (TypeScript: grown on
     // demand up to MAXIMUM_SEGMENT_CHUNKS entries)
+    /// OWN: directories and their chunks; released with this object
     private readonly segmentChunks: Int32Array[][] = [];
     private readonly segmentCount: number[] = [];
     private readonly freeSegments: number[][] = [];
 
     /**
-    @param inAllocator where the cells are allocated; null for a table whose
+    @param inAllocatorRef where the cells are allocated; null for a table whose
     cells are attached (a parallel Jacobi worker's view, see attachChunk)
     */
-    public constructor(inAllocator: ArrayAllocator | null) {
-        this.allocator = inAllocator;
+    /// BORROW: `inAllocatorRef`: kept in attribute `allocatorRef`
+    public constructor(inAllocatorRef: ArrayAllocator | null) {
+        this.allocatorRef = inAllocatorRef;
         for (let k = 0; k < GalerkinLinkListTable.NUMBER_OF_CLASSES; k++) {
             this.segmentChunks.push([]);
             this.segmentCount.push(0);
@@ -90,56 +123,61 @@ export class GalerkinLinkListTable {
             this.chunks.push(undefined);
         }
         if (this.chunks[chunkIndex] === undefined) {
-            const allocator = this.allocator!;
+            /// BORROW: attribute `allocatorRef`; valid in this function
+            const allocatorRef = this.allocatorRef!;
             const size = GalerkinLinkListTable.CHUNK_SIZE;
             this.chunks[chunkIndex] = new GalerkinLinkListTableChunk(
-                allocator.allocateUint8(size),
-                allocator.allocateInt32(size),
-                allocator.allocateInt32(size),
+                allocatorRef.allocateUint8(size),
+                allocatorRef.allocateInt32(size),
+                allocatorRef.allocateInt32(size),
             );
         }
-        const elementChunk = this.chunks[chunkIndex]!;
+        /// BORROW: element of `chunks`; valid in this function
+        const elementChunkRef = this.chunks[chunkIndex]!;
         const index = element & GalerkinLinkListTable.CHUNK_MASK;
-        elementChunk.segmentClassCells[index] = GalerkinLinkListTable.NO_SEGMENT;
-        elementChunk.segmentCells[index] = -1;
-        elementChunk.sizeCells[index] = 0;
+        elementChunkRef.getSegmentClassCells()[index] = GalerkinLinkListTable.NO_SEGMENT;
+        elementChunkRef.getSegmentCells()[index] = -1;
+        elementChunkRef.getSizeCells()[index] = 0;
     }
 
     /** @return the number of links of the list of the element */
     public getSize(element: number): number {
-        return this.chunk(element).sizeCells[element & GalerkinLinkListTable.CHUNK_MASK]!;
+        return this.chunk(element).getSizeCells()[element & GalerkinLinkListTable.CHUNK_MASK]!;
     }
 
     /** @return the link row at the index of the list of the element */
     public get(element: number, index: number): number {
-        const elementChunk = this.chunk(element);
+        /// BORROW: result of `GalerkinLinkListTable.chunk`; valid in this function
+        const elementChunkRef = this.chunk(element);
         const i = element & GalerkinLinkListTable.CHUNK_MASK;
-        const segmentClass = elementChunk.segmentClassCells[i]!;
-        return this.cellsOf(segmentClass, elementChunk.segmentCells[i]!)[
-            this.offsetOf(segmentClass, elementChunk.segmentCells[i]!) + index
+        const segmentClass = elementChunkRef.getSegmentClassCells()[i]!;
+        return this.cellsOf(segmentClass, elementChunkRef.getSegmentCells()[i]!)[
+            this.offsetOf(segmentClass, elementChunkRef.getSegmentCells()[i]!) + index
         ]!;
     }
 
     /** Replaces the link row at the index of the list of the element */
     public set(element: number, index: number, linkRow: number): void {
-        const elementChunk = this.chunk(element);
+        /// BORROW: result of `GalerkinLinkListTable.chunk`; valid in this function
+        const elementChunkRef = this.chunk(element);
         const i = element & GalerkinLinkListTable.CHUNK_MASK;
-        const segmentClass = elementChunk.segmentClassCells[i]!;
-        this.cellsOf(segmentClass, elementChunk.segmentCells[i]!)[
-            this.offsetOf(segmentClass, elementChunk.segmentCells[i]!) + index
+        const segmentClass = elementChunkRef.getSegmentClassCells()[i]!;
+        this.cellsOf(segmentClass, elementChunkRef.getSegmentCells()[i]!)[
+            this.offsetOf(segmentClass, elementChunkRef.getSegmentCells()[i]!) + index
         ] = linkRow;
     }
 
     /** Appends the link row to the list of the element */
     public add(element: number, linkRow: number): void {
-        const elementChunk = this.chunk(element);
+        /// BORROW: result of `GalerkinLinkListTable.chunk`; valid in this function
+        const elementChunkRef = this.chunk(element);
         const index = element & GalerkinLinkListTable.CHUNK_MASK;
-        const size = elementChunk.sizeCells[index]!;
-        let segmentClass = elementChunk.segmentClassCells[index]!;
+        const size = elementChunkRef.getSizeCells()[index]!;
+        let segmentClass = elementChunkRef.getSegmentClassCells()[index]!;
         if (segmentClass === GalerkinLinkListTable.NO_SEGMENT) {
             segmentClass = GalerkinLinkListTable.MINIMUM_CLASS;
-            elementChunk.segmentCells[index] = this.allocateSegment(segmentClass);
-            elementChunk.segmentClassCells[index] = segmentClass;
+            elementChunkRef.getSegmentCells()[index] = this.allocateSegment(segmentClass);
+            elementChunkRef.getSegmentClassCells()[index] = segmentClass;
         } else if (size === 1 << segmentClass) {
             if (segmentClass === GalerkinLinkListTable.MAXIMUM_CLASS) {
                 VsdkLogger.reportMessage(
@@ -149,45 +187,49 @@ export class GalerkinLinkListTable {
                     "Too many links in the list of an element",
                 );
             }
-            const oldSegment = elementChunk.segmentCells[index]!;
-            const oldCells = this.cellsOf(segmentClass, oldSegment);
+            const oldSegment = elementChunkRef.getSegmentCells()[index]!;
+            /// BORROW: result of `GalerkinLinkListTable.cellsOf`; valid in this function
+            const oldCellsRef = this.cellsOf(segmentClass, oldSegment);
             const oldOffset = this.offsetOf(segmentClass, oldSegment);
             const newSegment = this.allocateSegment(segmentClass + 1);
-            const newCells = this.cellsOf(segmentClass + 1, newSegment);
+            /// BORROW: result of `GalerkinLinkListTable.cellsOf`; valid in this function
+            const newCellsRef = this.cellsOf(segmentClass + 1, newSegment);
             const newOffset = this.offsetOf(segmentClass + 1, newSegment);
             for (let i = 0; i < size; i++) {
-                newCells[newOffset + i] = oldCells[oldOffset + i]!;
+                newCellsRef[newOffset + i] = oldCellsRef[oldOffset + i]!;
             }
             this.freeSegment(segmentClass, oldSegment);
             segmentClass++;
-            elementChunk.segmentCells[index] = newSegment;
-            elementChunk.segmentClassCells[index] = segmentClass;
+            elementChunkRef.getSegmentCells()[index] = newSegment;
+            elementChunkRef.getSegmentClassCells()[index] = segmentClass;
         }
-        const segment = elementChunk.segmentCells[index]!;
+        const segment = elementChunkRef.getSegmentCells()[index]!;
         this.cellsOf(segmentClass, segment)[this.offsetOf(segmentClass, segment) + size] = linkRow;
-        elementChunk.sizeCells[index] = size + 1;
+        elementChunkRef.getSizeCells()[index] = size + 1;
     }
 
     /** Removes the links from the index size on, keeping the segment (only shrinks) */
     public truncate(element: number, size: number): void {
-        const elementChunk = this.chunk(element);
+        /// BORROW: result of `GalerkinLinkListTable.chunk`; valid in this function
+        const elementChunkRef = this.chunk(element);
         const index = element & GalerkinLinkListTable.CHUNK_MASK;
-        if (size < elementChunk.sizeCells[index]!) {
-            elementChunk.sizeCells[index] = size < 0 ? 0 : size;
+        if (size < elementChunkRef.getSizeCells()[index]!) {
+            elementChunkRef.getSizeCells()[index] = size < 0 ? 0 : size;
         }
     }
 
     /** Empties the list of the element and frees its segment */
     public release(element: number): void {
-        const elementChunk = this.chunk(element);
+        /// BORROW: result of `GalerkinLinkListTable.chunk`; valid in this function
+        const elementChunkRef = this.chunk(element);
         const index = element & GalerkinLinkListTable.CHUNK_MASK;
-        const segmentClass = elementChunk.segmentClassCells[index]!;
+        const segmentClass = elementChunkRef.getSegmentClassCells()[index]!;
         if (segmentClass !== GalerkinLinkListTable.NO_SEGMENT) {
-            this.freeSegment(segmentClass, elementChunk.segmentCells[index]!);
+            this.freeSegment(segmentClass, elementChunkRef.getSegmentCells()[index]!);
         }
-        elementChunk.segmentClassCells[index] = GalerkinLinkListTable.NO_SEGMENT;
-        elementChunk.segmentCells[index] = -1;
-        elementChunk.sizeCells[index] = 0;
+        elementChunkRef.getSegmentClassCells()[index] = GalerkinLinkListTable.NO_SEGMENT;
+        elementChunkRef.getSegmentCells()[index] = -1;
+        elementChunkRef.getSizeCells()[index] = 0;
     }
 
     // TypeScript, for the parallel Jacobi workers (step 11.2): the chunks the
@@ -197,6 +239,7 @@ export class GalerkinLinkListTable {
         return this.chunks.length;
     }
 
+    /// BORROW (return): element of `chunks`
     public getChunk(chunkIndex: number): GalerkinLinkListTableChunk | undefined {
         return this.chunks[chunkIndex];
     }
@@ -211,11 +254,12 @@ export class GalerkinLinkListTable {
     }
 
     /** An attached table takes a chunk of per-element columns of the owner's table */
-    public attachChunk(chunkIndex: number, chunk: GalerkinLinkListTableChunk): void {
+    /// BORROW: `chunkRef`: kept in `chunks`; its columns are shared with the table that made them
+    public attachChunk(chunkIndex: number, chunkRef: GalerkinLinkListTableChunk): void {
         while (this.chunks.length <= chunkIndex) {
             this.chunks.push(undefined);
         }
-        this.chunks[chunkIndex] = chunk;
+        this.chunks[chunkIndex] = chunkRef;
     }
 
     /** An attached table takes a chunk of segments of the owner's table */
@@ -227,6 +271,7 @@ export class GalerkinLinkListTable {
         directory[chunkIndex] = rows;
     }
 
+    /// BORROW (return): element of `chunks`
     private chunk(element: number): GalerkinLinkListTableChunk {
         return this.chunks[element >> GalerkinLinkListTable.CHUNK_BITS]!;
     }
@@ -237,6 +282,7 @@ export class GalerkinLinkListTable {
     }
 
     /** The cells of the chunk holding the segment (see offsetOf) */
+    /// BORROW (return): element of `segmentChunks[segmentClass]`
     private cellsOf(segmentClass: number, segment: number): Int32Array {
         const perChunk = GalerkinLinkListTable.segmentsPerChunk(segmentClass);
         return this.segmentChunks[segmentClass]![(segment / perChunk) | 0]!;
@@ -267,7 +313,7 @@ export class GalerkinLinkListTable {
         }
         const directory = this.segmentChunks[segmentClass]!;
         if (directory.length <= chunkIndex) {
-            directory.push(this.allocator!.allocateInt32(perChunk * (1 << segmentClass)));
+            directory.push(this.allocatorRef!.allocateInt32(perChunk * (1 << segmentClass)));
         }
         this.segmentCount[segmentClass] = segment + 1;
         return segment;

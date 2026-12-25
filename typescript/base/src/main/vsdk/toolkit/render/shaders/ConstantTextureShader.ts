@@ -14,30 +14,37 @@ import { CpuTextureSamplingConfig } from "./CpuTextureSamplingConfig.js";
 
 // GLSL analogue: constantTexturePixelShader.glsl
 export class ConstantTextureShader extends Shader {
+    /// BORROW: `infoRef`, `_workspaceRef`: valid during the call
     public shadeLocal(
-        info: RayHit,
+        infoRef: RayHit,
         _viewX: number,
         _viewY: number,
         _viewZ: number,
         _lights: List<Light>,
         _scene: PreparedSimpleScene,
         surface: SurfaceAppearance,
-        _workspace: TraceWorkspace,
+        _workspaceRef: TraceWorkspace,
     ): Shader.LocalShadingResult {
-        const material: SimpleMaterial = surface.getMaterial()!;
-        const diffuse: ColorRgb = material.getDiffuseReference();
+        /// BORROW: result of `SurfaceAppearance.getMaterial`; valid in this function
+        const materialRef: SimpleMaterial = surface.getMaterial()!;
+        const diffuse: ColorRgb = materialRef.getDiffuseReference();
         let r: number = diffuse.r();
         let g: number = diffuse.g();
         let b: number = diffuse.b();
 
-        const texture: Image | null = surface.getTexture();
-        if (texture !== null) {
-            const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(texture, info.getU(), 1 - info.getV())!;
+        /// BORROW: result of `SurfaceAppearance.getTexture`; valid in this function
+        const textureRef: Image | null = surface.getTexture();
+        if (textureRef !== null) {
+            const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(
+                textureRef,
+                infoRef.getU(),
+                1 - infoRef.getV(),
+            )!;
             r *= textureColor.r();
             g *= textureColor.g();
             b *= textureColor.b();
         }
 
-        return new Shader.LocalShadingResult(info.getNormal(), new ColorRgb(r, g, b));
+        return new Shader.LocalShadingResult(infoRef.getNormal(), new ColorRgb(r, g, b));
     }
 }

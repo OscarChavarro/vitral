@@ -30,14 +30,16 @@ export class CameraControllerGoogleEarth extends CameraController {
     /** Height that the camera stays under */
     public static readonly MAXIMUM_HEIGHT = 1.0e24;
 
-    private camera: Camera;
+    /// BORROW: controlled camera, of the caller; must outlive this controller
+    private cameraRef: Camera;
     private jumpStep: number;
     private xOld = 0;
     private yOld = 0;
 
-    public constructor(camera: Camera) {
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef`
+    public constructor(cameraRef: Camera) {
         super();
-        this.camera = camera;
+        this.cameraRef = cameraRef;
         this.jumpStep = 0.00000000000000001;
     }
 
@@ -52,7 +54,7 @@ export class CameraControllerGoogleEarth extends CameraController {
     public override processMousePressedEvent(e: MouseEvent): boolean {
         this.xOld = e.getX();
         this.yOld = e.getY();
-        this.camera.updateVectors();
+        this.cameraRef.updateVectors();
         return false;
     }
 
@@ -74,7 +76,8 @@ export class CameraControllerGoogleEarth extends CameraController {
      */
     private groundPoint(x: number, y: number): Vector3Dd | null {
         const ground = new InfinitePlane(new Vector3Dd(0, 0, 1), new Vector3Dd(0, 0, 0));
-        const hit = ground.doIntersectionFirstHit(new CameraRaySampler(this.camera).generateRay(x, y));
+        /// OWN: released at the end of this function
+        const hit = ground.doIntersectionFirstHit(new CameraRaySampler(this.cameraRef).generateRay(x, y));
         if (hit === null) {
             return null;
         }
@@ -89,8 +92,8 @@ export class CameraControllerGoogleEarth extends CameraController {
         }
 
         const d = pointB.subtract(pointA);
-        const currentPosition = this.camera.getPosition();
-        this.camera.setPosition(
+        const currentPosition = this.cameraRef.getPosition();
+        this.cameraRef.setPosition(
             new Vector3Dd(currentPosition.x() - d.x(), currentPosition.y() - d.y(), currentPosition.z()),
         );
 
@@ -113,17 +116,17 @@ export class CameraControllerGoogleEarth extends CameraController {
      * 110 times the height before the change.
      */
     private changeHeight(change: number): void {
-        const eyePosition = this.camera.getPosition();
-        const focusedPosition = this.camera.getFocusedPosition();
+        const eyePosition = this.cameraRef.getPosition();
+        const focusedPosition = this.cameraRef.getFocusedPosition();
         const height = eyePosition.z();
 
-        this.camera.setNearPlaneDistance(height * 0.1);
-        this.camera.setFarPlaneDistance(height * 110);
+        this.cameraRef.setNearPlaneDistance(height * 0.1);
+        this.cameraRef.setFarPlaneDistance(height * 110);
         CameraController.setPose(
-            this.camera,
+            this.cameraRef,
             eyePosition.withZ(height + change),
             focusedPosition.withZ(focusedPosition.z() + change),
-            this.camera.getRotation(),
+            this.cameraRef.getRotation(),
         );
     }
 
@@ -134,7 +137,7 @@ export class CameraControllerGoogleEarth extends CameraController {
      * or if it would leave the range of heights
      */
     private stepHeight(direction: number): boolean {
-        const height = this.camera.getPosition().z();
+        const height = this.cameraRef.getPosition().z();
         if (!(height > 0)) {
             return false;
         }
@@ -160,12 +163,14 @@ export class CameraControllerGoogleEarth extends CameraController {
         return false;
     }
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller
     public override getCamera(): Camera {
-        return this.camera;
+        return this.cameraRef;
     }
 
-    public override setCamera(camera: Camera): void {
-        this.camera = camera;
+    /// BORROW: `cameraRef`: camera of the caller, kept by the controller; must outlive it or be replaced before
+    public override setCamera(cameraRef: Camera): void {
+        this.cameraRef = cameraRef;
     }
 
     /**
@@ -173,16 +178,17 @@ export class CameraControllerGoogleEarth extends CameraController {
      */
     private turn(yawChange: number, pitchChange: number, rollChange: number): void {
         CameraController.setPose(
-            this.camera,
-            this.camera.getPosition(),
-            this.camera.getFocusedPosition(),
-            CameraController.turned(this.camera.getRotation(), yawChange, pitchChange, rollChange),
+            this.cameraRef,
+            this.cameraRef.getPosition(),
+            this.cameraRef.getFocusedPosition(),
+            CameraController.turned(this.cameraRef.getRotation(), yawChange, pitchChange, rollChange),
         );
     }
 
     public override processKeyPressedEvent(keyEvent: KeyEvent): boolean {
-        const angleStep = CameraController.angleStepForFov(this.camera.getFov());
-        const camera = this.camera;
+        const angleStep = CameraController.angleStepForFov(this.cameraRef.getFov());
+        /// BORROW: attribute `cameraRef`; valid in this function
+        const cameraRef = this.cameraRef;
         const step = this.jumpStep;
 
         switch (keyEvent.getKeycode()) {
@@ -206,16 +212,16 @@ export class CameraControllerGoogleEarth extends CameraController {
                 return true;
 
             case KeyEvent.KEY_x:
-                CameraController.translate(camera, -step, 0, 0);
+                CameraController.translate(cameraRef, -step, 0, 0);
                 return true;
             case KeyEvent.KEY_X:
-                CameraController.translate(camera, step, 0, 0);
+                CameraController.translate(cameraRef, step, 0, 0);
                 return true;
             case KeyEvent.KEY_y:
-                CameraController.translate(camera, 0, -step, 0);
+                CameraController.translate(cameraRef, 0, -step, 0);
                 return true;
             case KeyEvent.KEY_Y:
-                CameraController.translate(camera, 0, step, 0);
+                CameraController.translate(cameraRef, 0, step, 0);
                 return true;
             case KeyEvent.KEY_z:
                 return this.stepHeight(-1);
@@ -223,24 +229,24 @@ export class CameraControllerGoogleEarth extends CameraController {
                 return this.stepHeight(1);
 
             case KeyEvent.KEY_N:
-                camera.setNearPlaneDistance(camera.getNearPlaneDistance() + 0.5);
+                cameraRef.setNearPlaneDistance(cameraRef.getNearPlaneDistance() + 0.5);
                 return true;
             case KeyEvent.KEY_n:
-                camera.setNearPlaneDistance(camera.getNearPlaneDistance() - 0.5);
+                cameraRef.setNearPlaneDistance(cameraRef.getNearPlaneDistance() - 0.5);
                 return true;
             case KeyEvent.KEY_F:
-                camera.setFarPlaneDistance(camera.getFarPlaneDistance() + 0.5);
+                cameraRef.setFarPlaneDistance(cameraRef.getFarPlaneDistance() + 0.5);
                 return true;
             case KeyEvent.KEY_f:
-                camera.setFarPlaneDistance(camera.getFarPlaneDistance() - 0.5);
+                cameraRef.setFarPlaneDistance(cameraRef.getFarPlaneDistance() - 0.5);
                 return true;
 
             case KeyEvent.KEY_i:
-                console.log(String(camera));
+                console.log(String(cameraRef));
                 return false;
 
             default:
-                return CameraController.changeViewVolumeWithKey(camera, keyEvent.getKeycode());
+                return CameraController.changeViewVolumeWithKey(cameraRef, keyEvent.getKeycode());
         }
     }
 
@@ -259,7 +265,7 @@ export class CameraControllerGoogleEarth extends CameraController {
      * fits the near and far planes to the height before it.
      */
     public zoomOut(jumpValue: number): void {
-        if (this.camera.getPosition().z() + jumpValue < CameraControllerGoogleEarth.MAXIMUM_HEIGHT) {
+        if (this.cameraRef.getPosition().z() + jumpValue < CameraControllerGoogleEarth.MAXIMUM_HEIGHT) {
             this.changeHeight(jumpValue);
         }
     }
@@ -269,7 +275,7 @@ export class CameraControllerGoogleEarth extends CameraController {
      * fits the near and far planes to the height before it.
      */
     public zoomIn(jumpValue: number): void {
-        if (this.camera.getPosition().z() - jumpValue >= CameraControllerGoogleEarth.MINIMUM_HEIGHT) {
+        if (this.cameraRef.getPosition().z() - jumpValue >= CameraControllerGoogleEarth.MINIMUM_HEIGHT) {
             this.changeHeight(-jumpValue);
         }
     }

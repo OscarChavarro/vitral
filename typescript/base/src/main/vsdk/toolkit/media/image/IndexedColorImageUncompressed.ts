@@ -11,7 +11,9 @@ export class IndexedColorImageUncompressed extends Image {
     private data: Int8Array | null = null;
     private xSize = 0;
     private ySize = 0;
+    /// OWN: released with this object and when `setColorTable` replaces it
     private colorTable: RGBColorPalette;
+    /// OWN: `colorTable`: ownership passes to this image; released with it; null for a new gray palette
     public constructor(colorTable: RGBColorPalette | null = null) {
         super();
         this.colorTable = colorTable ?? new RGBColorPalette();
@@ -26,8 +28,9 @@ export class IndexedColorImageUncompressed extends Image {
     }
 
     /** Also moves the pixels the image holds to the new allocator */
-    public override setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
-        super.setArrayAllocator(inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this image
+    public override setArrayAllocator(inArrayAllocatorRef: ArrayAllocator | null): void {
+        super.setArrayAllocator(inArrayAllocatorRef);
         if (this.data !== null) {
             const bytes: Uint8Array = this.getArrayAllocator().allocateUint8(this.data.length);
             const moved: Int8Array = new Int8Array(bytes.buffer, bytes.byteOffset, this.data.length);
@@ -66,6 +69,7 @@ export class IndexedColorImageUncompressed extends Image {
         return this.ySize;
     }
 
+    /// BORROW (return): attribute `data`; valid until the image is made again
     public getRawImage(): Int8Array {
         return this.data!;
     }
@@ -99,9 +103,11 @@ export class IndexedColorImageUncompressed extends Image {
         return unsigned(this.data![index]!);
     }
 
+    /// OWN (return): new object; the caller owns it
     public override getPixelRgb(x: number, y: number): RGBPixel;
-    public override getPixelRgb(x: number, y: number, p: RGBPixel): void;
-    public override getPixelRgb(x: number, y: number, p?: RGBPixel): RGBPixel | void {
+    /// BORROW: `pRef`: valid during the call
+    public override getPixelRgb(x: number, y: number, pRef: RGBPixel): void;
+    public override getPixelRgb(x: number, y: number, pRef?: RGBPixel): RGBPixel | void {
         const index = this.xSize * y + x;
         checkArrayIndex(index, this.data!.length);
         // Indexes beyond the palette take its last color
@@ -109,35 +115,41 @@ export class IndexedColorImageUncompressed extends Image {
             Math.min(VSDK.signedByte2unsignedInteger(this.data![index]!), this.colorTable.size() - 1),
         )!;
 
-        const target: RGBPixel = p ?? new RGBPixel();
-        target.r = VSDK.unsigned8BitInteger2signedByte(javaIntCast(color.r() * 255.0 + 0.5));
-        target.g = VSDK.unsigned8BitInteger2signedByte(javaIntCast(color.g() * 255.0 + 0.5));
-        target.b = VSDK.unsigned8BitInteger2signedByte(javaIntCast(color.b() * 255.0 + 0.5));
-        if (p) {
+        /// BORROW: parameter `pRef`; valid in this function
+        const targetRef: RGBPixel = pRef ?? new RGBPixel();
+        targetRef.setR(VSDK.unsigned8BitInteger2signedByte(javaIntCast(color.r() * 255.0 + 0.5)));
+        targetRef.setG(VSDK.unsigned8BitInteger2signedByte(javaIntCast(color.g() * 255.0 + 0.5)));
+        targetRef.setB(VSDK.unsigned8BitInteger2signedByte(javaIntCast(color.b() * 255.0 + 0.5)));
+        if (pRef) {
             return;
         }
-        return target;
+        return targetRef;
     }
 
+    /// BORROW (return): table owned by this image; valid until `setColorTable` or its end
     public getColorTable(): RGBColorPalette {
         return this.colorTable;
     }
 
+    /// OWN: `p`: ownership passes to this image; released with it; the previous one stays with its owner
     public setColorTable(p: RGBColorPalette): void {
         this.colorTable = p;
     }
 
-    public putPixelRgb(x: number, y: number, p: RGBPixel): void {
+    /// BORROW: `pRef`: valid during the call
+    public putPixelRgb(x: number, y: number, pRef: RGBPixel): void {
         this.putPixel(
             x,
             y,
             this.colorTable.selectNearestIndexToRgb(
-                new ColorRgb(unsigned(p.r) / 255, unsigned(p.g) / 255, unsigned(p.b) / 255),
+                new ColorRgb(unsigned(pRef.getR()) / 255, unsigned(pRef.getG()) / 255, unsigned(pRef.getB()) / 255),
             ),
         );
     }
 
+    /// OWN (return): new object; the caller owns it
     public exportToRgbImage(): RGBImageUncompressed {
+        /// OWN: returned to the caller
         const o = new RGBImageUncompressed();
         o.init(this.xSize, this.ySize);
         for (let x = 0; x < this.xSize; x++)
@@ -145,7 +157,9 @@ export class IndexedColorImageUncompressed extends Image {
         return o;
     }
 
+    /// OWN (return): new object; the caller owns it
     public exportToRgbaImage(): RGBAImageUncompressed {
+        /// OWN: returned to the caller
         const o = new RGBAImageUncompressed();
         o.init(this.xSize, this.ySize);
         for (let x = 0; x < this.xSize; x++)

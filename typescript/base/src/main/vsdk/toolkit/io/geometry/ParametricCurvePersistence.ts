@@ -40,32 +40,43 @@ export class ParametricCurvePersistence extends FilePersistenceElement {
     private static readonly TYPE = "type";
 
     /**
-    @param nodeRoot a `ParametricCurve` element
+    @param nodeRootRef a `ParametricCurve` element
     @return a new curve with the points of the element
     @throws XmlException if the node is not a curve, or an attribute or a
     vector is malformed
     */
-    public static nodeToParametricCurve(nodeRoot: Node | null): ParametricCurve {
-        if (!ParametricCurvePersistence.isElement(nodeRoot, ParametricCurvePersistence.rootName)) {
+    /// BORROW: `nodeRootRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static nodeToParametricCurve(nodeRootRef: Node | null): ParametricCurve {
+        if (!ParametricCurvePersistence.isElement(nodeRootRef, ParametricCurvePersistence.rootName)) {
             throw new XmlException("The node is not a curve");
         }
-        const curveElement = nodeRoot as Element;
+        /// BORROW: parameter `nodeRootRef`; valid in this function
+        const curveElementRef = nodeRootRef as Element;
+        /// OWN: returned to the caller
         const curve = new ParametricCurve();
-        if (curveElement.hasAttribute(ParametricCurvePersistence.APPROXIMATION_STEPS)) {
+        if (curveElementRef.hasAttribute(ParametricCurvePersistence.APPROXIMATION_STEPS)) {
             curve.setApproximationSteps(
                 ParametricCurvePersistence.integerAttribute(
-                    curveElement,
+                    curveElementRef,
                     ParametricCurvePersistence.APPROXIMATION_STEPS,
                 ),
             );
         }
 
-        for (const point of ParametricCurvePersistence.childElements(curveElement, ParametricCurvePersistence.POINT)) {
-            if (!point.hasAttribute(ParametricCurvePersistence.TYPE)) {
+        /// BORROW: element of `pointsRef`; valid in this function
+        for (const pointRef of ParametricCurvePersistence.childElements(
+            curveElementRef,
+            ParametricCurvePersistence.POINT,
+        )) {
+            if (!pointRef.hasAttribute(ParametricCurvePersistence.TYPE)) {
                 throw new XmlException("A point has no type");
             }
-            const type = ParametricCurvePersistence.integerAttribute(point, ParametricCurvePersistence.TYPE);
-            const vectorElements = ParametricCurvePersistence.childElements(point, ParametricCurvePersistence.VECTOR);
+            const type = ParametricCurvePersistence.integerAttribute(pointRef, ParametricCurvePersistence.TYPE);
+            const vectorElements = ParametricCurvePersistence.childElements(
+                pointRef,
+                ParametricCurvePersistence.VECTOR,
+            );
             let vectors: Vector3Dd[] | null = null;
             if (vectorElements.length > 0) {
                 vectors = vectorElements.map((element) => ParametricCurvePersistence.toVector(element));
@@ -76,19 +87,27 @@ export class ParametricCurvePersistence extends FilePersistenceElement {
     }
 
     /**
-    @param curve curve to write
-    @param document document that creates the nodes
+    @param curveRef curve to write
+    @param documentRef document that creates the nodes
     @return a new `ParametricCurve` element, not yet in the document
     */
-    public static toElement(curve: ParametricCurve, document: Document): Element {
-        const curveElement = document.createElement(ParametricCurvePersistence.rootName);
-        curveElement.setAttribute(ParametricCurvePersistence.APPROXIMATION_STEPS, "" + curve.getApproximationSteps());
-        for (let i = 0; i < curve.getPointSize(); i++) {
-            const point = document.createElement(ParametricCurvePersistence.POINT);
-            point.setAttribute(ParametricCurvePersistence.TYPE, "" + curve.getTypes()[i]!);
-            const vectors = curve.getPoint(i);
+    /// BORROW: `curveRef`, `documentRef`: valid during the call
+    /// OWN (return): new element without parent; the caller owns it, or appends it to a node
+    public static toElement(curveRef: ParametricCurve, documentRef: Document): Element {
+        /// OWN: returned to the caller
+        const curveElement = documentRef.createElement(ParametricCurvePersistence.rootName);
+        curveElement.setAttribute(
+            ParametricCurvePersistence.APPROXIMATION_STEPS,
+            "" + curveRef.getApproximationSteps(),
+        );
+        for (let i = 0; i < curveRef.getPointSize(); i++) {
+            /// OWN: released at the end of this function
+            const point = documentRef.createElement(ParametricCurvePersistence.POINT);
+            point.setAttribute(ParametricCurvePersistence.TYPE, "" + curveRef.getTypes()[i]!);
+            const vectors = curveRef.getPoint(i);
             for (let j = 0; vectors !== null && j < vectors.length; j++) {
-                const vector = document.createElement(ParametricCurvePersistence.VECTOR);
+                /// OWN: released at the end of this function
+                const vector = documentRef.createElement(ParametricCurvePersistence.VECTOR);
                 const v = vectors[j]!;
                 vector.textContent =
                     Double.toString(v.x()) + " " + Double.toString(v.y()) + " " + Double.toString(v.z());
@@ -100,14 +119,16 @@ export class ParametricCurvePersistence extends FilePersistenceElement {
     }
 
     /** True when the node is an element with the name. */
-    public static isElement(node: Node | null, name: string): boolean {
-        return node !== null && node.nodeType === ELEMENT_NODE && node.nodeName === name;
+    /// BORROW: `nodeRef`: valid during the call
+    public static isElement(nodeRef: Node | null, name: string): boolean {
+        return nodeRef !== null && nodeRef.nodeType === ELEMENT_NODE && nodeRef.nodeName === name;
     }
 
     /** The child elements of the element with the name, in order. */
-    public static childElements(parent: Element, name: string): Element[] {
+    /// BORROW: `parentRef`: valid during the call
+    public static childElements(parentRef: Element, name: string): Element[] {
         const children: Element[] = [];
-        const nodes = parent.childNodes;
+        const nodes = parentRef.childNodes;
         for (let i = 0; i < nodes.length; i++) {
             const node = nodes.item(i);
             if (ParametricCurvePersistence.isElement(node, name)) {
@@ -121,8 +142,9 @@ export class ParametricCurvePersistence extends FilePersistenceElement {
     The value of an attribute of the element as an integer.
     @throws XmlException if it is not an integer
     */
-    public static integerAttribute(element: Element, name: string): number {
-        const value = ParametricCurvePersistence.javaTrim(element.getAttribute(name) ?? "");
+    /// BORROW: `elementRef`: valid during the call
+    public static integerAttribute(elementRef: Element, name: string): number {
+        const value = ParametricCurvePersistence.javaTrim(elementRef.getAttribute(name) ?? "");
         try {
             return Integer.parseInt(value);
         } catch (e) {
@@ -138,8 +160,9 @@ export class ParametricCurvePersistence extends FilePersistenceElement {
     space.
     @throws XmlException if it has not three numbers
     */
-    private static toVector(element: Element): Vector3Dd {
-        const text = ParametricCurvePersistence.javaTrim(element.textContent ?? "");
+    /// BORROW: `elementRef`: valid during the call
+    private static toVector(elementRef: Element): Vector3Dd {
+        const text = ParametricCurvePersistence.javaTrim(elementRef.textContent ?? "");
         // Java's split("\\s+") of a trimmed text (Java's \\s has U+000B)
         // eslint-disable-next-line no-control-regex
         const coordinates = text.split(/[ \t\n\x0B\f\r]+/);

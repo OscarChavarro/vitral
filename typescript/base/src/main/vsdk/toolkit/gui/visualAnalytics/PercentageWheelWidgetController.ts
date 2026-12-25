@@ -18,11 +18,13 @@ counterclockwise from the x axis, when its distance to the position (in
 units of the scale) is between the inner radius and the outer border.
 */
 export class PercentageWheelWidgetController extends Controller {
-    private readonly controlledWidget: PercentageWheelWidget;
+    /// BORROW: widget of the caller; must outlive this controller
+    private readonly controlledWidgetRef: PercentageWheelWidget;
 
-    public constructor(controlledWidget: PercentageWheelWidget) {
+    /// BORROW: `controlledWidgetRef`: kept in attribute `controlledWidgetRef`
+    public constructor(controlledWidgetRef: PercentageWheelWidget) {
         super();
-        this.controlledWidget = controlledWidget;
+        this.controlledWidgetRef = controlledWidgetRef;
     }
 
     public processMousePressedEvent(e: MouseEvent, c: Camera): boolean {
@@ -34,7 +36,7 @@ export class PercentageWheelWidgetController extends Controller {
             return false;
         }
 
-        this.controlledWidget.setSelectedSector(i);
+        this.controlledWidgetRef.setSelectedSector(i);
 
         return true;
     }
@@ -56,7 +58,7 @@ export class PercentageWheelWidgetController extends Controller {
             return false;
         }
 
-        this.controlledWidget.setHighligtedSector(i);
+        this.controlledWidgetRef.setHighligtedSector(i);
 
         return true;
     }
@@ -66,17 +68,19 @@ export class PercentageWheelWidgetController extends Controller {
     wheel or the wheel has no sectors
     */
     private selectSector(x: number, y: number, c: Camera): number {
-        const dataset: VisualVariableSet | null = this.controlledWidget.getDataset();
-        if (dataset === null || dataset.getDoubles().isEmpty()) {
+        /// BORROW: result of `PercentageWheelWidget.getDataset`; valid in this function
+        const datasetRef: VisualVariableSet | null = this.controlledWidgetRef.getDataset();
+        if (datasetRef === null || datasetRef.getDoubles().isEmpty()) {
             return -1;
         }
         let i: number;
-        const p: Vector3Dd = this.controlledWidget.getPosition();
+        const p: Vector3Dd = this.controlledWidgetRef.getPosition();
         let ray: Ray;
         c.updateVectors();
         ray = new CameraRaySampler(c).generateRay(x, y);
         let plane: InfinitePlane;
         plane = new InfinitePlane(new Vector3Dd(0, 0, 1), p);
+        /// OWN: released at the end of this function
         const hit: Ray | null = plane.doIntersectionFirstHit(ray);
         if (hit === null) {
             return -1;
@@ -90,18 +94,18 @@ export class PercentageWheelWidgetController extends Controller {
         r = inPlane.length();
         angle = JavaMath.toDegrees(inPlane.obtainSphericalThetaAngle());
 
-        r = r / this.controlledWidget.getScale();
+        r = r / this.controlledWidgetRef.getScale();
 
-        if (r < this.controlledWidget.getInnerRadius()) {
+        if (r < this.controlledWidgetRef.getInnerRadius()) {
             // User has click inside label center, nothing happens
             return -1;
-        } else if (r > this.controlledWidget.getOuterRadius() + this.controlledWidget.getBorderWidth()) {
+        } else if (r > this.controlledWidgetRef.getOuterRadius() + this.controlledWidgetRef.getBorderWidth()) {
             // User has click outside wheel, nothing happens
             return -1;
         }
 
         let N: number;
-        N = dataset.getDoubles().size();
+        N = datasetRef.getDoubles().size();
 
         // Java's `(int)Math.floor(...)` narrows a double to int
         i = Math.trunc(Math.floor(angle * (N / 360.0)));
@@ -111,7 +115,8 @@ export class PercentageWheelWidgetController extends Controller {
     /**
      * @return the controlledWidget
      */
+    /// BORROW (return): attribute `controlledWidgetRef`
     public getControlledWidget(): PercentageWheelWidget {
-        return this.controlledWidget;
+        return this.controlledWidgetRef;
     }
 }

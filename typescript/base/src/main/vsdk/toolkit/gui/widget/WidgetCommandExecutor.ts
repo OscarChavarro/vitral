@@ -1,7 +1,7 @@
 import { PresentationElement } from "../PresentationElement.js";
 
 export abstract class WidgetCommandExecutor extends PresentationElement {
-    protected commandCache: Map<number, string>;
+    private commandCache: Map<number, string>;
 
     public constructor() {
         super();

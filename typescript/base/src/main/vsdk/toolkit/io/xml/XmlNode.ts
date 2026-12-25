@@ -13,11 +13,13 @@ export class XmlNode extends FilePersistenceElement {
     public static readonly NOTAG_NAME = "_NOTAG_";
     public static readonly CONTENT_PARAM = "content";
 
+    /// OWN: parameters of this node; released with it
     private readonly params = new ArrayList<XmlNodeParam>();
     private sourceStart = 0;
     private sourceEnd = 0;
     private closed = false;
-    private currentParam: XmlNodeParam | null = null;
+    /// ARENA: last element of `params`, or null; released with this node
+    private currentParamRef: XmlNodeParam | null = null;
 
     /** With a content, a segment with a content parameter, as the ones out of the tags. */
     public constructor(
@@ -26,6 +28,7 @@ export class XmlNode extends FilePersistenceElement {
     ) {
         super();
         if (content !== undefined) {
+            /// OWN: handed to list `params`
             const p = new XmlNodeParam(XmlNode.CONTENT_PARAM);
             p.setValue(content);
             this.params.add(p);
@@ -67,14 +70,14 @@ export class XmlNode extends FilePersistenceElement {
 
     /** Adds a parameter without value, which `addString` gives one. */
     public addIdentifier(val: string): void {
-        this.currentParam = new XmlNodeParam(val);
-        this.params.add(this.currentParam);
+        this.currentParamRef = new XmlNodeParam(val);
+        this.params.add(this.currentParamRef);
     }
 
     /** Sets the value of the last parameter added by `addIdentifier`, if any. */
     public addString(val: string): void {
-        if (this.currentParam !== null) {
-            this.currentParam.setValue(val);
+        if (this.currentParamRef !== null) {
+            this.currentParamRef.setValue(val);
         }
     }
 
@@ -83,9 +86,10 @@ export class XmlNode extends FilePersistenceElement {
     is none or it has no value
     */
     public getValueByParam(key: string): string | null {
-        for (const p of this.params) {
-            if (p.getParam() === key) {
-                return p.getValue();
+        /// BORROW: element of `params`; valid in this function
+        for (const pRef of this.params) {
+            if (pRef.getParam() === key) {
+                return pRef.getValue();
             }
         }
         return null;

@@ -113,7 +113,7 @@ export class ImagePersistenceRasterImport {
         for (let y = 0; y < rgb.getYSize(); y++) {
             for (let x = 0; x < rgb.getXSize(); x++) {
                 const pixel = rgb.getPixelRgb(x, y);
-                image.putPixel(x, y, pixel.r, pixel.g, pixel.b, 255);
+                image.putPixel(x, y, pixel.getR(), pixel.getG(), pixel.getB(), 255);
             }
         }
         return image;

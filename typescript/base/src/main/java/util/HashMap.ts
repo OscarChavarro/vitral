@@ -21,6 +21,7 @@ interface HashMapSlot<K, V> extends MapEntry<K, V> {
 
 /** Java Map semantics with Java-style equals dispatch for object keys. */
 export class HashMap<K, V> implements Iterable<MapEntry<K, V>> {
+    /// OWN: slots of this map; each one is released when its key is removed
     private readonly entriesArray: HashMapSlot<K, V>[] = [];
     /**
     Slots grouped by their cached hash, playing the role of a
@@ -28,6 +29,7 @@ export class HashMap<K, V> implements Iterable<MapEntry<K, V>> {
     slots that hashed the same way. Keys with no `hashCode()` are absent here
     and fall back to a scan of `entriesArray`.
     */
+    /// OWN: array of buckets held until `clear`; its entries held until `clear` or `remove`
     private readonly buckets = new Map<number, HashMapSlot<K, V>[]>();
     private modificationCount = 0;
 
@@ -46,23 +48,28 @@ export class HashMap<K, V> implements Iterable<MapEntry<K, V>> {
     public containsValue(value: V): boolean {
         return this.entriesArray.some((entry) => Objects.equals(entry.value, value));
     }
+    /// BORROW (return): value inside an entry of this map, or null; valid until its key is removed or the map is
+    /// cleared or assigned
     public get(key: K): V | undefined {
         return this.findSlot(key)?.value;
     }
     public getOrDefault(key: K, defaultValue: V): V {
-        const slot = this.findSlot(key);
-        return slot === undefined ? defaultValue : slot.value;
+        /// BORROW: result of `findSlot`; valid in this function
+        const slotRef = this.findSlot(key);
+        return slotRef === undefined ? defaultValue : slotRef.value;
     }
 
     /** Java Map.put: returns the prior value, or undefined for Java null/absent. */
     public put(key: K, value: V): V | undefined {
-        const existing = this.findSlot(key);
-        if (existing !== undefined) {
-            const previous = existing.value;
-            existing.value = value;
+        /// BORROW: result of `findSlot`; valid in this function
+        const existingRef = this.findSlot(key);
+        if (existingRef !== undefined) {
+            const previous = existingRef.value;
+            existingRef.value = value;
             return previous;
         }
         const hash = HashMap.javaHashCode(key);
+        /// OWN: handed to list `entriesArray`, handed to a new list, handed to list `bucket`
         const slot: HashMapSlot<K, V> = { key, value, hash };
         this.entriesArray.push(slot);
         if (hash !== undefined) {
@@ -79,18 +86,19 @@ export class HashMap<K, V> implements Iterable<MapEntry<K, V>> {
     }
     /** Java Map.remove: returns the prior value, or undefined for Java null/absent. */
     public remove(key: K): V | undefined {
-        const slot = this.findSlot(key);
-        if (slot === undefined) return undefined;
-        this.entriesArray.splice(this.entriesArray.indexOf(slot), 1);
-        if (slot.hash !== undefined) {
-            const bucket = this.buckets.get(slot.hash);
+        /// BORROW: result of `findSlot`; valid in this function
+        const slotRef = this.findSlot(key);
+        if (slotRef === undefined) return undefined;
+        this.entriesArray.splice(this.entriesArray.indexOf(slotRef), 1);
+        if (slotRef.hash !== undefined) {
+            const bucket = this.buckets.get(slotRef.hash);
             if (bucket !== undefined) {
-                bucket.splice(bucket.indexOf(slot), 1);
-                if (bucket.length === 0) this.buckets.delete(slot.hash);
+                bucket.splice(bucket.indexOf(slotRef), 1);
+                if (bucket.length === 0) this.buckets.delete(slotRef.hash);
             }
         }
         this.modificationCount++;
-        return slot.value;
+        return slotRef.value;
     }
     public clear(): void {
         if (this.entriesArray.length > 0) {
@@ -111,13 +119,15 @@ export class HashMap<K, V> implements Iterable<MapEntry<K, V>> {
 
     public *[Symbol.iterator](): IterableIterator<MapEntry<K, V>> {
         const expectedModificationCount = this.modificationCount;
-        for (const entry of this.entriesArray) {
+        /// BORROW: element of `entriesArray`; valid in this function
+        for (const entryRef of this.entriesArray) {
             if (this.modificationCount !== expectedModificationCount)
                 throw new IllegalStateException("Map modified during iteration");
-            yield entry;
+            yield entryRef;
         }
     }
 
+    /// BORROW (return): element of `entriesArray`, element of `buckets.get(hash)`
     private findSlot(key: K): HashMapSlot<K, V> | undefined {
         const hash = HashMap.javaHashCode(key);
         if (hash === undefined) {

@@ -23,28 +23,32 @@ before it. A corner of a face refers to the texture coordinates and the
 normal of the same number as its vertex, when the mesh has them.</p>
 */
 export class WriterObj extends FilePersistenceElement {
-    public static exportEnvironment(inOutputStream: OutputStream, inScene: SimpleScene): void {
+    /// BORROW: `inSceneRef`: valid during the call
+    public static exportEnvironment(inOutputStream: OutputStream, inSceneRef: SimpleScene): void {
         FilePersistenceElement.writeAsciiLine(inOutputStream, "# OBJ File generated with VitralSDK.");
         FilePersistenceElement.writeAsciiLine(inOutputStream, "# http://sophia.javeriana.edu.co/~ochavarr");
 
         let verticesBefore: number = 0;
-        const bodies = inScene.getSimpleBodies();
+        const bodies = inSceneRef.getSimpleBodies();
         for (let i: number = 0; i < bodies.size(); i++) {
-            const mesh: TriangleMesh | null = WriterObj.meshOf(bodies.get(i).getGeometry());
-            if (mesh !== null) {
-                WriterObj.exportMesh(inOutputStream, mesh, verticesBefore);
-                verticesBefore += mesh.getNumVertices();
+            /// BORROW: result of `WriterObj.meshOf`; valid in this function
+            const meshRef: TriangleMesh | null = WriterObj.meshOf(bodies.get(i).getGeometry());
+            if (meshRef !== null) {
+                WriterObj.exportMesh(inOutputStream, meshRef, verticesBefore);
+                verticesBefore += meshRef.getNumVertices();
             }
         }
     }
 
     /** The triangle mesh that a geometry is or has, or null. */
-    private static meshOf(geometry: Geometry | null): TriangleMesh | null {
-        if (geometry instanceof FunctionalExplicitSurface) {
-            return geometry.getInternalTriangleMesh();
+    /// BORROW: `geometryRef`: valid during the call
+    /// BORROW (return): result of `FunctionalExplicitSurface.getInternalTriangleMesh`, parameter `geometryRef`
+    private static meshOf(geometryRef: Geometry | null): TriangleMesh | null {
+        if (geometryRef instanceof FunctionalExplicitSurface) {
+            return geometryRef.getInternalTriangleMesh();
         }
-        if (geometry instanceof TriangleMesh) {
-            return geometry;
+        if (geometryRef instanceof TriangleMesh) {
+            return geometryRef;
         }
         return null;
     }
@@ -53,13 +57,14 @@ export class WriterObj extends FilePersistenceElement {
     Writes the vertices of the mesh and its object, whose vertex numbers
     start after `verticesBefore`.
     */
-    private static exportMesh(out: OutputStream, mesh: TriangleMesh, verticesBefore: number): void {
-        const numVertices: number = mesh.getNumVertices();
-        const numTriangles: number = mesh.getNumTriangles();
-        const positions: Float64Array = mesh.getVertexPositions()!;
-        const normals: Float64Array | null = mesh.getVertexNormals();
-        const uvs: Float64Array | null = mesh.getVertexUvs();
-        const triangles: Int32Array = mesh.getTriangleIndexes()!;
+    /// BORROW: `meshRef`: valid during the call
+    private static exportMesh(out: OutputStream, meshRef: TriangleMesh, verticesBefore: number): void {
+        const numVertices: number = meshRef.getNumVertices();
+        const numTriangles: number = meshRef.getNumTriangles();
+        const positions: Float64Array = meshRef.getVertexPositions()!;
+        const normals: Float64Array | null = meshRef.getVertexNormals();
+        const uvs: Float64Array | null = meshRef.getVertexUvs();
+        const triangles: Int32Array = meshRef.getTriangleIndexes()!;
         let i: number;
 
         FilePersistenceElement.writeAsciiLine(out, "# " + numVertices + " vertex positions");

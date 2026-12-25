@@ -22,14 +22,15 @@ export class InetAddress {
     }
 
     /**
-    @param address the 4 bytes of the address, in network byte order
+    @param addressRef the 4 bytes of the address, in network byte order
     @throws UnknownHostException if the length is another one
     */
-    public static getByAddress(address: ArrayLike<number>): InetAddress {
-        if (address.length !== 4) {
+    /// BORROW: `addressRef`: valid during the call
+    public static getByAddress(addressRef: ArrayLike<number>): InetAddress {
+        if (addressRef.length !== 4) {
             throw new UnknownHostException("addr is of illegal length");
         }
-        return new InetAddress(address[0]!, address[1]!, address[2]!, address[3]!);
+        return new InetAddress(addressRef[0]!, addressRef[1]!, addressRef[2]!, addressRef[3]!);
     }
 
     /**
@@ -81,6 +82,7 @@ export class InetAddress {
     }
 
     /** @return a copy of the 4 bytes of the address, in network byte order */
+    /// OWN (return): new copy of the address; the caller owns it
     public getAddress(): Uint8Array {
         return this.address.slice();
     }

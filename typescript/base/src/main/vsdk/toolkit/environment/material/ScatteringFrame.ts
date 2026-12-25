@@ -80,7 +80,8 @@ export class ScatteringFrame {
     Direction distributed as cos(theta) around Z, from variates xi1 (azimuth)
     and xi2 (polar); its density cos(theta) / pi goes to density[0]
     */
-    public sampleCosine(xi1: number, xi2: number, density: number[]): Vector3Dd {
+    /// BORROW: `densityRef`: valid during the call
+    public sampleCosine(xi1: number, xi2: number, densityRef: number[]): Vector3Dd {
         // [ARVO1995b] section 2: (xi1, xi2) in [0,1]^2 mapped to azimuth and polar angle
         const phi = 2.0 * Math.PI * xi1;
         const cosPhi = Math.cos(phi);
@@ -89,7 +90,7 @@ export class ScatteringFrame {
         const sinTheta = Math.sqrt(xi2);
 
         const planar = ScatteringArithmetic.combine(cosPhi, this.x, sinPhi, this.y);
-        density[0] = cosTheta / Math.PI;
+        densityRef[0] = cosTheta / Math.PI;
         return ScatteringArithmetic.combine(sinTheta, planar, cosTheta, this.z);
     }
 
@@ -98,7 +99,8 @@ export class ScatteringFrame {
     (n + 1) cos(theta)^n / (2 pi), computed in double precision, goes to
     density[0]
     */
-    public samplePhong(n: number, xi1: number, xi2: number, density: number[]): Vector3Dd {
+    /// BORROW: `densityRef`: valid during the call
+    public samplePhong(n: number, xi1: number, xi2: number, densityRef: number[]): Vector3Dd {
         // [ARVO1995b] section 2: the same mapping with the radial distribution of cos^n
         const phi = 2.0 * Math.PI * xi1;
         const cosPhi = Math.cos(phi);
@@ -107,7 +109,7 @@ export class ScatteringFrame {
         const sinTheta = Math.sqrt(1.0 - cosTheta * cosTheta);
 
         const planar = ScatteringArithmetic.combine(cosPhi, this.x, sinPhi, this.y);
-        density[0] = ((n + 1.0) * Math.pow(cosTheta, n)) / (2.0 * Math.PI);
+        densityRef[0] = ((n + 1.0) * Math.pow(cosTheta, n)) / (2.0 * Math.PI);
         return ScatteringArithmetic.combine(sinTheta, planar, cosTheta, this.z);
     }
 
@@ -130,22 +132,23 @@ export class ScatteringFrame {
     the side of `in` and beyond; on total internal reflection
     totalInternalReflection[0] is set and the mirror direction is returned
     */
+    /// BORROW: `totalInternalReflectionRef`: valid during the call
     public static idealRefraction(
         inDirection: Vector3Dd,
         normal: Vector3Dd,
         inIndex: number,
         outIndex: number,
-        totalInternalReflection: boolean[],
+        totalInternalReflectionRef: boolean[],
     ): Vector3Dd {
         // [GLAS1989]: real part of the indices only
         const ratio = inIndex / outIndex;
         const cosIncident = -ScatteringArithmetic.dot(inDirection, normal);
         const cosTransmitted2 = 1 + ratio * ratio * (cosIncident * cosIncident - 1);
         if (cosTransmitted2 < 0) {
-            totalInternalReflection[0] = true;
+            totalInternalReflectionRef[0] = true;
             return ScatteringFrame.idealReflection(inDirection, normal);
         }
-        totalInternalReflection[0] = false;
+        totalInternalReflectionRef[0] = false;
         const cosTransmitted = Math.sqrt(cosTransmitted2);
         const normalScale = ratio * cosIncident - cosTransmitted;
         const scaled = ScatteringArithmetic.scale(ratio, inDirection);

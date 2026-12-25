@@ -18,7 +18,8 @@ are; here they are decoded as UTF-8 (VRML 97, 4.3) into Java strings, which
 export class _WrlTokenizer {
     private static readonly BUFFER_SIZE: number = 8192;
 
-    private source: PersistenceElement;
+    /// BORROW: data of the caller of the parser; must outlive this tokenizer
+    private sourceRef: PersistenceElement;
 
     private buffer: Uint8Array;
 
@@ -59,7 +60,7 @@ export class _WrlTokenizer {
                 return;
             }
             try {
-                this.source.readBytes(this.buffer, 0, count);
+                this.sourceRef.readBytes(this.buffer, 0, count);
             } catch (caught) {
                 if (caught instanceof IOException) {
                     this.readFailed = true;
@@ -76,7 +77,7 @@ export class _WrlTokenizer {
         while (this.bufferLength < _WrlTokenizer.BUFFER_SIZE) {
             let value: number;
             try {
-                value = this.source.readUInt8();
+                value = this.sourceRef.readUInt8();
             } catch (caught) {
                 if (caught instanceof EOFException) {
                     this.exhausted = true;
@@ -243,8 +244,9 @@ export class _WrlTokenizer {
         return c >= 0x30 && c <= 0x39;
     }
 
-    public constructor(inSource: PersistenceElement) {
-        this.source = inSource;
+    /// BORROW: `inSourceRef`: data of the caller of the parser; must outlive this tokenizer
+    public constructor(inSourceRef: PersistenceElement) {
+        this.sourceRef = inSourceRef;
         this.bufferLength = 0;
         this.bufferPosition = 0;
         this.remaining = 0;
@@ -255,10 +257,10 @@ export class _WrlTokenizer {
         this.lookahead = new _WrlToken();
         this.hasLookahead = false;
         this.buffer = new Uint8Array(_WrlTokenizer.BUFFER_SIZE);
-        if (this.source !== null && this.source.isSeekable()) {
+        if (this.sourceRef !== null && this.sourceRef.isSeekable()) {
             try {
-                let size: number = this.source.length();
-                let offset: number = this.source.position();
+                let size: number = this.sourceRef.length();
+                let offset: number = this.sourceRef.position();
                 if (size >= 0) {
                     this.lengthKnown = true;
                     this.remaining = size - offset;
@@ -271,7 +273,7 @@ export class _WrlTokenizer {
                 }
             }
         }
-        if (this.source === null) {
+        if (this.sourceRef === null) {
             this.exhausted = true;
         }
     }

@@ -53,7 +53,7 @@ describe("GuiPersistenceTest", () => {
     };
 
     function alpha(image: RGBAImageUncompressed, x: number): number {
-        return image.getPixel(x, 0).a & 0xff;
+        return image.getPixel(x, 0).getA() & 0xff;
     }
 
     it("given_definitionWithEveryPart_when_importingIt_then_buildsTheWidgetModel", async () => {
@@ -111,7 +111,7 @@ describe("GuiPersistenceTest", () => {
         expect(open.getHelp()).toBe("first second");
         expect(alpha(open.getIcon()!, 0)).toBe(60);
         expect(alpha(open.getIcon()!, 1)).toBe(0);
-        expect(open.getIcon()!.getPixel(0, 0).r & 0xff).toBe(255);
+        expect(open.getIcon()!.getPixel(0, 0).getR() & 0xff).toBe(255);
         // Without its mask, the secondary icon keeps its alpha
         expect(alpha(open.getSecondaryIcon()!, 1)).toBe(255);
         expect(open.getSecondaryIconTransparency()).toBeNull();

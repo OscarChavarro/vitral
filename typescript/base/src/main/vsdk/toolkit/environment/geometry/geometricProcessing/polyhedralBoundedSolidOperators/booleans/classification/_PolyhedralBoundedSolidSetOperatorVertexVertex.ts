@@ -1,25 +1,31 @@
 import { _PolyhedralBoundedSolidOperator } from "../../_PolyhedralBoundedSolidOperator.js";
 import type { _PolyhedralBoundedSolidVertex } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.js";
 export class _PolyhedralBoundedSolidSetOperatorVertexVertex extends _PolyhedralBoundedSolidOperator {
-    private va: _PolyhedralBoundedSolidVertex | null = null;
-    private vb: _PolyhedralBoundedSolidVertex | null = null;
+    /// ARENA: vertex of the solid's `verticesList`; released with the solid
+    private vaRef: _PolyhedralBoundedSolidVertex | null = null;
+    /// ARENA: vertex of the solid's `verticesList`; released with the solid
+    private vbRef: _PolyhedralBoundedSolidVertex | null = null;
     public override toString(): string {
-        return `(${this.va}) / (${this.vb}}`;
+        return `(${this.vaRef}) / (${this.vbRef}}`;
     }
 
+    /// ARENA (return): vertex of the solid's `verticesList`; released with the solid
     public getVa(): _PolyhedralBoundedSolidVertex | null {
-        return this.va;
+        return this.vaRef;
     }
 
-    public setVa(value: _PolyhedralBoundedSolidVertex | null): void {
-        this.va = value;
+    /// ARENA: `valueRef`: vertex of the solid's `verticesList`; released with the solid
+    public setVa(valueRef: _PolyhedralBoundedSolidVertex | null): void {
+        this.vaRef = valueRef;
     }
 
+    /// ARENA (return): vertex of the solid's `verticesList`; released with the solid
     public getVb(): _PolyhedralBoundedSolidVertex | null {
-        return this.vb;
+        return this.vbRef;
     }
 
-    public setVb(value: _PolyhedralBoundedSolidVertex | null): void {
-        this.vb = value;
+    /// ARENA: `valueRef`: vertex of the solid's `verticesList`; released with the solid
+    public setVb(valueRef: _PolyhedralBoundedSolidVertex | null): void {
+        this.vbRef = valueRef;
     }
 }

@@ -25,6 +25,7 @@ export class MidiDeviceOutput implements MidiOutput {
         return this.name;
     }
 
+    /// OWN (return): new object; the caller owns it
     public createEngine(sequence: MidiSequence): MidiEngine {
         return new MidiSequencer(sequence, this.synthesizer, this.device);
     }

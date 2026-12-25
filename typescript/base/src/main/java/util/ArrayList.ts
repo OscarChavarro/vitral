@@ -62,12 +62,13 @@ export class ArrayList<T> implements Iterable<T> {
     public addAll(index: number, values: Iterable<T>): boolean;
     public addAll(indexOrValues: number | Iterable<T>, values?: Iterable<T>): boolean {
         const index = typeof indexOrValues === "number" ? indexOrValues : this.size();
-        const source = typeof indexOrValues === "number" ? values : indexOrValues;
+        /// BORROW: storage of the other list; valid in this function
+        const sourceRef = typeof indexOrValues === "number" ? values : indexOrValues;
         this.requirePositionIndex(index);
         // Java's `c.toArray()` on a null collection
-        if (source === undefined || source === null) throw new NullPointerException();
+        if (sourceRef === undefined || sourceRef === null) throw new NullPointerException();
         // A copy first, so that list.addAll(list) appends a copy of the list
-        const additions = Array.from(source);
+        const additions = Array.from(sourceRef);
         if (additions.length === 0) return false;
         // Element by element, not as arguments of splice, whose count the
         // engine limits (about 10^5)
@@ -118,9 +119,11 @@ export class ArrayList<T> implements Iterable<T> {
     sequence, by the natural order of the elements when the comparator is
     null.
     */
-    public sort(c: Comparator<T> | null): void {
-        const comparator = c ?? new _NaturalOrderComparator<T>();
-        TimSort.sort(this.elements, 0, this.elements.length, (left: T, right: T) => comparator.compare(left, right));
+    /// BORROW: `cRef`: valid during the call
+    public sort(cRef: Comparator<T> | null): void {
+        /// BORROW: parameter `cRef`; valid in this function
+        const comparatorRef = cRef ?? new _NaturalOrderComparator<T>();
+        TimSort.sort(this.elements, 0, this.elements.length, (left: T, right: T) => comparatorRef.compare(left, right));
         this.modificationCount++;
     }
     public toArray(): T[] {

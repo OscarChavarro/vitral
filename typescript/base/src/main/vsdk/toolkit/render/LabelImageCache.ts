@@ -24,17 +24,19 @@ export class LabelImageCache implements InputGizmo2DPainter.TextMeasurer {
     private static readonly HEIGHT_REFERENCE_TEXT = "0";
     private static readonly MEASURE_COLOR = new ColorRgb(1, 1, 1);
 
-    private readonly provider: LabelImageProvider;
+    /// BORROW: provider of the caller; must outlive this cache
+    private readonly providerRef: LabelImageProvider;
     private images = new Map<string, RGBAImageUncompressed>();
     private usedImages = new Map<string, RGBAImageUncompressed>();
     private sizes = new Map<string, number[]>();
     private usedSizes = new Map<string, number[]>();
 
     /**
-    @param provider rasterizer of the texts
+    @param providerRef rasterizer of the texts
     */
-    public constructor(provider: LabelImageProvider) {
-        this.provider = provider;
+    /// BORROW: `providerRef`: kept in attribute `providerRef`
+    public constructor(providerRef: LabelImageProvider) {
+        this.providerRef = providerRef;
     }
 
     private static keyOf(text: string, color: ColorRgb, fontSize: number): string {
@@ -48,20 +50,22 @@ export class LabelImageCache implements InputGizmo2DPainter.TextMeasurer {
     /**
     @return the image of a label, created the first time it is asked for
     */
+    /// BORROW (return): image of this cache; valid until `releaseUnused` or `releaseAll` gives it away
     public get(text: string, color: ColorRgb, fontSize: number): RGBAImageUncompressed {
         const key = LabelImageCache.keyOf(text, color, fontSize);
-        let image = this.usedImages.get(key);
+        /// ARENA: image of `usedImages` or `images`, made here when it is missing; released with this cache
+        let imageRef = this.usedImages.get(key);
 
-        if (image !== undefined) {
-            return image;
+        if (imageRef !== undefined) {
+            return imageRef;
         }
-        image = this.images.get(key);
+        imageRef = this.images.get(key);
         this.images.delete(key);
-        if (image === undefined) {
-            image = this.provider.createLabelImage(LabelImageCache.visibleText(text), color, fontSize);
+        if (imageRef === undefined) {
+            imageRef = this.providerRef.createLabelImage(LabelImageCache.visibleText(text), color, fontSize);
         }
-        this.usedImages.set(key, image);
-        return image;
+        this.usedImages.set(key, imageRef);
+        return imageRef;
     }
 
     private size(text: string, fontSize: number): number[] {
@@ -74,7 +78,8 @@ export class LabelImageCache implements InputGizmo2DPainter.TextMeasurer {
         size = this.sizes.get(key);
         this.sizes.delete(key);
         if (size === undefined) {
-            const image = this.provider.createLabelImage(
+            /// OWN: new image of the provider, made only to measure it; released at the end of this block
+            const image = this.providerRef.createLabelImage(
                 LabelImageCache.visibleText(text),
                 LabelImageCache.MEASURE_COLOR,
                 fontSize,
@@ -115,8 +120,9 @@ export class LabelImageCache implements InputGizmo2DPainter.TextMeasurer {
     public releaseAll(): RGBAImageUncompressed[] {
         const all = [...this.images.values()];
 
-        for (const image of this.usedImages.values()) {
-            all.push(image);
+        /// BORROW: element of `usedImages.values()`; valid in this function
+        for (const imageRef of this.usedImages.values()) {
+            all.push(imageRef);
         }
         this.images.clear();
         this.usedImages.clear();

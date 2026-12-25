@@ -57,7 +57,8 @@ export class HeightFieldSolid extends Solid {
 
     private heights: Float32Array;
     // Allocates `heights` (null: the heap)
-    private arrayAllocator: ArrayAllocator | null = null;
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this object
+    private arrayAllocatorRef: ArrayAllocator | null = null;
 
     private minimum: Vector3Dd;
 
@@ -91,6 +92,7 @@ export class HeightFieldSolid extends Solid {
         return this.heights[z * this.columns + x]!;
     }
 
+    /// BORROW (return): element of `blocks`
     private blockAt(x: number, z: number): HeightFieldBlock | null {
         if (x < 0 || z < 0 || x >= this.blockColumns || z >= this.blockRows) return null;
         return this.blocks.get(x * this.blockRows + z);
@@ -226,15 +228,16 @@ export class HeightFieldSolid extends Solid {
         return 1;
     }
 
+    /// BORROW: `blockRef`: valid during the call
     private intersectSubBlock(
-        block: HeightFieldBlock | null,
+        blockRef: HeightFieldBlock | null,
         origin: Vector3Dd,
         direction: Vector3Dd,
         state: HeightFieldTraversal,
         start: Vector3Dd,
         end: Vector3Dd,
     ): number {
-        if (block === null) {
+        if (blockRef === null) {
             return 0;
         }
         let y1: number;
@@ -250,11 +253,11 @@ export class HeightFieldSolid extends Solid {
         let length: number;
         let i: number;
 
-        if (HeightFieldSolid.minValue(start.y(), end.y()) > block.getMaximumHeight()) {
+        if (HeightFieldSolid.minValue(start.y(), end.y()) > blockRef.getMaximumHeight()) {
             return 0;
         }
 
-        if (HeightFieldSolid.maxValue(start.y(), end.y()) < block.getMinimumHeight()) {
+        if (HeightFieldSolid.maxValue(start.y(), end.y()) < blockRef.getMinimumHeight()) {
             return 0;
         }
 
@@ -378,9 +381,12 @@ export class HeightFieldSolid extends Solid {
         end: Vector3Dd,
     ): number {
         // cpp swaps pointers to two Vector3Dd values; the port swaps one-element holders.
-        let curr: Vector3Dd[];
-        let next: Vector3Dd[];
-        let temp: Vector3Dd[];
+        /// BORROW: `nextRef`, `temp1`; valid in this function
+        let currRef: Vector3Dd[];
+        /// BORROW: `tempRef`, `temp2`; valid in this function
+        let nextRef: Vector3Dd[];
+        /// BORROW: `currRef`; valid in this function
+        let tempRef: Vector3Dd[];
         let temp1: Vector3Dd[] = [new Vector3Dd()];
         let temp2: Vector3Dd[] = [new Vector3Dd()];
         let sx: number;
@@ -417,9 +423,9 @@ export class HeightFieldSolid extends Solid {
         zSize = JavaMath.abs(Math.trunc(ez * invBlkSize) - Math.trunc(sz * invBlkSize));
         length = xSize + zSize;
 
-        curr = temp1;
-        next = temp2;
-        curr[0] = new Vector3Dd(x, y, z);
+        currRef = temp1;
+        nextRef = temp2;
+        currRef[0] = new Vector3Dd(x, y, z);
         let t: number;
 
         if (state.getXDom()) {
@@ -440,22 +446,22 @@ export class HeightFieldSolid extends Solid {
                         x = sx + t;
                         y = sy + state.getMyx() * t;
                         z = sz + state.getMzx() * t;
-                        next[0] = new Vector3Dd(x, y, z);
+                        nextRef[0] = new Vector3Dd(x, y, z);
                         if (
                             this.intersectSubBlock(
                                 this.blockAt(ix, iz),
                                 origin,
                                 direction,
                                 state,
-                                curr[0]!,
-                                next[0]!,
+                                currRef[0]!,
+                                nextRef[0]!,
                             ) !== 0
                         ) {
                             return 1;
                         }
-                        temp = curr;
-                        curr = next;
-                        next = temp;
+                        tempRef = currRef;
+                        currRef = nextRef;
+                        nextRef = tempRef;
                         ix++;
                         tnear = blockSize * (ix + 1) - sx;
                     } else {
@@ -463,22 +469,22 @@ export class HeightFieldSolid extends Solid {
                         x = sx + t;
                         y = sy + state.getMyx() * t;
                         z = sz + state.getMzx() * t;
-                        next[0] = new Vector3Dd(x, y, z);
+                        nextRef[0] = new Vector3Dd(x, y, z);
                         if (
                             this.intersectSubBlock(
                                 this.blockAt(ix, iz),
                                 origin,
                                 direction,
                                 state,
-                                curr[0]!,
-                                next[0]!,
+                                currRef[0]!,
+                                nextRef[0]!,
                             ) !== 0
                         ) {
                             return 1;
                         }
-                        temp = curr;
-                        curr = next;
-                        next = temp;
+                        tempRef = currRef;
+                        currRef = nextRef;
+                        nextRef = tempRef;
                         iz += state.getIsdz();
                         if (state.getIsdz() >= 0) {
                             tfar = state.getGdx() * (blockSize * (iz + 1) - sz);
@@ -505,22 +511,22 @@ export class HeightFieldSolid extends Solid {
                         x = sx - t;
                         y = sy - state.getMyx() * t;
                         z = sz - state.getMzx() * t;
-                        next[0] = new Vector3Dd(x, y, z);
+                        nextRef[0] = new Vector3Dd(x, y, z);
                         if (
                             this.intersectSubBlock(
                                 this.blockAt(ix, iz),
                                 origin,
                                 direction,
                                 state,
-                                curr[0]!,
-                                next[0]!,
+                                currRef[0]!,
+                                nextRef[0]!,
                             ) !== 0
                         ) {
                             return 1;
                         }
-                        temp = curr;
-                        curr = next;
-                        next = temp;
+                        tempRef = currRef;
+                        currRef = nextRef;
+                        nextRef = tempRef;
                         ix--;
                         tnear = sx - blockSize * ix;
                     } else {
@@ -528,22 +534,22 @@ export class HeightFieldSolid extends Solid {
                         x = sx - t;
                         y = sy - state.getMyx() * t;
                         z = sz - state.getMzx() * t;
-                        next[0] = new Vector3Dd(x, y, z);
+                        nextRef[0] = new Vector3Dd(x, y, z);
                         if (
                             this.intersectSubBlock(
                                 this.blockAt(ix, iz),
                                 origin,
                                 direction,
                                 state,
-                                curr[0]!,
-                                next[0]!,
+                                currRef[0]!,
+                                nextRef[0]!,
                             ) !== 0
                         ) {
                             return 1;
                         }
-                        temp = curr;
-                        curr = next;
-                        next = temp;
+                        tempRef = currRef;
+                        currRef = nextRef;
+                        nextRef = tempRef;
                         iz += state.getIsdz();
                         if (state.getIsdz() >= 0) {
                             tfar = state.getGdx() * (blockSize * (iz + 1) - sz);
@@ -571,22 +577,22 @@ export class HeightFieldSolid extends Solid {
                         z = sz + t;
                         y = sy + state.getMyz() * t;
                         x = sx + state.getMxz() * t;
-                        next[0] = new Vector3Dd(x, y, z);
+                        nextRef[0] = new Vector3Dd(x, y, z);
                         if (
                             this.intersectSubBlock(
                                 this.blockAt(ix, iz),
                                 origin,
                                 direction,
                                 state,
-                                curr[0]!,
-                                next[0]!,
+                                currRef[0]!,
+                                nextRef[0]!,
                             ) !== 0
                         ) {
                             return 1;
                         }
-                        temp = curr;
-                        curr = next;
-                        next = temp;
+                        tempRef = currRef;
+                        currRef = nextRef;
+                        nextRef = tempRef;
                         iz++;
                         tnear = blockSize * (iz + 1) - sz;
                     } else {
@@ -594,22 +600,22 @@ export class HeightFieldSolid extends Solid {
                         z = sz + t;
                         y = sy + state.getMyz() * t;
                         x = sx + state.getMxz() * t;
-                        next[0] = new Vector3Dd(x, y, z);
+                        nextRef[0] = new Vector3Dd(x, y, z);
                         if (
                             this.intersectSubBlock(
                                 this.blockAt(ix, iz),
                                 origin,
                                 direction,
                                 state,
-                                curr[0]!,
-                                next[0]!,
+                                currRef[0]!,
+                                nextRef[0]!,
                             ) !== 0
                         ) {
                             return 1;
                         }
-                        temp = curr;
-                        curr = next;
-                        next = temp;
+                        tempRef = currRef;
+                        currRef = nextRef;
+                        nextRef = tempRef;
                         ix += state.getIsdx();
                         if (state.getIsdx() >= 0) {
                             tfar = state.getGdz() * (blockSize * (ix + 1) - sx);
@@ -635,22 +641,22 @@ export class HeightFieldSolid extends Solid {
                         z = sz - t;
                         y = sy - state.getMyz() * t;
                         x = sx - state.getMxz() * t;
-                        next[0] = new Vector3Dd(x, y, z);
+                        nextRef[0] = new Vector3Dd(x, y, z);
                         if (
                             this.intersectSubBlock(
                                 this.blockAt(ix, iz),
                                 origin,
                                 direction,
                                 state,
-                                curr[0]!,
-                                next[0]!,
+                                currRef[0]!,
+                                nextRef[0]!,
                             ) !== 0
                         ) {
                             return 1;
                         }
-                        temp = curr;
-                        curr = next;
-                        next = temp;
+                        tempRef = currRef;
+                        currRef = nextRef;
+                        nextRef = tempRef;
                         iz--;
                         tnear = sz - blockSize * iz;
                     } else {
@@ -658,22 +664,22 @@ export class HeightFieldSolid extends Solid {
                         z = sz - t;
                         y = sy - state.getMyz() * t;
                         x = sx - state.getMxz() * t;
-                        next[0] = new Vector3Dd(x, y, z);
+                        nextRef[0] = new Vector3Dd(x, y, z);
                         if (
                             this.intersectSubBlock(
                                 this.blockAt(ix, iz),
                                 origin,
                                 direction,
                                 state,
-                                curr[0]!,
-                                next[0]!,
+                                currRef[0]!,
+                                nextRef[0]!,
                             ) !== 0
                         ) {
                             return 1;
                         }
-                        temp = curr;
-                        curr = next;
-                        next = temp;
+                        tempRef = currRef;
+                        currRef = nextRef;
+                        nextRef = tempRef;
                         ix += state.getIsdx();
                         if (state.getIsdx() >= 0) {
                             tfar = state.getGdz() * (blockSize * (ix + 1) - sx);
@@ -684,7 +690,7 @@ export class HeightFieldSolid extends Solid {
                 }
             }
         }
-        next[0] = new Vector3Dd(ex, ey, ez);
+        nextRef[0] = new Vector3Dd(ex, ey, ez);
         if (state.getIsdx() >= 0) {
             ix = Math.trunc(JavaMath.floor(ex * invBlkSize));
         } else {
@@ -695,7 +701,7 @@ export class HeightFieldSolid extends Solid {
         } else {
             iz = Math.trunc(JavaMath.ceil(ez * invBlkSize)) - 1;
         }
-        if (this.intersectSubBlock(this.blockAt(ix, iz), origin, direction, state, curr[0]!, next[0]!) !== 0) {
+        if (this.intersectSubBlock(this.blockAt(ix, iz), origin, direction, state, currRef[0]!, nextRef[0]!) !== 0) {
             return 1;
         }
         return 0;
@@ -891,19 +897,21 @@ export class HeightFieldSolid extends Solid {
     ) {
         super();
         if (columnCountOrOther instanceof HeightFieldSolid) {
-            const other = columnCountOrOther;
-            this.columns = other.columns;
-            this.rows = other.rows;
-            this.arrayAllocator = other.arrayAllocator;
-            this.heights = HeightFieldSolid.copyOf(this.getArrayAllocator(), other.heights);
-            this.minimum = other.minimum;
-            this.maximum = other.maximum;
-            this.blockSize = other.blockSize;
-            this.inverseBlockSize = other.inverseBlockSize;
-            this.blockColumns = other.blockColumns;
-            this.blockRows = other.blockRows;
-            for (let i = 0; i < other.blocks.size(); i++) this.blocks.add(new HeightFieldBlock(other.blocks.get(i)));
-            this.blocksValid = other.blocksValid;
+            /// BORROW: parameter `columnCountOrOther`; valid in this function
+            const otherRef = columnCountOrOther;
+            this.columns = otherRef.columns;
+            this.rows = otherRef.rows;
+            this.arrayAllocatorRef = otherRef.arrayAllocatorRef;
+            this.heights = HeightFieldSolid.copyOf(this.getArrayAllocator(), otherRef.heights);
+            this.minimum = otherRef.minimum;
+            this.maximum = otherRef.maximum;
+            this.blockSize = otherRef.blockSize;
+            this.inverseBlockSize = otherRef.inverseBlockSize;
+            this.blockColumns = otherRef.blockColumns;
+            this.blockRows = otherRef.blockRows;
+            for (let i = 0; i < otherRef.blocks.size(); i++)
+                this.blocks.add(new HeightFieldBlock(otherRef.blocks.get(i)));
+            this.blocksValid = otherRef.blocksValid;
             return;
         }
         const columnCount = columnCountOrOther;
@@ -920,21 +928,24 @@ export class HeightFieldSolid extends Solid {
     }
 
     /** cpp copy assignment. */
-    public assign(other: HeightFieldSolid): HeightFieldSolid {
-        if (this !== other) {
-            this.columns = other.columns;
-            this.rows = other.rows;
-            this.arrayAllocator = other.arrayAllocator;
-            this.heights = HeightFieldSolid.copyOf(this.getArrayAllocator(), other.heights);
-            this.minimum = other.minimum;
-            this.maximum = other.maximum;
-            this.blockSize = other.blockSize;
-            this.inverseBlockSize = other.inverseBlockSize;
-            this.blockColumns = other.blockColumns;
-            this.blockRows = other.blockRows;
+    /// BORROW: `otherRef`: valid during the call
+    /// BORROW (return): this object
+    public assign(otherRef: HeightFieldSolid): HeightFieldSolid {
+        if (this !== otherRef) {
+            this.columns = otherRef.columns;
+            this.rows = otherRef.rows;
+            this.arrayAllocatorRef = otherRef.arrayAllocatorRef;
+            this.heights = HeightFieldSolid.copyOf(this.getArrayAllocator(), otherRef.heights);
+            this.minimum = otherRef.minimum;
+            this.maximum = otherRef.maximum;
+            this.blockSize = otherRef.blockSize;
+            this.inverseBlockSize = otherRef.inverseBlockSize;
+            this.blockColumns = otherRef.blockColumns;
+            this.blockRows = otherRef.blockRows;
             this.blocks.clear();
-            for (let i = 0; i < other.blocks.size(); i++) this.blocks.add(new HeightFieldBlock(other.blocks.get(i)));
-            this.blocksValid = other.blocksValid;
+            for (let i = 0; i < otherRef.blocks.size(); i++)
+                this.blocks.add(new HeightFieldBlock(otherRef.blocks.get(i)));
+            this.blocksValid = otherRef.blocksValid;
         }
         return this;
     }
@@ -944,14 +955,16 @@ export class HeightFieldSolid extends Solid {
     allocator now (the constructors allocate them, with the heap), and copies
     of this field use it too.
     */
-    public setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
-        this.arrayAllocator = inArrayAllocator;
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef`
+    public setArrayAllocator(inArrayAllocatorRef: ArrayAllocator | null): void {
+        this.arrayAllocatorRef = inArrayAllocatorRef;
         this.heights = HeightFieldSolid.copyOf(this.getArrayAllocator(), this.heights);
     }
 
     /** @return the allocator of the heights, `HeapArrayAllocator` by default */
+    /// BORROW (return): attribute `arrayAllocatorRef`, result of `HeapArrayAllocator.getInstance`
     public getArrayAllocator(): ArrayAllocator {
-        return this.arrayAllocator !== null ? this.arrayAllocator : HeapArrayAllocator.getInstance();
+        return this.arrayAllocatorRef !== null ? this.arrayAllocatorRef : HeapArrayAllocator.getInstance();
     }
 
     /**
@@ -971,8 +984,9 @@ export class HeightFieldSolid extends Solid {
         );
     }
 
-    private static copyOf(allocator: ArrayAllocator, values: Float32Array): Float32Array {
-        const copy = allocator.allocateFloat32(values.length);
+    /// BORROW: `allocatorRef`: valid during the call
+    private static copyOf(allocatorRef: ArrayAllocator, values: Float32Array): Float32Array {
+        const copy = allocatorRef.allocateFloat32(values.length);
         copy.set(values);
         return copy;
     }
@@ -1185,6 +1199,7 @@ export class HeightFieldSolid extends Solid {
         return HeightFieldTraceResult.MissedSurface;
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copyGeometry(): Geometry {
         return new HeightFieldSolid(this);
     }
@@ -1417,14 +1432,15 @@ export class HeightFieldSolid extends Solid {
         return RayCrossingSupport.Supported;
     }
 
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call
     public override queryFirstHit(
         ray: Ray,
         query: RayCrossingQuery,
-        hit: RayHit | null,
-        boundary: RayBoundary | null = null,
+        hitRef: RayHit | null,
+        boundaryRef: RayBoundary | null = null,
     ): RayFirstHitStatus {
-        if (hit !== null) hit.clear();
-        if (boundary !== null) boundary.assign(new RayBoundary());
+        if (hitRef !== null) hitRef.clear();
+        if (boundaryRef !== null) boundaryRef.assign(new RayBoundary());
         if (!Double.isNaN(query.getMinT()) && query.getMinT() === query.getMaxT()) return RayFirstHitStatus.Unsupported;
         let classification: RaySolidClassification = new RaySolidClassification();
         const status: RaySolidQueryStatus = this.classifyRay(ray, query, classification);
@@ -1433,23 +1449,23 @@ export class HeightFieldSolid extends Solid {
         if (status !== RaySolidQueryStatus.Supported) return RayFirstHitStatus.Indeterminate;
         if (classification.getBoundaries().isEmpty()) return RayFirstHitStatus.Miss;
         const first: RayBoundary = classification.getBoundaries().get(0);
-        if (boundary !== null) boundary.assign(first);
-        if (hit !== null) {
-            hit.setHitDistance(first.getT());
-            if (hit.shouldStoreRay()) hit.setRay(ray.withT(first.getT()));
-            if (hit.needsAnySurfaceData()) {
-                hit.beginDetailEvaluation();
+        if (boundaryRef !== null) boundaryRef.assign(first);
+        if (hitRef !== null) {
+            hitRef.setHitDistance(first.getT());
+            if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(first.getT()));
+            if (hitRef.needsAnySurfaceData()) {
+                hitRef.beginDetailEvaluation();
                 const point: Vector3Dd = ray.getOrigin().add(ray.getDirection().multiply(first.getT()));
-                if (hit.needsPoint()) {
-                    hit.setPoint(point);
-                    hit.markDetailAvailable(RayHit.DETAIL_POINT);
+                if (hitRef.needsPoint()) {
+                    hitRef.setPoint(point);
+                    hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
                 }
-                if (hit.needsNormal()) {
+                if (hitRef.needsNormal()) {
                     const normal: Vector3Dd = this.surfaceNormal(point, first.getSurfaceIndex());
                     const length: number = normal.length();
                     if (Double.isFinite(length) && length > 0) {
-                        hit.setNormal(normal.multiply(1.0 / length));
-                        hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+                        hitRef.setNormal(normal.multiply(1.0 / length));
+                        hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
                     }
                 }
             }
@@ -1457,10 +1473,11 @@ export class HeightFieldSolid extends Solid {
         return RayFirstHitStatus.Hit;
     }
 
-    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit | null): RayFirstHitStatus {
-        if (hit !== null) hit.clear();
+    /// BORROW: `hitRef`: valid during the call
+    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hitRef: RayHit | null): RayFirstHitStatus {
+        if (hitRef !== null) hitRef.clear();
         if (
-            hit === null ||
+            hitRef === null ||
             boundary.getGeometry() !== this ||
             !Double.isFinite(boundary.getT()) ||
             boundary.getSurfaceIndex() < 0 ||
@@ -1468,49 +1485,54 @@ export class HeightFieldSolid extends Solid {
         )
             return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() !== 0) return RayFirstHitStatus.Unsupported;
-        hit.setHitDistance(boundary.getT());
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
-        hit.beginDetailEvaluation();
+        hitRef.setHitDistance(boundary.getT());
+        if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(boundary.getT()));
+        hitRef.beginDetailEvaluation();
         const point: Vector3Dd = ray.getOrigin().add(ray.getDirection().multiply(boundary.getT()));
-        if (hit.needsPoint()) {
-            hit.setPoint(point);
-            hit.markDetailAvailable(RayHit.DETAIL_POINT);
+        if (hitRef.needsPoint()) {
+            hitRef.setPoint(point);
+            hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
-        if (hit.needsNormal()) {
+        if (hitRef.needsNormal()) {
             const normal: Vector3Dd = this.surfaceNormal(point, boundary.getSurfaceIndex());
             const length: number = normal.length();
             if (Double.isFinite(length) && length > 0) {
-                hit.setNormal(normal.multiply((boundary.isNormalReversed() ? -1.0 : 1.0) / length));
-                hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+                hitRef.setNormal(normal.multiply((boundary.isNormalReversed() ? -1.0 : 1.0) / length));
+                hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }
         return RayFirstHitStatus.Hit;
     }
 
-    public override doIntersectionFirstHit(ray: Ray, hit: RayHit): boolean;
-    public override doIntersectionFirstHit(ray: Ray, hit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(ray: Ray, hit: RayHit | null): boolean {
+    /// BORROW: `hitRef`: valid during the call
+    public override doIntersectionFirstHit(ray: Ray, hitRef: RayHit): boolean;
+    /// BORROW: `hitRef`: valid during the call
+    public override doIntersectionFirstHit(ray: Ray, hitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(ray: Ray, hitRef: RayHit | null): boolean {
         return (
-            this.queryFirstHit(ray, new RayCrossingQuery(1e-9, Double.POSITIVE_INFINITY), hit) === RayFirstHitStatus.Hit
+            this.queryFirstHit(ray, new RayCrossingQuery(1e-9, Double.POSITIVE_INFINITY), hitRef) ===
+            RayFirstHitStatus.Hit
         );
     }
 
-    public override doExtraInformation(ray: Ray, t: number, hit: RayHit): void;
-    public override doExtraInformation(ray: Ray, t: number, hit: RayHit | null): void;
-    public override doExtraInformation(ray: Ray, t: number, hit: RayHit | null): void {
-        if (hit === null) return;
-        hit.beginDetailEvaluation();
+    /// BORROW: `hitRef`: valid during the call
+    public override doExtraInformation(ray: Ray, t: number, hitRef: RayHit): void;
+    /// BORROW: `hitRef`: valid during the call
+    public override doExtraInformation(ray: Ray, t: number, hitRef: RayHit | null): void;
+    public override doExtraInformation(ray: Ray, t: number, hitRef: RayHit | null): void {
+        if (hitRef === null) return;
+        hitRef.beginDetailEvaluation();
         const point: Vector3Dd = ray.getOrigin().add(ray.getDirection().multiply(t));
-        if (hit.needsPoint()) {
-            hit.setPoint(point);
-            hit.markDetailAvailable(RayHit.DETAIL_POINT);
+        if (hitRef.needsPoint()) {
+            hitRef.setPoint(point);
+            hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
-        if (hit.needsNormal()) {
+        if (hitRef.needsNormal()) {
             const normal: Vector3Dd = this.surfaceNormal(point, this.nearestSurface(point));
             const length: number = normal.length();
             if (Double.isFinite(length) && length > 0) {
-                hit.setNormal(normal.multiply(1.0 / length));
-                hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+                hitRef.setNormal(normal.multiply(1.0 / length));
+                hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }
     }
@@ -1524,6 +1546,7 @@ export class HeightFieldSolid extends Solid {
         throw new IllegalStateException("Height field containment cannot be represented by the legacy integer result");
     }
 
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array {
         let bounds: GeometryBounds = new GeometryBounds();
         this.getBounds(bounds);
@@ -1554,6 +1577,7 @@ export class HeightFieldSolid extends Solid {
     of the box where the solid is empty is approximated by a thin layer.
     @return a new polyhedral solid, or null if the height field is not valid
     */
+    /// OWN (return): new solid or null; the caller owns it, except a `PolyhedralBoundedSolid`, which returns itself
     public override exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid | null {
         if (!this.isValid()) {
             return null;

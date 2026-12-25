@@ -10,8 +10,12 @@ export class ProjectedAreaAccumulator implements ClusterLeafOperation {
         this.totalProjectedArea = 0.0;
     }
 
-    public apply(galerkinElement: GalerkinElement, _galerkinState: GalerkinState, epsilon: number): void {
-        this.totalProjectedArea += ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(galerkinElement, epsilon);
+    /// BORROW: `galerkinElementRef`, `_galerkinStateRef`: valid during the call
+    public apply(galerkinElementRef: GalerkinElement, _galerkinStateRef: GalerkinState, epsilon: number): void {
+        this.totalProjectedArea += ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(
+            galerkinElementRef,
+            epsilon,
+        );
     }
 
     public getTotalProjectedArea(): number {

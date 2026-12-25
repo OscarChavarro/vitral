@@ -2,34 +2,40 @@ import { CircularListBase } from "./CircularListBase.js";
 import { CircularListLink } from "./CircularListLink.js";
 
 export class CircularListBaseIterator {
-    private currentElement: CircularListLink | null;
-    private currentList: CircularListBase | null;
+    /// ARENA: link of `currentListRef`, or null
+    private currentElementRef: CircularListLink | null;
+    /// BORROW: list of the caller; must outlive this iterator
+    private currentListRef: CircularListBase | null;
 
-    public constructor(list: CircularListBase) {
-        this.currentElement = null;
-        this.currentList = null;
-        this.init(list);
+    /// BORROW: `listRef`: valid during the call
+    public constructor(listRef: CircularListBase) {
+        this.currentElementRef = null;
+        this.currentListRef = null;
+        this.init(listRef);
     }
 
-    public init(list: CircularListBase): void {
-        this.currentList = list;
-        this.currentElement = this.currentList.lastLink();
+    /// BORROW: `listRef`: kept in attribute `currentListRef`
+    public init(listRef: CircularListBase): void {
+        this.currentListRef = listRef;
+        this.currentElementRef = this.currentListRef.lastLink();
     }
 
+    /// ARENA (return): `responseRef`
     public next(): CircularListLink | null {
-        let response: CircularListLink | null;
+        /// ARENA: attribute `currentElementRef`; valid in this function
+        let responseRef: CircularListLink | null;
 
-        if (this.currentElement === null) {
-            response = null;
+        if (this.currentElementRef === null) {
+            responseRef = null;
         } else {
-            this.currentElement = this.currentElement.getNextLink();
-            response = this.currentElement;
+            this.currentElementRef = this.currentElementRef.getNextLink();
+            responseRef = this.currentElementRef;
         }
 
-        if (this.currentList !== null && this.currentElement === this.currentList.lastLink()) {
-            this.currentElement = null;
+        if (this.currentListRef !== null && this.currentElementRef === this.currentListRef.lastLink()) {
+            this.currentElementRef = null;
         }
 
-        return response;
+        return responseRef;
     }
 }

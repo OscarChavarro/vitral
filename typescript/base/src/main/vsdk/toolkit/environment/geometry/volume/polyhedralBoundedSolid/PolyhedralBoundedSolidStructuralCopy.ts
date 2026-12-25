@@ -28,9 +28,14 @@ export class PolyhedralBoundedSolidStructuralCopy {
     source. Half-edges without a parent edge (loops of a single vertex, as
     left by mvfs or lkemr) are copied as they are.
     */
-    public static copy(source: PolyhedralBoundedSolid): PolyhedralBoundedSolid;
-    public static copy(source: PolyhedralBoundedSolid | null): PolyhedralBoundedSolid | null;
-    public static copy(source: PolyhedralBoundedSolid | null): PolyhedralBoundedSolid | null {
+    /// BORROW: `sourceRef`: valid during the call
+    /// OWN (return): new solid; the caller owns it
+    public static copy(sourceRef: PolyhedralBoundedSolid): PolyhedralBoundedSolid;
+    /// BORROW: `sourceRef`: valid during the call
+    /// OWN (return): new solid; the caller owns it
+    public static copy(sourceRef: PolyhedralBoundedSolid | null): PolyhedralBoundedSolid | null;
+    public static copy(sourceRef: PolyhedralBoundedSolid | null): PolyhedralBoundedSolid | null {
+        /// OWN: returned to the caller
         let target: PolyhedralBoundedSolid;
         let vertices: Map<_PolyhedralBoundedSolidVertex, _PolyhedralBoundedSolidVertex>;
         let edges: Map<_PolyhedralBoundedSolidEdge, _PolyhedralBoundedSolidEdge>;
@@ -39,7 +44,7 @@ export class PolyhedralBoundedSolidStructuralCopy {
         let j: number;
         let k: number;
 
-        if (source === null) {
+        if (sourceRef === null) {
             return null;
         }
 
@@ -48,45 +53,55 @@ export class PolyhedralBoundedSolidStructuralCopy {
         edges = new Map();
         halfEdges = new Map();
 
-        for (i = 0; i < source.getVerticesList().size(); i++) {
-            const v = source.getVerticesList().get(i)!;
-            const c = new _PolyhedralBoundedSolidVertex(target, v.getPosition(), v.getId());
-            c.setDebugColor(v.getDebugColor());
-            vertices.set(v, c);
+        for (i = 0; i < sourceRef.getVerticesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const vRef = sourceRef.getVerticesList().get(i)!;
+            /// OWN: handed to list `vertices`
+            const c = new _PolyhedralBoundedSolidVertex(target, vRef.getPosition(), vRef.getId());
+            c.setDebugColor(vRef.getDebugColor());
+            vertices.set(vRef, c);
         }
-        for (i = 0; i < source.getEdgesList().size(); i++) {
-            const e = source.getEdgesList().get(i)!;
+        for (i = 0; i < sourceRef.getEdgesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const eRef = sourceRef.getEdgesList().get(i)!;
+            /// OWN: handed to list `edges`
             const c = new _PolyhedralBoundedSolidEdge(target);
-            c.setId(e.getId());
-            c.setDebugColor(e.getDebugColor());
-            edges.set(e, c);
+            c.setId(eRef.getId());
+            c.setDebugColor(eRef.getDebugColor());
+            edges.set(eRef, c);
         }
-        for (i = 0; i < source.getPolygonsList().size(); i++) {
-            const f = source.getPolygonsList().get(i)!;
-            const cf = new _PolyhedralBoundedSolidFace(target, f.getId());
-            for (j = 0; j < f.getBoundariesList().size(); j++) {
-                const l = f.getBoundariesList().get(j)!;
+        for (i = 0; i < sourceRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const fRef = sourceRef.getPolygonsList().get(i)!;
+            /// OWN: released at the end of this function
+            const cf = new _PolyhedralBoundedSolidFace(target, fRef.getId());
+            for (j = 0; j < fRef.getBoundariesList().size(); j++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const lRef = fRef.getBoundariesList().get(j)!;
+                /// OWN: released at the end of this function
                 const cl = new _PolyhedralBoundedSolidLoop(cf);
-                for (k = 0; k < l.getHalfEdgesList().size(); k++) {
-                    const he = l.getHalfEdgesList().get(k)!;
+                for (k = 0; k < lRef.getHalfEdgesList().size(); k++) {
+                    /// BORROW: result of `CircularArrayList.get`; valid in this function
+                    const heRef = lRef.getHalfEdgesList().get(k)!;
+                    /// OWN: handed to list `halfEdges`
                     const ch = new _PolyhedralBoundedSolidHalfEdge(
-                        PolyhedralBoundedSolidStructuralCopy.mapVertex(vertices, target, he.getStartingVertex())!,
+                        PolyhedralBoundedSolidStructuralCopy.mapVertex(vertices, target, heRef.getStartingVertex())!,
                         cl,
                         target,
                     );
-                    ch.setId(he.getId());
+                    ch.setId(heRef.getId());
                     ch.setParentEdge(
-                        he.getParentEdge() === null
+                        heRef.getParentEdge() === null
                             ? null
-                            : PolyhedralBoundedSolidStructuralCopy.mapEdge(edges, target, he.getParentEdge()!),
+                            : PolyhedralBoundedSolidStructuralCopy.mapEdge(edges, target, heRef.getParentEdge()!),
                     );
                     cl.getHalfEdgesList().add(ch);
-                    halfEdges.set(he, ch);
+                    halfEdges.set(heRef, ch);
                 }
                 cl.setBoundaryStartHalfEdge(
-                    l.getBoundaryStartHalfEdge() === null
+                    lRef.getBoundaryStartHalfEdge() === null
                         ? null
-                        : (halfEdges.get(l.getBoundaryStartHalfEdge()!) ?? null),
+                        : (halfEdges.get(lRef.getBoundaryStartHalfEdge()!) ?? null),
                 );
             }
         }
@@ -99,37 +114,45 @@ export class PolyhedralBoundedSolidStructuralCopy {
                 key.getEmanatingHalfEdge() === null ? null : (halfEdges.get(key.getEmanatingHalfEdge()!) ?? null),
             );
         }
-        target.setMaxVertexId(source.getMaxVertexId());
-        target.setMaxFaceId(source.getMaxFaceId());
-        target.setValidationState(source.isValid());
+        target.setMaxVertexId(sourceRef.getMaxVertexId());
+        target.setMaxFaceId(sourceRef.getMaxFaceId());
+        target.setValidationState(sourceRef.isValid());
         return target;
     }
 
     /** A vertex referenced by a loop but missing from the vertex list. */
+    /// ARENA: `vRef`: vertex of the source solid; released with it
+    /// BORROW: `targetRef`: valid during the call
+    /// ARENA (return): vertex of the `verticesList` of the copy; released with it
     private static mapVertex(
         vertices: Map<_PolyhedralBoundedSolidVertex, _PolyhedralBoundedSolidVertex>,
-        target: PolyhedralBoundedSolid,
-        v: _PolyhedralBoundedSolidVertex | null,
+        targetRef: PolyhedralBoundedSolid,
+        vRef: _PolyhedralBoundedSolidVertex | null,
     ): _PolyhedralBoundedSolidVertex | null {
-        let c = v === null ? null : (vertices.get(v) ?? null);
-        if (c === null && v !== null) {
-            c = new _PolyhedralBoundedSolidVertex(target, v.getPosition(), v.getId());
-            vertices.set(v, c);
+        /// OWN: handed to list `vertices`, returned to the caller
+        let c = vRef === null ? null : (vertices.get(vRef) ?? null);
+        if (c === null && vRef !== null) {
+            c = new _PolyhedralBoundedSolidVertex(targetRef, vRef.getPosition(), vRef.getId());
+            vertices.set(vRef, c);
         }
         return c;
     }
 
     /** An edge referenced by a half-edge but missing from the edge list. */
+    /// ARENA: `eRef`: edge of the source solid; released with it
+    /// BORROW: `targetRef`: valid during the call
+    /// ARENA (return): edge of the `edgesList` of the copy; released with it
     private static mapEdge(
         edges: Map<_PolyhedralBoundedSolidEdge, _PolyhedralBoundedSolidEdge>,
-        target: PolyhedralBoundedSolid,
-        e: _PolyhedralBoundedSolidEdge,
+        targetRef: PolyhedralBoundedSolid,
+        eRef: _PolyhedralBoundedSolidEdge,
     ): _PolyhedralBoundedSolidEdge {
-        let c = edges.get(e) ?? null;
+        /// OWN: handed to list `edges`, returned to the caller
+        let c = edges.get(eRef) ?? null;
         if (c === null) {
-            c = new _PolyhedralBoundedSolidEdge(target);
-            c.setId(e.getId());
-            edges.set(e, c);
+            c = new _PolyhedralBoundedSolidEdge(targetRef);
+            c.setId(eRef.getId());
+            edges.set(eRef, c);
         }
         return c;
     }

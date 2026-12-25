@@ -3,6 +3,7 @@ import { checkArrayIndex } from "./_pixel.js";
 export class RGBAImageHDRUncompressed {
     private xSize = 0;
     private ySize = 0;
+    /// OWN: array held until replaced or released with this object
     private data: Uint16Array | null = null;
     public getXSize(): number {
         return this.xSize;
@@ -15,28 +16,29 @@ export class RGBAImageHDRUncompressed {
         this.ySize = h;
         this.data = new Uint16Array(w * h * 4);
     }
-    public getPixel(x: number, y: number, p: RGBAPixelHDR): void {
+    /// BORROW: `pRef`: valid during the call
+    public getPixel(x: number, y: number, pRef: RGBAPixelHDR): void {
         const i = (y * this.xSize + x) * 4,
             d = this.data!;
         checkArrayIndex(i, d.length);
-        p.r = d[i]!;
+        pRef.setR(d[i]!);
         checkArrayIndex(i + 1, d.length);
-        p.g = d[i + 1]!;
+        pRef.setG(d[i + 1]!);
         checkArrayIndex(i + 2, d.length);
-        p.b = d[i + 2]!;
+        pRef.setB(d[i + 2]!);
         checkArrayIndex(i + 3, d.length);
-        p.a = d[i + 3]!;
+        pRef.setA(d[i + 3]!);
     }
     public setPixel(x: number, y: number, p: RGBAPixelHDR): void {
         const i = (y * this.xSize + x) * 4,
             d = this.data!;
         checkArrayIndex(i, d.length);
-        d[i] = p.r;
+        d[i] = p.getR();
         checkArrayIndex(i + 1, d.length);
-        d[i + 1] = p.g;
+        d[i + 1] = p.getG();
         checkArrayIndex(i + 2, d.length);
-        d[i + 2] = p.b;
+        d[i + 2] = p.getB();
         checkArrayIndex(i + 3, d.length);
-        d[i + 3] = p.a;
+        d[i + 3] = p.getA();
     }
 }

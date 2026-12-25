@@ -25,14 +25,15 @@ luminance of L* = 50, so such a surface maps to mid gray (L* = 50).
 export class LightnessToneMap extends ToneMap {
     // The context of init: its reference luminance is read when tone mapping,
     // since the scene builder estimates it after the operator is chosen
-    private context: ToneMappingContext | null = null;
+    /// BORROW: context of this operator; must outlive its use
+    private contextRef: ToneMappingContext | null = null;
 
     public constructor() {
         super();
     }
 
     protected override initParameters(toneMapOptions: ToneMappingContext): void {
-        this.context = toneMapOptions;
+        this.contextRef = toneMapOptions;
     }
 
     /**
@@ -73,13 +74,13 @@ export class LightnessToneMap extends ToneMap {
     }
 
     private lightness(luminance: number): number {
-        if (this.context === null || this.context.getReferenceLuminance() === 0.0) {
+        if (this.contextRef === null || this.contextRef.getReferenceLuminance() === 0.0) {
             return 0.0;
         }
 
         // [CIE1976] L* / 100 of Y / Y_n. The exponent is 0.33 instead of 1/3, as
         // in the original RenderPark code
-        const relativeLuminance = luminance / this.context.getReferenceLuminance();
+        const relativeLuminance = luminance / this.contextRef.getReferenceLuminance();
         if (relativeLuminance > 0.008856) {
             return 1.16 * JavaMath.pow(relativeLuminance, 0.33) - 0.16;
         } else {

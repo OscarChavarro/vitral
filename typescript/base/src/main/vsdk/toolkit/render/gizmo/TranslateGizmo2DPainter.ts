@@ -32,74 +32,86 @@ export class TranslateGizmo2DPainter {
     private constructor() {}
 
     /**
-    @param out list receiving the primitives
-    @param gizmo gizmo, with its camera and transformation matrix set
-    @param camera camera of the viewport, with its viewport size updated
-    @param scaler sizes of the elements for the resolution of the screen
+    @param outRef list receiving the primitives
+    @param gizmoRef gizmo, with its camera and transformation matrix set
+    @param cameraRef camera of the viewport, with its viewport size updated
+    @param scalerRef sizes of the elements for the resolution of the screen
     */
+    /// BORROW: `outRef`: kept in attribute `gizmo2DDrawListRef`
+    /// BORROW: `gizmoRef`, `cameraRef`, `scalerRef`: valid during the call
     public static paint(
-        out: Gizmo2DDrawList | null,
-        gizmo: TranslateGizmo | null,
-        camera: Camera | null,
-        scaler: ViewportElementScaler,
+        outRef: Gizmo2DDrawList | null,
+        gizmoRef: TranslateGizmo | null,
+        cameraRef: Camera | null,
+        scalerRef: ViewportElementScaler,
     ): void {
-        if (out === null || gizmo === null || camera === null) {
+        if (outRef === null || gizmoRef === null || cameraRef === null) {
             return;
         }
-        const projector = new Gizmo2DProjector(camera, out);
-        TranslateGizmo3DPainter.paint(projector, gizmo);
-        TranslateGizmo2DPainter.addLabels(projector, gizmo, scaler);
+        const projector = new Gizmo2DProjector(cameraRef, outRef);
+        TranslateGizmo3DPainter.paint(projector, gizmoRef);
+        TranslateGizmo2DPainter.addLabels(projector, gizmoRef, scalerRef);
     }
 
     /**
     Adds only the labels of the axes, a little beyond the tip of each one
     (yellow when the axis is highlighted), for the presentations that draw
     the gizmo in 3D (see `TranslateGizmo3DPainter`).
-    @param out list receiving the labels
-    @param gizmo gizmo, with its camera and transformation matrix set
-    @param camera camera of the viewport, with its viewport size updated
-    @param scaler sizes of the elements for the resolution of the screen
+    @param outRef list receiving the labels
+    @param gizmoRef gizmo, with its camera and transformation matrix set
+    @param cameraRef camera of the viewport, with its viewport size updated
+    @param scalerRef sizes of the elements for the resolution of the screen
     */
+    /// BORROW: `outRef`: kept in attribute `gizmo2DDrawListRef`
+    /// BORROW: `gizmoRef`, `cameraRef`, `scalerRef`: valid during the call
     public static paintLabels(
-        out: Gizmo2DDrawList | null,
-        gizmo: TranslateGizmo | null,
-        camera: Camera | null,
-        scaler: ViewportElementScaler,
+        outRef: Gizmo2DDrawList | null,
+        gizmoRef: TranslateGizmo | null,
+        cameraRef: Camera | null,
+        scalerRef: ViewportElementScaler,
     ): void {
-        if (out === null || gizmo === null || camera === null) {
+        if (outRef === null || gizmoRef === null || cameraRef === null) {
             return;
         }
-        TranslateGizmo2DPainter.addLabels(new Gizmo2DProjector(camera, out), gizmo, scaler);
+        TranslateGizmo2DPainter.addLabels(new Gizmo2DProjector(cameraRef, outRef), gizmoRef, scalerRef);
     }
 
     /**
     Labels of the axes, a little beyond the tip of each one (Java's private
     `paintLabels` overload).
     */
-    private static addLabels(projector: Gizmo2DProjector, gizmo: TranslateGizmo, scaler: ViewportElementScaler): void {
-        const fontSize = scaler.scaleSize(TranslateGizmo2DPainter.BASE_LABEL_FONT_SIZE);
-        const offsetX = JavaMath.round(scaler.scaleLength(TranslateGizmo2DPainter.BASE_LABEL_OFFSET_X));
-        const offsetY = JavaMath.round(scaler.scaleLength(TranslateGizmo2DPainter.BASE_LABEL_OFFSET_Y));
-        const things = gizmo.getElements();
+    /// BORROW: `gizmoRef`, `scalerRef`: valid during the call
+    private static addLabels(
+        projector: Gizmo2DProjector,
+        gizmoRef: TranslateGizmo,
+        scalerRef: ViewportElementScaler,
+    ): void {
+        const fontSize = scalerRef.scaleSize(TranslateGizmo2DPainter.BASE_LABEL_FONT_SIZE);
+        const offsetX = JavaMath.round(scalerRef.scaleLength(TranslateGizmo2DPainter.BASE_LABEL_OFFSET_X));
+        const offsetY = JavaMath.round(scalerRef.scaleLength(TranslateGizmo2DPainter.BASE_LABEL_OFFSET_Y));
+        const things = gizmoRef.getElements();
 
         for (let i = 0; i < things.length && i < ReferenceFrameGizmo.NUMBER_OF_AXES; i++) {
-            const r = things[i]!;
-            const g = r.getGeometry();
+            /// BORROW: element of `things`; valid in this function
+            const rRef = things[i]!;
+            /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+            const gRef = rRef.getGeometry();
 
-            if (g === null) {
+            if (gRef === null) {
                 continue;
             }
             let tip = 1;
-            if (g instanceof Arrow) {
-                const a = g;
-                tip = (a.getHeadLength() + a.getBaseLength()) * 1.1;
+            if (gRef instanceof Arrow) {
+                /// BORROW: `gRef`; valid in this function
+                const aRef = gRef;
+                tip = (aRef.getHeadLength() + aRef.getBaseLength()) * 1.1;
             }
-            const R = new Matrix4x4d().translation(r.getPosition()).multiply(r.getRotation());
+            const R = new Matrix4x4d().translation(rRef.getPosition()).multiply(rRef.getRotation());
             const p = projector.projectPoint(R.multiply(new Vector3Dd(0, 0, tip)));
 
             if (p !== null) {
                 const highlighted =
-                    ColorRgb.distance(TranslateGizmo2DPainter.HIGHLIGHT_COLOR, r.getMaterial()!.getDiffuse()) <
+                    ColorRgb.distance(TranslateGizmo2DPainter.HIGHLIGHT_COLOR, rRef.getMaterial()!.getDiffuse()) <
                     VSDK.EPSILON;
                 projector
                     .getGizmo2DDrawList()

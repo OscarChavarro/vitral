@@ -14,9 +14,11 @@ Java null of the empty queue.
 export class PriorityQueue<T> implements Iterable<T> {
     private static readonly DEFAULT_CAPACITY: number = 11;
 
+    /// OWN: part of this object; released with it
     private readonly comparator: _NaturalOrderComparator<T> = new _NaturalOrderComparator<T>();
     private currentSize = 0;
     /** The heap is from data[1] to data[currentSize]. */
+    /// OWN: part of this queue; released with it.
     private data: (T | undefined)[] = [undefined];
 
     public constructor(initialCapacity: number = PriorityQueue.DEFAULT_CAPACITY) {

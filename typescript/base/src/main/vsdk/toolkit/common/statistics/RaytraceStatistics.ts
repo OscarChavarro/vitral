@@ -118,10 +118,11 @@ export class RaytraceStatistics {
     /**
     `recordInstanceLevelTraversal` into the counters of a workspace, or into
     the totals when there are none (a temporary workspace).
-    @param counters counters of the calling thread, or null
+    @param countersRef counters of the calling thread, or null
     */
+    /// BORROW: `countersRef`: valid during the call
     public static recordInstanceLevelTraversal(
-        counters: RaytraceCounters | null,
+        countersRef: RaytraceCounters | null,
         nodeVisits: number,
         entryTests: number,
     ): void;
@@ -131,9 +132,10 @@ export class RaytraceStatistics {
         third?: number,
     ): void {
         if (third !== undefined) {
-            const counters = first as RaytraceCounters | null;
-            if (counters !== null) {
-                counters.recordInstanceLevelTraversal(second, third);
+            /// BORROW: parameter `first`; valid in this function
+            const countersRef = first as RaytraceCounters | null;
+            if (countersRef !== null) {
+                countersRef.recordInstanceLevelTraversal(second, third);
             } else {
                 RaytraceStatistics.recordInstanceLevelTraversal(second, third);
             }
@@ -152,10 +154,11 @@ export class RaytraceStatistics {
     /**
     `recordPrimitiveLevelTraversal` into the counters of a workspace, or into
     the totals when there are none (a temporary workspace).
-    @param counters counters of the calling thread, or null
+    @param countersRef counters of the calling thread, or null
     */
+    /// BORROW: `countersRef`: valid during the call
     public static recordPrimitiveLevelTraversal(
-        counters: RaytraceCounters | null,
+        countersRef: RaytraceCounters | null,
         nodeVisits: number,
         primitiveTests: number,
     ): void;
@@ -165,9 +168,10 @@ export class RaytraceStatistics {
         third?: number,
     ): void {
         if (third !== undefined) {
-            const counters = first as RaytraceCounters | null;
-            if (counters !== null) {
-                counters.recordPrimitiveLevelTraversal(second, third);
+            /// BORROW: parameter `first`; valid in this function
+            const countersRef = first as RaytraceCounters | null;
+            if (countersRef !== null) {
+                countersRef.recordPrimitiveLevelTraversal(second, third);
             } else {
                 RaytraceStatistics.recordPrimitiveLevelTraversal(second, third);
             }

@@ -5,16 +5,19 @@ Port of `vsdk.toolkit.gui.dialog.components.DialogTreeRows.Row`: a shown
 node and its depth (0 for the children of the root).
 */
 export class DialogTreeRowsRow {
-    private readonly node: DialogTreeNode;
+    /// BORROW: node of the tree given to build the rows; valid while that tree lives and is not changed
+    private readonly nodeRef: DialogTreeNode;
     private readonly depth: number;
 
-    public constructor(node: DialogTreeNode, depth: number) {
-        this.node = node;
+    /// BORROW: `nodeRef`: kept in attribute `nodeRef`
+    public constructor(nodeRef: DialogTreeNode, depth: number) {
+        this.nodeRef = nodeRef;
         this.depth = depth;
     }
 
+    /// BORROW (return): attribute `nodeRef`
     public getNode(): DialogTreeNode {
-        return this.node;
+        return this.nodeRef;
     }
 
     public getDepth(): number {
@@ -36,32 +39,35 @@ export class DialogTreeRows {
     private constructor() {}
 
     /**
-    @param root root of the tree (not shown), or null
-    @param expanded the expanded nodes
+    @param rootRef root of the tree (not shown), or null
+    @param expandedRef the expanded nodes
     @return the shown rows, in order
     */
+    /// BORROW: `rootRef`, `expandedRef`: valid during the call
     public static flatten(
-        root: DialogTreeNode | null,
-        expanded: ReadonlySet<DialogTreeNode> | null,
+        rootRef: DialogTreeNode | null,
+        expandedRef: ReadonlySet<DialogTreeNode> | null,
     ): DialogTreeRows.Row[] {
         const rows: DialogTreeRowsRow[] = [];
 
-        if (root !== null) {
-            DialogTreeRows.addRows(root, 0, expanded, rows);
+        if (rootRef !== null) {
+            DialogTreeRows.addRows(rootRef, 0, expandedRef, rows);
         }
         return rows;
     }
 
+    /// BORROW: `nodeRef`, `expandedRef`: valid during the call
     private static addRows(
-        node: DialogTreeNode,
+        nodeRef: DialogTreeNode,
         depth: number,
-        expanded: ReadonlySet<DialogTreeNode> | null,
+        expandedRef: ReadonlySet<DialogTreeNode> | null,
         rows: DialogTreeRowsRow[],
     ): void {
-        for (const child of node.getChildren()) {
-            rows.push(new DialogTreeRowsRow(child, depth));
-            if (expanded !== null && expanded.has(child)) {
-                DialogTreeRows.addRows(child, depth + 1, expanded, rows);
+        /// BORROW: element of `nodeRef.getChildren()`; valid in this function
+        for (const childRef of nodeRef.getChildren()) {
+            rows.push(new DialogTreeRowsRow(childRef, depth));
+            if (expandedRef !== null && expandedRef.has(childRef)) {
+                DialogTreeRows.addRows(childRef, depth + 1, expandedRef, rows);
             }
         }
     }

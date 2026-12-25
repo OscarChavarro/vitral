@@ -8,6 +8,7 @@ test. Caller-owned and reusable, never shared between concurrent queries.
 */
 export class GridTraversalWorkspace {
     private readonly indexWorkspace: SpatialIndexWorkspace;
+    /// OWN: part of this object; released with it
     private readonly triangleTest: _GridTriangleRayTest;
 
     public constructor() {
@@ -22,6 +23,7 @@ export class GridTraversalWorkspace {
     }
 
     /** Java package private */
+    /// BORROW (return): attribute `triangleTest`
     public getTriangleTest(): _GridTriangleRayTest {
         return this.triangleTest;
     }

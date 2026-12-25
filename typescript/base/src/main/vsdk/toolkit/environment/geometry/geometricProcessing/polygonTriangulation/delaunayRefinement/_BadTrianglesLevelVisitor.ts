@@ -29,8 +29,10 @@ This class is the visitor for _BadTrianglesLevel. It only links the one of the e
 any edge, because it has been tested before.
 */
 export class _BadTrianglesLevelVisitor implements _MeshVisitor<_DelaunayMeshFaceBase2> {
-    private readonly facesMesher: _BadTrianglesLevel;
-    private readonly edgesMesher: _EncroachedSubsegmentsLevelWithClusters;
+    /// BORROW: mesher level of the caller; must outlive this visitor
+    private readonly facesMesherRef: _BadTrianglesLevel;
+    /// BORROW: mesher level of the caller; must outlive this visitor
+    private readonly edgesMesherRef: _EncroachedSubsegmentsLevelWithClusters;
     private readonly nullMeshVisitor: _NullMeshVisitor;
     private previous: _EncroachedSubsegmentsLevelVisitor;
 
@@ -39,14 +41,16 @@ export class _BadTrianglesLevelVisitor implements _MeshVisitor<_DelaunayMeshFace
         edgesMesher: _EncroachedSubsegmentsLevelWithClusters,
         nullMeshVisitor: _NullMeshVisitor,
     ) {
-        this.facesMesher = facesMesher;
-        this.edgesMesher = edgesMesher;
+        this.facesMesherRef = facesMesher;
+        this.edgesMesherRef = edgesMesher;
         this.nullMeshVisitor = nullMeshVisitor;
         this.previous = new _EncroachedSubsegmentsLevelVisitor(facesMesher, edgesMesher, nullMeshVisitor);
     }
 
+    /// OWN (return): new object; the caller owns it
     public copy(): _BadTrianglesLevelVisitor {
-        const result = new _BadTrianglesLevelVisitor(this.facesMesher, this.edgesMesher, this.nullMeshVisitor);
+        /// OWN: returned to the caller
+        const result = new _BadTrianglesLevelVisitor(this.facesMesherRef, this.edgesMesherRef, this.nullMeshVisitor);
         result.previous = this.previous.copy();
         return result;
     }

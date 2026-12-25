@@ -1,30 +1,37 @@
 import { MediaEntity } from "../MediaEntity.js";
-import { byte, unsigned } from "./_pixel.js";
+import { signedByte, unsigned } from "./_pixel.js";
 export class RGBAPixel extends MediaEntity {
-    public r = 0;
-    public g = 0;
-    public b = 0;
-    public a = 0;
+    private r: number;
+    private g: number;
+    private b: number;
+    private a: number;
+    public constructor(r = 0, g = 0, b = 0, a = 0) {
+        super();
+        this.r = signedByte(r);
+        this.g = signedByte(g);
+        this.b = signedByte(b);
+        this.a = signedByte(a);
+    }
     public setR(v: number): void {
-        this.r = byte(v);
+        this.r = signedByte(v);
     }
     public getR(): number {
         return this.r;
     }
     public setG(v: number): void {
-        this.g = byte(v);
+        this.g = signedByte(v);
     }
     public getG(): number {
         return this.g;
     }
     public setB(v: number): void {
-        this.b = byte(v);
+        this.b = signedByte(v);
     }
     public getB(): number {
         return this.b;
     }
     public setA(v: number): void {
-        this.a = byte(v);
+        this.a = signedByte(v);
     }
     public getA(): number {
         return this.a;

@@ -34,6 +34,7 @@ export class PatchMesh {
     private readonly frame: PatchFrame;
     private readonly reflectance: ColorRgb;
     private readonly selfEmittedRadiance: ColorRgb;
+    /// OWN: created in the constructor; released with this object
     private readonly roots: TriangleElement[];
     private readonly numberOfRoots: number;
     private readonly outline: Vector2Dd[];
@@ -42,23 +43,26 @@ export class PatchMesh {
     private directlyLit: boolean; // Scratch of the level computation
     private sourcePolygonIndex: number; // -1: not a source
     private readonly discontinuities: DiscontinuityTable;
+    /// OWN: part of this object until `PatchMesh.setLocalMesh`
     private localMesh: LocalMesh | null; // Owned; null without a local pass
-    private clusterNode: ClusterNode | null; // Borrowed from the solver's hierarchy
+    /// ARENA: node of the `ClusterHierarchy` of the solver; null once the node is released
+    private clusterNodeRef: ClusterNode | null; // Borrowed from the solver's hierarchy
 
     /**
     @param faces the face table of the solve
     @param inFaceIndex the face of the patch in the table
     @param inMaterialId identifier of the material of the patch, -1 for none
     @param inIndex position of the patch in the method's patch table
-    @param nextElementId id of the next element (a one element array); advanced
+    @param nextElementIdRef id of the next element (a one element array); advanced
     by the roots created
     */
+    /// BORROW: `nextElementIdRef`: valid during the call
     public constructor(
         faces: GalerkinFaceTable,
         inFaceIndex: number,
         inMaterialId: number,
         inIndex: number,
-        nextElementId: number[],
+        nextElementIdRef: number[],
     ) {
         this.face = faces.getFace(inFaceIndex);
         this.faceIndex = inFaceIndex;
@@ -72,7 +76,7 @@ export class PatchMesh {
         this.sourcePolygonIndex = -1;
         this.discontinuities = new DiscontinuityTable();
         this.localMesh = null;
-        this.clusterNode = null;
+        this.clusterNodeRef = null;
         // The face table keeps the emittance of the light sources (in units of power per area)
         this.selfEmittedRadiance = faces.isLightSource(this.faceIndex)
             ? faces.getEd(this.faceIndex).scaleInverse(Math.PI)
@@ -96,8 +100,8 @@ export class PatchMesh {
         this.size = size;
         this.roots = [];
         const nextId = (): number => {
-            const id = nextElementId[0]!;
-            nextElementId[0] = id + 1;
+            const id = nextElementIdRef[0]!;
+            nextElementIdRef[0] = id + 1;
             return id;
         };
         if (n === 3) {
@@ -136,12 +140,14 @@ export class PatchMesh {
         return this.materialId;
     }
 
+    /// ARENA (return): node of the `ClusterHierarchy` of the solver; released with the hierarchy
     public getClusterNode(): ClusterNode | null {
-        return this.clusterNode;
+        return this.clusterNodeRef;
     }
 
-    public setClusterNode(node: ClusterNode | null): void {
-        this.clusterNode = node;
+    /// ARENA: `nodeRef`: node of the `ClusterHierarchy` of the solver; released with the hierarchy
+    public setClusterNode(nodeRef: ClusterNode | null): void {
+        this.clusterNodeRef = nodeRef;
     }
 
     public getIndex(): number {
@@ -164,31 +170,36 @@ export class PatchMesh {
         return this.numberOfRoots;
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh
     public getRoot(i: number): TriangleElement {
         return this.roots[i]!;
     }
 
     /** The leaf at the point of the frame, the nearest root's when the point is outside by rounding */
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh
     public leafAt(point: Vector2Dd): TriangleElement {
         const tolerance = this.face.getTolerance();
         for (let i = 0; i < this.numberOfRoots; i++) {
-            const leaf = this.roots[i]!.leafAt(point, tolerance);
-            if (leaf !== null) {
-                return leaf;
+            /// BORROW: result of `TriangleElement.leafAt`; valid in this function
+            const leafRef = this.roots[i]!.leafAt(point, tolerance);
+            if (leafRef !== null) {
+                return leafRef;
             }
         }
         // Outside by rounding: retry with a wider tolerance, then give the first root's leaf
         for (let i = 0; i < this.numberOfRoots; i++) {
-            const leaf = this.roots[i]!.leafAt(point, 1.0e3 * tolerance);
-            if (leaf !== null) {
-                return leaf;
+            /// BORROW: result of `TriangleElement.leafAt`; valid in this function
+            const leafRef = this.roots[i]!.leafAt(point, 1.0e3 * tolerance);
+            if (leafRef !== null) {
+                return leafRef;
             }
         }
-        let element = this.roots[0]!;
-        while (!element.isLeaf()) {
-            element = element.getChild(0);
+        /// BORROW: element of `roots`, result of `TriangleElement.getChild`; valid in this function
+        let elementRef = this.roots[0]!;
+        while (!elementRef.isLeaf()) {
+            elementRef = elementRef.getChild(0);
         }
-        return element;
+        return elementRef;
     }
 
     public getOutline(): readonly Vector2Dd[] {
@@ -227,6 +238,7 @@ export class PatchMesh {
         return this.discontinuities;
     }
 
+    /// BORROW (return): attribute `discontinuities`
     public getDiscontinuitiesForUpdate(): DiscontinuityTable {
         return this.discontinuities;
     }
@@ -248,15 +260,18 @@ export class PatchMesh {
     }
 
     /** The local pass of the last iteration, or null */
+    /// BORROW (return): attribute `localMesh`
     public getLocalMesh(): LocalMesh | null {
         return this.localMesh;
     }
 
+    /// BORROW (return): attribute `localMesh`
     public getLocalMeshForUpdate(): LocalMesh | null {
         return this.localMesh;
     }
 
     /** Replaces the local mesh (taking it) */
+    /// OWN: `value`: ownership passes to `localMesh`; held until it is replaced or released with it
     public setLocalMesh(value: LocalMesh | null): void {
         this.localMesh = value;
     }

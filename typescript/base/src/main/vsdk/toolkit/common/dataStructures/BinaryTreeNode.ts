@@ -2,23 +2,29 @@ import { FundamentalEntity } from "../FundamentalEntity.js";
 
 export class BinaryTreeNode<T> extends FundamentalEntity {
     private data: T;
-    private sibling: BinaryTreeNode<T> | null = null;
-    private child: BinaryTreeNode<T> | null = null;
+    /// ARENA: node of the same tree; the tree has no owner class: whoever creates the nodes owns them
+    private siblingRef: BinaryTreeNode<T> | null = null;
+    /// ARENA: node of the same tree; the tree has no owner class: whoever creates the nodes owns them
+    private childRef: BinaryTreeNode<T> | null = null;
     public constructor(data: T) {
         super();
         this.data = data;
     }
+    /// ARENA (return): node of the same tree; whoever creates the nodes owns them
     public getSibling(): BinaryTreeNode<T> | null {
-        return this.sibling;
+        return this.siblingRef;
     }
-    public setSibling(sibling: BinaryTreeNode<T> | null): void {
-        this.sibling = sibling;
+    /// ARENA: `siblingRef`: kept in attribute `siblingRef`
+    public setSibling(siblingRef: BinaryTreeNode<T> | null): void {
+        this.siblingRef = siblingRef;
     }
+    /// ARENA (return): node of the same tree; whoever creates the nodes owns them
     public getChild(): BinaryTreeNode<T> | null {
-        return this.child;
+        return this.childRef;
     }
-    public setChild(child: BinaryTreeNode<T> | null): void {
-        this.child = child;
+    /// ARENA: `childRef`: kept in attribute `childRef`
+    public setChild(childRef: BinaryTreeNode<T> | null): void {
+        this.childRef = childRef;
     }
     public getData(): T {
         return this.data;

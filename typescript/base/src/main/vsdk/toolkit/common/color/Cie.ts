@@ -190,8 +190,9 @@ export class Cie {
         );
     }
 
+    /// BORROW: `matRef`: valid during the call
     private static setColorTransform(
-        mat: number[][],
+        matRef: number[][],
         a: number,
         b: number,
         c: number,
@@ -202,9 +203,9 @@ export class Cie {
         h: number,
         i: number,
     ): void {
-        const row0 = mat[0]!;
-        const row1 = mat[1]!;
-        const row2 = mat[2]!;
+        const row0 = matRef[0]!;
+        const row1 = matRef[1]!;
+        const row2 = matRef[2]!;
         row0[0] = a;
         row0[1] = b;
         row0[2] = c;
@@ -216,16 +217,21 @@ export class Cie {
         row2[2] = i;
     }
 
-    private static colorTransform(col: readonly number[], mat: readonly (readonly number[])[], res: number[]): void {
-        const row0 = mat[0]!;
-        const row1 = mat[1]!;
-        const row2 = mat[2]!;
-        const c0 = col[0]!;
-        const c1 = col[1]!;
-        const c2 = col[2]!;
-        res[0] = row0[0]! * c0 + row0[1]! * c1 + row0[2]! * c2;
-        res[1] = row1[0]! * c0 + row1[1]! * c1 + row1[2]! * c2;
-        res[2] = row2[0]! * c0 + row2[1]! * c1 + row2[2]! * c2;
+    /// BORROW: `colRef`, `matRef`, `resRef`: valid during the call
+    private static colorTransform(
+        colRef: readonly number[],
+        matRef: readonly (readonly number[])[],
+        resRef: number[],
+    ): void {
+        const row0 = matRef[0]!;
+        const row1 = matRef[1]!;
+        const row2 = matRef[2]!;
+        const c0 = colRef[0]!;
+        const c1 = colRef[1]!;
+        const c2 = colRef[2]!;
+        resRef[0] = row0[0]! * c0 + row0[1]! * c1 + row0[2]! * c2;
+        resRef[1] = row1[0]! * c0 + row1[1]! * c1 + row1[2]! * c2;
+        resRef[2] = row2[0]! * c0 + row2[1]! * c1 + row2[2]! * c2;
     }
 
     /**
@@ -319,15 +325,17 @@ export class Cie {
     their triangle in the chromaticity diagram, [COHE1993] Fig. 9.28) are not
     clamped to zero: clamping is left to the caller.
     */
-    public transformColorFromXYZ2RGB(xyz: readonly number[], rgb: number[]): void {
-        Cie.colorTransform(xyz, this.xyz2RgbMat, rgb);
+    /// BORROW: `xyzRef`, `rgbRef`: valid during the call
+    public transformColorFromXYZ2RGB(xyzRef: readonly number[], rgbRef: number[]): void {
+        Cie.colorTransform(xyzRef, this.xyz2RgbMat, rgbRef);
     }
 
     /**
     RGB -> CIE XYZ, `rgb_cie` of [WARD1996] Sec. 6.1.2.
     */
-    public transformColorFromRGB2XYZ(rgb: readonly number[], xyz: number[]): void {
-        Cie.colorTransform(rgb, this.rgb2XyzMat, xyz);
+    /// BORROW: `rgbRef`, `xyzRef`: valid during the call
+    public transformColorFromRGB2XYZ(rgbRef: readonly number[], xyzRef: number[]): void {
+        Cie.colorTransform(rgbRef, this.rgb2XyzMat, xyzRef);
     }
 
     /**

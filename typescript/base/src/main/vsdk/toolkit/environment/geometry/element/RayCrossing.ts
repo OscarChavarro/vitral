@@ -7,20 +7,23 @@ import { RayBoundary } from "./RayBoundary.js";
 // Leaf identity and optional instance/material attribution; pointers are borrowed.
 export class RayCrossing extends RayBoundary {
     private kind: RayCrossingKind;
-    private body: RayCrossingBody | null = null;
-    private material: Material | null = null;
-    public constructor(t: number, geometry: Geometry | null, kind: RayCrossingKind);
+    /// BORROW: body of the scene that was hit; valid while the scene lives
+    private bodyRef: RayCrossingBody | null = null;
+    /// BORROW: material of the body that was hit; valid while the scene lives
+    private materialRef: Material | null = null;
+    /// BORROW: `geometryRef`: kept in attribute `geometryRef`
+    public constructor(t: number, geometryRef: Geometry | null, kind: RayCrossingKind);
     /** C++ copy constructor. */
     public constructor(other: RayCrossing);
-    public constructor(t: number | RayCrossing, geometry: Geometry | null = null, kind?: RayCrossingKind) {
+    public constructor(t: number | RayCrossing, geometryRef: Geometry | null = null, kind?: RayCrossingKind) {
         if (t instanceof RayCrossing) {
             super(t);
             this.kind = t.kind;
-            this.body = t.body;
-            this.material = t.material;
+            this.bodyRef = t.bodyRef;
+            this.materialRef = t.materialRef;
             return;
         }
-        super(t, geometry);
+        super(t, geometryRef);
         this.kind = kind!;
     }
     /** C++ copy assignment. */
@@ -28,8 +31,8 @@ export class RayCrossing extends RayBoundary {
         super.assign(other);
         if (other instanceof RayCrossing) {
             this.kind = other.kind;
-            this.body = other.body;
-            this.material = other.material;
+            this.bodyRef = other.bodyRef;
+            this.materialRef = other.materialRef;
         }
         return this;
     }
@@ -38,19 +41,23 @@ export class RayCrossing extends RayBoundary {
         return this.kind;
     }
 
+    /// BORROW (return): attribute `bodyRef`
     public getBody(): RayCrossingBody | null {
-        return this.body;
+        return this.bodyRef;
     }
 
-    public setBody(value: RayCrossingBody | null): void {
-        this.body = value;
+    /// BORROW: `valueRef`: kept in attribute `bodyRef`
+    public setBody(valueRef: RayCrossingBody | null): void {
+        this.bodyRef = valueRef;
     }
 
+    /// BORROW (return): attribute `materialRef`
     public getMaterial(): Material | null {
-        return this.material;
+        return this.materialRef;
     }
 
-    public setMaterial(value: Material | null): void {
-        this.material = value;
+    /// BORROW: `valueRef`: kept in attribute `materialRef`
+    public setMaterial(valueRef: Material | null): void {
+        this.materialRef = valueRef;
     }
 }

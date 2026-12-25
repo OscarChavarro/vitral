@@ -9,22 +9,24 @@ export class ByteArrayInputStream extends InputStream {
     // byte, one past the last byte that can be read, and the marked index
     // (Java's `mark`, renamed because a class can not have a field and a
     // method of the same name).
-    protected readonly buf: Uint8Array;
+    /// BORROW: bytes of the caller; must outlive this stream
+    protected readonly bufRef: Uint8Array;
     protected pos: number;
     protected readonly count: number;
     protected markedPosition: number;
 
-    public constructor(buffer: Uint8Array, offset = 0, length = buffer.length - offset) {
+    /// BORROW: `bufferRef`: bytes of the caller; must outlive this stream
+    public constructor(bufferRef: Uint8Array, offset = 0, length = bufferRef.length - offset) {
         super();
-        InputStream.requireRange(buffer, offset, length);
-        this.buf = buffer;
+        InputStream.requireRange(bufferRef, offset, length);
+        this.bufRef = bufferRef;
         this.pos = offset;
         this.markedPosition = offset;
         this.count = offset + length;
     }
 
     public override read(): number {
-        return this.pos >= this.count ? -1 : (this.buf[this.pos++] ?? -1);
+        return this.pos >= this.count ? -1 : (this.bufRef[this.pos++] ?? -1);
     }
     public override readBytes(buffer: Uint8Array, offset = 0, length = buffer.length - offset): number {
         InputStream.requireRange(buffer, offset, length);
@@ -32,7 +34,7 @@ export class ByteArrayInputStream extends InputStream {
         if (available <= 0) return -1;
         const amount = globalThis.Math.min(length, available);
         if (amount === 0) return 0;
-        buffer.set(this.buf.subarray(this.pos, this.pos + amount), offset);
+        buffer.set(this.bufRef.subarray(this.pos, this.pos + amount), offset);
         this.pos += amount;
         return amount;
     }

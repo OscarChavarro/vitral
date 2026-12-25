@@ -14,7 +14,8 @@ export class CsgPointEvidence {
 
     public constructor();
     /** C++ copy constructor. */
-    public constructor(other: CsgPointEvidence);
+    /// BORROW: `otherRef`: valid during the call
+    public constructor(otherRef: CsgPointEvidence);
     public constructor(path: CsgPointWitness, classification: GeometryContainment, point: Vector3Dd, tolerance: number);
     // Records a proven identity between two sibling solid views; path is the
     // source of the certified classification, equivalentPath its recipient.
@@ -45,14 +46,16 @@ export class CsgPointEvidence {
     }
 
     /** C++ copy assignment. */
-    public assign(other: CsgPointEvidence): CsgPointEvidence {
-        if (this !== other) {
-            this.path.assign(other.path);
-            this.equivalentPath.assign(other.equivalentPath);
-            this.equivalence = other.equivalence;
-            this.classification = other.classification;
-            this.point = other.point;
-            this.tolerance = other.tolerance;
+    /// BORROW: `otherRef`: valid during the call
+    /// BORROW (return): this object
+    public assign(otherRef: CsgPointEvidence): CsgPointEvidence {
+        if (this !== otherRef) {
+            this.path.assign(otherRef.path);
+            this.equivalentPath.assign(otherRef.equivalentPath);
+            this.equivalence = otherRef.equivalence;
+            this.classification = otherRef.classification;
+            this.point = otherRef.point;
+            this.tolerance = otherRef.tolerance;
         }
         return this;
     }
@@ -81,8 +84,10 @@ export class CsgPointEvidence {
         return this.equivalentPath;
     }
 
-    public prepend(operand: CsgOperandView | null): boolean {
-        return this.path.prepend(operand) && (!this.equivalence || this.equivalentPath.prepend(operand));
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in the paths of this evidence; the
+    /// expression must outlive it
+    public prepend(operandRef: CsgOperandView | null): boolean {
+        return this.path.prepend(operandRef) && (!this.equivalence || this.equivalentPath.prepend(operandRef));
     }
 
     public reverseOrientation(): void {

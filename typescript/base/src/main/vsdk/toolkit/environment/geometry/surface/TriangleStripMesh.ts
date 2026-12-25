@@ -24,7 +24,9 @@ export class TriangleStripMesh extends Surface<Ray, RayHit> {
     }
 
     /** Needed for supplying the Geometry.getMinMax operation */
+    /// OWN (return): new object; the caller owns it
     private calculateMinMaxPositions(): number[] {
+        /// OWN: returned to the caller
         const minMax: number[] = [0, 0, 0, 0, 0, 0];
         let minX = Double.MAX_VALUE;
         let minY = Double.MAX_VALUE;
@@ -63,6 +65,7 @@ export class TriangleStripMesh extends Surface<Ray, RayHit> {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): number[] {
         return this.calculateMinMaxPositions();
     }
@@ -100,12 +103,14 @@ export class TriangleStripMesh extends Surface<Ray, RayHit> {
     @return a new mesh with positions and triangles only, or null if there
     are no vertexes or strips
     */
+    /// OWN (return): new object; the caller owns it
     public exportToTriangleMesh(): TriangleMesh | null {
         const vertexes = this.vertexes;
         const strips = this.strips;
         if (vertexes === null || strips === null) {
             return null;
         }
+        /// OWN: returned to the caller
         const mesh = new TriangleMesh();
         let count = 0;
         let i: number;
@@ -234,11 +239,14 @@ export class TriangleStripMesh extends Surface<Ray, RayHit> {
     Java overload `doIntersectionFirstHit(Ray inOut_Ray)` returns the ray with
     the distance of the hit, or null if there is none.
     */
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inOutRay: Ray): Ray | null;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit?: RayHit | null): Ray | null | boolean {
-        if (outHit === undefined) {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef?: RayHit | null): Ray | null | boolean {
+        if (outHitRef === undefined) {
             const hit = new RayHit();
             if (this.doIntersectionFirstHit(inRay, hit)) {
                 return hit.getRay();
@@ -251,17 +259,17 @@ export class TriangleStripMesh extends Surface<Ray, RayHit> {
         if (!this.findTriangle(inRay, 0, bestT, bestN)) {
             return false;
         }
-        if (outHit !== null) {
-            if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
-                outHit.setRay(inRay.withT(bestT[0]!));
+        if (outHitRef !== null) {
+            if (outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData()) {
+                outHitRef.setRay(inRay.withT(bestT[0]!));
             } else {
-                outHit.setHitDistance(bestT[0]!);
+                outHitRef.setHitDistance(bestT[0]!);
             }
-            if (outHit.needsPoint()) {
-                outHit.setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(bestT[0]!)));
+            if (outHitRef.needsPoint()) {
+                outHitRef.setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(bestT[0]!)));
             }
-            if (outHit.needsNormal()) {
-                outHit.setNormal(bestN[0]!);
+            if (outHitRef.needsNormal()) {
+                outHitRef.setNormal(bestN[0]!);
             }
         }
         return true;
@@ -272,17 +280,18 @@ export class TriangleStripMesh extends Surface<Ray, RayHit> {
     Geometry.doExtraInformation.
     @param inRay
     @param inT
-    @param outData
+    @param outDataRef
     */
-    public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
-        if (outData === null) {
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outDataRef: RayHit): void {
+        if (outDataRef === null) {
             return;
         }
-        outData.setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(inT)));
+        outDataRef.setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(inT)));
         const t = new Float64Array([0]);
         const normal: (Vector3Dd | null)[] = [null];
-        if (outData.needsNormal() && this.findTriangle(inRay, inT, t, normal)) {
-            outData.setNormal(normal[0]!);
+        if (outDataRef.needsNormal() && this.findTriangle(inRay, inT, t, normal)) {
+            outDataRef.setNormal(normal[0]!);
         }
     }
 

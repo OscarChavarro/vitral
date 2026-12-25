@@ -206,14 +206,15 @@ export class CameraRaySampler {
     through. C++ output parameters `double *outX, double *outY` are single
     element arrays.
     @param direction direction from the eye, of any non zero length
-    @param outX outX[0] receives the viewport x of the position, set when the
+    @param outXRef outX[0] receives the viewport x of the position, set when the
     result is true
-    @param outY outY[0] receives the viewport y of the position, set when the
+    @param outYRef outY[0] receives the viewport y of the position, set when the
     result is true
     @return false if the projection is orthogonal, or the direction does not
     point to the front of the eye, or it misses the viewport
     */
-    public projectDirection(direction: Vector3Dd, outX: number[], outY: number[]): boolean {
+    /// BORROW: `outXRef`, `outYRef`: valid during the call
+    public projectDirection(direction: Vector3Dd, outXRef: number[], outYRef: number[]): boolean {
         if (this.projectionMode === Camera.PROJECTION_MODE_ORTHOGONAL) {
             return false;
         }
@@ -231,8 +232,8 @@ export class CameraRaySampler {
             return false;
         }
 
-        outX[0] = this.viewportXSize / 2.0 + u * this.viewportXSize;
-        outY[0] = this.viewportYSize / 2.0 - v * this.viewportYSize;
+        outXRef[0] = this.viewportXSize / 2.0 + u * this.viewportXSize;
+        outYRef[0] = this.viewportYSize / 2.0 - v * this.viewportYSize;
         return true;
     }
 }

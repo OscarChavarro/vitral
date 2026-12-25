@@ -19,7 +19,8 @@ export class FlagOption extends CommandLineOption {
         this.negatable = negatable;
     }
 
-    protected override parseValues(_values: readonly string[], _diagnostics: CommandLineDiagnostics): boolean {
+    /// BORROW: `_valuesRef`: valid during the call
+    protected override parseValues(_valuesRef: readonly string[], _diagnostics: CommandLineDiagnostics): boolean {
         this.value = true;
         return true;
     }

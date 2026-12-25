@@ -75,10 +75,12 @@ export class VoxelVolume extends Solid {
     /** Smallest ray direction component not considered parallel to an axis */
     private static readonly PARALLEL_EPSILON = 1.0e-12;
 
+    /// OWN: part of this object until `VoxelVolume.init`
     private data: IndexedColorImageUncompressed[] | null;
     private threshold: number;
     // Allocates the voxels of the slices (null: the heap)
-    private arrayAllocator: ArrayAllocator | null = null;
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this object
+    private arrayAllocatorRef: ArrayAllocator | null = null;
 
     public constructor() {
         super();
@@ -134,8 +136,9 @@ export class VoxelVolume extends Solid {
     The allocator of the slices: the slices the volume holds move their
     voxels to it now, and the slices of the next `init` use it too
     */
-    public setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
-        this.arrayAllocator = inArrayAllocator;
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef`
+    public setArrayAllocator(inArrayAllocatorRef: ArrayAllocator | null): void {
+        this.arrayAllocatorRef = inArrayAllocatorRef;
         if (this.data !== null) {
             for (let i = 0; i < this.data.length; i++) {
                 this.data[i]!.setArrayAllocator(this.getArrayAllocator());
@@ -144,8 +147,9 @@ export class VoxelVolume extends Solid {
     }
 
     /** @return the allocator of the volume, `HeapArrayAllocator` by default */
+    /// BORROW (return): attribute `arrayAllocatorRef`, result of `HeapArrayAllocator.getInstance`
     public getArrayAllocator(): ArrayAllocator {
-        return this.arrayAllocator !== null ? this.arrayAllocator : HeapArrayAllocator.getInstance();
+        return this.arrayAllocatorRef !== null ? this.arrayAllocatorRef : HeapArrayAllocator.getInstance();
     }
 
     /**
@@ -164,6 +168,7 @@ export class VoxelVolume extends Solid {
 
     public init(xSize: number, ySize: number, zSize: number): boolean {
         let z: number;
+        /// OWN: handed to list `localData`
         let slice: IndexedColorImageUncompressed;
 
         const localData: IndexedColorImageUncompressed[] = [];
@@ -186,9 +191,10 @@ export class VoxelVolume extends Solid {
             if (x < 0 || x >= this.getXSize() || y < 0 || y >= this.getYSize() || z < 0 || z >= this.getZSize()) {
                 return;
             }
-            const slice = VoxelVolume.listGet(this.data!, z);
+            /// BORROW: result of `VoxelVolume.listGet`; valid in this function
+            const sliceRef = VoxelVolume.listGet(this.data!, z);
             // Java calls the `putPixel(int, int, byte)` overload.
-            slice.putPixelByte(x, y, val);
+            sliceRef.putPixelByte(x, y, val);
         } catch {
             //
         }
@@ -332,18 +338,19 @@ export class VoxelVolume extends Solid {
 
     public getVoxel(x: number, y: number, z: number): number {
         try {
-            const slice = VoxelVolume.listGet(this.data!, z);
+            /// BORROW: result of `VoxelVolume.listGet`; valid in this function
+            const sliceRef = VoxelVolume.listGet(this.data!, z);
             // Java's backing byte[] throws ArrayIndexOutOfBoundsException for
             // an index outside the slice, which this method catches; the
             // TypeScript typed array returns undefined instead, so the same
             // bound is checked explicitly.
-            const index = slice.getXSize() * y + x;
-            if (index < 0 || index >= slice.getXSize() * slice.getYSize()) {
+            const index = sliceRef.getXSize() * y + x;
+            if (index < 0 || index >= sliceRef.getXSize() * sliceRef.getYSize()) {
                 throw new ArrayIndexOutOfBoundsException(
-                    "Index " + index + " out of bounds for length " + slice.getXSize() * slice.getYSize(),
+                    "Index " + index + " out of bounds for length " + sliceRef.getXSize() * sliceRef.getYSize(),
                 );
             }
-            return slice.getPixel(x, y);
+            return sliceRef.getPixel(x, y);
         } catch {
             //
         }
@@ -356,6 +363,7 @@ export class VoxelVolume extends Solid {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array {
         const minMax = new Float64Array(6);
         minMax[0] = -1.0;
@@ -384,14 +392,17 @@ export class VoxelVolume extends Solid {
     returns the ray with the distance to the first filled voxel hit, or null
     if no filled voxel is hit.
     @param inRay ray in the space of the volume
-    @param outHit receives the hit, or null if only the test is needed
+    @param outHitRef receives the hit, or null if only the test is needed
     @return true if the ray hits a filled voxel
     */
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inOut_Ray: Ray): Ray | null;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit?: RayHit | null): Ray | null | boolean {
-        if (outHit === undefined) {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef?: RayHit | null): Ray | null | boolean {
+        if (outHitRef === undefined) {
             const hit = new RayHitClass();
             if (this.doIntersectionFirstHit(inRay, hit)) {
                 return hit.getRay();
@@ -403,16 +414,16 @@ export class VoxelVolume extends Solid {
         if (hit === null) {
             return false;
         }
-        if (outHit !== null) {
-            if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
+        if (outHitRef !== null) {
+            if (outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData()) {
                 const hitRay = inRay.withT(hit.t());
-                outHit.setRay(hitRay);
-                if (outHit.needsAnySurfaceData()) {
-                    VoxelVolume.fillSurfaceData(hitRay, hit, outHit);
-                    outHit.setRay(hitRay);
+                outHitRef.setRay(hitRay);
+                if (outHitRef.needsAnySurfaceData()) {
+                    VoxelVolume.fillSurfaceData(hitRay, hit, outHitRef);
+                    outHitRef.setRay(hitRay);
                 }
             } else {
-                outHit.setHitDistance(hit.t());
+                outHitRef.setHitDistance(hit.t());
             }
         }
         return true;
@@ -423,14 +434,15 @@ export class VoxelVolume extends Solid {
     Geometry.doExtraInformation.
     @param inRay ray (in the space of the volume) whose first hit is described
     @param inT distance to the hit
-    @param outData receives the point, normal, texture coordinates and
+    @param outDataRef receives the point, normal, texture coordinates and
     tangent of the hit
     */
-    public override doExtraInformation(inRay: Ray, _inT: number, outData: RayHit): void {
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, _inT: number, outDataRef: RayHit): void {
         const hit = this.traceFirstFilledVoxel(inRay);
 
         if (hit !== null) {
-            VoxelVolume.fillSurfaceData(inRay.withT(hit.t()), hit, outData);
+            VoxelVolume.fillSurfaceData(inRay.withT(hit.t()), hit, outDataRef);
         }
     }
 
@@ -554,7 +566,8 @@ export class VoxelVolume extends Solid {
     the face, texture coordinates spanning the volume along the two axes of
     the face, and a tangent along the first of them.
     */
-    private static fillSurfaceData(hitRay: Ray, hit: _VoxelFaceHit, outData: RayHit): void {
+    /// BORROW: `outDataRef`: valid during the call
+    private static fillSurfaceData(hitRay: Ray, hit: _VoxelFaceHit, outDataRef: RayHit): void {
         const p = hitRay.getOrigin().add(hitRay.getDirection().multiply(hit.t()));
         const coordinates = [p.x(), p.y(), p.z()];
         const normal = [0, 0, 0];
@@ -564,38 +577,39 @@ export class VoxelVolume extends Solid {
 
         normal[hit.axis()] = hit.side();
         tangent[uAxis] = 1.0;
-        if (outData.needsPoint()) {
-            outData.setPoint(p);
+        if (outDataRef.needsPoint()) {
+            outDataRef.setPoint(p);
         }
-        if (outData.needsNormal()) {
-            outData.setNormal(new Vector3Dd(normal[0]!, normal[1]!, normal[2]!));
+        if (outDataRef.needsNormal()) {
+            outDataRef.setNormal(new Vector3Dd(normal[0]!, normal[1]!, normal[2]!));
         }
-        if (outData.needsTextureCoordinates()) {
-            outData.setU((coordinates[uAxis]! + 1.0) / 2.0);
-            outData.setV((coordinates[vAxis]! + 1.0) / 2.0);
+        if (outDataRef.needsTextureCoordinates()) {
+            outDataRef.setU((coordinates[uAxis]! + 1.0) / 2.0);
+            outDataRef.setV((coordinates[vAxis]! + 1.0) / 2.0);
         }
-        if (outData.needsTangent()) {
-            outData.setTangent(new Vector3Dd(tangent[0]!, tangent[1]!, tangent[2]!));
+        if (outDataRef.needsTangent()) {
+            outDataRef.setTangent(new Vector3Dd(tangent[0]!, tangent[1]!, tangent[2]!));
         }
     }
 
     /**
     Current method creates a transformation matrix that represent the
     coordinate change from voxel volume cube <-1, -1, -1>-<1, 1, 1> to
-    the bounding box recieved in `minmax`.
-    @param minmax
+    the bounding box recieved in `minmaxRef`.
+    @param minmaxRef
     @return a new Matrix4x4d for coordinate mapping between volume and
     world coordinates
     */
-    public static getTransformFromVoxelFrameToMinMax(minmax: Float64Array | readonly number[]): Matrix4x4d {
+    /// BORROW: `minmaxRef`: valid during the call
+    public static getTransformFromVoxelFrameToMinMax(minmaxRef: Float64Array | readonly number[]): Matrix4x4d {
         let S: Matrix4x4d;
         let T1: Matrix4x4d;
         let T2: Matrix4x4d;
         let greaterScale: number;
 
-        const sx = minmax[3]! - minmax[0]!;
-        const sy = minmax[4]! - minmax[1]!;
-        const sz = minmax[5]! - minmax[2]!;
+        const sx = minmaxRef[3]! - minmaxRef[0]!;
+        const sy = minmaxRef[4]! - minmaxRef[1]!;
+        const sz = minmaxRef[5]! - minmaxRef[2]!;
         greaterScale = sx;
         if (sy > greaterScale) {
             greaterScale = sy;
@@ -611,9 +625,9 @@ export class VoxelVolume extends Solid {
         T1 = T1.translation(1, 1, 1);
         T2 = new Matrix4x4d();
         T2 = T2.translation(
-            minmax[0]! - (greaterScale - sx) / 2,
-            minmax[1]! - (greaterScale - sy) / 2,
-            minmax[2]! - (greaterScale - sz) / 2,
+            minmaxRef[0]! - (greaterScale - sx) / 2,
+            minmaxRef[1]! - (greaterScale - sy) / 2,
+            minmaxRef[2]! - (greaterScale - sz) / 2,
         );
 
         const M = T2.multiply(S.multiply(T1));
@@ -679,7 +693,9 @@ export class VoxelVolume extends Solid {
     @return a new polyhedral approximation, or null if there are no filled
     voxels
     */
+    /// OWN (return): new solid or null; the caller owns it, except a `PolyhedralBoundedSolid`, which returns itself
     public override exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid | null;
+    /// OWN (return): new solid, null when it can not be built; the caller owns it
     public override exportToPolyhedralBoundedSolid(step: number): PolyhedralBoundedSolid | null;
     public override exportToPolyhedralBoundedSolid(stepValue?: number): PolyhedralBoundedSolid | null {
         if (stepValue === undefined) {
@@ -737,6 +753,7 @@ export class VoxelVolume extends Solid {
     }
 
     /** Java `ArrayList.get`, which throws for an index outside the list. */
+    /// BORROW (return): element of `list`
     private static listGet(
         list: readonly IndexedColorImageUncompressed[],
         index: number,

@@ -16,9 +16,10 @@ Utility predicates for Boolean topology support on polyhedral bounded solids.
 export class _PolyhedralBoundedSolidBooleanTopologyPredicates {
     private constructor() {}
 
+    /// BORROW: `aRef`, `bRef`: valid during the call
     public static planesCoincidentIgnoringOrientation(
-        a: InfinitePlane | null,
-        b: InfinitePlane | null,
+        aRef: InfinitePlane | null,
+        bRef: InfinitePlane | null,
         tolerance: number,
     ): boolean {
         let a1: number;
@@ -30,18 +31,18 @@ export class _PolyhedralBoundedSolidBooleanTopologyPredicates {
         let c2: number;
         let d2: number;
 
-        if (a === null || b === null) {
+        if (aRef === null || bRef === null) {
             return false;
         }
 
-        a1 = a.getA();
-        b1 = a.getB();
-        c1 = a.getC();
-        d1 = a.getD();
-        a2 = b.getA();
-        b2 = b.getB();
-        c2 = b.getC();
-        d2 = b.getD();
+        a1 = aRef.getA();
+        b1 = aRef.getB();
+        c1 = aRef.getC();
+        d1 = aRef.getD();
+        a2 = bRef.getA();
+        b2 = bRef.getB();
+        c2 = bRef.getC();
+        d2 = bRef.getD();
 
         const l1 = Math.sqrt(a1 * a1 + b1 * b1 + c1 * c1);
         const l2 = Math.sqrt(a2 * a2 + b2 * b2 + c2 * c2);
@@ -73,74 +74,82 @@ export class _PolyhedralBoundedSolidBooleanTopologyPredicates {
         return sameOrientation || oppositeOrientation;
     }
 
+    /// BORROW: `startARef`, `startBRef`: valid during the call
     public static loopsCoincidentFrom(
-        startA: _PolyhedralBoundedSolidHalfEdge,
-        startB: _PolyhedralBoundedSolidHalfEdge,
+        startARef: _PolyhedralBoundedSolidHalfEdge,
+        startBRef: _PolyhedralBoundedSolidHalfEdge,
         reverse: boolean,
         numericContext: ToleranceContext,
     ): boolean {
-        let heA: _PolyhedralBoundedSolidHalfEdge;
-        let heB: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: parameter `startARef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        let heARef: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: parameter `startBRef`, result of `_PolyhedralBoundedSolidHalfEdge.previous`, result of
+        /// `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        let heBRef: _PolyhedralBoundedSolidHalfEdge;
 
-        heA = startA;
-        heB = startB;
+        heARef = startARef;
+        heBRef = startBRef;
         do {
             if (
                 !PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                    heA.getStartingVertex().getPosition(),
-                    heB.getStartingVertex().getPosition(),
+                    heARef.getStartingVertex().getPosition(),
+                    heBRef.getStartingVertex().getPosition(),
                     numericContext,
                 )
             ) {
                 return false;
             }
-            heA = heA.next()!;
-            heB = reverse ? heB.previous()! : heB.next()!;
-        } while (heA !== startA);
+            heARef = heARef.next()!;
+            heBRef = reverse ? heBRef.previous()! : heBRef.next()!;
+        } while (heARef !== startARef);
 
         return true;
     }
 
+    /// BORROW: `aRef`, `bRef`: valid during the call
     public static loopsCoincident(
-        a: _PolyhedralBoundedSolidLoop | null,
-        b: _PolyhedralBoundedSolidLoop | null,
+        aRef: _PolyhedralBoundedSolidLoop | null,
+        bRef: _PolyhedralBoundedSolidLoop | null,
         numericContext: ToleranceContext,
     ): boolean {
         let i: number;
-        let scanB: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, result of
+        /// `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        let scanBRef: _PolyhedralBoundedSolidHalfEdge;
 
         if (
-            a === null ||
-            b === null ||
-            a.getBoundaryStartHalfEdge() === null ||
-            b.getBoundaryStartHalfEdge() === null
+            aRef === null ||
+            bRef === null ||
+            aRef.getBoundaryStartHalfEdge() === null ||
+            bRef.getBoundaryStartHalfEdge() === null
         ) {
             return false;
         }
-        if (a.getHalfEdgesList().size() !== b.getHalfEdgesList().size()) {
+        if (aRef.getHalfEdgesList().size() !== bRef.getHalfEdgesList().size()) {
             return false;
         }
 
-        const startA = a.getBoundaryStartHalfEdge()!;
-        scanB = b.getBoundaryStartHalfEdge()!;
-        for (i = 0; i < b.getHalfEdgesList().size(); i++) {
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+        const startARef = aRef.getBoundaryStartHalfEdge()!;
+        scanBRef = bRef.getBoundaryStartHalfEdge()!;
+        for (i = 0; i < bRef.getHalfEdgesList().size(); i++) {
             if (
                 PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                    startA.getStartingVertex().getPosition(),
-                    scanB.getStartingVertex().getPosition(),
+                    startARef.getStartingVertex().getPosition(),
+                    scanBRef.getStartingVertex().getPosition(),
                     numericContext,
                 )
             ) {
                 if (
                     _PolyhedralBoundedSolidBooleanTopologyPredicates.loopsCoincidentFrom(
-                        startA,
-                        scanB,
+                        startARef,
+                        scanBRef,
                         false,
                         numericContext,
                     ) ||
                     _PolyhedralBoundedSolidBooleanTopologyPredicates.loopsCoincidentFrom(
-                        startA,
-                        scanB,
+                        startARef,
+                        scanBRef,
                         true,
                         numericContext,
                     )
@@ -148,7 +157,7 @@ export class _PolyhedralBoundedSolidBooleanTopologyPredicates {
                     return true;
                 }
             }
-            scanB = scanB.next()!;
+            scanBRef = scanBRef.next()!;
         }
 
         return false;

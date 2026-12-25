@@ -58,6 +58,7 @@ export class PreparedScene {
     private types: Int32Array;
     private firstMaterialIndices: Int32Array;
     private indexMethod: SceneIndexMethod;
+    /// OWN: part of this object until `PreparedScene.buildGridIndex` or `PreparedScene.buildIndex`
     private index: SpatialIndex | null; // Null for BRUTE_FORCE, which needs none
     private readonly unboundedPrimitives: ArrayList<number>; // Out of a VOXEL_GRID: tested first
 
@@ -76,39 +77,41 @@ export class PreparedScene {
     }
 
     /** Gives the tables room for `capacity` primitives (TypeScript only) */
-    private resizeTables(capacity: number, inArrayAllocator: ArrayAllocator): void {
+    /// BORROW: `inArrayAllocatorRef`: valid during the call
+    private resizeTables(capacity: number, inArrayAllocatorRef: ArrayAllocator): void {
         const n = this.numberOfPrimitives;
-        const newBounds = inArrayAllocator.allocateFloat64(6 * capacity);
+        const newBounds = inArrayAllocatorRef.allocateFloat64(6 * capacity);
         newBounds.set(this.bounds.subarray(0, 6 * n));
         this.bounds = newBounds;
-        const newBounded = inArrayAllocator.allocateUint8(capacity);
+        const newBounded = inArrayAllocatorRef.allocateUint8(capacity);
         newBounded.set(this.bounded.subarray(0, n));
         this.bounded = newBounded;
-        const newTypes = inArrayAllocator.allocateInt32(capacity);
+        const newTypes = inArrayAllocatorRef.allocateInt32(capacity);
         newTypes.set(this.types.subarray(0, n));
         this.types = newTypes;
-        const newFirstMaterialIndices = inArrayAllocator.allocateInt32(capacity);
+        const newFirstMaterialIndices = inArrayAllocatorRef.allocateInt32(capacity);
         newFirstMaterialIndices.set(this.firstMaterialIndices.subarray(0, n));
         this.firstMaterialIndices = newFirstMaterialIndices;
     }
 
     /**
     @param type tag of the integrator for the kind of primitive
-    @param box minimum x, y, z and maximum x, y, z of a box that contains
+    @param boxRef minimum x, y, z and maximum x, y, z of a box that contains
     every hit the exact test may accept, or null when it is not bounded
     @param firstMaterialIndex material index of the primitive, or the first
     one when it has several
     @return the index of the primitive
     */
-    public addPrimitive(type: number, box: ArrayLike<number> | null, firstMaterialIndex: number): number {
+    /// BORROW: `boxRef`: valid during the call
+    public addPrimitive(type: number, boxRef: ArrayLike<number> | null, firstMaterialIndex: number): number {
         const primitive = this.numberOfPrimitives;
         if (primitive >= this.types.length) {
             this.resizeTables(Math.max(16, 2 * primitive), HeapArrayAllocator.getInstance());
         }
         for (let i = 0; i < 6; i++) {
-            this.bounds[6 * primitive + i] = box !== null ? box[i]! : 0.0;
+            this.bounds[6 * primitive + i] = boxRef !== null ? boxRef[i]! : 0.0;
         }
-        this.bounded[primitive] = box !== null ? 1 : 0;
+        this.bounded[primitive] = boxRef !== null ? 1 : 0;
         this.types[primitive] = type;
         this.firstMaterialIndices[primitive] = firstMaterialIndex;
         this.numberOfPrimitives++;
@@ -139,9 +142,10 @@ export class PreparedScene {
         }
     }
 
-    private collectRuns(inArrayAllocator: ArrayAllocator): void {
+    /// BORROW: `inArrayAllocatorRef`: valid during the call
+    private collectRuns(inArrayAllocatorRef: ArrayAllocator): void {
         const n = this.getNumberOfPrimitives();
-        this.runEnds = inArrayAllocator.allocateInt32(n);
+        this.runEnds = inArrayAllocatorRef.allocateInt32(n);
         for (let i = 0; i < n; i++) {
             this.runEnds[i] = n;
         }
@@ -162,19 +166,20 @@ export class PreparedScene {
 
     /**
     Builds the index that prunes the queries; call it once, at the end
-    @param inArrayAllocator allocator of the tables and of the arrays of a
+    @param inArrayAllocatorRef allocator of the tables and of the arrays of a
     WALD2007_BINNED_SAH index (TypeScript only)
     */
+    /// BORROW: `inArrayAllocatorRef`: kept by the new index; must outlive it
     public buildIndex(
         method: SceneIndexMethod,
-        inArrayAllocator: ArrayAllocator = HeapArrayAllocator.getInstance(),
+        inArrayAllocatorRef: ArrayAllocator = HeapArrayAllocator.getInstance(),
     ): void {
         this.index = null;
         this.indexMethod = method;
-        this.resizeTables(this.numberOfPrimitives, inArrayAllocator);
+        this.resizeTables(this.numberOfPrimitives, inArrayAllocatorRef);
         this.collectUnboundedPrimitives();
         if (method === SceneIndexMethod.BRUTE_FORCE) {
-            this.collectRuns(inArrayAllocator);
+            this.collectRuns(inArrayAllocatorRef);
             return;
         }
         if (method === SceneIndexMethod.WALD2007_BINNED_SAH) {
@@ -182,9 +187,9 @@ export class PreparedScene {
                 this.boundsList(),
                 this.unboundedPrimitives,
                 BinnedSahHierarchy.DEFAULT_MAXIMUM_LEAF_SIZE,
-                inArrayAllocator,
+                inArrayAllocatorRef,
             );
-            this.collectRuns(inArrayAllocator);
+            this.collectRuns(inArrayAllocatorRef);
             return;
         }
 
@@ -207,7 +212,7 @@ export class PreparedScene {
             }
         }
         this.index = new GridSpatialIndex(groups);
-        this.collectRuns(inArrayAllocator);
+        this.collectRuns(inArrayAllocatorRef);
     }
 
     /**
@@ -228,10 +233,11 @@ export class PreparedScene {
     not a WALD2007_BINNED_SAH one. Arrays already in shared memory (a scene
     built with a `SharedArrayAllocator`) are given as they are. TypeScript
     only.
-    @param inArrayAllocator allocator of the copies the index makes
+    @param inArrayAllocatorRef allocator of the copies the index makes
     (`BinnedSahSpatialIndex.describe`)
     */
-    public describe(inArrayAllocator: ArrayAllocator): PreparedSceneArrays | null {
+    /// BORROW: `inArrayAllocatorRef`: valid during the call
+    public describe(inArrayAllocatorRef: ArrayAllocator): PreparedSceneArrays | null {
         if (!(this.index instanceof BinnedSahSpatialIndex)) {
             return null;
         }
@@ -241,7 +247,7 @@ export class PreparedScene {
             types: this.types,
             firstMaterialIndices: this.firstMaterialIndices,
             runEnds: this.runEnds,
-            index: this.index.describe(inArrayAllocator),
+            index: this.index.describe(inArrayAllocatorRef),
         };
     }
 
@@ -278,6 +284,7 @@ export class PreparedScene {
     }
 
     /** @return the six values of the box; zeros when it is not bounded */
+    /// OWN (return): new array; the caller owns it
     public getBounds(primitive: number): Float64Array {
         return this.bounds.subarray(6 * primitive, 6 * primitive + 6);
     }
@@ -286,6 +293,7 @@ export class PreparedScene {
         return this.indexMethod;
     }
 
+    /// BORROW (return): attribute `index`
     public getIndex(): SpatialIndex | null {
         return this.index;
     }

@@ -23,7 +23,8 @@ export class _PolyhedralBoundedSolidSectorClassification extends _PolyhedralBoun
     public static readonly CROSSING_EDGE = 30;
     public static readonly UNDEFINED = 40;
 
-    private sector!: _PolyhedralBoundedSolidHalfEdge;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid
+    private sectorRef!: _PolyhedralBoundedSolidHalfEdge;
     private classification = 0;
 
     // Following attributes are not taken from [MANT1988], and all operations
@@ -32,12 +33,14 @@ export class _PolyhedralBoundedSolidSectorClassification extends _PolyhedralBoun
     private position!: Vector3Dd;
     private situation = _PolyhedralBoundedSolidSectorClassification.UNDEFINED;
 
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid
     public getSector(): _PolyhedralBoundedSolidHalfEdge {
-        return this.sector;
+        return this.sectorRef;
     }
 
-    public setSector(value: _PolyhedralBoundedSolidHalfEdge): void {
-        this.sector = value;
+    /// ARENA: `valueRef`: half-edge of the `halfEdgesList` of its loop; released with the solid
+    public setSector(valueRef: _PolyhedralBoundedSolidHalfEdge): void {
+        this.sectorRef = valueRef;
     }
 
     public getClassification(): number {

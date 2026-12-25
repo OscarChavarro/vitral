@@ -12,27 +12,29 @@ sides are at FULL_PANNING.
 */
 class Channel {
     /** The sound, or null when the channel is free */
-    private sound: PcmSound | null = null;
+    /// BORROW: sound of the caller, or null when free; must live until the channel stops
+    private soundRef: PcmSound | null = null;
     private nextFrame = 0;
     private left = SoundMixer.FULL_PANNING;
     private right = SoundMixer.FULL_PANNING;
 
-    public play(inSound: PcmSound): void {
+    /// BORROW: `inSoundRef`: sound of the caller; must live until the channel stops
+    public play(inSoundRef: PcmSound): void {
         if (this.isPlaying()) {
             this.halt();
         }
-        this.sound = inSound.getFrameCount() > 0 ? inSound : null;
+        this.soundRef = inSoundRef.getFrameCount() > 0 ? inSoundRef : null;
         this.nextFrame = 0;
     }
 
     /** Stops the sound and forgets the panning */
     public halt(): void {
-        this.sound = null;
+        this.soundRef = null;
         this.setPanning(SoundMixer.FULL_PANNING, SoundMixer.FULL_PANNING);
     }
 
     public isPlaying(): boolean {
-        return this.sound !== null;
+        return this.soundRef !== null;
     }
 
     public setPanning(inLeft: number, inRight: number): void {
@@ -41,14 +43,16 @@ class Channel {
     }
 
     /** Adds the next frames of the sound to stereo samples, and halts after the last one */
-    public addTo(samples: Int16Array, frames: number): void {
-        if (this.sound === null) {
+    /// BORROW: `samplesRef`: valid during the call
+    public addTo(samplesRef: Int16Array, frames: number): void {
+        if (this.soundRef === null) {
             return;
         }
-        const frameCount = this.sound.getFrameCount();
-        const frameSize = this.sound.getFrameSize();
+        const frameCount = this.soundRef.getFrameCount();
+        const frameSize = this.soundRef.getFrameSize();
         const count = Math.min(frameCount - this.nextFrame, frames);
-        const data = this.sound.getData();
+        /// BORROW: result of `PcmSound.getData`; valid in this function
+        const dataRef = this.soundRef.getData();
         // The bytes from a side to the other one: 0 for a mono sound
         const otherSide = frameSize - 2;
         const panned = this.left !== SoundMixer.FULL_PANNING || this.right !== SoundMixer.FULL_PANNING;
@@ -56,15 +60,15 @@ class Channel {
         const rightFactor = Math.fround(this.right / 255.0);
         let from = this.nextFrame * frameSize;
         for (let i = 0; i < count; i++) {
-            let atLeft = Channel.sampleOf(data, from);
-            let atRight = Channel.sampleOf(data, from + otherSide);
+            let atLeft = Channel.sampleOf(dataRef, from);
+            let atRight = Channel.sampleOf(dataRef, from + otherSide);
             if (panned) {
                 // Floats of 32 bits, as the other ports multiply
                 atLeft = Math.trunc(Math.fround(atLeft * leftFactor));
                 atRight = Math.trunc(Math.fround(atRight * rightFactor));
             }
-            samples[2 * i] = Channel.saturate(samples[2 * i]! + atLeft);
-            samples[2 * i + 1] = Channel.saturate(samples[2 * i + 1]! + atRight);
+            samplesRef[2 * i] = Channel.saturate(samplesRef[2 * i]! + atLeft);
+            samplesRef[2 * i + 1] = Channel.saturate(samplesRef[2 * i + 1]! + atRight);
             from += frameSize;
         }
         this.nextFrame += count;
@@ -111,17 +115,21 @@ export class SoundMixer implements SoundSource {
     /** The volume that leaves the samples as they are */
     public static readonly MAX_VOLUME = 128;
 
+    /// OWN: part of this object; released with it
     private readonly device: SoundDevice;
     /** The calls to open that were not closed */
     private openCount = 0;
     private readonly channels: readonly Channel[];
-    private music: SoundSource | null = null;
+    /// BORROW: source of the caller, or null; must live until it is replaced or the mixer closes
+    private musicRef: SoundSource | null = null;
+    /// BORROW: elements owned by the caller; each must live until `removeEffect` or the mixer closes
     private readonly effects = new ArrayList<SoundSource>();
     /** The stereo samples of an effect, and the ones of a device that is not stereo */
     private effectSamples = new Int16Array(0);
     private mixedSamples = new Int16Array(0);
 
     /** The mixer of a device, closed, which nothing else uses */
+    /// OWN: `inDevice`: ownership passes to this mixer; released with it
     public constructor(inDevice: SoundDevice) {
         this.device = inDevice;
         this.channels = Array.from({ length: SoundMixer.CHANNELS }, () => new Channel());
@@ -155,7 +163,7 @@ export class SoundMixer implements SoundSource {
         for (const channel of this.channels) {
             channel.halt();
         }
-        this.music = null;
+        this.musicRef = null;
         this.effects.clear();
     }
 
@@ -201,31 +209,35 @@ export class SoundMixer implements SoundSource {
     }
 
     /** The music, or null */
-    public setMusic(inMusic: SoundSource | null): void {
-        this.music = inMusic;
+    /// BORROW: `inMusicRef`: source of the caller, or null; must live until it is replaced or the mixer closes
+    public setMusic(inMusicRef: SoundSource | null): void {
+        this.musicRef = inMusicRef;
     }
 
     /** A source heard over the channels */
-    public addEffect(effect: SoundSource): void {
-        this.effects.add(effect);
+    /// BORROW: `effectRef`: source of the caller; must live until `removeEffect` or the mixer closes
+    public addEffect(effectRef: SoundSource): void {
+        this.effects.add(effectRef);
     }
 
-    public removeEffect(effect: SoundSource): void {
-        const index = this.effects.indexOf(effect);
+    /// BORROW: `effectRef`: valid during the call
+    public removeEffect(effectRef: SoundSource): void {
+        const index = this.effects.indexOf(effectRef);
         if (index >= 0) {
             this.effects.remove(index);
         }
     }
 
-    public fill(samples: Int16Array, frames: number): void {
+    /// BORROW: `samplesRef`: valid during the call
+    public fill(samplesRef: Int16Array, frames: number): void {
         const deviceChannels = this.device.getChannels();
         if (deviceChannels === SoundMixer.STEREO) {
-            this.mixStereo(samples, frames);
+            this.mixStereo(samplesRef, frames);
             return;
         }
         this.mixedSamples = SoundMixer.roomFor(this.mixedSamples, frames);
         this.mixStereo(this.mixedSamples, frames);
-        SoundMixer.spread(this.mixedSamples, samples, frames, deviceChannels);
+        SoundMixer.spread(this.mixedSamples, samplesRef, frames, deviceChannels);
     }
 
     /** The sounds of a game start while they are heard */
@@ -233,30 +245,33 @@ export class SoundMixer implements SoundSource {
         return true;
     }
 
-    private mixStereo(samples: Int16Array, frames: number): void {
-        if (this.music !== null) {
-            this.music.fill(samples, frames);
+    /// BORROW: `samplesRef`: valid during the call
+    private mixStereo(samplesRef: Int16Array, frames: number): void {
+        if (this.musicRef !== null) {
+            this.musicRef.fill(samplesRef, frames);
         } else {
-            SoundMixer.silence(samples, frames * SoundMixer.STEREO);
+            SoundMixer.silence(samplesRef, frames * SoundMixer.STEREO);
         }
         for (const channel of this.channels) {
             if (channel.isPlaying()) {
-                channel.addTo(samples, frames);
+                channel.addTo(samplesRef, frames);
             }
         }
-        for (const effect of this.effects) {
+        /// BORROW: element of `effects`; valid in this function
+        for (const effectRef of this.effects) {
             this.effectSamples = SoundMixer.roomFor(this.effectSamples, frames);
-            effect.fill(this.effectSamples, frames);
+            effectRef.fill(this.effectSamples, frames);
             for (let i = 0; i < frames * SoundMixer.STEREO; i++) {
-                samples[i] = Channel.saturate(samples[i]! + this.effectSamples[i]!);
+                samplesRef[i] = Channel.saturate(samplesRef[i]! + this.effectSamples[i]!);
             }
         }
     }
 
-    private static spread(stereo: Int16Array, samples: Int16Array, frames: number, deviceChannels: number): void {
+    /// BORROW: `stereoRef`, `samplesRef`: valid during the call
+    private static spread(stereoRef: Int16Array, samplesRef: Int16Array, frames: number, deviceChannels: number): void {
         for (let i = 0; i < frames; i++) {
-            const left = stereo[2 * i]!;
-            const right = stereo[2 * i + 1]!;
+            const left = stereoRef[2 * i]!;
+            const right = stereoRef[2 * i + 1]!;
             for (let channel = 0; channel < deviceChannels; channel++) {
                 let value = 0;
                 if (deviceChannels === 1) {
@@ -264,11 +279,12 @@ export class SoundMixer implements SoundSource {
                 } else if (channel < SoundMixer.STEREO) {
                     value = channel === 0 ? left : right;
                 }
-                samples[i * deviceChannels + channel] = value;
+                samplesRef[i * deviceChannels + channel] = value;
             }
         }
     }
 
+    /// BORROW (return): storage of the given buffer, or null; valid until the buffer changes its size
     private static roomFor(buffer: Int16Array<ArrayBuffer>, frames: number): Int16Array<ArrayBuffer> {
         return buffer.length < frames * SoundMixer.STEREO ? new Int16Array(frames * SoundMixer.STEREO) : buffer;
     }
@@ -287,17 +303,19 @@ export class SoundMixer implements SoundSource {
     }
 
     /** Multiplies samples by volume / MAX_VOLUME */
-    public static scale(samples: Int16Array, count: number, volume: number): void {
+    /// BORROW: `samplesRef`: valid during the call
+    public static scale(samplesRef: Int16Array, count: number, volume: number): void {
         if (volume === SoundMixer.MAX_VOLUME) {
             return;
         }
         for (let i = 0; i < count; i++) {
-            samples[i] = Math.trunc((samples[i]! * volume) / SoundMixer.MAX_VOLUME);
+            samplesRef[i] = Math.trunc((samplesRef[i]! * volume) / SoundMixer.MAX_VOLUME);
         }
     }
 
     /** Writes the silence */
-    public static silence(samples: Int16Array, count: number): void {
-        samples.fill(0, 0, count);
+    /// BORROW: `samplesRef`: valid during the call
+    public static silence(samplesRef: Int16Array, count: number): void {
+        samplesRef.fill(0, 0, count);
     }
 }

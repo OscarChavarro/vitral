@@ -43,21 +43,23 @@ export class StratifiedSampling2D {
         this.yStratum = 0;
     }
 
-    private static sampleUnitInterval(sequence: SplitMix64Sequence | null): number {
-        if (sequence === null) {
+    /// BORROW: `sequenceRef`: valid during the call
+    private static sampleUnitInterval(sequenceRef: SplitMix64Sequence | null): number {
+        if (sequenceRef === null) {
             return Rand48.drand48();
         }
-        return sequence.nextUnitInterval();
+        return sequenceRef.nextUnitInterval();
     }
 
     /**
     Writes the next sample to x1[0] (horizontal) and x2[0] (vertical), drawing
     from sequence, or from Rand48.drand48 when sequence is null
     */
-    public sample(x1: number[], x2: number[], sequence: SplitMix64Sequence | null = null): void {
+    /// BORROW: `x1Ref`, `x2Ref`, `sequenceRef`: valid during the call
+    public sample(x1Ref: number[], x2Ref: number[], sequenceRef: SplitMix64Sequence | null = null): void {
         if (this.yStratum < this.yMaxStratum) {
-            x1[0] = (this.xStratum + StratifiedSampling2D.sampleUnitInterval(sequence)) / this.xMaxStratum;
-            x2[0] = (this.yStratum + StratifiedSampling2D.sampleUnitInterval(sequence)) / this.yMaxStratum;
+            x1Ref[0] = (this.xStratum + StratifiedSampling2D.sampleUnitInterval(sequenceRef)) / this.xMaxStratum;
+            x2Ref[0] = (this.yStratum + StratifiedSampling2D.sampleUnitInterval(sequenceRef)) / this.yMaxStratum;
 
             if (++this.xStratum === this.xMaxStratum) {
                 this.xStratum = 0;
@@ -65,8 +67,8 @@ export class StratifiedSampling2D {
             }
         } else {
             // All strata sampled: uniform sampling over the whole square
-            x1[0] = StratifiedSampling2D.sampleUnitInterval(sequence);
-            x2[0] = StratifiedSampling2D.sampleUnitInterval(sequence);
+            x1Ref[0] = StratifiedSampling2D.sampleUnitInterval(sequenceRef);
+            x2Ref[0] = StratifiedSampling2D.sampleUnitInterval(sequenceRef);
         }
     }
 
@@ -74,18 +76,19 @@ export class StratifiedSampling2D {
     The grid of the samples: divs1 * divs2 = samples, with divs1 the largest
     divisor of samples not above the ceiling of its square root
     */
-    private static getNumberOfDivisions(samples: number, divs1: number[], divs2: number[]): void {
+    /// BORROW: `divs1Ref`, `divs2Ref`: valid during the call
+    private static getNumberOfDivisions(samples: number, divs1Ref: number[], divs2Ref: number[]): void {
         if (samples <= 0) {
-            divs1[0] = 0;
-            divs2[0] = 0;
+            divs1Ref[0] = 0;
+            divs2Ref[0] = 0;
             return;
         }
 
-        divs1[0] = Math.ceil(Math.sqrt(samples));
-        divs2[0] = Math.trunc(samples / divs1[0]);
-        while (divs1[0] * divs2[0] !== samples && divs1[0] > 1) {
-            divs1[0]--;
-            divs2[0] = Math.trunc(samples / divs1[0]);
+        divs1Ref[0] = Math.ceil(Math.sqrt(samples));
+        divs2Ref[0] = Math.trunc(samples / divs1Ref[0]);
+        while (divs1Ref[0] * divs2Ref[0] !== samples && divs1Ref[0] > 1) {
+            divs1Ref[0]--;
+            divs2Ref[0] = Math.trunc(samples / divs1Ref[0]);
         }
     }
 }

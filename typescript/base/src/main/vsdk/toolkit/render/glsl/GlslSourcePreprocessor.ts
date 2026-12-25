@@ -33,12 +33,13 @@ function trim(text: string): string {
 }
 
 /**
-@param position C++ pointer parameter: `position[0]` is where the search
+@param positionRef C++ pointer parameter: `position[0]` is where the search
 starts, and it is moved past the word
 @return the next word of `text` from `position[0]` on (empty at the end)
 */
-function nextWord(text: string, position: number[]): string {
-    let start: number = position[0]!;
+/// BORROW: `positionRef`: valid during the call
+function nextWord(text: string, positionRef: number[]): string {
+    let start: number = positionRef[0]!;
     while (start < text.length && isBlank(text.charAt(start))) {
         start++;
     }
@@ -46,7 +47,7 @@ function nextWord(text: string, position: number[]): string {
     while (end < text.length && !isBlank(text.charAt(end))) {
         end++;
     }
-    position[0] = end;
+    positionRef[0] = end;
     return text.substring(start, end);
 }
 
@@ -86,8 +87,10 @@ function argumentsOf(parameters: string): string {
 The state of the composition of one shader
 */
 class Expansion {
-    private readonly reader: GlslSourceReader;
-    private readonly composition: GlslProgramComposition;
+    /// BORROW: given by the caller of the preprocessor; valid during the expansion
+    private readonly readerRef: GlslSourceReader;
+    /// BORROW: given by the caller of the preprocessor; valid during the expansion
+    private readonly compositionRef: GlslProgramComposition;
     // Files already inserted (each one is inserted once)
     private readonly inserted: ArrayList<string> = new ArrayList<string>();
     // Files being inserted, the outermost first
@@ -97,9 +100,11 @@ class Expansion {
     private output = "";
     private problem = "";
 
-    public constructor(inReader: GlslSourceReader, inComposition: GlslProgramComposition) {
-        this.reader = inReader;
-        this.composition = inComposition;
+    /// BORROW: `inReaderRef`: kept in attribute `readerRef`
+    /// BORROW: `inCompositionRef`: kept in attribute `compositionRef`
+    public constructor(inReaderRef: GlslSourceReader, inCompositionRef: GlslProgramComposition) {
+        this.readerRef = inReaderRef;
+        this.compositionRef = inCompositionRef;
     }
 
     private location(fileName: string, lineNumber: number): string {
@@ -144,12 +149,12 @@ class Expansion {
         if (contains(this.declaredSlots, name)) {
             return this.fail("Slot " + name + " declared twice, again in " + this.location(fileName, lineNumber));
         }
-        if (!this.composition.hasSlot(name)) {
+        if (!this.compositionRef.hasSlot(name)) {
             return this.fail("Slot " + name + " of " + this.location(fileName, lineNumber) + " has no module bound");
         }
         this.declaredSlots.add(name);
 
-        const modules: ArrayList<string> = this.composition.getModules(name);
+        const modules: ArrayList<string> = this.compositionRef.getModules(name);
         for (let i = 0; i < modules.size(); i++) {
             if (
                 !(await this.expandFile(
@@ -183,7 +188,7 @@ class Expansion {
             return true;
         }
         const sourceHolder: string[] = [""];
-        if (!(await this.reader.read(fileName, sourceHolder))) {
+        if (!(await this.readerRef.read(fileName, sourceHolder))) {
             if (root) {
                 return this.fail("Shader not found: " + fileName);
             }
@@ -271,52 +276,54 @@ that a renderer asks for are composed, never all of them.
 
 Each inserted file is preceded by `#line 1 N`, and the text after it by the
 line where its parent continues, so the messages of the compiler name the
-source string N, the N-th file of `outSourceNames`.
+source string N, the N-th file of `outSourceNamesRef`.
 
 TypeScript port note: `preprocess` is asynchronous, as `GlslSourceReader`.
 The WebGL renderers adapt its result to GLSL ES 3.00 afterwards
 (`WebGLShaderPreprocessor` of `@vitral/webgl`).
 */
 export class GlslSourcePreprocessor {
-    private readonly reader: GlslSourceReader;
+    /// BORROW: reader of the caller; must outlive this preprocessor
+    private readonly readerRef: GlslSourceReader;
 
     /** @param reader gives the files (not copied) */
     public constructor(reader: GlslSourceReader) {
-        this.reader = reader;
+        this.readerRef = reader;
     }
 
     /**
     @param fileName the shader, a path under the shader root
     @param composition the modules bound to the slots
-    @param outProblem C++ output parameter (may be null): `outProblem[0]`
+    @param outProblemRef C++ output parameter (may be null): `outProblem[0]`
     receives the reason when the shader cannot be composed, or an empty
     string
-    @param outSourceNames receives the files, by source string number (may be null)
+    @param outSourceNamesRef receives the files, by source string number (may be null)
     @return the composed shader, or an empty string when it cannot be composed
     */
+    /// BORROW: `outProblemRef`, `outSourceNamesRef`: valid during the call
     public async preprocess(
         fileName: string,
         composition: GlslProgramComposition,
-        outProblem: string[] | null,
-        outSourceNames: ArrayList<string> | null,
+        outProblemRef: string[] | null,
+        outSourceNamesRef: ArrayList<string> | null,
     ): Promise<string> {
-        const expansion: Expansion = new Expansion(this.reader, composition);
+        const expansion: Expansion = new Expansion(this.readerRef, composition);
         const composed: boolean = await expansion.expandFile(fileName, true, "");
-        if (outSourceNames !== null) {
-            outSourceNames.clear();
+        if (outSourceNamesRef !== null) {
+            outSourceNamesRef.clear();
             const names: ArrayList<string> = expansion.getSourceNames();
             for (let i = 0; i < names.size(); i++) {
-                outSourceNames.add(names.get(i));
+                outSourceNamesRef.add(names.get(i));
             }
         }
         if (!composed) {
-            if (outProblem !== null) {
-                outProblem[0] = expansion.getProblem();
+            if (outProblemRef !== null) {
+                outProblemRef[0] = expansion.getProblem();
             }
             return "";
         }
-        if (outProblem !== null) {
-            outProblem[0] = "";
+        if (outProblemRef !== null) {
+            outProblemRef[0] = "";
         }
         return expansion.getOutput();
     }

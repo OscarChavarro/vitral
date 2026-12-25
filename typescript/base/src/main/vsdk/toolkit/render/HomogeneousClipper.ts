@@ -98,15 +98,16 @@ export class HomogeneousClipper {
         return [...result];
     }
 
-    private static clipPolygonByPlane(polygon: readonly Vector4Dd[], plane: readonly number[]): Vector4Dd[] {
+    /// BORROW: `planeRef`: valid during the call
+    private static clipPolygonByPlane(polygon: readonly Vector4Dd[], planeRef: readonly number[]): Vector4Dd[] {
         const result: Vector4Dd[] = [];
         const n = polygon.length;
 
         for (let i = 0; i < n; i++) {
             const current = polygon[i]!;
             const next = polygon[(i + 1) % n]!;
-            const dc = HomogeneousClipper.evaluate(plane, current);
-            const dn = HomogeneousClipper.evaluate(plane, next);
+            const dc = HomogeneousClipper.evaluate(planeRef, current);
+            const dn = HomogeneousClipper.evaluate(planeRef, next);
 
             if (dc >= 0.0) {
                 result.push(current);
@@ -122,7 +123,10 @@ export class HomogeneousClipper {
         return a.multiply(1.0 - t).add(b.multiply(t));
     }
 
-    private static evaluate(plane: readonly number[], point: Vector4Dd): number {
-        return plane[0]! * point.x() + plane[1]! * point.y() + plane[2]! * point.z() + plane[3]! * point.w();
+    /// BORROW: `planeRef`: valid during the call
+    private static evaluate(planeRef: readonly number[], point: Vector4Dd): number {
+        return (
+            planeRef[0]! * point.x() + planeRef[1]! * point.y() + planeRef[2]! * point.z() + planeRef[3]! * point.w()
+        );
     }
 }

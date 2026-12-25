@@ -2,25 +2,31 @@ import { _PolyhedralBoundedSolidOperator } from "../../_PolyhedralBoundedSolidOp
 import type { _PolyhedralBoundedSolidFace } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.js";
 import type { _PolyhedralBoundedSolidVertex } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.js";
 export class _PolyhedralBoundedSolidSetOperatorVertexFace extends _PolyhedralBoundedSolidOperator {
-    private v: _PolyhedralBoundedSolidVertex | null = null;
-    private f: _PolyhedralBoundedSolidFace | null = null;
+    /// ARENA: vertex of the solid's `verticesList`; released with the solid
+    private vRef: _PolyhedralBoundedSolidVertex | null = null;
+    /// ARENA: face of the solid's `polygonsList`; released with the solid
+    private fRef: _PolyhedralBoundedSolidFace | null = null;
     public override toString(): string {
-        return `{${this.v} / ${this.f}}`;
+        return `{${this.vRef} / ${this.fRef}}`;
     }
 
+    /// ARENA (return): vertex of the solid's `verticesList`; released with the solid
     public getV(): _PolyhedralBoundedSolidVertex | null {
-        return this.v;
+        return this.vRef;
     }
 
-    public setV(value: _PolyhedralBoundedSolidVertex | null): void {
-        this.v = value;
+    /// ARENA: `valueRef`: vertex of the solid's `verticesList`; released with the solid
+    public setV(valueRef: _PolyhedralBoundedSolidVertex | null): void {
+        this.vRef = valueRef;
     }
 
+    /// ARENA (return): face of the solid's `polygonsList`; released with the solid
     public getF(): _PolyhedralBoundedSolidFace | null {
-        return this.f;
+        return this.fRef;
     }
 
-    public setF(value: _PolyhedralBoundedSolidFace | null): void {
-        this.f = value;
+    /// ARENA: `valueRef`: face of the solid's `polygonsList`; released with the solid
+    public setF(valueRef: _PolyhedralBoundedSolidFace | null): void {
+        this.fRef = valueRef;
     }
 }

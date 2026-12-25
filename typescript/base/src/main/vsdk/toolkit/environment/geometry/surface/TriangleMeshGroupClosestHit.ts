@@ -13,9 +13,12 @@ Reused through a `RayQueryWorkspace`: `reset` starts the query of a
 `TriangleMeshGroup`, whose meshes are queried with the same workspace.
 */
 export class TriangleMeshGroupClosestHit implements BinnedSahLeafVisitor {
-    private meshes: TriangleMesh[] | null;
+    /// BORROW: meshes of the group of the query; valid during the query
+    private meshesRef: TriangleMesh[] | null;
     private ray: Ray | null;
-    private workspace: RayQueryWorkspace | null;
+    /// BORROW: workspace of the calling thread, may be null; valid during the query
+    private workspaceRef: RayQueryWorkspace | null;
+    /// OWN: part of this object; released with it
     private readonly meshHit: RayHit;
     private readonly triangle: number[];
     private readonly bestHit: RayHit;
@@ -24,9 +27,9 @@ export class TriangleMeshGroupClosestHit implements BinnedSahLeafVisitor {
     private bestTriangle: number;
 
     public constructor() {
-        this.meshes = null;
+        this.meshesRef = null;
         this.ray = null;
-        this.workspace = null;
+        this.workspaceRef = null;
         this.meshHit = new RayHit();
         this.triangle = [-1];
         this.bestHit = new RayHit();
@@ -37,12 +40,13 @@ export class TriangleMeshGroupClosestHit implements BinnedSahLeafVisitor {
 
     /**
     Starts a query.
-    @param inWorkspace scratch the meshes are queried with, or null
+    @param inWorkspaceRef scratch the meshes are queried with, or null
     */
-    public reset(inMeshes: TriangleMesh[], inRay: Ray, inWorkspace: RayQueryWorkspace | null): void {
-        this.meshes = inMeshes;
+    /// BORROW: `inWorkspaceRef`: kept in attribute `workspaceRef`
+    public reset(inMeshes: TriangleMesh[], inRay: Ray, inWorkspaceRef: RayQueryWorkspace | null): void {
+        this.meshesRef = inMeshes;
         this.ray = inRay;
-        this.workspace = inWorkspace;
+        this.workspaceRef = inWorkspaceRef;
         this.clearBest();
     }
 
@@ -59,6 +63,7 @@ export class TriangleMeshGroupClosestHit implements BinnedSahLeafVisitor {
         return this.hasBest;
     }
 
+    /// BORROW (return): attribute `bestHit`
     public getBestHit(): RayHit {
         return this.bestHit;
     }
@@ -76,7 +81,7 @@ export class TriangleMeshGroupClosestHit implements BinnedSahLeafVisitor {
         this.meshHit.reset(RayHit.DETAIL_ALL);
         this.triangle[0] = -1;
         if (
-            !this.meshes![mesh]!.doIntersectionFirstHit(this.ray!, this.meshHit, this.triangle, this.workspace) ||
+            !this.meshesRef![mesh]!.doIntersectionFirstHit(this.ray!, this.meshHit, this.triangle, this.workspaceRef) ||
             this.meshHit.getRay() === null
         ) {
             return;

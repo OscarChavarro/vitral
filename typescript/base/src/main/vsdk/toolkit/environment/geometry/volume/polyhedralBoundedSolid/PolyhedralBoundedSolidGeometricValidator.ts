@@ -73,6 +73,7 @@ export class PolyhedralBoundedSolidGeometricValidator {
         let b: Vector3Dd;
         let n: Vector3Dd;
         let aDotB: number;
+        /// OWN: released at the end of this function
         let facePlane: InfinitePlane | null = null;
         let j: number;
         let k: number;
@@ -126,29 +127,34 @@ export class PolyhedralBoundedSolidGeometricValidator {
         return true;
     }
 
-    public static extractPointsFromFace(face: _PolyhedralBoundedSolidFace): Vector3Dd[] | null {
+    /// BORROW: `faceRef`: valid during the call
+    public static extractPointsFromFace(faceRef: _PolyhedralBoundedSolidFace): Vector3Dd[] | null {
         let test = true;
         const points: Vector3Dd[] = [];
         let j: number;
 
-        for (j = 0; j < face.getBoundariesList().size(); j++) {
-            let he: _PolyhedralBoundedSolidHalfEdge | null;
+        for (j = 0; j < faceRef.getBoundariesList().size(); j++) {
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, result of
+            /// `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let heRef: _PolyhedralBoundedSolidHalfEdge | null;
 
-            const loop = face.getBoundariesList().get(j)!;
-            he = loop.getBoundaryStartHalfEdge();
-            if (he === null) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = faceRef.getBoundariesList().get(j)!;
+            heRef = loopRef.getBoundaryStartHalfEdge();
+            if (heRef === null) {
                 test = false;
                 break;
             }
-            const heStart = he;
+            /// BORROW: `heRef`; valid in this function
+            const heStartRef = heRef;
             do {
-                he = he!.next();
-                if (he === null) {
+                heRef = heRef!.next();
+                if (heRef === null) {
                     test = false;
                     break;
                 }
-                points.push(he.getStartingVertex().getPosition());
-            } while (he !== heStart);
+                points.push(heRef.getStartingVertex().getPosition());
+            } while (heRef !== heStartRef);
         }
 
         if (!test) {
@@ -165,17 +171,18 @@ export class PolyhedralBoundedSolidGeometricValidator {
     invariant required before evaluating face equations as in
     [MANT1988].13.1.
     */
+    /// BORROW: `faceRef`: valid during the call
     public static validateFaceIsPlanar(
-        face: _PolyhedralBoundedSolidFace,
+        faceRef: _PolyhedralBoundedSolidFace,
         numericContext?: ToleranceContext | null,
     ): boolean {
         if (numericContext === undefined) {
             return PolyhedralBoundedSolidGeometricValidator.validateFaceIsPlanar(
-                face,
-                PolyhedralBoundedSolidNumericPolicy.forFace(face),
+                faceRef,
+                PolyhedralBoundedSolidNumericPolicy.forFace(faceRef),
             );
         }
-        const points = PolyhedralBoundedSolidGeometricValidator.extractPointsFromFace(face);
+        const points = PolyhedralBoundedSolidGeometricValidator.extractPointsFromFace(faceRef);
         return (
             points !== null &&
             PolyhedralBoundedSolidGeometricValidator.validateFacePointsAreCoplanar(points, numericContext)
@@ -187,15 +194,17 @@ export class PolyhedralBoundedSolidGeometricValidator {
     by first checking planarity and then evaluating planes in the spirit of
     [MANT1988].13.1.
     */
-    public static validateAllFacesPlanarityAndPlanes(solid: PolyhedralBoundedSolid, msg: StringBuilder): boolean;
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
+    public static validateAllFacesPlanarityAndPlanes(solidRef: PolyhedralBoundedSolid, msgRef: StringBuilder): boolean;
     /**
     Applies the face-planarity and face-equation checks corresponding to
     [MANT1988].10.2.1 and [MANT1988].13.1 to every face of the solid.
     */
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
     public static validateAllFacesPlanarityAndPlanes(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         numericContext: ToleranceContext | null,
-        msg: StringBuilder,
+        msgRef: StringBuilder,
     ): boolean;
     /**
     As the overload without the flag; with it, a face without area (below
@@ -204,29 +213,30 @@ export class PolyhedralBoundedSolidGeometricValidator {
     collapsedFaceAreaThreshold go without a plane: the faces of wires and of
     isolated vertices, which go and come back along their edges
     */
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
     public static validateAllFacesPlanarityAndPlanes(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         numericContext: ToleranceContext | null,
         acceptingFacesWithoutArea: boolean,
-        msg: StringBuilder,
+        msgRef: StringBuilder,
     ): boolean;
     public static validateAllFacesPlanarityAndPlanes(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         numericContextOrMsg: ToleranceContext | StringBuilder | null,
         flagOrMsg?: boolean | StringBuilder,
         maybeMsg?: StringBuilder,
     ): boolean {
         if (flagOrMsg === undefined) {
             return PolyhedralBoundedSolidGeometricValidator.validateAllFacesPlanarityAndPlanes(
-                solid,
-                PolyhedralBoundedSolidNumericPolicy.forSolid(solid),
+                solidRef,
+                PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef),
                 false,
                 numericContextOrMsg as StringBuilder,
             );
         }
         if (maybeMsg === undefined) {
             return PolyhedralBoundedSolidGeometricValidator.validateAllFacesPlanarityAndPlanes(
-                solid,
+                solidRef,
                 numericContextOrMsg as ToleranceContext | null,
                 false,
                 flagOrMsg as StringBuilder,
@@ -238,20 +248,24 @@ export class PolyhedralBoundedSolidGeometricValidator {
         let i: number;
         let test = true;
         const areaThreshold = PolyhedralBoundedSolidGeometricValidator.collapsedFaceAreaThreshold(numericContext!);
-        for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            const face = solid.getPolygonsList().get(i)!;
-            if (acceptingFacesWithoutArea && PolyhedralBoundedSolidGeometricValidator.faceArea(face) < areaThreshold) {
+        for (i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = solidRef.getPolygonsList().get(i)!;
+            if (
+                acceptingFacesWithoutArea &&
+                PolyhedralBoundedSolidGeometricValidator.faceArea(faceRef) < areaThreshold
+            ) {
                 continue;
             }
-            if (PolyhedralBoundedSolidGeometricValidator.validateFaceIsPlanar(face, numericContext)) {
-                if (face.getContainingPlane() === null) {
+            if (PolyhedralBoundedSolidGeometricValidator.validateFaceIsPlanar(faceRef, numericContext)) {
+                if (faceRef.getContainingPlane() === null) {
                     msg.append("  - Face [")
-                        .append(String(face.getId()))
+                        .append(String(faceRef.getId()))
                         .append("] was not able to compute containing plane\n");
                     test = false;
                 }
             } else {
-                msg.append("  - Face [").append(String(face.getId())).append("] is not coplanar\n");
+                msg.append("  - Face [").append(String(faceRef.getId())).append("] is not coplanar\n");
                 test = false;
             }
         }
@@ -263,9 +277,10 @@ export class PolyhedralBoundedSolidGeometricValidator {
     See {@link #validateConsistentFaceOrientations(PolyhedralBoundedSolid,
     PolyhedralBoundedSolidNumericPolicy.ToleranceContext, StringBuilder)}.
     */
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
     public static validateConsistentFaceOrientations(
-        solid: PolyhedralBoundedSolid | null,
-        msg: StringBuilder | null,
+        solidRef: PolyhedralBoundedSolid | null,
+        msgRef: StringBuilder | null,
     ): boolean;
     /**
     Heuristic check for the consistent face-orientation invariant required by
@@ -287,20 +302,21 @@ export class PolyhedralBoundedSolidGeometricValidator {
     always isolated triangles produced by fan-triangulation, so this is
     not currently an issue.
     */
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
     public static validateConsistentFaceOrientations(
-        solid: PolyhedralBoundedSolid | null,
+        solidRef: PolyhedralBoundedSolid | null,
         numericContext: ToleranceContext | null,
-        msg: StringBuilder | null,
+        msgRef: StringBuilder | null,
     ): boolean;
     public static validateConsistentFaceOrientations(
-        solid: PolyhedralBoundedSolid | null,
+        solidRef: PolyhedralBoundedSolid | null,
         numericContextOrMsg: ToleranceContext | StringBuilder | null,
         maybeMsg?: StringBuilder | null,
     ): boolean {
         if (maybeMsg === undefined) {
             return PolyhedralBoundedSolidGeometricValidator.validateConsistentFaceOrientations(
-                solid,
-                PolyhedralBoundedSolidNumericPolicy.forSolid(solid),
+                solidRef,
+                PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef),
                 numericContextOrMsg as StringBuilder | null,
             );
         }
@@ -309,16 +325,17 @@ export class PolyhedralBoundedSolidGeometricValidator {
         let i: number;
         let test: boolean;
 
-        if (solid === null || solid.getPolygonsList() === null || solid.getPolygonsList().size() === 0) {
+        if (solidRef === null || solidRef.getPolygonsList() === null || solidRef.getPolygonsList().size() === 0) {
             return true;
         }
         if (numericContext === null) {
             numericContext = PolyhedralBoundedSolidNumericPolicy.defaultContext();
         }
         test = true;
-        for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            const face = solid.getPolygonsList().get(i)!;
-            if (!PolyhedralBoundedSolidGeometricValidator.faceAgreesWithNeighbours(face, msg)) {
+        for (i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = solidRef.getPolygonsList().get(i)!;
+            if (!PolyhedralBoundedSolidGeometricValidator.faceAgreesWithNeighbours(faceRef, msg)) {
                 test = false;
             }
         }
@@ -327,9 +344,10 @@ export class PolyhedralBoundedSolidGeometricValidator {
 
     private static readonly INVERTED_FACE_THRESHOLD = 0.5;
 
+    /// BORROW: `faceRef`, `msgRef`: valid during the call
     private static faceAgreesWithNeighbours(
-        face: _PolyhedralBoundedSolidFace | null,
-        msg: StringBuilder | null,
+        faceRef: _PolyhedralBoundedSolidFace | null,
+        msgRef: StringBuilder | null,
     ): boolean {
         let i: number;
         let j: number;
@@ -337,10 +355,11 @@ export class PolyhedralBoundedSolidGeometricValidator {
         let anomalousCount: number;
         let worstDot: number;
 
-        if (face === null || face.getBoundariesList() === null || face.getBoundariesList().size() === 0) {
+        if (faceRef === null || faceRef.getBoundariesList() === null || faceRef.getBoundariesList().size() === 0) {
             return true;
         }
-        const planeF = face.getContainingPlane();
+        /// OWN: released at the end of this function
+        const planeF = faceRef.getContainingPlane();
         if (planeF === null) {
             return true;
         }
@@ -351,24 +370,32 @@ export class PolyhedralBoundedSolidGeometricValidator {
         neighbourCount = 0;
         anomalousCount = 0;
         worstDot = 1.0;
-        for (i = 0; i < face.getBoundariesList().size(); i++) {
-            const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(i);
-            if (loop === null || loop.getHalfEdgesList() === null) {
+        for (i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef: _PolyhedralBoundedSolidLoop | null = faceRef.getBoundariesList().get(i);
+            if (loopRef === null || loopRef.getHalfEdgesList() === null) {
                 continue;
             }
-            for (j = 0; j < loop.getHalfEdgesList().size(); j++) {
-                const he: _PolyhedralBoundedSolidHalfEdge | null = loop.getHalfEdgesList().get(j);
-                if (he === null || he.mirrorHalfEdge() === null || he.mirrorHalfEdge()!.getParentLoop() === null) {
+            for (j = 0; j < loopRef.getHalfEdgesList().size(); j++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const heRef: _PolyhedralBoundedSolidHalfEdge | null = loopRef.getHalfEdgesList().get(j);
+                if (
+                    heRef === null ||
+                    heRef.mirrorHalfEdge() === null ||
+                    heRef.mirrorHalfEdge()!.getParentLoop() === null
+                ) {
                     continue;
                 }
-                const neighbour: _PolyhedralBoundedSolidFace | null = he
+                /// BORROW: result of `_PolyhedralBoundedSolidLoop.getParentFace`; valid in this function
+                const neighbourRef: _PolyhedralBoundedSolidFace | null = heRef
                     .mirrorHalfEdge()!
                     .getParentLoop()
                     .getParentFace();
-                if (neighbour === null || neighbour === face) {
+                if (neighbourRef === null || neighbourRef === faceRef) {
                     continue;
                 }
-                const planeN = neighbour.getContainingPlane();
+                /// OWN: released at the end of this function
+                const planeN = neighbourRef.getContainingPlane();
                 if (planeN === null) {
                     continue;
                 }
@@ -389,9 +416,10 @@ export class PolyhedralBoundedSolidGeometricValidator {
         // Flag only when EVERY neighbour disagrees strongly (consistent
         // inversion sign).  A single sharp dihedral is not enough.
         if (neighbourCount >= 2 && anomalousCount === neighbourCount) {
-            if (msg !== null) {
-                msg.append("  - Face [")
-                    .append(String(face.getId()))
+            if (msgRef !== null) {
+                msgRef
+                    .append("  - Face [")
+                    .append(String(faceRef.getId()))
                     .append("] is opposed to all ")
                     .append(String(neighbourCount))
                     .append(" neighbours (worst cos=")
@@ -403,8 +431,9 @@ export class PolyhedralBoundedSolidGeometricValidator {
         return true;
     }
 
-    private static dominantCoordinateForFace(face: _PolyhedralBoundedSolidFace): number {
-        const n = face.getContainingPlane()!.getNormal();
+    /// BORROW: `faceRef`: valid during the call
+    private static dominantCoordinateForFace(faceRef: _PolyhedralBoundedSolidFace): number {
+        const n = faceRef.getContainingPlane()!.getNormal();
         if (Math.abs(n.x()) >= Math.abs(n.y()) && Math.abs(n.x()) >= Math.abs(n.z())) {
             return 1;
         }
@@ -499,32 +528,41 @@ export class PolyhedralBoundedSolidGeometricValidator {
     there, with the surface of the solid going above one side and below the
     other. The edges must have nothing else in common.
     */
+    /// BORROW: `heARef`, `heBRef`: valid during the call
     private static edgesMeetOnlyAtSharedVertex(
-        heA: _PolyhedralBoundedSolidHalfEdge,
-        heB: _PolyhedralBoundedSolidHalfEdge,
+        heARef: _PolyhedralBoundedSolidHalfEdge,
+        heBRef: _PolyhedralBoundedSolidHalfEdge,
         dominantCoordinate: number,
         numericContext: ToleranceContext,
     ): boolean {
-        const a1 = heA.getStartingVertex();
-        const a2 = heA.next()!.getStartingVertex();
-        const b1 = heB.getStartingVertex();
-        const b2 = heB.next()!.getStartingVertex();
-        let shared: _PolyhedralBoundedSolidVertex;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+        const a1Ref = heARef.getStartingVertex();
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+        const a2Ref = heARef.next()!.getStartingVertex();
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+        const b1Ref = heBRef.getStartingVertex();
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+        const b2Ref = heBRef.next()!.getStartingVertex();
+        /// BORROW: `a1Ref`, `a2Ref`; valid in this function
+        let sharedRef: _PolyhedralBoundedSolidVertex;
 
-        if (a1 === b1 || a1 === b2) {
-            shared = a1;
-        } else if (a2 === b1 || a2 === b2) {
-            shared = a2;
+        if (a1Ref === b1Ref || a1Ref === b2Ref) {
+            sharedRef = a1Ref;
+        } else if (a2Ref === b1Ref || a2Ref === b2Ref) {
+            sharedRef = a2Ref;
         } else {
             return false;
         }
-        const p = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(shared.getPosition(), dominantCoordinate);
+        const p = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
+            sharedRef.getPosition(),
+            dominantCoordinate,
+        );
         const a = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
-            (shared === a1 ? a2 : a1).getPosition(),
+            (sharedRef === a1Ref ? a2Ref : a1Ref).getPosition(),
             dominantCoordinate,
         );
         const b = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
-            (shared === b1 ? b2 : b1).getPosition(),
+            (sharedRef === b1Ref ? b2Ref : b1Ref).getPosition(),
             dominantCoordinate,
         );
         const linearTolerance = PolyhedralBoundedSolidNumericPolicy.linearTolerance2D(numericContext);
@@ -535,36 +573,43 @@ export class PolyhedralBoundedSolidGeometricValidator {
         );
     }
 
+    /// BORROW: `faceRef`, `loopRef`, `msgRef`: valid during the call
     private static loopHasSelfIntersection(
-        face: _PolyhedralBoundedSolidFace,
-        loop: _PolyhedralBoundedSolidLoop,
+        faceRef: _PolyhedralBoundedSolidFace,
+        loopRef: _PolyhedralBoundedSolidLoop,
         numericContext: ToleranceContext,
-        msg: StringBuilder,
+        msgRef: StringBuilder,
     ): boolean {
-        const n = loop.getHalfEdgesList().size();
+        const n = loopRef.getHalfEdgesList().size();
         if (n < 3) {
-            msg.append("  - Face [").append(String(face.getId())).append("] has a loop with fewer than 3 edges.\n");
+            msgRef
+                .append("  - Face [")
+                .append(String(faceRef.getId()))
+                .append("] has a loop with fewer than 3 edges.\n");
             return true;
         }
 
-        const dominantCoordinate = PolyhedralBoundedSolidGeometricValidator.dominantCoordinateForFace(face);
+        const dominantCoordinate = PolyhedralBoundedSolidGeometricValidator.dominantCoordinateForFace(faceRef);
         let i: number;
         let j: number;
         for (i = 0; i < n; i++) {
-            const heA = loop.getHalfEdgesList().get(i)!;
-            const heANext = heA.next();
-            if (heANext === null) {
-                msg.append("  - Face [")
-                    .append(String(face.getId()))
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const heARef = loopRef.getHalfEdgesList().get(i)!;
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            const heANextRef = heARef.next();
+            if (heANextRef === null) {
+                msgRef
+                    .append("  - Face [")
+                    .append(String(faceRef.getId()))
                     .append("] has a non-closed loop during strict validation.\n");
                 return true;
             }
             const a1 = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
-                heA.getStartingVertex().getPosition(),
+                heARef.getStartingVertex().getPosition(),
                 dominantCoordinate,
             );
             const a2 = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
-                heANext.getStartingVertex().getPosition(),
+                heANextRef.getStartingVertex().getPosition(),
                 dominantCoordinate,
             );
 
@@ -572,33 +617,39 @@ export class PolyhedralBoundedSolidGeometricValidator {
                 if (j === (i + 1) % n || i === (j + 1) % n) {
                     continue;
                 }
-                const heB = loop.getHalfEdgesList().get(j)!;
-                const heBNext = heB.next();
-                if (heBNext === null) {
-                    msg.append("  - Face [")
-                        .append(String(face.getId()))
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const heBRef = loopRef.getHalfEdgesList().get(j)!;
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                const heBNextRef = heBRef.next();
+                if (heBNextRef === null) {
+                    msgRef
+                        .append("  - Face [")
+                        .append(String(faceRef.getId()))
                         .append("] has a non-closed loop during strict validation.\n");
                     return true;
                 }
                 const b1 = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
-                    heB.getStartingVertex().getPosition(),
+                    heBRef.getStartingVertex().getPosition(),
                     dominantCoordinate,
                 );
                 const b2 = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
-                    heBNext.getStartingVertex().getPosition(),
+                    heBNextRef.getStartingVertex().getPosition(),
                     dominantCoordinate,
                 );
 
                 if (
                     PolyhedralBoundedSolidGeometricValidator.segmentsIntersect2D(a1, a2, b1, b2, numericContext) &&
                     !PolyhedralBoundedSolidGeometricValidator.edgesMeetOnlyAtSharedVertex(
-                        heA,
-                        heB,
+                        heARef,
+                        heBRef,
                         dominantCoordinate,
                         numericContext,
                     )
                 ) {
-                    msg.append("  - Face [").append(String(face.getId())).append("] has a self-intersecting loop.\n");
+                    msgRef
+                        .append("  - Face [")
+                        .append(String(faceRef.getId()))
+                        .append("] has a self-intersecting loop.\n");
                     return true;
                 }
             }
@@ -606,61 +657,68 @@ export class PolyhedralBoundedSolidGeometricValidator {
         return false;
     }
 
+    /// BORROW: `faceRef`, `loopARef`, `loopBRef`, `msgRef`: valid during the call
     private static loopsIntersect(
-        face: _PolyhedralBoundedSolidFace,
-        loopA: _PolyhedralBoundedSolidLoop,
-        loopB: _PolyhedralBoundedSolidLoop,
+        faceRef: _PolyhedralBoundedSolidFace,
+        loopARef: _PolyhedralBoundedSolidLoop,
+        loopBRef: _PolyhedralBoundedSolidLoop,
         numericContext: ToleranceContext,
-        msg: StringBuilder,
+        msgRef: StringBuilder,
     ): boolean {
-        const dominantCoordinate = PolyhedralBoundedSolidGeometricValidator.dominantCoordinateForFace(face);
+        const dominantCoordinate = PolyhedralBoundedSolidGeometricValidator.dominantCoordinateForFace(faceRef);
         let i: number;
         let j: number;
-        for (i = 0; i < loopA.getHalfEdgesList().size(); i++) {
-            const heA = loopA.getHalfEdgesList().get(i)!;
-            const heANext = heA.next();
-            if (heANext === null) {
-                msg.append("  - Face [")
-                    .append(String(face.getId()))
+        for (i = 0; i < loopARef.getHalfEdgesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const heARef = loopARef.getHalfEdgesList().get(i)!;
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            const heANextRef = heARef.next();
+            if (heANextRef === null) {
+                msgRef
+                    .append("  - Face [")
+                    .append(String(faceRef.getId()))
                     .append("] has a non-closed loop during strict validation.\n");
                 return true;
             }
             const a1 = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
-                heA.getStartingVertex().getPosition(),
+                heARef.getStartingVertex().getPosition(),
                 dominantCoordinate,
             );
             const a2 = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
-                heANext.getStartingVertex().getPosition(),
+                heANextRef.getStartingVertex().getPosition(),
                 dominantCoordinate,
             );
 
-            for (j = 0; j < loopB.getHalfEdgesList().size(); j++) {
-                const heB = loopB.getHalfEdgesList().get(j)!;
-                const heBNext = heB.next();
-                if (heBNext === null) {
-                    msg.append("  - Face [")
-                        .append(String(face.getId()))
+            for (j = 0; j < loopBRef.getHalfEdgesList().size(); j++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const heBRef = loopBRef.getHalfEdgesList().get(j)!;
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                const heBNextRef = heBRef.next();
+                if (heBNextRef === null) {
+                    msgRef
+                        .append("  - Face [")
+                        .append(String(faceRef.getId()))
                         .append("] has a non-closed loop during strict validation.\n");
                     return true;
                 }
                 const b1 = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
-                    heB.getStartingVertex().getPosition(),
+                    heBRef.getStartingVertex().getPosition(),
                     dominantCoordinate,
                 );
                 const b2 = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
-                    heBNext.getStartingVertex().getPosition(),
+                    heBNextRef.getStartingVertex().getPosition(),
                     dominantCoordinate,
                 );
                 if (
                     PolyhedralBoundedSolidGeometricValidator.segmentsIntersect2D(a1, a2, b1, b2, numericContext) &&
                     !PolyhedralBoundedSolidGeometricValidator.edgesMeetOnlyAtSharedVertex(
-                        heA,
-                        heB,
+                        heARef,
+                        heBRef,
                         dominantCoordinate,
                         numericContext,
                     )
                 ) {
-                    msg.append("  - Face [").append(String(face.getId())).append("] has intersecting loops.\n");
+                    msgRef.append("  - Face [").append(String(faceRef.getId())).append("] has intersecting loops.\n");
                     return true;
                 }
             }
@@ -682,26 +740,28 @@ export class PolyhedralBoundedSolidGeometricValidator {
     with the face/loop organization of [MANT1988].10.2.1 and the planar
     geometric reasoning of chapter [MANT1988].13.
     */
-    public static validateLoopsStrict(solid: PolyhedralBoundedSolid, msg: StringBuilder): boolean;
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
+    public static validateLoopsStrict(solidRef: PolyhedralBoundedSolid, msgRef: StringBuilder): boolean;
     /**
     Enforces strict geometric loop consistency for the planar polygons assumed
     by [MANT1988].10.2.1 and manipulated by the geometric tools of chapter
     [MANT1988].13.
     */
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
     public static validateLoopsStrict(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         numericContext: ToleranceContext,
-        msg: StringBuilder,
+        msgRef: StringBuilder,
     ): boolean;
     public static validateLoopsStrict(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         numericContextOrMsg: ToleranceContext | StringBuilder,
         maybeMsg?: StringBuilder,
     ): boolean {
         if (maybeMsg === undefined) {
             return PolyhedralBoundedSolidGeometricValidator.validateLoopsStrict(
-                solid,
-                PolyhedralBoundedSolidNumericPolicy.forSolid(solid),
+                solidRef,
+                PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef),
                 numericContextOrMsg as StringBuilder,
             );
         }
@@ -711,28 +771,30 @@ export class PolyhedralBoundedSolidGeometricValidator {
         let i: number;
         let j: number;
         let k: number;
-        for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            const face = solid.getPolygonsList().get(i)!;
-            if (face.getContainingPlane() === null) {
+        for (i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = solidRef.getPolygonsList().get(i)!;
+            if (faceRef.getContainingPlane() === null) {
                 msg.append("  - Face [")
-                    .append(String(face.getId()))
+                    .append(String(faceRef.getId()))
                     .append("] has no containing plane for strict checks.\n");
                 return false;
             }
 
-            for (j = 0; j < face.getBoundariesList().size(); j++) {
-                const loop = face.getBoundariesList().get(j)!;
-                if (PolyhedralBoundedSolidGeometricValidator.loopHasSelfIntersection(face, loop, contact, msg)) {
+            for (j = 0; j < faceRef.getBoundariesList().size(); j++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const loopRef = faceRef.getBoundariesList().get(j)!;
+                if (PolyhedralBoundedSolidGeometricValidator.loopHasSelfIntersection(faceRef, loopRef, contact, msg)) {
                     return false;
                 }
             }
-            for (j = 0; j < face.getBoundariesList().size(); j++) {
-                for (k = j + 1; k < face.getBoundariesList().size(); k++) {
+            for (j = 0; j < faceRef.getBoundariesList().size(); j++) {
+                for (k = j + 1; k < faceRef.getBoundariesList().size(); k++) {
                     if (
                         PolyhedralBoundedSolidGeometricValidator.loopsIntersect(
-                            face,
-                            face.getBoundariesList().get(j)!,
-                            face.getBoundariesList().get(k)!,
+                            faceRef,
+                            faceRef.getBoundariesList().get(j)!,
+                            faceRef.getBoundariesList().get(k)!,
                             contact,
                             msg,
                         )
@@ -750,36 +812,40 @@ export class PolyhedralBoundedSolidGeometricValidator {
     of the plane of the other. An angle would not do: two big faces can make
     a small one and be far apart away from their common edge.
     */
+    /// BORROW: `faceARef`, `faceBRef`, `planeARef`, `planeBRef`: valid during the call
     private static facesAreCoplanar(
-        faceA: _PolyhedralBoundedSolidFace,
-        faceB: _PolyhedralBoundedSolidFace,
-        planeA: InfinitePlane | null,
-        planeB: InfinitePlane | null,
+        faceARef: _PolyhedralBoundedSolidFace,
+        faceBRef: _PolyhedralBoundedSolidFace,
+        planeARef: InfinitePlane | null,
+        planeBRef: InfinitePlane | null,
         numericContext: ToleranceContext,
     ): boolean {
         return (
-            planeA !== null &&
-            planeB !== null &&
-            (PolyhedralBoundedSolidGeometricValidator.faceIsOnPlane(faceA, planeB, numericContext) ||
-                PolyhedralBoundedSolidGeometricValidator.faceIsOnPlane(faceB, planeA, numericContext))
+            planeARef !== null &&
+            planeBRef !== null &&
+            (PolyhedralBoundedSolidGeometricValidator.faceIsOnPlane(faceARef, planeBRef, numericContext) ||
+                PolyhedralBoundedSolidGeometricValidator.faceIsOnPlane(faceBRef, planeARef, numericContext))
         );
     }
 
     /** True when all the vertices of the face are within the tolerance. */
+    /// BORROW: `faceRef`, `planeRef`: valid during the call
     private static faceIsOnPlane(
-        face: _PolyhedralBoundedSolidFace,
-        plane: InfinitePlane,
+        faceRef: _PolyhedralBoundedSolidFace,
+        planeRef: InfinitePlane,
         numericContext: ToleranceContext,
     ): boolean {
         let i: number;
         let j: number;
 
-        for (i = 0; i < face.getBoundariesList().size(); i++) {
-            const loop = face.getBoundariesList().get(i)!;
-            for (j = 0; j < loop.getHalfEdgesList().size(); j++) {
+        for (i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = faceRef.getBoundariesList().get(i)!;
+            for (j = 0; j < loopRef.getHalfEdgesList().size(); j++) {
                 if (
-                    Math.abs(plane.pointDistance(loop.getHalfEdgesList().get(j)!.getStartingVertex().getPosition())) >
-                    numericContext.bigEpsilon()
+                    Math.abs(
+                        planeRef.pointDistance(loopRef.getHalfEdgesList().get(j)!.getStartingVertex().getPosition()),
+                    ) > numericContext.bigEpsilon()
                 ) {
                     return false;
                 }
@@ -788,54 +854,66 @@ export class PolyhedralBoundedSolidGeometricValidator {
         return true;
     }
 
+    /// BORROW: `aRef`, `bRef`: valid during the call
     private static segmentSharesEndpoint(
-        a: _PolyhedralBoundedSolidHalfEdge,
-        b: _PolyhedralBoundedSolidHalfEdge,
+        aRef: _PolyhedralBoundedSolidHalfEdge,
+        bRef: _PolyhedralBoundedSolidHalfEdge,
     ): boolean {
-        const an = a.next();
-        const bn = b.next();
-        if (an === null || bn === null) {
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        const anRef = aRef.next();
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        const bnRef = bRef.next();
+        if (anRef === null || bnRef === null) {
             return false;
         }
-        const a0: _PolyhedralBoundedSolidVertex = a.getStartingVertex();
-        const a1: _PolyhedralBoundedSolidVertex = an.getStartingVertex();
-        const b0: _PolyhedralBoundedSolidVertex = b.getStartingVertex();
-        const b1: _PolyhedralBoundedSolidVertex = bn.getStartingVertex();
-        return a0 === b0 || a0 === b1 || a1 === b0 || a1 === b1;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+        const a0Ref: _PolyhedralBoundedSolidVertex = aRef.getStartingVertex();
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+        const a1Ref: _PolyhedralBoundedSolidVertex = anRef.getStartingVertex();
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+        const b0Ref: _PolyhedralBoundedSolidVertex = bRef.getStartingVertex();
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+        const b1Ref: _PolyhedralBoundedSolidVertex = bnRef.getStartingVertex();
+        return a0Ref === b0Ref || a0Ref === b1Ref || a1Ref === b0Ref || a1Ref === b1Ref;
     }
 
+    /// BORROW: `vRef`, `faceRef`, `faceGeometryRef`: valid during the call
     private static vertexStrictlyInsideFace(
-        v: _PolyhedralBoundedSolidVertex,
-        face: _PolyhedralBoundedSolidFace,
-        faceGeometry: PolyhedralBoundedSolidFaceGeometry,
+        vRef: _PolyhedralBoundedSolidVertex,
+        faceRef: _PolyhedralBoundedSolidFace,
+        faceGeometryRef: PolyhedralBoundedSolidFaceGeometry,
         numericContext: ToleranceContext,
     ): boolean {
-        const plane = faceGeometry.getPlane()!;
-        if (plane.doContainmentTest(v.getPosition(), numericContext.bigEpsilon()) !== Geometry.LIMIT) {
+        /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry.getPlane`; valid in this function
+        const planeRef = faceGeometryRef.getPlane()!;
+        if (planeRef.doContainmentTest(vRef.getPosition(), numericContext.bigEpsilon()) !== Geometry.LIMIT) {
             return false;
         }
-        if (faceGeometry.projectionExcludes(v.getPosition(), numericContext.bigEpsilon())) {
+        if (faceGeometryRef.projectionExcludes(vRef.getPosition(), numericContext.bigEpsilon())) {
             return false;
         }
-        return face.testPointInside(v.getPosition(), numericContext.bigEpsilon(), plane) === Geometry.INSIDE;
+        return faceRef.testPointInside(vRef.getPosition(), numericContext.bigEpsilon(), planeRef) === Geometry.INSIDE;
     }
 
+    /// BORROW: `heRef`, `faceRef`, `faceGeometryRef`: valid during the call
     private static edgePiercesFaceInterior(
-        he: _PolyhedralBoundedSolidHalfEdge,
-        face: _PolyhedralBoundedSolidFace,
-        faceGeometry: PolyhedralBoundedSolidFaceGeometry,
+        heRef: _PolyhedralBoundedSolidHalfEdge,
+        faceRef: _PolyhedralBoundedSolidFace,
+        faceGeometryRef: PolyhedralBoundedSolidFaceGeometry,
         numericContext: ToleranceContext,
     ): boolean {
-        const next = he.next();
-        const plane = faceGeometry.getPlane();
-        if (next === null || plane === null) {
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        const nextRef = heRef.next();
+        /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry.getPlane`; valid in this function
+        const planeRef = faceGeometryRef.getPlane();
+        if (nextRef === null || planeRef === null) {
             return false;
         }
 
-        const p0 = he.getStartingVertex().getPosition();
-        const p1 = next.getStartingVertex().getPosition();
-        const d0 = plane.pointDistance(p0);
-        const d1 = plane.pointDistance(p1);
+        const p0 = heRef.getStartingVertex().getPosition();
+        const p1 = nextRef.getStartingVertex().getPosition();
+        const d0 = planeRef.pointDistance(p0);
+        const d1 = planeRef.pointDistance(p1);
 
         if (Math.abs(d0) <= numericContext.bigEpsilon() && Math.abs(d1) <= numericContext.bigEpsilon()) {
             return false;
@@ -854,95 +932,103 @@ export class PolyhedralBoundedSolidGeometricValidator {
         }
 
         const p = p0.add(p1.subtract(p0).multiply(t));
-        if (faceGeometry.projectionExcludes(p, numericContext.bigEpsilon())) {
+        if (faceGeometryRef.projectionExcludes(p, numericContext.bigEpsilon())) {
             return false;
         }
-        return face.testPointInside(p, numericContext.bigEpsilon(), plane) === Geometry.INSIDE;
+        return faceRef.testPointInside(p, numericContext.bigEpsilon(), planeRef) === Geometry.INSIDE;
     }
 
+    /// BORROW: `faceARef`, `faceBRef`, `geometryARef`, `geometryBRef`, `msgRef`: valid during the call
     private static facesHaveImproperIntersection(
-        faceA: _PolyhedralBoundedSolidFace,
-        faceB: _PolyhedralBoundedSolidFace,
-        geometryA: PolyhedralBoundedSolidFaceGeometry,
-        geometryB: PolyhedralBoundedSolidFaceGeometry,
+        faceARef: _PolyhedralBoundedSolidFace,
+        faceBRef: _PolyhedralBoundedSolidFace,
+        geometryARef: PolyhedralBoundedSolidFaceGeometry,
+        geometryBRef: PolyhedralBoundedSolidFaceGeometry,
         numericContext: ToleranceContext,
-        msg: StringBuilder,
+        msgRef: StringBuilder,
     ): boolean {
         let i: number;
         let j: number;
         let k: number;
-        let he: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let heRef: _PolyhedralBoundedSolidHalfEdge;
 
-        for (i = 0; i < faceA.getBoundariesList().size(); i++) {
-            const loop = faceA.getBoundariesList().get(i)!;
-            for (j = 0; j < loop.getHalfEdgesList().size(); j++) {
-                he = loop.getHalfEdgesList().get(j)!;
+        for (i = 0; i < faceARef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = faceARef.getBoundariesList().get(i)!;
+            for (j = 0; j < loopRef.getHalfEdgesList().size(); j++) {
+                heRef = loopRef.getHalfEdgesList().get(j)!;
                 if (
-                    geometryB.getPlane() !== null &&
+                    geometryBRef.getPlane() !== null &&
                     PolyhedralBoundedSolidGeometricValidator.vertexStrictlyInsideFace(
-                        he.getStartingVertex(),
-                        faceB,
-                        geometryB,
+                        heRef.getStartingVertex(),
+                        faceBRef,
+                        geometryBRef,
                         numericContext,
                     )
                 ) {
-                    msg.append("  - Faces [")
-                        .append(String(faceA.getId()))
+                    msgRef
+                        .append("  - Faces [")
+                        .append(String(faceARef.getId()))
                         .append("] and [")
-                        .append(String(faceB.getId()))
+                        .append(String(faceBRef.getId()))
                         .append("] intersect improperly.\n");
                     return true;
                 }
                 if (
                     PolyhedralBoundedSolidGeometricValidator.edgePiercesFaceInterior(
-                        he,
-                        faceB,
-                        geometryB,
+                        heRef,
+                        faceBRef,
+                        geometryBRef,
                         numericContext,
                     )
                 ) {
-                    msg.append("  - Faces [")
-                        .append(String(faceA.getId()))
+                    msgRef
+                        .append("  - Faces [")
+                        .append(String(faceARef.getId()))
                         .append("] and [")
-                        .append(String(faceB.getId()))
+                        .append(String(faceBRef.getId()))
                         .append("] intersect improperly.\n");
                     return true;
                 }
             }
         }
 
-        for (i = 0; i < faceB.getBoundariesList().size(); i++) {
-            const loop = faceB.getBoundariesList().get(i)!;
-            for (j = 0; j < loop.getHalfEdgesList().size(); j++) {
-                he = loop.getHalfEdgesList().get(j)!;
+        for (i = 0; i < faceBRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = faceBRef.getBoundariesList().get(i)!;
+            for (j = 0; j < loopRef.getHalfEdgesList().size(); j++) {
+                heRef = loopRef.getHalfEdgesList().get(j)!;
                 if (
-                    geometryA.getPlane() !== null &&
+                    geometryARef.getPlane() !== null &&
                     PolyhedralBoundedSolidGeometricValidator.vertexStrictlyInsideFace(
-                        he.getStartingVertex(),
-                        faceA,
-                        geometryA,
+                        heRef.getStartingVertex(),
+                        faceARef,
+                        geometryARef,
                         numericContext,
                     )
                 ) {
-                    msg.append("  - Faces [")
-                        .append(String(faceA.getId()))
+                    msgRef
+                        .append("  - Faces [")
+                        .append(String(faceARef.getId()))
                         .append("] and [")
-                        .append(String(faceB.getId()))
+                        .append(String(faceBRef.getId()))
                         .append("] intersect improperly.\n");
                     return true;
                 }
                 if (
                     PolyhedralBoundedSolidGeometricValidator.edgePiercesFaceInterior(
-                        he,
-                        faceA,
-                        geometryA,
+                        heRef,
+                        faceARef,
+                        geometryARef,
                         numericContext,
                     )
                 ) {
-                    msg.append("  - Faces [")
-                        .append(String(faceA.getId()))
+                    msgRef
+                        .append("  - Faces [")
+                        .append(String(faceARef.getId()))
                         .append("] and [")
-                        .append(String(faceB.getId()))
+                        .append(String(faceBRef.getId()))
                         .append("] intersect improperly.\n");
                     return true;
                 }
@@ -951,48 +1037,54 @@ export class PolyhedralBoundedSolidGeometricValidator {
 
         if (
             PolyhedralBoundedSolidGeometricValidator.facesAreCoplanar(
-                faceA,
-                faceB,
-                geometryA.getPlane(),
-                geometryB.getPlane(),
+                faceARef,
+                faceBRef,
+                geometryARef.getPlane(),
+                geometryBRef.getPlane(),
                 numericContext,
             )
         ) {
-            const dominantCoordinate = PolyhedralBoundedSolidGeometricValidator.dominantCoordinateForFace(faceA);
-            for (i = 0; i < faceA.getBoundariesList().size(); i++) {
-                const loopA = faceA.getBoundariesList().get(i)!;
-                for (j = 0; j < loopA.getHalfEdgesList().size(); j++) {
-                    const heA = loopA.getHalfEdgesList().get(j)!;
-                    const heANext = heA.next();
-                    if (heANext === null) {
+            const dominantCoordinate = PolyhedralBoundedSolidGeometricValidator.dominantCoordinateForFace(faceARef);
+            for (i = 0; i < faceARef.getBoundariesList().size(); i++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const loopARef = faceARef.getBoundariesList().get(i)!;
+                for (j = 0; j < loopARef.getHalfEdgesList().size(); j++) {
+                    /// BORROW: result of `CircularArrayList.get`; valid in this function
+                    const heARef = loopARef.getHalfEdgesList().get(j)!;
+                    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                    const heANextRef = heARef.next();
+                    if (heANextRef === null) {
                         continue;
                     }
                     const a1 = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
-                        heA.getStartingVertex().getPosition(),
+                        heARef.getStartingVertex().getPosition(),
                         dominantCoordinate,
                     );
                     const a2 = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
-                        heANext.getStartingVertex().getPosition(),
+                        heANextRef.getStartingVertex().getPosition(),
                         dominantCoordinate,
                     );
 
-                    for (k = 0; k < faceB.getBoundariesList().size(); k++) {
-                        const loopB = faceB.getBoundariesList().get(k)!;
-                        for (let m = 0; m < loopB.getHalfEdgesList().size(); m++) {
-                            const heB = loopB.getHalfEdgesList().get(m)!;
-                            const heBNext = heB.next();
-                            if (heBNext === null) {
+                    for (k = 0; k < faceBRef.getBoundariesList().size(); k++) {
+                        /// BORROW: result of `CircularArrayList.get`; valid in this function
+                        const loopBRef = faceBRef.getBoundariesList().get(k)!;
+                        for (let m = 0; m < loopBRef.getHalfEdgesList().size(); m++) {
+                            /// BORROW: result of `CircularArrayList.get`; valid in this function
+                            const heBRef = loopBRef.getHalfEdgesList().get(m)!;
+                            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                            const heBNextRef = heBRef.next();
+                            if (heBNextRef === null) {
                                 continue;
                             }
-                            if (heA.getParentEdge() === heB.getParentEdge()) {
+                            if (heARef.getParentEdge() === heBRef.getParentEdge()) {
                                 continue;
                             }
                             const b1 = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
-                                heB.getStartingVertex().getPosition(),
+                                heBRef.getStartingVertex().getPosition(),
                                 dominantCoordinate,
                             );
                             const b2 = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
-                                heBNext.getStartingVertex().getPosition(),
+                                heBNextRef.getStartingVertex().getPosition(),
                                 dominantCoordinate,
                             );
                             if (
@@ -1003,12 +1095,13 @@ export class PolyhedralBoundedSolidGeometricValidator {
                                     b2,
                                     numericContext,
                                 ) &&
-                                !PolyhedralBoundedSolidGeometricValidator.segmentSharesEndpoint(heA, heB)
+                                !PolyhedralBoundedSolidGeometricValidator.segmentSharesEndpoint(heARef, heBRef)
                             ) {
-                                msg.append("  - Faces [")
-                                    .append(String(faceA.getId()))
+                                msgRef
+                                    .append("  - Faces [")
+                                    .append(String(faceARef.getId()))
                                     .append("] and [")
-                                    .append(String(faceB.getId()))
+                                    .append(String(faceBRef.getId()))
                                     .append("] intersect improperly.\n");
                                 return true;
                             }
@@ -1025,26 +1118,28 @@ export class PolyhedralBoundedSolidGeometricValidator {
     Validates the no-self-intersection requirement stated for valid boundary
     models in [MANT1988].15.2, criterion 3.
     */
-    public static validateFaceIntersectionsStrict(solid: PolyhedralBoundedSolid, msg: StringBuilder): boolean;
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
+    public static validateFaceIntersectionsStrict(solidRef: PolyhedralBoundedSolid, msgRef: StringBuilder): boolean;
     /**
     Applies strict face/face intersection checks to preserve the validity
     condition from [MANT1988].15.2, criterion 3, using predicates from chapter
     [MANT1988].13.
     */
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
     public static validateFaceIntersectionsStrict(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         numericContext: ToleranceContext,
-        msg: StringBuilder,
+        msgRef: StringBuilder,
     ): boolean;
     public static validateFaceIntersectionsStrict(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         numericContextOrMsg: ToleranceContext | StringBuilder,
         maybeMsg?: StringBuilder,
     ): boolean {
         if (maybeMsg === undefined) {
             return PolyhedralBoundedSolidGeometricValidator.validateFaceIntersectionsStrict(
-                solid,
-                PolyhedralBoundedSolidNumericPolicy.forSolid(solid),
+                solidRef,
+                PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef),
                 numericContextOrMsg as StringBuilder,
             );
         }
@@ -1053,7 +1148,7 @@ export class PolyhedralBoundedSolidGeometricValidator {
         const contact = PolyhedralBoundedSolidGeometricValidator.contactContext(numericContext);
         let i: number;
         let j: number;
-        const n = solid.getPolygonsList().size();
+        const n = solidRef.getPolygonsList().size();
         const faces: _PolyhedralBoundedSolidFace[] = new Array<_PolyhedralBoundedSolidFace>(n);
         let geometry: PolyhedralBoundedSolidFaceGeometry[];
         const margin: number[] = new Array<number>(n).fill(0.0);
@@ -1064,9 +1159,9 @@ export class PolyhedralBoundedSolidGeometricValidator {
         // a witness point that lies in both grown boxes: a vertex of one face
         // inside the other, the point where an edge pierces a face, or a
         // crossing of two coplanar edges.
-        geometry = PolyhedralBoundedSolidFaceGeometry.of(solid);
+        geometry = PolyhedralBoundedSolidFaceGeometry.of(solidRef);
         for (i = 0; i < n; i++) {
-            faces[i] = solid.getPolygonsList().get(i)!;
+            faces[i] = solidRef.getPolygonsList().get(i)!;
             margin[i] = geometry[i]!.containmentMargin(contact.bigEpsilon());
         }
         for (i = 0; i < n; i++) {
@@ -1104,33 +1199,38 @@ export class PolyhedralBoundedSolidGeometricValidator {
     Area of a face: half the length of the Newell vector summed over all its
     loops, so inner loops (holes, oriented the other way) are subtracted.
     */
-    public static faceArea(face: _PolyhedralBoundedSolidFace): number {
+    /// BORROW: `faceRef`: valid during the call
+    public static faceArea(faceRef: _PolyhedralBoundedSolidFace): number {
         let nx = 0.0;
         let ny = 0.0;
         let nz = 0.0;
         let i: number;
 
-        for (i = 0; i < face.getBoundariesList().size(); i++) {
-            const loop = face.getBoundariesList().get(i);
-            let start: _PolyhedralBoundedSolidHalfEdge;
-            let he: _PolyhedralBoundedSolidHalfEdge;
-            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
+        for (i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = faceRef.getBoundariesList().get(i);
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            let startRef: _PolyhedralBoundedSolidHalfEdge;
+            /// BORROW: `startRef`, `nextRef`; valid in this function
+            let heRef: _PolyhedralBoundedSolidHalfEdge;
+            if (loopRef === null || loopRef.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
-            start = loop.getBoundaryStartHalfEdge()!;
-            he = start;
+            startRef = loopRef.getBoundaryStartHalfEdge()!;
+            heRef = startRef;
             do {
-                const next = he.next();
-                if (next === null) {
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                const nextRef = heRef.next();
+                if (nextRef === null) {
                     break;
                 }
-                const p = he.getStartingVertex().getPosition();
-                const q = next.getStartingVertex().getPosition();
+                const p = heRef.getStartingVertex().getPosition();
+                const q = nextRef.getStartingVertex().getPosition();
                 nx += (p.y() - q.y()) * (p.z() + q.z());
                 ny += (p.z() - q.z()) * (p.x() + q.x());
                 nz += (p.x() - q.x()) * (p.y() + q.y());
-                he = next;
-            } while (he !== start);
+                heRef = nextRef;
+            } while (heRef !== startRef);
         }
         return 0.5 * Math.sqrt(nx * nx + ny * ny + nz * nz);
     }
@@ -1142,10 +1242,11 @@ export class PolyhedralBoundedSolidGeometricValidator {
     collapsedFaceAreaThreshold. Small faces of shells that enclose volume
     (slivers of a tessellation) are not judged by this rule.
     */
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
     public static validateNoCollapsedLaminae(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         numericContext: ToleranceContext,
-        msg: StringBuilder,
+        msgRef: StringBuilder,
     ): boolean {
         const threshold = PolyhedralBoundedSolidGeometricValidator.collapsedFaceAreaThreshold(numericContext);
         const shellOf = new Map<_PolyhedralBoundedSolidFace, number>();
@@ -1153,31 +1254,37 @@ export class PolyhedralBoundedSolidGeometricValidator {
         let ok = true;
         let i: number;
 
-        for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            const seed = solid.getPolygonsList().get(i)!;
-            if (shellOf.has(seed)) {
+        for (i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const seedRef = solidRef.getPolygonsList().get(i)!;
+            if (shellOf.has(seedRef)) {
                 continue;
             }
             const shell: _PolyhedralBoundedSolidFace[] = [];
             const pending: _PolyhedralBoundedSolidFace[] = [];
             let pendingHead = 0;
-            shellOf.set(seed, shells.length);
-            pending.push(seed);
+            shellOf.set(seedRef, shells.length);
+            pending.push(seedRef);
             while (pendingHead < pending.length) {
-                const face = pending[pendingHead++]!;
-                shell.push(face);
-                for (let j = 0; j < face.getBoundariesList().size(); j++) {
-                    const loop = face.getBoundariesList().get(j)!;
-                    for (let k = 0; k < loop.getHalfEdgesList().size(); k++) {
-                        const he = loop.getHalfEdgesList().get(k)!;
-                        const mate = he.getParentEdge() === null ? null : he.mirrorHalfEdge();
-                        if (mate === null || mate.getParentLoop() === null) {
+                /// BORROW: element of `pending`; valid in this function
+                const faceRef = pending[pendingHead++]!;
+                shell.push(faceRef);
+                for (let j = 0; j < faceRef.getBoundariesList().size(); j++) {
+                    /// BORROW: result of `CircularArrayList.get`; valid in this function
+                    const loopRef = faceRef.getBoundariesList().get(j)!;
+                    for (let k = 0; k < loopRef.getHalfEdgesList().size(); k++) {
+                        /// BORROW: result of `CircularArrayList.get`; valid in this function
+                        const heRef = loopRef.getHalfEdgesList().get(k)!;
+                        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.mirrorHalfEdge`; valid in this function
+                        const mateRef = heRef.getParentEdge() === null ? null : heRef.mirrorHalfEdge();
+                        if (mateRef === null || mateRef.getParentLoop() === null) {
                             continue;
                         }
-                        const other = mate.getParentLoop().getParentFace();
-                        if (other !== null && !shellOf.has(other)) {
-                            shellOf.set(other, shells.length);
-                            pending.push(other);
+                        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getParentFace`; valid in this function
+                        const otherRef = mateRef.getParentLoop().getParentFace();
+                        if (otherRef !== null && !shellOf.has(otherRef)) {
+                            shellOf.set(otherRef, shells.length);
+                            pending.push(otherRef);
                         }
                     }
                 }
@@ -1192,7 +1299,8 @@ export class PolyhedralBoundedSolidGeometricValidator {
             }
             const area = PolyhedralBoundedSolidGeometricValidator.faceArea(shell[0]!);
             if (area < threshold) {
-                msg.append("  - Lamina of faces [")
+                msgRef
+                    .append("  - Lamina of faces [")
                     .append(String(shell[0]!.getId()))
                     .append("] and [")
                     .append(String(shell[1]!.getId()))
@@ -1212,41 +1320,51 @@ export class PolyhedralBoundedSolidGeometricValidator {
     coincident (distance ≤ {@code context.bigEpsilon()}).  Coincident vertices
     in a boolean operand can cause the null-edge connector of [MANT1988].15.7
     to produce "loose" half-edges and an empty result.
-    @param solid solid to inspect.
+    @param solidRef solid to inspect.
     @param context tolerance context; use {@code forSolids(a,b)} for boolean
     operand pairs so both solids share the same scale.
-    @param msg collects one line per coincident pair found.
+    @param msgRef collects one line per coincident pair found.
     @return true when no coincident vertices are found.
     */
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
     public static validateNoCoincidentVertices(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         context: ToleranceContext,
-        msg: StringBuilder,
+        msgRef: StringBuilder,
     ): boolean {
         let i: number;
         let j: number;
         let ok: boolean;
-        let vi: _PolyhedralBoundedSolidVertex | null;
-        let vj: _PolyhedralBoundedSolidVertex | null;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let viRef: _PolyhedralBoundedSolidVertex | null;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let vjRef: _PolyhedralBoundedSolidVertex | null;
 
         ok = true;
-        for (i = 0; i < solid.getVerticesList().size(); i++) {
-            vi = solid.getVerticesList().get(i);
-            if (vi === null || vi.getPosition() === null) {
+        for (i = 0; i < solidRef.getVerticesList().size(); i++) {
+            viRef = solidRef.getVerticesList().get(i);
+            if (viRef === null || viRef.getPosition() === null) {
                 continue;
             }
-            for (j = i + 1; j < solid.getVerticesList().size(); j++) {
-                vj = solid.getVerticesList().get(j);
-                if (vj === null || vj.getPosition() === null) {
+            for (j = i + 1; j < solidRef.getVerticesList().size(); j++) {
+                vjRef = solidRef.getVerticesList().get(j);
+                if (vjRef === null || vjRef.getPosition() === null) {
                     continue;
                 }
-                if (PolyhedralBoundedSolidNumericPolicy.pointsCoincident(vi.getPosition(), vj.getPosition(), context)) {
-                    msg.append("  coincident vertices: v")
-                        .append(String(vi.getId()))
+                if (
+                    PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
+                        viRef.getPosition(),
+                        vjRef.getPosition(),
+                        context,
+                    )
+                ) {
+                    msgRef
+                        .append("  coincident vertices: v")
+                        .append(String(viRef.getId()))
                         .append(" and v")
-                        .append(String(vj.getId()))
+                        .append(String(vjRef.getId()))
                         .append(" at ")
-                        .append(String(vi.getPosition()))
+                        .append(String(viRef.getPosition()))
                         .append("\n");
                     ok = false;
                 }
@@ -1260,60 +1378,67 @@ export class PolyhedralBoundedSolidGeometricValidator {
     are consistent with the IDs actually present in the face and vertex lists.
     Specifically: no face id exceeds maxFaceId, no vertex id exceeds maxVertexId,
     and no two faces (or vertices) share the same id.
-    @param solid solid to inspect.
-    @param msg collects one line per violation found.
+    @param solidRef solid to inspect.
+    @param msgRef collects one line per violation found.
     @return true when IDs are unique and the stored maxima cover all elements.
     */
-    public static validateUniqueFaceAndVertexIds(solid: PolyhedralBoundedSolid, msg: StringBuilder): boolean {
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
+    public static validateUniqueFaceAndVertexIds(solidRef: PolyhedralBoundedSolid, msgRef: StringBuilder): boolean {
         let ok: boolean;
         let i: number;
         let j: number;
-        let fi: _PolyhedralBoundedSolidFace | null;
-        let fj: _PolyhedralBoundedSolidFace | null;
-        let vi: _PolyhedralBoundedSolidVertex | null;
-        let vj: _PolyhedralBoundedSolidVertex | null;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let fiRef: _PolyhedralBoundedSolidFace | null;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let fjRef: _PolyhedralBoundedSolidFace | null;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let viRef: _PolyhedralBoundedSolidVertex | null;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let vjRef: _PolyhedralBoundedSolidVertex | null;
 
         ok = true;
 
-        for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            fi = solid.getPolygonsList().get(i);
-            if (fi === null) {
+        for (i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            fiRef = solidRef.getPolygonsList().get(i);
+            if (fiRef === null) {
                 continue;
             }
-            if (fi.getId() > solid.getMaxFaceId()) {
-                msg.append("  face id ")
-                    .append(String(fi.getId()))
+            if (fiRef.getId() > solidRef.getMaxFaceId()) {
+                msgRef
+                    .append("  face id ")
+                    .append(String(fiRef.getId()))
                     .append(" exceeds maxFaceId=")
-                    .append(String(solid.getMaxFaceId()))
+                    .append(String(solidRef.getMaxFaceId()))
                     .append("\n");
                 ok = false;
             }
-            for (j = i + 1; j < solid.getPolygonsList().size(); j++) {
-                fj = solid.getPolygonsList().get(j);
-                if (fj !== null && fi.getId() === fj.getId()) {
-                    msg.append("  duplicate face id=").append(String(fi.getId())).append("\n");
+            for (j = i + 1; j < solidRef.getPolygonsList().size(); j++) {
+                fjRef = solidRef.getPolygonsList().get(j);
+                if (fjRef !== null && fiRef.getId() === fjRef.getId()) {
+                    msgRef.append("  duplicate face id=").append(String(fiRef.getId())).append("\n");
                     ok = false;
                 }
             }
         }
 
-        for (i = 0; i < solid.getVerticesList().size(); i++) {
-            vi = solid.getVerticesList().get(i);
-            if (vi === null) {
+        for (i = 0; i < solidRef.getVerticesList().size(); i++) {
+            viRef = solidRef.getVerticesList().get(i);
+            if (viRef === null) {
                 continue;
             }
-            if (vi.getId() > solid.getMaxVertexId()) {
-                msg.append("  vertex id ")
-                    .append(String(vi.getId()))
+            if (viRef.getId() > solidRef.getMaxVertexId()) {
+                msgRef
+                    .append("  vertex id ")
+                    .append(String(viRef.getId()))
                     .append(" exceeds maxVertexId=")
-                    .append(String(solid.getMaxVertexId()))
+                    .append(String(solidRef.getMaxVertexId()))
                     .append("\n");
                 ok = false;
             }
-            for (j = i + 1; j < solid.getVerticesList().size(); j++) {
-                vj = solid.getVerticesList().get(j);
-                if (vj !== null && vi.getId() === vj.getId()) {
-                    msg.append("  duplicate vertex id=").append(String(vi.getId())).append("\n");
+            for (j = i + 1; j < solidRef.getVerticesList().size(); j++) {
+                vjRef = solidRef.getVerticesList().get(j);
+                if (vjRef !== null && viRef.getId() === vjRef.getId()) {
+                    msgRef.append("  duplicate vertex id=").append(String(viRef.getId())).append("\n");
                     ok = false;
                 }
             }

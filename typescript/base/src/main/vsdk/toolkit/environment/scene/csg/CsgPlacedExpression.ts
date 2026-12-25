@@ -29,6 +29,7 @@ export class CsgPlacedExpression extends CsgOperandView {
         return status;
     }
 
+    /// BORROW (return): geometry of the viewed body, or null for a nested expression; valid while the operand lives
     public getGeometry(): Geometry | null {
         return null;
     }
@@ -43,6 +44,7 @@ export class CsgPlacedExpression extends CsgOperandView {
         return this.placement.getStatus();
     }
 
+    /// BORROW (return): nested expression, or null for a leaf; valid while the operand lives
     public override getChildExpression(): CsgExpression | null {
         return this.child;
     }

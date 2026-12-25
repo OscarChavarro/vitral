@@ -30,6 +30,7 @@ code that edits the list, on one thread.</p>
 export class CircularArrayList<E> extends FundamentalEntity {
     private static readonly NO_WINDOW = -1;
 
+    /// OWN: part of this object until `CircularArrayList.insertAt`
     private elements: (E | null)[];
     private currentSize: number;
     /// Index of the cursor, or NO_WINDOW.
@@ -77,10 +78,11 @@ export class CircularArrayList<E> extends FundamentalEntity {
         let i: number;
 
         if (isArrayLinkable(e)) {
-            const handle = e;
-            const index = handle.getListIndex();
+            /// BORROW: the given element seen as its handle, or null; valid in this function
+            const handleRef = e;
+            const index = handleRef.getListIndex();
             if (
-                handle.getListOwner() === this &&
+                handleRef.getListOwner() === this &&
                 index >= 0 &&
                 index < this.currentSize &&
                 this.elements[index] === e

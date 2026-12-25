@@ -129,6 +129,7 @@ export class _SubsegmentClusters {
             next.increment();
         } while (!current.equals(begin));
         if (inACluster) {
+            /// OWN: released at the end of this function
             const found = this.getCluster(v, this.target(begin));
             if (found !== null) {
                 // get the cluster and erase it from the clusters map

@@ -15,6 +15,7 @@ export class SpatialIndexWorkspace {
     private nodeVisits: number;
     private primitiveTests: number;
     /** C++ `unsigned int` array */
+    /// OWN: part of this object; released with it
     private readonly lastQueryByPrimitive: Uint32Array | null;
     private readonly numberOfPrimitives: number;
     /** C++ `unsigned int`: wraps at 2^32 */

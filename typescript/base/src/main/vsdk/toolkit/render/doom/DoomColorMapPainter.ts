@@ -32,22 +32,23 @@ export class DoomColorMapPainter {
 
     /**
     Adds the bars of a palette and of the palette that a map gives it.
-    @param out list that receives the primitives, in pixels of the viewport
+    @param outRef list that receives the primitives, in pixels of the viewport
     from its upper left corner
-    @param original the palette A (one of PLAYPAL)
+    @param originalRef the palette A (one of PLAYPAL)
     @param map the light map applied to it
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
     */
+    /// BORROW: `outRef`, `originalRef`: valid during the call
     public static paint(
-        out: Gizmo2DDrawList,
-        original: RGBColorPalette,
+        outRef: Gizmo2DDrawList,
+        originalRef: RGBColorPalette,
         map: DoomColorMap,
         viewportWidth: number,
         viewportHeight: number,
     ): void {
         const self = DoomColorMapPainter;
-        if (original.size() <= 0) {
+        if (originalRef.size() <= 0) {
             return;
         }
         const barHeight = RGBColorPalettePainter.getBarHeight(viewportHeight);
@@ -56,18 +57,19 @@ export class DoomColorMapPainter {
         const rightLeft = viewportWidth - RGBColorPalettePainter.RIGHT_MARGIN - barWidth;
         const leftLeft = rightLeft - self.BAR_GAP - barWidth;
 
-        RGBColorPalettePainter.paintBar(out, original, leftLeft, top, barWidth, barHeight);
-        RGBColorPalettePainter.paintBar(out, map.remap(original), rightLeft, top, barWidth, barHeight);
+        RGBColorPalettePainter.paintBar(outRef, originalRef, leftLeft, top, barWidth, barHeight);
+        RGBColorPalettePainter.paintBar(outRef, map.remap(originalRef), rightLeft, top, barWidth, barHeight);
         const y = top / 2.0;
         const leftCenter = leftLeft + barWidth / 2.0;
         const rightCenter = rightLeft + barWidth / 2.0;
-        out.addOverlayLabel(leftCenter, y, "A", self.WHITE, self.FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
-        out.addOverlayLabel(rightCenter, y, "B", self.WHITE, self.FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
-        self.addArrow(out, (leftCenter + rightCenter) / 2.0, y);
+        outRef.addOverlayLabel(leftCenter, y, "A", self.WHITE, self.FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
+        outRef.addOverlayLabel(rightCenter, y, "B", self.WHITE, self.FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
+        self.addArrow(outRef, (leftCenter + rightCenter) / 2.0, y);
     }
 
     /** The outline of a hollow arrow that points to the right, centered at (x, y). */
-    private static addArrow(out: Gizmo2DDrawList, x: number, y: number): void {
+    /// BORROW: `outRef`: valid during the call
+    private static addArrow(outRef: Gizmo2DDrawList, x: number, y: number): void {
         const self = DoomColorMapPainter;
         const tail = x - self.ARROW_LENGTH / 2.0;
         const tip = x + self.ARROW_LENGTH / 2.0;
@@ -84,7 +86,7 @@ export class DoomColorMapPainter {
         ];
         for (let i = 0; i < xs.length; i++) {
             const next = (i + 1) % xs.length;
-            out.addOverlayLine(xs[i]!, ys[i]!, xs[next]!, ys[next]!, self.WHITE, self.ARROW_LINE_WIDTH);
+            outRef.addOverlayLine(xs[i]!, ys[i]!, xs[next]!, ys[next]!, self.WHITE, self.ARROW_LINE_WIDTH);
         }
     }
 }

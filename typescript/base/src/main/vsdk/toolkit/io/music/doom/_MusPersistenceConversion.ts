@@ -11,16 +11,16 @@ The conversion of one score: the bytes that remain in its lump, its MIDI
 channels, and the track made
 */
 export class _MusPersistenceConversion {
-    public remaining: number;
-    public readonly midiChannels: number[];
-    public readonly track: MidiTrack;
-    public readonly eventIndexes: ArrayList<number>;
-    public tick: number;
+    private remaining: number;
+    private readonly midiChannels: number[];
+    private readonly track: MidiTrack;
+    private readonly eventIndexes: ArrayList<number>;
+    private tick: number;
 
     /// The ticks after the last event read
-    public delay: number;
-    public ended: boolean;
-    public valid: boolean;
+    private delay: number;
+    private ended: boolean;
+    private valid: boolean;
 
     public constructor(inRemaining: number) {
         this.remaining = inRemaining;
@@ -34,6 +34,50 @@ export class _MusPersistenceConversion {
         this.delay = 0;
         this.ended = false;
         this.valid = true;
+    }
+
+    public getRemaining(): number {
+        return this.remaining;
+    }
+
+    public getTrack(): MidiTrack {
+        return this.track;
+    }
+
+    public getEventIndexes(): ArrayList<number> {
+        return this.eventIndexes;
+    }
+
+    public getTick(): number {
+        return this.tick;
+    }
+
+    public setTick(value: number): void {
+        this.tick = value;
+    }
+
+    public getDelay(): number {
+        return this.delay;
+    }
+
+    public setDelay(value: number): void {
+        this.delay = value;
+    }
+
+    public isEnded(): boolean {
+        return this.ended;
+    }
+
+    public setEnded(value: boolean): void {
+        this.ended = value;
+    }
+
+    public isValid(): boolean {
+        return this.valid;
+    }
+
+    public setValid(value: boolean): void {
+        this.valid = value;
     }
 
     /**

@@ -49,27 +49,31 @@ A worker module installs one of these, i.e. for a Web Worker:
 */
 export class ParallelHiddenLineBlockRenderer {
     private geometryVersion = -1;
+    /// OWN: solids rebuilt from the descriptors of the last geometry version; released when a new version replaces them
     private solids: PolyhedralBoundedSolid[] = [];
     private frameVersion = -1;
     private generation: _AppelRenderGeneration | null = null;
+    /// ARENA: solids of `solids` whose visibility query is open; null without a query
     private querySolids: ArrayList<PolyhedralBoundedSolid> | null = null;
 
     /**
     Processes the block (or the free lines) of a request.
-    @param request what the owner sent
+    @param requestRef what the owner sent
     @return the lines (and diagnostics) of the block
     */
-    public renderBlock(request: ParallelHiddenLineRequest): ParallelHiddenLineResult {
+    /// BORROW: `requestRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public renderBlock(requestRef: ParallelHiddenLineRequest): ParallelHiddenLineResult {
         const startTime: number = System.nanoTime();
 
-        this.updateGeometry(request);
-        this.updateFrame(request);
+        this.updateGeometry(requestRef);
+        this.updateFrame(requestRef);
         const generation: _AppelRenderGeneration = this.generation!;
 
-        if (request.freeLines !== null) {
-            return this.renderFreeLines(generation, request.freeLines, startTime);
+        if (requestRef.freeLines !== null) {
+            return this.renderFreeLines(generation, requestRef.freeLines, startTime);
         }
-        const edges: number = request.endEdge - request.firstEdge;
+        const edges: number = requestRef.endEdge - requestRef.firstEdge;
         const output = new _AppelEdgeOutput(
             new Calligraphic2DBuffer(2 * edges),
             new Calligraphic2DBuffer(2 * edges),
@@ -79,7 +83,7 @@ export class ParallelHiddenLineBlockRenderer {
             generation.isCollectDiagnostics() ? new ArrayList<HiddenLineRenderer.AppelEdgeDump>() : null,
         );
         output.setDebugMessages(new ArrayList<string>());
-        HiddenLineRenderer.processEdgeRange(generation, request.firstEdge, request.endEdge, output);
+        HiddenLineRenderer.processEdgeRange(generation, requestRef.firstEdge, requestRef.endEdge, output);
 
         const debugMessages: string[] = [];
         for (let i = 0; i < output.getDebugMessages()!.size(); i++) {
@@ -104,55 +108,59 @@ export class ParallelHiddenLineBlockRenderer {
         this.geometryVersion = -1;
     }
 
-    private updateGeometry(request: ParallelHiddenLineRequest): void {
-        if (request.geometryVersion === this.geometryVersion) {
+    /// BORROW: `requestRef`: valid during the call
+    private updateGeometry(requestRef: ParallelHiddenLineRequest): void {
+        if (requestRef.geometryVersion === this.geometryVersion) {
             return;
         }
-        if (request.geometry === null) {
+        if (requestRef.geometry === null) {
             throw new IllegalStateException(
-                "The worker has no geometry of version " + request.geometryVersion + " and none was sent",
+                "The worker has no geometry of version " + requestRef.geometryVersion + " and none was sent",
             );
         }
         this.endFrame();
-        const descriptors = request.geometry as unknown as readonly PolyhedralBoundedSolidDescriptor[];
+        const descriptors = requestRef.geometry as unknown as readonly PolyhedralBoundedSolidDescriptor[];
         this.solids = descriptors.map((descriptor) => PolyhedralBoundedSolidTransfer.decode(descriptor));
-        this.geometryVersion = request.geometryVersion;
+        this.geometryVersion = requestRef.geometryVersion;
     }
 
-    private updateFrame(request: ParallelHiddenLineRequest): void {
-        if (request.frameVersion === this.frameVersion && this.generation !== null) {
+    /// BORROW: `requestRef`: valid during the call
+    private updateFrame(requestRef: ParallelHiddenLineRequest): void {
+        if (requestRef.frameVersion === this.frameVersion && this.generation !== null) {
             return;
         }
-        if (request.frame === null) {
+        if (requestRef.frame === null) {
             throw new IllegalStateException(
-                "The worker has no frame of version " + request.frameVersion + " and none was sent",
+                "The worker has no frame of version " + requestRef.frameVersion + " and none was sent",
             );
         }
         this.endFrame();
-        const frame = request.frame as unknown as ParallelHiddenLineFrame;
-        const bodies: SimpleBody[] = decodeHiddenLineBodies(frame.bodies);
+        /// BORROW: attribute `frame`; valid in this function
+        const frameRef = requestRef.frame as unknown as ParallelHiddenLineFrame;
+        const bodies: SimpleBody[] = decodeHiddenLineBodies(frameRef.bodies);
         for (let i = 0; i < bodies.length; i++) {
-            bodies[i]!.setGeometryReference(this.solids[frame.solidIndexes[i]!]!);
+            bodies[i]!.setGeometryReference(this.solids[frameRef.solidIndexes[i]!]!);
         }
-        const camera: Camera = decodeHiddenLineCamera(frame.camera);
+        /// BORROW: result of `decodeHiddenLineCamera`; valid in this function
+        const cameraRef: Camera = decodeHiddenLineCamera(frameRef.camera);
         const generation: _AppelRenderGeneration = HiddenLineRenderer.prepareGeneration(
             bodies,
-            camera,
-            frame.collectDiagnostics,
+            cameraRef,
+            frameRef.collectDiagnostics,
         );
         // The caller's debugging edge, not the one of this realm
-        generation.setDebugEdgeIndex(frame.debugEdgeIndex);
-        if (!generation.isOnlyPolyhedralBoundedSolids() || generation.getCache().size() !== frame.numberOfEdges) {
+        generation.setDebugEdgeIndex(frameRef.debugEdgeIndex);
+        if (!generation.isOnlyPolyhedralBoundedSolids() || generation.getCache().size() !== frameRef.numberOfEdges) {
             throw new IllegalStateException(
                 "The worker prepared " +
                     generation.getCache().size() +
                     " edges where the caller prepared " +
-                    frame.numberOfEdges,
+                    frameRef.numberOfEdges,
             );
         }
         this.querySolids = HiddenLineRenderer.beginVisibilityQueries(generation, this);
         this.generation = generation;
-        this.frameVersion = request.frameVersion;
+        this.frameVersion = requestRef.frameVersion;
     }
 
     private endFrame(): void {
@@ -165,6 +173,7 @@ export class ParallelHiddenLineBlockRenderer {
         this.frameVersion = -1;
     }
 
+    /// OWN (return): new object; the caller owns it
     private renderFreeLines(
         generation: _AppelRenderGeneration,
         freeLines: readonly Float64Array[],
@@ -175,6 +184,7 @@ export class ParallelHiddenLineBlockRenderer {
         const outHidden: ArrayList<Calligraphic2DBuffer> = new ArrayList<Calligraphic2DBuffer>();
 
         for (const packed of freeLines) {
+            /// OWN: handed to list `inFreeLineSets`
             const lines = new Calligraphic3DBuffer();
             for (let j = 0; j + 5 < packed.length; j += 6) {
                 lines.add3DLine(

@@ -17,6 +17,7 @@ export class DoomTextScreenPersistence {
     The screen of the lump; the bytes after SIZE are not read into it. Throws
     IOException when the lump can not be read or is shorter than SIZE.
     */
+    /// OWN (return): new object; the caller owns it
     public static importTextScreen(input: PersistenceElement, length: number): DoomTextScreen {
         const lump = new DoomLumpBytes(
             input,

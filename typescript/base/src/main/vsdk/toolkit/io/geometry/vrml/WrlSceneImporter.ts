@@ -50,7 +50,7 @@ document is expanded first (`WrlPrototypeExpander`).
 degrees about X.
 - Grouping nodes give the placement of their children, which goes to each
 body as its affine placement. A geometry node used by several shapes
-gives one geometry, owned by the first body.
+gives one geometry, owned by the scene (`SimpleScene.addGeometry`).
 - Materials and lights map as the plan of the package says (6.4, 6.5);
 each Viewpoint gives a camera, the first one active, and the first
 Background the background: a `CubemapBackground` when its six panorama
@@ -68,11 +68,14 @@ warning on the line of its node.
 export class WrlSceneImporter {
     private static readonly MAXIMUM_INLINE_DEPTH: number = 32;
 
-    private scene: SimpleScene;
+    /// BORROW: scene of the caller, which owns what is imported; must outlive this importer
+    private sceneRef: SimpleScene;
 
-    private diagnostics: ArrayList<WrlDiagnostic>;
+    /// BORROW: list of the caller, where the problems are added; may be null
+    private diagnosticsRef: ArrayList<WrlDiagnostic>;
 
-    private provider: WrlResourceProvider | null;
+    /// BORROW: provider of the caller, or null; must outlive this importer
+    private providerRef: WrlResourceProvider | null;
 
     /**
     The URL of the document whose nodes are being imported
@@ -87,6 +90,7 @@ export class WrlSceneImporter {
     /**
     The expanded Inline documents, kept until the end: their nodes are keys of `geometries` and `images`
     */
+    /// OWN: elements are part of this object; released with it
     private inlineDocuments: ArrayList<WrlDocument>;
 
     /**
@@ -94,21 +98,26 @@ export class WrlSceneImporter {
     */
     private inlineLine: number;
 
+    /// BORROW: elements owned by the scene (`SimpleScene.addGeometry`); null for a geometry not imported
     private geometries: Map<WrlNode, Geometry | null>;
 
+    /// BORROW: elements owned by the scene; null for an image that is not imported
     private images: Map<WrlNode, Image | null>;
 
     private backgroundFound: boolean;
 
+    /// BORROW: `inSceneRef`: scene of the caller, which owns what is imported; must outlive this importer
+    /// BORROW: `inDiagnosticsRef`: list of the caller, where the problems are added; may be null
+    /// BORROW: `inProviderRef`: provider of the caller, or null; must outlive this importer
     private constructor(
-        inScene: SimpleScene,
-        inDiagnostics: ArrayList<WrlDiagnostic>,
-        inProvider: WrlResourceProvider | null,
+        inSceneRef: SimpleScene,
+        inDiagnosticsRef: ArrayList<WrlDiagnostic>,
+        inProviderRef: WrlResourceProvider | null,
         inBaseUrl: string,
     ) {
-        this.scene = inScene;
-        this.diagnostics = inDiagnostics;
-        this.provider = inProvider;
+        this.sceneRef = inSceneRef;
+        this.diagnosticsRef = inDiagnosticsRef;
+        this.providerRef = inProviderRef;
         this.baseUrl = inBaseUrl;
         this.inlineUrls = new ArrayList<string>();
         this.inlineDocuments = new ArrayList<WrlDocument>();
@@ -122,66 +131,69 @@ export class WrlSceneImporter {
     /**
     Inside an Inline, on the line of the outermost Inline, with the file and line of the node
     */
-    private report(node: WrlNode, message: string): void {
-        if (this.diagnostics === null) {
+    /// BORROW: `nodeRef`: valid during the call
+    private report(nodeRef: WrlNode, message: string): void {
+        if (this.diagnosticsRef === null) {
             return;
         }
         if (this.inlineUrls.size() > 1) {
-            this.diagnostics.add(
+            this.diagnosticsRef.add(
                 new WrlDiagnostic(
                     WrlDiagnosticSeverity.WRL_WARNING,
                     this.inlineLine,
-                    String('in "') + this.baseUrl + '", line ' + String(node.getLine()) + ": " + message,
+                    String('in "') + this.baseUrl + '", line ' + String(nodeRef.getLine()) + ": " + message,
                 ),
             );
         } else {
-            this.diagnostics.add(new WrlDiagnostic(WrlDiagnosticSeverity.WRL_WARNING, node.getLine(), message));
+            this.diagnosticsRef.add(new WrlDiagnostic(WrlDiagnosticSeverity.WRL_WARNING, nodeRef.getLine(), message));
         }
     }
 
-    private importNode(node: WrlNode, placement: Matrix4x4d, topLevel: boolean): void {
-        let type: string = node.getTypeName();
+    /// BORROW: `nodeRef`: valid during the call
+    private importNode(nodeRef: WrlNode, placement: Matrix4x4d, topLevel: boolean): void {
+        let type: string = nodeRef.getTypeName();
         if (type === "Transform") {
-            this.importChildren(node, "children", placement.multiply(WrlSceneImporter.transformOf(node)));
+            this.importChildren(nodeRef, "children", placement.multiply(WrlSceneImporter.transformOf(nodeRef)));
         } else if (type === "Group" || type === "Anchor" || type === "Collision") {
-            this.importChildren(node, "children", placement);
+            this.importChildren(nodeRef, "children", placement);
         } else if (type === "Billboard") {
-            this.report(node, String("Billboard keeps its children in their initial orientation"));
-            this.importChildren(node, "children", placement);
+            this.report(nodeRef, String("Billboard keeps its children in their initial orientation"));
+            this.importChildren(nodeRef, "children", placement);
         } else if (type === "Switch") {
-            let choices: WrlFieldValue = node.getValue("choice");
-            let which: number = Math.trunc(WrlSceneImporter.numberOf(node, "whichChoice"));
+            let choices: WrlFieldValue = nodeRef.getValue("choice");
+            let which: number = Math.trunc(WrlSceneImporter.numberOf(nodeRef, "whichChoice"));
             if (which >= 0 && which < choices.getNodeCount()) {
                 this.importNode(choices.getNode(which), placement, false);
             }
         } else if (type === "LOD") {
-            let levels: WrlFieldValue = node.getValue("level");
+            let levels: WrlFieldValue = nodeRef.getValue("level");
             if (levels.getNodeCount() > 0) {
                 this.importNode(levels.getNode(0), placement, false);
             }
             if (levels.getNodeCount() > 1) {
-                this.report(node, String("LOD gives only its most detailed level"));
+                this.report(nodeRef, String("LOD gives only its most detailed level"));
             }
         } else if (type === "Shape") {
-            this.importShape(node, placement);
+            this.importShape(nodeRef, placement);
         } else if (type === "PointLight" || type === "SpotLight" || type === "DirectionalLight") {
-            this.importLight(node, placement, topLevel);
+            this.importLight(nodeRef, placement, topLevel);
         } else if (type === "Viewpoint") {
-            this.importViewpoint(node, placement);
+            this.importViewpoint(nodeRef, placement);
         } else if (type === "Background") {
-            this.importBackground(node);
+            this.importBackground(nodeRef);
         } else if (type === "Inline") {
-            this.importInline(node, placement);
+            this.importInline(nodeRef, placement);
         } else if (type === "Fog") {
-            this.report(node, String("Fog has no VITRAL equivalent and is left out"));
+            this.report(nodeRef, String("Fog has no VITRAL equivalent and is left out"));
         } else if (type === "Sound") {
-            this.report(node, String("Sound is left out"));
+            this.report(nodeRef, String("Sound is left out"));
         }
         // Sensors, interpolators, scripts, WorldInfo and NavigationInfo have no effect on the scene
     }
 
-    private importChildren(node: WrlNode, field: string, placement: Matrix4x4d): void {
-        let children: WrlFieldValue = node.getValue(field);
+    /// BORROW: `nodeRef`: valid during the call
+    private importChildren(nodeRef: WrlNode, field: string, placement: Matrix4x4d): void {
+        let children: WrlFieldValue = nodeRef.getValue(field);
         for (let i: number = 0; i < children.getNodeCount(); i++) {
             this.importNode(children.getNode(i), placement, false);
         }
@@ -192,28 +204,31 @@ export class WrlSceneImporter {
     imported in place of the Inline (6.25). Its problems are reported on the
     line of the Inline, with their own line in the inlined file
     */
-    private importInline(node: WrlNode, placement: Matrix4x4d): void {
-        let urls: WrlFieldValue = node.getValue("url");
-        if (this.provider === null) {
-            this.report(node, String("Inline is left out: there is no resource provider"));
+    /// BORROW: `nodeRef`: valid during the call
+    private importInline(nodeRef: WrlNode, placement: Matrix4x4d): void {
+        let urls: WrlFieldValue = nodeRef.getValue("url");
+        if (this.providerRef === null) {
+            this.report(nodeRef, String("Inline is left out: there is no resource provider"));
             return;
         }
         let unreadable: boolean = false;
         for (let i: number = 0; i < urls.getStringCount(); i++) {
             let url: string = WrlResourceProvider.resolve(urls.getString(i), this.baseUrl);
             if (this.isBeingInlined(url)) {
-                this.report(node, String('Inline "') + url + '" includes itself and is left out');
+                this.report(nodeRef, String('Inline "') + url + '" includes itself and is left out');
                 return;
             }
             if (this.inlineUrls.size() > WrlSceneImporter.MAXIMUM_INLINE_DEPTH) {
-                this.report(node, String('Inline "') + url + '" is nested too deep and is left out');
+                this.report(nodeRef, String('Inline "') + url + '" is nested too deep and is left out');
                 return;
             }
-            let source: PersistenceElement | null = this.provider.open(url);
+            /// OWN: closed and released at the end of this function after the read
+            let source: PersistenceElement | null = this.providerRef.open(url);
             if (source === null) {
                 continue;
             }
             let found: ArrayList<WrlDiagnostic> = new ArrayList<WrlDiagnostic>();
+            /// OWN: released at the end of this function
             let document: WrlDocument | null = ReaderWrl.readDocument(source, found);
             try {
                 source.close();
@@ -224,9 +239,10 @@ export class WrlSceneImporter {
                     throw caught;
                 }
             }
+            /// OWN: handed to list `inlineDocuments`
             let expanded: WrlDocument | null = null;
             if (document !== null && !ReaderWrl.hasErrors(found)) {
-                expanded = WrlPrototypeExpander.expand(document, url, this.provider, found);
+                expanded = WrlPrototypeExpander.expand(document, url, this.providerRef, found);
             }
             if (expanded === null) {
                 // As a missing file: the next URL is tried (4.5.2)
@@ -236,16 +252,16 @@ export class WrlSceneImporter {
                         reason = found.get(j).toString();
                     }
                 }
-                this.report(node, String('Inline "') + url + '" is not read as VRML 97 (' + reason + ")");
+                this.report(nodeRef, String('Inline "') + url + '" is not read as VRML 97 (' + reason + ")");
                 unreadable = true;
                 continue;
             }
             for (let j: number = 0; j < found.size(); j++) {
-                this.report(node, String('in Inline "') + url + '", ' + found.get(j).toString());
+                this.report(nodeRef, String('in Inline "') + url + '", ' + found.get(j).toString());
             }
             this.inlineDocuments.add(expanded);
             if (this.inlineUrls.size() === 1) {
-                this.inlineLine = node.getLine();
+                this.inlineLine = nodeRef.getLine();
             }
             let outerUrl: string = this.baseUrl;
             this.baseUrl = url;
@@ -259,7 +275,7 @@ export class WrlSceneImporter {
             return;
         }
         this.report(
-            node,
+            nodeRef,
             String(
                 unreadable
                     ? "Inline is left out: none of its URLs can be read"
@@ -277,107 +293,111 @@ export class WrlSceneImporter {
         return false;
     }
 
-    private importShape(shape: WrlNode, placement: Matrix4x4d): void {
-        let geometryNode: WrlNode | null = WrlSceneImporter.nodeOf(shape, "geometry");
-        if (geometryNode === null) {
+    /// BORROW: `shapeRef`: valid during the call
+    private importShape(shapeRef: WrlNode, placement: Matrix4x4d): void {
+        /// BORROW: result of `WrlSceneImporter.nodeOf`; valid in this function
+        let geometryNodeRef: WrlNode | null = WrlSceneImporter.nodeOf(shapeRef, "geometry");
+        if (geometryNodeRef === null) {
             return;
         }
         let localOut: Matrix4x4d[] = [new Matrix4x4d()];
-        let shared: boolean = this.geometries.has(geometryNode);
-        let geometry: Geometry | null = this.importGeometry(geometryNode, localOut);
+        /// BORROW: result of `WrlSceneImporter.importGeometry`; valid in this function
+        let geometryRef: Geometry | null = this.importGeometry(geometryNodeRef, localOut);
         let local: Matrix4x4d = localOut[0]!;
-        if (geometry === null) {
+        if (geometryRef === null) {
             return;
         }
-        let texture: Image | null = this.importTexture(shape);
-        let faceSet: boolean = geometryNode.getTypeName() === "IndexedFaceSet";
-        if (texture !== null && faceSet && WrlSceneImporter.nodeOf(geometryNode, "texCoord") === null) {
+        /// BORROW: image owned by the scene, or null
+        let textureRef: Image | null = this.importTexture(shapeRef);
+        let faceSet: boolean = geometryNodeRef.getTypeName() === "IndexedFaceSet";
+        if (textureRef !== null && faceSet && WrlSceneImporter.nodeOf(geometryNodeRef, "texCoord") === null) {
             this.report(
-                geometryNode,
+                geometryNodeRef,
                 String(
                     "IndexedFaceSet without texCoord has no texture coordinates: " +
                         "VRML's default mapping is not generated yet",
                 ),
             );
         } else if (
-            texture !== null &&
-            (geometryNode.getTypeName() === "Box" ||
-                geometryNode.getTypeName() === "Cone" ||
-                geometryNode.getTypeName() === "Cylinder")
+            textureRef !== null &&
+            (geometryNodeRef.getTypeName() === "Box" ||
+                geometryNodeRef.getTypeName() === "Cone" ||
+                geometryNodeRef.getTypeName() === "Cylinder")
         ) {
             this.report(
-                geometryNode,
-                geometryNode.getTypeName() +
+                geometryNodeRef,
+                geometryNodeRef.getTypeName() +
                     " takes its texture with VITRAL's texture coordinates, which differ from VRML's",
             );
         }
 
+        /// OWN: handed to `SimpleScene.addBody`
         let body: SimpleBody = new SimpleBody();
-        if (shared) {
-            body.setGeometryReference(geometry);
-        } else {
-            body.setGeometry(geometry);
-        }
+        body.setGeometryReference(geometryRef);
         let forward: Matrix4x4d = placement.multiply(local);
         // A zero scale in VRML is legal, and makes the shape vanish
         if (
             !forward.isInvertible() ||
             body.setAffinePlacement(forward, WrlSceneImporter.affineInverse(forward)) !== AffinePlacementStatus.Valid
         ) {
-            this.report(shape, String("the Shape has a singular placement and is left out"));
+            this.report(shapeRef, String("the Shape has a singular placement and is left out"));
             return;
         }
-        body.setName(shape.hasDefName() ? shape.getDefName() : geometryNode.getDefName());
+        body.setName(shapeRef.hasDefName() ? shapeRef.getDefName() : geometryNodeRef.getDefName());
         let unlit: boolean =
-            geometryNode.getTypeName() === "IndexedLineSet" || geometryNode.getTypeName() === "PointSet";
-        body.setMaterial(new SimpleMaterial(this.importMaterial(shape, texture !== null, unlit)));
-        if (texture !== null) {
-            body.setTextureReference(texture);
+            geometryNodeRef.getTypeName() === "IndexedLineSet" || geometryNodeRef.getTypeName() === "PointSet";
+        body.setMaterial(new SimpleMaterial(this.importMaterial(shapeRef, textureRef !== null, unlit)));
+        if (textureRef !== null) {
+            body.setTextureReference(textureRef);
         }
-        this.scene.addBody(body);
+        this.sceneRef.addBody(body);
     }
 
     /**
-    The geometry of a geometry node, once per node; `local` takes it from the
+    The geometry of a geometry node, once per node; `localRef` takes it from the
     VITRAL primitive to the VRML one (axis and texture conventions)
     */
-    private importGeometry(node: WrlNode, local: Matrix4x4d[]): Geometry | null {
-        let type: string = node.getTypeName();
+    /// ARENA: `nodeRef`: node of the expanded document; also a key of the geometry map during the import
+    /// BORROW: `localRef`: valid during the call
+    /// BORROW (return): geometry of the scene, the same for every call with a node; may be null
+    private importGeometry(nodeRef: WrlNode, localRef: Matrix4x4d[]): Geometry | null {
+        let type: string = nodeRef.getTypeName();
         // Java port note: a node whose geometry is not imported maps to null,
         // so the key, not the value, tells it was already seen
-        let known: boolean = this.geometries.has(node);
-        let geometry: Geometry | null = this.geometries.get(node) ?? null;
+        let known: boolean = this.geometries.has(nodeRef);
+        /// OWN: new geometry handed to the scene; or a known one, which the scene already owns
+        let geometry: Geometry | null = this.geometries.get(nodeRef) ?? null;
         if (type === "Sphere") {
             // VITRAL's poles are on Z and VRML's on Y; VITRAL's meridians start at +X and VRML's at -Z,
             // which is a quarter turn about the poles
-            local[0] = new Matrix4x4d()
+            localRef[0] = new Matrix4x4d()
                 .axisRotation(-Math.PI / 2.0, new Vector3Dd(1, 0, 0))
                 .multiply(new Matrix4x4d().axisRotation(Math.PI / 2.0, new Vector3Dd(0, 0, 1)));
             if (geometry === null) {
-                geometry = new Sphere(WrlSceneImporter.numberOf(node, "radius"));
+                geometry = new Sphere(WrlSceneImporter.numberOf(nodeRef, "radius"));
             }
         } else if (type === "Box") {
-            local[0] = new Matrix4x4d();
+            localRef[0] = new Matrix4x4d();
             if (geometry === null) {
-                geometry = new Box(WrlSceneImporter.vectorOf(node, "size"));
+                geometry = new Box(WrlSceneImporter.vectorOf(nodeRef, "size"));
             }
         } else if (type === "Cylinder" || type === "Cone") {
             let cylinder: boolean = type === "Cylinder";
-            let height: number = WrlSceneImporter.numberOf(node, "height");
+            let height: number = WrlSceneImporter.numberOf(nodeRef, "height");
             // VITRAL's Cone stands on z = 0 along +Z; VRML's is centred on the origin along +Y
-            local[0] = new Matrix4x4d()
+            localRef[0] = new Matrix4x4d()
                 .axisRotation(-Math.PI / 2.0, new Vector3Dd(1, 0, 0))
                 .multiply(new Matrix4x4d().translation(0, 0, -height / 2.0));
             if (geometry === null) {
-                let bottom: number = WrlSceneImporter.numberOf(node, cylinder ? "radius" : "bottomRadius");
+                let bottom: number = WrlSceneImporter.numberOf(nodeRef, cylinder ? "radius" : "bottomRadius");
                 // VRML's bottom is at -h/2, which the placement takes to VITRAL's z = 0; a cone has no top
                 geometry = new Cone(
                     bottom,
                     cylinder ? bottom : 0.0,
                     height,
-                    node.getValue("side").getBoolean(),
-                    node.getValue("bottom").getBoolean(),
-                    cylinder && node.getValue("top").getBoolean(),
+                    nodeRef.getValue("side").getBoolean(),
+                    nodeRef.getValue("bottom").getBoolean(),
+                    cylinder && nodeRef.getValue("top").getBoolean(),
                 );
             }
         } else if (
@@ -387,36 +407,39 @@ export class WrlSceneImporter {
             type === "IndexedLineSet" ||
             type === "PointSet"
         ) {
-            local[0] = new Matrix4x4d();
+            localRef[0] = new Matrix4x4d();
             if (!known) {
                 let losses: ArrayList<string> = new ArrayList<string>();
                 if (type === "IndexedFaceSet") {
-                    geometry = _WrlGeometryNodeImporter.importFaceSet(node, losses);
+                    geometry = _WrlGeometryNodeImporter.importFaceSet(nodeRef, losses);
                 } else if (type === "ElevationGrid") {
-                    geometry = _WrlGeometryNodeImporter.importElevationGrid(node, losses);
+                    geometry = _WrlGeometryNodeImporter.importElevationGrid(nodeRef, losses);
                 } else if (type === "IndexedLineSet") {
-                    geometry = _WrlGeometryNodeImporter.importLineSet(node, losses);
+                    geometry = _WrlGeometryNodeImporter.importLineSet(nodeRef, losses);
                 } else if (type === "PointSet") {
-                    geometry = _WrlGeometryNodeImporter.importPointSet(node, losses);
+                    geometry = _WrlGeometryNodeImporter.importPointSet(nodeRef, losses);
                 } else {
-                    geometry = _WrlGeometryNodeImporter.importExtrusion(node, losses);
+                    geometry = _WrlGeometryNodeImporter.importExtrusion(nodeRef, losses);
                 }
                 for (let i: number = 0; i < losses.size(); i++) {
-                    this.report(node, losses.get(i));
+                    this.report(nodeRef, losses.get(i));
                 }
                 if (geometry === null) {
-                    this.geometries.set(node, null);
+                    this.geometries.set(nodeRef, null);
                     return null;
                 }
             }
         } else {
             if (!known) {
-                this.report(node, type + " is not imported yet");
-                this.geometries.set(node, null);
+                this.report(nodeRef, type + " is not imported yet");
+                this.geometries.set(nodeRef, null);
             }
             return null;
         }
-        this.geometries.set(node, geometry);
+        if (!known && geometry !== null) {
+            this.sceneRef.addGeometry(geometry);
+        }
+        this.geometries.set(nodeRef, geometry);
         return geometry;
     }
 
@@ -440,12 +463,16 @@ export class WrlSceneImporter {
     Material of a Shape (6.27, 4.14): lit when it has a Material, else unlit white or textured. Lines and points
     (`unlit`) are never lit: they take only the emissiveColor of their Material (4.14.2)
     */
-    private importMaterial(shape: WrlNode, textured: boolean, unlit: boolean): SimpleMaterial {
-        let appearance: WrlNode | null = WrlSceneImporter.nodeOf(shape, "appearance");
-        let material: WrlNode | null = appearance === null ? null : WrlSceneImporter.nodeOf(appearance, "material");
-        if (material === null) {
+    /// BORROW: `shapeRef`: valid during the call
+    private importMaterial(shapeRef: WrlNode, textured: boolean, unlit: boolean): SimpleMaterial {
+        /// BORROW: result of `WrlSceneImporter.nodeOf`; valid in this function
+        let appearanceRef: WrlNode | null = WrlSceneImporter.nodeOf(shapeRef, "appearance");
+        /// BORROW: result of `WrlSceneImporter.nodeOf`; valid in this function
+        let materialRef: WrlNode | null =
+            appearanceRef === null ? null : WrlSceneImporter.nodeOf(appearanceRef, "material");
+        if (materialRef === null) {
             if (textured) {
-                this.report(shape, String("an unlit texture is imported as a lit diffuse one"));
+                this.report(shapeRef, String("an unlit texture is imported as a lit diffuse one"));
                 return new SimpleMaterial();
             }
             let black: ColorRgb = new ColorRgb(0, 0, 0);
@@ -455,30 +482,30 @@ export class WrlSceneImporter {
                 .withSpecular(black)
                 .withEmission(new ColorRgb(1, 1, 1));
         }
-        let transparency: number = WrlSceneImporter.numberOf(material, "transparency");
+        let transparency: number = WrlSceneImporter.numberOf(materialRef, "transparency");
         if (unlit) {
             let black: ColorRgb = new ColorRgb(0, 0, 0);
             return new SimpleMaterial()
-                .withName(material.getDefName())
+                .withName(materialRef.getDefName())
                 .withAmbient(black)
                 .withDiffuse(black)
                 .withSpecular(black)
-                .withEmission(WrlSceneImporter.colorOf(material, "emissiveColor", 1.0))
+                .withEmission(WrlSceneImporter.colorOf(materialRef, "emissiveColor", 1.0))
                 .withOpacity(1.0 - transparency);
         }
         return new SimpleMaterial()
-            .withName(material.getDefName())
+            .withName(materialRef.getDefName())
             .withAmbient(
                 WrlSceneImporter.colorOf(
-                    material,
+                    materialRef,
                     "diffuseColor",
-                    WrlSceneImporter.numberOf(material, "ambientIntensity"),
+                    WrlSceneImporter.numberOf(materialRef, "ambientIntensity"),
                 ),
             )
-            .withDiffuse(WrlSceneImporter.colorOf(material, "diffuseColor", 1.0))
-            .withSpecular(WrlSceneImporter.colorOf(material, "specularColor", 1.0))
-            .withEmission(WrlSceneImporter.colorOf(material, "emissiveColor", 1.0))
-            .withPhongExponent(WrlSceneImporter.numberOf(material, "shininess") * 128.0)
+            .withDiffuse(WrlSceneImporter.colorOf(materialRef, "diffuseColor", 1.0))
+            .withSpecular(WrlSceneImporter.colorOf(materialRef, "specularColor", 1.0))
+            .withEmission(WrlSceneImporter.colorOf(materialRef, "emissiveColor", 1.0))
+            .withPhongExponent(WrlSceneImporter.numberOf(materialRef, "shininess") * 128.0)
             .withOpacity(1.0 - transparency);
     }
 
@@ -487,51 +514,57 @@ export class WrlSceneImporter {
     nullptr if none can be had. `images` also marks the TextureTransforms
     already reported
     */
-    private importTexture(shape: WrlNode): Image | null {
-        let appearance: WrlNode | null = WrlSceneImporter.nodeOf(shape, "appearance");
-        if (appearance === null) {
+    /// BORROW: `shapeRef`: valid during the call
+    /// BORROW (return): image owned by the scene, or null
+    private importTexture(shapeRef: WrlNode): Image | null {
+        /// BORROW: result of `WrlSceneImporter.nodeOf`; valid in this function
+        let appearanceRef: WrlNode | null = WrlSceneImporter.nodeOf(shapeRef, "appearance");
+        if (appearanceRef === null) {
             return null;
         }
-        let texture: WrlNode | null = WrlSceneImporter.nodeOf(appearance, "texture");
-        let transform: WrlNode | null = WrlSceneImporter.nodeOf(appearance, "textureTransform");
-        if (transform !== null && !this.images.has(transform)) {
-            this.images.set(transform, null);
-            this.report(transform, String("TextureTransform is not applied"));
+        /// BORROW: result of `WrlSceneImporter.nodeOf`; valid in this function
+        let textureRef: WrlNode | null = WrlSceneImporter.nodeOf(appearanceRef, "texture");
+        /// BORROW: result of `WrlSceneImporter.nodeOf`; valid in this function
+        let transformRef: WrlNode | null = WrlSceneImporter.nodeOf(appearanceRef, "textureTransform");
+        if (transformRef !== null && !this.images.has(transformRef)) {
+            this.images.set(transformRef, null);
+            this.report(transformRef, String("TextureTransform is not applied"));
         }
-        if (texture === null) {
+        if (textureRef === null) {
             return null;
         }
-        if (this.images.has(texture)) {
-            return this.images.get(texture) ?? null;
+        if (this.images.has(textureRef)) {
+            return this.images.get(textureRef) ?? null;
         }
-        this.images.set(texture, null);
-        if (!texture.getValue("repeatS").getBoolean() || !texture.getValue("repeatT").getBoolean()) {
-            this.report(texture, String("texture clamping (repeatS or repeatT FALSE) is not applied"));
+        this.images.set(textureRef, null);
+        if (!textureRef.getValue("repeatS").getBoolean() || !textureRef.getValue("repeatT").getBoolean()) {
+            this.report(textureRef, String("texture clamping (repeatS or repeatT FALSE) is not applied"));
         }
-        if (texture.getTypeName() === "ImageTexture") {
-            let image: Image | null = this.readImage(texture.getValue("url"));
+        if (textureRef.getTypeName() === "ImageTexture") {
+            /// OWN: handed to `SimpleScene.addImage`, handed to list `images`, returned to the caller
+            let image: Image | null = this.readImage(textureRef.getValue("url"));
             if (image === null) {
                 this.report(
-                    texture,
+                    textureRef,
                     String("the image of ImageTexture can not be read") +
-                        (this.provider === null ? String(": there is no resource provider") : ""),
+                        (this.providerRef === null ? String(": there is no resource provider") : ""),
                 );
                 return null;
             }
             // As decoded: VITRAL images have their top row first, and the
             // shaders sample row 0 at v = 1, the top of a VRML texture
-            this.scene.addImage(image);
-            this.images.set(texture, image);
+            this.sceneRef.addImage(image);
+            this.images.set(textureRef, image);
             return image;
         }
-        if (!(texture.getTypeName() === "PixelTexture")) {
-            this.report(texture, texture.getTypeName() + " is not decoded");
+        if (!(textureRef.getTypeName() === "PixelTexture")) {
+            this.report(textureRef, textureRef.getTypeName() + " is not decoded");
             return null;
         }
 
         // SFImage (5.5): width, height, components, then pixels from the lower
         // left corner, row by row; VITRAL images have their top row first
-        let value: WrlFieldValue = texture.getValue("image");
+        let value: WrlFieldValue = textureRef.getValue("image");
         let width: number = Math.trunc(value.getNumber(0));
         let height: number = Math.trunc(value.getNumber(1));
         let components: number = Math.trunc(value.getNumber(2));
@@ -539,8 +572,11 @@ export class WrlSceneImporter {
             return null;
         }
         let alpha: boolean = components === 2 || components === 4;
+        /// OWN: released at the end of this function
         let rgb: RGBImageUncompressed | null = alpha ? null : new RGBImageUncompressed();
+        /// OWN: released at the end of this function
         let rgba: RGBAImageUncompressed | null = alpha ? new RGBAImageUncompressed() : null;
+        /// OWN: handed to `SimpleScene.addImage`, handed to list `images`, returned to the caller
         let image: Image = alpha ? (rgba as Image) : (rgb as Image);
         image.init(width, height);
         for (let y: number = 0; y < height; y++) {
@@ -572,20 +608,22 @@ export class WrlSceneImporter {
                 }
             }
         }
-        this.scene.addImage(image);
-        this.images.set(texture, image);
+        this.sceneRef.addImage(image);
+        this.images.set(textureRef, image);
         return image;
     }
 
     /**
     The first image that the provider gives for the URLs, as decoded; nullptr when none
     */
+    /// OWN (return): new image, or null when none can be read; the caller owns it
     private readImage(urls: WrlFieldValue): Image | null {
-        if (this.provider === null) {
+        if (this.providerRef === null) {
             return null;
         }
         for (let i: number = 0; i < urls.getStringCount(); i++) {
-            let image: Image | null = this.provider.readImage(
+            /// OWN: returned to the caller
+            let image: Image | null = this.providerRef.readImage(
                 WrlResourceProvider.resolve(urls.getString(i), this.baseUrl),
             );
             if (image !== null && image.getXSize() > 0 && image.getYSize() > 0) {
@@ -601,47 +639,55 @@ export class WrlSceneImporter {
     turned to VITRAL's Z up, the VRML faces fall on the VITRAL faces of the same
     name: front (-Z) on front (+Y), top (+Y) on up (+Z), and so on
     */
-    private importPanorama(node: WrlNode): Background | null {
+    /// BORROW: `nodeRef`: valid during the call
+    /// OWN (return): new background, or null; the caller gives it to the scene; its images belong to the scene
+    private importPanorama(nodeRef: WrlNode): Background | null {
         // In the order of the CubemapBackground constructor: front, right, back, left, down, up
         let urls: string[] = ["frontUrl", "rightUrl", "backUrl", "leftUrl", "bottomUrl", "topUrl"];
         let given: number = 0;
         for (let i: number = 0; i < 6; i++) {
-            given += node.getValue(urls[i]!).getStringCount() > 0 ? 1 : 0;
+            given += nodeRef.getValue(urls[i]!).getStringCount() > 0 ? 1 : 0;
         }
         if (given === 0) {
             return null;
         }
         if (given < 6) {
-            this.report(node, String("a Background panorama with fewer than six images is left out"));
+            this.report(nodeRef, String("a Background panorama with fewer than six images is left out"));
             return null;
         }
+        /// OWN: ownership of the images passes to the scene with `addImage`; released here if one can not be read
         let faces: (RGBAImageUncompressed | null)[] = new Array<RGBAImageUncompressed | null>(6).fill(null);
         for (let i: number = 0; i < 6; i++) {
-            let image: Image | null = this.readImage(node.getValue(urls[i]!));
+            /// OWN: handed to `WrlSceneImporter.withAlpha`
+            let image: Image | null = this.readImage(nodeRef.getValue(urls[i]!));
             if (image === null) {
                 this.report(
-                    node,
+                    nodeRef,
                     String("the Background panorama is left out: its ") +
                         urls[i] +
                         " image can not be read" +
-                        (this.provider === null ? String(" (there is no resource provider)") : ""),
+                        (this.providerRef === null ? String(" (there is no resource provider)") : ""),
                 );
                 return null;
             }
             faces[i] = WrlSceneImporter.withAlpha(image);
         }
         for (let i: number = 0; i < 6; i++) {
-            this.scene.addImage(faces[i]!);
+            this.sceneRef.addImage(faces[i]!);
         }
         // The camera is only kept by the cube map; getActiveCamera does not check for an empty list
-        let camera: Camera | null = this.scene.getCameras().isEmpty() ? null : this.scene.getActiveCamera();
-        return new CubemapBackground(camera!, faces[0]!, faces[1]!, faces[2]!, faces[3]!, faces[4]!, faces[5]!);
+        /// BORROW: result of `SimpleScene.getActiveCamera`; valid in this function
+        let cameraRef: Camera | null = this.sceneRef.getCameras().isEmpty() ? null : this.sceneRef.getActiveCamera();
+        return new CubemapBackground(cameraRef!, faces[0]!, faces[1]!, faces[2]!, faces[3]!, faces[4]!, faces[5]!);
     }
 
     /**
     The image with an alpha channel: itself, or an opaque copy that replaces it (deleted)
     */
+    /// OWN: `image`: ownership passes to this function, which returns it or owns it after the copy
+    /// OWN (return): the image given or its new copy; the caller owns it
     private static withAlpha(image: Image): RGBAImageUncompressed {
+        /// OWN: the same image or its new copy; returned to the caller
         let rgba: RGBAImageUncompressed | null =
             image instanceof RGBAImageUncompressed ? (image as RGBAImageUncompressed) : null;
         if (rgba !== null) {
@@ -653,46 +699,52 @@ export class WrlSceneImporter {
         for (let y: number = 0; y < image.getYSize(); y++) {
             for (let x: number = 0; x < image.getXSize(); x++) {
                 image.getPixelRgb(x, y, pixel);
-                rgba.putPixel(x, y, pixel.r, pixel.g, pixel.b, (255 << 24) >> 24);
+                rgba.putPixel(x, y, pixel.getR(), pixel.getG(), pixel.getB(), (255 << 24) >> 24);
             }
         }
         return rgba;
     }
 
-    private importLight(node: WrlNode, placement: Matrix4x4d, topLevel: boolean): void {
-        if (!node.getValue("on").getBoolean()) {
+    /// BORROW: `nodeRef`: valid during the call
+    private importLight(nodeRef: WrlNode, placement: Matrix4x4d, topLevel: boolean): void {
+        if (!nodeRef.getValue("on").getBoolean()) {
             return;
         }
-        let emission: ColorRgb = WrlSceneImporter.colorOf(node, "color", WrlSceneImporter.numberOf(node, "intensity"));
-        if (WrlSceneImporter.numberOf(node, "ambientIntensity") > 0.0) {
-            this.report(node, String("the ambientIntensity of a light is left out"));
+        let emission: ColorRgb = WrlSceneImporter.colorOf(
+            nodeRef,
+            "color",
+            WrlSceneImporter.numberOf(nodeRef, "intensity"),
+        );
+        if (WrlSceneImporter.numberOf(nodeRef, "ambientIntensity") > 0.0) {
+            this.report(nodeRef, String("the ambientIntensity of a light is left out"));
         }
+        /// OWN: handed to `SimpleScene.addLight`
         let light: Light | null = null;
-        let type: string = node.getTypeName();
+        let type: string = nodeRef.getTypeName();
         if (type === "DirectionalLight") {
             if (!topLevel) {
-                this.report(node, String("DirectionalLight lights the whole scene, not only its siblings"));
+                this.report(nodeRef, String("DirectionalLight lights the whole scene, not only its siblings"));
             }
             let direction: Vector3Dd = placement
                 .withoutTranslation()
-                .multiply(WrlSceneImporter.vectorOf(node, "direction"))
+                .multiply(WrlSceneImporter.vectorOf(nodeRef, "direction"))
                 .normalized();
             light = new DirectionalLight(direction, emission);
         } else {
-            let attenuation: Vector3Dd = WrlSceneImporter.vectorOf(node, "attenuation");
+            let attenuation: Vector3Dd = WrlSceneImporter.vectorOf(nodeRef, "attenuation");
             if (attenuation.x() !== 1.0 || attenuation.y() !== 0.0 || attenuation.z() !== 0.0) {
-                this.report(node, String("the attenuation of a light is left out"));
+                this.report(nodeRef, String("the attenuation of a light is left out"));
             }
-            let position: Vector3Dd = placement.multiply(WrlSceneImporter.vectorOf(node, "location"));
+            let position: Vector3Dd = placement.multiply(WrlSceneImporter.vectorOf(nodeRef, "location"));
             if (type === "PointLight") {
                 light = new PointLight(position, emission);
             } else {
                 // Full light inside beamWidth, none outside cutOffAngle; VITRAL blends the two with a smooth step
                 let direction: Vector3Dd = placement
                     .withoutTranslation()
-                    .multiply(WrlSceneImporter.vectorOf(node, "direction"));
-                let cutOff: number = WrlSceneImporter.numberOf(node, "cutOffAngle");
-                let beam: number = WrlSceneImporter.numberOf(node, "beamWidth");
+                    .multiply(WrlSceneImporter.vectorOf(nodeRef, "direction"));
+                let cutOff: number = WrlSceneImporter.numberOf(nodeRef, "cutOffAngle");
+                let beam: number = WrlSceneImporter.numberOf(nodeRef, "beamWidth");
                 light = new SpotLight(
                     position,
                     position.add(direction),
@@ -703,58 +755,68 @@ export class WrlSceneImporter {
                 );
             }
         }
-        light.setName(node.getDefName());
-        light.setId(Math.trunc(this.scene.getLights().size()));
-        this.scene.addLight(light);
+        light.setName(nodeRef.getDefName());
+        light.setId(Math.trunc(this.sceneRef.getLights().size()));
+        this.sceneRef.addLight(light);
     }
 
-    private importViewpoint(node: WrlNode, placement: Matrix4x4d): void {
-        let orientation: WrlFieldValue = node.getValue("orientation");
+    /// BORROW: `nodeRef`: valid during the call
+    private importViewpoint(nodeRef: WrlNode, placement: Matrix4x4d): void {
+        let orientation: WrlFieldValue = nodeRef.getValue("orientation");
+        /// OWN: handed to `SimpleScene.addCamera`
         let camera: Camera = new Camera();
         WrlCameraMapping.applyViewpoint(
-            WrlSceneImporter.vectorOf(node, "position"),
+            WrlSceneImporter.vectorOf(nodeRef, "position"),
             new Vector3Dd(orientation.getNumber(0), orientation.getNumber(1), orientation.getNumber(2)),
             orientation.getNumber(3),
-            WrlSceneImporter.numberOf(node, "fieldOfView"),
+            WrlSceneImporter.numberOf(nodeRef, "fieldOfView"),
             placement,
             camera,
         );
-        let description: WrlFieldValue = node.getValue("description");
+        let description: WrlFieldValue = nodeRef.getValue("description");
         camera.setName(
-            node.hasDefName() ? node.getDefName() : description.getStringCount() > 0 ? description.getString(0) : "",
+            nodeRef.hasDefName()
+                ? nodeRef.getDefName()
+                : description.getStringCount() > 0
+                  ? description.getString(0)
+                  : "",
         );
-        this.scene.addCamera(camera);
+        this.sceneRef.addCamera(camera);
     }
 
     /**
     The first Background is bound (4.6.10); VITRAL takes only one color
     */
-    private importBackground(node: WrlNode): void {
+    /// BORROW: `nodeRef`: valid during the call
+    private importBackground(nodeRef: WrlNode): void {
         if (this.backgroundFound) {
             return;
         }
         this.backgroundFound = true;
-        let sky: WrlFieldValue = node.getValue("skyColor");
-        if (sky.getNumberCount() > 3 || node.getValue("groundColor").getNumberCount() > 0) {
-            this.report(node, String("the sky and ground gradients of Background give only the first sky color"));
+        let sky: WrlFieldValue = nodeRef.getValue("skyColor");
+        if (sky.getNumberCount() > 3 || nodeRef.getValue("groundColor").getNumberCount() > 0) {
+            this.report(nodeRef, String("the sky and ground gradients of Background give only the first sky color"));
         }
-        let background: Background | null = this.importPanorama(node);
+        /// OWN: handed to `SimpleScene.addBackground`
+        let background: Background | null = this.importPanorama(nodeRef);
         if (background === null) {
+            /// OWN: released at the end of this function
             let color: SimpleBackground = new SimpleBackground();
             color.setColor(sky.getNumber(0), sky.getNumber(1), sky.getNumber(2));
             background = color;
         }
-        this.scene.addBackground(background);
-        this.scene.setActiveBackgroundIndex(Math.trunc(this.scene.getBackgrounds().size()) - 1);
+        this.sceneRef.addBackground(background);
+        this.sceneRef.setActiveBackgroundIndex(Math.trunc(this.sceneRef.getBackgrounds().size()) - 1);
     }
 
     /**
     The matrix of a Transform (6.52): T x C x R x SR x S x -SR x -C
     */
-    private static transformOf(transform: WrlNode): Matrix4x4d {
-        let rotation: WrlFieldValue = transform.getValue("rotation");
-        let scaleOrientation: WrlFieldValue = transform.getValue("scaleOrientation");
-        let center: Vector3Dd = WrlSceneImporter.vectorOf(transform, "center");
+    /// BORROW: `transformRef`: valid during the call
+    private static transformOf(transformRef: WrlNode): Matrix4x4d {
+        let rotation: WrlFieldValue = transformRef.getValue("rotation");
+        let scaleOrientation: WrlFieldValue = transformRef.getValue("scaleOrientation");
+        let center: Vector3Dd = WrlSceneImporter.vectorOf(transformRef, "center");
         let r: Matrix4x4d = new Matrix4x4d().axisRotation(
             rotation.getNumber(3),
             rotation.getNumber(0),
@@ -768,35 +830,40 @@ export class WrlSceneImporter {
             scaleOrientation.getNumber(2),
         );
         return new Matrix4x4d()
-            .translation(WrlSceneImporter.vectorOf(transform, "translation"))
+            .translation(WrlSceneImporter.vectorOf(transformRef, "translation"))
             .multiply(new Matrix4x4d().translation(center))
             .multiply(r)
             .multiply(sr)
-            .multiply(new Matrix4x4d().scale(WrlSceneImporter.vectorOf(transform, "scale")))
+            .multiply(new Matrix4x4d().scale(WrlSceneImporter.vectorOf(transformRef, "scale")))
             .multiply(sr.transpose())
             .multiply(new Matrix4x4d().translation(center.multiply(-1.0)));
     }
 
-    private static vectorOf(node: WrlNode, field: string): Vector3Dd {
-        let value: WrlFieldValue = node.getValue(field);
+    /// BORROW: `nodeRef`: valid during the call
+    private static vectorOf(nodeRef: WrlNode, field: string): Vector3Dd {
+        let value: WrlFieldValue = nodeRef.getValue(field);
         if (value.getNumberCount() < 3) {
             return new Vector3Dd(0, 0, 0);
         }
         return new Vector3Dd(value.getNumber(0), value.getNumber(1), value.getNumber(2));
     }
 
-    private static colorOf(node: WrlNode, field: string, factor: number): ColorRgb {
-        let color: Vector3Dd = WrlSceneImporter.vectorOf(node, field);
+    /// BORROW: `nodeRef`: valid during the call
+    private static colorOf(nodeRef: WrlNode, field: string, factor: number): ColorRgb {
+        let color: Vector3Dd = WrlSceneImporter.vectorOf(nodeRef, field);
         return new ColorRgb(color.x() * factor, color.y() * factor, color.z() * factor);
     }
 
-    private static numberOf(node: WrlNode, field: string): number {
-        let value: WrlFieldValue = node.getValue(field);
+    /// BORROW: `nodeRef`: valid during the call
+    private static numberOf(nodeRef: WrlNode, field: string): number {
+        let value: WrlFieldValue = nodeRef.getValue(field);
         return value.getNumberCount() > 0 ? value.getNumber(0) : 0.0;
     }
 
-    private static nodeOf(node: WrlNode, field: string): WrlNode | null {
-        let value: WrlFieldValue = node.getValue(field);
+    /// BORROW: `nodeRef`: valid during the call
+    /// ARENA (return): node of the document tables; released with its `WrlDocument`; may be null
+    private static nodeOf(nodeRef: WrlNode, field: string): WrlNode | null {
+        let value: WrlFieldValue = nodeRef.getValue(field);
         return value.getNodeCount() > 0 ? value.getNode(0) : null;
     }
 
@@ -804,19 +871,23 @@ export class WrlSceneImporter {
     Adds the bodies, lights, cameras, background and images of the
     document to the scene, which owns them.
     @param baseUrl the URL of the document, for the URLs it names
-    @param provider gives the files and images the document names; may be
+    @param providerRef gives the files and images the document names; may be
     nullptr: then they are reported and left out
-    @param diagnostics where losses and problems are added; may be nullptr
+    @param diagnosticsRef where losses and problems are added; may be nullptr
     */
+    /// BORROW: `providerRef`: provider of the caller, or null; valid during the import
+    /// BORROW: `sceneRef`: scene of the caller, which receives the imported elements; valid during the import
+    /// BORROW: `diagnosticsRef`: list of the caller, where the problems are added; may be null
     public static importScene(
         document: WrlDocument,
         baseUrl: string,
-        provider: WrlResourceProvider | null,
-        scene: SimpleScene,
-        diagnostics: ArrayList<WrlDiagnostic>,
+        providerRef: WrlResourceProvider | null,
+        sceneRef: SimpleScene,
+        diagnosticsRef: ArrayList<WrlDiagnostic>,
     ): void {
-        let expanded: WrlDocument | null = WrlPrototypeExpander.expand(document, baseUrl, provider, diagnostics);
-        let importer: WrlSceneImporter = new WrlSceneImporter(scene, diagnostics, provider, baseUrl);
+        /// OWN: released at the end of this function
+        let expanded: WrlDocument | null = WrlPrototypeExpander.expand(document, baseUrl, providerRef, diagnosticsRef);
+        let importer: WrlSceneImporter = new WrlSceneImporter(sceneRef, diagnosticsRef, providerRef, baseUrl);
         let roots: ArrayList<WrlNode> = expanded.getRootNodes();
         for (let i: number = 0; i < roots.size(); i++) {
             importer.importNode(roots.get(i), WrlSceneImporter.getYUpToZUp(), true);

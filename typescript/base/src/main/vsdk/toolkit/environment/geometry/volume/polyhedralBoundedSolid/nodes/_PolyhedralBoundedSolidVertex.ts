@@ -17,19 +17,22 @@ and a reference to one of the half-edges emanating from it.
 export class _PolyhedralBoundedSolidVertex extends FundamentalEntity implements ArrayLinkable {
     /// Place of this element in the list that holds it, kept up to date by
     /// the list (see `ArrayLinkable`).
-    private listOwner: object | null = null;
+    /// BORROW: the list that holds this node; only compared
+    private listOwnerRef: object | null = null;
     private listIndex = -1;
 
+    /// BORROW (return): list that last recorded this element, or null; only to compare it
     public getListOwner(): object | null {
-        return this.listOwner;
+        return this.listOwnerRef;
     }
 
     public getListIndex(): number {
         return this.listIndex;
     }
 
-    public setListSlot(owner: object | null, index: number): void {
-        this.listOwner = owner;
+    /// BORROW: `ownerRef`: list that holds this element, or null; only compared
+    public setListSlot(ownerRef: object | null, index: number): void {
+        this.listOwnerRef = ownerRef;
         this.listIndex = index;
     }
 
@@ -40,31 +43,34 @@ export class _PolyhedralBoundedSolidVertex extends FundamentalEntity implements 
     private position!: Vector3Dd;
 
     /// Defined as presented in [MANT1988].10.2.2
-    private emanatingHalfEdge!: _PolyhedralBoundedSolidHalfEdge | null;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid
+    private emanatingHalfEdgeRef!: _PolyhedralBoundedSolidHalfEdge | null;
 
     private debugColor!: ColorRgb;
 
     //=================================================================
-    public constructor(parentSolid: PolyhedralBoundedSolid, position: Vector3Dd, id: number) {
+    /// BORROW: `parentSolidRef`: valid during the call
+    public constructor(parentSolidRef: PolyhedralBoundedSolid, position: Vector3Dd, id: number) {
         super();
-        this.init(parentSolid, position, id);
+        this.init(parentSolidRef, position, id);
     }
 
-    private init(parentSolid: PolyhedralBoundedSolid, position: Vector3Dd, id: number): void {
+    /// BORROW: `parentSolidRef`: valid during the call
+    private init(parentSolidRef: PolyhedralBoundedSolid, position: Vector3Dd, id: number): void {
         this.id = id;
-        this.emanatingHalfEdge = null;
+        this.emanatingHalfEdgeRef = null;
         this.position = new Vector3Dd(position);
-        parentSolid.getVerticesList().add(this);
+        parentSolidRef.getVerticesList().add(this);
         this.debugColor = new ColorRgb(1, 0, 0);
     }
 
     public override toString(): string {
         let msg: string;
         msg = "vertex id " + this.id + ". Position " + this.position + ". ";
-        if (this.emanatingHalfEdge === null) {
+        if (this.emanatingHalfEdgeRef === null) {
             msg = msg + "No associated half-edge.";
         } else {
-            msg = msg + "H.E. " + this.emanatingHalfEdge.getId();
+            msg = msg + "H.E. " + this.emanatingHalfEdgeRef.getId();
         }
         return msg;
     }
@@ -85,12 +91,14 @@ export class _PolyhedralBoundedSolidVertex extends FundamentalEntity implements 
         this.position = value;
     }
 
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid
     public getEmanatingHalfEdge(): _PolyhedralBoundedSolidHalfEdge | null {
-        return this.emanatingHalfEdge;
+        return this.emanatingHalfEdgeRef;
     }
 
-    public setEmanatingHalfEdge(value: _PolyhedralBoundedSolidHalfEdge | null): void {
-        this.emanatingHalfEdge = value;
+    /// ARENA: `valueRef`: half-edge of the `halfEdgesList` of its loop; released with the solid
+    public setEmanatingHalfEdge(valueRef: _PolyhedralBoundedSolidHalfEdge | null): void {
+        this.emanatingHalfEdgeRef = valueRef;
     }
 
     public getDebugColor(): ColorRgb {

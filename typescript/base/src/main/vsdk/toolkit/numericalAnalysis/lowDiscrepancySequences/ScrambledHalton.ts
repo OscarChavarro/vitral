@@ -76,7 +76,8 @@ export class ScrambledHalton {
     2^32 - 1, f = b^K < 2^35 for every base used, so h and f are exact doubles
     and h < f gives a coordinate in [0, 1)
     */
-    public getPoint(index: number, x: number[]): void {
+    /// BORROW: `xRef`: valid during the call
+    public getPoint(index: number, xRef: number[]): void {
         for (let i = 0; i < this.dimension; i++) {
             const b = ScrambledHalton.PRIMES[i]!;
             let h = 0;
@@ -90,7 +91,7 @@ export class ScrambledHalton {
                 f *= b;
                 remaining = Math.floor(remaining / b);
             }
-            x[i] = h / f;
+            xRef[i] = h / f;
         }
     }
 }

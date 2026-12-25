@@ -28,7 +28,7 @@ function createDump(): VgaTextScreenDump {
 
 function rgbAt(image: RGBImageUncompressed, x: number, y: number): number {
     const p = image.getPixel(x, y);
-    return ((p.r & 0xff) << 16) | ((p.g & 0xff) << 8) | (p.b & 0xff);
+    return ((p.getR() & 0xff) << 16) | ((p.getG() & 0xff) << 8) | (p.getB() & 0xff);
 }
 
 /**

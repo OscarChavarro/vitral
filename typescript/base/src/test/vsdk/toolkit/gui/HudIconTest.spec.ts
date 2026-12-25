@@ -41,7 +41,7 @@ function redAndBlue(transparentBlue: boolean): RGBAImageUncompressed {
 */
 function color(image: RGBImageUncompressed, x: number, y: number): string {
     const p = image.getPixel(x, y);
-    return (p.r & 0xff) + "," + (p.g & 0xff) + "," + (p.b & 0xff);
+    return (p.getR() & 0xff) + "," + (p.getG() & 0xff) + "," + (p.getB() & 0xff);
 }
 
 /** @return an image of 4x4 black pixels */

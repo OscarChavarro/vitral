@@ -29,6 +29,7 @@ export class MidiPlayer {
     private readonly volumes: number[];
     private readonly pans: number[];
     private readonly audible: boolean[];
+    /// OWN: part of this object until `MidiPlayer.setOutput`
     private engine: MidiEngine;
     private state: MidiPlayerState;
 

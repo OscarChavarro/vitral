@@ -41,10 +41,14 @@ export class CsgKurlanderBowlFixture {
         return value * CsgKurlanderBowlFixture.OBJECT_SCALE;
     }
 
+    /// OWN: `a`, `b`: ownership passes to the callee
+    /// OWN (return): new solid; the caller owns it
     private static booleanOp(a: PolyhedralBoundedSolid, b: PolyhedralBoundedSolid, op: number): PolyhedralBoundedSolid {
         return PolyhedralBoundedSolidModeler.setOp(a, b, op, false);
     }
 
+    /// OWN: `a`, `b`: ownership passes to the callee
+    /// OWN (return): new solid; the caller owns it
     private static booleanOpWithoutFaceMaximization(
         a: PolyhedralBoundedSolid,
         b: PolyhedralBoundedSolid,
@@ -53,7 +57,9 @@ export class CsgKurlanderBowlFixture {
         return PolyhedralBoundedSolidModeler.setOp(a, b, op, false, false);
     }
 
+    /// OWN (return): new solid; the caller owns it
     private static createSphere(radius: number, center: Vector3Dd): PolyhedralBoundedSolid {
+        /// OWN: new solid; returned to the caller
         const solid = new Sphere(radius).exportToPolyhedralBoundedSolid();
         let t = new Matrix4x4d();
         t = t.translation(center);
@@ -61,8 +67,10 @@ export class CsgKurlanderBowlFixture {
         return solid;
     }
 
+    /// OWN (return): new object; the caller owns it
     private static createCylinder(radius: number, height: number, translation: Vector3Dd): PolyhedralBoundedSolid {
         const cylinder = new Cone(radius, radius, height);
+        /// OWN: returned to the caller
         const solid = cylinder.exportToPolyhedralBoundedSolid(CsgKurlanderBowlFixture.CYLINDER_SIDES, 1);
 
         let move = new Matrix4x4d();
@@ -72,8 +80,10 @@ export class CsgKurlanderBowlFixture {
         return solid;
     }
 
+    /// OWN (return): new solid; the caller owns it
     private static createExtrudedPolygon(points: Vector3Dd[], thickness: number): PolyhedralBoundedSolid {
         let i: number;
+        /// OWN: returned to the caller
         const solid = new PolyhedralBoundedSolid();
         PolyhedralBoundedSolidEulerOperators.mvfs(solid, points[0]!, 1, 1);
 
@@ -88,6 +98,7 @@ export class CsgKurlanderBowlFixture {
         return solid;
     }
 
+    /// OWN (return): new object; the caller owns it
     private static createStar(): PolyhedralBoundedSolid {
         let i: number;
         const n = 10;
@@ -105,12 +116,15 @@ export class CsgKurlanderBowlFixture {
         return CsgKurlanderBowlFixture.createExtrudedPolygon(points, CsgKurlanderBowlFixture.scale(5.5));
     }
 
+    /// OWN (return): new solid; the caller owns it
     private static createMoon(): PolyhedralBoundedSolid {
+        /// OWN: handed to `CsgKurlanderBowlFixture.booleanOp`
         const a = CsgKurlanderBowlFixture.createCylinder(
             CsgKurlanderBowlFixture.scale(1.5),
             CsgKurlanderBowlFixture.scale(CsgKurlanderBowlFixture.MOON_CYLINDER_HEIGHT),
             new Vector3Dd(0, 0, 0),
         );
+        /// OWN: handed to `CsgKurlanderBowlFixture.booleanOp`
         const b = CsgKurlanderBowlFixture.createCylinder(
             CsgKurlanderBowlFixture.scale(1.5),
             CsgKurlanderBowlFixture.scale(CsgKurlanderBowlFixture.MOON_CYLINDER_HEIGHT),
@@ -119,6 +133,8 @@ export class CsgKurlanderBowlFixture {
         return CsgKurlanderBowlFixture.booleanOp(a, b, PolyhedralBoundedSolidModeler.SUBTRACT);
     }
 
+    /// OWN: `star`: moved in place and returned; the caller of this method owns it
+    /// OWN (return): the solid received, now placed; the caller owns it
     private static placeStar(star: PolyhedralBoundedSolid, z: number, azimuthDeg: number): PolyhedralBoundedSolid {
         return CsgKurlanderBowlFixture.placeMotif(
             star,
@@ -140,6 +156,8 @@ export class CsgKurlanderBowlFixture {
         );
     }
 
+    /// OWN: `moon`: moved in place and returned; the caller of this method owns it
+    /// OWN (return): the solid received, now placed; the caller owns it
     private static placeMoon(moon: PolyhedralBoundedSolid, z: number, azimuthDeg: number): PolyhedralBoundedSolid {
         return CsgKurlanderBowlFixture.placeMotif(
             moon,
@@ -161,6 +179,8 @@ export class CsgKurlanderBowlFixture {
         );
     }
 
+    /// OWN: `motif`: moved in place and returned; the caller of this method owns it
+    /// OWN (return): the solid received, now placed; the caller owns it
     private static placeMotif(
         motif: PolyhedralBoundedSolid,
         z: number,
@@ -276,15 +296,19 @@ export class CsgKurlanderBowlFixture {
     Returns the bowl base: outer sphere minus inner sphere, clipped by the
     guide cylinder.  This is operand A for all boolean subtraction tests.
     */
+    /// OWN (return): new solid; the caller owns it
     public static createBowl(): PolyhedralBoundedSolid {
+        /// OWN: new solid; passes to `booleanOp`
         const outer = CsgKurlanderBowlFixture.createSphere(
             CsgKurlanderBowlFixture.scale(10.0),
             new Vector3Dd(0, 0, CsgKurlanderBowlFixture.scale(10.0)),
         );
+        /// OWN: new solid; passes to `booleanOp`
         const inner = CsgKurlanderBowlFixture.createSphere(
             CsgKurlanderBowlFixture.scale(9.5),
             new Vector3Dd(0, 0, CsgKurlanderBowlFixture.scale(10.0)),
         );
+        /// OWN: new solid; passes to `booleanOp`
         const shell = CsgKurlanderBowlFixture.booleanOp(outer, inner, PolyhedralBoundedSolidModeler.SUBTRACT);
         return CsgKurlanderBowlFixture.booleanOp(
             shell,
@@ -302,6 +326,7 @@ export class CsgKurlanderBowlFixture {
     multi-shell solid.  The motifs are spatially disjoint so the union
     produces one shell per motif.
     */
+    /// OWN (return): new solid; the caller owns it
     public static createAllMotifsUnion(): PolyhedralBoundedSolid {
         let i: number;
         const moonCount = CsgKurlanderBowlFixture.getSingleMotifMoonCount();
@@ -310,6 +335,7 @@ export class CsgKurlanderBowlFixture {
 
         CsgKurlanderBowlFixture.printProgressMessage("createAllMotifsUnion: building " + motifCount + " motifs");
 
+        /// OWN: new solid; returned to the caller
         let result = CsgKurlanderBowlFixture.placeMoon(
             CsgKurlanderBowlFixture.createMoon(),
             CsgKurlanderBowlFixture.getMoonZ(0),
@@ -350,15 +376,19 @@ export class CsgKurlanderBowlFixture {
 
     public static createBowlAndFirstStarOperands(motifIndex = 0): PolyhedralBoundedSolid[] {
         const operands = new Array<PolyhedralBoundedSolid>(2);
+        /// OWN: new solid; passes to `booleanOp`
         const outer = CsgKurlanderBowlFixture.createSphere(
             CsgKurlanderBowlFixture.scale(10.0),
             new Vector3Dd(0, 0, CsgKurlanderBowlFixture.scale(10.0)),
         );
+        /// OWN: new solid; passes to `booleanOp`
         const inner = CsgKurlanderBowlFixture.createSphere(
             CsgKurlanderBowlFixture.scale(9.5),
             new Vector3Dd(0, 0, CsgKurlanderBowlFixture.scale(10.0)),
         );
+        /// OWN: new solid; passes to `booleanOp`
         const shell = CsgKurlanderBowlFixture.booleanOp(outer, inner, PolyhedralBoundedSolidModeler.SUBTRACT);
+        /// OWN: new solid; passes to the list of operands, whose caller owns it
         const bowl = CsgKurlanderBowlFixture.booleanOp(
             shell,
             CsgKurlanderBowlFixture.createCylinder(
@@ -374,6 +404,7 @@ export class CsgKurlanderBowlFixture {
         return operands;
     }
 
+    /// OWN (return): new solid; the caller owns it
     public static createSingleMotif(motifIndex: number): PolyhedralBoundedSolid {
         const normalizedIndex = CsgKurlanderBowlFixture.normalizeSingleMotifIndex(motifIndex);
         let motifTypeIndex: number;
@@ -411,25 +442,29 @@ export class CsgKurlanderBowlFixture {
         return CsgKurlanderBowlFixture.getMotifAzimuthDeg(motifTypeIndex, CsgKurlanderBowlFixture.MOON_AZIMUTH_OFFSETS);
     }
 
-    private static getMotifValue(motifTypeIndex: number, values: readonly number[]): number {
+    /// BORROW: `valuesRef`: valid during the call
+    private static getMotifValue(motifTypeIndex: number, valuesRef: readonly number[]): number {
         const positionIndex = motifTypeIndex % CsgKurlanderBowlFixture.MOTIFS_PER_TYPE_RING;
-        return values[positionIndex]!;
+        return valuesRef[positionIndex]!;
     }
 
-    private static getMotifAzimuthDeg(motifTypeIndex: number, offsets: readonly number[]): number {
+    /// BORROW: `offsetsRef`: valid during the call
+    private static getMotifAzimuthDeg(motifTypeIndex: number, offsetsRef: readonly number[]): number {
         const positionIndex = motifTypeIndex % CsgKurlanderBowlFixture.MOTIFS_PER_TYPE_RING;
         const ringIndex = Math.trunc(motifTypeIndex / CsgKurlanderBowlFixture.MOTIFS_PER_TYPE_RING) + 1;
         const base = -90.0 * ringIndex;
 
-        return base + offsets[positionIndex]!;
+        return base + offsetsRef[positionIndex]!;
     }
 
     public static createShellAndFirstMoonOperands(): PolyhedralBoundedSolid[] {
         const operands = new Array<PolyhedralBoundedSolid>(2);
+        /// OWN: new solid; passes to `booleanOp`
         const outer = CsgKurlanderBowlFixture.createSphere(
             CsgKurlanderBowlFixture.scale(10.0),
             new Vector3Dd(0, 0, CsgKurlanderBowlFixture.scale(10.0)),
         );
+        /// OWN: new solid; passes to `booleanOp`
         const inner = CsgKurlanderBowlFixture.createSphere(
             CsgKurlanderBowlFixture.scale(9.5),
             new Vector3Dd(0, 0, CsgKurlanderBowlFixture.scale(10.0)),
@@ -440,6 +475,7 @@ export class CsgKurlanderBowlFixture {
         return operands;
     }
 
+    /// OWN (return): new solid; the caller owns it
     public static create(): PolyhedralBoundedSolid {
         let i: number;
         let moonIndex = 0;
@@ -449,14 +485,17 @@ export class CsgKurlanderBowlFixture {
         const starCount = CsgKurlanderBowlFixture.getSingleMotifStarCount();
         const motifCount = moonCount + starCount;
         CsgKurlanderBowlFixture.printProgressMessage("Processing Kurlander bowl all motifs: starting base shell");
+        /// OWN: new solid; passes to `booleanOp`
         const outer = CsgKurlanderBowlFixture.createSphere(
             CsgKurlanderBowlFixture.scale(10.0),
             new Vector3Dd(0, 0, CsgKurlanderBowlFixture.scale(10.0)),
         );
+        /// OWN: new solid; passes to `booleanOp`
         const inner = CsgKurlanderBowlFixture.createSphere(
             CsgKurlanderBowlFixture.scale(9.5),
             new Vector3Dd(0, 0, CsgKurlanderBowlFixture.scale(10.0)),
         );
+        /// OWN: new solid; passes to `booleanOpWithoutFaceMaximization` or `booleanOp`, which owns it
         let shell = CsgKurlanderBowlFixture.booleanOp(outer, inner, PolyhedralBoundedSolidModeler.SUBTRACT);
         CsgKurlanderBowlFixture.printProgressMessage("Processing Kurlander bowl all motifs: base shell ready");
 
@@ -490,12 +529,14 @@ export class CsgKurlanderBowlFixture {
             );
         }
 
+        /// OWN: handed to `CsgKurlanderBowlFixture.booleanOpWithoutFaceMaximization`
         const guide = CsgKurlanderBowlFixture.createCylinder(
             CsgKurlanderBowlFixture.scale(10.5),
             CsgKurlanderBowlFixture.scale(16.5),
             new Vector3Dd(0, 0, 0),
         );
         CsgKurlanderBowlFixture.printProgressMessage("Processing Kurlander bowl all motifs: clipping final bowl");
+        /// OWN: new solid; returned to the caller
         const result = CsgKurlanderBowlFixture.booleanOpWithoutFaceMaximization(
             shell,
             guide,

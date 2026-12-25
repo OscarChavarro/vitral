@@ -16,20 +16,22 @@ export class RayGizmoInteractionTechniques {
     private static readonly ORIGIN_STEP = 0.1;
     private static readonly ANGLE_STEP_DEGREES = 5.0;
 
-    private readonly gizmo: RayGizmo;
+    /// BORROW: gizmo of the caller, may be null; must outlive this object
+    private readonly gizmoRef: RayGizmo;
     private readonly activationKeys: number[];
     private active: boolean;
     private origin: Vector3Dd;
     private yawInDegrees = 0;
     private pitchInDegrees = 0;
 
-    public constructor(gizmo: RayGizmo, ...activationKeys: number[]) {
-        this.gizmo = gizmo;
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef`
+    public constructor(gizmoRef: RayGizmo, ...activationKeys: number[]) {
+        this.gizmoRef = gizmoRef;
         this.activationKeys = activationKeys.slice();
         const ray: Ray = this.currentRay();
         this.origin = ray.getOrigin();
         this.updateAnglesFromDirection(ray.getDirection());
-        this.active = gizmo.isVisible();
+        this.active = gizmoRef.isVisible();
         this.updateInputGizmo();
     }
 
@@ -39,22 +41,23 @@ export class RayGizmoInteractionTechniques {
 
     public setActive(active: boolean): void {
         this.active = active;
-        this.gizmo.setVisible(active);
-        this.gizmo.setDisableAfterElapsedSeconds(active ? Number.POSITIVE_INFINITY : RayGizmo.DEFAULT_DISABLE_TIME);
+        this.gizmoRef.setVisible(active);
+        this.gizmoRef.setDisableAfterElapsedSeconds(active ? Number.POSITIVE_INFINITY : RayGizmo.DEFAULT_DISABLE_TIME);
         if (active) {
             this.applyRay();
         }
     }
 
+    /// BORROW (return): result of `RayGizmo.getInputGizmo`
     public getInputGizmo(): InputGizmo {
-        return this.gizmo.getInputGizmo();
+        return this.gizmoRef.getInputGizmo();
     }
 
     public processKeyPressedEvent(event: KeyEvent | null): boolean {
         if (event === null) {
             return false;
         }
-        this.active = this.gizmo.isVisible();
+        this.active = this.gizmoRef.isVisible();
         if (this.isActivationKey(event) || event.getKeycode() === KeyEvent.KEY_NUM5) {
             this.setActive(!this.active);
             return true;
@@ -79,15 +82,16 @@ export class RayGizmoInteractionTechniques {
         return false;
     }
 
-    public setRay(ray: Ray | null): void {
-        if (ray === null) {
+    /// BORROW: `rayRef`: valid during the call
+    public setRay(rayRef: Ray | null): void {
+        if (rayRef === null) {
             return;
         }
-        this.origin = ray.getOrigin();
-        this.updateAnglesFromDirection(ray.getDirection());
+        this.origin = rayRef.getOrigin();
+        this.updateAnglesFromDirection(rayRef.getDirection());
         this.updateInputGizmo();
-        this.gizmo.setRollIndicatorEnabled(false);
-        this.gizmo.setRay(ray, 0.0);
+        this.gizmoRef.setRollIndicatorEnabled(false);
+        this.gizmoRef.setRay(rayRef, 0.0);
     }
 
     private processNumericPadCommand(event: KeyEvent): boolean {
@@ -128,10 +132,10 @@ export class RayGizmoInteractionTechniques {
                 this.clampPitch();
                 return true;
             case KeyEvent.KEY_NUM9:
-                this.gizmo.setMaxNumOfReflections(this.gizmo.getMaxNumOfReflections() + 1);
+                this.gizmoRef.setMaxNumOfReflections(this.gizmoRef.getMaxNumOfReflections() + 1);
                 return true;
             case KeyEvent.KEY_NUM3:
-                this.gizmo.setMaxNumOfReflections(this.gizmo.getMaxNumOfReflections() - 1);
+                this.gizmoRef.setMaxNumOfReflections(this.gizmoRef.getMaxNumOfReflections() - 1);
                 return true;
             default:
                 return false;
@@ -148,13 +152,13 @@ export class RayGizmoInteractionTechniques {
     }
 
     private currentRay(): Ray {
-        return new Ray(this.gizmo.getPosition(), this.gizmo.getDirection());
+        return new Ray(this.gizmoRef.getPosition(), this.gizmoRef.getDirection());
     }
 
     private applyRay(): void {
         this.updateInputGizmo();
-        this.gizmo.setRollIndicatorEnabled(false);
-        this.gizmo.setRay(new Ray(this.origin, this.direction()), 0.0);
+        this.gizmoRef.setRollIndicatorEnabled(false);
+        this.gizmoRef.setRay(new Ray(this.origin, this.direction()), 0.0);
     }
 
     private applyInputGizmoValues(): void {

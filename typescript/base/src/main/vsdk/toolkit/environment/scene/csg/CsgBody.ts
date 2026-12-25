@@ -42,8 +42,11 @@ import { CsgTree } from "./CsgTree.js";
 export class CsgBody extends SimpleBody {
     private readonly evaluator: CsgBodyEvaluator;
     private membershipTolerance: number;
+    /// OWN: elements are part of this object; released with it
     private readonly nodes: ArrayList<CsgTree>;
+    /// OWN: elements are part of this object; released with it
     private readonly operands: ArrayList<CsgBodyOperand>;
+    /// OWN: elements are part of this object; released with it
     private readonly leaves: ArrayList<SimpleBody>;
 
     public constructor(rootOperation: CsgOperation, value: CsgBodyEvaluator) {
@@ -76,6 +79,7 @@ export class CsgBody extends SimpleBody {
     // or -1 when the parent is unknown.
     public addNode(parentNode: number, operation: CsgOperation): number {
         if (parentNode < 0 || parentNode >= this.nodes.size()) return -1;
+        /// OWN: handed to list `nodes`
         const node = new CsgTree(operation);
         if (!this.nodes.add(node)) return -1;
         if (!this.nodes.get(parentNode).addOperand(node)) {
@@ -87,9 +91,11 @@ export class CsgBody extends SimpleBody {
     }
 
     // Takes ownership of the leaf, also on failure.
+    /// OWN: `leaf`: ownership passes to this body, also on failure; released here on failure or with its owner
     public addLeaf(parentNode: number, leaf: SimpleBody | null): boolean {
         if (leaf === null) return false;
         if (parentNode < 0 || parentNode >= this.nodes.size() || !this.leaves.add(leaf)) return false;
+        /// OWN: handed to list `operands`
         const operand = new CsgBodyOperand(leaf);
         if (!this.operands.add(operand)) return false;
         if (!this.nodes.get(parentNode).addOperand(operand)) return false;
@@ -105,6 +111,7 @@ export class CsgBody extends SimpleBody {
         return this.leaves.size();
     }
 
+    /// BORROW (return): element of `leaves`
     public getLeaf(index: number): SimpleBody | null {
         return index < 0 || index >= this.leaves.size() ? null : this.leaves.get(index);
     }
@@ -251,15 +258,17 @@ export class CsgBody extends SimpleBody {
             }
         }
         if (selected < 0) return false;
-        const reference = events.get(selected);
-        const leaf = reference !== null ? events.getLeaves().get(reference.getLeafIndex()) : null;
+        /// BORROW: result of `CsgRaySurfaceEvents.get`; valid in this function
+        const referenceRef = events.get(selected);
+        /// BORROW: result of `CsgRayLeafBatch.get`; valid in this function
+        const leafRef = referenceRef !== null ? events.getLeaves().get(referenceRef.getLeafIndex()) : null;
         if (
-            leaf === null ||
-            reference!.getBoundaryIndex() < 0 ||
-            reference!.getBoundaryIndex() >= leaf.getClassification().getBoundaries().size()
+            leafRef === null ||
+            referenceRef!.getBoundaryIndex() < 0 ||
+            referenceRef!.getBoundaryIndex() >= leafRef.getClassification().getBoundaries().size()
         )
             return false;
-        result.assign(leaf.getClassification().getBoundaries().get(reference!.getBoundaryIndex()));
+        result.assign(leafRef.getClassification().getBoundaries().get(referenceRef!.getBoundaryIndex()));
         return true;
     }
 
@@ -275,13 +284,16 @@ export class CsgBody extends SimpleBody {
     }
 
     public override doIntersectionFirstHit(inRay: Ray): Ray | null;
-    public override doIntersectionFirstHit(inOutRay: Ray, outHit: RayHit | null): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inOutRay: Ray, outHitRef: RayHit | null): boolean;
     /** The boundary search of a CSG body takes no scratch from the workspace
     (Java overload with a `RayQueryWorkspace`) */
+    /// BORROW: `outHitRef`: valid during the call
+    /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this call
     public override doIntersectionFirstHit(
         inOutRay: Ray,
-        outHit: RayHit | null,
-        workspace?: RayQueryWorkspace | null,
+        outHitRef: RayHit | null,
+        workspaceRef?: RayQueryWorkspace | null,
     ): boolean;
     public override doIntersectionFirstHit(
         inOutRay: Ray,
@@ -289,13 +301,15 @@ export class CsgBody extends SimpleBody {
         _workspace?: RayQueryWorkspace | null,
     ): boolean | Ray | null {
         if (arguments.length === 1) {
+            /// OWN: released at the end of this function
             const firstHit = new RayHit();
             if (!this.doIntersectionFirstHit(inOutRay, firstHit) || firstHit.getRay() === null) {
                 return null;
             }
             return new Ray(firstHit.getRay()!);
         }
-        const outHit: RayHit | null = outHitArgument ?? null;
+        /// BORROW: parameter `outHitArgument`; valid in this function
+        const outHitRef: RayHit | null = outHitArgument ?? null;
         const localRay: Ray[] = [new Ray()];
         const forward: Matrix4x4d[] = [new Matrix4x4d()];
         const inverse: Matrix4x4d[] = [new Matrix4x4d()];
@@ -306,17 +320,18 @@ export class CsgBody extends SimpleBody {
         )
             return false;
         const t = boundary.getT();
-        if (outHit !== null) {
-            if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
+        if (outHitRef !== null) {
+            if (outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData()) {
                 const worldRay = inOutRay.withT(t);
-                outHit.setRay(worldRay);
-                if (outHit.needsAnySurfaceData()) this.doExtraInformation(worldRay, t, outHit);
-            } else outHit.setHitDistance(t);
+                outHitRef.setRay(worldRay);
+                if (outHitRef.needsAnySurfaceData()) this.doExtraInformation(worldRay, t, outHitRef);
+            } else outHitRef.setHitDistance(t);
         }
         return true;
     }
 
-    public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit | null): void {
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outDataRef: RayHit | null): void {
         const localRay: Ray[] = [new Ray()];
         const forward: Matrix4x4d[] = [new Matrix4x4d()];
         const inverse: Matrix4x4d[] = [new Matrix4x4d()];
@@ -328,16 +343,17 @@ export class CsgBody extends SimpleBody {
             return;
         const leafIndex = this.findLeaf(boundary);
         if (leafIndex < 0) return;
-        const leaf = this.leaves.get(leafIndex);
+        /// BORROW: element of `leaves`; valid in this function
+        const leafRef = this.leaves.get(leafIndex);
         // Leaf bodies read the ray stored in the hit, so it carries the local ray.
         const leafRay = localRay[0]!.withT(inT);
-        outData!.setRay(leafRay);
-        leaf.doExtraInformation(leafRay, inT, outData);
-        if (outData!.needsNormal()) {
-            let n = outData!.getNormal();
+        outDataRef!.setRay(leafRay);
+        leafRef.doExtraInformation(leafRay, inT, outDataRef);
+        if (outDataRef!.needsNormal()) {
+            let n = outDataRef!.getNormal();
             if (boundary.isNormalReversed()) n = new Vector3Dd(-n.x(), -n.y(), -n.z());
             const m = inverse[0]!;
-            outData!.setNormal(
+            outDataRef!.setNormal(
                 new Vector3Dd(
                     m.get(0, 0) * n.x() + m.get(1, 0) * n.y() + m.get(2, 0) * n.z(),
                     m.get(0, 1) * n.x() + m.get(1, 1) * n.y() + m.get(2, 1) * n.z(),
@@ -345,14 +361,14 @@ export class CsgBody extends SimpleBody {
                 ).normalized(),
             );
         }
-        if (outData!.needsPoint()) outData!.setPoint(forward[0]!.multiply(outData!.getPoint()));
-        if (outData!.needsTangent())
-            outData!.setTangent(forward[0]!.withoutTranslation().multiply(outData!.getTangent()).normalized());
+        if (outDataRef!.needsPoint()) outDataRef!.setPoint(forward[0]!.multiply(outDataRef!.getPoint()));
+        if (outDataRef!.needsTangent())
+            outDataRef!.setTangent(forward[0]!.withoutTranslation().multiply(outDataRef!.getTangent()).normalized());
         let firstMaterialIndex = 1;
         for (let i = 0; i < leafIndex; i++) firstMaterialIndex += this.leaves.get(i).getNumberOfAppearances();
-        const leafMaterialIndex = outData!.getMaterialIndex() > 0 ? outData!.getMaterialIndex() : 0;
-        outData!.setMaterialIndex(firstMaterialIndex + leafMaterialIndex);
-        outData!.setRay(inRay.withT(inT));
+        const leafMaterialIndex = outDataRef!.getMaterialIndex() > 0 ? outDataRef!.getMaterialIndex() : 0;
+        outDataRef!.setMaterialIndex(firstMaterialIndex + leafMaterialIndex);
+        outDataRef!.setRay(inRay.withT(inT));
     }
 
     public override classifyRay(

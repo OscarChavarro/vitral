@@ -78,9 +78,10 @@ export class Halton {
     }
 
     /** Writes the getDimension() coordinates of point index into x */
-    public getPoint(index: number, x: number[]): void {
+    /// BORROW: `xRef`: valid during the call
+    public getPoint(index: number, xRef: number[]): void {
         for (let i = 0; i < this.dimension; i++) {
-            x[i] = this.getCoordinate(index, i);
+            xRef[i] = this.getCoordinate(index, i);
         }
     }
 }

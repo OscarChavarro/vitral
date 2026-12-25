@@ -10,6 +10,7 @@ export class GaussCpuStrategy implements DeterminantStrategy, InverseStrategy {
     }
     public determinant(matrix: MatrixNxM): number {
         MatrixAlgorithmsSupport.requireSquare(matrix);
+        /// OWN: `a`, `scales`: released at the end of this function
         const a = MatrixAlgorithmsSupport.toArray(matrix),
             n = a.length,
             scales = MatrixAlgorithmsSupport.columnScales(a);
@@ -39,6 +40,7 @@ export class GaussCpuStrategy implements DeterminantStrategy, InverseStrategy {
     }
     public inverse(matrix: MatrixNxM): MatrixNxM {
         MatrixAlgorithmsSupport.requireSquare(matrix);
+        /// OWN: `a`, `scales`: released at the end of this function
         const a = MatrixAlgorithmsSupport.toArray(matrix),
             n = a.length,
             scales = MatrixAlgorithmsSupport.columnScales(a);

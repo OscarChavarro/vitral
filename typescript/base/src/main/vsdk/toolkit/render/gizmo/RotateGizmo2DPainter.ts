@@ -22,52 +22,61 @@ export class RotateGizmo2DPainter {
     private constructor() {}
 
     /**
-    @param out list receiving the primitives
-    @param gizmo gizmo, with its camera and transformation matrix set
-    @param camera camera of the viewport, with its viewport size updated
-    @param scaler sizes of the elements for the resolution of the screen
+    @param outRef list receiving the primitives
+    @param gizmoRef gizmo, with its camera and transformation matrix set
+    @param cameraRef camera of the viewport, with its viewport size updated
+    @param scalerRef sizes of the elements for the resolution of the screen
     */
+    /// BORROW: `outRef`: kept in attribute `gizmo2DDrawListRef`
+    /// BORROW: `gizmoRef`, `cameraRef`, `scalerRef`: valid during the call
     public static paint(
-        out: Gizmo2DDrawList | null,
-        gizmo: RotateGizmo | null,
-        camera: Camera | null,
-        scaler: ViewportElementScaler,
+        outRef: Gizmo2DDrawList | null,
+        gizmoRef: RotateGizmo | null,
+        cameraRef: Camera | null,
+        scalerRef: ViewportElementScaler,
     ): void {
-        if (out === null || gizmo === null || camera === null) {
+        if (outRef === null || gizmoRef === null || cameraRef === null) {
             return;
         }
-        const projector = new Gizmo2DProjector(camera, out);
+        const projector = new Gizmo2DProjector(cameraRef, outRef);
 
-        RotateGizmo3DPainter.paint(projector, gizmo);
-        RotateGizmo2DPainter.addArcLabel(projector, gizmo, scaler);
+        RotateGizmo3DPainter.paint(projector, gizmoRef);
+        RotateGizmo2DPainter.addArcLabel(projector, gizmoRef, scalerRef);
     }
 
     /**
     Adds only the label with the angle of the swept arc (if the gizmo shows
     one), centered at the middle of the arc and with its color, for the
     presentations that draw the gizmo in 3D (see `RotateGizmo3DPainter`).
-    @param out list receiving the label
-    @param gizmo gizmo, with its camera and transformation matrix set
-    @param camera camera of the viewport, with its viewport size updated
-    @param scaler sizes of the elements for the resolution of the screen
+    @param outRef list receiving the label
+    @param gizmoRef gizmo, with its camera and transformation matrix set
+    @param cameraRef camera of the viewport, with its viewport size updated
+    @param scalerRef sizes of the elements for the resolution of the screen
     */
+    /// BORROW: `outRef`: kept in attribute `gizmo2DDrawListRef`
+    /// BORROW: `gizmoRef`, `cameraRef`, `scalerRef`: valid during the call
     public static paintArcLabel(
-        out: Gizmo2DDrawList | null,
-        gizmo: RotateGizmo | null,
-        camera: Camera | null,
-        scaler: ViewportElementScaler,
+        outRef: Gizmo2DDrawList | null,
+        gizmoRef: RotateGizmo | null,
+        cameraRef: Camera | null,
+        scalerRef: ViewportElementScaler,
     ): void {
-        if (out === null || gizmo === null || camera === null) {
+        if (outRef === null || gizmoRef === null || cameraRef === null) {
             return;
         }
-        RotateGizmo2DPainter.addArcLabel(new Gizmo2DProjector(camera, out), gizmo, scaler);
+        RotateGizmo2DPainter.addArcLabel(new Gizmo2DProjector(cameraRef, outRef), gizmoRef, scalerRef);
     }
 
     /**
     Java's private `paintArcLabel` overload.
     */
-    private static addArcLabel(projector: Gizmo2DProjector, gizmo: RotateGizmo, scaler: ViewportElementScaler): void {
-        const anchor = gizmo.getArcLabelPosition();
+    /// BORROW: `gizmoRef`, `scalerRef`: valid during the call
+    private static addArcLabel(
+        projector: Gizmo2DProjector,
+        gizmoRef: RotateGizmo,
+        scalerRef: ViewportElementScaler,
+    ): void {
+        const anchor = gizmoRef.getArcLabelPosition();
 
         if (anchor !== null) {
             const p = projector.projectPoint(anchor);
@@ -78,9 +87,9 @@ export class RotateGizmo2DPainter {
                     .addOverlayLabel(
                         Math.trunc(p[0]!),
                         Math.trunc(p[1]!),
-                        InputGizmo.format(gizmo.getArcSweepInDegrees(), RotateGizmo.ANGLE_DECIMALS) + "°",
-                        gizmo.getArcColor(),
-                        scaler.scaleSize(RotateGizmo2DPainter.BASE_ARC_LABEL_FONT_SIZE),
+                        InputGizmo.format(gizmoRef.getArcSweepInDegrees(), RotateGizmo.ANGLE_DECIMALS) + "°",
+                        gizmoRef.getArcColor(),
+                        scalerRef.scaleSize(RotateGizmo2DPainter.BASE_ARC_LABEL_FONT_SIZE),
                         Gizmo2DDrawList.Alignment.CENTER,
                     );
             }

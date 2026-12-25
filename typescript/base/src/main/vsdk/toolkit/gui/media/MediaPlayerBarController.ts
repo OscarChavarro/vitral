@@ -20,7 +20,8 @@ the bar, and while `isAnimated` is true there is another frame to draw.
 */
 export class MediaPlayerBarController extends Controller {
     private readonly bar: MediaPlayerBar;
-    private player: PcmSoundPlayer | null = null;
+    /// BORROW: player of the caller, may be null; disposed here when replaced, but the caller owns it after that
+    private playerRef: PcmSoundPlayer | null = null;
     /** Whether the pointer was pressed on the bar and not released yet */
     private pressed = false;
     private resumeAfterScrub = false;
@@ -35,48 +36,50 @@ export class MediaPlayerBarController extends Controller {
     }
 
     /** The player of the bar, or null when there is nothing to play, and so no bar to draw */
+    /// BORROW (return): attribute `playerRef`
     public getPlayer(): PcmSoundPlayer | null {
-        return this.player;
+        return this.playerRef;
     }
 
     /** Shows a player with a title, and disposes the one before; null leaves nothing to play */
-    public showPlayer(inPlayer: PcmSoundPlayer | null, title: string): void {
-        if (this.player !== null && this.player !== inPlayer) {
-            this.player.dispose();
+    /// BORROW: `inPlayerRef`: kept in attribute `playerRef`
+    public showPlayer(inPlayerRef: PcmSoundPlayer | null, title: string): void {
+        if (this.playerRef !== null && this.playerRef !== inPlayerRef) {
+            this.playerRef.dispose();
         }
-        this.player = inPlayer;
+        this.playerRef = inPlayerRef;
         this.pressed = false;
         this.resumeAfterScrub = false;
         this.bar.setTitle(title);
-        this.bar.setDuration(this.player === null ? 0.0 : this.player.getDuration());
+        this.bar.setDuration(this.playerRef === null ? 0.0 : this.playerRef.getDuration());
         this.update();
     }
 
     /** Takes the position and the state of the player to the bar */
     public update(): void {
-        if (this.player === null) {
+        if (this.playerRef === null) {
             this.bar.setPosition(0.0);
             this.bar.setState(PcmSoundPlayer.STOPPED);
             return;
         }
         if (!this.bar.isScrubbing()) {
-            this.bar.setPosition(this.player.getPosition());
+            this.bar.setPosition(this.playerRef.getPosition());
         }
-        this.bar.setState(this.player.getState());
+        this.bar.setState(this.playerRef.getState());
     }
 
     /** Whether the bar changes by itself: the sound plays, or it ended and the bar does not show it yet */
     public isAnimated(): boolean {
         return (
-            this.player !== null &&
-            (this.player.getState() === PcmSoundPlayer.PLAYING || this.bar.getState() !== this.player.getState())
+            this.playerRef !== null &&
+            (this.playerRef.getState() === PcmSoundPlayer.PLAYING || this.bar.getState() !== this.playerRef.getState())
         );
     }
 
     /** A button sinks, or the knob is taken */
     public processMousePressedEvent(e: MouseEvent): boolean {
         if (
-            this.player === null ||
+            this.playerRef === null ||
             e.getButton() !== MouseEvent.BUTTON1 ||
             this.bar.press(e.getX(), e.getY()) === MediaPlayerBar.NONE
         ) {
@@ -84,9 +87,9 @@ export class MediaPlayerBarController extends Controller {
         }
         this.pressed = true;
         if (this.bar.isScrubbing()) {
-            this.resumeAfterScrub = this.player.getState() === PcmSoundPlayer.PLAYING;
-            this.player.pause();
-            this.player.seek(this.bar.getPosition());
+            this.resumeAfterScrub = this.playerRef.getState() === PcmSoundPlayer.PLAYING;
+            this.playerRef.pause();
+            this.playerRef.seek(this.bar.getPosition());
         }
         return true;
     }
@@ -96,38 +99,39 @@ export class MediaPlayerBarController extends Controller {
     bar while the pointer is pressed on it.
     */
     public processMouseDraggedEvent(e: MouseEvent): boolean {
-        if (!this.pressed || this.player === null) {
+        if (!this.pressed || this.playerRef === null) {
             return false;
         }
         if (this.bar.drag(e.getX(), e.getY())) {
-            this.player.seek(this.bar.getPosition());
+            this.playerRef.seek(this.bar.getPosition());
         }
         return true;
     }
 
     /** The button clicked acts, or the sound goes on from the knob */
     public processMouseReleasedEvent(e: MouseEvent): boolean {
-        const player = this.player;
-        if (!this.pressed || player === null) {
+        /// BORROW: attribute `playerRef`; valid in this function
+        const playerRef = this.playerRef;
+        if (!this.pressed || playerRef === null) {
             return false;
         }
         this.pressed = false;
         switch (this.bar.release(e.getX(), e.getY())) {
             case MediaPlayerBar.PLAY_PAUSE:
-                if (player.getState() === PcmSoundPlayer.PLAYING) {
-                    player.pause();
+                if (playerRef.getState() === PcmSoundPlayer.PLAYING) {
+                    playerRef.pause();
                 } else {
-                    player.play();
+                    playerRef.play();
                 }
                 break;
             case MediaPlayerBar.STOP:
-                player.stop();
+                playerRef.stop();
                 break;
             case MediaPlayerBar.TRACK:
             case MediaPlayerBar.KNOB:
-                player.seek(this.bar.getPosition());
+                playerRef.seek(this.bar.getPosition());
                 if (this.resumeAfterScrub) {
-                    player.play();
+                    playerRef.play();
                 }
                 break;
             default:
@@ -140,7 +144,7 @@ export class MediaPlayerBarController extends Controller {
 
     /** The part under the pointer, not pressed, is lighter */
     public processMouseMovedEvent(e: MouseEvent): boolean {
-        if (this.player === null) {
+        if (this.playerRef === null) {
             return false;
         }
         this.bar.hover(e.getX(), e.getY());

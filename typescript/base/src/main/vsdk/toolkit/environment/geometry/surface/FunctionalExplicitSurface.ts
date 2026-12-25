@@ -11,6 +11,7 @@ import { TriangleMesh } from "./TriangleMesh.js";
 
 /** Explicit z=f(x,y) surface tessellated into an internal triangle mesh. */
 export class FunctionalExplicitSurface extends Surface<Ray, RayHit> {
+    /// OWN: part of this object until `FunctionalExplicitSurface.init`
     private xyFunction!: AlgebraicExpression;
     private functionExpression!: string;
     private minXBound!: number;
@@ -21,6 +22,7 @@ export class FunctionalExplicitSurface extends Surface<Ray, RayHit> {
     private maxZBound!: number;
     private tesselationHintX!: number;
     private tesselationHintY!: number;
+    /// OWN: part of this object until `FunctionalExplicitSurface.updateInternalGeometry`
     private internalTriangleMesh!: TriangleMesh;
 
     public constructor(fxy: string) {
@@ -187,6 +189,7 @@ export class FunctionalExplicitSurface extends Surface<Ray, RayHit> {
         this.internalTriangleMesh.calculateNormals();
     }
 
+    /// BORROW (return): attribute `internalTriangleMesh`
     public getInternalTriangleMesh(): TriangleMesh {
         return this.internalTriangleMesh;
     }
@@ -197,6 +200,7 @@ export class FunctionalExplicitSurface extends Surface<Ray, RayHit> {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array | number[] {
         return this.internalTriangleMesh.getMinMax();
     }
@@ -207,27 +211,30 @@ export class FunctionalExplicitSurface extends Surface<Ray, RayHit> {
     \todo  Should not delegate work over tesselated geometry version. Should
     evaluate directly from algebraic function surface!
     */
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inOutRay: Ray): Ray | null;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit?: RayHit): Ray | null | boolean {
-        if (outHit === undefined) {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean;
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef?: RayHit): Ray | null | boolean {
+        if (outHitRef === undefined) {
             const hit = new RayHit();
             if (this.internalTriangleMesh.doIntersectionFirstHit(inRay, hit)) {
                 return hit.getRay();
             }
             return null;
         }
-        return this.internalTriangleMesh.doIntersectionFirstHit(inRay, outHit);
+        return this.internalTriangleMesh.doIntersectionFirstHit(inRay, outHitRef);
     }
 
     /**
     Check the general interface contract in superclass method
     Geometry.doExtraInformation.
     */
-    public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outDataRef: RayHit): void {
         const hit = new RayHit();
         if (this.internalTriangleMesh.doIntersectionFirstHit(inRay.withT(inT), hit)) {
-            outData.clone(hit);
+            outDataRef.clone(hit);
         }
     }
 
@@ -256,6 +263,7 @@ export class FunctionalExplicitSurface extends Surface<Ray, RayHit> {
     @return a new mesh, or null if the surface has no valid tessellation
     (i.e. its function could not be evaluated)
     */
+    /// OWN (return): new object; the caller owns it
     public exportToQuadMesh(): QuadMesh | null {
         if (
             this.internalTriangleMesh === null ||
@@ -266,6 +274,7 @@ export class FunctionalExplicitSurface extends Surface<Ray, RayHit> {
         }
         const source = this.internalTriangleMesh.getVertexPositions()!;
         const n = (this.tesselationHintX + 1) * (this.tesselationHintY + 1);
+        /// OWN: returned to the caller
         const mesh = new QuadMesh();
         let ix: number;
         let iy: number;

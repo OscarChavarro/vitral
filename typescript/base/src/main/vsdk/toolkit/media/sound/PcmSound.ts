@@ -42,6 +42,7 @@ export class PcmSound extends Audio {
     bits per sample, or an IllegalArgumentException is thrown; the shorter
     ones are followed by silence.
     */
+    /// OWN (return): new object; the caller owns it
     public static ofChannels(tracks: ArrayList<PcmSound>): PcmSound {
         if (tracks.isEmpty()) {
             throw new IllegalArgumentException("PcmSound: no tracks");
@@ -50,21 +51,23 @@ export class PcmSound extends Audio {
         const bits = tracks.get(0).getBitsPerSample();
         let count = 0;
         let frames = 0;
-        for (const track of tracks) {
-            if (track.getSampleRate() !== rate || track.getBitsPerSample() !== bits) {
+        /// BORROW: element of `tracks`; valid in this function
+        for (const trackRef of tracks) {
+            if (trackRef.getSampleRate() !== rate || trackRef.getBitsPerSample() !== bits) {
                 throw new IllegalArgumentException("PcmSound: the tracks have different formats");
             }
-            count += track.getChannels();
-            frames = Math.max(frames, track.getFrameCount());
+            count += trackRef.getChannels();
+            frames = Math.max(frames, trackRef.getFrameCount());
         }
         const width = Math.trunc(bits / 8);
         const bytes = new Uint8Array(frames * count * width);
         let at = 0;
         for (let i = 0; i < frames; i++) {
-            for (const track of tracks) {
-                const size = track.getFrameSize();
+            /// BORROW: element of `tracks`; valid in this function
+            for (const trackRef of tracks) {
+                const size = trackRef.getFrameSize();
                 for (let j = 0; j < size; j++) {
-                    bytes[at] = i < track.getFrameCount() ? track.data[i * size + j]! : PcmSound.silenceOf(bits);
+                    bytes[at] = i < trackRef.getFrameCount() ? trackRef.data[i * size + j]! : PcmSound.silenceOf(bits);
                     at++;
                 }
             }
@@ -73,6 +76,7 @@ export class PcmSound extends Audio {
     }
 
     /** A sound of 16 bits made of its samples, one for each channel in each frame */
+    /// OWN (return): new object; the caller owns it
     public static ofSamples(sampleRate: number, channels: number, samples: Int16Array): PcmSound {
         const bytes = new Uint8Array(2 * samples.length);
         for (let i = 0; i < samples.length; i++) {
@@ -87,6 +91,7 @@ export class PcmSound extends Audio {
     }
 
     /** One channel, from 0, as a mono sound */
+    /// OWN (return): new object; the caller owns it
     public extractChannel(channel: number): PcmSound {
         const width = Math.trunc(this.bitsPerSample / 8);
         const frames = this.getFrameCount();

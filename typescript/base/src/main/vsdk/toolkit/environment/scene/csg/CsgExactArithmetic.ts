@@ -45,21 +45,23 @@ export class CsgExactArithmetic {
         return true;
     }
 
-    private static addWord(target: BigUint64Array, index: number, word: bigint): boolean {
+    /// BORROW: `targetRef`: valid during the call
+    private static addWord(targetRef: BigUint64Array, index: number, word: bigint): boolean {
         const mask = 0xffffffffn;
         while (word !== 0n) {
             if (index < 0 || index >= 140) return false;
-            const sum = BigInt.asUintN(64, target[index]! + word);
-            target[index] = sum & mask;
+            const sum = BigInt.asUintN(64, targetRef[index]! + word);
+            targetRef[index] = sum & mask;
             word = sum >> 32n;
             ++index;
         }
         return true;
     }
 
+    /// BORROW: `positiveRef`, `negativeRef`: valid during the call
     private static addProduct(
-        positive: BigUint64Array,
-        negative: BigUint64Array,
+        positiveRef: BigUint64Array,
+        negativeRef: BigUint64Array,
         a: number,
         b: number,
         negate: boolean,
@@ -87,30 +89,32 @@ export class CsgExactArithmetic {
         if (offset < 0) return false;
         const wordOffset = Math.trunc(offset / 32);
         const shift = offset % 32;
-        const target = (a < 0 !== b < 0) !== negate ? negative : positive;
+        /// BORROW: parameter `negativeRef`, parameter `positiveRef`; valid in this function
+        const targetRef = (a < 0 !== b < 0) !== negate ? negativeRef : positiveRef;
         for (let i = 0; i < 4; ++i) {
             const shifted = BigInt.asUintN(64, product[i]! << BigInt(shift));
             if (
-                !CsgExactArithmetic.addWord(target, wordOffset + i, shifted & mask) ||
-                !CsgExactArithmetic.addWord(target, wordOffset + i + 1, shifted >> 32n)
+                !CsgExactArithmetic.addWord(targetRef, wordOffset + i, shifted & mask) ||
+                !CsgExactArithmetic.addWord(targetRef, wordOffset + i + 1, shifted >> 32n)
             )
                 return false;
         }
         return true;
     }
 
+    /// BORROW: `aRef`, `bRef`, `cRef`, `dRef`: valid during the call
     public static equalSumProducts(
-        a: readonly number[] | null,
-        b: readonly number[] | null,
-        c: readonly number[] | null,
-        d: readonly number[] | null,
+        aRef: readonly number[] | null,
+        bRef: readonly number[] | null,
+        cRef: readonly number[] | null,
+        dRef: readonly number[] | null,
         count: number,
     ): boolean {
         if (
-            a === null ||
-            b === null ||
-            c === null ||
-            d === null ||
+            aRef === null ||
+            bRef === null ||
+            cRef === null ||
+            dRef === null ||
             count <= 0 ||
             !FloatingInterval.isSupportedEnvironment()
         )
@@ -119,8 +123,8 @@ export class CsgExactArithmetic {
         const negative = new BigUint64Array(140);
         for (let i = 0; i < count; ++i)
             if (
-                !CsgExactArithmetic.addProduct(positive, negative, a[i]!, b[i]!, false) ||
-                !CsgExactArithmetic.addProduct(positive, negative, c[i]!, d[i]!, true)
+                !CsgExactArithmetic.addProduct(positive, negative, aRef[i]!, bRef[i]!, false) ||
+                !CsgExactArithmetic.addProduct(positive, negative, cRef[i]!, dRef[i]!, true)
             )
                 return false;
         for (let i = 0; i < 140; ++i) if (positive[i] !== negative[i]) return false;

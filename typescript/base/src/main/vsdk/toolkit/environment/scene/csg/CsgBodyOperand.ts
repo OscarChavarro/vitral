@@ -21,6 +21,7 @@ export class CsgBodyOperand extends CsgOperandView {
         this.body = value;
     }
 
+    /// BORROW (return): geometry of the viewed body, or null for a nested expression; valid while the operand lives
     public getGeometry(): Geometry | null {
         return this.body.getGeometry();
     }
@@ -42,8 +43,9 @@ export class CsgBodyOperand extends CsgOperandView {
     }
 
     public override isSameSolid(other: CsgOperandView): boolean {
-        const bodyOperand = other instanceof CsgBodyOperand ? other : null;
-        return bodyOperand !== null && CsgSolidEquivalence.same(this.body, bodyOperand.body);
+        /// BORROW: parameter `other`; valid in this function
+        const bodyOperandRef = other instanceof CsgBodyOperand ? other : null;
+        return bodyOperandRef !== null && CsgSolidEquivalence.same(this.body, bodyOperandRef.body);
     }
 
     public override classifyRay(

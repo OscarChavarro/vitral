@@ -74,8 +74,9 @@ export class CoordinateSystem {
     epsilon is the length tolerance used to normalize the projection of C onto the
     XY plane
     */
-    public rectangularToSphericalCoord(cIn: Vector3Dd, phi: number[], theta: number[], epsilon: number): void {
-        if (phi === null || phi.length === 0 || theta === null || theta.length === 0) {
+    /// BORROW: `phiRef`, `thetaRef`: valid during the call
+    public rectangularToSphericalCoord(cIn: Vector3Dd, phiRef: number[], thetaRef: number[], epsilon: number): void {
+        if (phiRef === null || phiRef.length === 0 || thetaRef === null || thetaRef.length === 0) {
             throw new Error("phi/theta output arrays must have length >= 1");
         }
 
@@ -88,7 +89,7 @@ export class CoordinateSystem {
             z = -1.0;
         }
 
-        theta[0] = globalThis.Math.acos(z);
+        thetaRef[0] = globalThis.Math.acos(z);
 
         // Equation [ARVO1995b](6): [C|Z] = Normalize(C - (C.Z) Z).
         let c = new Vector3Dd();
@@ -106,16 +107,21 @@ export class CoordinateSystem {
             x = -1.0;
         }
 
-        phi[0] = globalThis.Math.acos(x);
+        phiRef[0] = globalThis.Math.acos(x);
         if (y < 0.0) {
-            phi[0] = 2.0 * globalThis.Math.PI - phi[0];
+            phiRef[0] = 2.0 * globalThis.Math.PI - phiRef[0];
         }
     }
 
     /**
     Samples the hemisphere according to a cos_theta distribution
     */
-    public sampleHemisphereCosTheta(xi1: number, xi2: number, probabilityDensityFunction: number[] | null): Vector3Dd {
+    /// BORROW: `probabilityDensityFunctionRef`: valid during the call
+    public sampleHemisphereCosTheta(
+        xi1: number,
+        xi2: number,
+        probabilityDensityFunctionRef: number[] | null,
+    ): Vector3Dd {
         // Section [ARVO1995b].2: map (xi1, xi2) in [0,1]^2 to angular parameters on the sphere.
         const phi = 2.0 * globalThis.Math.PI * xi1;
         const cosPhi = globalThis.Math.cos(phi);
@@ -127,8 +133,8 @@ export class CoordinateSystem {
         dir = this.xAxis.multiply(cosPhi).add(this.yAxis.multiply(sinPhi));
         dir = dir.multiply(sinTheta).add(this.zAxis.multiply(cosTheta));
 
-        if (probabilityDensityFunction !== null && probabilityDensityFunction.length > 0) {
-            probabilityDensityFunction[0] = cosTheta / globalThis.Math.PI;
+        if (probabilityDensityFunctionRef !== null && probabilityDensityFunctionRef.length > 0) {
+            probabilityDensityFunctionRef[0] = cosTheta / globalThis.Math.PI;
         }
 
         return dir;
@@ -137,11 +143,12 @@ export class CoordinateSystem {
     /**
     Samples the hemisphere according to a cos_theta ^ n distribution
     */
+    /// BORROW: `probabilityDensityFunctionRef`: valid during the call
     public sampleHemisphereCosNTheta(
         n: number,
         xi1: number,
         xi2: number,
-        probabilityDensityFunction: number[] | null,
+        probabilityDensityFunctionRef: number[] | null,
     ): Vector3Dd {
         // Section [ARVO1995b].2: same square-to-sphere mapping pattern with a different radial CDF.
         const phi = 2.0 * globalThis.Math.PI * xi1;
@@ -154,8 +161,9 @@ export class CoordinateSystem {
         dir = this.xAxis.multiply(cosPhi).add(this.yAxis.multiply(sinPhi));
         dir = dir.multiply(sinTheta).add(this.zAxis.multiply(cosTheta));
 
-        if (probabilityDensityFunction !== null && probabilityDensityFunction.length > 0) {
-            probabilityDensityFunction[0] = ((n + 1.0) * globalThis.Math.pow(cosTheta, n)) / (2.0 * globalThis.Math.PI);
+        if (probabilityDensityFunctionRef !== null && probabilityDensityFunctionRef.length > 0) {
+            probabilityDensityFunctionRef[0] =
+                ((n + 1.0) * globalThis.Math.pow(cosTheta, n)) / (2.0 * globalThis.Math.PI);
         }
 
         return dir;

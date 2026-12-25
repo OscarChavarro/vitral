@@ -22,29 +22,31 @@ export class _MgfVertexFaceEntitySupport {
 
     private constructor() {}
 
-    private static transformXid(xf: _MgfTransformContext | null): number {
-        return xf === null ? 0 : xf.getId();
+    /// BORROW: `xfRef`: valid during the call
+    private static transformXid(xfRef: _MgfTransformContext | null): number {
+        return xfRef === null ? 0 : xfRef.getId();
     }
 
     /**
     Turns a surface primitive (sphere, torus, cylinder, ring, cone or prism)
     into faces, through the VITRAL geometry of _MgfVitralPrimitiveTessellator
     */
-    private static doDiscreteConic(argv: ArrayList<string>, state: _MgfReaderState): number {
+    /// BORROW: `stateRef`: valid during the call
+    private static doDiscreteConic(argv: ArrayList<string>, stateRef: _MgfReaderState): number {
         const en = _MgfEntity.number(argv.get(0));
         switch (en) {
             case _MgfEntity.SPHERE:
-                return _MgfVitralPrimitiveTessellator.handleSphere(argv, state);
+                return _MgfVitralPrimitiveTessellator.handleSphere(argv, stateRef);
             case _MgfEntity.TORUS:
-                return _MgfVitralPrimitiveTessellator.handleTorus(argv, state);
+                return _MgfVitralPrimitiveTessellator.handleTorus(argv, stateRef);
             case _MgfEntity.CYLINDER:
-                return _MgfVitralPrimitiveTessellator.handleCylinder(argv, state);
+                return _MgfVitralPrimitiveTessellator.handleCylinder(argv, stateRef);
             case _MgfEntity.RING:
-                return _MgfVitralPrimitiveTessellator.handleRing(argv, state);
+                return _MgfVitralPrimitiveTessellator.handleRing(argv, stateRef);
             case _MgfEntity.CONE:
-                return _MgfVitralPrimitiveTessellator.handleCone(argv, state);
+                return _MgfVitralPrimitiveTessellator.handleCone(argv, stateRef);
             case _MgfEntity.PRISM:
-                return _MgfVitralPrimitiveTessellator.handlePrism(argv, state);
+                return _MgfVitralPrimitiveTessellator.handlePrism(argv, stateRef);
             default:
                 Logger.reportMessage(
                     null,
@@ -63,51 +65,55 @@ export class _MgfVertexFaceEntitySupport {
     The builder gets a new vertex when the named one is new or changed, when the
     transform changed since its last use, or when it has no normal
     */
-    private static getVertex(name: string, state: _MgfReaderState, point: Vector3Dd[], epsilon: number): number {
-        const vp = _MgfVertexFaceEntitySupport.getNamedVertex(name, state);
-        if (vp === null) {
+    /// BORROW: `stateRef`, `pointRef`: valid during the call
+    private static getVertex(name: string, stateRef: _MgfReaderState, pointRef: Vector3Dd[], epsilon: number): number {
+        /// BORROW: result of `_MgfVertexFaceEntitySupport.getNamedVertex`; valid in this function
+        const vpRef = _MgfVertexFaceEntitySupport.getNamedVertex(name, stateRef);
+        if (vpRef === null) {
             return -1;
         }
-        const transformId = _MgfVertexFaceEntitySupport.transformXid(state.getTransforms().getCurrent());
+        const transformId = _MgfVertexFaceEntitySupport.transformXid(stateRef.getTransforms().getCurrent());
         if (
-            vp.getBuilderVertex() < 0 ||
-            vp.getClock() >= 1 ||
-            vp.getTransformId() !== transformId ||
-            _MgfTessellationMath.isNull(vp.getNormal(), epsilon)
+            vpRef.getBuilderVertex() < 0 ||
+            vpRef.getClock() >= 1 ||
+            vpRef.getTransformId() !== transformId ||
+            _MgfTessellationMath.isNull(vpRef.getNormal(), epsilon)
         ) {
             // New vertex, or updated vertex or same vertex, but other transform, or
             // vertex without normal: create a new Vertex
             let handle: number;
-            const vert = _MgfTransformationSupport.mgfTransformPoint(vp.getPoint(), state);
-            if (_MgfTessellationMath.isNull(vp.getNormal(), epsilon)) {
-                handle = state.getGeometry().getSceneBuilder().addVertex(vert, null);
+            const vert = _MgfTransformationSupport.mgfTransformPoint(vpRef.getPoint(), stateRef);
+            if (_MgfTessellationMath.isNull(vpRef.getNormal(), epsilon)) {
+                handle = stateRef.getGeometry().getSceneBuilder().addVertex(vert, null);
             } else {
-                const norm = _MgfTransformationSupport.mgfTransformVector(vp.getNormal(), state);
-                handle = state.getGeometry().getSceneBuilder().addVertex(vert, norm);
+                const norm = _MgfTransformationSupport.mgfTransformVector(vpRef.getNormal(), stateRef);
+                handle = stateRef.getGeometry().getSceneBuilder().addVertex(vert, norm);
             }
-            vp.setBuilderVertex(handle, vert, transformId);
+            vpRef.setBuilderVertex(handle, vert, transformId);
         }
-        vp.markUsed();
-        point[0] = vp.getBuilderPoint();
-        return vp.getBuilderVertex();
+        vpRef.markUsed();
+        pointRef[0] = vpRef.getBuilderPoint();
+        return vpRef.getBuilderVertex();
     }
 
     /**
     Gives the scene builder a triangle (vertex3 < 0) or a quadrilateral, with its
     back face when the current material is two-sided
     */
+    /// BORROW: `stateRef`: valid during the call
     private static addFace(
         vertex0: number,
         vertex1: number,
         vertex2: number,
         vertex3: number,
         twoSided: boolean,
-        state: _MgfReaderState,
+        stateRef: _MgfReaderState,
     ): void {
         const vertexHandles = [vertex0, vertex1, vertex2, vertex3];
-        const current = state.getTransforms().getCurrent();
-        const reversed = current !== null && current.isReversed();
-        state
+        /// BORROW: result of `_MgfTransformStack.getCurrent`; valid in this function
+        const currentRef = stateRef.getTransforms().getCurrent();
+        const reversed = currentRef !== null && currentRef.isReversed();
+        stateRef
             .getGeometry()
             .getSceneBuilder()
             .addFace(vertex3 < 0 ? 3 : 4, vertexHandles, reversed, twoSided);
@@ -117,14 +123,15 @@ export class _MgfVertexFaceEntitySupport {
     Computes the normal to the patch plane
     @return the normal, or null for a degenerate polygon
     */
-    private static faceNormal(numberOfVertices: number, points: Vector3Dd[], epsilon: number): Vector3Dd | null {
+    /// BORROW: `pointsRef`: valid during the call
+    private static faceNormal(numberOfVertices: number, pointsRef: Vector3Dd[], epsilon: number): Vector3Dd | null {
         let cur: Vector3Dd;
         let n: Vector3Dd;
         n = new Vector3Dd(0, 0, 0);
-        cur = points[numberOfVertices - 1]!.subtract(points[0]!);
+        cur = pointsRef[numberOfVertices - 1]!.subtract(pointsRef[0]!);
         for (let i = 0; i < numberOfVertices; i++) {
             const prev = cur;
-            cur = points[i]!.subtract(points[0]!);
+            cur = pointsRef[i]!.subtract(pointsRef[0]!);
             n = n.withX(n.x() + (prev.y() - cur.y()) * (prev.z() + cur.z()));
             n = n.withY(n.y() + (prev.z() - cur.z()) * (prev.x() + cur.x()));
             n = n.withZ(n.z() + (prev.x() - cur.x()) * (prev.y() + cur.y()));
@@ -167,14 +174,15 @@ export class _MgfVertexFaceEntitySupport {
     onto the coordinate plane "most parallel" to the polygon and checking the signs
     the cross product of succeeding edges: the signs are all equal for a convex polygon
     */
-    private static faceIsConvex(numberOfVertices: number, points: Vector3Dd[], normal: Vector3Dd): boolean {
+    /// BORROW: `pointsRef`: valid during the call
+    private static faceIsConvex(numberOfVertices: number, pointsRef: Vector3Dd[], normal: Vector3Dd): boolean {
         const v2d: Vector2Dd[] = [];
         let p: Vector2Dd;
         let c: Vector2Dd;
         let i: number;
         const index = normal.dominantAxis() as CoordinateAxis;
         for (i = 0; i < numberOfVertices; i++) {
-            v2d[i] = _MgfVertexFaceEntitySupport.vectorProject(points[i]!, index);
+            v2d[i] = _MgfVertexFaceEntitySupport.vectorProject(pointsRef[i]!, index);
         }
         p = new Vector2Dd(v2d[3]!.x() - v2d[2]!.x(), v2d[3]!.y() - v2d[2]!.y());
         c = new Vector2Dd(v2d[0]!.x() - v2d[3]!.x(), v2d[0]!.y() - v2d[3]!.y());
@@ -301,24 +309,25 @@ export class _MgfVertexFaceEntitySupport {
     Inspiration comes from Burger and Gillis, Interactive Computer Graphics and
     the (indispensable) Graphics Gems books
     */
+    /// BORROW: `vRef`, `pointsRef`, `stateRef`: valid during the call
     private static doComplexFace(
         n: number,
-        v: number[],
-        points: Vector3Dd[],
+        vRef: number[],
+        pointsRef: Vector3Dd[],
         twoSided: boolean,
-        state: _MgfReaderState,
+        stateRef: _MgfReaderState,
         epsilon: number,
     ): void {
         let center: Vector3Dd;
         center = new Vector3Dd(0.0, 0.0, 0.0);
         for (let i = 0; i < n; i++) {
-            center = center.add(points[i]!);
+            center = center.add(pointsRef[i]!);
         }
         center = center.multiplyByInverse(n, epsilon);
-        let maxD = center.distance(points[0]!);
+        let maxD = center.distance(pointsRef[0]!);
         let max = 0;
         for (let i = 1; i < n; i++) {
-            const d = center.distance(points[i]!);
+            const d = center.distance(pointsRef[i]!);
             if (d > maxD) {
                 maxD = d;
                 max = i;
@@ -331,12 +340,12 @@ export class _MgfVertexFaceEntitySupport {
             p0 = n - 1;
         }
         let p2 = (p1 + 1) % n;
-        let normal = points[p2]!.subtract(points[p1]!).crossProduct(points[p0]!.subtract(points[p1]!));
+        let normal = pointsRef[p2]!.subtract(pointsRef[p1]!).crossProduct(pointsRef[p0]!.subtract(pointsRef[p1]!));
         normal = normal.normalized(epsilon);
         const index = normal.dominantAxis() as CoordinateAxis;
         const q: Vector2Dd[] = [];
         for (let i = 0; i < n; i++) {
-            q[i] = _MgfVertexFaceEntitySupport.vectorProject(points[i]!, index);
+            q[i] = _MgfVertexFaceEntitySupport.vectorProject(pointsRef[i]!, index);
         }
         let good = false;
         let corners = n;
@@ -362,21 +371,21 @@ export class _MgfVertexFaceEntitySupport {
                 if (p0 === start) {
                     break;
                 }
-                nn = points[p2]!.subtract(points[p1]!).crossProduct(points[p0]!.subtract(points[p1]!));
+                nn = pointsRef[p2]!.subtract(pointsRef[p1]!).crossProduct(pointsRef[p0]!.subtract(pointsRef[p1]!));
                 a = nn.length();
                 nn = nn.multiplyByInverse(a, epsilon);
                 d = nn.distance(normal);
                 good = true;
                 if (d <= 1.0) {
                     for (let i = 0; i < n && good; i++) {
-                        if (out[i] || v[i] === v[p0] || v[i] === v[p1] || v[i] === v[p2]) {
+                        if (out[i] || vRef[i] === vRef[p0] || vRef[i] === vRef[p1] || vRef[i] === vRef[p2]) {
                             continue;
                         }
                         if (_MgfVertexFaceEntitySupport.pointInsideTriangle2D(q[i]!, q[p0]!, q[p1]!, q[p2]!, epsilon)) {
                             good = false;
                         }
                         const j = (i + 1) % n;
-                        if (out[j] || v[j] === v[p0]) {
+                        if (out[j] || vRef[j] === vRef[p0]) {
                             continue;
                         }
                         if (_MgfVertexFaceEntitySupport.segmentsIntersect2D(q[p2]!, q[p0]!, q[i]!, q[j]!, epsilon)) {
@@ -386,91 +395,96 @@ export class _MgfVertexFaceEntitySupport {
                 }
             } while (d > 1.0 || !good);
             if (p0 === start) {
-                _MgfEntityControl.doError("mis-built polygonal face", state);
+                _MgfEntityControl.doError("mis-built polygonal face", stateRef);
                 return; // Don't stop parsing the input however
             }
             if (Math.abs(a) > epsilon) {
                 // Avoid degenerate faces
-                _MgfVertexFaceEntitySupport.addFace(v[p0]!, v[p1]!, v[p2]!, -1, twoSided, state);
+                _MgfVertexFaceEntitySupport.addFace(vRef[p0]!, vRef[p1]!, vRef[p2]!, -1, twoSided, stateRef);
             }
             out[p1] = true;
             corners--;
         }
     }
 
-    public static handleFaceEntity(argv: ArrayList<string>, state: _MgfReaderState): number {
+    /// BORROW: `stateRef`: valid during the call
+    public static handleFaceEntity(argv: ArrayList<string>, stateRef: _MgfReaderState): number {
         const argc = argv.size();
         if (argc < 4) {
-            _MgfEntityControl.doError("too few vertices in face", state);
+            _MgfEntityControl.doError("too few vertices in face", stateRef);
             return MgfError.MGF_OK; // Don't stop parsing the input
         }
         if (argc - 1 > _MgfVertexFaceEntitySupport.MAXIMUM_FACE_VERTICES) {
-            _MgfEntityControl.doWarning("too many vertices in face (more than 100), skipped", state);
+            _MgfEntityControl.doWarning("too many vertices in face (more than 100), skipped", stateRef);
             return MgfError.MGF_OK; // No reason to stop parsing the input
         }
         // A new surface when the material changes, or when there is none (after
         // the end of an empty object)
         if (
-            !state.getGeometry().isInComplex() &&
-            (!state.getGeometry().isInSurface() ||
-                _MgfMaterialEntitySupport.mgfMaterialChanged(state.getMaterialSelection().getCurrentMaterial(), state))
+            !stateRef.getGeometry().isInComplex() &&
+            (!stateRef.getGeometry().isInSurface() ||
+                _MgfMaterialEntitySupport.mgfMaterialChanged(
+                    stateRef.getMaterialSelection().getCurrentMaterial(),
+                    stateRef,
+                ))
         ) {
-            if (state.getGeometry().isInSurface()) {
-                _MgfObjectNameSupport.mgfObjectSurfaceDone(state);
+            if (stateRef.getGeometry().isInSurface()) {
+                _MgfObjectNameSupport.mgfObjectSurfaceDone(stateRef);
             }
-            _MgfObjectNameSupport.mgfObjectNewSurface(state);
-            _MgfMaterialEntitySupport.mgfGetCurrentMaterial(state.getConfiguration().isSingleSided(), state);
+            _MgfObjectNameSupport.mgfObjectNewSurface(stateRef);
+            _MgfMaterialEntitySupport.mgfGetCurrentMaterial(stateRef.getConfiguration().isSingleSided(), stateRef);
         }
         const v: number[] = new Array<number>(_MgfVertexFaceEntitySupport.MAXIMUM_FACE_VERTICES + 1).fill(0);
         const points: Vector3Dd[] = [];
         const point: Vector3Dd[] = [new Vector3Dd()];
-        const twoSided = !state.getMaterialSelection().getCurrentMaterial().isSided();
+        const twoSided = !stateRef.getMaterialSelection().getCurrentMaterial().isSided();
         for (let i = 0; i < argc - 1; i++) {
-            v[i] = _MgfVertexFaceEntitySupport.getVertex(argv.get(i + 1), state, point, VSDK.EPSILON);
+            v[i] = _MgfVertexFaceEntitySupport.getVertex(argv.get(i + 1), stateRef, point, VSDK.EPSILON);
             if (v[i]! < 0) {
                 // This is however a reason to stop parsing the input
                 return MgfError.MGF_ERROR_UNDEFINED_REFERENCE;
             }
             points[i] = point[0]!;
             if (twoSided) {
-                state.getGeometry().getSceneBuilder().addBackVertex(v[i]!);
+                stateRef.getGeometry().getSceneBuilder().addBackVertex(v[i]!);
             }
         }
         const normal = _MgfVertexFaceEntitySupport.faceNormal(argc - 1, points, VSDK.EPSILON);
         if (normal === null) {
-            _MgfEntityControl.doWarning("degenerate face", state);
+            _MgfEntityControl.doWarning("degenerate face", stateRef);
             return MgfError.MGF_OK; // Just ignore the generated face
         }
         if (argc === 4) {
             // Triangles
-            _MgfVertexFaceEntitySupport.addFace(v[0]!, v[1]!, v[2]!, -1, twoSided, state);
+            _MgfVertexFaceEntitySupport.addFace(v[0]!, v[1]!, v[2]!, -1, twoSided, stateRef);
         } else if (
             argc === 5 &&
-            (state.getGeometry().isInComplex() || _MgfVertexFaceEntitySupport.faceIsConvex(argc - 1, points, normal))
+            (stateRef.getGeometry().isInComplex() || _MgfVertexFaceEntitySupport.faceIsConvex(argc - 1, points, normal))
         ) {
             // Convex quadrilaterals
-            _MgfVertexFaceEntitySupport.addFace(v[0]!, v[1]!, v[2]!, v[3]!, twoSided, state);
+            _MgfVertexFaceEntitySupport.addFace(v[0]!, v[1]!, v[2]!, v[3]!, twoSided, stateRef);
         } else {
             // Concave quadrilaterals and more than 4 vertices
-            _MgfVertexFaceEntitySupport.doComplexFace(argc - 1, v, points, twoSided, state, VSDK.EPSILON);
+            _MgfVertexFaceEntitySupport.doComplexFace(argc - 1, v, points, twoSided, stateRef, VSDK.EPSILON);
         }
         return MgfError.MGF_OK;
     }
 
-    public static handleSurfaceEntity(argv: ArrayList<string>, state: _MgfReaderState): number {
-        if (state.getGeometry().isInComplex()) {
+    /// BORROW: `stateRef`: valid during the call
+    public static handleSurfaceEntity(argv: ArrayList<string>, stateRef: _MgfReaderState): number {
+        if (stateRef.getGeometry().isInComplex()) {
             // mgfEntitySphere calls mgfEntityCone
-            return _MgfVertexFaceEntitySupport.doDiscreteConic(argv, state);
+            return _MgfVertexFaceEntitySupport.doDiscreteConic(argv, stateRef);
         } else {
-            state.getGeometry().setInComplex(true);
-            if (state.getGeometry().isInSurface()) {
-                _MgfObjectNameSupport.mgfObjectSurfaceDone(state);
+            stateRef.getGeometry().setInComplex(true);
+            if (stateRef.getGeometry().isInSurface()) {
+                _MgfObjectNameSupport.mgfObjectSurfaceDone(stateRef);
             }
-            _MgfObjectNameSupport.mgfObjectNewSurface(state);
-            _MgfMaterialEntitySupport.mgfGetCurrentMaterial(state.getConfiguration().isSingleSided(), state);
-            const errcode = _MgfVertexFaceEntitySupport.doDiscreteConic(argv, state);
-            _MgfObjectNameSupport.mgfObjectSurfaceDone(state);
-            state.getGeometry().setInComplex(false);
+            _MgfObjectNameSupport.mgfObjectNewSurface(stateRef);
+            _MgfMaterialEntitySupport.mgfGetCurrentMaterial(stateRef.getConfiguration().isSingleSided(), stateRef);
+            const errcode = _MgfVertexFaceEntitySupport.doDiscreteConic(argv, stateRef);
+            _MgfObjectNameSupport.mgfObjectSurfaceDone(stateRef);
+            stateRef.getGeometry().setInComplex(false);
             return errcode;
         }
     }
@@ -478,11 +492,14 @@ export class _MgfVertexFaceEntitySupport {
     /**
     Handle a vertex entity
     */
-    public static handleVertexEntity(av: ArrayList<string>, state: _MgfReaderState): number {
+    /// BORROW: `stateRef`: valid during the call
+    public static handleVertexEntity(av: ArrayList<string>, stateRef: _MgfReaderState): number {
         const ac = av.size();
-        const vertices = state.getVertices();
-        let currentVertexContext: _MgfVertexContext | null = vertices.getCurrentVertex();
-        let templateVertex: _MgfVertexContext | null;
+        const vertices = stateRef.getVertices();
+        /// ARENA: vertex of the registry of the reader state; released with it; null after a failed lookup
+        let currentVertexContextRef: _MgfVertexContext | null = vertices.getCurrentVertex();
+        /// BORROW: result of `_MgfVertexRegistry.find`; valid in this function
+        let templateVertexRef: _MgfVertexContext | null;
         switch (_MgfEntity.number(av.get(0))) {
             case _MgfEntity.VERTEX:
                 // get/set vertex context
@@ -497,11 +514,11 @@ export class _MgfVertexFaceEntitySupport {
                 if (!_MgfTokenValidator.isName(av.get(1))) {
                     return MgfError.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
                 }
-                currentVertexContext = vertices.find(av.get(1)); // Lookup context
-                vertices.setCurrent(currentVertexContext);
+                currentVertexContextRef = vertices.find(av.get(1)); // Lookup context
+                vertices.setCurrent(currentVertexContextRef);
                 if (ac === 2) {
                     // Re-establish previous context
-                    if (currentVertexContext === null) {
+                    if (currentVertexContextRef === null) {
                         return MgfError.MGF_ERROR_UNDEFINED_REFERENCE;
                     }
                     return MgfError.MGF_OK;
@@ -509,22 +526,22 @@ export class _MgfVertexFaceEntitySupport {
                 if (av.get(2) !== "=") {
                     return MgfError.MGF_ERROR_ARGUMENT_TYPE;
                 }
-                if (currentVertexContext === null) {
+                if (currentVertexContextRef === null) {
                     // Create new vertex context
-                    currentVertexContext = vertices.create(av.get(1));
-                    vertices.setCurrent(currentVertexContext);
+                    currentVertexContextRef = vertices.create(av.get(1));
+                    vertices.setCurrent(currentVertexContextRef);
                 }
                 if (ac === 3) {
                     // Use default template
-                    currentVertexContext.assign(vertices.getDefaultVertexContext());
+                    currentVertexContextRef.assign(vertices.getDefaultVertexContext());
                     return MgfError.MGF_OK;
                 }
-                templateVertex = vertices.find(av.get(3)); // Lookup template
-                if (templateVertex === null) {
+                templateVertexRef = vertices.find(av.get(3)); // Lookup template
+                if (templateVertexRef === null) {
                     return MgfError.MGF_ERROR_UNDEFINED_REFERENCE;
                 }
-                currentVertexContext.assign(templateVertex);
-                currentVertexContext.markChanged();
+                currentVertexContextRef.assign(templateVertexRef);
+                currentVertexContextRef.markChanged();
                 return MgfError.MGF_OK;
             case _MgfEntity.MGF_POINT:
                 // Set point
@@ -538,7 +555,7 @@ export class _MgfVertexFaceEntitySupport {
                 ) {
                     return MgfError.MGF_ERROR_ARGUMENT_TYPE;
                 }
-                currentVertexContext!.setPoint(
+                currentVertexContextRef!.setPoint(
                     new Vector3Dd(
                         _MgfTokenValidator.parseFloat(av.get(1)),
                         _MgfTokenValidator.parseFloat(av.get(2)),
@@ -566,7 +583,7 @@ export class _MgfVertexFaceEntitySupport {
                     ),
                 ];
                 _MgfTessellationMath.normalizeAndGivePreviousNorm(normal, VSDK.EPSILON);
-                currentVertexContext!.setNormal(normal[0]!);
+                currentVertexContextRef!.setNormal(normal[0]!);
                 return MgfError.MGF_OK;
             }
             default:
@@ -578,11 +595,14 @@ export class _MgfVertexFaceEntitySupport {
     /**
     Get a named vertex
     */
-    public static getNamedVertex(name: string, state: _MgfReaderState): _MgfVertexContext | null {
-        return state.getVertices().find(name);
+    /// BORROW: `stateRef`: valid during the call
+    /// ARENA (return): vertex of the registry of the reader state, or null
+    public static getNamedVertex(name: string, stateRef: _MgfReaderState): _MgfVertexContext | null {
+        return stateRef.getVertices().find(name);
     }
 
-    public static initGeometryContextTables(state: _MgfReaderState): void {
-        state.getVertices().reset();
+    /// BORROW: `stateRef`: valid during the call
+    public static initGeometryContextTables(stateRef: _MgfReaderState): void {
+        stateRef.getVertices().reset();
     }
 }

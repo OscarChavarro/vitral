@@ -11,23 +11,26 @@ export class ZBuffer extends MediaEntity {
     private xSize: number;
     private ySize: number;
     // Allocates the depth array (null: the heap)
-    private arrayAllocator: ArrayAllocator | null = null;
+    /// BORROW: the `HeapArrayAllocator` singleton, or the allocator of the caller, which must outlive this buffer
+    private arrayAllocatorRef: ArrayAllocator | null = null;
 
     /**
     The allocator of the depth array: the depths move to an array of the
     given allocator now (the constructors allocate them, with the heap), and
     `setZBuffer` uses it too
     */
-    public setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
-        this.arrayAllocator = inArrayAllocator;
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this buffer
+    public setArrayAllocator(inArrayAllocatorRef: ArrayAllocator | null): void {
+        this.arrayAllocatorRef = inArrayAllocatorRef;
         const moved = this.getArrayAllocator().allocateFloat32(this.depth.length);
         moved.set(this.depth);
         this.depth = moved;
     }
 
     /** @return the allocator of the buffer, `HeapArrayAllocator` by default */
+    /// BORROW (return): the `HeapArrayAllocator` singleton, or the allocator of the caller of the setter
     public getArrayAllocator(): ArrayAllocator {
-        return this.arrayAllocator !== null ? this.arrayAllocator : HeapArrayAllocator.getInstance();
+        return this.arrayAllocatorRef !== null ? this.arrayAllocatorRef : HeapArrayAllocator.getInstance();
     }
 
     public override getSizeInBytes(): number {
@@ -62,6 +65,7 @@ export class ZBuffer extends MediaEntity {
         return this.ySize;
     }
 
+    /// BORROW (return): attribute `depth`; valid until the buffer is made again
     public getZBuffer(): Float32Array {
         return this.depth;
     }
@@ -83,7 +87,9 @@ export class ZBuffer extends MediaEntity {
         this.depth[pos] = v;
     }
 
+    /// OWN (return): new object; the caller owns it
     public exportIndexedColorImage(): IndexedColorImageUncompressed {
+        /// OWN: returned to the caller
         const o = new IndexedColorImageUncompressed();
         o.init(this.xSize, this.ySize);
         for (let y = 0, p = 0; y < this.ySize; y++)
@@ -92,23 +98,29 @@ export class ZBuffer extends MediaEntity {
         return o;
     }
 
-    public exportRGBImage(p: RGBColorPalette): RGBImageUncompressed {
+    /// BORROW: `pRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public exportRGBImage(pRef: RGBColorPalette): RGBImageUncompressed {
+        /// OWN: returned to the caller
         const o = new RGBImageUncompressed();
         o.init(this.xSize, this.ySize);
         for (let y = 0, k = 0; y < this.ySize; y++)
             for (let x = 0; x < this.xSize; x++, k++) {
-                const c = p.evalLinear(Math.max(0, Math.min(1, this.depth[k]!)));
+                const c = pRef.evalLinear(Math.max(0, Math.min(1, this.depth[k]!)));
                 o.putPixel(x, y, byte(c.r() * 256), byte(c.g() * 256), byte(c.b() * 256));
             }
         return o;
     }
 
-    public exportRGBAImage(p: RGBColorPalette): RGBAImageUncompressed {
+    /// BORROW: `pRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public exportRGBAImage(pRef: RGBColorPalette): RGBAImageUncompressed {
+        /// OWN: returned to the caller
         const o = new RGBAImageUncompressed();
         o.init(this.xSize, this.ySize);
         for (let y = 0, k = 0; y < this.ySize; y++)
             for (let x = 0; x < this.xSize; x++, k++) {
-                const c = p.evalLinear(Math.max(0, Math.min(1, this.depth[k]!)));
+                const c = pRef.evalLinear(Math.max(0, Math.min(1, this.depth[k]!)));
                 o.putPixel(x, y, byte(c.r() * 256), byte(c.g() * 256), byte(c.b() * 256));
             }
         return o;

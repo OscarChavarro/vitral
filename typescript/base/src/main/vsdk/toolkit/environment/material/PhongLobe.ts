@@ -174,6 +174,7 @@ export class PhongLobe {
     }
 
     /** Samples a reflected direction; its density goes to density[0] */
+    /// BORROW: `densityRef`: valid during the call
     public reflectionSample(
         inDirection: Vector3Dd,
         normal: Vector3Dd,
@@ -181,10 +182,10 @@ export class PhongLobe {
         components: number,
         x1: number,
         x2: number,
-        density: number[],
+        densityRef: number[],
     ): Vector3Dd {
         const inReversed = scale(-1.0, inDirection);
-        density[0] = 0;
+        densityRef[0] = 0;
 
         const localDiffuse = this.sampledDiffuse(components);
         const localNonDiffuse = this.sampledNonDiffuse(components);
@@ -228,9 +229,9 @@ export class PhongLobe {
             diffuseDensity[0] = cosTheta / Math.PI;
         }
 
-        density[0] = localDiffuse * diffuseDensity[0]! + localNonDiffuse * nonDiffuseDensity[0]!;
+        densityRef[0] = localDiffuse * diffuseDensity[0]! + localNonDiffuse * nonDiffuseDensity[0]!;
         if (!russianRoulette) {
-            density[0] = density[0] / scatteredPower;
+            densityRef[0] = densityRef[0] / scatteredPower;
         }
         return newDirection;
     }
@@ -240,17 +241,18 @@ export class PhongLobe {
     `out`, and the survival probability of the roulette; the normal is first
     turned to the side of `in`
     */
+    /// BORROW: `densityRef`, `survivalRef`: valid during the call
     public reflectionDensity(
         inDirection: Vector3Dd,
         out: Vector3Dd,
         normal: Vector3Dd,
         components: number,
-        density: number[],
-        survival: number[],
+        densityRef: number[],
+        survivalRef: number[],
     ): void {
         const inReversed = scale(-1.0, inDirection);
-        density[0] = 0;
-        survival[0] = 0;
+        densityRef[0] = 0;
+        survivalRef[0] = 0;
 
         // The normal on the side of 'in'
         const cosIn = dot(inDirection, normal);
@@ -282,9 +284,9 @@ export class PhongLobe {
         }
 
         // RenderPark weighs both parts by their averages here, requested or not
-        density[0] =
+        densityRef[0] =
             (this.averageDiffuse * diffuseDensity + this.averageNonDiffuse * nonDiffuseDensity) / scatteredPower;
-        survival[0] = scatteredPower;
+        survivalRef[0] = scatteredPower;
     }
 
     /**
@@ -336,6 +338,7 @@ export class PhongLobe {
     }
 
     /** Samples a transmitted direction; its density goes to density[0] */
+    /// BORROW: `densityRef`: valid during the call
     public transmissionSample(
         inIndex: number,
         outIndex: number,
@@ -345,10 +348,10 @@ export class PhongLobe {
         components: number,
         x1: number,
         x2: number,
-        density: number[],
+        densityRef: number[],
     ): Vector3Dd {
         const inReversed = scale(-1.0, inDirection);
-        density[0] = 0;
+        densityRef[0] = 0;
 
         const localDiffuse = this.sampledDiffuse(components);
         const localNonDiffuse = this.sampledNonDiffuse(components);
@@ -400,14 +403,15 @@ export class PhongLobe {
             }
         }
 
-        density[0] = localDiffuse * diffuseDensity[0]! + localNonDiffuse * nonDiffuseDensity[0]!;
+        densityRef[0] = localDiffuse * diffuseDensity[0]! + localNonDiffuse * nonDiffuseDensity[0]!;
         if (!russianRoulette) {
-            density[0] = density[0] / scatteredPower;
+            densityRef[0] = densityRef[0] / scatteredPower;
         }
         return newDirection;
     }
 
     /** Density with which transmissionSample produces `out`, and the roulette survival */
+    /// BORROW: `densityRef`, `survivalRef`: valid during the call
     public transmissionDensity(
         inIndex: number,
         outIndex: number,
@@ -415,12 +419,12 @@ export class PhongLobe {
         out: Vector3Dd,
         normal: Vector3Dd,
         components: number,
-        density: number[],
-        survival: number[],
+        densityRef: number[],
+        survivalRef: number[],
     ): void {
         const inReversed = scale(-1.0, inDirection);
-        density[0] = 0;
-        survival[0] = 0;
+        densityRef[0] = 0;
+        survivalRef[0] = 0;
 
         // The normal on the side of 'in'
         const cosIn = dot(inDirection, normal);
@@ -469,7 +473,7 @@ export class PhongLobe {
             }
         }
 
-        density[0] = (localDiffuse * diffuseDensity + localNonDiffuse * nonDiffuseDensity) / scatteredPower;
-        survival[0] = scatteredPower;
+        densityRef[0] = (localDiffuse * diffuseDensity + localNonDiffuse * nonDiffuseDensity) / scatteredPower;
+        survivalRef[0] = scatteredPower;
     }
 }

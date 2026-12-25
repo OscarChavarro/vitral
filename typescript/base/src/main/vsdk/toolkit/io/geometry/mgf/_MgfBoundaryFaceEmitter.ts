@@ -60,17 +60,18 @@ export class _MgfBoundaryFaceEmitter {
     /**
     Emits a face.
     @param numberOfVertices number of vertices of the face
-    @param localPoints its vertices in the local frame, counterclockwise seen
+    @param localPointsRef its vertices in the local frame, counterclockwise seen
     from the outside of the (not reversed) surface
-    @param mgfNormals vertex normals in MGF coordinates (oriented as the not
+    @param mgfNormalsRef vertex normals in MGF coordinates (oriented as the not
     reversed surface; a null vector for none), or null for no normals
     @return the MGF error code
     */
+    /// BORROW: `localPointsRef`, `mgfNormalsRef`, `stateRef`: valid during the call
     public emitFace(
         numberOfVertices: number,
-        localPoints: Vector3Dd[],
-        mgfNormals: Vector3Dd[] | null,
-        state: _MgfReaderState,
+        localPointsRef: Vector3Dd[],
+        mgfNormalsRef: Vector3Dd[] | null,
+        stateRef: _MgfReaderState,
     ): number {
         if (numberOfVertices < 3 || numberOfVertices > _MgfBoundaryFaceEmitter.MAXIMUM_FACE_VERTICES) {
             return MgfError.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
@@ -95,72 +96,77 @@ export class _MgfBoundaryFaceEmitter {
             const k = this.reversed ? numberOfVertices - 1 - i : i;
             const name = "_bv" + i;
             vertexEntity.set(1, name);
-            let errorCode = _MgfEntityControl.mgfHandle(vertexEntity, state);
+            let errorCode = _MgfEntityControl.mgfHandle(vertexEntity, stateRef);
             if (errorCode !== MgfError.MGF_OK) {
                 return errorCode;
             }
-            const point = this.toMgfPoint(localPoints[k]!);
+            const point = this.toMgfPoint(localPointsRef[k]!);
             pointEntity.set(1, _MgfTessellationMath.formatFloat(point.x()));
             pointEntity.set(2, _MgfTessellationMath.formatFloat(point.y()));
             pointEntity.set(3, _MgfTessellationMath.formatFloat(point.z()));
-            errorCode = _MgfEntityControl.mgfHandle(pointEntity, state);
+            errorCode = _MgfEntityControl.mgfHandle(pointEntity, stateRef);
             if (errorCode !== MgfError.MGF_OK) {
                 return errorCode;
             }
-            if (mgfNormals !== null && !_MgfTessellationMath.isNull(mgfNormals[k]!, 0.0)) {
+            if (mgfNormalsRef !== null && !_MgfTessellationMath.isNull(mgfNormalsRef[k]!, 0.0)) {
                 const sign = this.reversed ? -1.0 : 1.0;
-                normalEntity.set(1, _MgfTessellationMath.formatFloat(sign * mgfNormals[k]!.x()));
-                normalEntity.set(2, _MgfTessellationMath.formatFloat(sign * mgfNormals[k]!.y()));
-                normalEntity.set(3, _MgfTessellationMath.formatFloat(sign * mgfNormals[k]!.z()));
-                errorCode = _MgfEntityControl.mgfHandle(normalEntity, state);
+                normalEntity.set(1, _MgfTessellationMath.formatFloat(sign * mgfNormalsRef[k]!.x()));
+                normalEntity.set(2, _MgfTessellationMath.formatFloat(sign * mgfNormalsRef[k]!.y()));
+                normalEntity.set(3, _MgfTessellationMath.formatFloat(sign * mgfNormalsRef[k]!.z()));
+                errorCode = _MgfEntityControl.mgfHandle(normalEntity, stateRef);
                 if (errorCode !== MgfError.MGF_OK) {
                     return errorCode;
                 }
             }
             faceEntity.add(name);
         }
-        return _MgfEntityControl.mgfHandle(faceEntity, state);
+        return _MgfEntityControl.mgfHandle(faceEntity, stateRef);
     }
 
     /**
     Collects the vertices of the outer loop of face number `faceIndex` of
-    `solid` (in the list of faces), in their order.
+    `solidRef` (in the list of faces), in their order.
     @return the number of vertices (at most `maximumVertices`), or -1 if the
     face has holes or more vertices
     */
+    /// BORROW: `solidRef`, `localPointsRef`: valid during the call
     public static faceVertices(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         faceIndex: number,
-        localPoints: Vector3Dd[],
+        localPointsRef: Vector3Dd[],
         maximumVertices: number,
     ): number {
-        const face = solid.getPolygonsList().get(faceIndex)!;
-        if (face.getBoundariesList().size() !== 1) {
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        const faceRef = solidRef.getPolygonsList().get(faceIndex)!;
+        if (faceRef.getBoundariesList().size() !== 1) {
             return -1;
         }
-        const start = face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
-        let he = start;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+        const startRef = faceRef.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
+        /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        let heRef = startRef;
         let count = 0;
         do {
             if (count >= maximumVertices) {
                 return -1;
             }
-            localPoints[count++] = he.getStartingVertex().getPosition();
-            he = he.next()!;
-        } while (he !== start);
+            localPointsRef[count++] = heRef.getStartingVertex().getPosition();
+            heRef = heRef.next()!;
+        } while (heRef !== startRef);
         return count;
     }
 
     /**
     @return the normal (Newell's method, not normalized) of a polygon
     */
-    public static polygonNormal(numberOfVertices: number, points: Vector3Dd[]): Vector3Dd {
+    /// BORROW: `pointsRef`: valid during the call
+    public static polygonNormal(numberOfVertices: number, pointsRef: Vector3Dd[]): Vector3Dd {
         let x = 0.0;
         let y = 0.0;
         let z = 0.0;
         for (let i = 0; i < numberOfVertices; i++) {
-            const a = points[i]!;
-            const b = points[(i + 1) % numberOfVertices]!;
+            const a = pointsRef[i]!;
+            const b = pointsRef[(i + 1) % numberOfVertices]!;
             x += (a.y() - b.y()) * (a.z() + b.z());
             y += (a.z() - b.z()) * (a.x() + b.x());
             z += (a.x() - b.x()) * (a.y() + b.y());
@@ -169,16 +175,21 @@ export class _MgfBoundaryFaceEmitter {
     }
 
     /**
-    @return the area of the faces of `solid` that emitSolid emits with
+    @return the area of the faces of `solidRef` that emitSolid emits with
     `model` (in the units of the solid: the frame of the emitter does not
     change areas)
     */
-    public static emittedArea(solid: PolyhedralBoundedSolid, model: _MgfSurfaceNormalModel, epsilon: number): number {
+    /// BORROW: `solidRef`: valid during the call
+    public static emittedArea(
+        solidRef: PolyhedralBoundedSolid,
+        model: _MgfSurfaceNormalModel,
+        epsilon: number,
+    ): number {
         const points: Vector3Dd[] = [];
         let area = 0.0;
-        for (let i = 0; i < solid.getPolygonsList().size(); i++) {
+        for (let i = 0; i < solidRef.getPolygonsList().size(); i++) {
             const numberOfVertices = _MgfBoundaryFaceEmitter.faceVertices(
-                solid,
+                solidRef,
                 i,
                 points,
                 _MgfBoundaryFaceEmitter.MAXIMUM_FACE_VERTICES,
@@ -201,21 +212,22 @@ export class _MgfBoundaryFaceEmitter {
     }
 
     /**
-    Emits the faces of `solid` selected by `model`, with the vertex normals
+    Emits the faces of `solidRef` selected by `model`, with the vertex normals
     it gives.
     @return the MGF error code
     */
+    /// BORROW: `solidRef`, `stateRef`: valid during the call
     public emitSolid(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         model: _MgfSurfaceNormalModel,
-        state: _MgfReaderState,
+        stateRef: _MgfReaderState,
         epsilon: number,
     ): number {
         const points: Vector3Dd[] = [];
         const normals: Vector3Dd[] = [];
-        for (let i = 0; i < solid.getPolygonsList().size(); i++) {
+        for (let i = 0; i < solidRef.getPolygonsList().size(); i++) {
             const numberOfVertices = _MgfBoundaryFaceEmitter.faceVertices(
-                solid,
+                solidRef,
                 i,
                 points,
                 _MgfBoundaryFaceEmitter.MAXIMUM_FACE_VERTICES,
@@ -240,7 +252,7 @@ export class _MgfBoundaryFaceEmitter {
                 }
                 faceNormals = normals;
             }
-            const errorCode = this.emitFace(numberOfVertices, points, faceNormals, state);
+            const errorCode = this.emitFace(numberOfVertices, points, faceNormals, stateRef);
             if (errorCode !== MgfError.MGF_OK) {
                 return errorCode;
             }

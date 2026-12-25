@@ -33,6 +33,7 @@ export abstract class MessageDigest {
     @return a new digest
     @throws NoSuchAlgorithmException if no algorithm has that name
     */
+    /// OWN (return): new object; the caller owns it
     public static getInstance(algorithm: string): MessageDigest {
         const name: string = algorithm.toUpperCase();
         if (name === "SHA-1" || name === "SHA1" || name === "SHA") {
@@ -44,14 +45,16 @@ export abstract class MessageDigest {
     protected abstract engineGetDigestLength(): number;
 
     protected abstract engineUpdate(input: number): void;
-    protected abstract engineUpdate(input: Uint8Array, offset: number, length: number): void;
+    /// BORROW: `inputRef`: valid during the call
+    protected abstract engineUpdate(inputRef: Uint8Array, offset: number, length: number): void;
 
     /**
     Writes the hash and resets the digest.
     @return the number of bytes written
     @throws DigestException if `length` is shorter than the hash
     */
-    protected abstract engineDigest(output: Uint8Array, offset: number, length: number): number;
+    /// BORROW: `outputRef`: valid during the call
+    protected abstract engineDigest(outputRef: Uint8Array, offset: number, length: number): number;
 
     protected abstract engineReset(): void;
 
@@ -71,12 +74,13 @@ export abstract class MessageDigest {
 
     public update(input: number): void;
     /**
-    Adds the bytes from `offset` to `offset + length - 1` of `input`, all of
+    Adds the bytes from `offset` to `offset + length - 1` of `inputRef`, all of
     them by default.
     @throws IndexOutOfBoundsException if `offset` or `length` is negative
-    @throws IllegalArgumentException if the range is not inside `input`
+    @throws IllegalArgumentException if the range is not inside `inputRef`
     */
-    public update(input: Uint8Array, offset?: number, length?: number): void;
+    /// BORROW: `inputRef`: valid during the call
+    public update(inputRef: Uint8Array, offset?: number, length?: number): void;
     public update(input: number | Uint8Array, offset = 0, length?: number): void {
         if (typeof input === "number") {
             this.engineUpdate(input & 0xff);
@@ -103,15 +107,16 @@ export abstract class MessageDigest {
     */
     public digest(input: Uint8Array): Uint8Array;
     /**
-    Writes the hash of the bytes given since the last reset in `output`, from
+    Writes the hash of the bytes given since the last reset in `outputRef`, from
     `offset`, and resets the digest.
-    @param length the space for the hash in `output`
+    @param length the space for the hash in `outputRef`
     @return the length of the hash
     @throws IllegalArgumentException if `offset` or `length` is negative, or
-    the range is not inside `output`
+    the range is not inside `outputRef`
     @throws DigestException if `length` is shorter than the hash
     */
-    public digest(output: Uint8Array, offset: number, length: number): number;
+    /// BORROW: `outputRef`: valid during the call
+    public digest(outputRef: Uint8Array, offset: number, length: number): number;
     public digest(bytes?: Uint8Array, offset?: number, length?: number): Uint8Array | number {
         if (bytes === undefined || offset === undefined || length === undefined) {
             if (bytes !== undefined) {
@@ -187,15 +192,16 @@ class _Sha1MessageDigest extends MessageDigest {
         }
     }
 
-    private processBlock(bytes: Uint8Array, offset: number): void {
+    /// BORROW: `bytesRef`: valid during the call
+    private processBlock(bytesRef: Uint8Array, offset: number): void {
         const schedule: Uint32Array = this.schedule;
         for (let t = 0; t < 16; t++) {
             const index: number = offset + 4 * t;
             schedule[t] =
-                ((bytes[index] ?? 0) << 24) |
-                ((bytes[index + 1] ?? 0) << 16) |
-                ((bytes[index + 2] ?? 0) << 8) |
-                (bytes[index + 3] ?? 0);
+                ((bytesRef[index] ?? 0) << 24) |
+                ((bytesRef[index + 1] ?? 0) << 16) |
+                ((bytesRef[index + 2] ?? 0) << 8) |
+                (bytesRef[index + 3] ?? 0);
         }
         for (let t = 16; t < 80; t++) {
             schedule[t] = _Sha1MessageDigest.rotateLeft(
@@ -241,7 +247,8 @@ class _Sha1MessageDigest extends MessageDigest {
     }
 
     protected engineUpdate(input: number): void;
-    protected engineUpdate(input: Uint8Array, offset: number, length: number): void;
+    /// BORROW: `inputRef`: valid during the call
+    protected engineUpdate(inputRef: Uint8Array, offset: number, length: number): void;
     protected engineUpdate(input: number | Uint8Array, offset = 0, length = 1): void {
         if (typeof input === "number") {
             this.engineUpdate(Uint8Array.of(input), 0, 1);
@@ -266,7 +273,8 @@ class _Sha1MessageDigest extends MessageDigest {
         }
     }
 
-    protected engineDigest(output: Uint8Array, offset: number, length: number): number {
+    /// BORROW: `outputRef`: valid during the call
+    protected engineDigest(outputRef: Uint8Array, offset: number, length: number): number {
         if (length < _Sha1MessageDigest.DIGEST_LENGTH) {
             throw new DigestException("Length must be at least 20 for SHA-1 digests");
         }
@@ -282,7 +290,7 @@ class _Sha1MessageDigest extends MessageDigest {
         this.processBlock(this.block, 0);
 
         for (let i = 0; i < 5; i++) {
-            _Sha1MessageDigest.putWord(output, offset + 4 * i, this.state[i] ?? 0);
+            _Sha1MessageDigest.putWord(outputRef, offset + 4 * i, this.state[i] ?? 0);
         }
         this.engineReset();
         return _Sha1MessageDigest.DIGEST_LENGTH;

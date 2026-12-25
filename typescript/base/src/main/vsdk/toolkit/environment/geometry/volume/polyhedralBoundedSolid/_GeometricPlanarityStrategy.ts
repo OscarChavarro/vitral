@@ -25,12 +25,17 @@ export class _GeometricPlanarityStrategy implements _PolyhedralBoundedSolidValid
     [MANT1988].10.2.1 and can therefore support the face equation machinery of
     [MANT1988].13.1.
     */
-    public validate(solid: PolyhedralBoundedSolid, numericContext: ToleranceContext, msg: StringBuilder): boolean {
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
+    public validate(
+        solidRef: PolyhedralBoundedSolid,
+        numericContext: ToleranceContext,
+        msgRef: StringBuilder,
+    ): boolean {
         return PolyhedralBoundedSolidGeometricValidator.validateAllFacesPlanarityAndPlanes(
-            solid,
+            solidRef,
             numericContext,
             this.acceptingFacesWithoutArea,
-            msg,
+            msgRef,
         );
     }
 }

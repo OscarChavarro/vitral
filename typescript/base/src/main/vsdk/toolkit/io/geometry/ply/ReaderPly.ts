@@ -39,9 +39,11 @@ export class ReaderPly extends FilePersistenceElement {
             .withDoubleSided(false);
     }
 
-    private static addThing(geometry: Geometry, bodies: ArrayList<SimpleBody>): void {
+    /// BORROW: `geometryRef`: valid during the call
+    private static addThing(geometryRef: Geometry, bodies: ArrayList<SimpleBody>): void {
+        /// OWN: handed to list `bodies`
         const thing = new SimpleBody();
-        thing.setGeometry(geometry);
+        thing.setGeometry(geometryRef);
         thing.setPosition(new Vector3Dd());
         thing.setRotation(new Matrix4x4d());
         thing.setRotationInverse(new Matrix4x4d());
@@ -76,10 +78,11 @@ export class ReaderPly extends FilePersistenceElement {
     }
 
     /** Adds the triangles of the vertex index lists of a face record. */
+    /// BORROW: `trianglesRef`: valid during the call
     private static readFace(
         element: _ReaderPlyElement,
         records: _ReaderPlyRecords,
-        triangles: TriangleIndices[],
+        trianglesRef: TriangleIndices[],
     ): void {
         for (const property of element.getProperties()) {
             if (!records.hasMore()) {
@@ -91,7 +94,7 @@ export class ReaderPly extends FilePersistenceElement {
                 for (let i = 0; i < count && records.hasMore(); i++) {
                     indices.push(records.readInt(property.getType()));
                 }
-                ReaderPly.addFaceTriangles(indices, triangles);
+                ReaderPly.addFaceTriangles(indices, trianglesRef);
             } else if (property.isList()) {
                 records.skipList(property);
             } else {
@@ -101,17 +104,20 @@ export class ReaderPly extends FilePersistenceElement {
     }
 
     /** The fan of triangles of a polygon: (0, i - 1, i) for each i. */
-    private static addFaceTriangles(indices: readonly number[], triangles: TriangleIndices[]): void {
+    /// BORROW: `trianglesRef`: valid during the call
+    private static addFaceTriangles(indices: readonly number[], trianglesRef: TriangleIndices[]): void {
         for (let i = 2; i < indices.length; i++) {
-            triangles.push([indices[0]!, indices[i - 1]!, indices[i]!]);
+            trianglesRef.push([indices[0]!, indices[i - 1]!, indices[i]!]);
         }
     }
 
+    /// BORROW: `optionsRef`: valid during the call
+    /// OWN (return): new mesh, or null without triangles; the caller owns it
     private static async buildTriangleMesh(
         vertices: ArrayList<Vector3Dd>,
         triangles: readonly TriangleIndices[],
         createWorker: ReaderPlyWorkerFactory,
-        options?: WorkerExecutionOptions,
+        optionsRef?: WorkerExecutionOptions,
     ): Promise<TriangleMesh | null> {
         if (vertices.isEmpty() || triangles.length === 0) return null;
 
@@ -119,19 +125,22 @@ export class ReaderPly extends FilePersistenceElement {
         const indices = new Int32Array(triangles.length * 3);
         for (let i = 0; i < triangles.length; i++) indices.set(triangles[i]!, i * 3);
 
-        const vertexWorker = createWorker();
+        /// BORROW: object of another owner; valid in this function
+        const vertexWorkerRef = createWorker();
         try {
-            const triangleWorker = createWorker();
+            /// BORROW: object of another owner; valid in this function
+            const triangleWorkerRef = createWorker();
             try {
                 const [vertexPart, trianglePart] = await Promise.all([
-                    vertexWorker.execute({ kind: "vertices", coordinates }, options),
-                    triangleWorker.execute({ kind: "triangles", indices, vertexCount: vertices.size() }, options),
+                    vertexWorkerRef.execute({ kind: "vertices", coordinates }, optionsRef),
+                    triangleWorkerRef.execute({ kind: "triangles", indices, vertexCount: vertices.size() }, optionsRef),
                 ]);
                 if (vertexPart.kind !== "vertices" || trianglePart.kind !== "triangles") {
                     throw new IOException("Unexpected PLY mesh worker response");
                 }
                 if (trianglePart.indices.length === 0) return null;
 
+                /// OWN: returned to the caller
                 const mesh = new TriangleMesh();
                 mesh.setName("PLY mesh");
                 mesh.initVertexPositionsArray(vertices.size());
@@ -143,10 +152,10 @@ export class ReaderPly extends FilePersistenceElement {
                 mesh.setMaterialRanges([[0, 0]]);
                 return mesh;
             } finally {
-                triangleWorker.terminate();
+                triangleWorkerRef.terminate();
             }
         } finally {
-            vertexWorker.terminate();
+            vertexWorkerRef.terminate();
         }
     }
 
@@ -157,6 +166,7 @@ export class ReaderPly extends FilePersistenceElement {
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     public static async importGeometry(
         input: InputStream,
         createWorker: ReaderPlyWorkerFactory,
@@ -164,6 +174,7 @@ export class ReaderPly extends FilePersistenceElement {
     ): Promise<ReaderPlyResult> {
         signal?.throwIfAborted();
         const header = _ReaderPlyHeader.read(input);
+        /// OWN: released at the end of this function
         const records = _ReaderPlyRecords.of(header, input);
         const vertices = new ArrayList<Vector3Dd>();
         const triangles: TriangleIndices[] = [];
@@ -182,6 +193,7 @@ export class ReaderPly extends FilePersistenceElement {
         }
 
         ReaderPly.rotateLikeObj(vertices);
+        /// OWN: returned to the caller
         const result = new ReaderPlyResult();
         result.setPointCloud(vertices);
         result.setTriangleMesh(
@@ -195,12 +207,14 @@ export class ReaderPly extends FilePersistenceElement {
         return result;
     }
 
+    /// BORROW: `sceneRef`: valid during the call
     public static async importEnvironment(
         input: InputStream,
-        scene: SimpleScene,
+        sceneRef: SimpleScene,
         createWorker: ReaderPlyWorkerFactory,
         signal?: AbortSignal,
     ): Promise<void> {
+        /// OWN: released at the end of this function
         const result = await ReaderPly.importGeometry(input, createWorker, signal);
         if (result.getTriangleMesh() === null) {
             Logger.reportMessage(
@@ -211,6 +225,6 @@ export class ReaderPly extends FilePersistenceElement {
             );
             return;
         }
-        ReaderPly.addThing(result.getTriangleMesh()!, scene.getSimpleBodies());
+        ReaderPly.addThing(result.getTriangleMesh()!, sceneRef.getSimpleBodies());
     }
 }

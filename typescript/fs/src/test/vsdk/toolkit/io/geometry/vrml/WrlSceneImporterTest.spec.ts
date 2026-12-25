@@ -255,8 +255,8 @@ class WrlSceneImporterTest {
             expect(JavaMath.abs(hit.getV() - 0.5)).toBeLessThanOrEqual(1e-6);
             // The row the shaders sample: row 0 at v = 1
             let pixel: RGBPixel = texture!.getPixelRgb(Math.trunc(u * 8.0), Math.trunc((1.0 - hit.getV()) * 4.0));
-            expect(pixel.r & 0xff, String("sample " + i)).toEqual(samples[i]![4]);
-            expect(pixel.g & 0xff, String("sample " + i)).toEqual(samples[i]![5]);
+            expect(pixel.getR() & 0xff, String("sample " + i)).toEqual(samples[i]![4]);
+            expect(pixel.getG() & 0xff, String("sample " + i)).toEqual(samples[i]![5]);
         }
         // The lighter top row is up (+Y in VRML)
         let up: Vector3Dd = WrlSceneImporterTest.zUp(0.1, 1, 0).normalized();
@@ -264,7 +264,7 @@ class WrlSceneImporterTest {
         expect(body.doIntersectionFirstHit(Ray.fromAffine(up.multiply(20.0), up.multiply(-1.0)), hit)).toBe(true);
         expect(hit.getV()).toBeGreaterThan(0.75);
         let pixel: RGBPixel = texture!.getPixelRgb(0, Math.trunc((1.0 - hit.getV()) * 4.0));
-        expect(pixel.r & 0xff).toEqual(0xff);
+        expect(pixel.getR() & 0xff).toEqual(0xff);
     }
 
     public ImportsLightsCamerasAndReportsLosses(): void {

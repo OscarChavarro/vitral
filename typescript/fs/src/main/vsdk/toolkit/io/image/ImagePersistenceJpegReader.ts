@@ -46,9 +46,9 @@ function descale(x: number, n: number): number {
 }
 
 class HuffmanTable {
-    public readonly maxCode = new Int32Array(18);
-    public readonly valOffset = new Int32Array(17);
-    public readonly values: Uint8Array;
+    private readonly maxCode = new Int32Array(18);
+    private readonly valOffset = new Int32Array(17);
+    private readonly values: Uint8Array;
 
     // jdhuff.c jpeg_make_d_derived_tbl
     public constructor(counts: Uint8Array, values: Uint8Array) {
@@ -69,24 +69,116 @@ class HuffmanTable {
         }
         this.maxCode[17] = 0x7fffffff;
     }
+
+    public getMaxCode(): Int32Array {
+        return this.maxCode;
+    }
+
+    public getValOffset(): Int32Array {
+        return this.valOffset;
+    }
+
+    public getValues(): Uint8Array {
+        return this.values;
+    }
 }
 
 class JpegComponent {
-    public dcTable: HuffmanTable | null = null;
-    public acTable: HuffmanTable | null = null;
-    public prediction = 0;
-    public blocksPerLine = 0;
-    public blocksPerColumn = 0;
-    public downsampledWidth = 0;
-    public downsampledHeight = 0;
-    public samples: Uint8Array = new Uint8Array(0);
+    private dcTable: HuffmanTable | null = null;
+    private acTable: HuffmanTable | null = null;
+    private prediction = 0;
+    private blocksPerLine = 0;
+    private blocksPerColumn = 0;
+    private downsampledWidth = 0;
+    private downsampledHeight = 0;
+    private samples: Uint8Array = new Uint8Array(0);
 
     public constructor(
-        public readonly id: number,
-        public readonly horizontalSampling: number,
-        public readonly verticalSampling: number,
-        public readonly quantTable: number,
+        private readonly id: number,
+        private readonly horizontalSampling: number,
+        private readonly verticalSampling: number,
+        private readonly quantTable: number,
     ) {}
+
+    public getDcTable(): HuffmanTable | null {
+        return this.dcTable;
+    }
+
+    public setDcTable(value: HuffmanTable | null): void {
+        this.dcTable = value;
+    }
+
+    public getAcTable(): HuffmanTable | null {
+        return this.acTable;
+    }
+
+    public setAcTable(value: HuffmanTable | null): void {
+        this.acTable = value;
+    }
+
+    public getPrediction(): number {
+        return this.prediction;
+    }
+
+    public setPrediction(value: number): void {
+        this.prediction = value;
+    }
+
+    public getBlocksPerLine(): number {
+        return this.blocksPerLine;
+    }
+
+    public setBlocksPerLine(value: number): void {
+        this.blocksPerLine = value;
+    }
+
+    public getBlocksPerColumn(): number {
+        return this.blocksPerColumn;
+    }
+
+    public setBlocksPerColumn(value: number): void {
+        this.blocksPerColumn = value;
+    }
+
+    public getDownsampledWidth(): number {
+        return this.downsampledWidth;
+    }
+
+    public setDownsampledWidth(value: number): void {
+        this.downsampledWidth = value;
+    }
+
+    public getDownsampledHeight(): number {
+        return this.downsampledHeight;
+    }
+
+    public setDownsampledHeight(value: number): void {
+        this.downsampledHeight = value;
+    }
+
+    public getSamples(): Uint8Array {
+        return this.samples;
+    }
+
+    public setSamples(value: Uint8Array): void {
+        this.samples = value;
+    }
+
+    public getId(): number {
+        return this.id;
+    }
+
+    public getHorizontalSampling(): number {
+        return this.horizontalSampling;
+    }
+
+    public getVerticalSampling(): number {
+        return this.verticalSampling;
+    }
+
+    public getQuantTable(): number {
+        return this.quantTable;
+    }
 }
 
 class BitReader {
@@ -97,8 +189,12 @@ class BitReader {
 
     public constructor(
         private readonly data: Uint8Array,
-        public position: number,
+        private position: number,
     ) {}
+
+    public getPosition(): number {
+        return this.position;
+    }
 
     private readBit(): number {
         if (this.bitsLeft === 0) {
@@ -143,8 +239,8 @@ class BitReader {
         let code = 0;
         for (let l = 1; l <= 16; l++) {
             code = (code << 1) | this.readBit();
-            if (code <= table.maxCode[l]!) {
-                return table.values[(table.valOffset[l]! + code) & 0xff]!;
+            if (code <= table.getMaxCode()[l]!) {
+                return table.getValues()[(table.getValOffset()[l]! + code) & 0xff]!;
             }
         }
         // Corrupt data: libjpeg warns and answers 0
@@ -344,17 +440,17 @@ export class ImagePersistenceJpegReader {
         this.maxH = 1;
         this.maxV = 1;
         for (const c of this.components) {
-            this.maxH = Math.max(this.maxH, c.horizontalSampling);
-            this.maxV = Math.max(this.maxV, c.verticalSampling);
+            this.maxH = Math.max(this.maxH, c.getHorizontalSampling());
+            this.maxV = Math.max(this.maxV, c.getVerticalSampling());
         }
         const mcusX = Math.ceil(this.width / (8 * this.maxH));
         const mcusY = Math.ceil(this.height / (8 * this.maxV));
         for (const c of this.components) {
-            c.blocksPerLine = mcusX * c.horizontalSampling;
-            c.blocksPerColumn = mcusY * c.verticalSampling;
-            c.downsampledWidth = Math.ceil((this.width * c.horizontalSampling) / this.maxH);
-            c.downsampledHeight = Math.ceil((this.height * c.verticalSampling) / this.maxV);
-            c.samples = new Uint8Array(c.blocksPerLine * 8 * c.blocksPerColumn * 8);
+            c.setBlocksPerLine(mcusX * c.getHorizontalSampling());
+            c.setBlocksPerColumn(mcusY * c.getVerticalSampling());
+            c.setDownsampledWidth(Math.ceil((this.width * c.getHorizontalSampling()) / this.maxH));
+            c.setDownsampledHeight(Math.ceil((this.height * c.getVerticalSampling()) / this.maxV));
+            c.setSamples(new Uint8Array(c.getBlocksPerLine() * 8 * c.getBlocksPerColumn() * 8));
         }
         this.frameRead = true;
     }
@@ -366,12 +462,12 @@ export class ImagePersistenceJpegReader {
         for (let i = 0; i < count; i++) {
             const id = this.data[p + 1 + i * 2]!;
             const tables = this.data[p + 2 + i * 2]!;
-            const c = this.components.find((candidate) => candidate.id === id);
+            const c = this.components.find((candidate) => candidate.getId() === id);
             if (c === undefined) throw new Error("unknown JPEG scan component");
-            c.dcTable = this.dcTables[tables >> 4]!;
-            c.acTable = this.acTables[tables & 15]!;
-            if (c.dcTable === null || c.acTable === null) throw new Error("missing JPEG Huffman table");
-            c.prediction = 0;
+            c.setDcTable(this.dcTables[tables >> 4]!);
+            c.setAcTable(this.acTables[tables & 15]!);
+            if (c.getDcTable() === null || c.getAcTable() === null) throw new Error("missing JPEG Huffman table");
+            c.setPrediction(0);
             scanComponents.push(c);
         }
         const length = this.read16(p - 2);
@@ -384,8 +480,8 @@ export class ImagePersistenceJpegReader {
         if (single) {
             // Non interleaved: one block per MCU, over the component size only
             const c = scanComponents[0]!;
-            mcusX = Math.ceil(c.downsampledWidth / 8);
-            mcusY = Math.ceil(c.downsampledHeight / 8);
+            mcusX = Math.ceil(c.getDownsampledWidth() / 8);
+            mcusY = Math.ceil(c.getDownsampledHeight() / 8);
         } else {
             mcusX = Math.ceil(this.width / (8 * this.maxH));
             mcusY = Math.ceil(this.height / (8 * this.maxV));
@@ -396,14 +492,14 @@ export class ImagePersistenceJpegReader {
                 if (this.restartInterval > 0) {
                     if (mcusToRestart === 0) {
                         reader.restart();
-                        for (const c of scanComponents) c.prediction = 0;
+                        for (const c of scanComponents) c.setPrediction(0);
                         mcusToRestart = this.restartInterval;
                     }
                     mcusToRestart--;
                 }
                 for (const c of scanComponents) {
-                    const blocksH = single ? 1 : c.horizontalSampling;
-                    const blocksV = single ? 1 : c.verticalSampling;
+                    const blocksH = single ? 1 : c.getHorizontalSampling();
+                    const blocksV = single ? 1 : c.getVerticalSampling();
                     for (let by = 0; by < blocksV; by++) {
                         for (let bx = 0; bx < blocksH; bx++) {
                             this.decodeBlock(reader, c, coefficients);
@@ -416,7 +512,7 @@ export class ImagePersistenceJpegReader {
             }
         }
         // The data ends at the next marker
-        let position = reader.position;
+        let position = reader.getPosition();
         while (position + 1 < this.data.length) {
             if (this.data[position] === 0xff && this.data[position + 1] !== 0x00) {
                 const marker = this.data[position + 1]!;
@@ -430,11 +526,11 @@ export class ImagePersistenceJpegReader {
     // jdhuff.c decode_mcu (sequential): coefficients in natural order
     private decodeBlock(reader: BitReader, c: JpegComponent, coefficients: Int32Array): void {
         coefficients.fill(0);
-        const t = reader.decode(c.dcTable!);
-        c.prediction += reader.receiveExtend(t);
-        coefficients[0] = c.prediction;
+        const t = reader.decode(c.getDcTable()!);
+        c.setPrediction(c.getPrediction() + reader.receiveExtend(t));
+        coefficients[0] = c.getPrediction();
         for (let k = 1; k < 64; k++) {
-            const rs = reader.decode(c.acTable!);
+            const rs = reader.decode(c.getAcTable()!);
             const r = rs >> 4;
             const s = rs & 15;
             if (s !== 0) {
@@ -450,7 +546,7 @@ export class ImagePersistenceJpegReader {
 
     // jidctint.c jpeg_idct_islow
     private inverseDct(c: JpegComponent, input: Int32Array, blockRow: number, blockColumn: number): void {
-        const quant = this.quantTables[c.quantTable & 3];
+        const quant = this.quantTables[c.getQuantTable() & 3];
         if (quant === null || quant === undefined) throw new Error("missing JPEG quantization table");
         const workspace = new Array<number>(64);
         const rangeLimit = ImagePersistenceJpegReader.IDCT_RANGE_LIMIT;
@@ -522,7 +618,7 @@ export class ImagePersistenceJpegReader {
 
         // Pass 2: rows of the workspace, to the samples (the shortcut of
         // libjpeg for rows without AC terms gives the same values)
-        const stride = c.blocksPerLine * 8;
+        const stride = c.getBlocksPerLine() * 8;
         const shift = CONST_BITS + PASS1_BITS + 3;
         for (let row = 0; row < 8; row++) {
             const w = (i: number): number => workspace[row * 8 + i]!;
@@ -563,7 +659,7 @@ export class ImagePersistenceJpegReader {
             tmp3 += z1 + z4;
 
             const out = (blockRow * 8 + row) * stride + blockColumn * 8;
-            const samples = c.samples;
+            const samples = c.getSamples();
             samples[out] = rangeLimit[descale(tmp10 + tmp3, shift) & 1023]!;
             samples[out + 7] = rangeLimit[descale(tmp10 - tmp3, shift) & 1023]!;
             samples[out + 1] = rangeLimit[descale(tmp11 + tmp2, shift) & 1023]!;
@@ -579,15 +675,15 @@ export class ImagePersistenceJpegReader {
     private upsample(c: JpegComponent): Uint8Array {
         const width = this.width;
         const height = this.height;
-        const stride = c.blocksPerLine * 8;
-        const inWidth = c.downsampledWidth;
-        const inHeight = c.downsampledHeight;
-        const input = c.samples;
+        const stride = c.getBlocksPerLine() * 8;
+        const inWidth = c.getDownsampledWidth();
+        const inHeight = c.getDownsampledHeight();
+        const input = c.getSamples();
         const output = new Uint8Array(width * height);
         const at = (x: number, y: number): number =>
             input[Math.min(y, inHeight - 1) * stride + Math.max(0, Math.min(x, inWidth - 1))]!;
-        const hRatio = this.maxH / c.horizontalSampling;
-        const vRatio = this.maxV / c.verticalSampling;
+        const hRatio = this.maxH / c.getHorizontalSampling();
+        const vRatio = this.maxV / c.getVerticalSampling();
 
         if (hRatio === 1 && vRatio === 1) {
             for (let y = 0; y < height; y++) {

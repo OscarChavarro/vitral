@@ -15,16 +15,32 @@ import { _PolyhedralBoundedSolidSetNonIntersectingClassifier } from "./_Polyhedr
 
 /** A segment in the plane of the face being cut, in plane coordinates. */
 class Cut {
-    public readonly startX: number;
-    public readonly startY: number;
-    public readonly endX: number;
-    public readonly endY: number;
+    private readonly startX: number;
+    private readonly startY: number;
+    private readonly endX: number;
+    private readonly endY: number;
 
     public constructor(startX: number, startY: number, endX: number, endY: number) {
         this.startX = startX;
         this.startY = startY;
         this.endX = endX;
         this.endY = endY;
+    }
+
+    public getStartX(): number {
+        return this.startX;
+    }
+
+    public getStartY(): number {
+        return this.startY;
+    }
+
+    public getEndX(): number {
+        return this.endX;
+    }
+
+    public getEndY(): number {
+        return this.endY;
     }
 }
 
@@ -79,21 +95,24 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
     context must be the one of the pair (the caller sets it).
     @internal Java package-private.
     */
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call
     public static interiorsOverlap(
-        solidA: PolyhedralBoundedSolid | null,
-        solidB: PolyhedralBoundedSolid | null,
+        solidARef: PolyhedralBoundedSolid | null,
+        solidBRef: PolyhedralBoundedSolid | null,
     ): boolean {
         if (
-            solidA === null ||
-            solidB === null ||
-            solidA.getPolygonsList().size() < 1 ||
-            solidB.getPolygonsList().size() < 1
+            solidARef === null ||
+            solidBRef === null ||
+            solidARef.getPolygonsList().size() < 1 ||
+            solidBRef.getPolygonsList().size() < 1
         ) {
             return false;
         }
         const eps = _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon();
-        const a = solidA.getMinMax();
-        const b = solidB.getMinMax();
+        /// OWN: released at the end of this function
+        const a = solidARef.getMinMax();
+        /// OWN: released at the end of this function
+        const b = solidBRef.getMinMax();
         let axis: number;
 
         for (axis = 0; axis < 3; axis++) {
@@ -102,33 +121,36 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
             }
         }
 
-        const facesA = PolyhedralBoundedSolidFaceGeometry.of(solidA);
-        const facesB = PolyhedralBoundedSolidFaceGeometry.of(solidB);
+        const facesA = PolyhedralBoundedSolidFaceGeometry.of(solidARef);
+        const facesB = PolyhedralBoundedSolidFaceGeometry.of(solidBRef);
 
         return (
-            _PolyhedralBoundedSolidInteriorOverlap.someFaceCellIsInside(solidA, facesA, solidB, facesB) ||
-            _PolyhedralBoundedSolidInteriorOverlap.someFaceCellIsInside(solidB, facesB, solidA, facesA)
+            _PolyhedralBoundedSolidInteriorOverlap.someFaceCellIsInside(solidARef, facesA, solidBRef, facesB) ||
+            _PolyhedralBoundedSolidInteriorOverlap.someFaceCellIsInside(solidBRef, facesB, solidARef, facesA)
         );
     }
 
+    /// BORROW: `solidRef`, `otherRef`: valid during the call
     private static someFaceCellIsInside(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         faces: PolyhedralBoundedSolidFaceGeometry[],
-        other: PolyhedralBoundedSolid,
+        otherRef: PolyhedralBoundedSolid,
         otherFaces: PolyhedralBoundedSolidFaceGeometry[],
     ): boolean {
         const eps = _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon();
         let i: number;
         let j: number;
 
-        for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            const face = solid.getPolygonsList().get(i)!;
-            const plane = faces[i]!.getPlane();
-            if (plane === null) {
+        for (i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = solidRef.getPolygonsList().get(i)!;
+            /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry.getPlane`; valid in this function
+            const planeRef = faces[i]!.getPlane();
+            if (planeRef === null) {
                 continue;
             }
-            const normal = _PolyhedralBoundedSolidInteriorOverlap.unit(plane.getNormal());
-            const origin = _PolyhedralBoundedSolidInteriorOverlap.firstVertex(face);
+            const normal = _PolyhedralBoundedSolidInteriorOverlap.unit(planeRef.getNormal());
+            const origin = _PolyhedralBoundedSolidInteriorOverlap.firstVertex(faceRef);
             if (normal === null || origin === null) {
                 continue;
             }
@@ -136,34 +158,34 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
             const v = normal.crossProduct(u);
             const cuts = new ArrayList<Cut>();
 
-            _PolyhedralBoundedSolidInteriorOverlap.addEdges(face, origin, u, v, cuts);
-            for (j = 0; j < other.getPolygonsList().size(); j++) {
+            _PolyhedralBoundedSolidInteriorOverlap.addEdges(faceRef, origin, u, v, cuts);
+            for (j = 0; j < otherRef.getPolygonsList().size(); j++) {
                 if (otherFaces[j]!.getPlane() === null || faces[i]!.boxSeparatedFrom(otherFaces[j]!, eps)) {
                     continue;
                 }
                 _PolyhedralBoundedSolidInteriorOverlap.addCutsOfFace(
-                    plane,
+                    planeRef,
                     normal,
                     origin,
                     u,
                     v,
-                    other.getPolygonsList().get(j)!,
+                    otherRef.getPolygonsList().get(j)!,
                     otherFaces[j]!.getPlane()!,
                     cuts,
                 );
             }
             if (
                 _PolyhedralBoundedSolidInteriorOverlap.someCellIsInside(
-                    face,
-                    plane,
+                    faceRef,
+                    planeRef,
                     normal,
                     origin,
                     u,
                     v,
                     cuts,
-                    solid,
+                    solidRef,
                     faces,
-                    other,
+                    otherRef,
                     otherFaces,
                 )
             ) {
@@ -173,9 +195,10 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
         return false;
     }
 
-    /** The edges of every loop of `face`, as cuts. */
+    /** The edges of every loop of `faceRef`, as cuts. */
+    /// BORROW: `faceRef`: valid during the call
     private static addEdges(
-        face: _PolyhedralBoundedSolidFace,
+        faceRef: _PolyhedralBoundedSolidFace,
         origin: Vector3Dd,
         u: Vector3Dd,
         v: Vector3Dd,
@@ -183,44 +206,49 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
     ): void {
         let i: number;
 
-        for (i = 0; i < face.getBoundariesList().size(); i++) {
-            const loop = face.getBoundariesList().get(i)!;
-            const start = loop.getBoundaryStartHalfEdge();
-            let he = start;
-            if (he === null) {
+        for (i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = faceRef.getBoundariesList().get(i)!;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            const startRef = loopRef.getBoundaryStartHalfEdge();
+            /// BORROW: `startRef`, `nextRef`; valid in this function
+            let heRef = startRef;
+            if (heRef === null) {
                 continue;
             }
             do {
-                const next: _PolyhedralBoundedSolidHalfEdge | null = he!.next();
-                if (next === null) {
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                const nextRef: _PolyhedralBoundedSolidHalfEdge | null = heRef!.next();
+                if (nextRef === null) {
                     break;
                 }
                 _PolyhedralBoundedSolidInteriorOverlap.addCut(
-                    he!.getStartingVertex().getPosition(),
-                    next.getStartingVertex().getPosition(),
+                    heRef!.getStartingVertex().getPosition(),
+                    nextRef.getStartingVertex().getPosition(),
                     origin,
                     u,
                     v,
                     cuts,
                 );
-                he = next;
-            } while (he !== start);
+                heRef = nextRef;
+            } while (heRef !== startRef);
         }
     }
 
     /**
-    What `otherFace` leaves on the plane of the face being cut: its edges
+    What `otherFaceRef` leaves on the plane of the face being cut: its edges
     that lie in the plane, and the stretches of the line where the two
-    planes meet that are inside `otherFace`.
+    planes meet that are inside `otherFaceRef`.
     */
+    /// BORROW: `planeRef`, `otherFaceRef`, `otherPlaneRef`: valid during the call
     private static addCutsOfFace(
-        plane: InfinitePlane,
+        planeRef: InfinitePlane,
         normal: Vector3Dd,
         origin: Vector3Dd,
         u: Vector3Dd,
         v: Vector3Dd,
-        otherFace: _PolyhedralBoundedSolidFace,
-        otherPlane: InfinitePlane,
+        otherFaceRef: _PolyhedralBoundedSolidFace,
+        otherPlaneRef: InfinitePlane,
         cuts: ArrayList<Cut>,
     ): void {
         const eps = _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon();
@@ -228,22 +256,26 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
         let i: number;
         let j: number;
 
-        for (i = 0; i < otherFace.getBoundariesList().size(); i++) {
-            const loop = otherFace.getBoundariesList().get(i)!;
-            const start = loop.getBoundaryStartHalfEdge();
-            let he = start;
-            if (he === null) {
+        for (i = 0; i < otherFaceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = otherFaceRef.getBoundariesList().get(i)!;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            const startRef = loopRef.getBoundaryStartHalfEdge();
+            /// BORROW: `startRef`, `nextRef`; valid in this function
+            let heRef = startRef;
+            if (heRef === null) {
                 continue;
             }
             do {
-                const next: _PolyhedralBoundedSolidHalfEdge | null = he!.next();
-                if (next === null) {
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                const nextRef: _PolyhedralBoundedSolidHalfEdge | null = heRef!.next();
+                if (nextRef === null) {
                     break;
                 }
-                const p = he!.getStartingVertex().getPosition();
-                const q = next.getStartingVertex().getPosition();
-                const dp = plane.pointDistance(p);
-                const dq = plane.pointDistance(q);
+                const p = heRef!.getStartingVertex().getPosition();
+                const q = nextRef.getStartingVertex().getPosition();
+                const dp = planeRef.pointDistance(p);
+                const dq = planeRef.pointDistance(q);
                 const pOn = Math.abs(dp) <= eps;
                 const qOn = Math.abs(dq) <= eps;
                 if (pOn && qOn) {
@@ -254,16 +286,16 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
                 } else if (!qOn && dp < 0.0 !== dq < 0.0) {
                     crossings.add(p.add(q.subtract(p).multiply(dp / (dp - dq))));
                 }
-                he = next;
-            } while (he !== start);
+                heRef = nextRef;
+            } while (heRef !== startRef);
         }
         if (crossings.size() < 2) {
             return;
         }
-        const direction = normal.crossProduct(otherPlane.getNormal());
+        const direction = normal.crossProduct(otherPlaneRef.getNormal());
         if (
             direction.length() <=
-            _PolyhedralBoundedSolidOperator.numericContext.unitVectorTolerance() * otherPlane.getNormal().length()
+            _PolyhedralBoundedSolidOperator.numericContext.unitVectorTolerance() * otherPlaneRef.getNormal().length()
         ) {
             // Coplanar faces: the edges in the plane are all there is.
             return;
@@ -284,7 +316,7 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
                 continue;
             }
             const middle = p.add(q).multiply(0.5);
-            if (otherFace.testPointInside(middle, eps, otherPlane) !== Geometry.OUTSIDE) {
+            if (otherFaceRef.testPointInside(middle, eps, otherPlaneRef) !== Geometry.OUTSIDE) {
                 _PolyhedralBoundedSolidInteriorOverlap.addCut(p, q, origin, u, v, cuts);
             }
         }
@@ -308,17 +340,18 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
     Visits every cell the cuts leave on the face, through a point on each
     side of the middle of every piece of every cut.
     */
+    /// BORROW: `faceRef`, `planeRef`, `solidRef`, `otherRef`: valid during the call
     private static someCellIsInside(
-        face: _PolyhedralBoundedSolidFace,
-        plane: InfinitePlane,
+        faceRef: _PolyhedralBoundedSolidFace,
+        planeRef: InfinitePlane,
         normal: Vector3Dd,
         origin: Vector3Dd,
         u: Vector3Dd,
         v: Vector3Dd,
         cuts: ArrayList<Cut>,
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         faces: PolyhedralBoundedSolidFaceGeometry[],
-        other: PolyhedralBoundedSolid,
+        otherRef: PolyhedralBoundedSolid,
         otherFaces: PolyhedralBoundedSolidFaceGeometry[],
     ): boolean {
         const eps = _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon();
@@ -329,8 +362,8 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
 
         for (i = 0; i < cuts.size(); i++) {
             const cut = cuts.get(i);
-            const rx = cut.endX - cut.startX;
-            const ry = cut.endY - cut.startY;
+            const rx = cut.getEndX() - cut.getStartX();
+            const ry = cut.getEndY() - cut.getStartY();
             const length = Math.sqrt(rx * rx + ry * ry);
             if (length <= eps) {
                 continue;
@@ -342,10 +375,10 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
                 }
                 const t = (stops[k]! + stops[k + 1]!) / 2.0;
                 for (side = -1; side <= 1; side += 2) {
-                    const x = cut.startX + t * rx - (side * clearance * ry) / length;
-                    const y = cut.startY + t * ry + (side * clearance * rx) / length;
+                    const x = cut.getStartX() + t * rx - (side * clearance * ry) / length;
+                    const y = cut.getStartY() + t * ry + (side * clearance * rx) / length;
                     const point = origin.add(u.multiply(x)).add(v.multiply(y));
-                    if (face.testPointInside(point, eps, plane) !== Geometry.INSIDE) {
+                    if (faceRef.testPointInside(point, eps, planeRef) !== Geometry.INSIDE) {
                         continue;
                     }
                     if (
@@ -353,9 +386,9 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
                             point,
                             normal,
                             clearance,
-                            solid,
+                            solidRef,
                             faces,
-                            other,
+                            otherRef,
                             otherFaces,
                         )
                     ) {
@@ -368,24 +401,25 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
     }
 
     /**
-    `point` is in the interior of a face of `solid`, and inside `other` or
+    `point` is in the interior of a face of `solidRef`, and inside `otherRef` or
     on its boundary. It proves the overlap when a point just off the face,
     at the clearance distance, is inside both solids. Asking for that
-    point, and not only for `point` to be inside `other`, keeps the answer
+    point, and not only for `point` to be inside `otherRef`, keeps the answer
     out of the tolerance band: a face that enters the other solid by one
     tolerance is a contact, not an overlap.
     */
+    /// BORROW: `solidRef`, `otherRef`: valid during the call
     private static isWitness(
         point: Vector3Dd,
         normal: Vector3Dd,
         clearance: number,
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         faces: PolyhedralBoundedSolidFaceGeometry[],
-        other: PolyhedralBoundedSolid,
+        otherRef: PolyhedralBoundedSolid,
         otherFaces: PolyhedralBoundedSolidFaceGeometry[],
     ): boolean {
         const status = _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyPointAgainstSolid(
-            other,
+            otherRef,
             otherFaces,
             point,
         );
@@ -397,10 +431,13 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
         for (side = -1; side <= 1; side += 2) {
             const under = point.add(normal.multiply(side * clearance));
             if (
-                _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyPointAgainstSolid(solid, faces, under) ===
-                    Geometry.INSIDE &&
                 _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyPointAgainstSolid(
-                    other,
+                    solidRef,
+                    faces,
+                    under,
+                ) === Geometry.INSIDE &&
+                _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyPointAgainstSolid(
+                    otherRef,
                     otherFaces,
                     under,
                 ) === Geometry.INSIDE
@@ -417,8 +454,8 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
     that run along it.
     */
     private static stopsAlong(cut: Cut, index: number, cuts: ArrayList<Cut>, eps: number): number[] {
-        const rx = cut.endX - cut.startX;
-        const ry = cut.endY - cut.startY;
+        const rx = cut.getEndX() - cut.getStartX();
+        const ry = cut.getEndY() - cut.getStartY();
         const length2 = rx * rx + ry * ry;
         const length = Math.sqrt(length2);
         const stops = new ArrayList<number>();
@@ -432,14 +469,14 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
                 continue;
             }
             const o = cuts.get(i);
-            const wx = o.endX - o.startX;
-            const wy = o.endY - o.startY;
+            const wx = o.getEndX() - o.getStartX();
+            const wy = o.getEndY() - o.getStartY();
             const otherLength = Math.sqrt(wx * wx + wy * wy);
             const cross = rx * wy - ry * wx;
             // Ends of the other cut that lie on this one.
             _PolyhedralBoundedSolidInteriorOverlap.addStopAt(
-                o.startX,
-                o.startY,
+                o.getStartX(),
+                o.getStartY(),
                 cut,
                 rx,
                 ry,
@@ -448,7 +485,17 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
                 eps,
                 stops,
             );
-            _PolyhedralBoundedSolidInteriorOverlap.addStopAt(o.endX, o.endY, cut, rx, ry, length, length2, eps, stops);
+            _PolyhedralBoundedSolidInteriorOverlap.addStopAt(
+                o.getEndX(),
+                o.getEndY(),
+                cut,
+                rx,
+                ry,
+                length,
+                length2,
+                eps,
+                stops,
+            );
             if (
                 otherLength <= eps ||
                 Math.abs(cross) <=
@@ -456,8 +503,8 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
             ) {
                 continue;
             }
-            const qx = o.startX - cut.startX;
-            const qy = o.startY - cut.startY;
+            const qx = o.getStartX() - cut.getStartX();
+            const qy = o.getStartY() - cut.getStartY();
             const t = (qx * wy - qy * wx) / cross;
             const s = (qx * ry - qy * rx) / cross;
             if (t > 0.0 && t < 1.0 && s * otherLength >= -eps && (s - 1.0) * otherLength <= eps) {
@@ -489,8 +536,8 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
         eps: number,
         stops: ArrayList<number>,
     ): void {
-        const qx = x - cut.startX;
-        const qy = y - cut.startY;
+        const qx = x - cut.getStartX();
+        const qy = y - cut.getStartY();
         const t = (qx * rx + qy * ry) / length2;
 
         if (t > 0.0 && t < 1.0 && Math.abs(qx * ry - qy * rx) / length <= eps) {
@@ -498,14 +545,15 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
         }
     }
 
-    private static firstVertex(face: _PolyhedralBoundedSolidFace): Vector3Dd | null {
+    /// BORROW: `faceRef`: valid during the call
+    private static firstVertex(faceRef: _PolyhedralBoundedSolidFace): Vector3Dd | null {
         if (
-            face.getBoundariesList().size() < 1 ||
-            face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge() === null
+            faceRef.getBoundariesList().size() < 1 ||
+            faceRef.getBoundariesList().get(0)!.getBoundaryStartHalfEdge() === null
         ) {
             return null;
         }
-        return face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
+        return faceRef.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
     }
 
     private static unit(vector: Vector3Dd): Vector3Dd | null {

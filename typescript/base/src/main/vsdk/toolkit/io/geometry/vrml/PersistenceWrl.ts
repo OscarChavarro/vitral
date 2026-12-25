@@ -19,32 +19,37 @@ document itself use `ReaderWrl`, `WriterWrl`, `WrlSceneImporter` and
 */
 export class PersistenceWrl {
     /**
-    Reads a VRML 97 document and adds its scene to `scene`
+    Reads a VRML 97 document and adds its scene to `sceneRef`
     (`WrlSceneImporter`). A document with an error adds nothing.
     @param baseUrl the URL of the document, for the URLs it names
-    @param provider gives the files and images the document names; may be
+    @param providerRef gives the files and images the document names; may be
     nullptr: then they are reported and left out
-    @param diagnostics where problems and losses are added, with their
+    @param diagnosticsRef where problems and losses are added, with their
     lines; may be nullptr
     @return false when the document has an error and the scene was left as
     it was
     */
+    /// BORROW: `sourceRef`: data of the caller, valid during the read
+    /// BORROW: `providerRef`: provider of the caller, or null; valid during the import
+    /// BORROW: `sceneRef`: scene of the caller, which receives the imported elements; valid during the import
+    /// BORROW: `diagnosticsRef`: valid during the call
     public static importEnvironment(
-        source: PersistenceElement,
+        sourceRef: PersistenceElement,
         baseUrl: string,
-        provider: WrlResourceProvider | null,
-        scene: SimpleScene,
-        diagnostics: ArrayList<WrlDiagnostic>,
+        providerRef: WrlResourceProvider | null,
+        sceneRef: SimpleScene,
+        diagnosticsRef: ArrayList<WrlDiagnostic>,
     ): boolean {
         let found: ArrayList<WrlDiagnostic> = new ArrayList<WrlDiagnostic>();
-        let document: WrlDocument | null = ReaderWrl.readDocument(source, found);
+        /// OWN: released at the end of this function
+        let document: WrlDocument | null = ReaderWrl.readDocument(sourceRef, found);
         let readable: boolean = document !== null && !ReaderWrl.hasErrors(found);
         if (readable) {
-            WrlSceneImporter.importScene(document!, baseUrl, provider, scene, found);
+            WrlSceneImporter.importScene(document!, baseUrl, providerRef, sceneRef, found);
         }
-        if (diagnostics !== null) {
+        if (diagnosticsRef !== null) {
             for (let i: number = 0; i < found.size(); i++) {
-                diagnostics.add(found.get(i));
+                diagnosticsRef.add(found.get(i));
             }
         }
         return readable;
@@ -53,18 +58,21 @@ export class PersistenceWrl {
     /**
     Writes the scene as a VRML 97 document (`WrlSceneExporter`, then
     `WriterWrl` with the significant digits of the configuration).
-    @param diagnostics where the losses of the export are added; may be
+    @param diagnosticsRef where the losses of the export are added; may be
     nullptr
     @return false when the destination can not be written
     */
+    /// BORROW: `destinationRef`: destination of the caller; valid during the write
+    /// BORROW: `diagnosticsRef`: list of the caller, where the problems are added; may be null
     public static exportEnvironment(
-        destination: PersistenceElement,
+        destinationRef: PersistenceElement,
         scene: SimpleScene,
         configuration: WrlExportConfiguration,
-        diagnostics: ArrayList<WrlDiagnostic>,
+        diagnosticsRef: ArrayList<WrlDiagnostic>,
     ): boolean {
-        let document: WrlDocument | null = WrlSceneExporter.exportScene(scene, configuration, diagnostics);
-        let written: boolean = WriterWrl.writeDocument(document!, destination, configuration.getSignificantDigits());
+        /// OWN: released at the end of this function
+        let document: WrlDocument | null = WrlSceneExporter.exportScene(scene, configuration, diagnosticsRef);
+        let written: boolean = WriterWrl.writeDocument(document!, destinationRef, configuration.getSignificantDigits());
         return written;
     }
 }

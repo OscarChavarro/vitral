@@ -17,22 +17,23 @@ export class RotateGizmo3DPainter {
     private constructor() {}
 
     /**
-    @param out receiver of the primitives
-    @param gizmo gizmo, with its camera and transformation matrix set
+    @param outRef receiver of the primitives
+    @param gizmoRef gizmo, with its camera and transformation matrix set
     */
-    public static paint(out: GizmoPrimitiveSink | null, gizmo: RotateGizmo | null): void {
-        if (out === null || gizmo === null) {
+    /// BORROW: `outRef`, `gizmoRef`: valid during the call
+    public static paint(outRef: GizmoPrimitiveSink | null, gizmoRef: RotateGizmo | null): void {
+        if (outRef === null || gizmoRef === null) {
             return;
         }
         for (let ring = 0; ring < RotateGizmo.RING_COUNT; ring++) {
-            const color = gizmo.getRingColor(ring);
-            for (const strip of gizmo.buildRingStrips(ring)) {
-                out.addStrip(strip, color, 1.0);
+            const color = gizmoRef.getRingColor(ring);
+            for (const strip of gizmoRef.buildRingStrips(ring)) {
+                outRef.addStrip(strip, color, 1.0);
             }
         }
-        out.addStrip(gizmo.buildCameraRingStrip(), gizmo.getCameraRingColor(), 1.0);
+        outRef.addStrip(gizmoRef.buildCameraRingStrip(), gizmoRef.getCameraRingColor(), 1.0);
 
         //- Translucent arc -----------------------------------------------
-        out.addFanAsPolygon(gizmo.buildArcFan(), gizmo.getArcColor(), RotateGizmo3DPainter.ARC_OPACITY);
+        outRef.addFanAsPolygon(gizmoRef.buildArcFan(), gizmoRef.getArcColor(), RotateGizmo3DPainter.ARC_OPACITY);
     }
 }

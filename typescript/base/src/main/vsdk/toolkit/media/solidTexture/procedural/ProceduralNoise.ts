@@ -8,21 +8,141 @@ Java's `Lattice`, a private nested holder for the eight-corner setup both
 `noise` and `differentialNoise` share.
 */
 class _Lattice {
-    public x = 0;
-    public y = 0;
-    public z = 0;
-    public lowerCellX = 0;
-    public lowerCellY = 0;
-    public lowerCellZ = 0;
-    public upperCellX = 0;
-    public upperCellY = 0;
-    public upperCellZ = 0;
-    public upperWeightX = 0;
-    public upperWeightY = 0;
-    public upperWeightZ = 0;
-    public lowerWeightX = 0;
-    public lowerWeightY = 0;
-    public lowerWeightZ = 0;
+    private x = 0;
+    private y = 0;
+    private z = 0;
+    private lowerCellX = 0;
+    private lowerCellY = 0;
+    private lowerCellZ = 0;
+    private upperCellX = 0;
+    private upperCellY = 0;
+    private upperCellZ = 0;
+    private upperWeightX = 0;
+    private upperWeightY = 0;
+    private upperWeightZ = 0;
+    private lowerWeightX = 0;
+    private lowerWeightY = 0;
+    private lowerWeightZ = 0;
+
+    public getX(): number {
+        return this.x;
+    }
+
+    public setX(value: number): void {
+        this.x = value;
+    }
+
+    public getY(): number {
+        return this.y;
+    }
+
+    public setY(value: number): void {
+        this.y = value;
+    }
+
+    public getZ(): number {
+        return this.z;
+    }
+
+    public setZ(value: number): void {
+        this.z = value;
+    }
+
+    public getLowerCellX(): number {
+        return this.lowerCellX;
+    }
+
+    public setLowerCellX(value: number): void {
+        this.lowerCellX = value;
+    }
+
+    public getLowerCellY(): number {
+        return this.lowerCellY;
+    }
+
+    public setLowerCellY(value: number): void {
+        this.lowerCellY = value;
+    }
+
+    public getLowerCellZ(): number {
+        return this.lowerCellZ;
+    }
+
+    public setLowerCellZ(value: number): void {
+        this.lowerCellZ = value;
+    }
+
+    public getUpperCellX(): number {
+        return this.upperCellX;
+    }
+
+    public setUpperCellX(value: number): void {
+        this.upperCellX = value;
+    }
+
+    public getUpperCellY(): number {
+        return this.upperCellY;
+    }
+
+    public setUpperCellY(value: number): void {
+        this.upperCellY = value;
+    }
+
+    public getUpperCellZ(): number {
+        return this.upperCellZ;
+    }
+
+    public setUpperCellZ(value: number): void {
+        this.upperCellZ = value;
+    }
+
+    public getUpperWeightX(): number {
+        return this.upperWeightX;
+    }
+
+    public setUpperWeightX(value: number): void {
+        this.upperWeightX = value;
+    }
+
+    public getUpperWeightY(): number {
+        return this.upperWeightY;
+    }
+
+    public setUpperWeightY(value: number): void {
+        this.upperWeightY = value;
+    }
+
+    public getUpperWeightZ(): number {
+        return this.upperWeightZ;
+    }
+
+    public setUpperWeightZ(value: number): void {
+        this.upperWeightZ = value;
+    }
+
+    public getLowerWeightX(): number {
+        return this.lowerWeightX;
+    }
+
+    public setLowerWeightX(value: number): void {
+        this.lowerWeightX = value;
+    }
+
+    public getLowerWeightY(): number {
+        return this.lowerWeightY;
+    }
+
+    public setLowerWeightY(value: number): void {
+        this.lowerWeightY = value;
+    }
+
+    public getLowerWeightZ(): number {
+        return this.lowerWeightZ;
+    }
+
+    public setLowerWeightZ(value: number): void {
+        this.lowerWeightZ = value;
+    }
 }
 
 /**
@@ -86,16 +206,31 @@ export class ProceduralNoise {
     private static readonly MAXSIZE = 267;
     private static readonly REAL_SCALE = 2.0 / 65535.0;
 
+    /// OWN: part of this object until `reset`, or until `initialize` makes it again
     private permutationTable: Int16Array | null = null;
+    /// OWN: part of this object until `reset`, or until `initialize` makes it again
     private rTable: Float64Array | null = null;
     private readonly sineLookUpTable: LookUpTableSine;
     private readonly checksumLookUpTable: LookUpTableChecksum16;
-    private readonly solidTextureStatistics: SolidTextureStatistics | null;
+    /// BORROW: counters of the caller, or null; must outlive this object
+    private solidTextureStatisticsRef: SolidTextureStatistics | null;
 
-    public constructor(solidTextureStatistics: SolidTextureStatistics | null = null) {
+    /// BORROW: `inSolidTextureStatisticsRef`: counters of the caller, or null; must outlive the noise that keeps them
+    public constructor(inSolidTextureStatisticsRef: SolidTextureStatistics | null = null) {
         this.sineLookUpTable = new LookUpTableSine(11);
         this.checksumLookUpTable = new LookUpTableChecksum16();
-        this.solidTextureStatistics = solidTextureStatistics;
+        this.solidTextureStatisticsRef = inSolidTextureStatisticsRef;
+    }
+
+    /**
+    Leaves the noise as a new one, without tables until `initialize`, so that
+    the objects that refer to it stay valid.
+    */
+    /// BORROW: `inSolidTextureStatisticsRef`: counters of the caller, or null; must outlive the noise that keeps them
+    public reset(inSolidTextureStatisticsRef: SolidTextureStatistics | null): void {
+        this.permutationTable = null;
+        this.rTable = null;
+        this.solidTextureStatisticsRef = inSolidTextureStatisticsRef;
     }
 
     public initialize(): void {
@@ -129,77 +264,78 @@ export class ProceduralNoise {
 
     public noise(x: number, y: number, z: number): number {
         this.ensureInitialized();
-        if (this.solidTextureStatistics !== null) {
-            this.solidTextureStatistics.setCallsToNoise(this.solidTextureStatistics.getCallsToNoise() + 1n);
+        if (this.solidTextureStatisticsRef !== null) {
+            this.solidTextureStatisticsRef.setCallsToNoise(this.solidTextureStatisticsRef.getCallsToNoise() + 1n);
         }
 
+        /// OWN: released at the end of this function
         const l: _Lattice = this.setupLattice(x, y, z);
         let sum: number;
         let m: number;
 
-        m = this.hash3d(l.lowerCellX, l.lowerCellY, l.lowerCellZ) & 0xff;
+        m = this.hash3d(l.getLowerCellX(), l.getLowerCellY(), l.getLowerCellZ()) & 0xff;
         sum = this.incrSum(
             m,
-            l.lowerWeightX * l.lowerWeightY * l.lowerWeightZ,
-            l.x - l.lowerCellX,
-            l.y - l.lowerCellY,
-            l.z - l.lowerCellZ,
+            l.getLowerWeightX() * l.getLowerWeightY() * l.getLowerWeightZ(),
+            l.getX() - l.getLowerCellX(),
+            l.getY() - l.getLowerCellY(),
+            l.getZ() - l.getLowerCellZ(),
         );
-        m = this.hash3d(l.upperCellX, l.lowerCellY, l.lowerCellZ) & 0xff;
+        m = this.hash3d(l.getUpperCellX(), l.getLowerCellY(), l.getLowerCellZ()) & 0xff;
         sum += this.incrSum(
             m,
-            l.upperWeightX * l.lowerWeightY * l.lowerWeightZ,
-            l.x - l.upperCellX,
-            l.y - l.lowerCellY,
-            l.z - l.lowerCellZ,
+            l.getUpperWeightX() * l.getLowerWeightY() * l.getLowerWeightZ(),
+            l.getX() - l.getUpperCellX(),
+            l.getY() - l.getLowerCellY(),
+            l.getZ() - l.getLowerCellZ(),
         );
-        m = this.hash3d(l.lowerCellX, l.upperCellY, l.lowerCellZ) & 0xff;
+        m = this.hash3d(l.getLowerCellX(), l.getUpperCellY(), l.getLowerCellZ()) & 0xff;
         sum += this.incrSum(
             m,
-            l.lowerWeightX * l.upperWeightY * l.lowerWeightZ,
-            l.x - l.lowerCellX,
-            l.y - l.upperCellY,
-            l.z - l.lowerCellZ,
+            l.getLowerWeightX() * l.getUpperWeightY() * l.getLowerWeightZ(),
+            l.getX() - l.getLowerCellX(),
+            l.getY() - l.getUpperCellY(),
+            l.getZ() - l.getLowerCellZ(),
         );
-        m = this.hash3d(l.upperCellX, l.upperCellY, l.lowerCellZ) & 0xff;
+        m = this.hash3d(l.getUpperCellX(), l.getUpperCellY(), l.getLowerCellZ()) & 0xff;
         sum += this.incrSum(
             m,
-            l.upperWeightX * l.upperWeightY * l.lowerWeightZ,
-            l.x - l.upperCellX,
-            l.y - l.upperCellY,
-            l.z - l.lowerCellZ,
+            l.getUpperWeightX() * l.getUpperWeightY() * l.getLowerWeightZ(),
+            l.getX() - l.getUpperCellX(),
+            l.getY() - l.getUpperCellY(),
+            l.getZ() - l.getLowerCellZ(),
         );
-        m = this.hash3d(l.lowerCellX, l.lowerCellY, l.upperCellZ) & 0xff;
+        m = this.hash3d(l.getLowerCellX(), l.getLowerCellY(), l.getUpperCellZ()) & 0xff;
         sum += this.incrSum(
             m,
-            l.lowerWeightX * l.lowerWeightY * l.upperWeightZ,
-            l.x - l.lowerCellX,
-            l.y - l.lowerCellY,
-            l.z - l.upperCellZ,
+            l.getLowerWeightX() * l.getLowerWeightY() * l.getUpperWeightZ(),
+            l.getX() - l.getLowerCellX(),
+            l.getY() - l.getLowerCellY(),
+            l.getZ() - l.getUpperCellZ(),
         );
-        m = this.hash3d(l.upperCellX, l.lowerCellY, l.upperCellZ) & 0xff;
+        m = this.hash3d(l.getUpperCellX(), l.getLowerCellY(), l.getUpperCellZ()) & 0xff;
         sum += this.incrSum(
             m,
-            l.upperWeightX * l.lowerWeightY * l.upperWeightZ,
-            l.x - l.upperCellX,
-            l.y - l.lowerCellY,
-            l.z - l.upperCellZ,
+            l.getUpperWeightX() * l.getLowerWeightY() * l.getUpperWeightZ(),
+            l.getX() - l.getUpperCellX(),
+            l.getY() - l.getLowerCellY(),
+            l.getZ() - l.getUpperCellZ(),
         );
-        m = this.hash3d(l.lowerCellX, l.upperCellY, l.upperCellZ) & 0xff;
+        m = this.hash3d(l.getLowerCellX(), l.getUpperCellY(), l.getUpperCellZ()) & 0xff;
         sum += this.incrSum(
             m,
-            l.lowerWeightX * l.upperWeightY * l.upperWeightZ,
-            l.x - l.lowerCellX,
-            l.y - l.upperCellY,
-            l.z - l.upperCellZ,
+            l.getLowerWeightX() * l.getUpperWeightY() * l.getUpperWeightZ(),
+            l.getX() - l.getLowerCellX(),
+            l.getY() - l.getUpperCellY(),
+            l.getZ() - l.getUpperCellZ(),
         );
-        m = this.hash3d(l.upperCellX, l.upperCellY, l.upperCellZ) & 0xff;
+        m = this.hash3d(l.getUpperCellX(), l.getUpperCellY(), l.getUpperCellZ()) & 0xff;
         sum += this.incrSum(
             m,
-            l.upperWeightX * l.upperWeightY * l.upperWeightZ,
-            l.x - l.upperCellX,
-            l.y - l.upperCellY,
-            l.z - l.upperCellZ,
+            l.getUpperWeightX() * l.getUpperWeightY() * l.getUpperWeightZ(),
+            l.getX() - l.getUpperCellX(),
+            l.getY() - l.getUpperCellY(),
+            l.getZ() - l.getUpperCellZ(),
         );
 
         sum += 0.5;
@@ -210,65 +346,66 @@ export class ProceduralNoise {
 
     public differentialNoise(x: number, y: number, z: number): Vector3Dd {
         this.ensureInitialized();
-        if (this.solidTextureStatistics !== null) {
-            this.solidTextureStatistics.setCallsToDNoise(this.solidTextureStatistics.getCallsToDNoise() + 1n);
+        if (this.solidTextureStatisticsRef !== null) {
+            this.solidTextureStatisticsRef.setCallsToDNoise(this.solidTextureStatisticsRef.getCallsToDNoise() + 1n);
         }
 
+        /// OWN: released at the end of this function
         const l: _Lattice = this.setupLattice(x, y, z);
-        let px: number = l.x - l.lowerCellX;
-        let py: number = l.y - l.lowerCellY;
-        let pz: number = l.z - l.lowerCellZ;
-        let s: number = l.lowerWeightX * l.lowerWeightY * l.lowerWeightZ;
-        let m: number = this.hash3d(l.lowerCellX, l.lowerCellY, l.lowerCellZ) & 0xff;
+        let px: number = l.getX() - l.getLowerCellX();
+        let py: number = l.getY() - l.getLowerCellY();
+        let pz: number = l.getZ() - l.getLowerCellZ();
+        let s: number = l.getLowerWeightX() * l.getLowerWeightY() * l.getLowerWeightZ();
+        let m: number = this.hash3d(l.getLowerCellX(), l.getLowerCellY(), l.getLowerCellZ()) & 0xff;
         let rx: number = this.incrSum(m, s, px, py, pz);
         let ry: number = this.incrSum(m + 4, s, px, py, pz);
         let rz: number = this.incrSum(m + 8, s, px, py, pz);
 
-        m = this.hash3d(l.upperCellX, l.lowerCellY, l.lowerCellZ) & 0xff;
-        px = l.x - l.upperCellX;
-        s = l.upperWeightX * l.lowerWeightY * l.lowerWeightZ;
+        m = this.hash3d(l.getUpperCellX(), l.getLowerCellY(), l.getLowerCellZ()) & 0xff;
+        px = l.getX() - l.getUpperCellX();
+        s = l.getUpperWeightX() * l.getLowerWeightY() * l.getLowerWeightZ();
         rx += this.incrSum(m, s, px, py, pz);
         ry += this.incrSum(m + 4, s, px, py, pz);
         rz += this.incrSum(m + 8, s, px, py, pz);
 
-        m = this.hash3d(l.upperCellX, l.upperCellY, l.lowerCellZ) & 0xff;
-        py = l.y - l.upperCellY;
-        s = l.upperWeightX * l.upperWeightY * l.lowerWeightZ;
+        m = this.hash3d(l.getUpperCellX(), l.getUpperCellY(), l.getLowerCellZ()) & 0xff;
+        py = l.getY() - l.getUpperCellY();
+        s = l.getUpperWeightX() * l.getUpperWeightY() * l.getLowerWeightZ();
         rx += this.incrSum(m, s, px, py, pz);
         ry += this.incrSum(m + 4, s, px, py, pz);
         rz += this.incrSum(m + 8, s, px, py, pz);
 
-        m = this.hash3d(l.lowerCellX, l.upperCellY, l.lowerCellZ) & 0xff;
-        px = l.x - l.lowerCellX;
-        s = l.lowerWeightX * l.upperWeightY * l.lowerWeightZ;
+        m = this.hash3d(l.getLowerCellX(), l.getUpperCellY(), l.getLowerCellZ()) & 0xff;
+        px = l.getX() - l.getLowerCellX();
+        s = l.getLowerWeightX() * l.getUpperWeightY() * l.getLowerWeightZ();
         rx += this.incrSum(m, s, px, py, pz);
         ry += this.incrSum(m + 4, s, px, py, pz);
         rz += this.incrSum(m + 8, s, px, py, pz);
 
-        m = this.hash3d(l.lowerCellX, l.upperCellY, l.upperCellZ) & 0xff;
-        pz = l.z - l.upperCellZ;
-        s = l.lowerWeightX * l.upperWeightY * l.upperWeightZ;
+        m = this.hash3d(l.getLowerCellX(), l.getUpperCellY(), l.getUpperCellZ()) & 0xff;
+        pz = l.getZ() - l.getUpperCellZ();
+        s = l.getLowerWeightX() * l.getUpperWeightY() * l.getUpperWeightZ();
         rx += this.incrSum(m, s, px, py, pz);
         ry += this.incrSum(m + 4, s, px, py, pz);
         rz += this.incrSum(m + 8, s, px, py, pz);
 
-        m = this.hash3d(l.upperCellX, l.upperCellY, l.upperCellZ) & 0xff;
-        px = l.x - l.upperCellX;
-        s = l.upperWeightX * l.upperWeightY * l.upperWeightZ;
+        m = this.hash3d(l.getUpperCellX(), l.getUpperCellY(), l.getUpperCellZ()) & 0xff;
+        px = l.getX() - l.getUpperCellX();
+        s = l.getUpperWeightX() * l.getUpperWeightY() * l.getUpperWeightZ();
         rx += this.incrSum(m, s, px, py, pz);
         ry += this.incrSum(m + 4, s, px, py, pz);
         rz += this.incrSum(m + 8, s, px, py, pz);
 
-        m = this.hash3d(l.upperCellX, l.lowerCellY, l.upperCellZ) & 0xff;
-        py = l.y - l.lowerCellY;
-        s = l.upperWeightX * l.lowerWeightY * l.upperWeightZ;
+        m = this.hash3d(l.getUpperCellX(), l.getLowerCellY(), l.getUpperCellZ()) & 0xff;
+        py = l.getY() - l.getLowerCellY();
+        s = l.getUpperWeightX() * l.getLowerWeightY() * l.getUpperWeightZ();
         rx += this.incrSum(m, s, px, py, pz);
         ry += this.incrSum(m + 4, s, px, py, pz);
         rz += this.incrSum(m + 8, s, px, py, pz);
 
-        m = this.hash3d(l.lowerCellX, l.lowerCellY, l.upperCellZ) & 0xff;
-        px = l.x - l.lowerCellX;
-        s = l.lowerWeightX * l.lowerWeightY * l.upperWeightZ;
+        m = this.hash3d(l.getLowerCellX(), l.getLowerCellY(), l.getUpperCellZ()) & 0xff;
+        px = l.getX() - l.getLowerCellX();
+        s = l.getLowerWeightX() * l.getLowerWeightY() * l.getUpperWeightZ();
         rx += this.incrSum(m, s, px, py, pz);
         ry += this.incrSum(m + 4, s, px, py, pz);
         rz += this.incrSum(m + 8, s, px, py, pz);
@@ -299,6 +436,7 @@ export class ProceduralNoise {
         return new Vector3Dd(rx, ry, rz);
     }
 
+    /// BORROW (return): table of this object; valid while it lives
     public hashTable(): Int16Array | null {
         return this.permutationTable;
     }
@@ -314,6 +452,7 @@ export class ProceduralNoise {
     }
 
     private initTextureTable(): void {
+        /// OWN: released at the end of this function
         const random = new _CRandom(0);
         const table = new Int16Array(4096);
         for (let i = 0; i < 4096; i++) {
@@ -360,22 +499,23 @@ export class ProceduralNoise {
     }
 
     private setupLattice(x: number, y: number, z: number): _Lattice {
+        /// OWN: returned to the caller
         const l = new _Lattice();
-        l.x = x - ProceduralNoise.MIN_X;
-        l.y = y - ProceduralNoise.MIN_Y;
-        l.z = z - ProceduralNoise.MIN_Z;
-        l.lowerCellX = Math.trunc(l.x);
-        l.lowerCellY = Math.trunc(l.y);
-        l.lowerCellZ = Math.trunc(l.z);
-        l.upperCellX = l.lowerCellX + 1;
-        l.upperCellY = l.lowerCellY + 1;
-        l.upperCellZ = l.lowerCellZ + 1;
-        l.upperWeightX = this.sCurve(l.x - l.lowerCellX);
-        l.upperWeightY = this.sCurve(l.y - l.lowerCellY);
-        l.upperWeightZ = this.sCurve(l.z - l.lowerCellZ);
-        l.lowerWeightX = 1.0 - l.upperWeightX;
-        l.lowerWeightY = 1.0 - l.upperWeightY;
-        l.lowerWeightZ = 1.0 - l.upperWeightZ;
+        l.setX(x - ProceduralNoise.MIN_X);
+        l.setY(y - ProceduralNoise.MIN_Y);
+        l.setZ(z - ProceduralNoise.MIN_Z);
+        l.setLowerCellX(Math.trunc(l.getX()));
+        l.setLowerCellY(Math.trunc(l.getY()));
+        l.setLowerCellZ(Math.trunc(l.getZ()));
+        l.setUpperCellX(l.getLowerCellX() + 1);
+        l.setUpperCellY(l.getLowerCellY() + 1);
+        l.setUpperCellZ(l.getLowerCellZ() + 1);
+        l.setUpperWeightX(this.sCurve(l.getX() - l.getLowerCellX()));
+        l.setUpperWeightY(this.sCurve(l.getY() - l.getLowerCellY()));
+        l.setUpperWeightZ(this.sCurve(l.getZ() - l.getLowerCellZ()));
+        l.setLowerWeightX(1.0 - l.getUpperWeightX());
+        l.setLowerWeightY(1.0 - l.getUpperWeightY());
+        l.setLowerWeightZ(1.0 - l.getUpperWeightZ());
         return l;
     }
 

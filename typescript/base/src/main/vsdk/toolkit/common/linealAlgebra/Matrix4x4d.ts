@@ -13,10 +13,11 @@ export class Matrix4x4d extends FundamentalEntity {
     private static readonly SINGULARITY_TOLERANCE = 1e-15;
     private readonly m: number[][];
     public constructor();
-    public constructor(o: Matrix4x4d | number[][]);
-    public constructor(o: Matrix4x4d | number[][] = Matrix4x4d.buildIdentityValues()) {
+    /// BORROW: `oRef`: valid during the call
+    public constructor(oRef: Matrix4x4d | number[][]);
+    public constructor(oRef: Matrix4x4d | number[][] = Matrix4x4d.buildIdentityValues()) {
         super();
-        const a = o instanceof Matrix4x4d ? o.m : o;
+        const a = oRef instanceof Matrix4x4d ? oRef.m : oRef;
         Matrix4x4d.validate4x4(a);
         this.m = Matrix4x4d.deepCopy(a);
     }
@@ -28,8 +29,9 @@ export class Matrix4x4d extends FundamentalEntity {
             [0, 0, 0, 1],
         ];
     }
-    public static copyOf(o: Matrix4x4d | number[][]): Matrix4x4d {
-        return new Matrix4x4d(o);
+    /// BORROW: `oRef`: valid during the call
+    public static copyOf(oRef: Matrix4x4d | number[][]): Matrix4x4d {
+        return new Matrix4x4d(oRef);
     }
     public static identityMatrix(): Matrix4x4d {
         return new Matrix4x4d();
@@ -47,6 +49,7 @@ export class Matrix4x4d extends FundamentalEntity {
         a[r]![c] = v;
         return new Matrix4x4d(a);
     }
+    /// OWN (return): new array of rows; the caller owns the rows and the array
     public toArrayCopy(): number[][] {
         return Matrix4x4d.deepCopy(this.m);
     }
@@ -372,15 +375,19 @@ export class Matrix4x4d extends FundamentalEntity {
         r1 = r1.importFromQuaternion(r1.exportToQuaternion().normalized());
         return r1.get(2, 1) >= 0 ? Math.acos(r1.get(1, 1)) : -Math.acos(r1.get(1, 1));
     }
+    /// OWN (return): new array; the caller owns it
     public exportToDoubleArrayRowOrder(): Float64Array {
         return new Float64Array(this.m.flat());
     }
+    /// OWN (return): new array; the caller owns it
     public exportToFloatArrayRowOrder(): Float32Array {
         return new Float32Array(this.m.flat());
     }
+    /// OWN (return): new array; the caller owns it
     public exportToDoubleArrayColumnOrder(): Float64Array {
         return new Float64Array(this.m[0]!.map((_, column) => this.m.map((row) => row[column]!)).flat());
     }
+    /// OWN (return): new array; the caller owns it
     public exportToFloatArrayColumnOrder(): Float32Array {
         return new Float32Array(this.exportToDoubleArrayColumnOrder());
     }

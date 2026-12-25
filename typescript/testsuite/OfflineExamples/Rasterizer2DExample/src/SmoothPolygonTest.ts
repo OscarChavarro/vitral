@@ -23,13 +23,13 @@ export class SmoothPolygonTest {
         const fillcolor: RGBPixel = new RGBPixel();
         const bordercolor: RGBPixel = new RGBPixel();
 
-        fillcolor.r = -1;
-        fillcolor.g = 0;
-        fillcolor.b = 0;
+        fillcolor.setR(-1);
+        fillcolor.setG(0);
+        fillcolor.setB(0);
 
-        bordercolor.r = -1;
-        bordercolor.g = -1;
-        bordercolor.b = 0;
+        bordercolor.setR(-1);
+        bordercolor.setG(-1);
+        bordercolor.setB(0);
 
         img = new RGBImageUncompressed();
         img.init(outputWidth, outputHeight);

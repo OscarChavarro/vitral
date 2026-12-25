@@ -50,15 +50,13 @@ export class SimpleBody extends SceneSolid {
     private hasTranslationOnlyTransform: boolean;
     private hasIdentityTransform: boolean;
 
-    private material: SimpleMaterial | null;
-    /// False when the material is shared (see `setMaterialReference`)
-    private ownsMaterial: boolean;
-    private texture: Image | null;
-    /// False when the texture is shared (see `setTextureReference`)
-    private ownsTexture: boolean;
-    private normalMap: NormalMap | null;
-    /// False when the normal map is shared (see `setNormalMapReference`)
-    private ownsNormalMap: boolean;
+    /// BORROW: material in use, or null. This body holds the one given to `setMaterial`, until it is replaced or released with this object; the one given to `setMaterialReference` is of the caller
+    private materialRef: SimpleMaterial | null;
+    /// BORROW: texture in use, or null. This body holds the one given to `setTexture`, until it is replaced or released with this object; the one given to `setTextureReference` is of the caller
+    private textureRef: Image | null;
+    /// BORROW: normal map in use, or null. This body holds the one given to `setNormalMap`, until it is replaced or released with this object; the one given to `setNormalMapReference` is of the caller
+    private normalMapRef: NormalMap | null;
+    /// OWN: part of this object until `SimpleBody.setNormalMap` or `SimpleBody.setNormalMapReference`
     private normalMapRgb: RGBImageUncompressed | null;
 
     public constructor() {
@@ -79,12 +77,9 @@ export class SimpleBody extends SceneSolid {
         this.hasTranslationOnlyTransform = true;
         this.hasIdentityTransform = true;
         // The TypeScript port keeps its historical default material; C++ starts with none.
-        this.material = new SimpleMaterial();
-        this.ownsMaterial = true;
-        this.texture = null;
-        this.ownsTexture = true;
-        this.normalMap = null;
-        this.ownsNormalMap = true;
+        this.materialRef = new SimpleMaterial();
+        this.textureRef = null;
+        this.normalMapRef = null;
         this.normalMapRgb = null;
     }
 
@@ -174,12 +169,14 @@ export class SimpleBody extends SceneSolid {
         this.markModified();
     }
 
+    /// BORROW (return): attribute `materialRef`
     public getMaterial(): SimpleMaterial | null {
-        return this.material;
+        return this.materialRef;
     }
 
+    /// BORROW (return): attribute `materialRef`
     public override getSurfaceMaterial(): SimpleMaterial | null {
-        return this.material;
+        return this.materialRef;
     }
 
     /**
@@ -193,60 +190,63 @@ export class SimpleBody extends SceneSolid {
     }
 
     public getAppearance(_index: number): SurfaceAppearance {
-        return new SurfaceAppearance(this.material, this.texture, this.normalMap);
+        return new SurfaceAppearance(this.materialRef, this.textureRef, this.normalMapRef);
     }
 
     /**
-    Sets the material, taking its ownership (it is deleted with this body or
-    when replaced).
+    Sets the material, taking its ownership (it is held until this body ends or
+    it is replaced).
     @param m new material, or null
     */
+    /// OWN: `m`: ownership passes to this body; held until it is replaced or released with it
     public setMaterial(m: SimpleMaterial | null): void {
-        this.material = m;
-        this.ownsMaterial = true;
+        this.materialRef = m;
         this.markModified();
     }
 
     /**
-    Sets a material shared with other owners: this body does not delete it.
-    @param m shared material, or null
+    Sets a material shared with other owners: this body does not own it.
+    @param mRef shared material, or null
     */
-    public setMaterialReference(m: SimpleMaterial | null): void {
-        this.material = m;
-        this.ownsMaterial = false;
+    /// BORROW: `mRef`: material of another owner; must outlive this body or be replaced before
+    public setMaterialReference(mRef: SimpleMaterial | null): void {
+        this.materialRef = mRef;
         this.markModified();
     }
 
+    /// BORROW (return): attribute `textureRef`
     public getTexture(): Image | null {
-        return this.texture;
+        return this.textureRef;
     }
 
     /**
-    Sets the texture, taking its ownership (it is deleted with this body or
-    when replaced).
+    Sets the texture, taking its ownership (it is held until this body ends or
+    it is replaced).
     @param inTexture new texture, or null
     */
+    /// OWN: `inTexture`: ownership passes to this body; held until it is replaced or released with it
     public setTexture(inTexture: Image | null): void {
-        this.texture = inTexture;
-        this.ownsTexture = true;
+        this.textureRef = inTexture;
         this.markModified();
     }
 
     /**
     Sets a texture shared with other owners, such as a scene resource
-    (`SimpleScene.addImage`): this body does not delete it.
-    @param inTexture shared texture, or null
+    (`SimpleScene.addImage`): this body does not own it.
+    @param inTextureRef shared texture, or null
     */
-    public setTextureReference(inTexture: Image | null): void {
-        this.texture = inTexture;
-        this.ownsTexture = false;
+    /// BORROW: `inTextureRef`: image of another owner, as `SimpleScene.addImage`; must outlive this body
+    public setTextureReference(inTextureRef: Image | null): void {
+        this.textureRef = inTextureRef;
         this.markModified();
     }
 
+    /// BORROW (return): attribute `normalMapRef`
     public getNormalMap(): NormalMap | null {
-        return this.normalMap;
+        return this.normalMapRef;
     }
 
+    /// BORROW (return): attribute `normalMapRgb`
     public getNormalMapRgb(): RGBImageUncompressed | null {
         return this.normalMapRgb;
     }
@@ -255,23 +255,23 @@ export class SimpleBody extends SceneSolid {
     Sets the normal map, taking its ownership.
     @param inNormalMap new normal map, or null
     */
+    /// OWN: `inNormalMap`: ownership passes to this body; held until it is replaced or released with it
     public setNormalMap(inNormalMap: NormalMap | null): void {
-        this.normalMap = inNormalMap;
-        this.ownsNormalMap = true;
+        this.normalMapRef = inNormalMap;
         this.normalMapRgb = inNormalMap ? new NormalMapTexture(inNormalMap) : null;
         this.markModified();
     }
 
     /**
     Sets a normal map shared with other owners, such as a scene resource
-    (`SimpleScene.addNormalMap`): this body does not delete it. The body
+    (`SimpleScene.addNormalMap`): this body does not own it. The body
     keeps its own RGB encoding of the map.
-    @param inNormalMap shared normal map, or null
+    @param inNormalMapRef shared normal map, or null
     */
-    public setNormalMapReference(inNormalMap: NormalMap | null): void {
-        this.normalMap = inNormalMap;
-        this.ownsNormalMap = false;
-        this.normalMapRgb = inNormalMap ? new NormalMapTexture(inNormalMap) : null;
+    /// BORROW: `inNormalMapRef`: normal map of another owner, as `SimpleScene.addNormalMap`; must outlive this body
+    public setNormalMapReference(inNormalMapRef: NormalMap | null): void {
+        this.normalMapRef = inNormalMapRef;
+        this.normalMapRgb = inNormalMapRef ? new NormalMapTexture(inNormalMapRef) : null;
         this.markModified();
     }
 
@@ -385,38 +385,49 @@ export class SimpleBody extends SceneSolid {
         return this.rotationQuaternion.rotate(scaledPoint).add(this.position);
     }
 
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inRay: Ray): Ray | null;
     /** Java overloads `doIntersectionFirstHit(Ray, RayHit)` and the same with
     the scratch of the calling thread (see `Geometry.doIntersectionFirstHit`)
-    @param workspace scratch of the calling thread, or null (or omitted) */
-    public doIntersectionFirstHit(inOutRay: Ray, outHit: RayHit | null, workspace?: RayQueryWorkspace | null): boolean;
+    @param workspaceRef scratch of the calling thread, or null (or omitted) */
+    /// BORROW: `outHitRef`: valid during the call
+    /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this call
+    public doIntersectionFirstHit(
+        inOutRay: Ray,
+        outHitRef: RayHit | null,
+        workspaceRef?: RayQueryWorkspace | null,
+    ): boolean;
     public doIntersectionFirstHit(
         inOutRay: Ray,
         outHitArgument?: RayHit | null,
         workspaceArgument?: RayQueryWorkspace | null,
     ): boolean | Ray | null {
         if (arguments.length === 1) {
+            /// OWN: released at the end of this function
             const firstHit = new RayHit();
             if (!this.doIntersectionFirstHit(inOutRay, firstHit) || firstHit.getRay() === null) {
                 return null;
             }
             return new Ray(firstHit.getRay()!);
         }
-        const outHit: RayHit | null = outHitArgument ?? null;
-        const workspace: RayQueryWorkspace | null = workspaceArgument ?? null;
+        /// BORROW: parameter `outHitArgument`; valid in this function
+        const outHitRef: RayHit | null = outHitArgument ?? null;
+        /// BORROW: parameter `workspaceArgument`; valid in this function
+        const workspaceRef: RayQueryWorkspace | null = workspaceArgument ?? null;
         if (this.geometry === null || (!this.explicitAffinePlacement && !this.hasInvertibleScale)) {
             return false;
         }
-        if (this.explicitAffinePlacement) return this.doIntersectionWithAffinePlacement(inOutRay, outHit, workspace);
+        if (this.explicitAffinePlacement)
+            return this.doIntersectionWithAffinePlacement(inOutRay, outHitRef, workspaceRef);
 
-        const requestedDetailMask = outHit !== null ? outHit.getRequiredDetailMask() : RayHit.DETAIL_NONE;
+        const requestedDetailMask = outHitRef !== null ? outHitRef.getRequiredDetailMask() : RayHit.DETAIL_NONE;
 
         if (
             this.hasTranslationOnlyTransform &&
             requestedDetailMask === RayHit.DETAIL_NONE &&
             this.hasSphereGeometry()
         ) {
-            return this.doIntersectionWithTranslationOnlySphereFastPath(inOutRay, outHit);
+            return this.doIntersectionWithTranslationOnlySphereFastPath(inOutRay, outHitRef);
         }
 
         if (this.hasIdentityTransform) {
@@ -425,21 +436,21 @@ export class SimpleBody extends SceneSolid {
                     this.geometry,
                     this.hasBoundsTestedGeometry(),
                     inOutRay,
-                    outHit as RayHit,
-                    workspace,
+                    outHitRef as RayHit,
+                    workspaceRef,
                 )
             ) {
                 return false;
             }
             if (requestedDetailMask !== RayHit.DETAIL_NONE) {
-                outHit!.setObjectPoint(outHit!.getPoint());
-                outHit!.setMaterialIndex(0);
+                outHitRef!.setObjectPoint(outHitRef!.getPoint());
+                outHitRef!.setMaterialIndex(0);
             }
             return true;
         }
 
         if (this.hasTranslationOnlyTransform) {
-            return this.doIntersectionWithTranslationOnly(inOutRay, outHit, requestedDetailMask, workspace);
+            return this.doIntersectionWithTranslationOnly(inOutRay, outHitRef, requestedDetailMask, workspaceRef);
         }
 
         const translatedOrigin = inOutRay.getOrigin().subtract(this.position);
@@ -470,22 +481,22 @@ export class SimpleBody extends SceneSolid {
         }
 
         const localRay = new Ray(localOrigin, localDirection, localRayT);
-        const requestedStoreRay = outHit !== null ? outHit.shouldStoreRay() : false;
+        const requestedStoreRay = outHitRef !== null ? outHitRef.shouldStoreRay() : false;
 
-        if (outHit !== null) {
-            outHit.setStoreRay(false);
-            outHit.resetForDistanceOnly();
+        if (outHitRef !== null) {
+            outHitRef.setStoreRay(false);
+            outHitRef.resetForDistanceOnly();
             if (
                 !SurfaceRayIntersection.doIntersectionFirstHit(
                     this.geometry,
                     this.hasBoundsTestedGeometry(),
                     localRay,
-                    outHit,
-                    workspace,
+                    outHitRef,
+                    workspaceRef,
                 )
             ) {
-                outHit.setStoreRay(requestedStoreRay);
-                outHit.setRequiredDetailMask(requestedDetailMask);
+                outHitRef.setStoreRay(requestedStoreRay);
+                outHitRef.setRequiredDetailMask(requestedDetailMask);
                 return false;
             }
         } else {
@@ -498,35 +509,35 @@ export class SimpleBody extends SceneSolid {
                     this.hasBoundsTestedGeometry(),
                     localRay,
                     localHitStorage,
-                    workspace,
+                    workspaceRef,
                 )
             ) {
                 return false;
             }
         }
 
-        if (outHit !== null) {
+        if (outHitRef !== null) {
             let localHitT: number;
-            if (outHit.getRay() !== null) {
-                localHitT = outHit.getRay()!.getT();
-            } else if (outHit.hasHitDistance()) {
-                localHitT = outHit.getHitDistance();
+            if (outHitRef.getRay() !== null) {
+                localHitT = outHitRef.getRay()!.getT();
+            } else if (outHitRef.hasHitDistance()) {
+                localHitT = outHitRef.getHitDistance();
             } else {
                 return false;
             }
 
             const worldT = localHitT / localDirectionLength;
 
-            outHit.setStoreRay(requestedStoreRay);
-            outHit.setRequiredDetailMask(requestedDetailMask);
+            outHitRef.setStoreRay(requestedStoreRay);
+            outHitRef.setRequiredDetailMask(requestedDetailMask);
             if (requestedStoreRay || requestedDetailMask !== RayHit.DETAIL_NONE) {
                 const worldRay = inOutRay.withT(worldT);
-                outHit.setRay(worldRay);
+                outHitRef.setRay(worldRay);
                 if (requestedDetailMask !== RayHit.DETAIL_NONE) {
-                    this.doExtraInformation(worldRay, worldT, outHit);
+                    this.doExtraInformation(worldRay, worldT, outHitRef);
                 }
             } else {
-                outHit.setHitDistance(worldT);
+                outHitRef.setHitDistance(worldT);
             }
         }
         return true;
@@ -535,9 +546,10 @@ export class SimpleBody extends SceneSolid {
     /**
     Whether the first-hit query of this body, without surface detail, is the
     one of a sphere in world coordinates.
-    @param centerAndRadius receives the four values when it is
+    @param centerAndRadiusRef receives the four values when it is
     */
-    public queryTranslatedSphere(centerAndRadius: number[]): boolean {
+    /// BORROW: `centerAndRadiusRef`: valid during the call
+    public queryTranslatedSphere(centerAndRadiusRef: number[]): boolean {
         // A subclass may answer the ray queries in another way
         if (
             this.constructor !== SimpleBody ||
@@ -549,22 +561,24 @@ export class SimpleBody extends SceneSolid {
         ) {
             return false;
         }
-        centerAndRadius[0] = this.position.x();
-        centerAndRadius[1] = this.position.y();
-        centerAndRadius[2] = this.position.z();
-        centerAndRadius[3] = (this.geometry as Sphere).getRadius();
+        centerAndRadiusRef[0] = this.position.x();
+        centerAndRadiusRef[1] = this.position.y();
+        centerAndRadiusRef[2] = this.position.z();
+        centerAndRadiusRef[3] = (this.geometry as Sphere).getRadius();
         return true;
     }
 
-    private doIntersectionWithTranslationOnlySphereFastPath(inOutRay: Ray, outHit: RayHit | null): boolean {
-        const sphere = this.geometry as Sphere;
+    /// BORROW: `outHitRef`: valid during the call
+    private doIntersectionWithTranslationOnlySphereFastPath(inOutRay: Ray, outHitRef: RayHit | null): boolean {
+        /// BORROW: attribute `geometry`; valid in this function
+        const sphereRef = this.geometry as Sphere;
         const t = [0],
             farT = [0];
         if (
             Sphere.intersectionRoots(
                 inOutRay.getOrigin().subtract(this.position),
                 inOutRay.getDirection(),
-                sphere.getRadius(),
+                sphereRef.getRadius(),
                 new RayCrossingQuery(0, Double.POSITIVE_INFINITY),
                 t,
                 farT,
@@ -573,20 +587,21 @@ export class SimpleBody extends SceneSolid {
             return false;
         }
 
-        if (outHit !== null) {
-            if (outHit.shouldStoreRay()) {
-                outHit.setRay(inOutRay.withT(t[0]!));
+        if (outHitRef !== null) {
+            if (outHitRef.shouldStoreRay()) {
+                outHitRef.setRay(inOutRay.withT(t[0]!));
             } else {
-                outHit.setHitDistance(t[0]!);
+                outHitRef.setHitDistance(t[0]!);
             }
         }
         return true;
     }
 
+    /// BORROW: `outHitRef`, `workspaceRef`: valid during the call
     private doIntersectionWithAffinePlacement(
         ray: Ray,
-        outHit: RayHit | null,
-        workspace: RayQueryWorkspace | null,
+        outHitRef: RayHit | null,
+        workspaceRef: RayQueryWorkspace | null,
     ): boolean {
         const inverse = this.affinePlacement.getInverse();
         const origin = inverse.multiply(ray.getOrigin());
@@ -604,7 +619,7 @@ export class SimpleBody extends SceneSolid {
                 this.hasBoundsTestedGeometry(),
                 localRay,
                 localHit,
-                workspace,
+                workspaceRef,
             )
         )
             return false;
@@ -612,19 +627,21 @@ export class SimpleBody extends SceneSolid {
         if (!localHit.getRay() && !localHit.hasHitDistance()) return false;
         const worldT = distance / length;
         if (!Double.isFinite(worldT)) return false;
-        if (outHit) {
-            outHit.setMeshIndex(localHit.getMeshIndex());
-            outHit.setTriangleIndex(localHit.getTriangleIndex());
-            if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
+        if (outHitRef) {
+            outHitRef.setMeshIndex(localHit.getMeshIndex());
+            outHitRef.setTriangleIndex(localHit.getTriangleIndex());
+            if (outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData()) {
                 const worldRay = ray.withT(worldT);
-                outHit.setRay(worldRay);
-                if (outHit.needsAnySurfaceData()) this.doExtraInformationWithAffinePlacement(worldRay, worldT, outHit);
-            } else outHit.setHitDistance(worldT);
+                outHitRef.setRay(worldRay);
+                if (outHitRef.needsAnySurfaceData())
+                    this.doExtraInformationWithAffinePlacement(worldRay, worldT, outHitRef);
+            } else outHitRef.setHitDistance(worldT);
         }
         return true;
     }
 
-    private doExtraInformationWithAffinePlacement(ray: Ray, t: number, hit: RayHit): void {
+    /// BORROW: `hitRef`: valid during the call
+    private doExtraInformationWithAffinePlacement(ray: Ray, t: number, hitRef: RayHit): void {
         const forward = this.affinePlacement.getForward();
         const inverse = this.affinePlacement.getInverse();
         const origin = inverse.multiply(ray.getOrigin());
@@ -632,14 +649,14 @@ export class SimpleBody extends SceneSolid {
         const length = rawDirection.length();
         if (!Double.isFinite(length) || length <= VSDK.EPSILON) return;
         const localRay = new Ray(origin, rawDirection, t * length);
-        this.geometry!.doExtraInformation(localRay, t * length, hit);
-        if (hit.needsPoint()) {
-            hit.setObjectPoint(hit.getPoint());
-            hit.setPoint(forward.multiply(hit.getPoint()));
+        this.geometry!.doExtraInformation(localRay, t * length, hitRef);
+        if (hitRef.needsPoint()) {
+            hitRef.setObjectPoint(hitRef.getPoint());
+            hitRef.setPoint(forward.multiply(hitRef.getPoint()));
         }
-        if (hit.needsNormal()) {
-            const n = hit.getNormal();
-            hit.setNormal(
+        if (hitRef.needsNormal()) {
+            const n = hitRef.getNormal();
+            hitRef.setNormal(
                 new Vector3Dd(
                     inverse.get(0, 0) * n.x() + inverse.get(1, 0) * n.y() + inverse.get(2, 0) * n.z(),
                     inverse.get(0, 1) * n.x() + inverse.get(1, 1) * n.y() + inverse.get(2, 1) * n.z(),
@@ -647,26 +664,30 @@ export class SimpleBody extends SceneSolid {
                 ).normalized(),
             );
         }
-        if (hit.needsTangent()) hit.setTangent(forward.withoutTranslation().multiply(hit.getTangent()).normalized());
-        hit.setMaterialIndex(0);
-        hit.setRay(ray.withT(t));
+        if (hitRef.needsTangent())
+            hitRef.setTangent(forward.withoutTranslation().multiply(hitRef.getTangent()).normalized());
+        hitRef.setMaterialIndex(0);
+        hitRef.setRay(ray.withT(t));
     }
 
+    /// BORROW: `outHitRef`: valid during the call
+    /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this call
     private doIntersectionWithTranslationOnly(
         inOutRay: Ray,
-        outHit: RayHit | null,
+        outHitRef: RayHit | null,
         requiredDetailMask: number,
-        workspace: RayQueryWorkspace | null,
+        workspaceRef: RayQueryWorkspace | null,
     ): boolean {
         const localRay = inOutRay.withOrigin(inOutRay.getOrigin().subtract(this.position));
 
-        const localHitStorage = outHit !== null ? null : new RayHit();
-        const hit = outHit !== null ? outHit : localHitStorage!;
+        const localHitStorage = outHitRef !== null ? null : new RayHit();
+        /// BORROW: parameter `outHitRef`; valid in this function
+        const hitRef = outHitRef !== null ? outHitRef : localHitStorage!;
 
         if (requiredDetailMask === RayHit.DETAIL_NONE) {
-            hit.resetForDistanceOnly();
+            hitRef.resetForDistanceOnly();
         } else {
-            hit.reset(requiredDetailMask);
+            hitRef.reset(requiredDetailMask);
         }
 
         if (
@@ -674,43 +695,43 @@ export class SimpleBody extends SceneSolid {
                 this.geometry,
                 this.hasBoundsTestedGeometry(),
                 localRay,
-                hit,
-                workspace,
+                hitRef,
+                workspaceRef,
             )
         ) {
             return false;
         }
 
         let localHitT: number;
-        if (hit.getRay() !== null) {
-            localHitT = hit.getRay()!.getT();
-        } else if (hit.hasHitDistance()) {
-            localHitT = hit.getHitDistance();
+        if (hitRef.getRay() !== null) {
+            localHitT = hitRef.getRay()!.getT();
+        } else if (hitRef.hasHitDistance()) {
+            localHitT = hitRef.getHitDistance();
         } else {
             return false;
         }
 
-        if (outHit !== null) {
-            if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
-                outHit.setRay(inOutRay.withT(localHitT));
+        if (outHitRef !== null) {
+            if (outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData()) {
+                outHitRef.setRay(inOutRay.withT(localHitT));
             } else {
-                outHit.setHitDistance(localHitT);
+                outHitRef.setHitDistance(localHitT);
             }
-            if (outHit.needsPoint()) {
-                outHit.setObjectPoint(hit.getPoint());
-                outHit.setPoint(hit.getPoint().add(this.position));
+            if (outHitRef.needsPoint()) {
+                outHitRef.setObjectPoint(hitRef.getPoint());
+                outHitRef.setPoint(hitRef.getPoint().add(this.position));
             }
-            if (outHit.needsNormal()) {
-                outHit.setNormal(hit.getNormal());
+            if (outHitRef.needsNormal()) {
+                outHitRef.setNormal(hitRef.getNormal());
             }
-            if (outHit.needsTextureCoordinates()) {
-                outHit.setU(hit.getU());
-                outHit.setV(hit.getV());
+            if (outHitRef.needsTextureCoordinates()) {
+                outHitRef.setU(hitRef.getU());
+                outHitRef.setV(hitRef.getV());
             }
-            if (outHit.needsTangent()) {
-                outHit.setTangent(hit.getTangent());
+            if (outHitRef.needsTangent()) {
+                outHitRef.setTangent(hitRef.getTangent());
             }
-            outHit.setMaterialIndex(0);
+            outHitRef.setMaterialIndex(0);
         }
 
         return true;
@@ -745,22 +766,32 @@ export class SimpleBody extends SceneSolid {
         return this.geometry.computeQuantitativeInvisibility(myOrigin, myPoint);
     }
 
-    public override doExtraInformation(_inRay: Ray, _inT: number, outData: RayHit | null): void {
-        if (outData === null || this.geometry === null || (!this.explicitAffinePlacement && !this.hasInvertibleScale))
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(_inRay: Ray, _inT: number, outDataRef: RayHit | null): void {
+        if (
+            outDataRef === null ||
+            this.geometry === null ||
+            (!this.explicitAffinePlacement && !this.hasInvertibleScale)
+        )
             return;
         if (this.explicitAffinePlacement) {
-            if (outData.getRay())
-                this.doExtraInformationWithAffinePlacement(outData.getRay()!, outData.getRay()!.getT(), outData);
+            if (outDataRef.getRay())
+                this.doExtraInformationWithAffinePlacement(
+                    outDataRef.getRay()!,
+                    outDataRef.getRay()!.getT(),
+                    outDataRef,
+                );
             return;
         }
 
-        const worldRayPtr = outData.getRay();
-        if (worldRayPtr === null) {
-            outData.setMaterialIndex(0);
+        /// BORROW: result of `RayHit.getRay`; valid in this function
+        const worldRayPtrRef = outDataRef.getRay();
+        if (worldRayPtrRef === null) {
+            outDataRef.setMaterialIndex(0);
             return;
         }
 
-        const worldRay = worldRayPtr;
+        const worldRay = worldRayPtrRef;
         const worldT = worldRay.getT();
 
         const translatedOrigin = worldRay.getOrigin().subtract(this.position);
@@ -779,57 +810,57 @@ export class SimpleBody extends SceneSolid {
         );
         const localDirLength = localDirection.length();
         if (localDirLength <= VSDK.EPSILON) {
-            outData.setMaterialIndex(0);
+            outDataRef.setMaterialIndex(0);
             return;
         }
         localDirection = localDirection.multiply(1.0 / localDirLength);
         const localT = worldT * localDirLength;
         const localRay = new Ray(localOrigin, localDirection, localT);
 
-        this.geometry.doExtraInformation(localRay, localT, outData);
+        this.geometry.doExtraInformation(localRay, localT, outDataRef);
 
-        if (outData.needsPoint()) {
-            outData.setObjectPoint(outData.getPoint());
+        if (outDataRef.needsPoint()) {
+            outDataRef.setObjectPoint(outDataRef.getPoint());
             const worldPoint = this.rotation
                 .multiply(
                     new Vector3Dd(
-                        outData.getPoint().x() * this.scale.x(),
-                        outData.getPoint().y() * this.scale.y(),
-                        outData.getPoint().z() * this.scale.z(),
+                        outDataRef.getPoint().x() * this.scale.x(),
+                        outDataRef.getPoint().y() * this.scale.y(),
+                        outDataRef.getPoint().z() * this.scale.z(),
                     ),
                 )
                 .add(this.position);
-            outData.setPoint(worldPoint);
+            outDataRef.setPoint(worldPoint);
         }
 
-        if (outData.needsNormal()) {
+        if (outDataRef.needsNormal()) {
             const worldNormal = this.rotation
                 .multiply(
                     new Vector3Dd(
-                        outData.getNormal().x() * this.inverseScale.x(),
-                        outData.getNormal().y() * this.inverseScale.y(),
-                        outData.getNormal().z() * this.inverseScale.z(),
+                        outDataRef.getNormal().x() * this.inverseScale.x(),
+                        outDataRef.getNormal().y() * this.inverseScale.y(),
+                        outDataRef.getNormal().z() * this.inverseScale.z(),
                     ),
                 )
                 .normalized();
-            outData.setNormal(worldNormal);
+            outDataRef.setNormal(worldNormal);
         }
 
-        if (outData.needsTangent()) {
+        if (outDataRef.needsTangent()) {
             const worldTangent = this.rotation
                 .multiply(
                     new Vector3Dd(
-                        outData.getTangent().x() * this.scale.x(),
-                        outData.getTangent().y() * this.scale.y(),
-                        outData.getTangent().z() * this.scale.z(),
+                        outDataRef.getTangent().x() * this.scale.x(),
+                        outDataRef.getTangent().y() * this.scale.y(),
+                        outDataRef.getTangent().z() * this.scale.z(),
                     ),
                 )
                 .normalized();
-            outData.setTangent(worldTangent);
+            outDataRef.setTangent(worldTangent);
         }
 
-        outData.setMaterialIndex(0);
-        outData.setRay(worldRay.withT(worldT));
+        outDataRef.setMaterialIndex(0);
+        outDataRef.setRay(worldRay.withT(worldT));
     }
 
     private queryPlacementStatus(): QueryPlacementStatus {

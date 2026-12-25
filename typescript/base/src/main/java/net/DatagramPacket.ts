@@ -10,7 +10,8 @@ As in Java, the packet refers to the buffer it is given: it does not copy it.
 Deviation from Java: the methods are not synchronized.
 */
 export class DatagramPacket {
-    private buffer: Uint8Array = new Uint8Array(0);
+    /// BORROW: bytes of the caller; must outlive the use of this packet
+    private bufferRef: Uint8Array = new Uint8Array(0);
     private offset = 0;
     /** Length of the data, and the most that a reception may store. */
     private length = 0;
@@ -23,31 +24,35 @@ export class DatagramPacket {
     @throws IllegalArgumentException if the length or offset are negative or
     do not fit in the buffer
     */
-    public constructor(buffer: Uint8Array, length: number);
-    public constructor(buffer: Uint8Array, offset: number, length: number);
+    /// BORROW: `bufferRef`: bytes of the caller; must outlive the use of this packet
+    public constructor(bufferRef: Uint8Array, length: number);
+    /// BORROW: `bufferRef`: bytes of the caller; must outlive the use of this packet
+    public constructor(bufferRef: Uint8Array, offset: number, length: number);
     /**
     A packet to send `length` bytes to a port of a host.
     @throws IllegalArgumentException if the length or offset are negative or
     do not fit in the buffer, or the port is not in 0..65535
     */
-    public constructor(buffer: Uint8Array, length: number, address: InetAddress, port: number);
-    public constructor(buffer: Uint8Array, offset: number, length: number, address: InetAddress, port: number);
+    /// BORROW: `bufferRef`: bytes of the caller; must outlive the use of this packet
+    public constructor(bufferRef: Uint8Array, length: number, address: InetAddress, port: number);
+    /// BORROW: `bufferRef`: bytes of the caller; must outlive the use of this packet
+    public constructor(bufferRef: Uint8Array, offset: number, length: number, address: InetAddress, port: number);
     public constructor(
-        buffer: Uint8Array,
+        bufferRef: Uint8Array,
         offsetOrLength: number,
         lengthOrAddress?: number | InetAddress,
         addressOrPort?: InetAddress | number,
         port?: number,
     ) {
         if (typeof lengthOrAddress === "number") {
-            this.setData(buffer, offsetOrLength, lengthOrAddress);
+            this.setData(bufferRef, offsetOrLength, lengthOrAddress);
             if (addressOrPort !== undefined) {
                 this.setAddress(addressOrPort as InetAddress);
                 this.setPort(port!);
             }
             return;
         }
-        this.setData(buffer, 0, offsetOrLength);
+        this.setData(bufferRef, 0, offsetOrLength);
         if (lengthOrAddress !== undefined) {
             this.setAddress(lengthOrAddress);
             this.setPort(addressOrPort as number);
@@ -58,6 +63,7 @@ export class DatagramPacket {
     @return the host that sent the received datagram, or the destination;
     null if there is none
     */
+    /// BORROW (return): attribute `address`
     public getAddress(): InetAddress | null {
         return this.address;
     }
@@ -66,8 +72,9 @@ export class DatagramPacket {
         return this.port;
     }
 
+    /// BORROW (return): bytes of the caller that made the packet
     public getData(): Uint8Array {
-        return this.buffer;
+        return this.bufferRef;
     }
 
     public getOffset(): number {
@@ -90,18 +97,19 @@ export class DatagramPacket {
         this.port = port;
     }
 
-    public setData(buffer: Uint8Array, offset: number, length: number): void {
-        if (offset < 0 || length < 0 || offset + length > buffer.length) {
+    /// BORROW: `bufferRef`: bytes of the caller; must outlive the use of this packet
+    public setData(bufferRef: Uint8Array, offset: number, length: number): void {
+        if (offset < 0 || length < 0 || offset + length > bufferRef.length) {
             throw new IllegalArgumentException("illegal length or offset");
         }
-        this.buffer = buffer;
+        this.bufferRef = bufferRef;
         this.offset = offset;
         this.length = length;
         this.bufferLength = length;
     }
 
     public setLength(length: number): void {
-        if (length < 0 || this.offset + length > this.buffer.length) {
+        if (length < 0 || this.offset + length > this.bufferRef.length) {
             throw new IllegalArgumentException("illegal length");
         }
         this.length = length;

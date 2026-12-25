@@ -27,18 +27,21 @@ export class DmxPcSpeakerPersistence {
     than the header, another format, or more tones than the lump has. Throws
     IOException when the lump can not be read.
     */
+    /// OWN (return): new object; the caller owns it
     public static importSound(input: PersistenceElement, length: number): PcSpeakerSound | null {
         if (length < 0) {
             throw new IOException("DmxPcSpeakerPersistence: negative length");
         }
-        const label = input.startLabel(DmxPcSpeakerPersistence.SOUND_TYPE, "sound");
+        /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+        const labelRef = input.startLabel(DmxPcSpeakerPersistence.SOUND_TYPE, "sound");
         try {
             return DmxPcSpeakerPersistence.importFields(input, length);
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     private static importFields(input: PersistenceElement, length: number): PcSpeakerSound | null {
         const self = DmxPcSpeakerPersistence;
         if (length < self.HEADER_SIZE) {
@@ -53,11 +56,12 @@ export class DmxPcSpeakerPersistence {
             return null;
         }
         const tones = new Uint8Array(toneCount);
-        const label = input.startLabel(self.TONES_TYPE, "tones");
+        /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+        const labelRef = input.startLabel(self.TONES_TYPE, "tones");
         try {
             input.readBytes(tones, 0, toneCount);
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
         self.skipTheRest(input, remaining - toneCount);
         const values = new ArrayList<number>(toneCount);

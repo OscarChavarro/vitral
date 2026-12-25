@@ -47,10 +47,11 @@ export class Rand48 {
     private constructor() {}
 
     /** One step of the generator on xsubi; gives the new 48-bit value */
-    private static iterate(xsubi: number[]): number {
-        const x0 = xsubi[0]! & 0xffff;
-        const x1 = xsubi[1]! & 0xffff;
-        const x2 = xsubi[2]! & 0xffff;
+    /// BORROW: `xsubiRef`: valid during the call
+    private static iterate(xsubiRef: number[]): number {
+        const x0 = xsubiRef[0]! & 0xffff;
+        const x1 = xsubiRef[1]! & 0xffff;
+        const x2 = xsubiRef[2]! & 0xffff;
         let column = Rand48.MULTIPLIER_0 * x0 + Rand48.ADDEND;
         const r0 = column % Rand48.TWO_TO_16;
         column = Rand48.MULTIPLIER_0 * x1 + Rand48.MULTIPLIER_1 * x0 + Math.floor(column / Rand48.TWO_TO_16);
@@ -61,9 +62,9 @@ export class Rand48 {
             Rand48.MULTIPLIER_2 * x0 +
             Math.floor(column / Rand48.TWO_TO_16);
         const r2 = column % Rand48.TWO_TO_16;
-        xsubi[0] = r0;
-        xsubi[1] = r1;
-        xsubi[2] = r2;
+        xsubiRef[0] = r0;
+        xsubiRef[1] = r1;
+        xsubiRef[2] = r2;
         return (r2 * Rand48.TWO_TO_16 + r1) * Rand48.TWO_TO_16 + r0;
     }
 
@@ -78,8 +79,9 @@ export class Rand48 {
     }
 
     /** Next value of the caller's state xsubi (advanced in place), in [0, 1) */
-    public static erand48(xsubi: number[]): number {
-        return Rand48.iterate(xsubi) / Rand48.TWO_TO_48;
+    /// BORROW: `xsubiRef`: valid during the call
+    public static erand48(xsubiRef: number[]): number {
+        return Rand48.iterate(xsubiRef) / Rand48.TWO_TO_48;
     }
 
     /** Next value of the shared state, as an integer in [0, 2^31) */
@@ -97,10 +99,12 @@ export class Rand48 {
     }
 
     /** Sets the shared state to seed16v and gives back the previous state */
-    public static seed48(seed16v: number[]): number[] {
+    /// BORROW: `seed16vRef`: valid during the call
+    /// OWN (return): new array; the caller owns it
+    public static seed48(seed16vRef: number[]): number[] {
         const previousState = [Rand48.state[0]!, Rand48.state[1]!, Rand48.state[2]!];
         for (let i = 0; i < 3; i++) {
-            Rand48.state[i] = seed16v[i]! & 0xffff;
+            Rand48.state[i] = seed16vRef[i]! & 0xffff;
         }
         return previousState;
     }

@@ -454,7 +454,16 @@ export class TriangleCubatureRule extends CubatureRule {
     The tables are over the standard triangle already: the rule is used as tabulated
     */
     public constructor(degree: CubatureDegree, family: CubatureFamily) {
-        const rule = TriangleCubatureRule.selectTable(degree, family);
-        super(rule.description, rule.degree, rule.numberOfNodes, rule.nodeU, rule.nodeV, rule.nodeT, rule.weights);
+        /// BORROW: result of `TriangleCubatureRule.selectTable`; valid in this function
+        const ruleRef = TriangleCubatureRule.selectTable(degree, family);
+        super(
+            ruleRef.description,
+            ruleRef.degree,
+            ruleRef.numberOfNodes,
+            ruleRef.nodeU,
+            ruleRef.nodeV,
+            ruleRef.nodeT,
+            ruleRef.weights,
+        );
     }
 }

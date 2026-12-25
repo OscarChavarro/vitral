@@ -383,7 +383,8 @@ export class InstrumentViewPainter {
         }
         const middle = box.getY() + 0.5 * box.getHeight();
         InstrumentViewPainter.fillArea(out, box.getX(), middle, box.getWidth(), 1.0, InstrumentViewPainter.PANEL_LINE);
-        const wave = view.getWave();
+        /// BORROW: result of `InstrumentView.getWave`; valid in this function
+        const waveRef = view.getWave();
         const first = view.getFirstShownSample();
         const scale = (0.5 * box.getHeight() - 2.0) / InstrumentViewPainter.FULL_SAMPLE;
         let lastX = 0.0;
@@ -391,7 +392,7 @@ export class InstrumentViewPainter {
         for (let i = 0; i < InstrumentView.SHOWN_SAMPLES; i++) {
             const sample = Math.max(
                 -InstrumentViewPainter.FULL_SAMPLE,
-                Math.min(InstrumentViewPainter.FULL_SAMPLE, wave[first + i]!),
+                Math.min(InstrumentViewPainter.FULL_SAMPLE, waveRef[first + i]!),
             );
             const x = box.getX() + (box.getWidth() * i) / (InstrumentView.SHOWN_SAMPLES - 1);
             const y = middle - sample * scale;

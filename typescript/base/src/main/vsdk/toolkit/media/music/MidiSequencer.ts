@@ -240,7 +240,8 @@ export class MidiSequencer implements MidiEngine, SoundSource {
     /**
     The next frames: the ones up to each event, and the event
     */
-    public fill(samples: Int16Array, frames: number): void {
+    /// BORROW: `samplesRef`: valid during the call
+    public fill(samplesRef: Int16Array, frames: number): void {
         const rate = this.device.getSampleRate();
         if (this.framesGiven === 0) {
             // The rate of the device is known only after it is open
@@ -269,7 +270,7 @@ export class MidiSequencer implements MidiEngine, SoundSource {
             if (this.nextEvent < this.times.length) {
                 count = Math.trunc(Math.min(count, this.frameOf(this.nextEvent, rate) - this.framesGiven - given));
             }
-            this.synthesizer.render(samples, given, count);
+            this.synthesizer.render(samplesRef, given, count);
             given += count;
         }
         this.framesGiven += frames;

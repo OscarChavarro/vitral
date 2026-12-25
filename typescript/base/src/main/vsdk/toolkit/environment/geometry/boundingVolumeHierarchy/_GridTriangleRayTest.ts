@@ -11,41 +11,52 @@ Reused through a `GridTraversalWorkspace`: `reset` starts a query.
 */
 export class _GridTriangleRayTest implements PrimitiveRayTest {
     private ray: Ray | null;
-    private positions: ArrayLike<number> | null;
-    private indexes: ArrayLike<number> | null;
+    /// BORROW: vertex positions of the mesh of the query; valid during the query
+    private positionsRef: ArrayLike<number> | null;
+    /// BORROW: triangle indexes of the mesh of the query; valid during the query
+    private indexesRef: ArrayLike<number> | null;
     private readonly rayParameter: number[] = [0];
     private readonly u: number[] = [0];
     private readonly v: number[] = [0];
 
-    public best: number;
-    public bestU: number;
-    public bestV: number;
+    private best: number;
+    private bestU: number;
+    private bestV: number;
 
     public constructor() {
         this.ray = null;
-        this.positions = null;
-        this.indexes = null;
+        this.positionsRef = null;
+        this.indexesRef = null;
         this.best = -1;
         this.bestU = 0;
         this.bestV = 0;
+    }
+
+    public getBestU(): number {
+        return this.bestU;
+    }
+
+    public getBestV(): number {
+        return this.bestV;
     }
 
     /** Starts a query of the ray against the triangles of a mesh */
     public reset(inRay: Ray, inPositions: ArrayLike<number>, inIndexes: ArrayLike<number>): void {
         this.ray = inRay;
-        this.positions = inPositions;
-        this.indexes = inIndexes;
+        this.positionsRef = inPositions;
+        this.indexesRef = inIndexes;
         this.best = -1;
         this.bestU = 0;
         this.bestV = 0;
     }
 
-    public test(primitive: number, minimumT: number, maximumT: number, hitT: number[]): boolean {
+    /// BORROW: `hitTRef`: valid during the call
+    public test(primitive: number, minimumT: number, maximumT: number, hitTRef: number[]): boolean {
         if (
             !TriangleAccelerationStructure.testTriangle(
                 this.ray!,
-                this.positions!,
-                this.indexes!,
+                this.positionsRef!,
+                this.indexesRef!,
                 primitive,
                 this.rayParameter,
                 this.u,
@@ -64,7 +75,7 @@ export class _GridTriangleRayTest implements PrimitiveRayTest {
         this.best = primitive;
         this.bestU = this.u[0]!;
         this.bestV = this.v[0]!;
-        hitT[0] = t;
+        hitTRef[0] = t;
         return true;
     }
 }

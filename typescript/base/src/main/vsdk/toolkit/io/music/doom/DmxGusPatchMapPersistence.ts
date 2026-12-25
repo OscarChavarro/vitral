@@ -59,6 +59,7 @@ export class DmxGusPatchMapPersistence {
     The map of the lump. Throws IOException when the lump can not be read or a number of a patch is not a number.
     @param memory the memory of the card, in kilobytes, or UNLIMITED_MEMORY
     */
+    /// OWN (return): new object; the caller owns it
     public static importPatchMap(input: PersistenceElement, length: number, memory: number): SampledInstrumentMap {
         const lump = new DoomLumpBytes(
             input,
@@ -95,9 +96,10 @@ export class DmxGusPatchMapPersistence {
         return map;
     }
 
+    /// BORROW: `fileOfPatchRef`: valid during the call
     private static addPatch(
         map: SampledInstrumentMap,
-        fileOfPatch: string[],
+        fileOfPatchRef: string[],
         fields: ArrayList<string>,
         memory: number,
     ): void {
@@ -123,13 +125,13 @@ export class DmxGusPatchMapPersistence {
         ) {
             return;
         }
-        if (fileOfPatch[patch]!.length === 0) {
-            fileOfPatch[patch] = fields.get(DmxGusPatchMapPersistence.FIELDS - 1);
+        if (fileOfPatchRef[patch]!.length === 0) {
+            fileOfPatchRef[patch] = fields.get(DmxGusPatchMapPersistence.FIELDS - 1);
         }
         const file =
             memory === DmxGusPatchMapPersistence.UNLIMITED_MEMORY
                 ? fields.get(DmxGusPatchMapPersistence.FIELDS - 1)
-                : fileOfPatch[patch]!;
+                : fileOfPatchRef[patch]!;
         if (instrument < DmxGusPatchMapPersistence.FIRST_PERCUSSION) {
             map.setProgramFile(instrument, file);
         } else {

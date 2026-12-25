@@ -52,6 +52,7 @@ export class WidgetDialog extends WidgetElement {
     private id: string | null = null;
     private name: string | null = null;
     private orientation: number;
+    /// ARENA: nodes of the element tree of the `Widget` that holds this dialog; released with this object
     private widgetElementList: WidgetElement[];
     /// In the importing from file process, a dialog could be "incomplete",
     /// due to having a variable reference to a variable that is not loaded
@@ -112,18 +113,21 @@ export class WidgetDialog extends WidgetElement {
         this.elements.push(element);
     }
 
+    /// BORROW (return): element stored in this dialog, or null; valid while the dialog is not changed
     public getElementByAction(action: string): WidgetDialogElement | null {
         const find = (element: WidgetDialogElement): WidgetDialogElement | null => {
             if (element.getAction() === action) return element;
             for (const child of element.getChildren()) {
-                const found = find(child);
-                if (found !== null) return found;
+                /// BORROW: object of another owner; valid in this function
+                const foundRef = find(child);
+                if (foundRef !== null) return foundRef;
             }
             return null;
         };
         for (const element of this.elements) {
-            const found = find(element);
-            if (found !== null) return found;
+            /// BORROW: object of another owner; valid in this function
+            const foundRef = find(element);
+            if (foundRef !== null) return foundRef;
         }
         return null;
     }

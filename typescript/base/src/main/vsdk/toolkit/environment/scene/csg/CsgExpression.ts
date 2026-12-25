@@ -15,6 +15,7 @@ export interface CsgExpression {
     isStructuralTraversalSafe(): boolean;
     getOperation(): CsgOperation;
     getOperandCount(): number;
+    /// BORROW (return): element of `operands`
     getOperand(index: number): CsgOperandView | null;
     // Counter that changes whenever operation or operand list changes; false
     // when this expression does not track its edits.

@@ -52,16 +52,20 @@ export class CameraControlGizmo2DPainter {
     private static readonly BASE_LABEL_FONT_SIZE: number = 9;
     private static readonly MIN_LABEL_VISIBILITY: number = 0.3;
 
-    private cachedGizmo: CameraControlGizmo | null;
+    /// BORROW: gizmo of the last `paint`, kept only to compare it
+    private cachedGizmoRef: CameraControlGizmo | null;
     /// Bodies with the boundary representations of the parts of the gizmo
+    /// OWN: elements are part of this object; released with it
     private readonly brepParts: ArrayList<SimpleBody>;
     private cachedRotation: Matrix4x4d | null;
     private cachedSize: number;
+    /// OWN: part of this object until `CameraControlGizmo2DPainter.updateHiddenLines`
     private contourLines: Calligraphic2DBuffer;
+    /// OWN: part of this object until `CameraControlGizmo2DPainter.updateHiddenLines`
     private visibleLines: Calligraphic2DBuffer;
 
     public constructor() {
-        this.cachedGizmo = null;
+        this.cachedGizmoRef = null;
         this.brepParts = new ArrayList<SimpleBody>();
         this.cachedRotation = null;
         this.cachedSize = -1;
@@ -71,33 +75,47 @@ export class CameraControlGizmo2DPainter {
 
     /**
     Adds the primitives that present the gizmo, in pixels of its viewport.
-    @param list list receiving the primitives
-    @param gizmo gizmo to present, already placed (see
+    @param listRef list receiving the primitives
+    @param gizmoRef gizmo to present, already placed (see
     `CameraControlGizmo.placeInViewport`) and with its HUD camera updated
-    @param scaler scaler of the viewport set (sizes of lines and labels), or
+    @param scalerRef scaler of the viewport set (sizes of lines and labels), or
     null for base sizes
     */
-    public paint(list: Gizmo2DDrawList, gizmo: CameraControlGizmo, scaler: ViewportElementScaler | null): void {
-        if (!gizmo.isVisible()) {
+    /// BORROW: `listRef`, `scalerRef`: valid during the call
+    /// BORROW: `gizmoRef`: kept in attribute `cachedGizmoRef`
+    public paint(
+        listRef: Gizmo2DDrawList,
+        gizmoRef: CameraControlGizmo,
+        scalerRef: ViewportElementScaler | null,
+    ): void {
+        if (!gizmoRef.isVisible()) {
             return;
         }
-        this.prepareBreps(gizmo);
-        this.updateHiddenLines(gizmo);
+        this.prepareBreps(gizmoRef);
+        this.updateHiddenLines(gizmoRef);
 
-        const hud: Camera = gizmo.getHudCamera();
-        const projection: Matrix4x4d = hud.calculateProjectionMatrix();
-        const viewDirection: Vector3Dd = hud.getFront();
-        const opacity = gizmo.getOpacity();
+        /// BORROW: result of `CameraControlGizmo.getHudCamera`; valid in this function
+        const hudRef: Camera = gizmoRef.getHudCamera();
+        const projection: Matrix4x4d = hudRef.calculateProjectionMatrix();
+        const viewDirection: Vector3Dd = hudRef.getFront();
+        const opacity = gizmoRef.getOpacity();
 
         //- Faces, depth sorted ------------------------------------------
         for (let r = 0; r < CameraControlGizmo.NUMBER_OF_PARTS; r++) {
-            const color = gizmo.getPartColor(r);
+            const color = gizmoRef.getPartColor(r);
             if (r === CameraControlGizmo.COMPASS_REGION) {
-                CameraControlGizmo2DPainter.addCompassFaces(list, gizmo, projection, viewDirection, color, opacity);
+                CameraControlGizmo2DPainter.addCompassFaces(
+                    listRef,
+                    gizmoRef,
+                    projection,
+                    viewDirection,
+                    color,
+                    opacity,
+                );
             } else {
                 CameraControlGizmo2DPainter.addBrepFaces(
-                    list,
-                    gizmo,
+                    listRef,
+                    gizmoRef,
                     this.brepParts.get(r),
                     projection,
                     viewDirection,
@@ -108,46 +126,47 @@ export class CameraControlGizmo2DPainter {
         }
 
         //- Visible lines from the hidden line removal --------------------
-        const lineWidth = scaler !== null ? scaler.scaleLength(1.0) : 1.0;
-        const lineColor = gizmo.getLineColor();
-        CameraControlGizmo2DPainter.addLines(list, gizmo, this.visibleLines, lineColor, lineWidth);
-        CameraControlGizmo2DPainter.addLines(list, gizmo, this.contourLines, lineColor, 1.5 * lineWidth);
+        const lineWidth = scalerRef !== null ? scalerRef.scaleLength(1.0) : 1.0;
+        const lineColor = gizmoRef.getLineColor();
+        CameraControlGizmo2DPainter.addLines(listRef, gizmoRef, this.visibleLines, lineColor, lineWidth);
+        CameraControlGizmo2DPainter.addLines(listRef, gizmoRef, this.contourLines, lineColor, 1.5 * lineWidth);
 
-        CameraControlGizmo2DPainter.paintLabels(list, gizmo, scaler);
+        CameraControlGizmo2DPainter.paintLabels(listRef, gizmoRef, scalerRef);
     }
 
     /**
     Adds only the labels of the faces that are seen enough (see
     `CameraControlGizmo.faceVisibility`), centered at their faces, for the
     presentations that draw the gizmo in 3D.
-    @param list list receiving the labels
-    @param gizmo gizmo to present, already placed (see
+    @param listRef list receiving the labels
+    @param gizmoRef gizmo to present, already placed (see
     `CameraControlGizmo.placeInViewport`) and with its HUD camera updated
-    @param scaler scaler of the viewport set (size of the labels), or null
+    @param scalerRef scaler of the viewport set (size of the labels), or null
     for the base size
     */
+    /// BORROW: `listRef`, `gizmoRef`, `scalerRef`: valid during the call
     public static paintLabels(
-        list: Gizmo2DDrawList | null,
-        gizmo: CameraControlGizmo | null,
-        scaler: ViewportElementScaler | null,
+        listRef: Gizmo2DDrawList | null,
+        gizmoRef: CameraControlGizmo | null,
+        scalerRef: ViewportElementScaler | null,
     ): void {
-        if (list === null || gizmo === null || !gizmo.isVisible()) {
+        if (listRef === null || gizmoRef === null || !gizmoRef.isVisible()) {
             return;
         }
         const fontSize =
-            scaler !== null
-                ? scaler.scaleSize(CameraControlGizmo2DPainter.BASE_LABEL_FONT_SIZE)
+            scalerRef !== null
+                ? scalerRef.scaleSize(CameraControlGizmo2DPainter.BASE_LABEL_FONT_SIZE)
                 : CameraControlGizmo2DPainter.BASE_LABEL_FONT_SIZE;
-        for (const face of gizmo.getFaceRegions()) {
-            if (gizmo.faceVisibility(face) < CameraControlGizmo2DPainter.MIN_LABEL_VISIBILITY) {
+        for (const face of gizmoRef.getFaceRegions()) {
+            if (gizmoRef.faceVisibility(face) < CameraControlGizmo2DPainter.MIN_LABEL_VISIBILITY) {
                 continue;
             }
-            const p = gizmo.projectToViewport(gizmo.getFaceLabelPosition(face));
-            list.addOverlayLabel(
+            const p = gizmoRef.projectToViewport(gizmoRef.getFaceLabelPosition(face));
+            listRef.addOverlayLabel(
                 p[0]!,
                 p[1]!,
-                gizmo.getFaceLabel(face)!,
-                gizmo.getLabelColor(),
+                gizmoRef.getFaceLabel(face)!,
+                gizmoRef.getLabelColor(),
                 fontSize,
                 Gizmo2DDrawList.Alignment.CENTER,
             );
@@ -156,23 +175,27 @@ export class CameraControlGizmo2DPainter {
 
     //= Caches ============================================================
 
-    private prepareBreps(gizmo: CameraControlGizmo): void {
-        if (this.cachedGizmo === gizmo) {
+    /// BORROW: `gizmoRef`: kept in attribute `cachedGizmoRef`
+    private prepareBreps(gizmoRef: CameraControlGizmo): void {
+        if (this.cachedGizmoRef === gizmoRef) {
             return;
         }
-        this.cachedGizmo = gizmo;
+        this.cachedGizmoRef = gizmoRef;
         this.cachedRotation = null;
         this.brepParts.clear();
         for (let p = 0; p < CameraControlGizmo.NUMBER_OF_PARTS; p++) {
-            const part = gizmo.getParts().get(p);
-            const brep = gizmo.exportPartToPolyhedralBoundedSolid(p);
+            /// BORROW: element of `gizmoRef.getParts()`; valid in this function
+            const partRef = gizmoRef.getParts().get(p);
+            /// OWN: new solid; ownership passes to the new body
+            const brep = gizmoRef.exportPartToPolyhedralBoundedSolid(p);
+            /// OWN: handed to list `brepParts`
             const body = new SimpleBody();
             body.setGeometry(brep);
-            body.setPosition(part.getPosition());
+            body.setPosition(partRef.getPosition());
             body.setRotation(new Matrix4x4d());
             body.setRotationInverse(new Matrix4x4d());
             body.setScale(new Vector3Dd(1, 1, 1));
-            body.setMaterial(part.getMaterial());
+            body.setMaterial(partRef.getMaterial());
             this.brepParts.add(body);
         }
     }
@@ -180,26 +203,28 @@ export class CameraControlGizmo2DPainter {
     /**
     [APPE1967] over the parts, only when the orientation or size changed.
     */
-    private updateHiddenLines(gizmo: CameraControlGizmo): void {
-        const hud = gizmo.getHudCamera();
-        const rotation = hud.getRotation();
+    /// BORROW: `gizmoRef`: valid during the call
+    private updateHiddenLines(gizmoRef: CameraControlGizmo): void {
+        /// BORROW: result of `CameraControlGizmo.getHudCamera`; valid in this function
+        const hudRef = gizmoRef.getHudCamera();
+        const rotation = hudRef.getRotation();
 
         if (
             this.cachedRotation !== null &&
-            this.cachedSize === gizmo.getSizeInPixels() &&
+            this.cachedSize === gizmoRef.getSizeInPixels() &&
             this.cachedRotation.epsilonEquals(rotation, 1e-9)
         ) {
             return;
         }
         this.cachedRotation = rotation;
-        this.cachedSize = gizmo.getSizeInPixels();
+        this.cachedSize = gizmoRef.getSizeInPixels();
         this.contourLines = new Calligraphic2DBuffer();
         this.visibleLines = new Calligraphic2DBuffer();
         const hiddenLines = new Calligraphic2DBuffer();
 
         HiddenLineRenderer.executeAppelAlgorithm(
             this.brepParts,
-            hud,
+            hudRef,
             this.contourLines,
             this.visibleLines,
             hiddenLines,
@@ -208,22 +233,23 @@ export class CameraControlGizmo2DPainter {
 
     //= Primitives ========================================================
 
+    /// BORROW: `listRef`, `gizmoRef`, `linesRef`: valid during the call
     private static addLines(
-        list: Gizmo2DDrawList,
-        gizmo: CameraControlGizmo,
-        lines: Calligraphic2DBuffer,
+        listRef: Gizmo2DDrawList,
+        gizmoRef: CameraControlGizmo,
+        linesRef: Calligraphic2DBuffer,
         color: ColorRgb,
         width: number,
     ): void {
-        const size = gizmo.getSizeInPixels();
+        const size = gizmoRef.getSizeInPixels();
 
-        for (let i = 0; i < lines.getNumLines(); i++) {
-            const line = lines.get2DLine(i);
-            list.addOverlayLine(
-                gizmo.getHudX() + ((line[0].x() + 1.0) / 2.0) * size,
-                gizmo.getHudY() + ((1.0 - line[0].y()) / 2.0) * size,
-                gizmo.getHudX() + ((line[1].x() + 1.0) / 2.0) * size,
-                gizmo.getHudY() + ((1.0 - line[1].y()) / 2.0) * size,
+        for (let i = 0; i < linesRef.getNumLines(); i++) {
+            const line = linesRef.get2DLine(i);
+            listRef.addOverlayLine(
+                gizmoRef.getHudX() + ((line[0].x() + 1.0) / 2.0) * size,
+                gizmoRef.getHudY() + ((1.0 - line[0].y()) / 2.0) * size,
+                gizmoRef.getHudX() + ((line[1].x() + 1.0) / 2.0) * size,
+                gizmoRef.getHudY() + ((1.0 - line[1].y()) / 2.0) * size,
                 color,
                 width,
             );
@@ -242,9 +268,10 @@ export class CameraControlGizmo2DPainter {
     /**
     Adds the polygon of a face if it faces the viewer.
     */
+    /// BORROW: `listRef`, `gizmoRef`: valid during the call
     private static addPolygon(
-        list: Gizmo2DDrawList,
-        gizmo: CameraControlGizmo,
+        listRef: Gizmo2DDrawList,
+        gizmoRef: CameraControlGizmo,
         projection: Matrix4x4d,
         viewDirection: Vector3Dd,
         vertices: Vector3Dd[],
@@ -259,15 +286,15 @@ export class CameraControlGizmo2DPainter {
         const x: number[] = new Array<number>(n).fill(0);
         const y: number[] = new Array<number>(n).fill(0);
         let depth = 0;
-        const size = gizmo.getSizeInPixels();
+        const size = gizmoRef.getSizeInPixels();
 
         for (let i = 0; i < n; i++) {
             const ndc = projection.multiply(new Vector4Dd(vertices[i]!)).dividedByW();
-            x[i] = gizmo.getHudX() + ((ndc.x() + 1.0) / 2.0) * size;
-            y[i] = gizmo.getHudY() + ((1.0 - ndc.y()) / 2.0) * size;
+            x[i] = gizmoRef.getHudX() + ((ndc.x() + 1.0) / 2.0) * size;
+            y[i] = gizmoRef.getHudY() + ((1.0 - ndc.y()) / 2.0) * size;
             depth += ndc.z();
         }
-        list.addPolygon(
+        listRef.addPolygon(
             x,
             y,
             depth / n,
@@ -276,37 +303,45 @@ export class CameraControlGizmo2DPainter {
         );
     }
 
+    /// BORROW: `listRef`, `gizmoRef`, `bodyRef`: valid during the call
     private static addBrepFaces(
-        list: Gizmo2DDrawList,
-        gizmo: CameraControlGizmo,
-        body: SimpleBody,
+        listRef: Gizmo2DDrawList,
+        gizmoRef: CameraControlGizmo,
+        bodyRef: SimpleBody,
         projection: Matrix4x4d,
         viewDirection: Vector3Dd,
         color: ColorRgb,
         opacity: number,
     ): void {
-        const solid = body.getGeometry() as PolyhedralBoundedSolid;
-        const offset = body.getPosition();
+        /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+        const solidRef = bodyRef.getGeometry() as PolyhedralBoundedSolid;
+        const offset = bodyRef.getPosition();
 
-        for (let i = 0; i < solid.getPolygonsList().size(); i++) {
-            const face: _PolyhedralBoundedSolidFace = solid.getPolygonsList().get(i)!;
-            if (face.getBoundariesList().size() !== 1) {
+        for (let i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef: _PolyhedralBoundedSolidFace = solidRef.getPolygonsList().get(i)!;
+            if (faceRef.getBoundariesList().size() !== 1) {
                 continue;
             }
             const points = new ArrayList<Vector3Dd>();
-            const start: _PolyhedralBoundedSolidHalfEdge = face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
-            let he: _PolyhedralBoundedSolidHalfEdge = start;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            const startRef: _PolyhedralBoundedSolidHalfEdge = faceRef
+                .getBoundariesList()
+                .get(0)!
+                .getBoundaryStartHalfEdge()!;
+            /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let heRef: _PolyhedralBoundedSolidHalfEdge = startRef;
             do {
-                points.add(he.getStartingVertex().getPosition().add(offset));
-                he = he.next()!;
-            } while (he !== start);
+                points.add(heRef.getStartingVertex().getPosition().add(offset));
+                heRef = heRef.next()!;
+            } while (heRef !== startRef);
             CameraControlGizmo2DPainter.addPolygon(
-                list,
-                gizmo,
+                listRef,
+                gizmoRef,
                 projection,
                 viewDirection,
                 points.toArray(),
-                face.getContainingPlane()!.getNormal(),
+                faceRef.getContainingPlane()!.getNormal(),
                 color,
                 opacity,
             );
@@ -317,20 +352,23 @@ export class CameraControlGizmo2DPainter {
     The compass is filled with quads computed from its parameters, as its
     caps (annuli) are not simple polygons.
     */
+    /// BORROW: `listRef`, `gizmoRef`: valid during the call
     private static addCompassFaces(
-        list: Gizmo2DDrawList,
-        gizmo: CameraControlGizmo,
+        listRef: Gizmo2DDrawList,
+        gizmoRef: CameraControlGizmo,
         projection: Matrix4x4d,
         viewDirection: Vector3Dd,
         color: ColorRgb,
         opacity: number,
     ): void {
-        const part = gizmo.getParts().get(CameraControlGizmo.COMPASS_REGION);
-        const tube = part.getGeometry() as Tube;
-        const ri = tube.getInternalRadius();
-        const re = tube.getExternalRadius();
-        const z0 = part.getPosition().z();
-        const z1 = z0 + tube.getHeight();
+        /// BORROW: element of `gizmoRef.getParts()`; valid in this function
+        const partRef = gizmoRef.getParts().get(CameraControlGizmo.COMPASS_REGION);
+        /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+        const tubeRef = partRef.getGeometry() as Tube;
+        const ri = tubeRef.getInternalRadius();
+        const re = tubeRef.getExternalRadius();
+        const z0 = partRef.getPosition().z();
+        const z1 = z0 + tubeRef.getHeight();
         const slices = CameraControlGizmo2DPainter.COMPASS_SLICES;
 
         for (let i = 0; i < slices; i++) {
@@ -345,8 +383,8 @@ export class CameraControlGizmo2DPainter {
 
             // Caps
             CameraControlGizmo2DPainter.addPolygon(
-                list,
-                gizmo,
+                listRef,
+                gizmoRef,
                 projection,
                 viewDirection,
                 [
@@ -360,8 +398,8 @@ export class CameraControlGizmo2DPainter {
                 opacity,
             );
             CameraControlGizmo2DPainter.addPolygon(
-                list,
-                gizmo,
+                listRef,
+                gizmoRef,
                 projection,
                 viewDirection,
                 [
@@ -376,8 +414,8 @@ export class CameraControlGizmo2DPainter {
             );
             // Walls
             CameraControlGizmo2DPainter.addPolygon(
-                list,
-                gizmo,
+                listRef,
+                gizmoRef,
                 projection,
                 viewDirection,
                 [
@@ -391,8 +429,8 @@ export class CameraControlGizmo2DPainter {
                 opacity,
             );
             CameraControlGizmo2DPainter.addPolygon(
-                list,
-                gizmo,
+                listRef,
+                gizmoRef,
                 projection,
                 viewDirection,
                 [

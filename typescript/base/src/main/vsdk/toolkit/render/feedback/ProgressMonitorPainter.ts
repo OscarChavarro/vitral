@@ -31,41 +31,51 @@ export class ProgressMonitorPainter {
 
     /**
     Adds the three rectangles of the bar, in that order, over the plane z = 0.
-    @param out sink receiving the polygons
-    @param monitor monitor whose percent is presented
+    @param outRef sink receiving the polygons
+    @param monitorRef monitor whose percent is presented
     @param x0 left of the area of the bar
     @param y0 bottom of the area of the bar
     @param xSize width of the area of the bar
     @param ySize height of the area of the bar
     */
+    /// BORROW: `outRef`, `monitorRef`: valid during the call
     public static paint(
-        out: GizmoPrimitiveSink | null,
-        monitor: ProgressMonitor | null,
+        outRef: GizmoPrimitiveSink | null,
+        monitorRef: ProgressMonitor | null,
         x0: number,
         y0: number,
         xSize: number,
         ySize: number,
     ): void {
-        if (out === null || monitor === null) {
+        if (outRef === null || monitorRef === null) {
             return;
         }
         const border = ProgressMonitorPainter.FRAME_BORDER;
 
-        ProgressMonitorPainter.addRectangle(out, x0, y0, xSize, ySize, 0.0, ProgressMonitorPainter.FRAME_COLOR);
-        ProgressMonitorPainter.addRectangle(out, x0, y0, xSize, ySize, border, ProgressMonitorPainter.BACKGROUND_COLOR);
+        ProgressMonitorPainter.addRectangle(outRef, x0, y0, xSize, ySize, 0.0, ProgressMonitorPainter.FRAME_COLOR);
         ProgressMonitorPainter.addRectangle(
-            out,
+            outRef,
+            x0,
+            y0,
+            xSize,
+            ySize,
+            border,
+            ProgressMonitorPainter.BACKGROUND_COLOR,
+        );
+        ProgressMonitorPainter.addRectangle(
+            outRef,
             x0 + border,
             y0 + border,
-            ((xSize - 2 * border) * monitor.getCurrentPercent()) / 100.0,
+            ((xSize - 2 * border) * monitorRef.getCurrentPercent()) / 100.0,
             ySize - 2 * border,
             0.0,
             ProgressMonitorPainter.BAR_COLOR,
         );
     }
 
+    /// BORROW: `outRef`: valid during the call
     private static addRectangle(
-        out: GizmoPrimitiveSink,
+        outRef: GizmoPrimitiveSink,
         x0: number,
         y0: number,
         xSize: number,
@@ -73,7 +83,7 @@ export class ProgressMonitorPainter {
         border: number,
         color: ColorRgb,
     ): void {
-        out.addPolygon(
+        outRef.addPolygon(
             [
                 new Vector3Dd(x0 + border, y0 + border, 0),
                 new Vector3Dd(x0 + xSize - border, y0 + border, 0),

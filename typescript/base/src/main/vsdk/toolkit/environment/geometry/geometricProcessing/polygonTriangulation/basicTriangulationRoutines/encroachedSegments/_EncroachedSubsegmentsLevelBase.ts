@@ -63,7 +63,8 @@ The criterion defines which edges are encroached: `_DiametralCircleCriterion`, o
 export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesherLevelTraits2<Edge, _PlanarSegment> {
     /* --- protected data --- */
 
-    protected readonly container: _FilteredQueueContainer<_EncroachedSubsegmentsLevelBaseTypes.ConstrainedEdge, Edge>;
+    /// OWN: part of this object; released with it
+    private readonly container: _FilteredQueueContainer<_EncroachedSubsegmentsLevelBaseTypes.ConstrainedEdge, Edge>;
 
     /** Says which edges are encroached. */
     protected readonly encroachmentCriterion: _EncroachmentCriterion;
@@ -78,16 +79,18 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
 
     // CONSTRUCTORS
 
+    /// BORROW: `previousRef`: valid during the call
+    /// BORROW: `encroachmentCriterionRef`: kept in attribute `encroachmentCriterion`; must outlive this object
     public constructor(
         constrainedTriangulation: _ConstrainedMesh,
-        encroachmentCriterion: _EncroachmentCriterion,
-        previous: _PreviousMesherLevel,
+        encroachmentCriterionRef: _EncroachmentCriterion,
+        previousRef: _PreviousMesherLevel,
     ) {
-        super(constrainedTriangulation, previous);
+        super(constrainedTriangulation, previousRef);
         this.container = new _FilteredQueueContainer(
             new _EncroachedSubsegmentsLevelBaseTypes.IsAConstrainedEdge(constrainedTriangulation),
         );
-        this.encroachmentCriterion = encroachmentCriterion;
+        this.encroachmentCriterion = encroachmentCriterionRef;
     }
 
     public getSplitSubsegment(): _EncroachedSubsegmentsLevelBase.SplitSubsegment {
@@ -100,17 +103,17 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
 
     /** Lines 3 to 5 of figure [SHEW2002].38: the edges that are encroached at the beginning. */
     protected scanSubsegments(): void {
-        if (this.constrainedTriangulation.dimension() < 2) {
+        if (this.triangulationRefImpl().dimension() < 2) {
             return;
         }
 
         // general case (no constraint hierarchy)
 
-        for (const edge of this.constrainedTriangulation.finiteEdges()) {
+        for (const edge of this.triangulationRefImpl().finiteEdges()) {
             if (
                 edge.getFirst()!.isConstrained(edge.getSecond()!) &&
                 this.encroachmentCriterion.isEncroached(
-                    this.constrainedTriangulation,
+                    this.triangulationRefImpl(),
                     edge.getFirst()!,
                     edge.getSecond()!,
                 )
@@ -138,7 +141,7 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
     }
 
     public isFlippable(fh: Face, i: number): boolean {
-        return this.constrainedTriangulation.isFlippable(fh, i);
+        return this.triangulationRefImpl().isFlippable(fh, i);
     }
 
     /**
@@ -331,15 +334,15 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
         const diametralCircleCriterion = new _DiametralCircleCriterion();
 
         let e = edge;
-        for (let i = 0; i < 2; ++i, e = this.constrainedTriangulation.mirrorEdge(e)) {
+        for (let i = 0; i < 2; ++i, e = this.triangulationRefImpl().mirrorEdge(e)) {
             const c = e.getFirst()!;
             const index = e.getSecond()!;
-            if (this.constrainedTriangulation.isInfinite(c)) {
+            if (this.triangulationRefImpl().isInfinite(c)) {
                 continue;
             }
             const v = c.vertex(index);
             const p = v.point();
-            if (!diametralCircleCriterion.isEncroached(this.constrainedTriangulation, c, index, p)) {
+            if (!diametralCircleCriterion.isEncroached(this.triangulationRefImpl(), c, index, p)) {
                 continue;
             }
             const va = e.getFirst()!.vertex(cw(e.getSecond()!));
@@ -406,7 +409,7 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
     public override afterInsertionImpl(v: Vertex): void {
         // @todo Perhaps we should remove destroyed edges too.
         // @warning This code has been rewritten!
-        const triangulation = this.constrainedTriangulation;
+        const triangulation = this.triangulationRefImpl();
 
         const fc = triangulation.incidentFaces(v);
         const fcbegin = fc.copy();

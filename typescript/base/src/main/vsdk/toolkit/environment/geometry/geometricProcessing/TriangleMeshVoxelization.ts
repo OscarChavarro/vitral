@@ -6,11 +6,12 @@ import { Triangle } from "../element/Triangle.js";
 import { VoxelVolume } from "../volume/VoxelVolume.js";
 
 export class TriangleMeshVoxelization {
+    /// BORROW: `_reporterRef`: valid during the call
     public static doVoxelization(
         mesh: TriangleMeshVoxelizable,
         volume: VoxelVolume,
         matrix: Matrix4x4d,
-        _reporter: ProgressMonitor | null,
+        _reporterRef: ProgressMonitor | null,
     ): void {
         const indices = mesh.getTriangleIndexes(),
             positions = mesh.getVertexPositions();

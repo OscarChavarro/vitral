@@ -94,10 +94,14 @@ their start-up fast.
 */
 export class ParallelRaytracerTileRenderer {
     private sceneVersion: number | null = null;
+    /// OWN: scene rebuilt from the last descriptor; released when a new one replaces it
     private snapshot: SimpleSceneSnapshot | null = null;
+    /// OWN: part of this object; released when the size of the frame changes
     private image: RGBImageUncompressed | null = null;
+    /// OWN: part of this object; released when the size of the frame changes
     private depth: ZBuffer | null = null;
     private sharedOutputVersion: number | null = null;
+    /// OWN: part of this object; released with it
     private sharedOutput: ParallelRaytracerSharedOutput | null = null;
     private readonly raytracer: SimpleRaytracer = new SimpleRaytracer();
 
@@ -108,22 +112,25 @@ export class ParallelRaytracerTileRenderer {
 
     /**
     Renders one band.
-    @param request the band and the scene to render
+    @param requestRef the band and the scene to render
     @param notify sends a progress notice to the owner
     @return the bytes of the rendered band
     */
+    /// BORROW: `requestRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
     public renderTile(
-        request: ParallelRaytracerTileRequest,
+        requestRef: ParallelRaytracerTileRequest,
         notify: (value: WorkerTransferValue) => void,
     ): ParallelRaytracerTileResult {
         // The counts of this request: the difference of the totals of this realm
-        if (request.statistics) {
+        if (requestRef.statistics) {
             RaytraceStatistics.setEnabled(true);
         }
-        const before: Float64Array | null = request.statistics ? RaytraceStatistics.exportTotals() : null;
+        const before: Float64Array | null = requestRef.statistics ? RaytraceStatistics.exportTotals() : null;
         // The rays of this request alone: the raytracer is kept between requests
         this.raytracer.clearRayStatistics();
-        const result: ParallelRaytracerTileResult = this.render(request, notify);
+        /// OWN: released at the end of this function
+        const result: ParallelRaytracerTileResult = this.render(requestRef, notify);
         const rayStatistics: Float64Array = this.raytracer.getRayStatistics().exportCounters();
         if (before === null) {
             return { ...result, rayStatistics };
@@ -135,46 +142,54 @@ export class ParallelRaytracerTileRenderer {
         return { ...result, statistics: totals, rayStatistics };
     }
 
+    /// BORROW: `requestRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
     private render(
-        request: ParallelRaytracerTileRequest,
+        requestRef: ParallelRaytracerTileRequest,
         notify: (value: WorkerTransferValue) => void,
     ): ParallelRaytracerTileResult {
-        if (this.sceneVersion !== request.sceneVersion || this.snapshot === null) {
-            if (request.sceneDescriptor === null) {
+        if (this.sceneVersion !== requestRef.sceneVersion || this.snapshot === null) {
+            if (requestRef.sceneDescriptor === null) {
                 throw new IllegalStateException(
-                    "The first band of scene version " + request.sceneVersion + " carries no scene descriptor",
+                    "The first band of scene version " + requestRef.sceneVersion + " carries no scene descriptor",
                 );
             }
-            this.snapshot = this.loadScene(request.sceneDescriptor, request.xSize, request.ySize);
-            this.sceneVersion = request.sceneVersion;
+            this.snapshot = this.loadScene(requestRef.sceneDescriptor, requestRef.xSize, requestRef.ySize);
+            this.sceneVersion = requestRef.sceneVersion;
         }
-        const configuration: RendererConfiguration = ParallelRaytracerTileRenderer.configurationOf(request);
+        /// OWN: released at the end of this function
+        const configuration: RendererConfiguration = ParallelRaytracerTileRenderer.configurationOf(requestRef);
         // The snapshot of this worker, prepared before its bands (cpp and Java:
         // `ParallelRaytracer`, once for all the threads)
         SimpleRaytracer.prepareAccelerationStructures(this.snapshot.getSimpleBodies(), configuration);
         this.snapshot.prepare();
-        if (request.bandControl !== null) {
-            return this.renderSharedBands(request, request.bandControl, configuration, this.snapshot);
+        if (requestRef.bandControl !== null) {
+            return this.renderSharedBands(requestRef, requestRef.bandControl, configuration, this.snapshot);
         }
-        if (this.image === null || this.image.getXSize() !== request.xSize || this.image.getYSize() !== request.ySize) {
+        if (
+            this.image === null ||
+            this.image.getXSize() !== requestRef.xSize ||
+            this.image.getYSize() !== requestRef.ySize
+        ) {
             this.image = new RGBImageUncompressed();
-            this.image.initNoFill(request.xSize, request.ySize);
+            this.image.initNoFill(requestRef.xSize, requestRef.ySize);
         }
 
+        /// OWN: released at the end of this function
         let depthEncoder: DepthBufferEncoder | null = null;
-        if (request.depthMode !== DepthBufferMode.NONE) {
+        if (requestRef.depthMode !== DepthBufferMode.NONE) {
             depthEncoder = new DepthBufferEncoder(
-                request.depthMode as DepthBufferMode,
+                requestRef.depthMode as DepthBufferMode,
                 this.snapshot.getCameraSnapshot(),
-                request.openGlDepthRangeNear,
-                request.openGlDepthRangeFar,
+                requestRef.openGlDepthRangeNear,
+                requestRef.openGlDepthRangeFar,
             );
             if (
                 this.depth === null ||
-                this.depth.getXSize() !== request.xSize ||
-                this.depth.getYSize() !== request.ySize
+                this.depth.getXSize() !== requestRef.xSize ||
+                this.depth.getYSize() !== requestRef.ySize
             ) {
-                this.depth = new ZBuffer(request.xSize, request.ySize);
+                this.depth = new ZBuffer(requestRef.xSize, requestRef.ySize);
             }
         }
 
@@ -182,35 +197,38 @@ export class ParallelRaytracerTileRenderer {
             this.image,
             configuration,
             this.snapshot,
-            request.reportProgress ? new NotifyingProgressMonitor(notify) : null,
+            requestRef.reportProgress ? new NotifyingProgressMonitor(notify) : null,
             depthEncoder !== null ? this.depth : null,
             depthEncoder,
-            request.startX,
-            request.startY,
-            request.startX + request.width,
-            request.startY + request.height,
+            requestRef.startX,
+            requestRef.startY,
+            requestRef.startX + requestRef.width,
+            requestRef.startY + requestRef.height,
         );
 
         // `RGBImageUncompressed` stores row `y` at `(ySize - 1 - y) * rowStride`,
         // so a full-width band is one contiguous byte range. `RasterTileGenerator`
         // in LINEAR mode only ever produces full-width bands, which the owner
         // checks before handing a band over.
-        const rowStride: number = request.xSize * 3;
+        const rowStride: number = requestRef.xSize * 3;
         const raw: Uint8Array = this.image.getRawImageDirectBuffer();
-        const start: number = (request.ySize - (request.startY + request.height)) * rowStride;
-        const end: number = (request.ySize - request.startY) * rowStride;
+        const start: number = (requestRef.ySize - (requestRef.startY + requestRef.height)) * rowStride;
+        const end: number = (requestRef.ySize - requestRef.startY) * rowStride;
 
         // The depth buffer stores row `y` at `y * xSize`, top row first
         const depth: Float32Array | null =
             depthEncoder !== null && this.depth !== null
                 ? this.depth
                       .getZBuffer()
-                      .slice(request.startY * request.xSize, (request.startY + request.height) * request.xSize)
+                      .slice(
+                          requestRef.startY * requestRef.xSize,
+                          (requestRef.startY + requestRef.height) * requestRef.xSize,
+                      )
                 : null;
 
         return {
-            startY: request.startY,
-            height: request.height,
+            startY: requestRef.startY,
+            height: requestRef.height,
             bytes: raw.slice(start, end),
             depth,
             bandsRendered: 1,
@@ -220,13 +238,16 @@ export class ParallelRaytracerTileRenderer {
         };
     }
 
-    private static configurationOf(request: ParallelRaytracerTileRequest): RendererConfiguration {
+    /// BORROW: `requestRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    private static configurationOf(requestRef: ParallelRaytracerTileRequest): RendererConfiguration {
+        /// OWN: returned to the caller
         const configuration: RendererConfiguration = new RendererConfiguration();
-        configuration.setShadingType(request.shadingType);
-        configuration.setTexture(request.texture);
-        configuration.setBumpMap(request.bumpMap);
-        configuration.setMeshAccelerationMethod(request.meshAccelerationMethod as TriangleMeshAccelerationMethod);
-        configuration.setIndirectIlluminationModels(request.indirectIlluminationModels);
+        configuration.setShadingType(requestRef.shadingType);
+        configuration.setTexture(requestRef.texture);
+        configuration.setBumpMap(requestRef.bumpMap);
+        configuration.setMeshAccelerationMethod(requestRef.meshAccelerationMethod as TriangleMeshAccelerationMethod);
+        configuration.setIndirectIlluminationModels(requestRef.indirectIlluminationModels);
         return configuration;
     }
 
@@ -234,41 +255,48 @@ export class ParallelRaytracerTileRenderer {
     Shared memory mode: renders bands taken from the shared counter, in place,
     until none is left.
     */
+    /// BORROW: `requestRef`, `configurationRef`, `snapshotRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
     private renderSharedBands(
-        request: ParallelRaytracerTileRequest,
+        requestRef: ParallelRaytracerTileRequest,
         bandControl: Int32Array,
-        configuration: RendererConfiguration,
-        snapshot: SimpleSceneSnapshot,
+        configurationRef: RendererConfiguration,
+        snapshotRef: SimpleSceneSnapshot,
     ): ParallelRaytracerTileResult {
-        if (this.sharedOutputVersion !== request.sharedOutputVersion || this.sharedOutput === null) {
-            if (request.sharedOutput === null) {
+        if (this.sharedOutputVersion !== requestRef.sharedOutputVersion || this.sharedOutput === null) {
+            if (requestRef.sharedOutput === null) {
                 throw new IllegalStateException(
                     "The first request of shared output version " +
-                        request.sharedOutputVersion +
+                        requestRef.sharedOutputVersion +
                         " carries no shared output",
                 );
             }
-            this.sharedOutput = decodeParallelRaytracerSharedOutput(request.sharedOutput);
-            this.sharedOutputVersion = request.sharedOutputVersion;
+            this.sharedOutput = decodeParallelRaytracerSharedOutput(requestRef.sharedOutput);
+            this.sharedOutputVersion = requestRef.sharedOutputVersion;
         }
-        const image: RGBImageUncompressed = this.sharedOutput.image;
-        const depth: ZBuffer | null = this.sharedOutput.depth;
-        const bands: Int32Array | null = request.bands;
-        if (bands === null || image.getXSize() !== request.xSize || image.getYSize() !== request.ySize) {
+        /// BORROW: attribute `image`; valid in this function
+        const imageRef: RGBImageUncompressed = this.sharedOutput.image;
+        /// BORROW: attribute `depth`; valid in this function
+        const depthRef: ZBuffer | null = this.sharedOutput.depth;
+        const bands: Int32Array | null = requestRef.bands;
+        if (bands === null || imageRef.getXSize() !== requestRef.xSize || imageRef.getYSize() !== requestRef.ySize) {
             throw new IllegalStateException("The shared output does not match the request");
         }
+        /// OWN: released at the end of this function
         let depthEncoder: DepthBufferEncoder | null = null;
-        if (request.depthMode !== DepthBufferMode.NONE && depth !== null) {
+        if (requestRef.depthMode !== DepthBufferMode.NONE && depthRef !== null) {
             depthEncoder = new DepthBufferEncoder(
-                request.depthMode as DepthBufferMode,
-                snapshot.getCameraSnapshot(),
-                request.openGlDepthRangeNear,
-                request.openGlDepthRangeFar,
+                requestRef.depthMode as DepthBufferMode,
+                snapshotRef.getCameraSnapshot(),
+                requestRef.openGlDepthRangeNear,
+                requestRef.openGlDepthRangeFar,
             );
         }
-        const monitor: ProgressMonitor | null = request.reportProgress
+        /// OWN: released at the end of this function
+        const monitor: ProgressMonitor | null = requestRef.reportProgress
             ? new SharedRowsProgressMonitor(bandControl)
             : null;
+        /// OWN: released at the end of this function
         const nextBand: SharedCounter = new SharedCounter(bandControl, ParallelRaytracerBandControl.NEXT_BAND);
         const numberOfBands: number = Math.trunc(bands.length / PARALLEL_RAYTRACER_BAND_FIELDS);
         let rendered = 0;
@@ -279,11 +307,11 @@ export class ParallelRaytracerTileRenderer {
             const startX: number = bands[field]!;
             const startY: number = bands[field + 1]!;
             this.raytracer.execute(
-                image,
-                configuration,
-                snapshot,
+                imageRef,
+                configurationRef,
+                snapshotRef,
                 monitor,
-                depthEncoder !== null ? depth : null,
+                depthEncoder !== null ? depthRef : null,
                 depthEncoder,
                 startX,
                 startY,

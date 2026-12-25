@@ -10,14 +10,15 @@ export class _Polygon2DContour extends FundamentalEntity {
     private vertices: Vertex2D[];
 
     // If this contour is a hole, exteriorContour is the contour that contains it.
-    private exteriorContour: _Polygon2DContour | null;
+    /// ARENA: contour of `Polygon2D.loops`, null for an outer one; released with the polygon
+    private exteriorContourRef: _Polygon2DContour | null;
 
     private fleetingFlag: boolean = false; //Caution, not a long term flag.
 
     public constructor() {
         super();
         this.vertices = [];
-        this.exteriorContour = null;
+        this.exteriorContourRef = null;
     }
 
     public addVertex(x: number, y: number): void;
@@ -38,6 +39,7 @@ export class _Polygon2DContour extends FundamentalEntity {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller owns it
     public getMinMax(): number[] {
         let v: Vertex2D;
         let i: number;
@@ -46,6 +48,7 @@ export class _Polygon2DContour extends FundamentalEntity {
         let maxX: number;
         let maxY: number;
 
+        /// OWN: returned to the caller
         const minMax: number[] = [0, 0, 0, 0, 0, 0];
         const size = this.vertices.length;
         if (size > 0) {
@@ -90,6 +93,7 @@ export class _Polygon2DContour extends FundamentalEntity {
      * The variable modifyState is kept for source compatibility.
      */
     public calcMinMaxArea(_modifyState: boolean): number {
+        /// OWN: released at the end of this function
         const minMax = this.getMinMax();
         return (minMax[3]! - minMax[0]!) * (minMax[4]! - minMax[1]!);
     }
@@ -97,25 +101,29 @@ export class _Polygon2DContour extends FundamentalEntity {
     /**
      * @return the exteriorContour
      */
+    /// ARENA (return): contour of `Polygon2D.loops`, null for an outer one; released with the polygon
     public getExteriorContour(): _Polygon2DContour | null {
-        return this.exteriorContour;
+        return this.exteriorContourRef;
     }
 
     /**
-     * @param exteriorContour the exteriorContour to set
+     * @param exteriorContourRef the exteriorContour to set
      */
-    public setExteriorContour(exteriorContour: _Polygon2DContour | null): void {
-        this.exteriorContour = exteriorContour;
+    /// ARENA: `exteriorContourRef`: contour of `Polygon2D.loops`, null for an outer one; released with the polygon
+    public setExteriorContour(exteriorContourRef: _Polygon2DContour | null): void {
+        this.exteriorContourRef = exteriorContourRef;
     }
 
     /**
      * To use it efficiently(specialy, ordering a list of objects of this class),
      * call before CalcMinMaxArea() in both objects.
      */
-    public compareTo(obj: _Polygon2DContour): number {
-        const other: _Polygon2DContour = obj;
+    /// BORROW: `objRef`: valid during the call
+    public compareTo(objRef: _Polygon2DContour): number {
+        /// BORROW: parameter `objRef`; valid in this function
+        const otherRef: _Polygon2DContour = objRef;
         const area = this.calcMinMaxArea(false);
-        const otherArea = other.calcMinMaxArea(false);
+        const otherArea = otherRef.calcMinMaxArea(false);
         if (area === otherArea) return 0;
         if (area < otherArea) return -1;
         else return 1;

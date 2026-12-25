@@ -14,22 +14,23 @@ export class SharedCondition {
     /**
     @param words shared words; the same memory in every worker
     @param index position of the sequence word
-    @param lock the lock that protects the predicate of the condition
+    @param lockRef the lock that protects the predicate of the condition
     @param waitMilliseconds longest period of one wait
     */
+    /// BORROW: `lockRef`: lock of the caller; must outlive this condition
     public constructor(
         private readonly words: Int32Array,
         private readonly index: number,
-        private readonly lock: SharedLock,
+        private readonly lockRef: SharedLock,
         private readonly waitMilliseconds: number,
     ) {}
 
     /** Called with the lock taken: releases it while waiting, and takes it again */
     public await(): void {
         const sequence: number = Atomics.load(this.words, this.index);
-        this.lock.unlock();
+        this.lockRef.unlock();
         Atomics.wait(this.words, this.index, sequence, this.waitMilliseconds);
-        this.lock.lock();
+        this.lockRef.lock();
     }
 
     /** Wakes one waiting thread */

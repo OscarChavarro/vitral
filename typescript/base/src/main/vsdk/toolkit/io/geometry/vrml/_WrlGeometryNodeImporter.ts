@@ -18,7 +18,7 @@ import type { WrlNode } from "./WrlNode.js";
 /**
 Converts the geometry nodes of VRML 97 that have no VITRAL primitive to the
 VITRAL geometry that keeps them as they are. Package-internal helper of
-`WrlSceneImporter`; each method adds to `losses` what it leaves out.
+`WrlSceneImporter`; each method adds to `lossesRef` what it leaves out.
 
 `IndexedFaceSet` (6.23) becomes a mesh, without splitting its faces into
 triangles:
@@ -51,30 +51,36 @@ that many units when the points are all at one place).
 */
 export class _WrlGeometryNodeImporter {
     /**
-    @param losses where to add what the conversion leaves out
+    @param lossesRef where to add what the conversion leaves out
     @return the mesh, owned by the caller, or nullptr when the node has no
     valid face
     */
-    public static importFaceSet(node: WrlNode, losses: ArrayList<string>): Geometry | null {
-        let coordinate: WrlNode | null = _WrlGeometryNodeImporter.nodeOf(node, "coord");
-        let normal: WrlNode | null = _WrlGeometryNodeImporter.nodeOf(node, "normal");
-        let color: WrlNode | null = _WrlGeometryNodeImporter.nodeOf(node, "color");
-        let texCoord: WrlNode | null = _WrlGeometryNodeImporter.nodeOf(node, "texCoord");
-        let points: ArrayList<number> = _WrlGeometryNodeImporter.numbersOf(coordinate!, "point");
-        let normalValues: ArrayList<number> = _WrlGeometryNodeImporter.numbersOf(normal!, "vector");
-        let colorValues: ArrayList<number> = _WrlGeometryNodeImporter.numbersOf(color!, "color");
-        let uvValues: ArrayList<number> = _WrlGeometryNodeImporter.numbersOf(texCoord!, "point");
-        let coordIndex: ArrayList<number> = _WrlGeometryNodeImporter.integersOf(node, "coordIndex");
-        let normalIndex: ArrayList<number> = _WrlGeometryNodeImporter.integersOf(node, "normalIndex");
-        let colorIndex: ArrayList<number> = _WrlGeometryNodeImporter.integersOf(node, "colorIndex");
-        let texCoordIndex: ArrayList<number> = _WrlGeometryNodeImporter.integersOf(node, "texCoordIndex");
-        let normalPerVertex: boolean = node.getValue("normalPerVertex").getBoolean();
-        let colorPerVertex: boolean = node.getValue("colorPerVertex").getBoolean();
-        let ccw: boolean = node.getValue("ccw").getBoolean();
+    /// BORROW: `nodeRef`, `lossesRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static importFaceSet(nodeRef: WrlNode, lossesRef: ArrayList<string>): Geometry | null {
+        /// BORROW: result of `_WrlGeometryNodeImporter.nodeOf`; valid in this function
+        let coordinateRef: WrlNode | null = _WrlGeometryNodeImporter.nodeOf(nodeRef, "coord");
+        /// BORROW: result of `_WrlGeometryNodeImporter.nodeOf`; valid in this function
+        let normalRef: WrlNode | null = _WrlGeometryNodeImporter.nodeOf(nodeRef, "normal");
+        /// BORROW: result of `_WrlGeometryNodeImporter.nodeOf`; valid in this function
+        let colorRef: WrlNode | null = _WrlGeometryNodeImporter.nodeOf(nodeRef, "color");
+        /// BORROW: result of `_WrlGeometryNodeImporter.nodeOf`; valid in this function
+        let texCoordRef: WrlNode | null = _WrlGeometryNodeImporter.nodeOf(nodeRef, "texCoord");
+        let points: ArrayList<number> = _WrlGeometryNodeImporter.numbersOf(coordinateRef!, "point");
+        let normalValues: ArrayList<number> = _WrlGeometryNodeImporter.numbersOf(normalRef!, "vector");
+        let colorValues: ArrayList<number> = _WrlGeometryNodeImporter.numbersOf(colorRef!, "color");
+        let uvValues: ArrayList<number> = _WrlGeometryNodeImporter.numbersOf(texCoordRef!, "point");
+        let coordIndex: ArrayList<number> = _WrlGeometryNodeImporter.integersOf(nodeRef, "coordIndex");
+        let normalIndex: ArrayList<number> = _WrlGeometryNodeImporter.integersOf(nodeRef, "normalIndex");
+        let colorIndex: ArrayList<number> = _WrlGeometryNodeImporter.integersOf(nodeRef, "colorIndex");
+        let texCoordIndex: ArrayList<number> = _WrlGeometryNodeImporter.integersOf(nodeRef, "texCoordIndex");
+        let normalPerVertex: boolean = nodeRef.getValue("normalPerVertex").getBoolean();
+        let colorPerVertex: boolean = nodeRef.getValue("colorPerVertex").getBoolean();
+        let ccw: boolean = nodeRef.getValue("ccw").getBoolean();
         let pointCount: number = Math.trunc(points.size() / 3);
-        let hasNormals: boolean = normal !== null && normalValues.size() >= 3;
-        let hasColors: boolean = color !== null && colorValues.size() >= 3;
-        let hasUvs: boolean = texCoord !== null && uvValues.size() >= 2;
+        let hasNormals: boolean = normalRef !== null && normalValues.size() >= 3;
+        let hasColors: boolean = colorRef !== null && colorValues.size() >= 3;
+        let hasUvs: boolean = texCoordRef !== null && uvValues.size() >= 2;
 
         //- Vertices: the points first, then the splits. Each one has its point and the indexes of its normal,
         //- color and texture coordinates (-1: none)
@@ -191,18 +197,18 @@ export class _WrlGeometryNodeImporter {
             start = i + 1;
         }
         if (dropped > 0) {
-            losses.add(
+            lossesRef.add(
                 String(Math.trunc(dropped)) + " faces with fewer than 3 vertices or indexes out of range are dropped",
             );
         }
         if (attributeOutOfRange[0]) {
-            losses.add(String("normal, color or texture coordinate indexes out of range are ignored"));
+            lossesRef.add(String("normal, color or texture coordinate indexes out of range are ignored"));
         }
-        if (node.getValue("creaseAngle").getNumber(0) > 0 && !hasNormals) {
-            losses.add(String("creaseAngle is not applied: the faces are shaded flat"));
+        if (nodeRef.getValue("creaseAngle").getNumber(0) > 0 && !hasNormals) {
+            lossesRef.add(String("creaseAngle is not applied: the faces are shaded flat"));
         }
         if (faces.size() === 0) {
-            losses.add(String("IndexedFaceSet without valid faces is not imported"));
+            lossesRef.add(String("IndexedFaceSet without valid faces is not imported"));
             return null;
         }
 
@@ -250,6 +256,7 @@ export class _WrlGeometryNodeImporter {
         let faceCount: number = Math.trunc(faces.size());
 
         if (triangles) {
+            /// OWN: returned to the caller
             let mesh: TriangleMesh = new TriangleMesh();
             mesh.initVertexPositionsArray(vertexCount);
             for (let v: number = 0; v < vertexCount; v++) {
@@ -292,6 +299,7 @@ export class _WrlGeometryNodeImporter {
         }
 
         if (quads) {
+            /// OWN: returned to the caller
             let mesh: QuadMesh = new QuadMesh();
             mesh.initVertexPositionsArray(vertexCount);
             for (let v: number = 0; v < vertexCount; v++) {
@@ -336,9 +344,9 @@ export class _WrlGeometryNodeImporter {
             normals,
             colors,
             uvs,
-            node.getValue("convex").getBoolean(),
-            node.getValue("solid").getBoolean(),
-            node.getValue("creaseAngle").getNumber(0),
+            nodeRef.getValue("convex").getBoolean(),
+            nodeRef.getValue("solid").getBoolean(),
+            nodeRef.getValue("creaseAngle").getNumber(0),
         );
     }
 
@@ -346,29 +354,35 @@ export class _WrlGeometryNodeImporter {
     @return the surface, owned by the caller, or nullptr when the sizes of
     its fields do not match the grid
     */
-    public static importElevationGrid(node: WrlNode, losses: ArrayList<string>): Geometry | null {
-        let texCoord: WrlNode | null = _WrlGeometryNodeImporter.nodeOf(node, "texCoord");
+    /// BORROW: `nodeRef`, `lossesRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static importElevationGrid(nodeRef: WrlNode, lossesRef: ArrayList<string>): Geometry | null {
+        /// BORROW: result of `_WrlGeometryNodeImporter.nodeOf`; valid in this function
+        let texCoordRef: WrlNode | null = _WrlGeometryNodeImporter.nodeOf(nodeRef, "texCoord");
         let normals: ArrayList<Vector3Dd> = _WrlGeometryNodeImporter.vectors3Of(
-            _WrlGeometryNodeImporter.nodeOf(node, "normal")!,
+            _WrlGeometryNodeImporter.nodeOf(nodeRef, "normal")!,
             "vector",
         );
+        /// OWN: returned to the caller
         let surface: ElevationGridSurface = new ElevationGridSurface(
-            Math.trunc(node.getValue("xDimension").getNumber(0)),
-            Math.trunc(node.getValue("zDimension").getNumber(0)),
-            node.getValue("xSpacing").getNumber(0),
-            node.getValue("zSpacing").getNumber(0),
-            _WrlGeometryNodeImporter.numbersOf(node, "height"),
+            Math.trunc(nodeRef.getValue("xDimension").getNumber(0)),
+            Math.trunc(nodeRef.getValue("zDimension").getNumber(0)),
+            nodeRef.getValue("xSpacing").getNumber(0),
+            nodeRef.getValue("zSpacing").getNumber(0),
+            _WrlGeometryNodeImporter.numbersOf(nodeRef, "height"),
             normals,
-            node.getValue("normalPerVertex").getBoolean(),
-            _WrlGeometryNodeImporter.colorsOf(_WrlGeometryNodeImporter.nodeOf(node, "color")!),
-            node.getValue("colorPerVertex").getBoolean(),
-            texCoord === null ? new ArrayList<Vector2Dd>() : _WrlGeometryNodeImporter.vectors2Of(texCoord, "point"),
-            node.getValue("ccw").getBoolean(),
-            node.getValue("solid").getBoolean(),
-            node.getValue("creaseAngle").getNumber(0),
+            nodeRef.getValue("normalPerVertex").getBoolean(),
+            _WrlGeometryNodeImporter.colorsOf(_WrlGeometryNodeImporter.nodeOf(nodeRef, "color")!),
+            nodeRef.getValue("colorPerVertex").getBoolean(),
+            texCoordRef === null
+                ? new ArrayList<Vector2Dd>()
+                : _WrlGeometryNodeImporter.vectors2Of(texCoordRef, "point"),
+            nodeRef.getValue("ccw").getBoolean(),
+            nodeRef.getValue("solid").getBoolean(),
+            nodeRef.getValue("creaseAngle").getNumber(0),
         );
         if (!surface.isValid()) {
-            losses.add(
+            lossesRef.add(
                 String(
                     "ElevationGrid whose height, color, normal or texCoord sizes do not match " +
                         "the grid is not imported",
@@ -377,37 +391,39 @@ export class _WrlGeometryNodeImporter {
             return null;
         }
         if (surface.getCreaseAngle() > 0 && normals.size() === 0) {
-            losses.add(String("creaseAngle is not applied: the faces are shaded flat"));
+            lossesRef.add(String("creaseAngle is not applied: the faces are shaded flat"));
         }
         return surface;
     }
 
     /** @return the surface, owned by the caller */
-    public static importExtrusion(node: WrlNode, losses: ArrayList<string>): Geometry {
+    /// BORROW: `nodeRef`, `lossesRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static importExtrusion(nodeRef: WrlNode, lossesRef: ArrayList<string>): Geometry {
         let axes: ArrayList<Vector3Dd> = new ArrayList<Vector3Dd>();
         let angles: ArrayList<number> = new ArrayList<number>();
-        let orientation: WrlFieldValue = node.getValue("orientation");
+        let orientation: WrlFieldValue = nodeRef.getValue("orientation");
         for (let i: number = 0; i + 3 < orientation.getNumberCount(); i += 4) {
             axes.add(
                 new Vector3Dd(orientation.getNumber(i), orientation.getNumber(i + 1), orientation.getNumber(i + 2)),
             );
             angles.add(orientation.getNumber(i + 3));
         }
-        let creaseAngle: number = node.getValue("creaseAngle").getNumber(0);
+        let creaseAngle: number = nodeRef.getValue("creaseAngle").getNumber(0);
         if (creaseAngle > 0) {
-            losses.add(String("creaseAngle is not applied: the faces are shaded flat"));
+            lossesRef.add(String("creaseAngle is not applied: the faces are shaded flat"));
         }
         return new ExtrusionSurface(
-            _WrlGeometryNodeImporter.vectors2Of(node, "crossSection"),
-            _WrlGeometryNodeImporter.vectors3Of(node, "spine"),
-            _WrlGeometryNodeImporter.vectors2Of(node, "scale"),
+            _WrlGeometryNodeImporter.vectors2Of(nodeRef, "crossSection"),
+            _WrlGeometryNodeImporter.vectors3Of(nodeRef, "spine"),
+            _WrlGeometryNodeImporter.vectors2Of(nodeRef, "scale"),
             axes,
             angles,
-            node.getValue("beginCap").getBoolean(),
-            node.getValue("endCap").getBoolean(),
-            node.getValue("ccw").getBoolean(),
-            node.getValue("convex").getBoolean(),
-            node.getValue("solid").getBoolean(),
+            nodeRef.getValue("beginCap").getBoolean(),
+            nodeRef.getValue("endCap").getBoolean(),
+            nodeRef.getValue("ccw").getBoolean(),
+            nodeRef.getValue("convex").getBoolean(),
+            nodeRef.getValue("solid").getBoolean(),
             creaseAngle,
         );
     }
@@ -416,17 +432,19 @@ export class _WrlGeometryNodeImporter {
     @return the polylines, owned by the caller, or nullptr when the node
     has no valid polyline
     */
-    public static importLineSet(node: WrlNode, losses: ArrayList<string>): Geometry | null {
+    /// BORROW: `nodeRef`, `lossesRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static importLineSet(nodeRef: WrlNode, lossesRef: ArrayList<string>): Geometry | null {
         let points: ArrayList<Vector3Dd> = _WrlGeometryNodeImporter.vectors3Of(
-            _WrlGeometryNodeImporter.nodeOf(node, "coord")!,
+            _WrlGeometryNodeImporter.nodeOf(nodeRef, "coord")!,
             "point",
         );
         let palette: ArrayList<ColorRgb> = _WrlGeometryNodeImporter.colorsOf(
-            _WrlGeometryNodeImporter.nodeOf(node, "color")!,
+            _WrlGeometryNodeImporter.nodeOf(nodeRef, "color")!,
         );
-        let coordIndex: ArrayList<number> = _WrlGeometryNodeImporter.integersOf(node, "coordIndex");
-        let colorIndex: ArrayList<number> = _WrlGeometryNodeImporter.integersOf(node, "colorIndex");
-        let perVertex: boolean = node.getValue("colorPerVertex").getBoolean();
+        let coordIndex: ArrayList<number> = _WrlGeometryNodeImporter.integersOf(nodeRef, "coordIndex");
+        let colorIndex: ArrayList<number> = _WrlGeometryNodeImporter.integersOf(nodeRef, "colorIndex");
+        let perVertex: boolean = nodeRef.getValue("colorPerVertex").getBoolean();
         let hasColors: boolean = palette.size() > 0;
         let outOfRange: boolean[] = [false];
         let dropped: number = 0;
@@ -522,16 +540,16 @@ export class _WrlGeometryNodeImporter {
         }
 
         if (dropped > 0) {
-            losses.add(
+            lossesRef.add(
                 String("IndexedLineSet polylines with fewer than 2 points or indexes out of range " + "are dropped: ") +
                     String(Math.trunc(dropped)),
             );
         }
         if (outOfRange[0]) {
-            losses.add(String("IndexedLineSet colorIndex out of range: those points are white"));
+            lossesRef.add(String("IndexedLineSet colorIndex out of range: those points are white"));
         }
         if (polylines.size() === 0) {
-            losses.add(String("IndexedLineSet without valid polylines is not imported"));
+            lossesRef.add(String("IndexedLineSet without valid polylines is not imported"));
             return null;
         }
         return new PolylineSet(
@@ -547,20 +565,22 @@ export class _WrlGeometryNodeImporter {
     @return the points, owned by the caller, or nullptr when the node has
     no points
     */
-    public static importPointSet(node: WrlNode, losses: ArrayList<string>): Geometry | null {
+    /// BORROW: `nodeRef`, `lossesRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static importPointSet(nodeRef: WrlNode, lossesRef: ArrayList<string>): Geometry | null {
         let points: ArrayList<Vector3Dd> = _WrlGeometryNodeImporter.vectors3Of(
-            _WrlGeometryNodeImporter.nodeOf(node, "coord")!,
+            _WrlGeometryNodeImporter.nodeOf(nodeRef, "coord")!,
             "point",
         );
         let colors: ArrayList<ColorRgb> = _WrlGeometryNodeImporter.colorsOf(
-            _WrlGeometryNodeImporter.nodeOf(node, "color")!,
+            _WrlGeometryNodeImporter.nodeOf(nodeRef, "color")!,
         );
         if (points.size() === 0) {
-            losses.add(String("PointSet without points is not imported"));
+            lossesRef.add(String("PointSet without points is not imported"));
             return null;
         }
         if (colors.size() > 0 && colors.size() < points.size()) {
-            losses.add(String("PointSet with fewer colors than points: its colors are left out"));
+            lossesRef.add(String("PointSet with fewer colors than points: its colors are left out"));
             colors.clear();
         }
         while (colors.size() > points.size()) {
@@ -597,8 +617,10 @@ export class _WrlGeometryNodeImporter {
             : _WrlGeometryNodeImporter.PICK_RADIUS_FRACTION;
     }
 
-    private static nodeOf(node: WrlNode, field: string): WrlNode | null {
-        let value: WrlFieldValue = node.getValue(field);
+    /// BORROW: `nodeRef`: valid during the call
+    /// ARENA (return): node of the document tables; released with its `WrlDocument`; may be null
+    private static nodeOf(nodeRef: WrlNode, field: string): WrlNode | null {
+        let value: WrlFieldValue = nodeRef.getValue(field);
         return value.getNodeCount() > 0 ? value.getNode(0) : null;
     }
 
@@ -607,6 +629,7 @@ export class _WrlGeometryNodeImporter {
     else the point (per vertex) or the face (per face) of the corner.
     @return -1 when it is out of [0, `count`)
     */
+    /// BORROW: `outOfRangeRef`: valid during the call
     private static attributeIndex(
         perVertex: boolean,
         indexes: ArrayList<number>,
@@ -614,7 +637,7 @@ export class _WrlGeometryNodeImporter {
         point: number,
         face: number,
         count: number,
-        outOfRange: boolean[],
+        outOfRangeRef: boolean[],
     ): number {
         let index: number;
         if (perVertex) {
@@ -623,60 +646,65 @@ export class _WrlGeometryNodeImporter {
             index = indexes.size() > 0 ? (face < indexes.size() ? indexes.get(face) : -1) : face;
         }
         if (index < 0 || index >= count) {
-            outOfRange[0] = true;
+            outOfRangeRef[0] = true;
             return -1;
         }
         return index;
     }
 
-    private static integersOf(node: WrlNode, field: string): ArrayList<number> {
+    /// BORROW: `nodeRef`: valid during the call
+    private static integersOf(nodeRef: WrlNode, field: string): ArrayList<number> {
         let result: ArrayList<number> = new ArrayList<number>();
-        if (node === null) {
+        if (nodeRef === null) {
             return result;
         }
-        let value: WrlFieldValue = node.getValue(field);
+        let value: WrlFieldValue = nodeRef.getValue(field);
         for (let i: number = 0; i < value.getNumberCount(); i++) {
             result.add(Math.trunc(value.getNumber(i)));
         }
         return result;
     }
 
-    private static vectors2Of(node: WrlNode, field: string): ArrayList<Vector2Dd> {
+    /// BORROW: `nodeRef`: valid during the call
+    private static vectors2Of(nodeRef: WrlNode, field: string): ArrayList<Vector2Dd> {
         let result: ArrayList<Vector2Dd> = new ArrayList<Vector2Dd>();
-        let value: WrlFieldValue = node.getValue(field);
+        let value: WrlFieldValue = nodeRef.getValue(field);
         for (let i: number = 0; i + 1 < value.getNumberCount(); i += 2) {
             result.add(new Vector2Dd(value.getNumber(i), value.getNumber(i + 1)));
         }
         return result;
     }
 
-    private static vectors3Of(node: WrlNode, field: string): ArrayList<Vector3Dd> {
+    /// BORROW: `nodeRef`: valid during the call
+    private static vectors3Of(nodeRef: WrlNode, field: string): ArrayList<Vector3Dd> {
         let result: ArrayList<Vector3Dd> = new ArrayList<Vector3Dd>();
-        if (node === null) {
+        if (nodeRef === null) {
             return result;
         }
-        let value: WrlFieldValue = node.getValue(field);
+        let value: WrlFieldValue = nodeRef.getValue(field);
         for (let i: number = 0; i + 2 < value.getNumberCount(); i += 3) {
             result.add(new Vector3Dd(value.getNumber(i), value.getNumber(i + 1), value.getNumber(i + 2)));
         }
         return result;
     }
 
-    private static colorsOf(node: WrlNode): ArrayList<ColorRgb> {
+    /// BORROW: `nodeRef`: valid during the call
+    private static colorsOf(nodeRef: WrlNode): ArrayList<ColorRgb> {
         let result: ArrayList<ColorRgb> = new ArrayList<ColorRgb>();
-        let values: ArrayList<Vector3Dd> = _WrlGeometryNodeImporter.vectors3Of(node, "color");
+        let values: ArrayList<Vector3Dd> = _WrlGeometryNodeImporter.vectors3Of(nodeRef, "color");
         for (let i: number = 0; i < values.size(); i++) {
             result.add(new ColorRgb(values.get(i).x(), values.get(i).y(), values.get(i).z()));
         }
         return result;
     }
 
-    private static numbersOf(node: WrlNode, field: string): ArrayList<number> {
+    /// BORROW: `nodeRef`: valid during the call
+    private static numbersOf(nodeRef: WrlNode, field: string): ArrayList<number> {
         let result: ArrayList<number> = new ArrayList<number>();
-        if (node === null) {
+        if (nodeRef === null) {
             return result;
         }
-        let value: WrlFieldValue = node.getValue(field);
+        let value: WrlFieldValue = nodeRef.getValue(field);
         for (let i: number = 0; i < value.getNumberCount(); i++) {
             result.add(value.getNumber(i));
         }

@@ -60,8 +60,11 @@ export class SimpleTestGeometryLibrary extends ProcessingElement {
     visualization algorithms :) This method is provided for benchmarking and
     comparison purposes!
     */
+    /// OWN (return): new solid; the caller owns it
     public static createTestObjectAPPE1967_3(): PolyhedralBoundedSolid {
+        /// OWN: new solid; operand of a union, released after it
         let a: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let b: PolyhedralBoundedSolid;
 
         a = SimpleTestGeometryLibrary.createTestObjectAPPE1967_1();
@@ -75,15 +78,24 @@ export class SimpleTestGeometryLibrary extends ProcessingElement {
     a test object similar to the one appearing in the upper part of figure
     [APPE1967].7.
     */
+    /// OWN (return): new solid; the caller owns it
     public static createTestObjectAPPE1967_2(): PolyhedralBoundedSolid {
+        /// OWN: new solid; operand of a union, released after it
         let a: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let b: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let c: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let d: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let ab: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let cd: PolyhedralBoundedSolid;
+        /// OWN: returned to the caller
         let abcd: PolyhedralBoundedSolid;
         let T: Matrix4x4d;
+        /// OWN: released at the end of this function
         let box: Box;
 
         //-----------------------------------------------------------------
@@ -130,23 +142,40 @@ export class SimpleTestGeometryLibrary extends ProcessingElement {
     a test object similar to the one appearing in the middle of figure
     [APPE1967].7.
     */
+    /// OWN (return): new solid; the caller owns it
     public static createTestObjectAPPE1967_1(): PolyhedralBoundedSolid {
+        /// OWN: new solid; operand of a union, released after it
         let a: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let b: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let c: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let d: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let e: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let f: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let g: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let h: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let ac: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let bd: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let eg: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let fh: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let abcd: PolyhedralBoundedSolid;
+        /// OWN: new solid; operand of a union, released after it
         let efgh: PolyhedralBoundedSolid;
+        /// OWN: returned to the caller
         let total: PolyhedralBoundedSolid;
         let T: Matrix4x4d;
+        /// OWN: released at the end of this function
         let box: Box;
 
         //-----------------------------------------------------------------
@@ -237,7 +266,9 @@ export class SimpleTestGeometryLibrary extends ProcessingElement {
     Z=0.3 because stress the splitting algorithm to consider multiple vertex
     classification cases.
     */
+    /// OWN (return): new solid; the caller owns it
     public static createTestObjectMANT1986_1(): PolyhedralBoundedSolid {
+        /// OWN: returned to the caller
         let solid: PolyhedralBoundedSolid;
 
         solid = new PolyhedralBoundedSolid();
@@ -272,7 +303,9 @@ export class SimpleTestGeometryLibrary extends ProcessingElement {
     */
     public static createTestObjectPairMANT1986_2(): PolyhedralBoundedSolid[] {
         let operands: PolyhedralBoundedSolid[];
+        /// OWN: kept in `operands`
         let a: PolyhedralBoundedSolid;
+        /// OWN: kept in `operands`
         let b: PolyhedralBoundedSolid;
 
         operands = new Array<PolyhedralBoundedSolid>(2);
@@ -281,6 +314,7 @@ export class SimpleTestGeometryLibrary extends ProcessingElement {
         let R = new Matrix4x4d();
         R = R.translation(0.5, 0.25, 0.3);
 
+        /// OWN: released at the end of this function
         let box = new Box(new Vector3Dd(1, 0.5, 0.6));
         a = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(a, R);
@@ -315,7 +349,9 @@ export class SimpleTestGeometryLibrary extends ProcessingElement {
     */
     public static createTestObjectPairMANT1988_3(): PolyhedralBoundedSolid[] {
         let operands: PolyhedralBoundedSolid[];
+        /// OWN: kept in `operands`
         let a: PolyhedralBoundedSolid;
+        /// OWN: new solid; passes to the list of operands, whose caller owns it
         let b: PolyhedralBoundedSolid;
 
         operands = new Array<PolyhedralBoundedSolid>(2);
@@ -343,6 +379,7 @@ export class SimpleTestGeometryLibrary extends ProcessingElement {
             0.05 + 0.18 / 2.0 + 0.18 /*+ 0.0001*/,
         );
 
+        /// OWN: released at the end of this function
         const box = new Box(new Vector3Dd(0.58, 0.42, 0.18));
         b = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(b, transformationMatrix);
@@ -368,6 +405,7 @@ export class SimpleTestGeometryLibrary extends ProcessingElement {
         operands = new Array<PolyhedralBoundedSolid>(2);
 
         //-----------------------------------------------------------------
+        /// OWN: kept in `operands`
         let leftView: PolyhedralBoundedSolid;
         leftView = new PolyhedralBoundedSolid();
         PolyhedralBoundedSolidEulerOperators.mvfs(leftView, new Vector3Dd(0, 1, 0), 1, 1);
@@ -386,6 +424,7 @@ export class SimpleTestGeometryLibrary extends ProcessingElement {
         );
 
         //-----------------------------------------------------------------
+        /// OWN: kept in `operands`
         let frontView: PolyhedralBoundedSolid;
         frontView = new PolyhedralBoundedSolid();
         PolyhedralBoundedSolidEulerOperators.mvfs(frontView, new Vector3Dd(0, 0, 0), 1, 1);
@@ -428,6 +467,7 @@ export class SimpleTestGeometryLibrary extends ProcessingElement {
         operands = new Array<PolyhedralBoundedSolid>(2);
 
         //-----------------------------------------------------------------
+        /// OWN: kept in `operands`
         let leftView: PolyhedralBoundedSolid;
         leftView = new PolyhedralBoundedSolid();
         PolyhedralBoundedSolidEulerOperators.mvfs(leftView, new Vector3Dd(0, 1, 0), 1, 1);
@@ -447,6 +487,7 @@ export class SimpleTestGeometryLibrary extends ProcessingElement {
         );
 
         //-----------------------------------------------------------------
+        /// OWN: kept in `operands`
         let frontView: PolyhedralBoundedSolid;
         frontView = new PolyhedralBoundedSolid();
         PolyhedralBoundedSolidEulerOperators.mvfs(frontView, new Vector3Dd(0, 0, 0), 1, 1);
@@ -488,18 +529,21 @@ export class SimpleTestGeometryLibrary extends ProcessingElement {
         operands = new Array<PolyhedralBoundedSolid>(2);
 
         //-----------------------------------------------------------------
+        /// OWN: new solid; passes to the list of operands, whose caller owns it
         let block: PolyhedralBoundedSolid;
         let transformationMatrix: Matrix4x4d;
 
         transformationMatrix = new Matrix4x4d();
         transformationMatrix = transformationMatrix.translation(0.25 + 0.1375, 0.5, 0.3);
 
+        /// OWN: released at the end of this function
         const box = new Box(new Vector3Dd(0.5, 1, 0.6));
         block = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(block, transformationMatrix);
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(block, false);
 
         //-----------------------------------------------------------------
+        /// OWN: kept in `operands`
         let wedge: PolyhedralBoundedSolid;
         const facesModelDelta = 0.05;
 

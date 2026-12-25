@@ -58,9 +58,9 @@ export class HtmlImageRenderer {
                 for (let x: number = 0; x < width; x++) {
                     const p = img.getPixel(x, y);
                     const i: number = (y * width + x) * 4;
-                    out[i] = p.r & 0xff;
-                    out[i + 1] = p.g & 0xff;
-                    out[i + 2] = p.b & 0xff;
+                    out[i] = p.getR() & 0xff;
+                    out[i + 1] = p.getG() & 0xff;
+                    out[i + 2] = p.getB() & 0xff;
                     out[i + 3] = 255;
                 }
             }
@@ -69,9 +69,9 @@ export class HtmlImageRenderer {
                 for (let x: number = 0; x < width; x++) {
                     const p = img.getPixelRgb(x, y);
                     const i: number = (y * width + x) * 4;
-                    out[i] = p.r & 0xff;
-                    out[i + 1] = p.g & 0xff;
-                    out[i + 2] = p.b & 0xff;
+                    out[i] = p.getR() & 0xff;
+                    out[i + 1] = p.getG() & 0xff;
+                    out[i + 2] = p.getB() & 0xff;
                     out[i + 3] = 255;
                 }
             }

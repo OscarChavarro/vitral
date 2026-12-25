@@ -11,5 +11,6 @@ export interface WalkCommandSource {
     /**
     @return the command of the next tic, or null when there are no more
     */
+    /// BORROW (return): command kept by the source, or null at the end; valid while the source lives
     nextCommand(): WalkCommand | null;
 }

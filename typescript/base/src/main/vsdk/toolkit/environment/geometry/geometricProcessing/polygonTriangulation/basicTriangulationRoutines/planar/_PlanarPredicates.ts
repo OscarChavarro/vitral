@@ -60,11 +60,11 @@ export class _PlanarPredicates {
     private constructor() {}
 
     private static determinant<N extends _PlanarNumber<N>>(u: _Coordinates<N>, v: _Coordinates<N>): N {
-        return u.x.multiply(v.y).subtract(u.y.multiply(v.x));
+        return u.getX().multiply(v.getY()).subtract(u.getY().multiply(v.getX()));
     }
 
     private static dotProduct<N extends _PlanarNumber<N>>(u: _Coordinates<N>, v: _Coordinates<N>): N {
-        return u.x.multiply(v.x).add(u.y.multiply(v.y));
+        return u.getX().multiply(v.getX()).add(u.getY().multiply(v.getY()));
     }
 
     private static findOrientation<N extends _PlanarNumber<N>>(

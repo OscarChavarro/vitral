@@ -37,7 +37,8 @@ export class WriterWrl {
 
     private static readonly VALUES_PER_LINE: number = 8;
 
-    private target: PersistenceElement;
+    /// BORROW: destination of the caller of `writeDocument`; valid during the write
+    private targetRef: PersistenceElement;
 
     private significantDigits: number;
 
@@ -51,18 +52,20 @@ export class WriterWrl {
 
     private assignedNames: Map<WrlNode, string>;
 
+    /// ARENA: node of the document tables; released with its `WrlDocument`
     private usedNames: Map<string, WrlNode>;
 
     private written: Map<WrlNode, boolean>;
 
     private generatedCount: number;
 
-    private constructor(inTarget: PersistenceElement, inSignificantDigits: number) {
-        this.target = inTarget;
+    /// BORROW: `inTargetRef`: destination of the caller of `writeDocument`; valid during the write
+    private constructor(inTargetRef: PersistenceElement, inSignificantDigits: number) {
+        this.targetRef = inTargetRef;
         this.significantDigits = inSignificantDigits;
         this.text = new StringBuilder();
         this.indentation = 0;
-        this.failed = inTarget === null;
+        this.failed = inTargetRef === null;
         this.references = new Map<WrlNode, number>();
         this.assignedNames = new Map<WrlNode, string>();
         this.usedNames = new Map<string, WrlNode>();
@@ -76,7 +79,7 @@ export class WriterWrl {
         }
         let chunk: Uint8Array = new TextEncoder().encode(this.text.toString());
         try {
-            this.target.writeBytes(chunk, 0, chunk.length);
+            this.targetRef.writeBytes(chunk, 0, chunk.length);
         } catch (caught) {
             if (caught instanceof IOException) {
                 this.failed = true;
@@ -93,27 +96,28 @@ export class WriterWrl {
         }
     }
 
-    private countReferences(node: WrlNode): void {
-        let count: number | null = this.references.get(node) ?? null;
+    /// ARENA: `nodeRef`: node of the document tables; released with its `WrlDocument`
+    private countReferences(nodeRef: WrlNode): void {
+        let count: number | null = this.references.get(nodeRef) ?? null;
         if (count !== null) {
-            this.references.set(node, count + 1);
+            this.references.set(nodeRef, count + 1);
             return;
         }
-        this.references.set(node, 1);
-        for (let i: number = 0; i < node.getFieldCount(); i++) {
-            let value: WrlFieldValue = node.getField(i).getValue();
+        this.references.set(nodeRef, 1);
+        for (let i: number = 0; i < nodeRef.getFieldCount(); i++) {
+            let value: WrlFieldValue = nodeRef.getField(i).getValue();
             for (let j: number = 0; j < value.getNodeCount(); j++) {
                 this.countReferences(value.getNode(j));
             }
         }
-        for (let i: number = 0; i < node.getInterfaceDeclarationCount(); i++) {
-            let value: WrlFieldValue = node.getInterfaceDeclaration(i).getValue();
+        for (let i: number = 0; i < nodeRef.getInterfaceDeclarationCount(); i++) {
+            let value: WrlFieldValue = nodeRef.getInterfaceDeclaration(i).getValue();
             for (let j: number = 0; j < value.getNodeCount(); j++) {
                 this.countReferences(value.getNode(j));
             }
         }
-        for (let i: number = 0; i < node.getStatementCount(); i++) {
-            this.countStatementReferences(node.getStatement(i));
+        for (let i: number = 0; i < nodeRef.getStatementCount(); i++) {
+            this.countStatementReferences(nodeRef.getStatement(i));
         }
     }
 
@@ -121,16 +125,18 @@ export class WriterWrl {
         if (statement.getKind() === WrlStatementKind.WRL_NODE_STATEMENT) {
             this.countReferences(statement.getNode()!);
         } else if (statement.getKind() === WrlStatementKind.WRL_PROTO_STATEMENT) {
-            let prototype: WrlPrototype | null = statement.getPrototype();
-            let type: WrlNodeType = prototype!.getNodeType();
-            for (let i: number = 0; i < type.getDeclarationCount(); i++) {
-                let value: WrlFieldValue = type.getDeclaration(i).getValue();
+            /// BORROW: result of `WrlStatement.getPrototype`; valid in this function
+            let prototypeRef: WrlPrototype | null = statement.getPrototype();
+            /// BORROW: result of `WrlPrototype.getNodeType`; valid in this function
+            let typeRef: WrlNodeType = prototypeRef!.getNodeType();
+            for (let i: number = 0; i < typeRef.getDeclarationCount(); i++) {
+                let value: WrlFieldValue = typeRef.getDeclaration(i).getValue();
                 for (let j: number = 0; j < value.getNodeCount(); j++) {
                     this.countReferences(value.getNode(j));
                 }
             }
-            for (let i: number = 0; i < prototype!.getBodyStatementCount(); i++) {
-                this.countStatementReferences(prototype!.getBodyStatement(i));
+            for (let i: number = 0; i < prototypeRef!.getBodyStatementCount(); i++) {
+                this.countStatementReferences(prototypeRef!.getBodyStatement(i));
             }
         } else {
             // A route names its nodes, which need a DEF name
@@ -144,19 +150,20 @@ export class WriterWrl {
     one when it is used more than once; empty if it needs none. It is fixed
     when the node is first written, before any USE or ROUTE names it
     */
-    private nameOf(node: WrlNode): string {
-        let assigned: string | null = this.assignedNames.get(node) ?? null;
+    /// ARENA: `nodeRef`: node of the document tables; released with its `WrlDocument`
+    private nameOf(nodeRef: WrlNode): string {
+        let assigned: string | null = this.assignedNames.get(nodeRef) ?? null;
         if (assigned !== null) {
             return assigned;
         }
         let name: string = "";
-        if (node.hasDefName()) {
-            name = node.getDefName();
+        if (nodeRef.hasDefName()) {
+            name = nodeRef.getDefName();
             for (let suffix: number = 2; this.usedNames.has(name); suffix++) {
-                name = node.getDefName() + "_" + String(suffix);
+                name = nodeRef.getDefName() + "_" + String(suffix);
             }
         } else {
-            let count: number | null = this.references.get(node) ?? null;
+            let count: number | null = this.references.get(nodeRef) ?? null;
             if (count === null || count < 2) {
                 return "";
             }
@@ -165,8 +172,8 @@ export class WriterWrl {
                 name = String("_") + String(this.generatedCount);
             } while (this.usedNames.has(name));
         }
-        this.assignedNames.set(node, name);
-        this.usedNames.set(name, node);
+        this.assignedNames.set(nodeRef, name);
+        this.usedNames.set(name, nodeRef);
         return name;
     }
 
@@ -184,33 +191,38 @@ export class WriterWrl {
         }
     }
 
-    private writeNode(node: WrlNode): void {
-        let name: string = this.nameOf(node);
-        if (this.written.has(node)) {
+    /// ARENA: `nodeRef`: node of the document tables; released with its `WrlDocument`
+    private writeNode(nodeRef: WrlNode): void {
+        let name: string = this.nameOf(nodeRef);
+        if (this.written.has(nodeRef)) {
             this.text.append("USE ");
             this.text.append(name);
             return;
         }
-        this.written.set(node, true);
+        this.written.set(nodeRef, true);
         if (!(name.length === 0)) {
             this.text.append("DEF ");
             this.text.append(name);
             this.text.append(" ");
         }
-        this.text.append(node.getTypeName());
-        if (node.getFieldCount() === 0 && node.getInterfaceDeclarationCount() === 0 && node.getStatementCount() === 0) {
+        this.text.append(nodeRef.getTypeName());
+        if (
+            nodeRef.getFieldCount() === 0 &&
+            nodeRef.getInterfaceDeclarationCount() === 0 &&
+            nodeRef.getStatementCount() === 0
+        ) {
             this.text.append(" { }");
             return;
         }
         this.text.append(" {\n");
         this.indentation++;
-        for (let i: number = 0; i < node.getInterfaceDeclarationCount(); i++) {
+        for (let i: number = 0; i < nodeRef.getInterfaceDeclarationCount(); i++) {
             this.newLine();
-            this.writeDeclaration(node.getInterfaceDeclaration(i));
+            this.writeDeclaration(nodeRef.getInterfaceDeclaration(i));
             this.text.append("\n");
         }
-        for (let i: number = 0; i < node.getFieldCount(); i++) {
-            let field: WrlNodeField = node.getField(i);
+        for (let i: number = 0; i < nodeRef.getFieldCount(); i++) {
+            let field: WrlNodeField = nodeRef.getField(i);
             this.newLine();
             this.text.append(field.getName());
             if (field.isMapped()) {
@@ -222,9 +234,9 @@ export class WriterWrl {
             }
             this.text.append("\n");
         }
-        for (let i: number = 0; i < node.getStatementCount(); i++) {
+        for (let i: number = 0; i < nodeRef.getStatementCount(); i++) {
             this.newLine();
-            this.writeStatement(node.getStatement(i));
+            this.writeStatement(nodeRef.getStatement(i));
             this.text.append("\n");
         }
         this.indentation--;
@@ -232,24 +244,26 @@ export class WriterWrl {
         this.text.append("}");
     }
 
-    private writePrototype(prototype: WrlPrototype): void {
-        let type: WrlNodeType = prototype.getNodeType();
-        this.text.append(prototype.isExternal() ? "EXTERNPROTO " : "PROTO ");
-        this.text.append(prototype.getName());
+    /// BORROW: `prototypeRef`: valid during the call
+    private writePrototype(prototypeRef: WrlPrototype): void {
+        /// BORROW: result of `WrlPrototype.getNodeType`; valid in this function
+        let typeRef: WrlNodeType = prototypeRef.getNodeType();
+        this.text.append(prototypeRef.isExternal() ? "EXTERNPROTO " : "PROTO ");
+        this.text.append(prototypeRef.getName());
         this.text.append(" [\n");
         this.indentation++;
-        for (let i: number = 0; i < type.getDeclarationCount(); i++) {
+        for (let i: number = 0; i < typeRef.getDeclarationCount(); i++) {
             this.newLine();
-            this.writeDeclaration(type.getDeclaration(i));
+            this.writeDeclaration(typeRef.getDeclaration(i));
             this.text.append("\n");
         }
         this.indentation--;
         this.newLine();
         this.text.append("]");
-        if (prototype.isExternal()) {
+        if (prototypeRef.isExternal()) {
             let urls: ArrayList<string> = new ArrayList<string>();
-            for (let i: number = 0; i < prototype.getUrlCount(); i++) {
-                urls.add(prototype.getUrl(i));
+            for (let i: number = 0; i < prototypeRef.getUrlCount(); i++) {
+                urls.add(prototypeRef.getUrl(i));
             }
             this.text.append(" ");
             this.writeValue(WrlFieldValue.ofStrings(WrlFieldTypeId.WRL_MFSTRING, urls));
@@ -257,9 +271,9 @@ export class WriterWrl {
         }
         this.text.append(" {\n");
         this.indentation++;
-        for (let i: number = 0; i < prototype.getBodyStatementCount(); i++) {
+        for (let i: number = 0; i < prototypeRef.getBodyStatementCount(); i++) {
             this.newLine();
-            this.writeStatement(prototype.getBodyStatement(i));
+            this.writeStatement(prototypeRef.getBodyStatement(i));
             this.text.append("\n");
         }
         this.indentation--;
@@ -267,15 +281,16 @@ export class WriterWrl {
         this.text.append("}");
     }
 
-    private writeRoute(route: WrlRoute): void {
+    /// BORROW: `routeRef`: valid during the call
+    private writeRoute(routeRef: WrlRoute): void {
         this.text.append("ROUTE ");
-        this.text.append(this.nameOf(route.getFromNode()));
+        this.text.append(this.nameOf(routeRef.getFromNode()));
         this.text.append(".");
-        this.text.append(route.getFromEvent());
+        this.text.append(routeRef.getFromEvent());
         this.text.append(" TO ");
-        this.text.append(this.nameOf(route.getToNode()));
+        this.text.append(this.nameOf(routeRef.getToNode()));
         this.text.append(".");
-        this.text.append(route.getToEvent());
+        this.text.append(routeRef.getToEvent());
     }
 
     private writeDeclaration(declaration: WrlFieldDeclaration): void {
@@ -421,12 +436,13 @@ export class WriterWrl {
     back as the same number, else 1 to 17 digits
     @return true when every byte was written
     */
+    /// BORROW: `targetRef`: destination of the caller; valid during the write
     public static writeDocument(
         document: WrlDocument,
-        target: PersistenceElement,
+        targetRef: PersistenceElement,
         significantDigits: number = 0,
     ): boolean {
-        let writer: WriterWrl = new WriterWrl(target, significantDigits);
+        let writer: WriterWrl = new WriterWrl(targetRef, significantDigits);
         for (let i: number = 0; i < document.getStatementCount(); i++) {
             writer.countStatementReferences(document.getStatement(i));
         }
@@ -540,6 +556,7 @@ export class WriterWrl {
             return 1.0 / value < 0.0 ? "-0.0" : "0.0";
         }
         let exact: _WrlDecimal = _WrlDecimal.ofDouble(JavaMath.abs(value));
+        /// OWN: released at the end of this function
         let rounded: _WrlDecimal = exact;
         for (let precision: number = 1; precision <= 17; precision++) {
             rounded = exact.round(precision);
@@ -640,6 +657,7 @@ class _WrlDecimal {
     Rounded half to even to `digits` significant digits, as
     `round(new MathContext(digits, RoundingMode.HALF_EVEN))`
     */
+    /// OWN (return): new object, or this same one when it needs no rounding; the caller owns it
     public round(digits: number): _WrlDecimal {
         let drop: number = this.precision() - digits;
         if (drop <= 0) {

@@ -11,9 +11,10 @@ answers at once.
 export abstract class GlslSourceReader {
     /**
     @param name path of the file under the shader root
-    @param outSource C++ output parameter: `outSource[0]` receives the text
+    @param outSourceRef C++ output parameter: `outSource[0]` receives the text
     of the file
     @return false when the file does not exist or cannot be read
     */
-    public abstract read(name: string, outSource: string[]): Promise<boolean>;
+    /// BORROW: `outSourceRef`: valid during the call
+    public abstract read(name: string, outSourceRef: string[]): Promise<boolean>;
 }

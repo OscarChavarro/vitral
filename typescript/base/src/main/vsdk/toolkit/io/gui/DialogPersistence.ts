@@ -91,7 +91,8 @@ export class DialogPersistence {
     Java reads the definition from an `InputStream`; here it arrives as its JSON
     text. Jackson reads an empty (or blank) source as a missing node.
     */
-    public static importDialogs(source: string, widget: Widget): void {
+    /// BORROW: `widgetRef`: valid during the call
+    public static importDialogs(source: string, widgetRef: Widget): void {
         const root: JsonNode = source.trim() === "" ? undefined : (JSON.parse(source) as JsonNode);
         if (asInt(path(root, "schemaVersion"), -1) !== 1)
             throw new IllegalArgumentException("dialogs.json: unsupported schemaVersion");
@@ -104,8 +105,9 @@ export class DialogPersistence {
             const id = DialogPersistence.required(node, "id", nodePath);
             const added = !ids.has(id);
             ids.add(id);
-            if (!added || widget.getDialogById(id) !== null)
+            if (!added || widgetRef.getDialogById(id) !== null)
                 throw new IllegalArgumentException(nodePath + ": duplicate dialog id " + id);
+            /// OWN: handed to `Widget.addDialog`
             const dialog = new WidgetDialog();
             dialog.setId(id);
             dialog.setTitleKey(DialogPersistence.required(node, "titleKey", nodePath));
@@ -115,7 +117,7 @@ export class DialogPersistence {
             const elementIds = new Set<string>();
             for (let j = 0; j < content.length; j++)
                 dialog.addElement(DialogPersistence.element(content[j], nodePath + ".content[" + j + "]", elementIds));
-            widget.addDialog(dialog);
+            widgetRef.addDialog(dialog);
         }
     }
 
@@ -179,8 +181,9 @@ export class DialogPersistence {
     }
 
     private static optional(node: JsonNode, field: string): string | null {
-        const value: JsonNode = path(node, field);
-        if (typeof value !== "string" || isBlank(value)) return null;
-        return value;
+        /// BORROW: result of `path`; valid in this function
+        const valueRef: JsonNode = path(node, field);
+        if (typeof valueRef !== "string" || isBlank(valueRef)) return null;
+        return valueRef;
     }
 }

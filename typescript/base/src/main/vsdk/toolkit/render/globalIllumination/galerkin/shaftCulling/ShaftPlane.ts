@@ -8,6 +8,7 @@ export class ShaftPlane {
         this.constantCoefficient = 0.0;
     }
 
+    /// BORROW (return): attribute `normal`
     public getNormal(): number[] {
         return this.normal;
     }

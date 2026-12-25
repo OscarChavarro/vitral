@@ -141,10 +141,11 @@ export class _MgfTessellationMath {
 
     /**
     Normalize a vector, return old magnitude
-    @param vector vector[0] is normalized in place
+    @param vectorRef vector[0] is normalized in place
     */
-    public static normalizeAndGivePreviousNorm(vector: Vector3Dd[], epsilon: number): number {
-        let len = vector[0]!.dotProduct(vector[0]!); // Note: this starts being length ^ 2
+    /// BORROW: `vectorRef`: valid during the call
+    public static normalizeAndGivePreviousNorm(vectorRef: Vector3Dd[], epsilon: number): number {
+        let len = vectorRef[0]!.dotProduct(vectorRef[0]!); // Note: this starts being length ^ 2
         if (len <= 0.0) {
             return 0.0;
         }
@@ -154,7 +155,7 @@ export class _MgfTessellationMath {
         } else {
             len = Math.sqrt(len);
         }
-        vector[0] = new Vector3Dd(vector[0]!.x() / len, vector[0]!.y() / len, vector[0]!.z() / len);
+        vectorRef[0] = new Vector3Dd(vectorRef[0]!.x() / len, vectorRef[0]!.y() / len, vectorRef[0]!.z() / len);
         return len;
     }
 

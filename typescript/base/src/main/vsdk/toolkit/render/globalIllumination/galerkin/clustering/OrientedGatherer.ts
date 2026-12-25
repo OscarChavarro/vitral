@@ -6,19 +6,30 @@ import { ClusterTraversalStrategy } from "./ClusterTraversalStrategy.js";
 import { ClusterLeafOperation } from "./ClusterLeafOperation.js";
 
 export class OrientedGatherer implements ClusterLeafOperation {
-    private readonly link: Interaction;
-    private readonly sourceRadiance: ColorRgbMutable[];
+    /// ARENA: link of the `GalerkinLinkTable` of the state; its row is given back with `Interaction.release`
+    private readonly linkRef: Interaction;
+    /// BORROW: array of the caller; valid during the cluster traversal
+    private readonly sourceRadianceRef: ColorRgbMutable[];
 
-    public constructor(inLink: Interaction, inSourceRadiance: ColorRgbMutable[]) {
-        this.link = inLink;
-        this.sourceRadiance = inSourceRadiance;
+    /// ARENA: `inLinkRef`: link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction.release`
+    /// BORROW: `inSourceRadianceRef`: kept in attribute `sourceRadianceRef`
+    public constructor(inLinkRef: Interaction, inSourceRadianceRef: ColorRgbMutable[]) {
+        this.linkRef = inLinkRef;
+        this.sourceRadianceRef = inSourceRadianceRef;
     }
 
-    public apply(galerkinElement: GalerkinElement, _galerkinState: GalerkinState, epsilon: number): void {
+    /// BORROW: `galerkinElementRef`, `_galerkinStateRef`: valid during the call
+    public apply(galerkinElementRef: GalerkinElement, _galerkinStateRef: GalerkinState, epsilon: number): void {
         const areaFactor =
-            ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(galerkinElement, epsilon) /
-            (0.25 * this.link.getReceiverElement().getArea());
+            ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(galerkinElementRef, epsilon) /
+            (0.25 * this.linkRef.getReceiverElement().getArea());
 
-        ClusterTraversalStrategy.isotropicGatherRadiance(galerkinElement, areaFactor, this.link, this.sourceRadiance);
+        ClusterTraversalStrategy.isotropicGatherRadiance(
+            galerkinElementRef,
+            areaFactor,
+            this.linkRef,
+            this.sourceRadianceRef,
+        );
     }
 }

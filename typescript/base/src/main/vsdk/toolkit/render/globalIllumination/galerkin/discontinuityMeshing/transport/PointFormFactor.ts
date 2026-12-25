@@ -15,24 +15,25 @@ export class PointFormFactor {
     /**
     @param point the receiving point
     @param normal its unit normal
-    @param vertices the triangle
+    @param verticesRef the triangle
     @param sourceNormal the unit normal of the triangle, the side it emits to
     */
+    /// BORROW: `verticesRef`: valid during the call
     public static toTriangle(
         point: Vector3Dd,
         normal: Vector3Dd,
-        vertices: readonly Vector3Dd[],
+        verticesRef: readonly Vector3Dd[],
         sourceNormal: Vector3Dd,
     ): number {
         // The point must be in front of the source
-        if (sourceNormal.dotProduct(point.subtract(vertices[0]!)) <= 0.0) {
+        if (sourceNormal.dotProduct(point.subtract(verticesRef[0]!)) <= 0.0) {
             return 0.0;
         }
         // Clip the triangle to the half space in front of the point's tangent plane
         const clipped: Vector3Dd[] = [];
         for (let i = 0; i < 3; i++) {
-            const s = vertices[i]!;
-            const t = vertices[(i + 1) % 3]!;
+            const s = verticesRef[i]!;
+            const t = verticesRef[(i + 1) % 3]!;
             const fs = normal.dotProduct(s.subtract(point));
             const ft = normal.dotProduct(t.subtract(point));
             if (fs >= 0.0) {

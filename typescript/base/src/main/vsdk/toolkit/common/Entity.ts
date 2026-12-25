@@ -22,12 +22,14 @@ export class Entity implements ModelElement {
     GUI dialogs for this entity. Kept null until first used, so fine-grained
     entities (vertices, half-edges, ...) do not pay for an empty list.
     */
+    /// OWN: released with this object; null until its first use
     private controlSpecifications: string[] | null = null;
 
     /**
     Subscribers notified by `update()` and `dispose()`; kept null until the
     first subscription. Not part of the model (Java marks it transient).
     */
+    /// OWN: the list held until `dispose`; its elements belong to their callers
     private entityListeners: EntityListener[] | null = null;
 
     public getSizeInBytes(): number {
@@ -59,29 +61,31 @@ export class Entity implements ModelElement {
     /**
     Subscribes a listener to the events of this entity. Adding the same
     listener twice has no effect.
-    @param listener object to notify; null is ignored
+    @param listenerRef object to notify; null is ignored
     */
-    public addEntityListener(listener: EntityListener | null): void {
-        if (listener === null) {
+    /// BORROW: `listenerRef`: listener of the caller; must live until `removeEntityListener` or the end of this entity
+    public addEntityListener(listenerRef: EntityListener | null): void {
+        if (listenerRef === null) {
             return;
         }
         if (this.entityListeners === null) {
             this.entityListeners = [];
         }
-        if (!this.entityListeners.includes(listener)) {
-            this.entityListeners.push(listener);
+        if (!this.entityListeners.includes(listenerRef)) {
+            this.entityListeners.push(listenerRef);
         }
     }
 
     /**
     Unsubscribes a listener from the events of this entity.
-    @param listener object to stop notifying
+    @param listenerRef object to stop notifying
     */
-    public removeEntityListener(listener: EntityListener): void {
+    /// BORROW: `listenerRef`: valid during the call
+    public removeEntityListener(listenerRef: EntityListener): void {
         if (this.entityListeners === null) {
             return;
         }
-        const index = this.entityListeners.indexOf(listener);
+        const index = this.entityListeners.indexOf(listenerRef);
         if (index >= 0) {
             this.entityListeners.splice(index, 1);
         }
@@ -114,8 +118,9 @@ export class Entity implements ModelElement {
         const event = new EntityEvent(this, type);
         // Copy: listeners may unsubscribe while being notified
         const listeners = [...this.entityListeners];
-        for (const listener of listeners) {
-            listener.notifyEntityEvent(event);
+        /// BORROW: element of `listeners`; valid in this function
+        for (const listenerRef of listeners) {
+            listenerRef.notifyEntityEvent(event);
         }
     }
 

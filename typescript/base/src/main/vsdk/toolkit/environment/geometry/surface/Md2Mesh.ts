@@ -34,6 +34,7 @@ export class Md2Mesh {
     private offsetEnd = 0; // offset end of file
 
     private skinNames: string[] = [];
+    /// OWN: elements (some may be null) released with this object
     private skins: Image[] | null = null;
     private frameNames: string[] = [];
     private frameVertices: Float32Array[] = [];
@@ -109,11 +110,13 @@ export class Md2Mesh {
     @return a new mesh with positions and triangles only, or null if the
     model has no such frame or no triangles
     */
+    /// OWN (return): new object; the caller owns it
     public exportToTriangleMesh(frame: number): TriangleMesh | null {
         if (frame < 0 || frame >= this.frameVertices.length || this.triangles === null) {
             return null;
         }
         const vertices = this.frameVertices[frame]!;
+        /// OWN: returned to the caller
         const mesh = new TriangleMesh();
         const count = Math.min(this.numTriangles, Math.trunc(this.triangles.length / 2));
         let i: number;
@@ -142,34 +145,38 @@ export class Md2Mesh {
     `returnStartEndAnim(String, short[])`; the index form reads
     `aniInfos.get(inIndex)`, so an index out of range throws.
     */
-    public returnStartEndAnim(inIndex: number, outStartEnd: Int16Array | number[]): void;
+    /// BORROW: `outStartEndRef`: valid during the call
+    public returnStartEndAnim(inIndex: number, outStartEndRef: Int16Array | number[]): void;
     /**
     If frameNames is empty or inNameAnim is not found, return 0 and 0 in
     in outStartEnd array.
     */
-    public returnStartEndAnim(inNameAnim: string, outStartEnd: Int16Array | number[]): void;
-    public returnStartEndAnim(query: number | string, outStartEnd: Int16Array | number[]): void {
+    /// BORROW: `outStartEndRef`: valid during the call
+    public returnStartEndAnim(inNameAnim: string, outStartEndRef: Int16Array | number[]): void;
+    public returnStartEndAnim(query: number | string, outStartEndRef: Int16Array | number[]): void {
         if (this.frameNames.length === 0) {
-            outStartEnd[0] = 0;
-            outStartEnd[1] = 0;
+            outStartEndRef[0] = 0;
+            outStartEndRef[1] = 0;
             return;
         }
         if (this.aniInfos.length === 0) {
             this.fillAniInfo();
         }
         if (typeof query === "number") {
-            const info = Md2Mesh.listGet(this.aniInfos, Md2Mesh.toShort(query));
-            outStartEnd[0] = info.getStart();
-            outStartEnd[1] = info.getEnd();
+            /// BORROW: result of `Md2Mesh.listGet`; valid in this function
+            const infoRef = Md2Mesh.listGet(this.aniInfos, Md2Mesh.toShort(query));
+            outStartEndRef[0] = infoRef.getStart();
+            outStartEndRef[1] = infoRef.getEnd();
             return;
         }
-        const ai = this.getAniInfo(query);
-        if (ai !== null) {
-            outStartEnd[0] = ai.getStart();
-            outStartEnd[1] = ai.getEnd();
+        /// BORROW: result of `Md2Mesh.getAniInfo`; valid in this function
+        const aiRef = this.getAniInfo(query);
+        if (aiRef !== null) {
+            outStartEndRef[0] = aiRef.getStart();
+            outStartEndRef[1] = aiRef.getEnd();
         } else {
-            outStartEnd[0] = 0;
-            outStartEnd[1] = 0;
+            outStartEndRef[0] = 0;
+            outStartEndRef[1] = 0;
         }
     }
 
@@ -195,9 +202,11 @@ export class Md2Mesh {
         return this.aniInfos[safeIndex]!.getName() as string;
     }
 
+    /// BORROW (return): `aiRef`
     private getAniInfo(nameAnim: string): _AnimationInfo | null {
-        for (const ai of this.aniInfos) {
-            if (ai.getName() === Md2Mesh.javaTrim(nameAnim)) return ai;
+        /// BORROW: element of `aniInfos`; valid in this function
+        for (const aiRef of this.aniInfos) {
+            if (aiRef.getName() === Md2Mesh.javaTrim(nameAnim)) return aiRef;
         }
         return null;
     }
@@ -260,7 +269,7 @@ export class Md2Mesh {
     }
 
     /** Java `float[][]`: every value is a float. */
-    public static anorms: number[][] = [
+    public static readonly anorms: number[][] = [
         [Math.fround(-0.525731), Math.fround(0.0), Math.fround(0.850651)],
         [Math.fround(-0.442863), Math.fround(0.238856), Math.fround(0.864188)],
         [Math.fround(-0.295242), Math.fround(0.0), Math.fround(0.955423)],

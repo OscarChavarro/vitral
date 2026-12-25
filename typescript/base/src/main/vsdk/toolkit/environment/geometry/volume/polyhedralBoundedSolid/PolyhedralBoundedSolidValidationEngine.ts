@@ -31,7 +31,7 @@ export class PolyhedralBoundedSolidValidationEngine {
     Runs a lightweight validation pass aimed at intermediate models that still
     need to respect the face/loop/half-edge structure of [MANT1988].10.2.1 and
     the planar-face assumptions of [MANT1988].13.1.
-    @param solid solid to validate; its validation state is updated
+    @param solidRef solid to validate; its validation state is updated
     @param acceptingFacesWithoutArea true to accept faces whose area is
     below `PolyhedralBoundedSolidGeometricValidator.collapsedFaceAreaThreshold`
     without a containing plane: the faces of wires and of isolated vertices
@@ -41,10 +41,11 @@ export class PolyhedralBoundedSolidValidationEngine {
     operations, the splitter, the constructions and the STL and STEP files
     @return true when the solid is valid
     */
-    public static validateIntermediate(solid: PolyhedralBoundedSolid, acceptingFacesWithoutArea: boolean): boolean {
+    /// BORROW: `solidRef`: valid during the call
+    public static validateIntermediate(solidRef: PolyhedralBoundedSolid, acceptingFacesWithoutArea: boolean): boolean {
         const msg = new StringBuilder();
         let ok = true;
-        const numericContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
+        const numericContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef);
 
         const strategies: _PolyhedralBoundedSolidValidationStrategy[] = [];
         strategies.push(new _GeometricPlanarityStrategy(acceptingFacesWithoutArea));
@@ -52,15 +53,15 @@ export class PolyhedralBoundedSolidValidationEngine {
 
         let i: number;
         for (i = 0; i < strategies.length; i++) {
-            if (!strategies[i]!.validate(solid, numericContext, msg)) {
+            if (!strategies[i]!.validate(solidRef, numericContext, msg)) {
                 ok = false;
                 break;
             }
         }
-        solid.setValidationState(ok);
+        solidRef.setValidationState(ok);
         if (!ok) {
             Logger.reportMessage(
-                solid,
+                solidRef,
                 VSDK.WARNING,
                 "validateIntermediate",
                 "Solid validation test failed!:\n" + msg.toString(),
@@ -73,7 +74,7 @@ export class PolyhedralBoundedSolidValidationEngine {
     Validates both operands of a boolean operation before the pipeline
     starts: validateIntermediate on each solid, no coincident vertices, and
     unique face and vertex ids. Returns true only when both solids pass all
-    checks; the reasons go to `msg`.
+    checks; the reasons go to `msgRef`.
 
     <p>It only reads. Until plan-stage11 Phase C it welded the coincident
     vertices it found and validated again, so validating could change the
@@ -81,41 +82,47 @@ export class PolyhedralBoundedSolidValidationEngine {
     before calling this (see
     {@link PolyhedralBoundedSolidTopologyEditing#weldCoincidentVertices}).</p>
     */
+    /// BORROW: `solidARef`, `solidBRef`, `msgRef`: valid during the call
     public static validateBooleanInputs(
-        solidA: PolyhedralBoundedSolid,
-        solidB: PolyhedralBoundedSolid,
-        msg: StringBuilder,
+        solidARef: PolyhedralBoundedSolid,
+        solidBRef: PolyhedralBoundedSolid,
+        msgRef: StringBuilder,
     ): boolean {
         let ok = true;
 
-        if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solidA, false)) {
-            msg.append("solidA failed validateIntermediate\n");
+        if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solidARef, false)) {
+            msgRef.append("solidA failed validateIntermediate\n");
             ok = false;
         }
-        if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solidB, false)) {
-            msg.append("solidB failed validateIntermediate\n");
+        if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solidBRef, false)) {
+            msgRef.append("solidB failed validateIntermediate\n");
             ok = false;
         }
         if (!ok) {
             return false;
         }
-        ok = PolyhedralBoundedSolidValidationEngine.validateBooleanInput("solidA", solidA, msg) && ok;
-        ok = PolyhedralBoundedSolidValidationEngine.validateBooleanInput("solidB", solidB, msg) && ok;
+        ok = PolyhedralBoundedSolidValidationEngine.validateBooleanInput("solidA", solidARef, msgRef) && ok;
+        ok = PolyhedralBoundedSolidValidationEngine.validateBooleanInput("solidB", solidBRef, msgRef) && ok;
         return ok;
     }
 
-    private static validateBooleanInput(name: string, solid: PolyhedralBoundedSolid, msg: StringBuilder): boolean {
-        const context = PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
+    private static validateBooleanInput(
+        name: string,
+        solidRef: PolyhedralBoundedSolid,
+        msgRef: StringBuilder,
+    ): boolean {
+        const context = PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef);
         const sub = new StringBuilder();
         let ok = true;
 
-        if (!PolyhedralBoundedSolidGeometricValidator.validateNoCoincidentVertices(solid, context, sub)) {
-            msg.append(name).append(" has coincident vertices:\n").append(sub.toString());
+        if (!PolyhedralBoundedSolidGeometricValidator.validateNoCoincidentVertices(solidRef, context, sub)) {
+            msgRef.append(name).append(" has coincident vertices:\n").append(sub.toString());
             ok = false;
         }
         sub.setLength(0);
-        if (!PolyhedralBoundedSolidGeometricValidator.validateUniqueFaceAndVertexIds(solid, sub)) {
-            msg.append(name).append(" has ID violations:\n").append(sub.toString());
+        if (!PolyhedralBoundedSolidGeometricValidator.validateUniqueFaceAndVertexIds(solidRef, sub)) {
+            msgRef.append(name).append(" has ID violations:\n").append(sub.toString());
             ok = false;
         }
         return ok;
@@ -131,14 +138,15 @@ export class PolyhedralBoundedSolidValidationEngine {
     callers that must turn strict validation into a postcondition exception
     instead of relying on log output.
     */
-    public static validateStrict(solid: PolyhedralBoundedSolid, msg?: StringBuilder): boolean {
-        if (msg === undefined) {
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
+    public static validateStrict(solidRef: PolyhedralBoundedSolid, msgRef?: StringBuilder): boolean {
+        if (msgRef === undefined) {
             const newMsg = new StringBuilder();
-            return PolyhedralBoundedSolidValidationEngine.validateStrict(solid, newMsg);
+            return PolyhedralBoundedSolidValidationEngine.validateStrict(solidRef, newMsg);
         }
         PolyhedralBoundedSolidValidationEngine.strictValidationInvocationCount.incrementAndGet();
         let ok = true;
-        const numericContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
+        const numericContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef);
 
         const strategies: _PolyhedralBoundedSolidValidationStrategy[] = [];
         strategies.push(new _GeometricPlanarityStrategy(false));
@@ -149,26 +157,26 @@ export class PolyhedralBoundedSolidValidationEngine {
 
         let i: number;
         for (i = 0; i < strategies.length; i++) {
-            if (!strategies[i]!.validate(solid, numericContext, msg)) {
+            if (!strategies[i]!.validate(solidRef, numericContext, msgRef)) {
                 ok = false;
                 break;
             }
         }
         if (ok) {
-            const topology = PolyhedralBoundedSolidTopologySummary.from(solid);
+            const topology = PolyhedralBoundedSolidTopologySummary.from(solidRef);
             if (topology.hasUniversalContradiction()) {
-                msg.append("  - Global topology contradiction: ").append(topology.toString()).appendChar("\n");
+                msgRef.append("  - Global topology contradiction: ").append(topology.toString()).appendChar("\n");
                 ok = false;
             }
         }
 
-        solid.setValidationState(ok);
+        solidRef.setValidationState(ok);
         if (!ok) {
             Logger.reportMessage(
-                solid,
+                solidRef,
                 VSDK.WARNING,
                 "validateStrict",
-                "Solid validation test failed!:\n" + msg.toString(),
+                "Solid validation test failed!:\n" + msgRef.toString(),
             );
         }
         return ok;
@@ -209,32 +217,35 @@ export class PolyhedralBoundedSolidValidationEngine {
     runs the regular path, which may or may not produce the expected
     output).</p>
 
-    @param a first operand
-    @param b second operand
+    @param aRef first operand
+    @param bRef second operand
     @param tolerance vertex coincidence epsilon (typically the bigEpsilon
         of either operand's {@code ToleranceContext})
     @return {@code true} if the two solids are interchangeable as boolean
         operands
      */
+    /// BORROW: `aRef`, `bRef`: valid during the call
     public static areGeometricallyIdentical(
-        a: PolyhedralBoundedSolid | null,
-        b: PolyhedralBoundedSolid | null,
+        aRef: PolyhedralBoundedSolid | null,
+        bRef: PolyhedralBoundedSolid | null,
         tolerance: number,
     ): boolean {
-        if (a === null || b === null) {
+        if (aRef === null || bRef === null) {
             return false;
         }
-        if (a.getVerticesList().size() !== b.getVerticesList().size()) {
+        if (aRef.getVerticesList().size() !== bRef.getVerticesList().size()) {
             return false;
         }
-        if (a.getEdgesList().size() !== b.getEdgesList().size()) {
+        if (aRef.getEdgesList().size() !== bRef.getEdgesList().size()) {
             return false;
         }
-        if (a.getPolygonsList().size() !== b.getPolygonsList().size()) {
+        if (aRef.getPolygonsList().size() !== bRef.getPolygonsList().size()) {
             return false;
         }
-        const ma = a.getMinMax();
-        const mb = b.getMinMax();
+        /// OWN: released at the end of this function
+        const ma = aRef.getMinMax();
+        /// OWN: released at the end of this function
+        const mb = bRef.getMinMax();
         for (let i = 0; i < 6; i++) {
             if (Math.abs(ma[i]! - mb[i]!) > tolerance) {
                 return false;
@@ -243,14 +254,14 @@ export class PolyhedralBoundedSolidValidationEngine {
         // Pairwise vertex coincidence: every vertex in A has at least
         // one matching counterpart in B (and by cardinality this implies
         // a bijection). O(n²) on vertex count.
-        const n = a.getVerticesList().size();
+        const n = aRef.getVerticesList().size();
         const matched: boolean[] = new Array<boolean>(n).fill(false);
         for (let i = 0; i < n; i++) {
-            const pa = a.getVerticesList().get(i)!.getPosition();
+            const pa = aRef.getVerticesList().get(i)!.getPosition();
             let found = false;
             for (let j = 0; j < n; j++) {
                 if (matched[j]) continue;
-                const pb = b.getVerticesList().get(j)!.getPosition();
+                const pb = bRef.getVerticesList().get(j)!.getPosition();
                 if (
                     Math.abs(pa.x() - pb.x()) <= tolerance &&
                     Math.abs(pa.y() - pb.y()) <= tolerance &&

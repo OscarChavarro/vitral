@@ -59,19 +59,20 @@ export class CubatureRule {
     Copies the first numberOfNodes nodes and weights; the rule keeps no
     reference to the given arrays
     */
+    /// BORROW: `inNodeURef`, `inNodeVRef`, `inNodeTRef`, `inWeightsRef`: valid during the call
     public constructor(
         description: string,
         degree: number,
         numberOfNodes: number,
-        inNodeU: ArrayLike<number>,
-        inNodeV: ArrayLike<number>,
-        inNodeT: ArrayLike<number>,
-        inWeights: ArrayLike<number>,
+        inNodeURef: ArrayLike<number>,
+        inNodeVRef: ArrayLike<number>,
+        inNodeTRef: ArrayLike<number>,
+        inWeightsRef: ArrayLike<number>,
     ) {
         this.description = description;
         this.degree = degree;
         this.numberOfNodes = 0;
-        this.copyNodes(description, degree, numberOfNodes, inNodeU, inNodeV, inNodeT, inWeights);
+        this.copyNodes(description, degree, numberOfNodes, inNodeURef, inNodeVRef, inNodeTRef, inWeightsRef);
     }
 
     public getDescription(): string {
@@ -107,14 +108,15 @@ export class CubatureRule {
         return CubatureRule.MAXIMUM_NODES;
     }
 
+    /// BORROW: `inNodeURef`, `inNodeVRef`, `inNodeTRef`, `inWeightsRef`: valid during the call
     private copyNodes(
         inDescription: string,
         inDegree: number,
         inNumberOfNodes: number,
-        inNodeU: ArrayLike<number>,
-        inNodeV: ArrayLike<number>,
-        inNodeT: ArrayLike<number>,
-        inWeights: ArrayLike<number>,
+        inNodeURef: ArrayLike<number>,
+        inNodeVRef: ArrayLike<number>,
+        inNodeTRef: ArrayLike<number>,
+        inWeightsRef: ArrayLike<number>,
     ): void {
         this.description = inDescription;
         this.degree = inDegree;
@@ -134,10 +136,10 @@ export class CubatureRule {
         }
         this.numberOfNodes = inNumberOfNodes;
         for (let k = 0; k < this.numberOfNodes; k++) {
-            this.nodeU[k] = inNodeU[k]!;
-            this.nodeV[k] = inNodeV[k]!;
-            this.nodeT[k] = inNodeT[k]!;
-            this.weights[k] = inWeights[k]!;
+            this.nodeU[k] = inNodeURef[k]!;
+            this.nodeV[k] = inNodeVRef[k]!;
+            this.nodeT[k] = inNodeTRef[k]!;
+            this.weights[k] = inWeightsRef[k]!;
         }
     }
 }

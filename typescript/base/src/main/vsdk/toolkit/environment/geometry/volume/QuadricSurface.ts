@@ -149,6 +149,7 @@ export class QuadricSurface extends Solid {
         );
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copyGeometry(): Geometry | null {
         return new QuadricSurface(this.square, this.mixed, this.linear, this.constant);
     }
@@ -436,41 +437,47 @@ export class QuadricSurface extends Solid {
               : GeometryContainment.Boundary;
     }
 
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call
     public override queryFirstHit(
         ray: Ray,
         query: RayCrossingQuery,
-        hit: RayHit | null,
-        boundary: RayBoundary | null = null,
+        hitRef: RayHit | null,
+        boundaryRef: RayBoundary | null = null,
     ): RayFirstHitStatus {
-        if (hit) hit.clear();
-        if (boundary) boundary.assign(new RayBoundary());
+        if (hitRef) hitRef.clear();
+        if (boundaryRef) boundaryRef.assign(new RayBoundary());
         const a = [0],
             b = [0];
         const status = this.roots(ray, query, a, b);
         if (status !== RayFirstHitStatus.Hit) return status;
         const t = a[0]! >= query.getMinT() ? a[0]! : b[0]!;
         if (t < query.getMinT() || t > query.getMaxT()) return RayFirstHitStatus.Miss;
-        if (boundary) boundary.assign(new RayBoundary(t, this));
-        if (hit) {
-            hit.setHitDistance(t);
-            if (hit.shouldStoreRay()) hit.setRay(ray.withT(t));
-            if (hit.needsAnySurfaceData()) this.doExtraInformation(ray, t, hit);
+        if (boundaryRef) boundaryRef.assign(new RayBoundary(t, this));
+        if (hitRef) {
+            hitRef.setHitDistance(t);
+            if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(t));
+            if (hitRef.needsAnySurfaceData()) this.doExtraInformation(ray, t, hitRef);
         }
         return RayFirstHitStatus.Hit;
     }
 
-    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit | null): RayFirstHitStatus {
-        if (hit) hit.clear();
-        if (!hit || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT()))
+    /// BORROW: `hitRef`: valid during the call
+    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hitRef: RayHit | null): RayFirstHitStatus {
+        if (hitRef) hitRef.clear();
+        if (!hitRef || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT()))
             return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() !== 0) return RayFirstHitStatus.Unsupported;
         const status = this.queryFirstHit(ray, new RayCrossingQuery(boundary.getT(), boundary.getT()), null);
         if (status !== RayFirstHitStatus.Hit) return status;
-        hit.setHitDistance(boundary.getT());
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
-        this.doExtraInformation(ray, boundary.getT(), hit);
-        if (boundary.isNormalReversed() && hit.needsNormal() && hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL)
-            hit.setNormal(hit.getNormal().multiply(-1));
+        hitRef.setHitDistance(boundary.getT());
+        if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(boundary.getT()));
+        this.doExtraInformation(ray, boundary.getT(), hitRef);
+        if (
+            boundary.isNormalReversed() &&
+            hitRef.needsNormal() &&
+            hitRef.getAvailableDetailMask() & RayHit.DETAIL_NORMAL
+        )
+            hitRef.setNormal(hitRef.getNormal().multiply(-1));
         return RayFirstHitStatus.Hit;
     }
 
@@ -591,30 +598,35 @@ export class QuadricSurface extends Solid {
         return RaySolidQueryStatus.Supported;
     }
 
-    public override doIntersectionFirstHit(ray: Ray, hit: RayHit): boolean;
-    public override doIntersectionFirstHit(ray: Ray, hit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(ray: Ray, hit: RayHit | null): boolean {
+    /// BORROW: `hitRef`: valid during the call
+    public override doIntersectionFirstHit(ray: Ray, hitRef: RayHit): boolean;
+    /// BORROW: `hitRef`: valid during the call
+    public override doIntersectionFirstHit(ray: Ray, hitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(ray: Ray, hitRef: RayHit | null): boolean {
         return (
-            this.queryFirstHit(ray, new RayCrossingQuery(1e-9, Double.POSITIVE_INFINITY), hit) === RayFirstHitStatus.Hit
+            this.queryFirstHit(ray, new RayCrossingQuery(1e-9, Double.POSITIVE_INFINITY), hitRef) ===
+            RayFirstHitStatus.Hit
         );
     }
 
-    public override doExtraInformation(ray: Ray, t: number, hit: RayHit): void;
-    public override doExtraInformation(ray: Ray, t: number, hit: RayHit | null): void;
-    public override doExtraInformation(ray: Ray, t: number, hit: RayHit | null): void {
-        if (!hit) return;
-        hit.beginDetailEvaluation();
+    /// BORROW: `hitRef`: valid during the call
+    public override doExtraInformation(ray: Ray, t: number, hitRef: RayHit): void;
+    /// BORROW: `hitRef`: valid during the call
+    public override doExtraInformation(ray: Ray, t: number, hitRef: RayHit | null): void;
+    public override doExtraInformation(ray: Ray, t: number, hitRef: RayHit | null): void {
+        if (!hitRef) return;
+        hitRef.beginDetailEvaluation();
         const point = ray.getOrigin().add(ray.getDirection().multiply(t));
-        if (hit.needsPoint()) {
-            hit.setPoint(point);
-            hit.markDetailAvailable(RayHit.DETAIL_POINT);
+        if (hitRef.needsPoint()) {
+            hitRef.setPoint(point);
+            hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
-        if (hit.needsNormal()) {
+        if (hitRef.needsNormal()) {
             const normal = this.gradient(point);
             const length = normal.length();
             if (Double.isFinite(length) && length > 0) {
-                hit.setNormal(normal.multiply(1.0 / length));
-                hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+                hitRef.setNormal(normal.multiply(1.0 / length));
+                hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }
     }
@@ -628,6 +640,7 @@ export class QuadricSurface extends Solid {
         throw new IllegalStateException("Quadric containment cannot be represented by the legacy integer result");
     }
 
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array {
         const bounds = new GeometryBounds();
         this.getBounds(bounds);
@@ -665,8 +678,11 @@ export class QuadricSurface extends Solid {
     @return a new polyhedral approximation, or null if the solid is empty or
     its bounds can not be determined
     */
+    /// OWN (return): new solid or null; the caller owns it, except a `PolyhedralBoundedSolid`, which returns itself
     public override exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid | null;
+    /// OWN (return): new solid, null when it can not be built; the caller owns it
     public override exportToPolyhedralBoundedSolid(divisions: number): PolyhedralBoundedSolid | null;
+    /// OWN (return): new solid, null when it can not be built; the caller owns it
     public override exportToPolyhedralBoundedSolid(
         divisions: number,
         minimum: Vector3Dd,

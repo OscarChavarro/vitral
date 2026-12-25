@@ -19,10 +19,13 @@ export class WrlDocument {
 
     private statements: ArrayList<WrlStatement>;
 
+    /// OWN: elements are part of this object; released with it
     private nodes: ArrayList<WrlNode>;
 
+    /// OWN: elements are part of this object; released with it
     private prototypes: ArrayList<WrlPrototype>;
 
+    /// OWN: elements are part of this object; released with it
     private routes: ArrayList<WrlRoute>;
 
     /**
@@ -62,6 +65,7 @@ export class WrlDocument {
         return Math.trunc(this.nodes.size());
     }
 
+    /// ARENA (return): node of the `nodes` table; valid while this document lives
     public getNode(index: number): WrlNode {
         return this.nodes.get(index);
     }
@@ -70,6 +74,7 @@ export class WrlDocument {
         return Math.trunc(this.prototypes.size());
     }
 
+    /// ARENA (return): prototype of the `prototypes` table; valid while this document lives
     public getPrototype(index: number): WrlPrototype {
         return this.prototypes.get(index);
     }
@@ -78,6 +83,7 @@ export class WrlDocument {
         return Math.trunc(this.routes.size());
     }
 
+    /// ARENA (return): route of the `routes` table; valid while this document lives
     public getRoute(index: number): WrlRoute {
         return this.routes.get(index);
     }

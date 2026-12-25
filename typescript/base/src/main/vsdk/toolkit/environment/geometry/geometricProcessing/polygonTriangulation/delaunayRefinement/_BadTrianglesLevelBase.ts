@@ -217,7 +217,9 @@ export abstract class _BadTrianglesLevelBase extends _NoAfterNoInsertion<Face, _
     }
 
     private computeNewBadTrianglesOfVertex(v: Vertex): void {
+        /// OWN: released at the end of this function
         const fc = this.triangulationRefImpl().incidentFaces(v);
+        /// OWN: released at the end of this function
         const fcbegin = fc.copy();
         do {
             const face = fc.get();

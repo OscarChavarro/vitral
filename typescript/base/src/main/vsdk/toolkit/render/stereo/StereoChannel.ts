@@ -24,18 +24,19 @@ export class StereoChannel {
     }
 
     /**
-    @param viewport x, y, width, height of the whole viewport
+    @param viewportRef x, y, width, height of the whole viewport
     @param leftEye true for the left eye
     @return x, y, width, height of the half of the viewport for the eye (the
     left half for the left eye), side by side
     */
-    public static calculateSideBySideViewport(viewport: ArrayLike<number>, leftEye: boolean): Int32Array {
-        const halfWidth: number = Math.trunc(viewport[2]! / 2);
+    /// BORROW: `viewportRef`: valid during the call
+    public static calculateSideBySideViewport(viewportRef: ArrayLike<number>, leftEye: boolean): Int32Array {
+        const halfWidth: number = Math.trunc(viewportRef[2]! / 2);
 
         if (leftEye) {
-            return Int32Array.of(viewport[0]!, viewport[1]!, halfWidth, viewport[3]!);
+            return Int32Array.of(viewportRef[0]!, viewportRef[1]!, halfWidth, viewportRef[3]!);
         }
-        return Int32Array.of(viewport[0]! + halfWidth, viewport[1]!, halfWidth, viewport[3]!);
+        return Int32Array.of(viewportRef[0]! + halfWidth, viewportRef[1]!, halfWidth, viewportRef[3]!);
     }
 
     /**

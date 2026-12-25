@@ -32,19 +32,24 @@ export class _SetOperationContext {
     private sonvb: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> | null = null;
 
     /** Following variable `sonea` from program [MANT1988].15.1. */
+    /// ARENA: edges of the operand A; released with that solid
     private sonea: ArrayList<_PolyhedralBoundedSolidEdge> | null = null;
 
     /** Following variable `soneb` from program [MANT1988].15.1. */
+    /// ARENA: edges of the operand B; released with that solid
     private soneb: ArrayList<_PolyhedralBoundedSolidEdge> | null = null;
 
     /** Following variable `sonfa` from program [MANT1988].15.1. */
+    /// ARENA: faces of the operand A; released with that solid
     private sonfa: ArrayList<_PolyhedralBoundedSolidFace> | null = null;
 
     /** Following variable `sonfb` from program [MANT1988].15.1. */
+    /// ARENA: faces of the operand B; released with that solid
     private sonfb: ArrayList<_PolyhedralBoundedSolidFace> | null = null;
 
     /** Rays of the intersection curve: 2 i and 2 i + 1 are those of the null
     edges `sonea[i]` and `soneb[i]`. */
+    /// ARENA: ray of the set operation; released with this context
     private readonly rays: ArrayList<_SetOperationCurveRay> = new ArrayList<_SetOperationCurveRay>();
 
     /** Side of the other solid for every vertex at the ends of a null edge. */

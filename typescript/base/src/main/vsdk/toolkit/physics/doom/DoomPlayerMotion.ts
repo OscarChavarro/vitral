@@ -205,7 +205,8 @@ export class DoomPlayerMotion {
     /**
     P_XYMovement
     */
-    private moveOnThePlane(command: WalkCommand, crossings: DoomWallCrossings | null): void {
+    /// BORROW: `crossingsRef`: valid during the call
+    private moveOnThePlane(command: WalkCommand, crossingsRef: DoomWallCrossings | null): void {
         const MAXIMUM_MOVE = DoomPlayerMotion.MAXIMUM_MOVE;
         const STOP_SPEED = DoomPlayerMotion.STOP_SPEED;
         let momentumX = this.body.getMomentumX();
@@ -230,8 +231,8 @@ export class DoomPlayerMotion {
                 moveX = 0;
                 moveY = 0;
             }
-            if (!this.collision.tryMove(this.body, tryX, tryY, crossings)) {
-                this.collision.slideMove(this.body, crossings);
+            if (!this.collision.tryMove(this.body, tryX, tryY, crossingsRef)) {
+                this.collision.slideMove(this.body, crossingsRef);
             }
         } while (moveX !== 0 || moveY !== 0);
         // No friction in the air
@@ -306,9 +307,10 @@ export class DoomPlayerMotion {
     the tic.  The crossings, when they are not null, hear of the walls
     crossed
     */
-    public move(command: WalkCommand, crossings: DoomWallCrossings | null): void {
+    /// BORROW: `crossingsRef`: valid during the call
+    public move(command: WalkCommand, crossingsRef: DoomWallCrossings | null): void {
         if (this.body.getMomentumX() !== 0 || this.body.getMomentumY() !== 0) {
-            this.moveOnThePlane(command, crossings);
+            this.moveOnThePlane(command, crossingsRef);
         }
         if (this.body.getZ() !== this.body.getFloorZ() || this.body.getMomentumZ() !== 0) {
             this.moveUpAndDown();

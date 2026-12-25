@@ -17,5 +17,6 @@ export interface _PolyhedralBoundedSolidValidationStrategy {
     invariants discussed in chapters [MANT1988].10, [MANT1988].13, and
     [MANT1988].15.
     */
-    validate(solid: PolyhedralBoundedSolid, numericContext: ToleranceContext, msg: StringBuilder): boolean;
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
+    validate(solidRef: PolyhedralBoundedSolid, numericContext: ToleranceContext, msgRef: StringBuilder): boolean;
 }

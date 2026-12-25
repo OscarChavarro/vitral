@@ -155,10 +155,11 @@ export class OplRegisters {
     /**
     The first place of a table with the value nearest to one
     */
-    private static indexOf(table: Float64Array, value: number): number {
+    /// BORROW: `tableRef`: valid during the call
+    private static indexOf(tableRef: Float64Array, value: number): number {
         let nearest = 0;
-        for (let i = 1; i < table.length; i++) {
-            if (Math.abs(table[i]! - value) < Math.abs(table[nearest]! - value)) {
+        for (let i = 1; i < tableRef.length; i++) {
+            if (Math.abs(tableRef[i]! - value) < Math.abs(tableRef[nearest]! - value)) {
                 nearest = i;
             }
         }

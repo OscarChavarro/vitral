@@ -15,35 +15,38 @@ export class InitialLinker {
     private constructor() {}
 
     /** Links the roots of the receiver mesh with the roots of every mesh facing it */
+    /// BORROW: `receiverRef`, `meshesRef`, `visibilityQueryRef`, `scratchRef`: valid during the call
     public static linkReceiver(
-        receiver: PatchMesh,
-        meshes: readonly PatchMesh[],
+        receiverRef: PatchMesh,
+        meshesRef: readonly PatchMesh[],
         receiverRule: CubatureRule,
         sourceRule: CubatureRule,
         classifier: VisibilityClassifier,
-        visibilityQuery: GalerkinVisibilityQuery,
-        scratch: WorkerScratch,
+        visibilityQueryRef: GalerkinVisibilityQuery,
+        scratchRef: WorkerScratch,
         epsilon: number,
     ): void {
-        for (let s = 0; s < meshes.length; s++) {
-            const source = meshes[s]!;
-            if (source === receiver || !receiver.getFace().facing(source.getFace())) {
+        for (let s = 0; s < meshesRef.length; s++) {
+            /// BORROW: element of `meshesRef`; valid in this function
+            const sourceRef = meshesRef[s]!;
+            if (sourceRef === receiverRef || !receiverRef.getFace().facing(sourceRef.getFace())) {
                 continue;
             }
-            for (let i = 0; i < receiver.getNumberOfRoots(); i++) {
-                for (let j = 0; j < source.getNumberOfRoots(); j++) {
+            for (let i = 0; i < receiverRef.getNumberOfRoots(); i++) {
+                for (let j = 0; j < sourceRef.getNumberOfRoots(); j++) {
+                    /// OWN: handed to `TriangleElement.addLink`
                     const link = TriangleFormFactor.createLink(
-                        receiver.getRoot(i),
-                        source.getRoot(j),
+                        receiverRef.getRoot(i),
+                        sourceRef.getRoot(j),
                         receiverRule,
                         sourceRule,
                         classifier,
-                        visibilityQuery,
-                        scratch,
+                        visibilityQueryRef,
+                        scratchRef,
                         epsilon,
                     );
                     if (link !== null) {
-                        receiver.getRoot(i).addLink(link);
+                        receiverRef.getRoot(i).addLink(link);
                     }
                 }
             }

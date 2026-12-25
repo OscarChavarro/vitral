@@ -114,7 +114,9 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     private triangleNormals: Float64Array | null;
 
     // Auxiliary components for data model
+    /// SHARED: elements can be in several meshes of a group; each one is released with the last mesh that lists it
     private materials: SimpleMaterial[] | null = null;
+    /// BORROW: images of the scene or of the mesh group
     private textures: Image[] | null = null;
 
     /**
@@ -145,7 +147,8 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     private accelerationStructure: TriangleAccelerationStructure | null = null;
     // Allocates the vertex and triangle arrays and, through the structures
     // built by `prepareAccelerationStructure`, their arrays (null: the heap)
-    private arrayAllocator: ArrayAllocator | null = null;
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this object
+    private arrayAllocatorRef: ArrayAllocator | null = null;
 
     //= Basic class management methods ==========================================
 
@@ -218,8 +221,10 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     \todo  copy full structure!
     @return a new TriangleMesh containing an exact copy of the original
     */
+    /// OWN (return): new object; the caller owns it
     public override clone(): TriangleMesh {
         super.clone();
+        /// OWN: returned to the caller
         const other = new TriangleMesh();
 
         other.name = this.name;
@@ -248,6 +253,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     }
 
     /** Mathematical copy; scene-owned materials and textures are not copied. */
+    /// OWN (return): new object; the caller owns it
     public override copyGeometry(): Geometry | null {
         // cpp copy-constructs and clears materials, textures and both range
         // tables; Java clone() already leaves those unset.
@@ -341,6 +347,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         return true;
     }
 
+    /// BORROW: `hitRef`: valid during the call
     private fillTypedDetail(
         ray: Ray,
         t: number,
@@ -351,27 +358,27 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         p1: Vector3Dd,
         p2: Vector3Dd,
         normalReversed: boolean,
-        hit: RayHit | null,
+        hitRef: RayHit | null,
     ): void {
-        if (!hit || !hit.needsAnySurfaceData()) return;
-        hit.beginDetailEvaluation();
-        if (hit.needsPoint()) {
-            hit.setPoint(ray.getOrigin().add(ray.getDirection().multiply(t)));
-            hit.markDetailAvailable(RayHit.DETAIL_POINT);
+        if (!hitRef || !hitRef.needsAnySurfaceData()) return;
+        hitRef.beginDetailEvaluation();
+        if (hitRef.needsPoint()) {
+            hitRef.setPoint(ray.getOrigin().add(ray.getDirection().multiply(t)));
+            hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
-        if (hit.needsNormal()) {
+        if (hitRef.needsNormal()) {
             const normal = p1.subtract(p0).crossProduct(p2.subtract(p0));
             const squared = normal.dotProduct(normal);
             if (Double.isFinite(squared) && squared > 0) {
-                hit.setNormal(
+                hitRef.setNormal(
                     squared < VSDK.EPSILON ? normal.multiply(1.0 / JavaMath.sqrt(squared)) : normal.normalized(),
                 );
-                if (normalReversed) hit.setNormal(hit.getNormal().multiply(-1));
-                hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+                if (normalReversed) hitRef.setNormal(hitRef.getNormal().multiply(-1));
+                hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }
         const vertexUvs = this.vertexUvs ?? new Float64Array(0);
-        if (hit.needsTextureCoordinates() && vertexUvs.length >= this.getNumVertices() * 2) {
+        if (hitRef.needsTextureCoordinates() && vertexUvs.length >= this.getNumVertices() * 2) {
             const triangleIndexes = this.triangleIndexes!;
             const a = triangleIndexes[face * 3]!,
                 b = triangleIndexes[face * 3 + 1]!,
@@ -380,21 +387,22 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
             const texU = w * vertexUvs[a * 2]! + u * vertexUvs[b * 2]! + v * vertexUvs[c * 2]!;
             const texV = w * vertexUvs[a * 2 + 1]! + u * vertexUvs[b * 2 + 1]! + v * vertexUvs[c * 2 + 1]!;
             if (Double.isFinite(texU) && Double.isFinite(texV)) {
-                hit.setU(texU);
-                hit.setV(texV);
-                hit.markDetailAvailable(RayHit.DETAIL_UV);
+                hitRef.setU(texU);
+                hitRef.setV(texV);
+                hitRef.markDetailAvailable(RayHit.DETAIL_UV);
             }
         }
     }
 
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call
     public override queryFirstHit(
         ray: Ray,
         query: RayCrossingQuery,
-        hit: RayHit | null,
-        boundary: RayBoundary | null = null,
+        hitRef: RayHit | null,
+        boundaryRef: RayBoundary | null = null,
     ): RayFirstHitStatus {
-        if (hit) hit.clear();
-        if (boundary) boundary.assign(new RayBoundary());
+        if (hitRef) hitRef.clear();
+        if (boundaryRef) boundaryRef.assign(new RayBoundary());
         if ((this.triangleIndexes?.length ?? 0) % 3 !== 0 || (this.vertexPositions?.length ?? 0) % 3 !== 0)
             return RayFirstHitStatus.Indeterminate;
         const t = [0],
@@ -432,19 +440,20 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         const point = ray.getOrigin().add(ray.getDirection().multiply(bestT));
         if (!Double.isFinite(point.x()) || !Double.isFinite(point.y()) || !Double.isFinite(point.z()))
             return RayFirstHitStatus.Indeterminate;
-        if (boundary) boundary.assign(new RayBoundary(bestT, this, false, best));
-        if (hit) {
-            hit.setHitDistance(bestT);
-            if (hit.shouldStoreRay()) hit.setRay(ray.withT(bestT));
-            this.fillTypedDetail(ray, bestT, best, bestU, bestV, bestP0, bestP1, bestP2, false, hit);
+        if (boundaryRef) boundaryRef.assign(new RayBoundary(bestT, this, false, best));
+        if (hitRef) {
+            hitRef.setHitDistance(bestT);
+            if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(bestT));
+            this.fillTypedDetail(ray, bestT, best, bestU, bestV, bestP0, bestP1, bestP2, false, hitRef);
         }
         return RayFirstHitStatus.Hit;
     }
 
-    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit | null): RayFirstHitStatus {
-        if (hit) hit.clear();
+    /// BORROW: `hitRef`: valid during the call
+    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hitRef: RayHit | null): RayFirstHitStatus {
+        if (hitRef) hitRef.clear();
         if (
-            !hit ||
+            !hitRef ||
             boundary.getGeometry() !== this ||
             boundary.getSurfaceIndex() < 0 ||
             boundary.getSurfaceIndex() >= this.getNumTriangles() ||
@@ -474,9 +483,20 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         const point = ray.getOrigin().add(ray.getDirection().multiply(t[0]!));
         if (!Double.isFinite(point.x()) || !Double.isFinite(point.y()) || !Double.isFinite(point.z()))
             return RayFirstHitStatus.Indeterminate;
-        hit.setHitDistance(t[0]!);
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(t[0]!));
-        this.fillTypedDetail(ray, t[0]!, face, u[0]!, v[0]!, p0[0]!, p1[0]!, p2[0]!, boundary.isNormalReversed(), hit);
+        hitRef.setHitDistance(t[0]!);
+        if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(t[0]!));
+        this.fillTypedDetail(
+            ray,
+            t[0]!,
+            face,
+            u[0]!,
+            v[0]!,
+            p0[0]!,
+            p1[0]!,
+            p2[0]!,
+            boundary.isNormalReversed(),
+            hitRef,
+        );
         return RayFirstHitStatus.Hit;
     }
 
@@ -537,9 +557,9 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         vertex.setPosition(vertex.getPosition().withY(JavaArray.get(this.vertexPositions, 3 * i + 1)));
         vertex.setPosition(vertex.getPosition().withZ(JavaArray.get(this.vertexPositions, 3 * i + 2)));
         if (this.vertexNormals !== null) {
-            vertex.normal = vertex.normal.withX(JavaArray.get(this.vertexNormals, 3 * i));
-            vertex.normal = vertex.normal.withY(JavaArray.get(this.vertexNormals, 3 * i + 1));
-            vertex.normal = vertex.normal.withZ(JavaArray.get(this.vertexNormals, 3 * i + 2));
+            vertex.setUnnormalizedNormal(vertex.getNormal().withX(JavaArray.get(this.vertexNormals, 3 * i)));
+            vertex.setUnnormalizedNormal(vertex.getNormal().withY(JavaArray.get(this.vertexNormals, 3 * i + 1)));
+            vertex.setUnnormalizedNormal(vertex.getNormal().withZ(JavaArray.get(this.vertexNormals, 3 * i + 2)));
         }
         if (this.vertexBinormals !== null) {
             vertex.setBinormal(vertex.getBinormal().withX(JavaArray.get(this.vertexBinormals, 3 * i)));
@@ -565,6 +585,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         return this.textures;
     }
 
+    /// BORROW (return): result of `JavaArray.get`
     public getTextureAt(index: number): Image | null {
         return JavaArray.get(this.textures, index);
     }
@@ -671,9 +692,9 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
             vertexPositions[3 * i + 1] = vertex.getPosition().y();
             vertexPositions[3 * i + 2] = vertex.getPosition().z();
             if (this.vertexNormals !== null) {
-                this.vertexNormals[3 * i] = vertex.normal.x();
-                this.vertexNormals[3 * i + 1] = vertex.normal.y();
-                this.vertexNormals[3 * i + 2] = vertex.normal.z();
+                this.vertexNormals[3 * i] = vertex.getNormal().x();
+                this.vertexNormals[3 * i + 1] = vertex.getNormal().y();
+                this.vertexNormals[3 * i + 2] = vertex.getNormal().z();
             }
             if (this.vertexBinormals !== null) {
                 this.vertexBinormals[3 * i] = vertex.getBinormal().x();
@@ -728,6 +749,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         this.textures = textures;
     }
 
+    /// SHARED: `materials`: elements kept in `materials`, also by the other meshes that receive them
     public setMaterials(materials: SimpleMaterial[] | null): void {
         this.materials = materials;
     }
@@ -743,9 +765,9 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         JavaArray.set(this.vertexPositions, 3 * i + 1, vertex.getPosition().y());
         JavaArray.set(this.vertexPositions, 3 * i + 2, vertex.getPosition().z());
         if (this.vertexNormals !== null) {
-            JavaArray.set(this.vertexNormals, 3 * i, vertex.normal.x());
-            JavaArray.set(this.vertexNormals, 3 * i + 1, vertex.normal.y());
-            JavaArray.set(this.vertexNormals, 3 * i + 2, vertex.normal.z());
+            JavaArray.set(this.vertexNormals, 3 * i, vertex.getNormal().x());
+            JavaArray.set(this.vertexNormals, 3 * i + 1, vertex.getNormal().y());
+            JavaArray.set(this.vertexNormals, 3 * i + 2, vertex.getNormal().z());
         }
         if (this.vertexBinormals !== null) {
             JavaArray.set(this.vertexBinormals, 3 * i, vertex.getBinormal().x());
@@ -834,8 +856,9 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         return this.triangleNormals;
     }
 
-    public setTextureAt(index: number, image: Image): void {
-        JavaArray.set(this.textures, index, image);
+    /// BORROW: `imageRef`: image of the caller; must outlive this mesh
+    public setTextureAt(index: number, imageRef: Image): void {
+        JavaArray.set(this.textures, index, imageRef);
     }
 
     //= Methods for managing textureRanges ======================================
@@ -1040,6 +1063,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     }
 
     /** Needed for supplying the Geometry.getMinMax operation */
+    /// OWN (return): new object; the caller owns it
     private calculateMinMaxPositions(): number[] {
         const minMax: number[] = [0, 0, 0, 0, 0, 0];
 
@@ -1092,13 +1116,15 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
             if (this.accelerationStructure !== null) this.accelerationStructure = null;
             return;
         }
-        const current = this.accelerationStructure;
+        /// BORROW: attribute `accelerationStructure`; valid in this function
+        const currentRef = this.accelerationStructure;
         if (
-            current !== null &&
-            current.getMethod() === method &&
-            current.matches(this.getNumVertices(), this.getNumTriangles())
+            currentRef !== null &&
+            currentRef.getMethod() === method &&
+            currentRef.matches(this.getNumVertices(), this.getNumTriangles())
         )
             return;
+        /// OWN: kept in attribute `accelerationStructure`
         const structure = TriangleAccelerationStructure.create(method);
         if (structure !== null) {
             structure.setArrayAllocator(this.getArrayAllocator());
@@ -1116,8 +1142,9 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     arrays: set the allocator before preparing the mesh. Vertex selections are
     not numeric arrays, and stay where they are.
     */
-    public setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
-        this.arrayAllocator = inArrayAllocator;
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef`
+    public setArrayAllocator(inArrayAllocatorRef: ArrayAllocator | null): void {
+        this.arrayAllocatorRef = inArrayAllocatorRef;
         this.vertexPositions = this.moveDoubles(this.vertexPositions);
         this.vertexNormals = this.moveDoubles(this.vertexNormals);
         this.vertexBinormals = this.moveDoubles(this.vertexBinormals);
@@ -1142,8 +1169,9 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     }
 
     /** @return the allocator of the mesh, `HeapArrayAllocator` by default */
+    /// BORROW (return): attribute `arrayAllocatorRef`, result of `HeapArrayAllocator.getInstance`
     public getArrayAllocator(): ArrayAllocator {
-        return this.arrayAllocator !== null ? this.arrayAllocator : HeapArrayAllocator.getInstance();
+        return this.arrayAllocatorRef !== null ? this.arrayAllocatorRef : HeapArrayAllocator.getInstance();
     }
 
     /**
@@ -1163,9 +1191,10 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
             TriangleMesh.sizeOf(this.triangleNormals);
         size += this.triangleIndexes !== null ? this.triangleIndexes.length * TriangleMesh.INT_SIZE_IN_BYTES : 0;
         size += this.vertexSelections !== null ? this.vertexSelections.length * TriangleMesh.BYTE_SIZE_IN_BYTES : 0;
-        const structure = this.accelerationStructure;
-        if (structure !== null) {
-            size += structure.getSizeInBytes();
+        /// BORROW: attribute `accelerationStructure`; valid in this function
+        const structureRef = this.accelerationStructure;
+        if (structureRef !== null) {
+            size += structureRef.getSizeInBytes();
         }
         return size;
     }
@@ -1187,13 +1216,15 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     */
     public isPrepared(): boolean {
         if (this.triangleNormals === null || this.triangleNormals.length < this.getNumTriangles() * 3) return false;
-        const structure = this.accelerationStructure;
-        return structure === null || structure.matches(this.getNumVertices(), this.getNumTriangles());
+        /// BORROW: attribute `accelerationStructure`; valid in this function
+        const structureRef = this.accelerationStructure;
+        return structureRef === null || structureRef.matches(this.getNumVertices(), this.getNumTriangles());
     }
 
     /**
     @return current structure, null when the brute force loop is used
     */
+    /// BORROW (return): attribute `accelerationStructure`
     public getAccelerationStructure(): TriangleAccelerationStructure | null {
         return this.accelerationStructure;
     }
@@ -1201,13 +1232,15 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     /**
     When a structure built for the current sizes exists: writes what
     `getMinMax` would return, without walking the vertices, and returns true.
-    @param outMinMax six values array to fill
-    @return true when `outMinMax` was written
+    @param outMinMaxRef six values array to fill
+    @return true when `outMinMaxRef` was written
     */
-    public getPreparedMinMax(outMinMax: number[] | Float64Array): boolean {
-        const structure = this.accelerationStructure;
-        if (structure === null || !structure.matches(this.getNumVertices(), this.getNumTriangles())) return false;
-        structure.getVertexBounds(outMinMax);
+    /// BORROW: `outMinMaxRef`: valid during the call
+    public getPreparedMinMax(outMinMaxRef: number[] | Float64Array): boolean {
+        /// BORROW: attribute `accelerationStructure`; valid in this function
+        const structureRef = this.accelerationStructure;
+        if (structureRef === null || !structureRef.matches(this.getNumVertices(), this.getNumTriangles())) return false;
+        structureRef.getVertexBounds(outMinMaxRef);
         return true;
     }
 
@@ -1221,6 +1254,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         let msg: string;
         let i: number;
 
+        /// OWN: released at the end of this function
         const mm = this.getMinMax();
         let p: Vector3Dd;
 
@@ -1276,26 +1310,31 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     (the workspace, scratch of the calling thread, or null for a temporary
     one).
     */
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inOutRay: Ray): Ray | null;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    /// BORROW: `workspaceRef`: kept in attribute `workspaceRef`
     public override doIntersectionFirstHit(
         inRay: Ray,
-        outHit: RayHit | null,
-        workspace?: RayQueryWorkspace | null,
+        outHitRef: RayHit | null,
+        workspaceRef?: RayQueryWorkspace | null,
     ): boolean;
+    /// BORROW: `outHitRef`, `outTriangleIndexRef`, `workspaceRef`: valid during the call
     public doIntersectionFirstHit(
         inRay: Ray,
-        outHit: RayHit | null,
-        outTriangleIndex: number[] | Int32Array | null,
-        workspace: RayQueryWorkspace | null,
+        outHitRef: RayHit | null,
+        outTriangleIndexRef: number[] | Int32Array | null,
+        workspaceRef: RayQueryWorkspace | null,
     ): boolean;
     public override doIntersectionFirstHit(
         inRay: Ray,
-        outHit?: RayHit | null,
+        outHitRef?: RayHit | null,
         triangleOrWorkspace?: number[] | Int32Array | RayQueryWorkspace | null,
-        workspace?: RayQueryWorkspace | null,
+        workspaceRef?: RayQueryWorkspace | null,
     ): Ray | null | boolean {
-        if (outHit === undefined) {
+        if (outHitRef === undefined) {
             const hit = new RayHit(RayHit.DETAIL_NONE, true);
             if (this.doIntersectionFirstHit(inRay, hit)) {
                 return hit.getRay();
@@ -1303,16 +1342,17 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
             return null;
         }
         if (Array.isArray(triangleOrWorkspace) || triangleOrWorkspace instanceof Int32Array) {
-            return this.doIntersectionInternal(inRay, outHit, triangleOrWorkspace, workspace ?? null);
+            return this.doIntersectionInternal(inRay, outHitRef, triangleOrWorkspace, workspaceRef ?? null);
         }
-        return this.doIntersectionInternal(inRay, outHit, null, triangleOrWorkspace ?? workspace ?? null);
+        return this.doIntersectionInternal(inRay, outHitRef, null, triangleOrWorkspace ?? workspaceRef ?? null);
     }
 
+    /// BORROW: `outHitRef`, `outTriangleIndexRef`, `workspaceRef`: valid during the call
     private doIntersectionInternal(
         inRay: Ray,
-        outHit: RayHit | null,
-        outTriangleIndex: number[] | Int32Array | null,
-        workspace: RayQueryWorkspace | null,
+        outHitRef: RayHit | null,
+        outTriangleIndexRef: number[] | Int32Array | null,
+        workspaceRef: RayQueryWorkspace | null,
     ): boolean {
         const ray = new Ray(inRay);
         const bestT: number[] = [1e308];
@@ -1323,9 +1363,10 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
 
         const vertexPositions = this.vertexPositions;
         const triangleIndexes = this.triangleIndexes;
-        const structure = this.accelerationStructure;
-        if (structure !== null && structure.matches(this.getNumVertices(), this.getNumTriangles())) {
-            found = structure.firstHit(
+        /// BORROW: attribute `accelerationStructure`; valid in this function
+        const structureRef = this.accelerationStructure;
+        if (structureRef !== null && structureRef.matches(this.getNumVertices(), this.getNumTriangles())) {
+            found = structureRef.firstHit(
                 ray,
                 vertexPositions!,
                 triangleIndexes!,
@@ -1333,7 +1374,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
                 bestU,
                 bestV,
                 bestTri,
-                workspace,
+                workspaceRef,
             );
         } else {
             found = TriangleAccelerationStructure.firstHitBruteForce(
@@ -1344,25 +1385,25 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
                 bestU,
                 bestV,
                 bestTri,
-                workspace,
+                workspaceRef,
             );
         }
         const bestTriangle = bestTri[0]!;
 
         if (!found) {
-            if (outHit !== null) {
-                outHit.setTriangleIndex(-1);
+            if (outHitRef !== null) {
+                outHitRef.setTriangleIndex(-1);
             }
-            if (outTriangleIndex !== null && outTriangleIndex.length > 0) {
-                outTriangleIndex[0] = -1;
+            if (outTriangleIndexRef !== null && outTriangleIndexRef.length > 0) {
+                outTriangleIndexRef[0] = -1;
             }
             return false;
         }
-        if (outTriangleIndex !== null && outTriangleIndex.length > 0) {
-            outTriangleIndex[0] = bestTriangle;
+        if (outTriangleIndexRef !== null && outTriangleIndexRef.length > 0) {
+            outTriangleIndexRef[0] = bestTriangle;
         }
-        if (outHit !== null) {
-            this.fillTriangleHit(inRay, ray, bestTriangle, bestT[0]!, bestU[0]!, bestV[0]!, outHit);
+        if (outHitRef !== null) {
+            this.fillTriangleHit(inRay, ray, bestTriangle, bestT[0]!, bestU[0]!, bestV[0]!, outHitRef);
         }
         return true;
     }
@@ -1374,6 +1415,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     @param u barycentric coordinate of the hit for the second vertex
     @param v barycentric coordinate of the hit for the third vertex
     */
+    /// BORROW: `outHitRef`: valid during the call
     private fillTriangleHit(
         inRay: Ray,
         ray: Ray,
@@ -1381,7 +1423,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         t: number,
         u: number,
         v: number,
-        outHit: RayHit,
+        outHitRef: RayHit,
     ): void {
         // Same point and geometric normal of
         // Triangle.doIntersectionWithTriangle, used before by this loop.
@@ -1402,29 +1444,31 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
             p[3 * x[3 * triangle + 2]! + 1]!,
             p[3 * x[3 * triangle + 2]! + 2]!,
         );
+        /// OWN: released at the end of this function
         const hit = new Intersection(
             t,
             ray.getOrigin().add(ray.getDirection().multiply(t)),
             v1.subtract(v0).crossProduct(v2.subtract(v0)).normalized(),
         );
 
-        outHit.setTriangleIndex(triangle);
-        outHit.setRay(inRay.withT(hit.getT()));
-        outHit.setPoint(new Vector3Dd(hit.getPoint()));
-        outHit.setNormal(new Vector3Dd(hit.getNormal()).normalized());
-        outHit.setTangent(new Vector3Dd());
-        outHit.setU(0);
-        outHit.setV(0);
+        outHitRef.setTriangleIndex(triangle);
+        outHitRef.setRay(inRay.withT(hit.getT()));
+        outHitRef.setPoint(new Vector3Dd(hit.getPoint()));
+        outHitRef.setNormal(new Vector3Dd(hit.getNormal()).normalized());
+        outHitRef.setTangent(new Vector3Dd());
+        outHitRef.setU(0);
+        outHitRef.setV(0);
 
-        this.interpolateTriangleData(triangle, u, v, outHit, inRay.getDirection());
-        outHit.setMaterialIndex(this.getMaterialIndexOfTriangle(triangle));
+        this.interpolateTriangleData(triangle, u, v, outHitRef, inRay.getDirection());
+        outHitRef.setMaterialIndex(this.getMaterialIndexOfTriangle(triangle));
     }
 
+    /// BORROW: `outHitRef`: valid during the call
     private interpolateTriangleData(
         triangleIndex: number,
         u: number,
         v: number,
-        outHit: RayHit,
+        outHitRef: RayHit,
         rayDirection: Vector3Dd,
     ): void {
         if (this.vertexNormals !== null && this.vertexUvs !== null) {
@@ -1436,19 +1480,19 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
             const i2 = ti[3 * triangleIndex + 2]!;
             const w = 1.0 - u - v;
 
-            outHit.setNormal(
+            outHitRef.setNormal(
                 new Vector3Dd(
                     w * vn[3 * i0 + 0]! + u * vn[3 * i1 + 0]! + v * vn[3 * i2 + 0]!,
                     w * vn[3 * i0 + 1]! + u * vn[3 * i1 + 1]! + v * vn[3 * i2 + 1]!,
                     w * vn[3 * i0 + 2]! + u * vn[3 * i1 + 2]! + v * vn[3 * i2 + 2]!,
                 ).normalized(),
             );
-            outHit.setU(w * uv[2 * i0 + 0]! + u * uv[2 * i1 + 0]! + v * uv[2 * i2 + 0]!);
-            outHit.setV(w * uv[2 * i0 + 1]! + u * uv[2 * i1 + 1]! + v * uv[2 * i2 + 1]!);
+            outHitRef.setU(w * uv[2 * i0 + 0]! + u * uv[2 * i1 + 0]! + v * uv[2 * i2 + 0]!);
+            outHitRef.setV(w * uv[2 * i0 + 1]! + u * uv[2 * i1 + 1]! + v * uv[2 * i2 + 1]!);
         }
 
-        if (outHit.getNormal().dotProduct(rayDirection) >= 0) {
-            outHit.setNormal(outHit.getNormal().multiply(-1));
+        if (outHitRef.getNormal().dotProduct(rayDirection) >= 0) {
+            outHitRef.setNormal(outHitRef.getNormal().multiply(-1));
         }
     }
 
@@ -1479,6 +1523,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     }
 
     /** @return the texture of a triangle, by the texture ranges, or null */
+    /// BORROW (return): element of `textures`
     public getTextureOfTriangle(triangleIndex: number): Image | null {
         if (this.textures === null || this.textureRanges === null) return null;
         // Texture indexes start at 1: 0 is for triangles without texture
@@ -1490,8 +1535,9 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     Check the general interface contract in superclass method
     Geometry.doExtraInformation.
     */
-    public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
-        if ((outData as RayHit | null) === null) {
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outDataRef: RayHit): void {
+        if ((outDataRef as RayHit | null) === null) {
             return;
         }
         const queryRay = inRay.withT(inT);
@@ -1500,7 +1546,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         // or if the ray misses it, the first-hit query runs again. The
         // triangle test is the one of every acceleration structure
         // (Triangle.intersectRay), so both ways give the same data.
-        const triangle = outData.getTriangleIndex();
+        const triangle = outDataRef.getTriangleIndex();
         if (triangle >= 0 && triangle < this.getNumTriangles()) {
             const ray = new Ray(queryRay);
             const t: number[] = [0];
@@ -1517,11 +1563,11 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
                     v,
                 )
             ) {
-                this.fillTriangleHit(queryRay, ray, triangle, t[0]!, u[0]!, v[0]!, outData);
+                this.fillTriangleHit(queryRay, ray, triangle, t[0]!, u[0]!, v[0]!, outDataRef);
                 return;
             }
         }
-        this.doIntersectionFirstHit(queryRay, outData);
+        this.doIntersectionFirstHit(queryRay, outDataRef);
     }
 
     /**
@@ -1559,11 +1605,14 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): number[] {
         return this.calculateMinMaxPositions();
     }
 
+    /// OWN (return): new object; the caller owns it
     public exportToTriangleMeshGroup(): TriangleMeshGroup {
+        /// OWN: returned to the caller
         const group = new TriangleMeshGroup();
         group.addMesh(this);
         return group;

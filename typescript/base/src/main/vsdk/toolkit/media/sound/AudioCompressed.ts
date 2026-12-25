@@ -49,6 +49,7 @@ export class AudioCompressed extends Audio {
     A sound of which only the bytes are known, of the format that they tell
     (`formatOf`): the constructor of the bytes of Java
     */
+    /// OWN (return): new object; the caller owns it
     public static ofBytes(bytes: Uint8Array): AudioCompressed {
         return new AudioCompressed(AudioCompressed.formatOf(bytes), 0, 0, 0, bytes);
     }
@@ -112,6 +113,7 @@ export class AudioCompressed extends Audio {
     The sound with its samples in memory. Throws IOException when the decoder
     does not take this format or the bytes are wrong.
     */
+    /// OWN (return): new sound of the decoder; the caller owns it
     public async decompress(decoder: AudioDecoder): Promise<PcmSound> {
         if (!decoder.accepts(this.compressionFormat)) {
             throw new IOException("AudioCompressed: the decoder does not take the format " + this.compressionFormat);

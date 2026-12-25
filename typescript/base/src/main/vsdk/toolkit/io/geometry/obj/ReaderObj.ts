@@ -14,18 +14,67 @@ import { _ReaderObjVertex } from "./_ReaderObjVertex.js";
 
 /** The state of a read. */
 class _ReaderObjReading {
-    public readonly positions: Vector3Dd[] = [];
-    public readonly normals: Vector3Dd[] = [];
-    public readonly textureCoordinates: Vector3Dd[] = [];
-    public readonly textures = new Map<string, RGBAImageUncompressed | null>();
-    public readonly group = new TriangleMeshGroup();
-    public materials = new _ReaderObjMaterialLibrary();
-    public object = new _ReaderObjMeshBuilder("OBJ_default_material");
+    private readonly positions: Vector3Dd[] = [];
+    private readonly normals: Vector3Dd[] = [];
+    private readonly textureCoordinates: Vector3Dd[] = [];
+    /// BORROW: elements owned by the mesh group once it is read; null for a file not read
+    private readonly textures = new Map<string, RGBAImageUncompressed | null>();
+    /// OWN: returned by `read` to its caller, or released there when an exception leaves it
+    private readonly group = new TriangleMeshGroup();
+    private materials = new _ReaderObjMaterialLibrary();
+    private object = new _ReaderObjMeshBuilder("OBJ_default_material");
 
+    /// BORROW: `providerRef`: provider of the caller; valid during the read
     public constructor(
-        public readonly resourceName: string,
-        public readonly provider: ObjResourceProvider,
+        private readonly resourceName: string,
+        private readonly providerRef: ObjResourceProvider,
     ) {}
+
+    public getPositions(): Vector3Dd[] {
+        return this.positions;
+    }
+
+    public getNormals(): Vector3Dd[] {
+        return this.normals;
+    }
+
+    public getTextureCoordinates(): Vector3Dd[] {
+        return this.textureCoordinates;
+    }
+
+    public getTextures(): Map<string, RGBAImageUncompressed | null> {
+        return this.textures;
+    }
+
+    /// BORROW (return): attribute `group`
+    public getGroup(): TriangleMeshGroup {
+        return this.group;
+    }
+
+    public getMaterials(): _ReaderObjMaterialLibrary {
+        return this.materials;
+    }
+
+    public setMaterials(value: _ReaderObjMaterialLibrary): void {
+        this.materials = value;
+    }
+
+    public getObject(): _ReaderObjMeshBuilder {
+        return this.object;
+    }
+
+    public setObject(value: _ReaderObjMeshBuilder): void {
+        this.object = value;
+    }
+
+    public getResourceName(): string {
+        return this.resourceName;
+    }
+
+    /// BORROW (return): attribute `providerRef`
+    public getProvider(): ObjResourceProvider {
+        return this.providerRef;
+    }
 
     /** Adds the mesh of the object, if it has triangles. */
     public endObject(): void {
@@ -54,9 +103,11 @@ gives their indexes as `v`, `v/vt`, `v/vt/vn` or `v//vn`. Other lines are not
 used.
 */
 export class ReaderObj extends FilePersistenceElement {
-    private static read(resourceName: string, provider: ObjResourceProvider): TriangleMeshGroup {
-        const reading = new _ReaderObjReading(resourceName, provider);
-        const input = new BufferedReader(provider.openReader(resourceName));
+    /// BORROW: `providerRef`: valid during the call
+    /// OWN (return): new group; the caller owns it, or gives it to a body
+    private static read(resourceName: string, providerRef: ObjResourceProvider): TriangleMeshGroup {
+        const reading = new _ReaderObjReading(resourceName, providerRef);
+        const input = new BufferedReader(providerRef.openReader(resourceName));
         try {
             for (let line = input.readLine(); line !== null; line = input.readLine()) {
                 const tokens = _ReaderObjLines.tokens(line);
@@ -68,44 +119,48 @@ export class ReaderObj extends FilePersistenceElement {
             input.close();
         }
         reading.endObject();
-        return reading.group;
+        return reading.getGroup();
     }
 
     private static readLine(reading: _ReaderObjReading, tokens: string[], line: string): void {
         switch (tokens[0]) {
             case "v":
-                reading.positions.push(ReaderObj.vector(tokens, 3, line));
+                reading.getPositions().push(ReaderObj.vector(tokens, 3, line));
                 break;
             case "vn":
-                reading.normals.push(ReaderObj.vector(tokens, 3, line));
+                reading.getNormals().push(ReaderObj.vector(tokens, 3, line));
                 break;
             case "vt":
-                reading.textureCoordinates.push(ReaderObj.vector(tokens, 2, line));
+                reading.getTextureCoordinates().push(ReaderObj.vector(tokens, 2, line));
                 break;
             case "f":
-                reading.object.addPolygon(tokens.slice(1).map((token) => _ReaderObjVertex.parse(token)));
+                reading.getObject().addPolygon(tokens.slice(1).map((token) => _ReaderObjVertex.parse(token)));
                 break;
             case "mtllib":
-                reading.materials = _ReaderObjMaterialLibrary.read(
-                    reading.provider,
-                    reading.provider.resolveSibling(reading.resourceName, ReaderObj.argument(tokens, line)),
+                reading.setMaterials(
+                    _ReaderObjMaterialLibrary.read(
+                        reading.getProvider(),
+                        reading
+                            .getProvider()
+                            .resolveSibling(reading.getResourceName(), ReaderObj.argument(tokens, line)),
+                    ),
                 );
                 break;
             case "usemtl":
-                reading.object.useMaterial(reading.materials.get(ReaderObj.argument(tokens, line)));
+                reading.getObject().useMaterial(reading.getMaterials().get(ReaderObj.argument(tokens, line)));
                 break;
             case "usemap":
-                reading.object.useTexture(ReaderObj.texture(reading, ReaderObj.argument(tokens, line)));
+                reading.getObject().useTexture(ReaderObj.texture(reading, ReaderObj.argument(tokens, line)));
                 break;
             case "o":
             case "g": {
-                const name = tokens.length > 1 ? tokens[1]! : reading.object.getName();
-                if (reading.positions.length === 0) {
+                const name = tokens.length > 1 ? tokens[1]! : reading.getObject().getName();
+                if (reading.getPositions().length === 0) {
                     // Before the first position, the object only gets a name
-                    reading.object.setName(name);
+                    reading.getObject().setName(name);
                 } else {
                     reading.endObject();
-                    reading.object = new _ReaderObjMeshBuilder(name);
+                    reading.setObject(new _ReaderObjMeshBuilder(name));
                 }
                 break;
             }
@@ -127,11 +182,12 @@ export class ReaderObj extends FilePersistenceElement {
     Java reads the texture with `ImagePersistence.importRGBA`, which has no
     TypeScript port yet, so here every texture is one that cannot be read.
     */
+    /// BORROW (return): image of the OBJ read, owned at its end by the mesh group; may be null
     private static texture(reading: _ReaderObjReading, name: string): RGBAImageUncompressed | null {
-        if (!reading.textures.has(name)) {
-            reading.textures.set(name, null);
+        if (!reading.getTextures().has(name)) {
+            reading.getTextures().set(name, null);
         }
-        return reading.textures.get(name) ?? null;
+        return reading.getTextures().get(name) ?? null;
     }
 
     /** The vector of the first numbers after the keyword; 0 for the rest. */
@@ -160,16 +216,17 @@ export class ReaderObj extends FilePersistenceElement {
     a malformed number, and what the provider throws for a resource that
     cannot be read
     */
+    /// BORROW: `inoutSimpleSceneRef`, `providerRef`: valid during the call
     public static importEnvironment(
         inSceneResourceName: string,
-        inoutSimpleScene: SimpleScene,
-        provider: ObjResourceProvider,
+        inoutSimpleSceneRef: SimpleScene,
+        providerRef: ObjResourceProvider,
     ): void {
-        inoutSimpleScene
+        inoutSimpleSceneRef
             .getSimpleBodies()
             .add(
                 _ImportedBody.create(
-                    ReaderObj.read(inSceneResourceName, provider),
+                    ReaderObj.read(inSceneResourceName, providerRef),
                     _ImportedBody.defaultMaterial(false),
                 ),
             );

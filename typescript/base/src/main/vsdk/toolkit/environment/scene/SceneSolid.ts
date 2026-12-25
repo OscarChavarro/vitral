@@ -47,9 +47,9 @@ Output arguments follow the port conventions: matrices, vectors and primitive
 values are returned through one-element arrays.
 */
 export abstract class SceneSolid extends Entity implements RayCrossingBody {
+    /// BORROW: geometry that the queries read, or null. This body holds the one given to `setGeometry`, until it is
+    /// replaced or released with this object; the one given to `setGeometryReference` is of the caller
     protected geometry: Geometry | null;
-    /// False when the geometry is shared (see `setGeometryReference`)
-    private ownsGeometry: boolean;
     private geometryIsSphere: boolean;
     private geometryTestsBounds: boolean;
     private name: string;
@@ -58,7 +58,6 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
     public constructor() {
         super();
         this.geometry = null;
-        this.ownsGeometry = true;
         this.geometryIsSphere = false;
         this.geometryTestsBounds = false;
         this.name = "";
@@ -90,11 +89,12 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
     equivalence and the boundary distances are computed from it.
     @return false when no such solid exists
     */
-    protected queryDenotedSolid(intrinsic: (Geometry | null)[], inverted: boolean[]): boolean {
-        intrinsic[0] = null;
+    /// BORROW: `intrinsicRef`: valid during the call
+    protected queryDenotedSolid(intrinsicRef: (Geometry | null)[], inverted: boolean[]): boolean {
+        intrinsicRef[0] = null;
         inverted[0] = false;
         if (!this.denotesPlacedGeometry() || this.geometry === null) return false;
-        intrinsic[0] = this.geometry;
+        intrinsicRef[0] = this.geometry;
         return true;
     }
 
@@ -104,16 +104,18 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
         return side;
     }
 
+    /// BORROW: `sphereRef`: valid during the call
     private queryDenotedSphere(
-        sphere: (Sphere | null)[],
+        sphereRef: (Sphere | null)[],
         inverted: boolean[],
         forward: Matrix4x4d[],
         inverse: Matrix4x4d[],
     ): GeometryDistanceStatus {
-        const intrinsic: (Geometry | null)[] = [null];
-        if (!this.queryDenotedSolid(intrinsic, inverted)) return GeometryDistanceStatus.Unsupported;
-        sphere[0] = intrinsic[0] instanceof Sphere ? intrinsic[0] : null;
-        if (sphere[0] === null) return GeometryDistanceStatus.Unsupported;
+        /// BORROW: geometry of this body, set by `queryDenotedSolid`; valid during this call
+        const intrinsicRef: (Geometry | null)[] = [null];
+        if (!this.queryDenotedSolid(intrinsicRef, inverted)) return GeometryDistanceStatus.Unsupported;
+        sphereRef[0] = intrinsicRef[0] instanceof Sphere ? intrinsicRef[0] : null;
+        if (sphereRef[0] === null) return GeometryDistanceStatus.Unsupported;
         const status = this.queryAffinePlacement(forward, inverse);
         if (status === AffinePlacementStatus.Invalid) return GeometryDistanceStatus.InvalidInput;
         if (status === AffinePlacementStatus.Unsupported) return GeometryDistanceStatus.Unsupported;
@@ -131,19 +133,21 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
     }
 
     /// The material reported with this body's ray crossings, or null
+    /// BORROW (return): attribute `materialRef`
     public getSurfaceMaterial(): Material | null {
         return null;
     }
 
     // Result is in the parent coordinate system of this body.
     public getWorldBounds(result: GeometryBounds): void {
-        const shape = this.getGeometry();
-        if (shape === null) {
+        /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+        const shapeRef = this.getGeometry();
+        if (shapeRef === null) {
             result.setEmpty();
             return;
         }
         const local = new GeometryBounds();
-        shape.getBounds(local);
+        shapeRef.getBounds(local);
         result.assign(local.transformed(this.getAffinePlacement()));
     }
 
@@ -162,16 +166,17 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
     // Inside/Outside only when the whole box lies strictly in the interior or
     // exterior of this body's solid; never Boundary.
     public classifyWorldBoxCertified(box: GeometryBounds): GeometryContainment {
-        const intrinsic: (Geometry | null)[] = [null];
+        /// BORROW: geometry of this body, set by `queryDenotedSolid`; valid during this call
+        const intrinsicRef: (Geometry | null)[] = [null];
         const inverted = [false];
-        if (!this.queryDenotedSolid(intrinsic, inverted)) return GeometryContainment.Unsupported;
+        if (!this.queryDenotedSolid(intrinsicRef, inverted)) return GeometryContainment.Unsupported;
         const forward = [new Matrix4x4d()],
             inverse = [new Matrix4x4d()];
         const placement = this.queryAffinePlacement(forward, inverse);
         if (placement === AffinePlacementStatus.Invalid) return GeometryContainment.InvalidInput;
         if (placement === AffinePlacementStatus.Unsupported) return GeometryContainment.Unsupported;
         if (placement === AffinePlacementStatus.Indeterminate) return GeometryContainment.Indeterminate;
-        return SceneSolid.classifyPlacedBoxCertified(intrinsic[0]!, inverted[0]!, inverse[0]!, box);
+        return SceneSolid.classifyPlacedBoxCertified(intrinsicRef[0]!, inverted[0]!, inverse[0]!, box);
     }
 
     // The single certified world-space point classification for an intrinsic
@@ -309,18 +314,19 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
         lower: number[],
         upper: number[],
     ): GeometryDistanceStatus {
-        const sphere: (Sphere | null)[] = [null];
+        /// BORROW: sphere geometry of this body, set by `queryDenotedSphere`; valid during this call
+        const sphereRef: (Sphere | null)[] = [null];
         const inverted = [false];
         const forward = [new Matrix4x4d()],
             inverse = [new Matrix4x4d()];
-        const availability = this.queryDenotedSphere(sphere, inverted, forward, inverse);
+        const availability = this.queryDenotedSphere(sphereRef, inverted, forward, inverse);
         if (availability !== GeometryDistanceStatus.Valid) return availability;
         const candidateSide = [GeometryContainment.Indeterminate];
         const candidateLower = [0],
             candidateUpper = [0];
         const status = AffineEllipsoidMinimumDistance.query(
             point,
-            sphere[0]!.getRadius(),
+            sphereRef[0]!.getRadius(),
             forward[0]!,
             inverse[0]!,
             maxWidth,
@@ -344,18 +350,19 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
         lower: number[],
         upper: number[],
     ): GeometryDistanceStatus {
-        const sphere: (Sphere | null)[] = [null];
+        /// BORROW: sphere geometry of this body, set by `queryDenotedSphere`; valid during this call
+        const sphereRef: (Sphere | null)[] = [null];
         const inverted = [false];
         const forward = [new Matrix4x4d()],
             inverse = [new Matrix4x4d()];
-        const availability = this.queryDenotedSphere(sphere, inverted, forward, inverse);
+        const availability = this.queryDenotedSphere(sphereRef, inverted, forward, inverse);
         if (availability !== GeometryDistanceStatus.Valid) return availability;
         const candidateSide = [GeometryContainment.Indeterminate];
         const candidateLower = [0],
             candidateUpper = [0];
         const status = AffineEllipsoidDistanceBounds.query(
             point,
-            sphere[0]!.getRadius(),
+            sphereRef[0]!.getRadius(),
             forward[0]!,
             localDirection,
             candidateSide,
@@ -371,10 +378,12 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
 
     // Borrowed core solid only when scene-specific policies preserve it exactly.
     // Unknown subclasses must opt in explicitly; null means not comparable.
+    /// BORROW (return): element of `intrinsicRef`
     public getSolidEquivalenceGeometry(): Geometry | null {
-        const intrinsic: (Geometry | null)[] = [null];
+        /// BORROW: geometry of this body, set by `queryDenotedSolid`
+        const intrinsicRef: (Geometry | null)[] = [null];
         const inverted = [false];
-        return this.queryDenotedSolid(intrinsic, inverted) && !inverted[0] ? intrinsic[0]! : null;
+        return this.queryDenotedSolid(intrinsicRef, inverted) && !inverted[0] ? intrinsicRef[0]! : null;
     }
 
     // Only decides when the enclosure proves the result; otherwise Indeterminate.
@@ -420,9 +429,10 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
             tolerance < 0
         )
             return GeometryContainment.InvalidInput;
-        const sphere = geometry instanceof Sphere ? geometry : null;
-        const result = sphere
-            ? SceneSolid.classifyPlacedSphereCertified(sphere.getRadius(), forward, inverse, point, tolerance, 128)
+        /// BORROW: parameter `geometry`; valid in this function
+        const sphereRef = geometry instanceof Sphere ? geometry : null;
+        const result = sphereRef
+            ? SceneSolid.classifyPlacedSphereCertified(sphereRef.getRadius(), forward, inverse, point, tolerance, 128)
             : SceneSolid.classifyPlacedSolidCertified(geometry, forward, point, tolerance);
         if (inverted && result === GeometryContainment.Inside) return GeometryContainment.Outside;
         if (inverted && result === GeometryContainment.Outside) return GeometryContainment.Inside;
@@ -630,13 +640,14 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
     ): GeometryDistanceStatus {
         if (!Double.isFinite(point.x()) || !Double.isFinite(point.y()) || !Double.isFinite(point.z()))
             return GeometryDistanceStatus.InvalidInput;
-        const sphere: (Sphere | null)[] = [null];
+        /// BORROW: sphere geometry of this body, set by `queryDenotedSphere`; valid during this call
+        const sphereRef: (Sphere | null)[] = [null];
         const inverted = [false];
         const forward = [new Matrix4x4d()],
             inverse = [new Matrix4x4d()];
-        const availability = this.queryDenotedSphere(sphere, inverted, forward, inverse);
+        const availability = this.queryDenotedSphere(sphereRef, inverted, forward, inverse);
         if (availability !== GeometryDistanceStatus.Valid) return availability;
-        return AffineEllipsoidDistance.query(point, sphere[0]!.getRadius(), forward[0]!, distance, estimatedError);
+        return AffineEllipsoidDistance.query(point, sphereRef[0]!.getRadius(), forward[0]!, distance, estimatedError);
     }
 
     // Zero tolerance classifies the mapped local point. Positive world-space
@@ -683,18 +694,19 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
         this.markModified();
     }
 
+    /// BORROW (return): attribute `geometry`
     public getGeometry(): Geometry | null {
         return this.geometry;
     }
 
     /**
-    Sets the geometry, taking its ownership (it is deleted with this body or
-    when replaced).
+    Sets the geometry, taking its ownership (it is held until this body ends or
+    the geometry is replaced).
     @param g new geometry, or null
     */
+    /// OWN: `g`: ownership passes to this body; held until it is replaced or released with it
     public setGeometry(g: Geometry | null): void {
         this.geometry = g;
-        this.ownsGeometry = true;
         this.geometryIsSphere = this.geometry instanceof Sphere;
         this.geometryTestsBounds = SurfaceRayIntersection.testsBounds(this.geometry);
         this.markModified();
@@ -702,12 +714,12 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
 
     /**
     Sets a geometry shared with other owners (i.e. a primitive instanced by
-    several bodies): this body does not delete it.
-    @param g shared geometry, or null
+    several bodies): this body does not own it.
+    @param gRef shared geometry, or null
     */
-    public setGeometryReference(g: Geometry | null): void {
-        this.geometry = g;
-        this.ownsGeometry = false;
+    /// BORROW: `gRef`: geometry of another owner; must outlive this body or be replaced before
+    public setGeometryReference(gRef: Geometry | null): void {
+        this.geometry = gRef;
         this.geometryIsSphere = this.geometry instanceof Sphere;
         this.geometryTestsBounds = SurfaceRayIntersection.testsBounds(this.geometry);
         this.markModified();
@@ -725,12 +737,15 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
     Java overloads `doIntersectionFirstHit(Ray, RayHit)` and the same with
     the scratch of the calling thread (see `Geometry.doIntersectionFirstHit`);
     a solid that does not declare the parameter ignores the workspace.
-    @param workspace scratch of the calling thread, or null (or omitted)
+    @param workspaceRef scratch of the calling thread, or null (or omitted)
     */
+    /// BORROW: `outHitRef`: valid during the call
+    /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this call
     public abstract doIntersectionFirstHit(
         inOutRay: Ray,
-        outHit: RayHit | null,
-        workspace?: RayQueryWorkspace | null,
+        outHitRef: RayHit | null,
+        workspaceRef?: RayQueryWorkspace | null,
     ): boolean;
-    public abstract doExtraInformation(inRay: Ray, inT: number, outData: RayHit | null): void;
+    /// BORROW: `outDataRef`: valid during the call
+    public abstract doExtraInformation(inRay: Ray, inT: number, outDataRef: RayHit | null): void;
 }

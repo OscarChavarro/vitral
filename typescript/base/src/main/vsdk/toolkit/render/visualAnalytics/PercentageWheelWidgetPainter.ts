@@ -78,7 +78,7 @@ be drawn in order without the depth test (`paintWheel`):
 4. The scale: circles at each tenth of the ring.
 5. The external track and the lines that separate the sectors.
 
-The texts are given as placements of single line texts (`TextPlacement`):
+The texts are given as placements of single line texts (`TextPlacementRef`):
 the name of each variable, one character at a time, along the border of its
 sector (`layoutSectorTexts`), and the title at the center (`layoutTitle`):
 the default title of the widget, or the value of the selected variable and
@@ -93,16 +93,17 @@ export class PercentageWheelWidgetPainter {
 
     private constructor() {}
 
+    /// BORROW: `widgetRef`: valid during the call
     private static sectorColor(
-        widget: PercentageWheelWidget,
+        widgetRef: PercentageWheelWidget,
         i: number,
         normal: ColorRgb,
         selected: ColorRgb,
         highlighted: ColorRgb,
     ): ColorRgb {
-        if (i === widget.getSelectedSector()) {
+        if (i === widgetRef.getSelectedSector()) {
             return selected;
-        } else if (i === widget.getHighligtedSector()) {
+        } else if (i === widgetRef.getHighligtedSector()) {
             return highlighted;
         }
         return normal;
@@ -111,17 +112,18 @@ export class PercentageWheelWidgetPainter {
     /**
     Adds the layers of the wheel, in drawing order (see the class
     description).
-    @param out sink receiving the primitives, one pixel wide lines and
+    @param outRef sink receiving the primitives, one pixel wide lines and
     triangle strips
-    @param widget widget to present
+    @param widgetRef widget to present
     */
-    public static paintWheel(out: GizmoPrimitiveSink | null, widget: PercentageWheelWidget | null): void {
-        if (out === null || widget === null) {
+    /// BORROW: `outRef`, `widgetRef`: valid during the call
+    public static paintWheel(outRef: GizmoPrimitiveSink | null, widgetRef: PercentageWheelWidget | null): void {
+        if (outRef === null || widgetRef === null) {
             return;
         }
         const P = PercentageWheelWidgetPainter;
-        const dataset = widget.getDataset().getDoubles();
-        const delta = 360.0 / widget.getAproximationSteps();
+        const dataset = widgetRef.getDataset().getDoubles();
+        const delta = 360.0 / widgetRef.getAproximationSteps();
         const da = 360.0 / dataset.size();
         let angle: number;
         let i: number;
@@ -129,51 +131,51 @@ export class PercentageWheelWidgetPainter {
         // Layer 1: border
         for (i = 0, angle = 0.0; i < dataset.size(); i++, angle += da) {
             P.addSector(
-                out,
+                outRef,
                 angle,
                 angle + da,
-                widget.getOuterRadius(),
-                widget.getOuterRadius() + widget.getBorderWidth(),
+                widgetRef.getOuterRadius(),
+                widgetRef.getOuterRadius() + widgetRef.getBorderWidth(),
                 1.0,
                 delta,
                 P.sectorColor(
-                    widget,
+                    widgetRef,
                     i,
-                    widget.getBorderBackgroundColor(),
-                    widget.getBorderSelectedColor(),
-                    widget.getBorderHighlightedColor(),
+                    widgetRef.getBorderBackgroundColor(),
+                    widgetRef.getBorderSelectedColor(),
+                    widgetRef.getBorderHighlightedColor(),
                 ),
             );
         }
         // Layer 2: background
         for (i = 0, angle = 0.0; i < dataset.size(); i++, angle += da) {
             P.addSector(
-                out,
+                outRef,
                 angle,
                 angle + da,
                 0.0,
-                widget.getOuterRadius(),
+                widgetRef.getOuterRadius(),
                 1.0,
                 delta,
-                widget.getWheelBackgroundColor(),
+                widgetRef.getWheelBackgroundColor(),
             );
         }
         // Layer 3: data
         for (i = 0, angle = 0.0; i < dataset.size(); i++, angle += da) {
             P.addSector(
-                out,
+                outRef,
                 angle,
                 angle + da,
-                widget.getInnerRadius(),
-                widget.getOuterRadius(),
+                widgetRef.getInnerRadius(),
+                widgetRef.getOuterRadius(),
                 dataset.get(i)!.getCurrentValue(),
                 delta,
                 P.sectorColor(
-                    widget,
+                    widgetRef,
                     i,
-                    widget.getSectorForegroundColor(),
-                    widget.getSelectedSectorColor(),
-                    widget.getHighlightedSectorColor(),
+                    widgetRef.getSectorForegroundColor(),
+                    widgetRef.getSelectedSectorColor(),
+                    widgetRef.getHighlightedSectorColor(),
                 ),
             );
         }
@@ -181,24 +183,24 @@ export class PercentageWheelWidgetPainter {
         let p: number;
         let r: number;
         for (p = 0; p < 1.0 - VSDK.EPSILON; p += 0.1) {
-            r = widget.getInnerRadius() + p * (widget.getOuterRadius() - widget.getInnerRadius());
-            P.addCircle(out, delta, r, widget.getTrackLineColor());
+            r = widgetRef.getInnerRadius() + p * (widgetRef.getOuterRadius() - widgetRef.getInnerRadius());
+            P.addCircle(outRef, delta, r, widgetRef.getTrackLineColor());
         }
         // Layer 5: external border and sector separators
         P.addSector(
-            out,
+            outRef,
             0.0,
             360.0,
-            widget.getOuterRadius(),
-            widget.getOuterRadius() + widget.getBorderWidth() / 5.0,
+            widgetRef.getOuterRadius(),
+            widgetRef.getOuterRadius() + widgetRef.getBorderWidth() / 5.0,
             1.0,
             delta,
-            widget.getSectorLineColor(),
+            widgetRef.getSectorLineColor(),
         );
-        const r1 = widget.getInnerRadius();
-        const r2 = widget.getOuterRadius() + widget.getBorderWidth();
+        const r1 = widgetRef.getInnerRadius();
+        const r2 = widgetRef.getOuterRadius() + widgetRef.getBorderWidth();
         for (i = 0, angle = 0.0; i < dataset.size(); i++, angle += da) {
-            out.addSegment(P.pointAt(r1, angle), P.pointAt(r2, angle), widget.getSectorLineColor(), 1.0, 0.0);
+            outRef.addSegment(P.pointAt(r1, angle), P.pointAt(r2, angle), widgetRef.getSectorLineColor(), 1.0, 0.0);
         }
     }
 
@@ -206,7 +208,8 @@ export class PercentageWheelWidgetPainter {
         return new Vector3Dd(r * Math.cos(JavaMath.toRadians(angle)), r * Math.sin(JavaMath.toRadians(angle)), 0.0);
     }
 
-    private static addCircle(out: GizmoPrimitiveSink, delta: number, r: number, lineColor: ColorRgb): void {
+    /// BORROW: `outRef`: valid during the call
+    private static addCircle(outRef: GizmoPrimitiveSink, delta: number, r: number, lineColor: ColorRgb): void {
         const points: Vector3Dd[] = [];
         let angle: number;
 
@@ -214,7 +217,7 @@ export class PercentageWheelWidgetPainter {
             points.push(PercentageWheelWidgetPainter.pointAt(r, angle));
         }
         for (let i = 0; i < points.length; i++) {
-            out.addSegment(points[i]!, points[(i + 1) % points.length]!, lineColor, 1.0, 0.0);
+            outRef.addSegment(points[i]!, points[(i + 1) % points.length]!, lineColor, 1.0, 0.0);
         }
     }
 
@@ -222,8 +225,9 @@ export class PercentageWheelWidgetPainter {
     Adds the part of a ring between two angles, from the inner radius to the
     fraction (clamped to [0, 1]) of the ring given by a value.
     */
+    /// BORROW: `outRef`: valid during the call
     private static addSector(
-        out: GizmoPrimitiveSink,
+        outRef: GizmoPrimitiveSink,
         startAngle: number,
         endAngle: number,
         innerRadius: number,
@@ -246,27 +250,28 @@ export class PercentageWheelWidgetPainter {
             strip.push(PercentageWheelWidgetPainter.pointAt(innerRadius, angle));
             strip.push(PercentageWheelWidgetPainter.pointAt(dataRadius, angle));
         }
-        out.addStrip(strip, color, 1.0);
+        outRef.addStrip(strip, color, 1.0);
     }
 
     /**
     Lays out the names of the variables, one character at a time, along the
     border of their sectors, from the end angle of each sector backwards,
     each character taking a part of the sector proportional to its width.
-    @param widget widget to present
-    @param measurer measures the characters, with `SECTOR_TEXT_FONT_SIZE`
+    @param widgetRef widget to present
+    @param measurerRef measures the characters, with `SECTOR_TEXT_FONT_SIZE`
     @return the characters, in `SECTOR_TEXT_COLOR` and the small font
     */
+    /// BORROW: `widgetRef`, `measurerRef`: valid during the call
     public static layoutSectorTexts(
-        widget: PercentageWheelWidget | null,
-        measurer: InputGizmo2DPainter.TextMeasurer | null,
+        widgetRef: PercentageWheelWidget | null,
+        measurerRef: InputGizmo2DPainter.TextMeasurer | null,
     ): PercentageWheelWidgetPainter.TextPlacement[] {
         const placements: PercentageWheelWidgetPainter.TextPlacement[] = [];
 
-        if (widget === null || measurer === null) {
+        if (widgetRef === null || measurerRef === null) {
             return placements;
         }
-        const dataset = widget.getDataset().getDoubles();
+        const dataset = widgetRef.getDataset().getDoubles();
         const da = 360.0 / dataset.size();
         let angle: number;
         let i: number;
@@ -277,14 +282,15 @@ export class PercentageWheelWidgetPainter {
                 dataset.get(i)!.getName()!,
                 angle,
                 angle + da,
-                widget.getOuterRadius(),
-                widget.getBorderWidth(),
-                measurer,
+                widgetRef.getOuterRadius(),
+                widgetRef.getBorderWidth(),
+                measurerRef,
             );
         }
         return placements;
     }
 
+    /// BORROW: `measurerRef`: valid during the call
     private static layoutSectorText(
         placements: PercentageWheelWidgetPainter.TextPlacement[],
         msg: string,
@@ -292,7 +298,7 @@ export class PercentageWheelWidgetPainter {
         endAngle: number,
         outerRadius: number,
         borderWidth: number,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): void {
         const fontSize = PercentageWheelWidgetPainter.SECTOR_TEXT_FONT_SIZE;
         const scale = borderWidth * 0.8;
@@ -305,7 +311,8 @@ export class PercentageWheelWidgetPainter {
 
         // Relative width proportions of the glyphs
         for (i = 0; i < msg.length; i++) {
-            widthProportions[i] = measurer.getTextWidth(msg.charAt(i), fontSize) / measurer.getTextHeight(fontSize);
+            widthProportions[i] =
+                measurerRef.getTextWidth(msg.charAt(i), fontSize) / measurerRef.getTextHeight(fontSize);
             totalWidth = totalWidth + widthProportions[i]!;
         }
         for (i = 0; i < msg.length; i++) {
@@ -332,26 +339,27 @@ export class PercentageWheelWidgetPainter {
     Lays out the title at the center of the wheel: the default title of the
     widget when no sector is selected, or else the value, in percent, of the
     selected variable and, under it, the lines of its description.
-    @param widget widget to present
+    @param widgetRef widget to present
     @return the texts, in `TITLE_COLOR`, without rotation
     */
-    public static layoutTitle(widget: PercentageWheelWidget | null): PercentageWheelWidgetPainter.TextPlacement[] {
+    /// BORROW: `widgetRef`: valid during the call
+    public static layoutTitle(widgetRef: PercentageWheelWidget | null): PercentageWheelWidgetPainter.TextPlacement[] {
         const placements: PercentageWheelWidgetPainter.TextPlacement[] = [];
 
-        if (widget === null) {
+        if (widgetRef === null) {
             return placements;
         }
         const TITLE_COLOR = PercentageWheelWidgetPainter.TITLE_COLOR;
-        const scale = 0.1 * widget.getInnerRadius();
+        const scale = 0.1 * widgetRef.getInnerRadius();
         let xx: number;
         let yy: number;
 
-        if (widget.getSelectedSector() === -1) {
-            xx = -widget.getInnerRadius() + 0.05;
+        if (widgetRef.getSelectedSector() === -1) {
+            xx = -widgetRef.getInnerRadius() + 0.05;
             yy = -0.025;
             placements.push(
                 new PercentageWheelWidgetPainter.TextPlacement(
-                    widget.getDefaultTitle(),
+                    widgetRef.getDefaultTitle(),
                     xx,
                     yy,
                     0,
@@ -362,9 +370,10 @@ export class PercentageWheelWidgetPainter {
             );
             return placements;
         }
-        const variable = widget.getDataset().getDoubles().get(widget.getSelectedSector())!;
-        const val = variable.getCurrentValue() * 100.0;
-        const x0 = -widget.getInnerRadius() + 0.13;
+        /// BORROW: element of `widgetRef.getDataset().getDoubles()`; valid in this function
+        const variableRef = widgetRef.getDataset().getDoubles().get(widgetRef.getSelectedSector())!;
+        const val = variableRef.getCurrentValue() * 100.0;
+        const x0 = -widgetRef.getInnerRadius() + 0.13;
         const y0 = 0.065;
 
         placements.push(
@@ -380,10 +389,10 @@ export class PercentageWheelWidgetPainter {
         );
 
         // The lines of the description are placed relative to the value
-        xx = -widget.getInnerRadius() + 0.05;
+        xx = -widgetRef.getInnerRadius() + 0.05;
         yy = 0.02;
-        const lineScale = 0.1 * widget.getInnerRadius() * 2;
-        const parser = new StringTokenizer(variable.getDescription()!, "\n");
+        const lineScale = 0.1 * widgetRef.getInnerRadius() * 2;
+        const parser = new StringTokenizer(variableRef.getDescription()!, "\n");
         while (parser.hasMoreTokens()) {
             const token = parser.nextToken().toString();
 

@@ -11,6 +11,7 @@ import type { SimpleBody } from "./SimpleBody.js";
 export class SimpleBodyGroup extends Entity {
     //=======================================================================
     //- Model (1/6): set of bodies ------------------------------------
+    /// BORROW: bodies of whoever fills the list, who owns them; they must outlive this group
     private bodies: ArrayList<SimpleBody>;
 
     //- Model (2/6): body geometric transformations -------------------
@@ -109,6 +110,7 @@ export class SimpleBodyGroup extends Entity {
     nearest intersection, or null if it intersects no body or the scale of the
     group is not invertible
     */
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inOutRay: Ray): Ray | null {
         let i: number;
 
@@ -158,32 +160,36 @@ export class SimpleBodyGroup extends Entity {
     Bodies without geometry are skipped. For a group without geometry the
     minimums are greater than the maximums
     */
+    /// OWN (return): new array of 6 values; the caller owns it
     public getMinMax(): number[] {
         //-----------------------------------------------------------------
         let i: number;
-        let bi: SimpleBody;
+        /// BORROW: element of `bodies`; valid in this function
+        let biRef: SimpleBody;
         let T = new Matrix4x4d();
         let R: Matrix4x4d;
         let S = new Matrix4x4d();
         let M: Matrix4x4d;
         let p2: Vector3Dd;
         const points = new ArrayList<Vector3Dd>();
+        /// OWN: released at the end of this function
         let minmaxSub: Float64Array | number[];
 
         for (i = 0; i < this.bodies.size(); i++) {
-            bi = this.bodies.get(i);
-            const geometry = bi.getGeometry();
-            if (geometry === null) {
+            biRef = this.bodies.get(i);
+            /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+            const geometryRef = biRef.getGeometry();
+            if (geometryRef === null) {
                 continue;
             }
-            minmaxSub = geometry.getMinMax();
-            if (bi.supportsDecomposedPlacement()) {
-                R = bi.getRotation();
-                T = T.translation(bi.getPosition());
-                S = S.scale(bi.getScale());
+            minmaxSub = geometryRef.getMinMax();
+            if (biRef.supportsDecomposedPlacement()) {
+                R = biRef.getRotation();
+                T = T.translation(biRef.getPosition());
+                S = S.scale(biRef.getScale());
                 M = T.multiply(R).multiply(S);
             } else {
-                M = bi.getTransformationMatrix();
+                M = biRef.getTransformationMatrix();
             }
 
             p2 = M.multiply(new Vector3Dd(minmaxSub[0] as number, minmaxSub[1] as number, minmaxSub[2] as number));

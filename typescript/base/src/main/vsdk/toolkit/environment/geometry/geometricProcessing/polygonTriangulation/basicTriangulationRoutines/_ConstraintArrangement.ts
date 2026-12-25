@@ -74,8 +74,9 @@ export class _ConstraintArrangement {
     private readonly faceEnds: number[] = [];
 
     private static insertContours(polygon: Polygon2D, arrangement: Arrangement): void {
-        for (const contour of polygon.getLoops()) {
-            const loop = contour.getVertices();
+        /// BORROW: element of `polygon.getLoops()`; valid in this function
+        for (const contourRef of polygon.getLoops()) {
+            const loop = contourRef.getVertices();
             const handles: Vertex[] = [];
             for (const vertex of loop) {
                 handles.push(arrangement.insert(new Vector2Dd(vertex.getX(), vertex.getY())));

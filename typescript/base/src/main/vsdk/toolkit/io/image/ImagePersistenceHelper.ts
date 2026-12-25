@@ -54,27 +54,33 @@ export abstract class ImagePersistenceHelper {
         return false;
     }
 
+    /// OWN (return): new image, or null when this helper can not read it; the caller owns it
     public importRGB(_is: InputStream): RGBImageUncompressed {
         throw new ImageNotRecognizedException("Not implemented in helper", null);
     }
 
+    /// OWN (return): new image, or null when this helper can not read it; the caller owns it
     public importRGBA(_is: InputStream): RGBAImageUncompressed {
         throw new ImageNotRecognizedException("Not implemented in helper", null);
     }
 
+    /// OWN (return): new image, or null when this helper can not read it; the caller owns it
     public importIndexedColor(_is: InputStream): IndexedColorImageUncompressed {
         throw new ImageNotRecognizedException("Not implemented in helper", null);
     }
 
-    public exportJPG(_os: OutputStream, _img: Image): void {
+    /// BORROW: `_imgRef`: valid during the call
+    public exportJPG(_os: OutputStream, _imgRef: Image): void {
         throw new Error("No helper supported");
     }
 
-    public exportPNG_24bitRgb(_os: OutputStream, _img: Image): void {
+    /// BORROW: `_imgRef`: valid during the call
+    public exportPNG_24bitRgb(_os: OutputStream, _imgRef: Image): void {
         throw new Error("No helper supported");
     }
 
-    public exportPNG(_os: OutputStream, _img: Image): void {
+    /// BORROW: `_imgRef`: valid during the call
+    public exportPNG(_os: OutputStream, _imgRef: Image): void {
         throw new Error("No helper supported");
     }
 }

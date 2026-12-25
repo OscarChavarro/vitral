@@ -58,21 +58,25 @@ export class DiscontinuityLocator {
         return normal.dotProduct(point) + constant;
     }
 
-    private static patchPolygon(mesh: PatchMesh, polygon: Vector3Dd[]): void {
-        polygon.length = 0;
-        const patch = mesh.getFace();
-        for (let i = 0; i < patch.getNumberOfVertices(); i++) {
-            polygon.push(patch.getPosition(i));
+    /// BORROW: `meshRef`, `polygonRef`: valid during the call
+    private static patchPolygon(meshRef: PatchMesh, polygonRef: Vector3Dd[]): void {
+        polygonRef.length = 0;
+        /// BORROW: result of `PatchMesh.getFace`; valid in this function
+        const patchRef = meshRef.getFace();
+        for (let i = 0; i < patchRef.getNumberOfVertices(); i++) {
+            polygonRef.push(patchRef.getPosition(i));
         }
     }
 
     /** The box of the patch: minimum and maximum, as C++'s java::Math::min and max (a < b ? a : b) */
-    private static patchBox(mesh: PatchMesh, minimumMaximum: Vector3Dd[]): void {
-        const patch = mesh.getFace();
-        let minimum = patch.getPosition(0);
+    /// BORROW: `meshRef`: valid during the call
+    private static patchBox(meshRef: PatchMesh, minimumMaximum: Vector3Dd[]): void {
+        /// BORROW: result of `PatchMesh.getFace`; valid in this function
+        const patchRef = meshRef.getFace();
+        let minimum = patchRef.getPosition(0);
         let maximum = minimum;
-        for (let i = 1; i < patch.getNumberOfVertices(); i++) {
-            const p = patch.getPosition(i);
+        for (let i = 1; i < patchRef.getNumberOfVertices(); i++) {
+            const p = patchRef.getPosition(i);
             minimum = new Vector3Dd(
                 DiscontinuityLocator.min(minimum.x(), p.x()),
                 DiscontinuityLocator.min(minimum.y(), p.y()),
@@ -114,56 +118,60 @@ export class DiscontinuityLocator {
     Clips the segment to the patch and adds it, unless nothing is left or it
     lies on the patch boundary
     */
+    /// BORROW: `receiverRef`, `segmentsRef`: valid during the call
     private static addSegment(
-        receiver: PatchMesh,
+        receiverRef: PatchMesh,
         a: Vector2Dd,
         b: Vector2Dd,
         model: DiscontinuitySegment,
         tolerance: number,
-        segments: DiscontinuitySegment[],
+        segmentsRef: DiscontinuitySegment[],
     ): void {
         const start = new Vector2Dd(a);
         const end = new Vector2Dd(b);
-        if (!PlanarClipping.clipSegmentToConvex(receiver.getOutline(), start, end, 0.0)) {
+        if (!PlanarClipping.clipSegmentToConvex(receiverRef.getOutline(), start, end, 0.0)) {
             return;
         }
         if (
             end.subtract(start).length() <= tolerance ||
-            PlanarClipping.liesOnConvexBoundary(receiver.getOutline(), start, end, tolerance)
+            PlanarClipping.liesOnConvexBoundary(receiverRef.getOutline(), start, end, tolerance)
         ) {
             return;
         }
-        segments.push(model.withEnds(start, end));
+        segmentsRef.push(model.withEnds(start, end));
     }
 
     /**
     D0: the lines where another patch touches or crosses the receiver plane, on
     the front side of the receiver ([BAUM1991])
     */
+    /// BORROW: `receiverRef`, `meshesRef`, `indexRef`, `candidatesRef`, `bufferRef`, `segmentsRef`: valid during the
+    /// call
     private static addContactSegments(
-        receiver: PatchMesh,
-        meshes: readonly PatchMesh[],
-        index: OccluderIndex,
+        receiverRef: PatchMesh,
+        meshesRef: readonly PatchMesh[],
+        indexRef: OccluderIndex,
         tolerance: number,
-        candidates: number[],
-        buffer: number[],
-        segments: DiscontinuitySegment[],
+        candidatesRef: number[],
+        bufferRef: number[],
+        segmentsRef: DiscontinuitySegment[],
     ): void {
-        const frame = receiver.getFrame();
+        const frame = receiverRef.getFrame();
         const normal = frame.getNormal();
         const constant = -normal.dotProduct(frame.getOrigin());
         const polygon: Vector3Dd[] = [];
         // A contact line lies on the receiver: only the patches whose box meets its box can give one
         const box: Vector3Dd[] = [];
-        DiscontinuityLocator.patchBox(receiver, box);
-        index.query(box[0]!, box[1]!, tolerance, candidates, buffer);
+        DiscontinuityLocator.patchBox(receiverRef, box);
+        indexRef.query(box[0]!, box[1]!, tolerance, candidatesRef, bufferRef);
         const distance = new Float64Array(4);
-        for (let c = 0; c < candidates.length; c++) {
-            const other = meshes[candidates[c]!]!;
-            if (other === receiver || other.getFaceIndex() === receiver.getTwinFaceIndex()) {
+        for (let c = 0; c < candidatesRef.length; c++) {
+            /// BORROW: element of `meshesRef`; valid in this function
+            const otherRef = meshesRef[candidatesRef[c]!]!;
+            if (otherRef === receiverRef || otherRef.getFaceIndex() === receiverRef.getTwinFaceIndex()) {
                 continue;
             }
-            DiscontinuityLocator.patchPolygon(other, polygon);
+            DiscontinuityLocator.patchPolygon(otherRef, polygon);
             const n = polygon.length;
             let front = false;
             let allOn = true;
@@ -178,7 +186,7 @@ export class DiscontinuityLocator {
                 DiscontinuitySegment.Type.D0,
                 0,
                 -1,
-                other.getIndex(),
+                otherRef.getIndex(),
             );
             // A coplanar patch continues the surface: no contact line
             if (allOn || !front) {
@@ -213,43 +221,49 @@ export class DiscontinuityLocator {
                 }
             }
             DiscontinuityLocator.addSegment(
-                receiver,
+                receiverRef,
                 frame.toPlane(points[bestI]!),
                 frame.toPlane(points[bestJ]!),
                 model,
                 tolerance,
-                segments,
+                segmentsRef,
             );
         }
     }
 
+    /// BORROW: `receiverRef`, `sourceRef`, `candidateRef`: valid during the call
     private static isOccluder(
-        receiver: PatchMesh,
-        source: SourcePolygon,
-        candidate: PatchMesh,
+        receiverRef: PatchMesh,
+        sourceRef: SourcePolygon,
+        candidateRef: PatchMesh,
         boxMinimum: Vector3Dd,
         boxMaximum: Vector3Dd,
         tolerance: number,
     ): boolean {
-        const patch = candidate.getFace();
+        /// BORROW: result of `PatchMesh.getFace`; valid in this function
+        const patchRef = candidateRef.getFace();
         if (
-            candidate === receiver ||
-            candidate.getFaceIndex() === receiver.getTwinFaceIndex() ||
-            candidate.getSourcePolygonIndex() === source.getIndex()
+            candidateRef === receiverRef ||
+            candidateRef.getFaceIndex() === receiverRef.getTwinFaceIndex() ||
+            candidateRef.getSourcePolygonIndex() === sourceRef.getIndex()
         ) {
             return false;
         }
-        const normal = receiver.getFrame().getNormal();
-        const constant = -normal.dotProduct(receiver.getFrame().getOrigin());
+        const normal = receiverRef.getFrame().getNormal();
+        const constant = -normal.dotProduct(receiverRef.getFrame().getOrigin());
         let frontOfReceiver = false;
         let frontOfSource = false;
         let offSourcePlane = false;
         const lo = [0.0, 0.0, 0.0];
         const hi = [0.0, 0.0, 0.0];
-        for (let i = 0; i < patch.getNumberOfVertices(); i++) {
-            const p = patch.getPosition(i);
+        for (let i = 0; i < patchRef.getNumberOfVertices(); i++) {
+            const p = patchRef.getPosition(i);
             frontOfReceiver = frontOfReceiver || DiscontinuityLocator.planeDistance(normal, constant, p) > tolerance;
-            const sourceDistance = DiscontinuityLocator.planeDistance(source.getNormal(), source.getConstant(), p);
+            const sourceDistance = DiscontinuityLocator.planeDistance(
+                sourceRef.getNormal(),
+                sourceRef.getConstant(),
+                p,
+            );
             frontOfSource = frontOfSource || sourceDistance > tolerance;
             offSourcePlane = offSourcePlane || Math.abs(sourceDistance) > tolerance;
             for (let k = 0; k < 3; k++) {
@@ -267,8 +281,8 @@ export class DiscontinuityLocator {
             }
         }
         // Facing some source vertex
-        for (let i = 0; i < source.getNumberOfVertices(); i++) {
-            if (patch.getNormal().dotProduct(source.getVertex(i)) + patch.getPlaneConstant() > tolerance) {
+        for (let i = 0; i < sourceRef.getNumberOfVertices(); i++) {
+            if (patchRef.getNormal().dotProduct(sourceRef.getVertex(i)) + patchRef.getPlaneConstant() > tolerance) {
                 return true;
             }
         }
@@ -283,27 +297,29 @@ export class DiscontinuityLocator {
     source polygon only misses some hull planes: the shaft stays conservative.
     The planes of the two polygons themselves are tested by isOccluder
     */
+    /// BORROW: `receiverRef`, `sourceRef`, `normalsRef`, `constantsRef`: valid during the call
     private static shaftPlanes(
-        receiver: PatchMesh,
-        source: SourcePolygon,
+        receiverRef: PatchMesh,
+        sourceRef: SourcePolygon,
         tolerance: number,
-        normals: Vector3Dd[],
-        constants: number[],
+        normalsRef: Vector3Dd[],
+        constantsRef: number[],
     ): void {
-        normals.length = 0;
-        constants.length = 0;
+        normalsRef.length = 0;
+        constantsRef.length = 0;
         const sourcePoints: Vector3Dd[] = [];
         const receiverPoints: Vector3Dd[] = [];
         const sourceNext: number[] = [];
         const receiverNext: number[] = [];
-        for (let i = 0; i < source.getNumberOfVertices(); i++) {
-            sourcePoints.push(source.getVertex(i));
-            sourceNext.push(source.nextInLoop(i));
+        for (let i = 0; i < sourceRef.getNumberOfVertices(); i++) {
+            sourcePoints.push(sourceRef.getVertex(i));
+            sourceNext.push(sourceRef.nextInLoop(i));
         }
-        const patch = receiver.getFace();
-        for (let i = 0; i < patch.getNumberOfVertices(); i++) {
-            receiverPoints.push(patch.getPosition(i));
-            receiverNext.push((i + 1) % patch.getNumberOfVertices());
+        /// BORROW: result of `PatchMesh.getFace`; valid in this function
+        const patchRef = receiverRef.getFace();
+        for (let i = 0; i < patchRef.getNumberOfVertices(); i++) {
+            receiverPoints.push(patchRef.getPosition(i));
+            receiverNext.push((i + 1) % patchRef.getNumberOfVertices());
         }
         for (let side = 0; side < 2; side++) {
             const edges = side === 0 ? sourcePoints : receiverPoints;
@@ -331,11 +347,11 @@ export class DiscontinuityLocator {
                         }
                     }
                     if (below) {
-                        normals.push(normal);
-                        constants.push(constant);
+                        normalsRef.push(normal);
+                        constantsRef.push(constant);
                     } else if (above) {
-                        normals.push(normal.multiply(-1.0));
-                        constants.push(-constant);
+                        normalsRef.push(normal.multiply(-1.0));
+                        constantsRef.push(-constant);
                     }
                 }
             }
@@ -346,18 +362,20 @@ export class DiscontinuityLocator {
     False when every vertex of the candidate lies beyond one shaft plane: it
     cuts no segment from the source to the receiver
     */
+    /// BORROW: `candidateRef`: valid during the call
     private static insideShaft(
-        candidate: PatchMesh,
+        candidateRef: PatchMesh,
         normals: readonly Vector3Dd[],
         constants: readonly number[],
         tolerance: number,
     ): boolean {
-        const patch = candidate.getFace();
+        /// BORROW: result of `PatchMesh.getFace`; valid in this function
+        const patchRef = candidateRef.getFace();
         for (let p = 0; p < normals.length; p++) {
             let beyond = true;
-            for (let i = 0; i < patch.getNumberOfVertices() && beyond; i++) {
+            for (let i = 0; i < patchRef.getNumberOfVertices() && beyond; i++) {
                 beyond =
-                    DiscontinuityLocator.planeDistance(normals[p]!, constants[p]!, patch.getPosition(i)) > tolerance;
+                    DiscontinuityLocator.planeDistance(normals[p]!, constants[p]!, patchRef.getPosition(i)) > tolerance;
             }
             if (beyond) {
                 return false;
@@ -370,10 +388,13 @@ export class DiscontinuityLocator {
     The polygon cleaned for the clipper (see PlanarClipping.sanitizePolygon);
     null when nothing is left
     */
+    /// OWN: `polygon`: ownership passes to the callee
+    /// OWN (return): new object; the caller owns it
     private static sanitized(polygon: Polygon2D | null): Polygon2D | null {
         if (polygon === null) {
             return null;
         }
+        /// OWN: returned to the caller
         const clean = new Polygon2D();
         PlanarClipping.sanitizePolygon(
             polygon,
@@ -390,11 +411,14 @@ export class DiscontinuityLocator {
     /**
     Union of two polygons. Either may be null
     */
+    /// OWN: `accumulated`, `added`: taken by the callee: released there, or returned as the result
+    /// BORROW: `clipperRef`, `abandonedRef`: valid during the call
+    /// OWN (return): new polygon, or one of the two given, or null; the caller owns it
     private static unionInto(
         accumulated: Polygon2D | null,
         added: Polygon2D | null,
-        clipper: WeilerAthertonPolygonClipper,
-        abandoned: boolean[],
+        clipperRef: WeilerAthertonPolygonClipper,
+        abandonedRef: boolean[],
     ): Polygon2D | null {
         if (accumulated === null) {
             return added;
@@ -402,10 +426,11 @@ export class DiscontinuityLocator {
         if (added === null) {
             return accumulated;
         }
+        /// OWN: handed to `DiscontinuityLocator.sanitized`
         const result = new Polygon2D();
-        clipper.unionPolygons(accumulated, added, result);
-        if (clipper.isLastClipAbandoned()) {
-            abandoned[0] = true;
+        clipperRef.unionPolygons(accumulated, added, result);
+        if (clipperRef.isLastClipAbandoned()) {
+            abandonedRef[0] = true;
         }
         return DiscontinuityLocator.sanitized(result);
     }
@@ -417,27 +442,29 @@ export class DiscontinuityLocator {
     False when nothing is left, or when the occluder must face the vertex and
     does not
     */
+    /// BORROW: `receiverRef`, `occluderRef`, `pieceRef`: valid during the call
     private static occluderPiece(
-        receiver: PatchMesh,
+        receiverRef: PatchMesh,
         vertex: Vector3Dd,
-        occluder: PatchMesh,
+        occluderRef: PatchMesh,
         requireFacing: boolean,
         tolerance: number,
-        piece: Vector2Dd[],
+        pieceRef: Vector2Dd[],
     ): boolean {
-        piece.length = 0;
-        const patch = occluder.getFace();
-        if (requireFacing && patch.getNormal().dotProduct(vertex) + patch.getPlaneConstant() <= tolerance) {
+        pieceRef.length = 0;
+        /// BORROW: result of `PatchMesh.getFace`; valid in this function
+        const patchRef = occluderRef.getFace();
+        if (requireFacing && patchRef.getNormal().dotProduct(vertex) + patchRef.getPlaneConstant() <= tolerance) {
             return false;
         }
-        const frame = receiver.getFrame();
+        const frame = receiverRef.getFrame();
         const normal = frame.getNormal();
         const constant = -normal.dotProduct(frame.getOrigin());
         const vertexDistance = DiscontinuityLocator.planeDistance(normal, constant, vertex);
         const polygon: Vector3Dd[] = [];
         const clipped: Vector3Dd[] = [];
         const between: Vector3Dd[] = [];
-        DiscontinuityLocator.patchPolygon(occluder, polygon);
+        DiscontinuityLocator.patchPolygon(occluderRef, polygon);
         CentralProjection.clipByPlane(polygon, normal, constant, 0.0, clipped);
         CentralProjection.clipByPlane(clipped, normal.multiply(-1.0), -constant + vertexDistance, tolerance, between);
         if (between.length < 3) {
@@ -448,8 +475,8 @@ export class DiscontinuityLocator {
             projected.push(frame.toPlane(CentralProjection.project(vertex, between[i]!, normal, constant)));
         }
         PlanarClipping.makeCounterClockwise(projected);
-        PlanarClipping.clipToConvex(projected, receiver.getOutline(), piece);
-        return piece.length >= 3;
+        PlanarClipping.clipToConvex(projected, receiverRef.getOutline(), pieceRef);
+        return pieceRef.length >= 3;
     }
 
     /**
@@ -457,26 +484,35 @@ export class DiscontinuityLocator {
     receiver plane, clipped to the receiver, or null when it is empty. Its edges
     are the VE events of the vertex
     */
+    /// BORROW: `receiverRef`, `clipperRef`, `abandonedRef`: valid during the call
+    /// OWN (return): new polygon, or null; the caller owns it
     private static shadowFromVertex(
-        receiver: PatchMesh,
+        receiverRef: PatchMesh,
         vertex: Vector3Dd,
         occluders: readonly PatchMesh[],
-        clipper: WeilerAthertonPolygonClipper,
+        clipperRef: WeilerAthertonPolygonClipper,
         tolerance: number,
-        abandoned: boolean[],
+        abandonedRef: boolean[],
     ): Polygon2D | null {
+        /// OWN: union of the pieces; returned to the caller, or released here when it has no area
         let shadow: Polygon2D | null = null;
         const onReceiver: Vector2Dd[] = [];
         for (let o = 0; o < occluders.length; o++) {
             if (
-                !DiscontinuityLocator.occluderPiece(receiver, vertex, occluders[o]!, true, tolerance, onReceiver) ||
+                !DiscontinuityLocator.occluderPiece(receiverRef, vertex, occluders[o]!, true, tolerance, onReceiver) ||
                 DiscontinuityLocator.isTooThin(onReceiver)
             ) {
                 continue;
             }
+            /// OWN: handed to `DiscontinuityLocator.sanitized`
             const piece = new Polygon2D();
             PlanarClipping.setPolygon(onReceiver, piece);
-            shadow = DiscontinuityLocator.unionInto(shadow, DiscontinuityLocator.sanitized(piece), clipper, abandoned);
+            shadow = DiscontinuityLocator.unionInto(
+                shadow,
+                DiscontinuityLocator.sanitized(piece),
+                clipperRef,
+                abandonedRef,
+            );
         }
         if (shadow !== null && !PlanarClipping.hasArea(shadow)) {
             shadow = null;
@@ -494,29 +530,32 @@ export class DiscontinuityLocator {
     misses the part of a penumbra between them when the source is large or the
     occluder near. A point outside it sees the whole source. Null when empty
     */
+    /// BORROW: `receiverRef`, `sourceRef`, `clipperRef`, `abandonedRef`: valid during the call
+    /// OWN (return): new polygon, or null; the caller owns it
     private static penumbraOuterBound(
-        receiver: PatchMesh,
-        source: SourcePolygon,
+        receiverRef: PatchMesh,
+        sourceRef: SourcePolygon,
         occluders: readonly PatchMesh[],
-        clipper: WeilerAthertonPolygonClipper,
+        clipperRef: WeilerAthertonPolygonClipper,
         tolerance: number,
-        abandoned: boolean[],
+        abandonedRef: boolean[],
     ): Polygon2D | null {
-        const frame = receiver.getFrame();
+        const frame = receiverRef.getFrame();
         const normal = frame.getNormal();
         const constant = -normal.dotProduct(frame.getOrigin());
+        /// OWN: union of the regions; returned to the caller
         let bound: Polygon2D | null = null;
         const piece: Vector2Dd[] = [];
         const points: Vector2Dd[] = [];
         const hull: Vector2Dd[] = [];
         const onReceiver: Vector2Dd[] = [];
-        for (let o = 0; o < occluders.length && !abandoned[0]; o++) {
+        for (let o = 0; o < occluders.length && !abandonedRef[0]; o++) {
             points.length = 0;
-            for (let i = 0; i < source.getNumberOfVertices(); i++) {
-                const vertex = source.getVertex(i);
+            for (let i = 0; i < sourceRef.getNumberOfVertices(); i++) {
+                const vertex = sourceRef.getVertex(i);
                 if (
                     DiscontinuityLocator.planeDistance(normal, constant, vertex) > tolerance &&
-                    DiscontinuityLocator.occluderPiece(receiver, vertex, occluders[o]!, false, tolerance, piece)
+                    DiscontinuityLocator.occluderPiece(receiverRef, vertex, occluders[o]!, false, tolerance, piece)
                 ) {
                     for (let k = 0; k < piece.length; k++) {
                         points.push(piece[k]!);
@@ -527,15 +566,16 @@ export class DiscontinuityLocator {
             if (hull.length < 3) {
                 continue;
             }
-            PlanarClipping.clipToConvex(hull, receiver.getOutline(), onReceiver);
+            PlanarClipping.clipToConvex(hull, receiverRef.getOutline(), onReceiver);
             if (onReceiver.length >= 3) {
+                /// OWN: handed to `DiscontinuityLocator.sanitized`
                 const region = new Polygon2D();
                 PlanarClipping.setPolygon(onReceiver, region);
                 bound = DiscontinuityLocator.unionInto(
                     bound,
                     DiscontinuityLocator.sanitized(region),
-                    clipper,
-                    abandoned,
+                    clipperRef,
+                    abandonedRef,
                 );
             }
         }
@@ -545,12 +585,13 @@ export class DiscontinuityLocator {
     /**
     The edges of the polygon, clipped to the closed penumbra
     */
+    /// BORROW: `segmentsRef`: valid during the call
     private static addEdgeSegments(
         polygon: Polygon2D,
         penumbra: Polygon2D,
         model: DiscontinuitySegment,
         tolerance: number,
-        segments: DiscontinuitySegment[],
+        segmentsRef: DiscontinuitySegment[],
     ): void {
         const pieces: Vector2Dd[] = [];
         for (let l = 0; l < polygon.getLoops().length; l++) {
@@ -569,7 +610,7 @@ export class DiscontinuityLocator {
                     pieces,
                 );
                 for (let k = 0; k + 1 < pieces.length; k += 2) {
-                    segments.push(model.withEnds(pieces[k]!, pieces[k + 1]!));
+                    segmentsRef.push(model.withEnds(pieces[k]!, pieces[k + 1]!));
                 }
             }
         }
@@ -578,52 +619,57 @@ export class DiscontinuityLocator {
     /**
     Rolls the segments of an abandoned pair back and leaves it unclassified
     */
+    /// BORROW: `receiverRef`, `sourceRef`, `segmentsRef`: valid during the call
     private static abandonPair(
-        receiver: PatchMesh,
-        source: SourcePolygon,
+        receiverRef: PatchMesh,
+        sourceRef: SourcePolygon,
         firstSegment: number,
         cause: DiscontinuityTable.UnclassifiedCause,
-        segments: DiscontinuitySegment[],
+        segmentsRef: DiscontinuitySegment[],
     ): void {
-        while (segments.length > firstSegment) {
-            segments.pop();
+        while (segmentsRef.length > firstSegment) {
+            segmentsRef.pop();
         }
-        receiver.getDiscontinuitiesForUpdate().setUnclassified(source.getIndex(), cause);
+        receiverRef.getDiscontinuitiesForUpdate().setUnclassified(sourceRef.getIndex(), cause);
     }
 
+    /// BORROW: `receiverRef`, `sourceRef`, `meshesRef`, `indexRef`, `clipperRef`, `candidatesRef`, `bufferRef`,
+    /// `segmentsRef`: valid during the call
     private static locateSource(
-        receiver: PatchMesh,
-        source: SourcePolygon,
-        meshes: readonly PatchMesh[],
-        index: OccluderIndex,
-        clipper: WeilerAthertonPolygonClipper,
+        receiverRef: PatchMesh,
+        sourceRef: SourcePolygon,
+        meshesRef: readonly PatchMesh[],
+        indexRef: OccluderIndex,
+        clipperRef: WeilerAthertonPolygonClipper,
         tolerance: number,
-        candidates: number[],
-        buffer: number[],
-        segments: DiscontinuitySegment[],
+        candidatesRef: number[],
+        bufferRef: number[],
+        segmentsRef: DiscontinuitySegment[],
     ): void {
-        const frame = receiver.getFrame();
+        const frame = receiverRef.getFrame();
         const normal = frame.getNormal();
         const constant = -normal.dotProduct(frame.getOrigin());
-        const receiverPatch = receiver.getFace();
-        if (receiver.getSourcePolygonIndex() === source.getIndex()) {
+        /// BORROW: result of `PatchMesh.getFace`; valid in this function
+        const receiverPatchRef = receiverRef.getFace();
+        if (receiverRef.getSourcePolygonIndex() === sourceRef.getIndex()) {
             return;
         }
 
         // Facing each other
         let sourceInFront = false;
-        for (let i = 0; i < source.getNumberOfVertices(); i++) {
+        for (let i = 0; i < sourceRef.getNumberOfVertices(); i++) {
             sourceInFront =
-                sourceInFront || DiscontinuityLocator.planeDistance(normal, constant, source.getVertex(i)) > tolerance;
+                sourceInFront ||
+                DiscontinuityLocator.planeDistance(normal, constant, sourceRef.getVertex(i)) > tolerance;
         }
         let receiverInFront = false;
-        let boxMinimum = source.getMinimum();
-        let boxMaximum = source.getMaximum();
-        for (let i = 0; i < receiverPatch.getNumberOfVertices(); i++) {
-            const p = receiverPatch.getPosition(i);
+        let boxMinimum = sourceRef.getMinimum();
+        let boxMaximum = sourceRef.getMaximum();
+        for (let i = 0; i < receiverPatchRef.getNumberOfVertices(); i++) {
+            const p = receiverPatchRef.getPosition(i);
             receiverInFront =
                 receiverInFront ||
-                DiscontinuityLocator.planeDistance(source.getNormal(), source.getConstant(), p) > tolerance;
+                DiscontinuityLocator.planeDistance(sourceRef.getNormal(), sourceRef.getConstant(), p) > tolerance;
             boxMinimum = new Vector3Dd(
                 DiscontinuityLocator.min(boxMinimum.x(), p.x()),
                 DiscontinuityLocator.min(boxMinimum.y(), p.y()),
@@ -641,32 +687,40 @@ export class DiscontinuityLocator {
 
         // The candidates are the patches whose box meets the box of the source
         // and the receiver (isOccluder rejects the others anyway), in patch order
-        index.query(boxMinimum, boxMaximum, tolerance, candidates, buffer);
+        indexRef.query(boxMinimum, boxMaximum, tolerance, candidatesRef, bufferRef);
         const shaftNormals: Vector3Dd[] = [];
         const shaftConstants: number[] = [];
-        DiscontinuityLocator.shaftPlanes(receiver, source, tolerance, shaftNormals, shaftConstants);
+        DiscontinuityLocator.shaftPlanes(receiverRef, sourceRef, tolerance, shaftNormals, shaftConstants);
         const occluders: PatchMesh[] = [];
-        for (let c = 0; c < candidates.length; c++) {
-            const candidate = meshes[candidates[c]!]!;
+        for (let c = 0; c < candidatesRef.length; c++) {
+            /// BORROW: element of `meshesRef`; valid in this function
+            const candidateRef = meshesRef[candidatesRef[c]!]!;
             if (
-                DiscontinuityLocator.isOccluder(receiver, source, candidate, boxMinimum, boxMaximum, tolerance) &&
-                DiscontinuityLocator.insideShaft(candidate, shaftNormals, shaftConstants, tolerance)
+                DiscontinuityLocator.isOccluder(
+                    receiverRef,
+                    sourceRef,
+                    candidateRef,
+                    boxMinimum,
+                    boxMaximum,
+                    tolerance,
+                ) &&
+                DiscontinuityLocator.insideShaft(candidateRef, shaftNormals, shaftConstants, tolerance)
             ) {
-                occluders.push(candidate);
+                occluders.push(candidateRef);
             }
         }
         if (occluders.length === 0) {
             return;
         }
         // Budget: the clipping work grows with the occluders; beyond it the pair is left to the shadow rays
-        const firstSegment = segments.length;
+        const firstSegment = segmentsRef.length;
         if (occluders.length > DiscontinuityLocator.MAXIMUM_OCCLUDERS_PER_PAIR) {
             DiscontinuityLocator.abandonPair(
-                receiver,
-                source,
+                receiverRef,
+                sourceRef,
                 firstSegment,
                 DiscontinuityTable.UnclassifiedCause.TOO_MANY_OCCLUDERS,
-                segments,
+                segmentsRef,
             );
             return;
         }
@@ -675,15 +729,16 @@ export class DiscontinuityLocator {
         const abandoned = [false];
         const shadows: (Polygon2D | null)[] = []; // Null where the vertex sees the whole receiver
         const shadowVertices: number[] = [];
-        for (let i = 0; i < source.getNumberOfVertices() && !abandoned[0]; i++) {
-            if (DiscontinuityLocator.planeDistance(normal, constant, source.getVertex(i)) <= tolerance) {
+        for (let i = 0; i < sourceRef.getNumberOfVertices() && !abandoned[0]; i++) {
+            if (DiscontinuityLocator.planeDistance(normal, constant, sourceRef.getVertex(i)) <= tolerance) {
                 continue;
             }
+            /// OWN: kept in the list `shadows`; released at the end of this function
             const shadow = DiscontinuityLocator.shadowFromVertex(
-                receiver,
-                source.getVertex(i),
+                receiverRef,
+                sourceRef.getVertex(i),
                 occluders,
-                clipper,
+                clipperRef,
                 tolerance,
                 abandoned,
             );
@@ -697,27 +752,38 @@ export class DiscontinuityLocator {
         for (let k = 0; k < shadows.length; k++) {
             someVertexSeesAll = someVertexSeesAll || shadows[k] === null;
         }
+        /// OWN: handed to the new `ShadowRegions`
         let umbra = new Polygon2D();
         if (!abandoned[0] && !someVertexSeesAll && shadows.length > 0) {
             PlanarClipping.copyPolygon(shadows[0]!, umbra);
             for (let k = 1; k < shadows.length && PlanarClipping.hasArea(umbra) && !abandoned[0]; k++) {
+                /// OWN: handed to `DiscontinuityLocator.sanitized`
                 const inner = new Polygon2D();
+                /// OWN: released at the end of this function
                 const outer = new Polygon2D();
-                clipper.clipPolygons(shadows[k]!, umbra, inner, outer);
-                abandoned[0] = abandoned[0]! || clipper.isLastClipAbandoned();
+                clipperRef.clipPolygons(shadows[k]!, umbra, inner, outer);
+                abandoned[0] = abandoned[0]! || clipperRef.isLastClipAbandoned();
                 umbra = DiscontinuityLocator.sanitized(inner) ?? new Polygon2D();
             }
         }
         // The outer boundary of the penumbra, on the safe side
+        /// OWN: released at the end of this function
         let all: Polygon2D | null = null;
         if (!abandoned[0]) {
-            all = DiscontinuityLocator.penumbraOuterBound(receiver, source, occluders, clipper, tolerance, abandoned);
+            all = DiscontinuityLocator.penumbraOuterBound(
+                receiverRef,
+                sourceRef,
+                occluders,
+                clipperRef,
+                tolerance,
+                abandoned,
+            );
         }
 
         if (abandoned[0]) {
-            receiver
+            receiverRef
                 .getDiscontinuitiesForUpdate()
-                .setUnclassified(source.getIndex(), DiscontinuityTable.UnclassifiedCause.CLIP_ABANDONED);
+                .setUnclassified(sourceRef.getIndex(), DiscontinuityTable.UnclassifiedCause.CLIP_ABANDONED);
             return;
         }
         if (all === null) {
@@ -725,13 +791,17 @@ export class DiscontinuityLocator {
             return;
         }
 
+        /// OWN: handed to the new `ShadowRegions`
         const penumbra = new Polygon2D();
         let penumbraAbandoned = false;
         if (PlanarClipping.hasArea(umbra)) {
+            /// OWN: released at the end of this function
             const inner = new Polygon2D();
+            /// OWN: handed to `DiscontinuityLocator.sanitized`
             const outer = new Polygon2D();
-            clipper.clipPolygons(umbra, all, inner, outer);
-            penumbraAbandoned = clipper.isLastClipAbandoned();
+            clipperRef.clipPolygons(umbra, all, inner, outer);
+            penumbraAbandoned = clipperRef.isLastClipAbandoned();
+            /// OWN: released at the end of this function
             const clean = DiscontinuityLocator.sanitized(outer);
             if (clean !== null) {
                 PlanarClipping.copyPolygon(clean, penumbra);
@@ -740,88 +810,90 @@ export class DiscontinuityLocator {
             PlanarClipping.copyPolygon(all, penumbra);
         }
         if (penumbraAbandoned) {
-            receiver
+            receiverRef
                 .getDiscontinuitiesForUpdate()
-                .setUnclassified(source.getIndex(), DiscontinuityTable.UnclassifiedCause.CLIP_ABANDONED);
+                .setUnclassified(sourceRef.getIndex(), DiscontinuityTable.UnclassifiedCause.CLIP_ABANDONED);
             return;
         }
 
         // VE events: the edges of every S_v in the closed penumbra
         for (let k = 0; k < shadows.length; k++) {
+            /// OWN: kept in the list `shadows`; released at the end of this function
             const shadow = shadows[k] ?? null;
             if (shadow !== null) {
                 const model = new DiscontinuitySegment(
                     new Vector2Dd(),
                     new Vector2Dd(),
                     DiscontinuitySegment.Type.VE,
-                    source.getLevel(),
-                    source.getIndex(),
+                    sourceRef.getLevel(),
+                    sourceRef.getIndex(),
                     shadowVertices[k]!,
                 );
-                DiscontinuityLocator.addEdgeSegments(shadow, penumbra, model, tolerance, segments);
+                DiscontinuityLocator.addEdgeSegments(shadow, penumbra, model, tolerance, segmentsRef);
             }
         }
 
         // EV events: the source projected through every occluder vertex between it and the receiver
         const pieces: Vector2Dd[] = [];
         for (let o = 0; o < occluders.length; o++) {
-            const patch = occluders[o]!.getFace();
+            /// BORROW: result of `PatchMesh.getFace`; valid in this function
+            const patchRef = occluders[o]!.getFace();
             const model = new DiscontinuitySegment(
                 new Vector2Dd(),
                 new Vector2Dd(),
                 DiscontinuitySegment.Type.EV,
-                source.getLevel(),
-                source.getIndex(),
+                sourceRef.getLevel(),
+                sourceRef.getIndex(),
                 occluders[o]!.getIndex(),
             );
-            for (let j = 0; j < patch.getNumberOfVertices(); j++) {
-                const w = patch.getPosition(j);
+            for (let j = 0; j < patchRef.getNumberOfVertices(); j++) {
+                const w = patchRef.getPosition(j);
                 const wDistance = DiscontinuityLocator.planeDistance(normal, constant, w);
                 if (
                     wDistance <= tolerance ||
-                    DiscontinuityLocator.planeDistance(source.getNormal(), source.getConstant(), w) <= tolerance
+                    DiscontinuityLocator.planeDistance(sourceRef.getNormal(), sourceRef.getConstant(), w) <= tolerance
                 ) {
                     continue;
                 }
                 let sourceBeyond = true;
-                for (let i = 0; i < source.getNumberOfVertices(); i++) {
+                for (let i = 0; i < sourceRef.getNumberOfVertices(); i++) {
                     sourceBeyond =
                         sourceBeyond &&
-                        DiscontinuityLocator.planeDistance(normal, constant, source.getVertex(i)) >
+                        DiscontinuityLocator.planeDistance(normal, constant, sourceRef.getVertex(i)) >
                             wDistance + tolerance;
                 }
                 if (!sourceBeyond) {
                     continue;
                 }
-                for (let i = 0; i < source.getNumberOfVertices(); i++) {
-                    const a = frame.toPlane(CentralProjection.project(source.getVertex(i), w, normal, constant));
+                for (let i = 0; i < sourceRef.getNumberOfVertices(); i++) {
+                    const a = frame.toPlane(CentralProjection.project(sourceRef.getVertex(i), w, normal, constant));
                     const b = frame.toPlane(
-                        CentralProjection.project(source.getVertex(source.nextInLoop(i)), w, normal, constant),
+                        CentralProjection.project(sourceRef.getVertex(sourceRef.nextInLoop(i)), w, normal, constant),
                     );
-                    if (!PlanarClipping.clipSegmentToConvex(receiver.getOutline(), a, b, 0.0)) {
+                    if (!PlanarClipping.clipSegmentToConvex(receiverRef.getOutline(), a, b, 0.0)) {
                         continue;
                     }
                     pieces.length = 0;
                     PlanarClipping.clipSegmentToClosedPolygon(penumbra, a, b, tolerance, pieces);
                     for (let k = 0; k + 1 < pieces.length; k += 2) {
-                        segments.push(model.withEnds(pieces[k]!, pieces[k + 1]!));
+                        segmentsRef.push(model.withEnds(pieces[k]!, pieces[k + 1]!));
                     }
                 }
             }
             // Budget: the segments of the pair
-            if (segments.length - firstSegment > DiscontinuityLocator.MAXIMUM_EVENT_SEGMENTS_PER_PAIR) {
+            if (segmentsRef.length - firstSegment > DiscontinuityLocator.MAXIMUM_EVENT_SEGMENTS_PER_PAIR) {
                 DiscontinuityLocator.abandonPair(
-                    receiver,
-                    source,
+                    receiverRef,
+                    sourceRef,
                     firstSegment,
                     DiscontinuityTable.UnclassifiedCause.TOO_MANY_SEGMENTS,
-                    segments,
+                    segmentsRef,
                 );
                 return;
             }
         }
 
-        receiver.getDiscontinuitiesForUpdate().setRegions(source.getIndex(), new ShadowRegions(umbra, penumbra));
+        receiverRef.getDiscontinuitiesForUpdate().setRegions(sourceRef.getIndex(), new ShadowRegions(umbra, penumbra));
     }
 
     /**
@@ -829,10 +901,11 @@ export class DiscontinuityLocator {
     collinear overlapping ones (keeping the data of the first in canonical
     order) and sorts them in canonical order
     */
-    private static finish(receiver: PatchMesh, tolerance: number, segments: DiscontinuitySegment[]): void {
+    /// BORROW: `receiverRef`, `segmentsRef`: valid during the call
+    private static finish(receiverRef: PatchMesh, tolerance: number, segmentsRef: DiscontinuitySegment[]): void {
         let kept: DiscontinuitySegment[] = [];
-        for (let i = 0; i < segments.length; i++) {
-            const s = segments[i]!;
+        for (let i = 0; i < segmentsRef.length; i++) {
+            const s = segmentsRef[i]!;
             let a = s.getStart();
             let b = s.getEnd();
             if (b.x() < a.x() || (b.x() === a.x() && b.y() < a.y())) {
@@ -842,7 +915,7 @@ export class DiscontinuityLocator {
             }
             if (
                 b.subtract(a).length() <= tolerance ||
-                PlanarClipping.liesOnConvexBoundary(receiver.getOutline(), a, b, tolerance)
+                PlanarClipping.liesOnConvexBoundary(receiverRef.getOutline(), a, b, tolerance)
             ) {
                 continue;
             }
@@ -908,9 +981,9 @@ export class DiscontinuityLocator {
         // Canonical order
         DiscontinuityLocator.sortSegments(compact, false);
         kept = compact;
-        segments.length = 0;
+        segmentsRef.length = 0;
         for (let i = 0; i < kept.length; i++) {
-            segments.push(kept[i]!);
+            segmentsRef.push(kept[i]!);
         }
     }
 
@@ -925,11 +998,14 @@ export class DiscontinuityLocator {
     Stable merge sort, by the x of the start then the canonical order, or by
     the canonical order only
     */
-    private static sortSegments(segments: DiscontinuitySegment[], byStartX: boolean): void {
-        const n = segments.length;
-        const buffer: DiscontinuitySegment[] = segments.slice();
-        let from = segments;
-        let to = buffer;
+    /// BORROW: `segmentsRef`: valid during the call
+    private static sortSegments(segmentsRef: DiscontinuitySegment[], byStartX: boolean): void {
+        const n = segmentsRef.length;
+        const buffer: DiscontinuitySegment[] = segmentsRef.slice();
+        /// BORROW: parameter `segmentsRef`, `toRef`; valid in this function
+        let fromRef = segmentsRef;
+        /// BORROW: `swapRef`, `buffer`; valid in this function
+        let toRef = buffer;
         for (let width = 1; width < n; width *= 2) {
             for (let low = 0; low < n; low += 2 * width) {
                 const middle = low + width < n ? low + width : n;
@@ -937,49 +1013,62 @@ export class DiscontinuityLocator {
                 let i = low;
                 let j = middle;
                 for (let k = low; k < high; k++) {
-                    if (i < middle && (j >= high || !DiscontinuityLocator.precedes(from[j]!, from[i]!, byStartX))) {
-                        to[k] = from[i++]!;
+                    if (
+                        i < middle &&
+                        (j >= high || !DiscontinuityLocator.precedes(fromRef[j]!, fromRef[i]!, byStartX))
+                    ) {
+                        toRef[k] = fromRef[i++]!;
                     } else {
-                        to[k] = from[j++]!;
+                        toRef[k] = fromRef[j++]!;
                     }
                 }
             }
-            const swap = from;
-            from = to;
-            to = swap;
+            /// BORROW: `fromRef`; valid in this function
+            const swapRef = fromRef;
+            fromRef = toRef;
+            toRef = swapRef;
         }
-        if (from !== segments) {
+        if (fromRef !== segmentsRef) {
             for (let i = 0; i < n; i++) {
-                segments[i] = from[i]!;
+                segmentsRef[i] = fromRef[i]!;
             }
         }
     }
 
     /**
-    @param index the boxes of the meshes, in their order
+    @param indexRef the boxes of the meshes, in their order
     @param withEvents false: the contact lines only
     */
+    /// BORROW: `receiverRef`, `meshesRef`, `sourcesRef`, `indexRef`, `clipperRef`: valid during the call
     public static locate(
-        receiver: PatchMesh,
-        meshes: readonly PatchMesh[],
-        sources: readonly SourcePolygon[],
-        index: OccluderIndex,
+        receiverRef: PatchMesh,
+        meshesRef: readonly PatchMesh[],
+        sourcesRef: readonly SourcePolygon[],
+        indexRef: OccluderIndex,
         withEvents: boolean,
-        clipper: WeilerAthertonPolygonClipper,
+        clipperRef: WeilerAthertonPolygonClipper,
     ): void {
-        const tolerance = DiscontinuityLocator.RELATIVE_TOLERANCE * receiver.getSize();
+        const tolerance = DiscontinuityLocator.RELATIVE_TOLERANCE * receiverRef.getSize();
         const segments: DiscontinuitySegment[] = [];
         const candidates: number[] = [];
         const buffer: number[] = [];
-        DiscontinuityLocator.addContactSegments(receiver, meshes, index, tolerance, candidates, buffer, segments);
+        DiscontinuityLocator.addContactSegments(
+            receiverRef,
+            meshesRef,
+            indexRef,
+            tolerance,
+            candidates,
+            buffer,
+            segments,
+        );
         if (withEvents) {
-            for (let s = 0; s < sources.length; s++) {
+            for (let s = 0; s < sourcesRef.length; s++) {
                 DiscontinuityLocator.locateSource(
-                    receiver,
-                    sources[s]!,
-                    meshes,
-                    index,
-                    clipper,
+                    receiverRef,
+                    sourcesRef[s]!,
+                    meshesRef,
+                    indexRef,
+                    clipperRef,
                     tolerance,
                     candidates,
                     buffer,
@@ -987,7 +1076,7 @@ export class DiscontinuityLocator {
                 );
             }
         }
-        DiscontinuityLocator.finish(receiver, tolerance, segments);
-        receiver.getDiscontinuitiesForUpdate().setSegments(segments);
+        DiscontinuityLocator.finish(receiverRef, tolerance, segments);
+        receiverRef.getDiscontinuitiesForUpdate().setSegments(segments);
     }
 }

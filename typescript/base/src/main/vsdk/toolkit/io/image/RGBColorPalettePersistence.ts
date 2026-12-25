@@ -19,7 +19,9 @@ export class RGBColorPalettePersistence extends FilePersistenceElement {
     `#` to the end of the line, are ignored.
     @return the RGBColorPalette builded from the source
     */
+    /// OWN (return): new object; the caller owns it
     public static importGimpPalette(source: Reader): RGBColorPalette {
+        /// OWN: returned to the caller
         const p = new RGBColorPalette();
         p.init(0);
 
@@ -76,7 +78,9 @@ export class RGBColorPalettePersistence extends FilePersistenceElement {
     is ignored.
     @return the RGBColorPalette builded from the source
     */
+    /// OWN (return): new object; the caller owns it
     public static importRawPalette(source: InputStream): RGBColorPalette {
+        /// OWN: returned to the caller
         const p = new RGBColorPalette();
         p.init(0);
 

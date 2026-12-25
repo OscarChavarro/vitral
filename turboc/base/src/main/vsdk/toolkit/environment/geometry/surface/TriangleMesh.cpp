@@ -89,6 +89,11 @@ TriangleMesh& TriangleMesh::operator=(const TriangleMesh& o)
 
 void TriangleMesh::deleteOwnedMaterials(const ArrayList<SimpleMaterial*>* keptRef)
 {
+    // A mesh without own materials is created and deleted for each ray query
+    // of `QuadMesh`: it must not pay for the list.
+    if ( ownedMaterials.isEmpty() ) {
+        return;
+    }
     ArrayList<SimpleMaterial*> kept;
     for (long int i = 0; i < ownedMaterials.size(); i++) {
         if (keptRef != NULL && keptRef->contains(ownedMaterials.get(i))) {

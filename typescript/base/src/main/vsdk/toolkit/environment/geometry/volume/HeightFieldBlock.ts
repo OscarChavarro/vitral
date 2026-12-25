@@ -6,11 +6,12 @@ export class HeightFieldBlock {
 
     public constructor();
     /** cpp copy constructor. */
-    public constructor(other: HeightFieldBlock);
-    public constructor(other?: HeightFieldBlock) {
-        if (other !== undefined) {
-            this.minimumHeight = other.minimumHeight;
-            this.maximumHeight = other.maximumHeight;
+    /// BORROW: `otherRef`: valid during the call
+    public constructor(otherRef: HeightFieldBlock);
+    public constructor(otherRef?: HeightFieldBlock) {
+        if (otherRef !== undefined) {
+            this.minimumHeight = otherRef.minimumHeight;
+            this.maximumHeight = otherRef.maximumHeight;
             return;
         }
         this.minimumHeight = 65536.0;

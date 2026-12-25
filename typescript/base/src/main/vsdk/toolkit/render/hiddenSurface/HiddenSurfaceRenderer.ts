@@ -41,6 +41,7 @@ Package-private in Java (`class _WeilerAthertonArea` at the top of
 symbol stays traceable, and not re-exported by the package barrel.
 */
 export class _WeilerAthertonArea extends RenderingElement {
+    /// OWN: part of this object; released with it
     private readonly polygon: Polygon2D;
     private readonly minX: number;
     private readonly minY: number;
@@ -51,6 +52,7 @@ export class _WeilerAthertonArea extends RenderingElement {
     /// Length of all the contours
     private readonly perimeter: number;
 
+    /// OWN: `polygon`: ownership passes to this area; released with it
     public constructor(polygon: Polygon2D) {
         super();
         const box: number[] = HiddenSurfaceRenderer.boundingBox(polygon);
@@ -63,10 +65,17 @@ export class _WeilerAthertonArea extends RenderingElement {
         this.perimeter = HiddenSurfaceRenderer.perimeter(polygon);
     }
 
-    public overlapsBox(other: _WeilerAthertonArea): boolean {
-        return this.maxX >= other.minX && this.minX <= other.maxX && this.maxY >= other.minY && this.minY <= other.maxY;
+    /// BORROW: `otherRef`: valid during the call
+    public overlapsBox(otherRef: _WeilerAthertonArea): boolean {
+        return (
+            this.maxX >= otherRef.minX &&
+            this.minX <= otherRef.maxX &&
+            this.maxY >= otherRef.minY &&
+            this.minY <= otherRef.maxY
+        );
     }
 
+    /// BORROW (return): attribute `polygon`
     public getPolygon(): Polygon2D {
         return this.polygon;
     }
@@ -106,7 +115,8 @@ Package-private in Java; exported only for traceability.
 */
 export class _WeilerAthertonSourcePolygon extends RenderingElement {
     /// Area of the polygon on the x-y plane of the viewing space
-    private template: _WeilerAthertonArea = null as unknown as _WeilerAthertonArea;
+    /// ARENA: area made by the renderer; released with it
+    private templateRef: _WeilerAthertonArea = null as unknown as _WeilerAthertonArea;
     /// Plane of the polygon in the viewing space, as depth =
     /// depthSlopeX * x + depthSlopeY * y + depthOffset,
     /// where a smaller depth is closer to the observer
@@ -115,26 +125,32 @@ export class _WeilerAthertonSourcePolygon extends RenderingElement {
     private depthOffset = 0.0;
     /// Key of the preliminary depth sort: the nearest depth of the polygon
     private nearestDepth = 0.0;
-    private body: SimpleBody | null = null;
-    private face: _PolyhedralBoundedSolidFace | null = null;
-    private worldPlane: InfinitePlane | null = null;
+    /// BORROW: body of the scene of the caller; must outlive this object
+    private bodyRef: SimpleBody | null = null;
+    /// ARENA: face of the B-rep solid of its body; released with the solid
+    private faceRef: _PolyhedralBoundedSolidFace | null = null;
+    /// ARENA: plane made by the renderer; released with it
+    private worldPlaneRef: InfinitePlane | null = null;
     /// False if the near, far or window clips of the view removed part of
     /// the face
     private complete = false;
     /// Polygon of the whole view this one was clipped from by the screen
     /// subdivision (itself if it was not clipped)
-    private original: _WeilerAthertonSourcePolygon = this;
+    /// ARENA: source made by the renderer; released with it
+    private originalRef: _WeilerAthertonSourcePolygon = this;
 
     public depthAt(x: number, y: number): number {
         return this.depthSlopeX * x + this.depthSlopeY * y + this.depthOffset;
     }
 
+    /// ARENA (return): attribute `templateRef`
     public getTemplate(): _WeilerAthertonArea {
-        return this.template;
+        return this.templateRef;
     }
 
-    public setTemplate(value: _WeilerAthertonArea): void {
-        this.template = value;
+    /// ARENA: `valueRef`: kept in attribute `templateRef`
+    public setTemplate(valueRef: _WeilerAthertonArea): void {
+        this.templateRef = valueRef;
     }
 
     public getDepthSlopeX(): number {
@@ -169,28 +185,34 @@ export class _WeilerAthertonSourcePolygon extends RenderingElement {
         this.nearestDepth = value;
     }
 
+    /// BORROW (return): attribute `bodyRef`
     public getBody(): SimpleBody | null {
-        return this.body;
+        return this.bodyRef;
     }
 
-    public setBody(value: SimpleBody | null): void {
-        this.body = value;
+    /// BORROW: `valueRef`: kept in attribute `bodyRef`
+    public setBody(valueRef: SimpleBody | null): void {
+        this.bodyRef = valueRef;
     }
 
+    /// ARENA (return): face of the B-rep solid of its body; released with the solid
     public getFace(): _PolyhedralBoundedSolidFace | null {
-        return this.face;
+        return this.faceRef;
     }
 
-    public setFace(value: _PolyhedralBoundedSolidFace | null): void {
-        this.face = value;
+    /// ARENA: `valueRef`: face of the B-rep solid of its body; released with the solid
+    public setFace(valueRef: _PolyhedralBoundedSolidFace | null): void {
+        this.faceRef = valueRef;
     }
 
+    /// ARENA (return): plane made by the renderer; released with it
     public getWorldPlane(): InfinitePlane | null {
-        return this.worldPlane;
+        return this.worldPlaneRef;
     }
 
-    public setWorldPlane(value: InfinitePlane | null): void {
-        this.worldPlane = value;
+    /// ARENA: `valueRef`: plane made by the renderer; released with it
+    public setWorldPlane(valueRef: InfinitePlane | null): void {
+        this.worldPlaneRef = valueRef;
     }
 
     public isComplete(): boolean {
@@ -201,12 +223,14 @@ export class _WeilerAthertonSourcePolygon extends RenderingElement {
         this.complete = value;
     }
 
+    /// ARENA (return): source made by the renderer; released with it
     public getOriginal(): _WeilerAthertonSourcePolygon {
-        return this.original;
+        return this.originalRef;
     }
 
-    public setOriginal(value: _WeilerAthertonSourcePolygon): void {
-        this.original = value;
+    /// ARENA: `valueRef`: source made by the renderer; released with it
+    public setOriginal(valueRef: _WeilerAthertonSourcePolygon): void {
+        this.originalRef = valueRef;
     }
 }
 
@@ -217,21 +241,27 @@ elements of the inside and outside lists of [WEIL1977].216, figure 2.
 Package-private in Java; exported only for traceability.
 */
 export class _WeilerAthertonPiece extends RenderingElement {
-    private readonly area: _WeilerAthertonArea;
-    private readonly source: _WeilerAthertonSourcePolygon;
+    /// ARENA: area made by the renderer; released with it
+    private readonly areaRef: _WeilerAthertonArea;
+    /// ARENA: source made by the renderer; released with it
+    private readonly sourceRef: _WeilerAthertonSourcePolygon;
 
-    public constructor(area: _WeilerAthertonArea, source: _WeilerAthertonSourcePolygon) {
+    /// ARENA: `inAreaRef`: area made by the renderer; released with it
+    /// ARENA: `inSourceRef`: source made by the renderer; released with it
+    public constructor(inAreaRef: _WeilerAthertonArea, inSourceRef: _WeilerAthertonSourcePolygon) {
         super();
-        this.area = area;
-        this.source = source;
+        this.areaRef = inAreaRef;
+        this.sourceRef = inSourceRef;
     }
 
+    /// ARENA (return): area made by the renderer; released with it
     public getArea(): _WeilerAthertonArea {
-        return this.area;
+        return this.areaRef;
     }
 
+    /// ARENA (return): source made by the renderer; released with it
     public getSource(): _WeilerAthertonSourcePolygon {
-        return this.source;
+        return this.sourceRef;
     }
 }
 
@@ -283,13 +313,15 @@ export class _WeilerAthertonEdgeGrid extends RenderingElement {
     /// For each cell, the edges {ax, ay, bx, by} near it
     private readonly cells: ArrayList<ArrayList<number[]> | null>;
 
-    public constructor(polygon: Polygon2D, tolerance: number) {
+    /// BORROW: `polygonRef`: valid during the call
+    public constructor(polygonRef: Polygon2D, tolerance: number) {
         super();
-        const box: number[] = HiddenSurfaceRenderer.boundingBox(polygon);
+        const box: number[] = HiddenSurfaceRenderer.boundingBox(polygonRef);
         let edges = 0;
 
-        for (const loop of polygon.getLoops()) {
-            edges += loop.getVertices().length;
+        /// BORROW: element of `polygonRef.getLoops()`; valid in this function
+        for (const loopRef of polygonRef.getLoops()) {
+            edges += loopRef.getVertices().length;
         }
         this.tolerance = tolerance;
         this.minX = box[0]! - tolerance;
@@ -303,11 +335,12 @@ export class _WeilerAthertonEdgeGrid extends RenderingElement {
         for (let i = 0; i < this.columns * this.rows; i++) {
             this.cells.add(null);
         }
-        for (const loop of polygon.getLoops()) {
-            const n: number = loop.getVertices().length;
+        /// BORROW: element of `polygonRef.getLoops()`; valid in this function
+        for (const loopRef of polygonRef.getLoops()) {
+            const n: number = loopRef.getVertices().length;
             for (let i = 0; i < n; i++) {
-                const a: Vertex2D = loop.getVertices()[i]!;
-                const b: Vertex2D = loop.getVertices()[(i + 1) % n]!;
+                const a: Vertex2D = loopRef.getVertices()[i]!;
+                const b: Vertex2D = loopRef.getVertices()[(i + 1) % n]!;
                 const edge: number[] = [a.getX(), a.getY(), b.getX(), b.getY()];
                 const c0: number = this.column(Math.min(a.getX(), b.getX()) - tolerance);
                 const c1: number = this.column(Math.max(a.getX(), b.getX()) + tolerance);
@@ -375,17 +408,21 @@ Part of a visible area of a face, with the lights that reach it.
 Package-private in Java; exported only for traceability.
 */
 export class _WeilerAthertonShadedPart extends RenderingElement {
-    private readonly area: _WeilerAthertonArea;
+    /// ARENA: area made by the renderer; released with it
+    private readonly areaRef: _WeilerAthertonArea;
+    /// BORROW: lights of the scene of the caller
     private readonly lights: ArrayList<Light>;
 
-    public constructor(area: _WeilerAthertonArea, lights: ArrayList<Light>) {
+    /// ARENA: `areaRef`: area made by the renderer; released with it
+    public constructor(areaRef: _WeilerAthertonArea, lights: ArrayList<Light>) {
         super();
-        this.area = area;
+        this.areaRef = areaRef;
         this.lights = lights;
     }
 
+    /// ARENA (return): area made by the renderer; released with it
     public getArea(): _WeilerAthertonArea {
-        return this.area;
+        return this.areaRef;
     }
 
     public getLights(): ArrayList<Light> {
@@ -525,8 +562,10 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     private static readonly LIGHT_VIEW_SIZE = 256;
 
     private readonly clipper: WeilerAthertonPolygonClipper;
+    /// ARENA: source made by the renderer; released with it
     private readonly clipStack: ArrayList<_WeilerAthertonSourcePolygon>;
     /// Visible polygons, in the viewing space
+    /// ARENA: piece made by the renderer; released with it
     private readonly output: ArrayList<_WeilerAthertonPiece>;
 
     private constructor() {
@@ -572,14 +611,16 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         lights?: ArrayList<Light> | readonly Light[],
     ): ArrayList<HiddenSurfaceRenderer.VisiblePolygon> {
         if (lights === undefined) {
+            /// OWN: released at the end of this function
             const renderer: HiddenSurfaceRenderer = HiddenSurfaceRenderer.solve(solids, camera);
             const visible = new ArrayList<HiddenSurfaceRenderer.VisiblePolygon>();
 
-            for (const piece of renderer.output) {
+            /// BORROW: element of `renderer.output`; valid in this function
+            for (const pieceRef of renderer.output) {
                 visible.add(
                     new HiddenSurfaceRenderer.VisiblePolygon(
-                        HiddenSurfaceRenderer.toNormalizedDeviceCoordinates(piece.getArea().getPolygon()),
-                        piece.getSource(),
+                        HiddenSurfaceRenderer.toNormalizedDeviceCoordinates(pieceRef.getArea().getPolygon()),
+                        pieceRef.getSource(),
                         null,
                     ),
                 );
@@ -587,6 +628,7 @@ export class HiddenSurfaceRenderer extends RenderingElement {
             return visible;
         }
 
+        /// OWN: released at the end of this function
         const renderer: HiddenSurfaceRenderer = HiddenSurfaceRenderer.solve(solids, camera);
         const ambientLights = new ArrayList<Light>();
         const castingLights = new ArrayList<Light>();
@@ -596,35 +638,39 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         const visible = new ArrayList<HiddenSurfaceRenderer.VisiblePolygon>();
 
         // First pass: hidden surface removed views from the lights
-        for (const light of lights) {
-            if (light.isAmbient()) {
-                ambientLights.add(light);
+        /// BORROW: element of `lights`; valid in this function
+        for (const lightRef of lights) {
+            if (lightRef.isAmbient()) {
+                ambientLights.add(lightRef);
             } else if (bounds !== null) {
-                castingLights.add(light);
-                litFaces.add(HiddenSurfaceRenderer.litFacesFromLight(solids, light, bounds));
+                castingLights.add(lightRef);
+                litFaces.add(HiddenSurfaceRenderer.litFacesFromLight(solids, lightRef, bounds));
             }
         }
 
         // Second pass: the visible areas from the observer, divided by the
         // lit areas of their faces
-        for (const piece of renderer.output) {
+        /// BORROW: element of `renderer.output`; valid in this function
+        for (const pieceRef of renderer.output) {
             let parts = new ArrayList<_WeilerAthertonShadedPart>();
-            parts.add(new _WeilerAthertonShadedPart(piece.getArea(), new ArrayList<Light>(ambientLights)));
+            parts.add(new _WeilerAthertonShadedPart(pieceRef.getArea(), new ArrayList<Light>(ambientLights)));
             for (let k = 0; k < castingLights.size(); k++) {
-                const faces: Map<_PolyhedralBoundedSolidFace, _WeilerAthertonLitFace> | undefined = litFaces
+                /// BORROW: element of `litFaces .get(k)`; valid in this function
+                const facesRef: Map<_PolyhedralBoundedSolidFace, _WeilerAthertonLitFace> | undefined = litFaces
                     .get(k)
-                    .get(piece.getSource().getBody()!);
-                const lit: _WeilerAthertonLitFace | null =
-                    faces !== undefined ? (faces.get(piece.getSource().getFace()!) ?? null) : null;
-                if (lit !== null) {
-                    parts = renderer.divideByLitArea(parts, lit, castingLights.get(k), projection);
+                    .get(pieceRef.getSource().getBody()!);
+                /// BORROW: element of `facesRef`; valid in this function
+                const litRef: _WeilerAthertonLitFace | null =
+                    facesRef !== undefined ? (facesRef.get(pieceRef.getSource().getFace()!) ?? null) : null;
+                if (litRef !== null) {
+                    parts = renderer.divideByLitArea(parts, litRef, castingLights.get(k), projection);
                 }
             }
             for (const part of parts) {
                 visible.add(
                     new HiddenSurfaceRenderer.VisiblePolygon(
                         HiddenSurfaceRenderer.toNormalizedDeviceCoordinates(part.getArea().getPolygon()),
-                        piece.getSource(),
+                        pieceRef.getSource(),
                         part.getLights(),
                     ),
                 );
@@ -637,7 +683,9 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     Runs the hidden surface removal of [WEIL1977] for a view.
     @return the renderer, with the visible polygons in its output
     */
+    /// OWN (return): new object; the caller owns it
     private static solve(solids: ArrayList<SimpleBody> | readonly SimpleBody[], camera: Camera): HiddenSurfaceRenderer {
+        /// OWN: returned to the caller
         const renderer = new HiddenSurfaceRenderer();
 
         renderer.solveWindow(
@@ -694,22 +742,25 @@ export class HiddenSurfaceRenderer extends RenderingElement {
             [minX, middleY, middleX, maxY],
             [middleX, middleY, maxX, maxY],
         ];
-        for (const q of quadrants) {
+        /// BORROW: element of `quadrants`; valid in this function
+        for (const qRef of quadrants) {
             const inside = new ArrayList<_WeilerAthertonSourcePolygon>();
-            for (const source of sources) {
-                const clipped: _WeilerAthertonSourcePolygon | null = HiddenSurfaceRenderer.clippedToWindow(
-                    source,
-                    q[0]!,
-                    q[1]!,
-                    q[2]!,
-                    q[3]!,
+            /// BORROW: element of `sources`; valid in this function
+            for (const sourceRef of sources) {
+                /// ARENA: source made by the renderer; released with it
+                const clippedRef: _WeilerAthertonSourcePolygon | null = HiddenSurfaceRenderer.clippedToWindow(
+                    sourceRef,
+                    qRef[0]!,
+                    qRef[1]!,
+                    qRef[2]!,
+                    qRef[3]!,
                 );
-                if (clipped !== null) {
-                    inside.add(clipped);
+                if (clippedRef !== null) {
+                    inside.add(clippedRef);
                 }
             }
             if (inside.size() < sources.size()) {
-                this.solveWindow(q[0]!, q[1]!, q[2]!, q[3]!, inside, depth + 1);
+                this.solveWindow(qRef[0]!, qRef[1]!, qRef[2]!, qRef[3]!, inside, depth + 1);
             } else {
                 this.solveArea(inside);
             }
@@ -720,32 +771,41 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     @return the part of a polygon inside a window (the same polygon if it is
     entirely inside), or null if no part is inside
     */
+    /// ARENA: `sourceRef`: source made by the renderer; released with it
+    /// ARENA (return): source made by the renderer, or null; released with it
     private static clippedToWindow(
-        source: _WeilerAthertonSourcePolygon,
+        sourceRef: _WeilerAthertonSourcePolygon,
         minX: number,
         minY: number,
         maxX: number,
         maxY: number,
     ): _WeilerAthertonSourcePolygon | null {
-        const template: _WeilerAthertonArea = source.getTemplate();
+        /// ARENA: result of `_WeilerAthertonSourcePolygon.getTemplate`; valid in this function
+        const templateRef: _WeilerAthertonArea = sourceRef.getTemplate();
 
         if (
-            template.getMaxX() <= minX ||
-            template.getMinX() >= maxX ||
-            template.getMaxY() <= minY ||
-            template.getMinY() >= maxY
+            templateRef.getMaxX() <= minX ||
+            templateRef.getMinX() >= maxX ||
+            templateRef.getMaxY() <= minY ||
+            templateRef.getMinY() >= maxY
         ) {
             return null;
         }
         if (
-            template.getMinX() >= minX &&
-            template.getMaxX() <= maxX &&
-            template.getMinY() >= minY &&
-            template.getMaxY() <= maxY
+            templateRef.getMinX() >= minX &&
+            templateRef.getMaxX() <= maxX &&
+            templateRef.getMinY() >= minY &&
+            templateRef.getMaxY() <= maxY
         ) {
-            return source;
+            return sourceRef;
         }
-        let polygon: Polygon2D | null = HiddenSurfaceRenderer.clipByHalfPlane(template.getPolygon(), 1.0, 0.0, -minX);
+        /// OWN: released at the end of this function
+        let polygon: Polygon2D | null = HiddenSurfaceRenderer.clipByHalfPlane(
+            templateRef.getPolygon(),
+            1.0,
+            0.0,
+            -minX,
+        );
         if (polygon !== null) {
             polygon = HiddenSurfaceRenderer.clipByHalfPlane(polygon, -1.0, 0.0, maxX);
         }
@@ -761,23 +821,27 @@ export class HiddenSurfaceRenderer extends RenderingElement {
             return null;
         }
 
-        const clipped = new _WeilerAthertonSourcePolygon();
-        clipped.setTemplate(HiddenSurfaceRenderer.merged(parts));
-        clipped.setDepthSlopeX(source.getDepthSlopeX());
-        clipped.setDepthSlopeY(source.getDepthSlopeY());
-        clipped.setDepthOffset(source.getDepthOffset());
-        clipped.setBody(source.getBody());
-        clipped.setFace(source.getFace());
-        clipped.setWorldPlane(source.getWorldPlane());
-        clipped.setComplete(false);
-        clipped.setOriginal(source.getOriginal());
-        clipped.setNearestDepth(Double.MAX_VALUE);
-        for (const loop of clipped.getTemplate().getPolygon().getLoops()) {
-            for (const v of loop.getVertices()) {
-                clipped.setNearestDepth(Math.min(clipped.getNearestDepth(), clipped.depthAt(v.getX(), v.getY())));
+        /// ARENA: source made by the renderer; released with it
+        const clippedRef = new _WeilerAthertonSourcePolygon();
+        clippedRef.setTemplate(HiddenSurfaceRenderer.merged(parts));
+        clippedRef.setDepthSlopeX(sourceRef.getDepthSlopeX());
+        clippedRef.setDepthSlopeY(sourceRef.getDepthSlopeY());
+        clippedRef.setDepthOffset(sourceRef.getDepthOffset());
+        clippedRef.setBody(sourceRef.getBody());
+        clippedRef.setFace(sourceRef.getFace());
+        clippedRef.setWorldPlane(sourceRef.getWorldPlane());
+        clippedRef.setComplete(false);
+        clippedRef.setOriginal(sourceRef.getOriginal());
+        clippedRef.setNearestDepth(Double.MAX_VALUE);
+        /// BORROW: element of `clippedRef.getTemplate().getPolygon().getLoops()`; valid in this function
+        for (const loopRef of clippedRef.getTemplate().getPolygon().getLoops()) {
+            for (const v of loopRef.getVertices()) {
+                clippedRef.setNearestDepth(
+                    Math.min(clippedRef.getNearestDepth(), clippedRef.depthAt(v.getX(), v.getY())),
+                );
             }
         }
-        return clipped;
+        return clippedRef;
     }
 
     /**
@@ -816,77 +880,90 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     view of a scene from the position of the light source", whose visible
     polygons are "transformed back to the original space" as the lit areas
     of their source faces.
-    @param bounds bounding sphere of the solids, as {x, y, z, radius}
+    @param boundsRef bounding sphere of the solids, as {x, y, z, radius}
     @return the lit areas of the faces reached by the light, by body and face
     */
+    /// BORROW: `lightRef`, `boundsRef`: valid during the call
     private static litFacesFromLight(
         solids: ArrayList<SimpleBody> | readonly SimpleBody[],
-        light: Light,
-        bounds: number[],
+        lightRef: Light,
+        boundsRef: number[],
     ): Map<SimpleBody, Map<_PolyhedralBoundedSolidFace, _WeilerAthertonLitFace>> {
         const lit = new Map<SimpleBody, Map<_PolyhedralBoundedSolidFace, _WeilerAthertonLitFace>>();
 
         // A light inside a solid sees only its inner side, the back of its
         // faces: it reaches nothing outside of it
-        if (!(light instanceof DirectionalLight) && HiddenSurfaceRenderer.isInsideASolid(solids, light.getPosition())) {
+        if (
+            !(lightRef instanceof DirectionalLight) &&
+            HiddenSurfaceRenderer.isInsideASolid(solids, lightRef.getPosition())
+        ) {
             return lit;
         }
-        for (const camera of HiddenSurfaceRenderer.lightCameras(light, bounds)) {
+        for (const camera of HiddenSurfaceRenderer.lightCameras(lightRef, boundsRef)) {
+            /// OWN: released at the end of this function
             const renderer: HiddenSurfaceRenderer = HiddenSurfaceRenderer.solve(solids, camera);
             const inverse: Matrix4x4d = camera.calculateProjectionMatrix().inverse();
             const visibleAreas = new Map<_WeilerAthertonSourcePolygon, number[]>();
 
             // The visible areas of a face, added over the windows of the
             // screen subdivision
-            for (const piece of renderer.output) {
-                let sum: number[] | undefined = visibleAreas.get(piece.getSource().getOriginal());
-                if (sum === undefined) {
-                    sum = [0.0];
-                    visibleAreas.set(piece.getSource().getOriginal(), sum);
+            /// BORROW: element of `renderer.output`; valid in this function
+            for (const pieceRef of renderer.output) {
+                /// BORROW: result of `HashMap.get`; valid in this function
+                let sumRef: number[] | undefined = visibleAreas.get(pieceRef.getSource().getOriginal());
+                if (sumRef === undefined) {
+                    sumRef = [0.0];
+                    visibleAreas.set(pieceRef.getSource().getOriginal(), sumRef);
                 }
-                sum[0] = sum[0]! + piece.getArea().getArea();
+                sumRef[0] = sumRef[0]! + pieceRef.getArea().getArea();
             }
-            for (const piece of renderer.output) {
-                const source: _WeilerAthertonSourcePolygon = piece.getSource();
-                let faces: Map<_PolyhedralBoundedSolidFace, _WeilerAthertonLitFace> | undefined = lit.get(
-                    source.getBody()!,
+            /// BORROW: element of `renderer.output`; valid in this function
+            for (const pieceRef of renderer.output) {
+                /// BORROW: result of `_WeilerAthertonPiece.getSource`; valid in this function
+                const sourceRef: _WeilerAthertonSourcePolygon = pieceRef.getSource();
+                /// BORROW: result of `HashMap.get`; valid in this function
+                let facesRef: Map<_PolyhedralBoundedSolidFace, _WeilerAthertonLitFace> | undefined = lit.get(
+                    sourceRef.getBody()!,
                 );
-                if (faces === undefined) {
-                    faces = new Map<_PolyhedralBoundedSolidFace, _WeilerAthertonLitFace>();
-                    lit.set(source.getBody()!, faces);
+                if (facesRef === undefined) {
+                    facesRef = new Map<_PolyhedralBoundedSolidFace, _WeilerAthertonLitFace>();
+                    lit.set(sourceRef.getBody()!, facesRef);
                 }
-                let litFace: _WeilerAthertonLitFace | undefined = faces.get(source.getFace()!);
-                if (litFace === undefined) {
-                    litFace = new _WeilerAthertonLitFace();
-                    faces.set(source.getFace()!, litFace);
+                /// BORROW: result of `HashMap.get`; valid in this function
+                let litFaceRef: _WeilerAthertonLitFace | undefined = facesRef.get(sourceRef.getFace()!);
+                if (litFaceRef === undefined) {
+                    litFaceRef = new _WeilerAthertonLitFace();
+                    facesRef.set(sourceRef.getFace()!, litFaceRef);
                 }
-                if (litFace.isWhole()) {
+                if (litFaceRef.isWhole()) {
                     continue;
                 }
                 // A face entirely in the view and not hidden at all is lit
                 // whole: its visible pieces add up to its area (but for the
                 // slivers the screen subdivision may discard)
-                const original: _WeilerAthertonSourcePolygon = source.getOriginal();
+                /// BORROW: result of `_WeilerAthertonSourcePolygon.getOriginal`; valid in this function
+                const originalRef: _WeilerAthertonSourcePolygon = sourceRef.getOriginal();
                 if (
-                    original.isComplete() &&
-                    visibleAreas.get(original)![0]! >=
-                        original.getTemplate().getArea() * (1.0 - 1.0e-9) -
+                    originalRef.isComplete() &&
+                    visibleAreas.get(originalRef)![0]! >=
+                        originalRef.getTemplate().getArea() * (1.0 - 1.0e-9) -
                             HiddenSurfaceRenderer.AREA_EPSILON -
-                            HiddenSurfaceRenderer.SLIVER_WIDTH * original.getTemplate().getPerimeter()
+                            HiddenSurfaceRenderer.SLIVER_WIDTH * originalRef.getTemplate().getPerimeter()
                 ) {
-                    litFace.setWhole(true);
-                    litFace.getRegions().clear();
+                    litFaceRef.setWhole(true);
+                    litFaceRef.getRegions().clear();
                     continue;
                 }
                 const region = new ArrayList<ArrayList<Vector3Dd>>();
-                for (const loop of piece.getArea().getPolygon().getLoops()) {
+                /// BORROW: element of `pieceRef.getArea().getPolygon().getLoops()`; valid in this function
+                for (const loopRef of pieceRef.getArea().getPolygon().getLoops()) {
                     const contour = new ArrayList<Vector3Dd>();
-                    for (const v of loop.getVertices()) {
+                    for (const v of loopRef.getVertices()) {
                         const p: Vector3Dd | null = HiddenSurfaceRenderer.unprojectToPlane(
                             inverse,
                             v.getX() / HiddenSurfaceRenderer.SCALE,
                             v.getY() / HiddenSurfaceRenderer.SCALE,
-                            source.getWorldPlane()!,
+                            sourceRef.getWorldPlane()!,
                         );
                         if (p !== null) {
                             contour.add(p);
@@ -897,7 +974,7 @@ export class HiddenSurfaceRenderer extends RenderingElement {
                     }
                 }
                 if (!region.isEmpty()) {
-                    litFace.getRegions().add(region);
+                    litFaceRef.getRegions().add(region);
                 }
             }
         }
@@ -905,11 +982,13 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     }
 
     private static isInsideASolid(solids: ArrayList<SimpleBody> | readonly SimpleBody[], p: Vector3Dd): boolean {
-        for (const body of solids) {
-            const brep = body.getGeometry();
+        /// BORROW: element of `solids`; valid in this function
+        for (const bodyRef of solids) {
+            /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+            const brepRef = bodyRef.getGeometry();
             if (
-                brep instanceof PolyhedralBoundedSolid &&
-                brep.doContainmentTest(body.getTransformationMatrix().inverse().multiply(p), VSDK.EPSILON) ===
+                brepRef instanceof PolyhedralBoundedSolid &&
+                brepRef.doContainmentTest(bodyRef.getTransformationMatrix().inverse().multiply(p), VSDK.EPSILON) ===
                     Geometry.INSIDE
             ) {
                 return true;
@@ -947,16 +1026,17 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     Views from a light enclosing the scene: one perspective view, or the six
     views of the faces of a cube when the light is among the solids, for a
     point (or spot) light, and one orthogonal view for a directional light.
-    @param bounds bounding sphere of the solids, as {x, y, z, radius}
+    @param boundsRef bounding sphere of the solids, as {x, y, z, radius}
     */
-    private static lightCameras(light: Light, bounds: number[]): ArrayList<Camera> {
+    /// BORROW: `lightRef`, `boundsRef`: valid during the call
+    private static lightCameras(lightRef: Light, boundsRef: number[]): ArrayList<Camera> {
         const cameras = new ArrayList<Camera>();
-        const center = new Vector3Dd(bounds[0]!, bounds[1]!, bounds[2]!);
-        const radius: number = bounds[3]! * HiddenSurfaceRenderer.LIGHT_VIEW_MARGIN + VSDK.EPSILON;
+        const center = new Vector3Dd(boundsRef[0]!, boundsRef[1]!, boundsRef[2]!);
+        const radius: number = boundsRef[3]! * HiddenSurfaceRenderer.LIGHT_VIEW_MARGIN + VSDK.EPSILON;
 
-        if (light instanceof DirectionalLight) {
+        if (lightRef instanceof DirectionalLight) {
             // The position of a directional light is its direction
-            const direction: Vector3Dd = light.getPosition().normalized();
+            const direction: Vector3Dd = lightRef.getPosition().normalized();
             const camera: Camera = HiddenSurfaceRenderer.lightCamera(
                 center.subtract(direction.multiply(2.0 * radius)),
                 direction,
@@ -970,7 +1050,7 @@ export class HiddenSurfaceRenderer extends RenderingElement {
             return cameras;
         }
 
-        const position: Vector3Dd = light.getPosition();
+        const position: Vector3Dd = lightRef.getPosition();
         const toCenter: Vector3Dd = center.subtract(position);
         const distance: number = toCenter.length();
         if (distance > radius && Math.asin(radius / distance) <= HiddenSurfaceRenderer.MAXIMUM_LIGHT_HALF_ANGLE) {
@@ -1049,27 +1129,34 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         ];
         const points = new ArrayList<Vector3Dd>();
 
-        for (const body of solids) {
-            const brep = body.getGeometry();
-            if (!(brep instanceof PolyhedralBoundedSolid)) {
+        /// BORROW: element of `solids`; valid in this function
+        for (const bodyRef of solids) {
+            /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+            const brepRef = bodyRef.getGeometry();
+            if (!(brepRef instanceof PolyhedralBoundedSolid)) {
                 continue;
             }
-            const transform: Matrix4x4d = body.getTransformationMatrix();
-            for (let i = 0; i < brep.getPolygonsList().size(); i++) {
-                const face: _PolyhedralBoundedSolidFace = brep.getPolygonsList().get(i)!;
-                for (let j = 0; j < face.getBoundariesList().size(); j++) {
-                    const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(j) ?? null;
-                    let he: _PolyhedralBoundedSolidHalfEdge | null =
-                        loop !== null ? loop.getBoundaryStartHalfEdge() : null;
-                    const heStart: _PolyhedralBoundedSolidHalfEdge | null = he;
-                    if (he === null) {
+            const transform: Matrix4x4d = bodyRef.getTransformationMatrix();
+            for (let i = 0; i < brepRef.getPolygonsList().size(); i++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const faceRef: _PolyhedralBoundedSolidFace = brepRef.getPolygonsList().get(i)!;
+                for (let j = 0; j < faceRef.getBoundariesList().size(); j++) {
+                    /// BORROW: result of `CircularArrayList.get`; valid in this function
+                    const loopRef: _PolyhedralBoundedSolidLoop | null = faceRef.getBoundariesList().get(j) ?? null;
+                    /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, result of
+                    /// `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                    let heRef: _PolyhedralBoundedSolidHalfEdge | null =
+                        loopRef !== null ? loopRef.getBoundaryStartHalfEdge() : null;
+                    /// BORROW: `heRef`; valid in this function
+                    const heStartRef: _PolyhedralBoundedSolidHalfEdge | null = heRef;
+                    if (heRef === null) {
                         continue;
                     }
                     do {
-                        if (he === null || he.getStartingVertex() === null) {
+                        if (heRef === null || heRef.getStartingVertex() === null) {
                             break;
                         }
-                        const p: Vector3Dd = transform.multiply(he.getStartingVertex().getPosition());
+                        const p: Vector3Dd = transform.multiply(heRef.getStartingVertex().getPosition());
                         points.add(p);
                         box[0] = Math.min(box[0]!, p.x());
                         box[1] = Math.min(box[1]!, p.y());
@@ -1077,8 +1164,8 @@ export class HiddenSurfaceRenderer extends RenderingElement {
                         box[3] = Math.max(box[3]!, p.x());
                         box[4] = Math.max(box[4]!, p.y());
                         box[5] = Math.max(box[5]!, p.z());
-                        he = he.next();
-                    } while (he !== heStart);
+                        heRef = heRef.next();
+                    } while (heRef !== heStartRef);
                 }
             }
         }
@@ -1098,20 +1185,22 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     light: the parts inside them get the light. The lit areas are projected
     to the viewing space of the observer and used as clip polygons.
     */
+    /// BORROW: `litRef`: valid during the call
+    /// BORROW: `lightRef`: light of the scene of the caller
     private divideByLitArea(
         parts: ArrayList<_WeilerAthertonShadedPart>,
-        lit: _WeilerAthertonLitFace,
-        light: Light,
+        litRef: _WeilerAthertonLitFace,
+        lightRef: Light,
         projection: Matrix4x4d,
     ): ArrayList<_WeilerAthertonShadedPart> {
         const result = new ArrayList<_WeilerAthertonShadedPart>();
 
-        if (lit.isWhole()) {
+        if (litRef.isWhole()) {
             for (const part of parts) {
                 result.add(
                     new _WeilerAthertonShadedPart(
                         part.getArea(),
-                        HiddenSurfaceRenderer.withLight(part.getLights(), light),
+                        HiddenSurfaceRenderer.withLight(part.getLights(), lightRef),
                     ),
                 );
             }
@@ -1119,10 +1208,12 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         }
 
         const regions = new ArrayList<_WeilerAthertonArea>();
-        for (const region of lit.getRegions()) {
-            const area: _WeilerAthertonArea | null = HiddenSurfaceRenderer.projectRegion(region, projection);
-            if (area !== null) {
-                regions.add(area);
+        /// BORROW: element of `litRef.getRegions()`; valid in this function
+        for (const regionRef of litRef.getRegions()) {
+            /// BORROW: result of `HiddenSurfaceRenderer.projectRegion`; valid in this function
+            const areaRef: _WeilerAthertonArea | null = HiddenSurfaceRenderer.projectRegion(regionRef, projection);
+            if (areaRef !== null) {
+                regions.add(areaRef);
             }
         }
         for (const part of parts) {
@@ -1132,33 +1223,38 @@ export class HiddenSurfaceRenderer extends RenderingElement {
             let remaining = new ArrayList<_WeilerAthertonArea>();
             const litAreas = new ArrayList<_WeilerAthertonArea>();
             remaining.add(part.getArea());
-            for (const region of regions) {
+            /// BORROW: element of `regions`; valid in this function
+            for (const regionRef of regions) {
                 const next = new ArrayList<_WeilerAthertonArea>();
-                for (const area of remaining) {
-                    if (!area.overlapsBox(region)) {
-                        next.add(area);
+                /// BORROW: element of `remaining`; valid in this function
+                for (const areaRef of remaining) {
+                    if (!areaRef.overlapsBox(regionRef)) {
+                        next.add(areaRef);
                         continue;
                     }
-                    this.verifiedClip(region, area, litAreas, next);
+                    this.verifiedClip(regionRef, areaRef, litAreas, next);
                 }
                 remaining = next;
             }
             if (!litAreas.isEmpty()) {
-                const lights: ArrayList<Light> = HiddenSurfaceRenderer.withLight(part.getLights(), light);
-                for (const area of litAreas) {
-                    result.add(new _WeilerAthertonShadedPart(area, lights));
+                const lights: ArrayList<Light> = HiddenSurfaceRenderer.withLight(part.getLights(), lightRef);
+                /// BORROW: element of `litAreas`; valid in this function
+                for (const areaRef of litAreas) {
+                    result.add(new _WeilerAthertonShadedPart(areaRef, lights));
                 }
             }
-            for (const area of remaining) {
-                result.add(new _WeilerAthertonShadedPart(area, part.getLights()));
+            /// BORROW: element of `remaining`; valid in this function
+            for (const areaRef of remaining) {
+                result.add(new _WeilerAthertonShadedPart(areaRef, part.getLights()));
             }
         }
         return result;
     }
 
-    private static withLight(lights: ArrayList<Light>, light: Light): ArrayList<Light> {
+    /// BORROW: `lightRef`: light of the scene of the caller
+    private static withLight(lights: ArrayList<Light>, lightRef: Light): ArrayList<Light> {
         const result = new ArrayList<Light>(lights);
-        result.add(light);
+        result.add(lightRef);
         return result;
     }
 
@@ -1168,10 +1264,12 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     @return the region, with its main contours counterclockwise and its holes
     clockwise, or null if nothing of it is left
     */
+    /// ARENA (return): area made by the renderer, or null; released with it
     private static projectRegion(
         region: ArrayList<ArrayList<Vector3Dd>>,
         projection: Matrix4x4d,
     ): _WeilerAthertonArea | null {
+        /// OWN: handed to the new `_WeilerAthertonArea`
         const polygon = new Polygon2D();
         polygon.getLoops().length = 0;
 
@@ -1204,16 +1302,21 @@ export class HiddenSurfaceRenderer extends RenderingElement {
                 Collections.reverse(loop.getVertices());
             }
         }
-        const area = new _WeilerAthertonArea(polygon);
-        return area.getArea() > HiddenSurfaceRenderer.AREA_EPSILON ? area : null;
+        /// ARENA: area made by the renderer; released with it
+        const areaRef = new _WeilerAthertonArea(polygon);
+        return areaRef.getArea() > HiddenSurfaceRenderer.AREA_EPSILON ? areaRef : null;
     }
 
-    private static toNormalizedDeviceCoordinates(polygon: Polygon2D): Polygon2D {
+    /// BORROW: `polygonRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    private static toNormalizedDeviceCoordinates(polygonRef: Polygon2D): Polygon2D {
+        /// OWN: returned to the caller
         const ndc = new Polygon2D();
         ndc.getLoops().length = 0;
-        for (const loop of polygon.getLoops()) {
+        /// BORROW: element of `polygonRef.getLoops()`; valid in this function
+        for (const loopRef of polygonRef.getLoops()) {
             ndc.nextLoop();
-            for (const v of loop.getVertices()) {
+            for (const v of loopRef.getVertices()) {
                 ndc.addVertex(v.getX() / HiddenSurfaceRenderer.SCALE, v.getY() / HiddenSurfaceRenderer.SCALE);
             }
         }
@@ -1226,14 +1329,15 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     Solves the hidden surface problem in the area of a clip polygon, as in
     [WEIL1977].215-216 (steps b, c and d), outputting the visible polygons of
     that area.
-    @param clipPolygon source polygon whose original copy is the clip
+    @param clipPolygonRef source polygon whose original copy is the clip
     template
     @param polygonList polygons to sort
     @return the outside list: the parts of the polygons outside of the clip
     polygon, still to be solved
     */
+    /// ARENA: `clipPolygonRef`: source made by the renderer; released with it
     private subdivide(
-        clipPolygon: _WeilerAthertonSourcePolygon,
+        clipPolygonRef: _WeilerAthertonSourcePolygon,
         polygonList: ArrayList<_WeilerAthertonPiece>,
     ): ArrayList<_WeilerAthertonPiece> {
         let insideList = new ArrayList<_WeilerAthertonPiece>();
@@ -1242,11 +1346,11 @@ export class HiddenSurfaceRenderer extends RenderingElement {
 
         // Step b): x-y polygon area sort to the area of the clip polygon
         for (i = 0; i < polygonList.size(); i++) {
-            this.clipPiece(clipPolygon, polygonList.get(i), insideList, outsideList);
+            this.clipPiece(clipPolygonRef, polygonList.get(i), insideList, outsideList);
         }
 
         // Step c): removal of the polygons behind the clip polygon
-        insideList = this.removePolygonsBehind(clipPolygon, insideList);
+        insideList = this.removePolygonsBehind(clipPolygonRef, insideList);
 
         // Step d): a polygon in front of the clip polygon reveals an error in
         // the initial depth sort: the region is subdivided recursively with
@@ -1254,31 +1358,33 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         // (figure 3). If it is on the stack, it is a cyclic overlap
         // (figure 4a), and all the material behind it was already removed.
         while (true) {
-            let offending: _WeilerAthertonPiece | null = null;
+            /// BORROW: `pieceRef`; valid in this function
+            let offendingRef: _WeilerAthertonPiece | null = null;
             for (i = 0; i < insideList.size(); i++) {
-                const piece: _WeilerAthertonPiece = insideList.get(i);
-                if (piece.getSource() !== clipPolygon && !this.clipStack.contains(piece.getSource())) {
-                    offending = piece;
+                /// BORROW: element of `insideList`; valid in this function
+                const pieceRef: _WeilerAthertonPiece = insideList.get(i);
+                if (pieceRef.getSource() !== clipPolygonRef && !this.clipStack.contains(pieceRef.getSource())) {
+                    offendingRef = pieceRef;
                     break;
                 }
             }
-            if (offending === null) {
+            if (offendingRef === null) {
                 break;
             }
-            this.clipStack.add(clipPolygon);
-            insideList = this.subdivide(offending.getSource(), insideList);
+            this.clipStack.add(clipPolygonRef);
+            insideList = this.subdivide(offendingRef.getSource(), insideList);
             this.clipStack.remove(this.clipStack.size() - 1);
         }
 
         // The inside list is displayed: first the parts of the clip polygon,
         // then the parts of the cyclic overlaps, which are in front of it
         for (i = 0; i < insideList.size(); i++) {
-            if (insideList.get(i).getSource() === clipPolygon) {
+            if (insideList.get(i).getSource() === clipPolygonRef) {
                 this.display(insideList.get(i));
             }
         }
         for (i = 0; i < insideList.size(); i++) {
-            if (insideList.get(i).getSource() !== clipPolygon) {
+            if (insideList.get(i).getSource() !== clipPolygonRef) {
                 this.display(insideList.get(i));
             }
         }
@@ -1289,31 +1395,35 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     Clips a polygon to the area of the original copy of the clip polygon,
     placing its parts on the inside and outside lists.
     */
+    /// ARENA: `pieceRef`: piece made by the renderer; released with it
+    /// BORROW: `clipPolygonRef`: valid during the call
     private clipPiece(
-        clipPolygon: _WeilerAthertonSourcePolygon,
-        piece: _WeilerAthertonPiece,
+        clipPolygonRef: _WeilerAthertonSourcePolygon,
+        pieceRef: _WeilerAthertonPiece,
         insideList: ArrayList<_WeilerAthertonPiece>,
         outsideList: ArrayList<_WeilerAthertonPiece>,
     ): void {
         // The parts of a polygon are inside its own original copy
-        if (piece.getSource() === clipPolygon) {
-            insideList.add(piece);
+        if (pieceRef.getSource() === clipPolygonRef) {
+            insideList.add(pieceRef);
             return;
         }
         // Areas that do not overlap need no clip
-        if (!piece.getArea().overlapsBox(clipPolygon.getTemplate())) {
-            outsideList.add(piece);
+        if (!pieceRef.getArea().overlapsBox(clipPolygonRef.getTemplate())) {
+            outsideList.add(pieceRef);
             return;
         }
 
         const inside = new ArrayList<_WeilerAthertonArea>();
         const outside = new ArrayList<_WeilerAthertonArea>();
-        this.verifiedClip(clipPolygon.getTemplate(), piece.getArea(), inside, outside);
-        for (const area of inside) {
-            insideList.add(new _WeilerAthertonPiece(area, piece.getSource()));
+        this.verifiedClip(clipPolygonRef.getTemplate(), pieceRef.getArea(), inside, outside);
+        /// BORROW: element of `inside`; valid in this function
+        for (const areaRef of inside) {
+            insideList.add(new _WeilerAthertonPiece(areaRef, pieceRef.getSource()));
         }
-        for (const area of outside) {
-            outsideList.add(new _WeilerAthertonPiece(area, piece.getSource()));
+        /// BORROW: element of `outside`; valid in this function
+        for (const areaRef of outside) {
+            outsideList.add(new _WeilerAthertonPiece(areaRef, pieceRef.getSource()));
         }
     }
 
@@ -1323,25 +1433,27 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     it (penetrating it) is divided, and only its front part is kept.
     @return the new inside list
     */
+    /// BORROW: `clipPolygonRef`: valid during the call
     private removePolygonsBehind(
-        clipPolygon: _WeilerAthertonSourcePolygon,
+        clipPolygonRef: _WeilerAthertonSourcePolygon,
         insideList: ArrayList<_WeilerAthertonPiece>,
     ): ArrayList<_WeilerAthertonPiece> {
         const remaining = new ArrayList<_WeilerAthertonPiece>();
         let i: number;
 
         for (i = 0; i < insideList.size(); i++) {
-            const piece: _WeilerAthertonPiece = insideList.get(i);
-            if (piece.getSource() === clipPolygon) {
-                remaining.add(piece);
+            /// BORROW: element of `insideList`; valid in this function
+            const pieceRef: _WeilerAthertonPiece = insideList.get(i);
+            if (pieceRef.getSource() === clipPolygonRef) {
+                remaining.add(pieceRef);
                 continue;
             }
-            switch (HiddenSurfaceRenderer.classifyDepth(clipPolygon, piece)) {
+            switch (HiddenSurfaceRenderer.classifyDepth(clipPolygonRef, pieceRef)) {
                 case HiddenSurfaceRenderer.IN_FRONT:
-                    remaining.add(piece);
+                    remaining.add(pieceRef);
                     break;
                 case HiddenSurfaceRenderer.PENETRATING:
-                    this.addFrontPart(clipPolygon, piece, remaining);
+                    this.addFrontPart(clipPolygonRef, pieceRef, remaining);
                     break;
                 case HiddenSurfaceRenderer.BEHIND:
                 default:
@@ -1359,14 +1471,16 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     (including the coplanar case), IN_FRONT if no part is behind it, or
     PENETRATING otherwise
     */
-    private static classifyDepth(clipPolygon: _WeilerAthertonSourcePolygon, piece: _WeilerAthertonPiece): number {
+    /// BORROW: `clipPolygonRef`, `pieceRef`: valid during the call
+    private static classifyDepth(clipPolygonRef: _WeilerAthertonSourcePolygon, pieceRef: _WeilerAthertonPiece): number {
         let front = false;
         let behind = false;
 
-        for (const loop of piece.getArea().getPolygon().getLoops()) {
-            for (const v of loop.getVertices()) {
+        /// BORROW: element of `pieceRef.getArea().getPolygon().getLoops()`; valid in this function
+        for (const loopRef of pieceRef.getArea().getPolygon().getLoops()) {
+            for (const v of loopRef.getVertices()) {
                 const difference: number =
-                    piece.getSource().depthAt(v.getX(), v.getY()) - clipPolygon.depthAt(v.getX(), v.getY());
+                    pieceRef.getSource().depthAt(v.getX(), v.getY()) - clipPolygonRef.depthAt(v.getX(), v.getY());
                 if (difference < -HiddenSurfaceRenderer.DEPTH_EPSILON) {
                     front = true;
                 } else if (difference > HiddenSurfaceRenderer.DEPTH_EPSILON) {
@@ -1387,58 +1501,67 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     taken as a convex polygon covering the piece, to which the piece is
     clipped.
     */
+    /// BORROW: `clipPolygonRef`, `pieceRef`: valid during the call
     private addFrontPart(
-        clipPolygon: _WeilerAthertonSourcePolygon,
-        piece: _WeilerAthertonPiece,
+        clipPolygonRef: _WeilerAthertonSourcePolygon,
+        pieceRef: _WeilerAthertonPiece,
         remaining: ArrayList<_WeilerAthertonPiece>,
     ): void {
         // Points with da*x + db*y + dc < 0 are in front of the clip polygon
-        const da: number = piece.getSource().getDepthSlopeX() - clipPolygon.getDepthSlopeX();
-        const db: number = piece.getSource().getDepthSlopeY() - clipPolygon.getDepthSlopeY();
-        const dc: number = piece.getSource().getDepthOffset() - clipPolygon.getDepthOffset();
-        const area: _WeilerAthertonArea = piece.getArea();
-        const margin: number = 1.0 + 0.01 * (area.getMaxX() - area.getMinX() + (area.getMaxY() - area.getMinY()));
+        const da: number = pieceRef.getSource().getDepthSlopeX() - clipPolygonRef.getDepthSlopeX();
+        const db: number = pieceRef.getSource().getDepthSlopeY() - clipPolygonRef.getDepthSlopeY();
+        const dc: number = pieceRef.getSource().getDepthOffset() - clipPolygonRef.getDepthOffset();
+        /// BORROW: result of `_WeilerAthertonPiece.getArea`; valid in this function
+        const areaRef: _WeilerAthertonArea = pieceRef.getArea();
+        const margin: number =
+            1.0 + 0.01 * (areaRef.getMaxX() - areaRef.getMinX() + (areaRef.getMaxY() - areaRef.getMinY()));
         const box: number[][] = [
-            [area.getMinX() - margin, area.getMinY() - margin],
-            [area.getMaxX() + margin, area.getMinY() - margin],
-            [area.getMaxX() + margin, area.getMaxY() + margin],
-            [area.getMinX() - margin, area.getMaxY() + margin],
+            [areaRef.getMinX() - margin, areaRef.getMinY() - margin],
+            [areaRef.getMaxX() + margin, areaRef.getMinY() - margin],
+            [areaRef.getMaxX() + margin, areaRef.getMaxY() + margin],
+            [areaRef.getMinX() - margin, areaRef.getMaxY() + margin],
         ];
         const halfPlane = new ArrayList<number[]>();
         let i: number;
 
         // Sutherland-Hodgman clip of the (convex) box by the line
         for (i = 0; i < box.length; i++) {
-            const p: number[] = box[i]!;
-            const q: number[] = box[(i + 1) % box.length]!;
-            const fp: number = da * p[0]! + db * p[1]! + dc;
-            const fq: number = da * q[0]! + db * q[1]! + dc;
+            /// BORROW: element of `box`; valid in this function
+            const pRef: number[] = box[i]!;
+            /// BORROW: element of `box`; valid in this function
+            const qRef: number[] = box[(i + 1) % box.length]!;
+            const fp: number = da * pRef[0]! + db * pRef[1]! + dc;
+            const fq: number = da * qRef[0]! + db * qRef[1]! + dc;
             if (fp <= 0.0) {
-                halfPlane.add(p);
+                halfPlane.add(pRef);
             }
             if ((fp < 0.0 && fq > 0.0) || (fp > 0.0 && fq < 0.0)) {
                 const t: number = fp / (fp - fq);
-                halfPlane.add([p[0]! + t * (q[0]! - p[0]!), p[1]! + t * (q[1]! - p[1]!)]);
+                halfPlane.add([pRef[0]! + t * (qRef[0]! - pRef[0]!), pRef[1]! + t * (qRef[1]! - pRef[1]!)]);
             }
         }
         if (halfPlane.size() < 3) {
             return;
         }
 
+        /// OWN: handed to the new `_WeilerAthertonArea`
         const frontRegion = new Polygon2D();
-        for (const p of halfPlane) {
-            frontRegion.addVertex(p[0]!, p[1]!);
+        /// BORROW: element of `halfPlane`; valid in this function
+        for (const pRef of halfPlane) {
+            frontRegion.addVertex(pRef[0]!, pRef[1]!);
         }
         const front = new ArrayList<_WeilerAthertonArea>();
         const back = new ArrayList<_WeilerAthertonArea>();
-        this.verifiedClip(new _WeilerAthertonArea(frontRegion), area, front, back);
-        for (const part of front) {
-            remaining.add(new _WeilerAthertonPiece(part, piece.getSource()));
+        this.verifiedClip(new _WeilerAthertonArea(frontRegion), areaRef, front, back);
+        /// BORROW: element of `front`; valid in this function
+        for (const partRef of front) {
+            remaining.add(new _WeilerAthertonPiece(partRef, pieceRef.getSource()));
         }
     }
 
-    private display(piece: _WeilerAthertonPiece): void {
-        this.output.add(piece);
+    /// ARENA: `pieceRef`: piece made by the renderer; released with it
+    private display(pieceRef: _WeilerAthertonPiece): void {
+        this.output.add(pieceRef);
     }
 
     //= Verified clips ====================================================
@@ -1450,14 +1573,16 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     clip polygon slightly moved. If no attempt succeeds, the clip is solved
     by the half planes of the clip polygon (`clipByConvexPolygon`), or of
     the convex trapezoids of a concave one (`trapezoids`).
-    @param clip clip polygon
-    @param subject polygon to clip
+    @param clipRef clip polygon
+    @param subjectRef polygon to clip
     @param inside receives the parts of the subject inside the clip polygon
     @param outside receives the parts of the subject outside of it
     */
+    /// ARENA: `subjectRef`: area made by the renderer; released with it
+    /// BORROW: `clipRef`: valid during the call
     private verifiedClip(
-        clip: _WeilerAthertonArea,
-        subject: _WeilerAthertonArea,
+        clipRef: _WeilerAthertonArea,
+        subjectRef: _WeilerAthertonArea,
         inside: ArrayList<_WeilerAthertonArea>,
         outside: ArrayList<_WeilerAthertonArea>,
     ): void {
@@ -1467,24 +1592,36 @@ export class HiddenSurfaceRenderer extends RenderingElement {
             const shift: number = attempt * HiddenSurfaceRenderer.RETRY_SHIFT;
             // Golden angle: the directions of the moves do not repeat
             const angle: number = attempt * 2.399963229728653;
-            const clipPolygon: Polygon2D =
+            /// BORROW: moved copy made here, or polygon of the clip area when `attempt` is 0; valid in this function
+            const clipPolygonRef: Polygon2D =
                 attempt === 0
-                    ? clip.getPolygon()
+                    ? clipRef.getPolygon()
                     : HiddenSurfaceRenderer.translated(
-                          clip.getPolygon(),
+                          clipRef.getPolygon(),
                           shift * Math.cos(angle),
                           shift * Math.sin(angle),
                       );
             const insidePolygon = new Polygon2D();
             const outsidePolygon = new Polygon2D();
 
-            this.clipper.clipPolygons(clipPolygon, subject.getPolygon(), insidePolygon, outsidePolygon);
+            this.clipper.clipPolygons(clipPolygonRef, subjectRef.getPolygon(), insidePolygon, outsidePolygon);
             if (this.clipper.isLastClipAbandoned()) {
                 continue;
             }
+            /// OWN: released at the end of this function
             const insideClean: Polygon2D | null = HiddenSurfaceRenderer.withoutDegenerateContours(insidePolygon);
+            /// OWN: released at the end of this function
             const outsideClean: Polygon2D | null = HiddenSurfaceRenderer.withoutDegenerateContours(outsidePolygon);
-            if (HiddenSurfaceRenderer.isConsistentClip(clip, clipPolygon, subject, insideClean, outsideClean, shift)) {
+            if (
+                HiddenSurfaceRenderer.isConsistentClip(
+                    clipRef,
+                    clipPolygonRef,
+                    subjectRef,
+                    insideClean,
+                    outsideClean,
+                    shift,
+                )
+            ) {
                 HiddenSurfaceRenderer.addWithoutSlivers(inside, insideClean);
                 HiddenSurfaceRenderer.addWithoutSlivers(outside, outsideClean);
                 return;
@@ -1494,20 +1631,23 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         // The clipper could not solve the contacts: a convex clip polygon
         // (the usual case) is solved exactly by half planes instead, and a
         // concave one by the half planes of its trapezoids
-        if (HiddenSurfaceRenderer.isConvex(clip.getPolygon())) {
-            HiddenSurfaceRenderer.clipByConvexPolygon(clip.getPolygon(), subject, inside, outside);
+        if (HiddenSurfaceRenderer.isConvex(clipRef.getPolygon())) {
+            HiddenSurfaceRenderer.clipByConvexPolygon(clipRef.getPolygon(), subjectRef, inside, outside);
             return;
         }
         let remaining = new ArrayList<_WeilerAthertonArea>();
-        remaining.add(subject);
-        for (const trapezoid of HiddenSurfaceRenderer.trapezoids(clip.getPolygon())) {
+        remaining.add(subjectRef);
+        /// BORROW: element of `HiddenSurfaceRenderer.trapezoids(clipRef.getPolygon())`; valid in this function
+        for (const trapezoidRef of HiddenSurfaceRenderer.trapezoids(clipRef.getPolygon())) {
             const next = new ArrayList<_WeilerAthertonArea>();
-            const trapezoidArea = new _WeilerAthertonArea(trapezoid);
-            for (const area of remaining) {
-                if (area.overlapsBox(trapezoidArea)) {
-                    HiddenSurfaceRenderer.clipByConvexPolygon(trapezoid, area, inside, next);
+            /// ARENA: area made by the renderer; released with it
+            const trapezoidAreaRef = new _WeilerAthertonArea(trapezoidRef);
+            /// BORROW: element of `remaining`; valid in this function
+            for (const areaRef of remaining) {
+                if (areaRef.overlapsBox(trapezoidAreaRef)) {
+                    HiddenSurfaceRenderer.clipByConvexPolygon(trapezoidRef, areaRef, inside, next);
                 } else {
-                    next.add(area);
+                    next.add(areaRef);
                 }
             }
             remaining = next;
@@ -1522,16 +1662,18 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     sorted from bottom to top, bound the polygon by pairs.
     @return the trapezoids, counterclockwise and without repeated vertices
     */
-    private static trapezoids(polygon: Polygon2D): ArrayList<Polygon2D> {
+    /// BORROW: `polygonRef`: valid during the call
+    private static trapezoids(polygonRef: Polygon2D): ArrayList<Polygon2D> {
         const result = new ArrayList<Polygon2D>();
         const edges = new ArrayList<number[]>();
         const xs = new ArrayList<number>();
 
-        for (const loop of polygon.getLoops()) {
-            const n: number = loop.getVertices().length;
+        /// BORROW: element of `polygonRef.getLoops()`; valid in this function
+        for (const loopRef of polygonRef.getLoops()) {
+            const n: number = loopRef.getVertices().length;
             for (let i = 0; i < n; i++) {
-                const p: Vertex2D = loop.getVertices()[i]!;
-                const q: Vertex2D = loop.getVertices()[(i + 1) % n]!;
+                const p: Vertex2D = loopRef.getVertices()[i]!;
+                const q: Vertex2D = loopRef.getVertices()[(i + 1) % n]!;
                 xs.add(p.getX());
                 if (p.getX() !== q.getX()) {
                     edges.add(
@@ -1574,6 +1716,7 @@ export class HiddenSurfaceRenderer extends RenderingElement {
                     corners.size() >= 3 &&
                     Math.abs(HiddenSurfaceRenderer.signedArea(corners)) > HiddenSurfaceRenderer.AREA_EPSILON
                 ) {
+                    /// OWN: handed to list `result`
                     const trapezoid = new Polygon2D();
                     trapezoid.getLoops().length = 0;
                     HiddenSurfaceRenderer.addLoop(trapezoid, corners);
@@ -1605,19 +1748,21 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     union of the disjoint parts outside of each edge and inside of the
     previous ones. The parts may have degenerate edges along the clip edges,
     harmless for their areas.
-    @param clip a convex counterclockwise polygon (see `isConvex`)
+    @param clipRef a convex counterclockwise polygon (see `isConvex`)
     */
+    /// BORROW: `clipRef`, `subjectRef`: valid during the call
     private static clipByConvexPolygon(
-        clip: Polygon2D,
-        subject: _WeilerAthertonArea,
+        clipRef: Polygon2D,
+        subjectRef: _WeilerAthertonArea,
         inside: ArrayList<_WeilerAthertonArea>,
         outside: ArrayList<_WeilerAthertonArea>,
     ): void {
-        const vertices: Vertex2D[] = clip.getLoops()[0]!.getVertices();
-        let remaining: Polygon2D | null = subject.getPolygon();
+        const vertices: Vertex2D[] = clipRef.getLoops()[0]!.getVertices();
+        /// BORROW: last piece cut here, or polygon of the subject area at first; null when nothing is left
+        let remainingRef: Polygon2D | null = subjectRef.getPolygon();
         const n: number = vertices.length;
 
-        for (let i = 0; i < n && remaining !== null; i++) {
+        for (let i = 0; i < n && remainingRef !== null; i++) {
             const p: Vertex2D = vertices[i]!;
             const q: Vertex2D = vertices[(i + 1) % n]!;
             // An edge of (almost) no length gives no direction: its half
@@ -1629,14 +1774,15 @@ export class HiddenSurfaceRenderer extends RenderingElement {
             const a: number = -(q.getY() - p.getY());
             const b: number = q.getX() - p.getX();
             const c: number = -(a * p.getX() + b * p.getY());
-            const out: Polygon2D | null = HiddenSurfaceRenderer.clipByHalfPlane(remaining, -a, -b, -c);
+            /// OWN: released at the end of this function
+            const out: Polygon2D | null = HiddenSurfaceRenderer.clipByHalfPlane(remainingRef, -a, -b, -c);
             if (out !== null) {
                 HiddenSurfaceRenderer.addWithoutSlivers(outside, out);
             }
-            remaining = HiddenSurfaceRenderer.clipByHalfPlane(remaining, a, b, c);
+            remainingRef = HiddenSurfaceRenderer.clipByHalfPlane(remainingRef, a, b, c);
         }
-        if (remaining !== null) {
-            HiddenSurfaceRenderer.addWithoutSlivers(inside, remaining);
+        if (remainingRef !== null) {
+            HiddenSurfaceRenderer.addWithoutSlivers(inside, remainingRef);
         }
     }
 
@@ -1644,15 +1790,19 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     @return the part of a polygon where a*x + b*y + c >= 0 (each contour
     clipped by Sutherland-Hodgman), or null if nothing is left
     */
-    private static clipByHalfPlane(polygon: Polygon2D, a: number, b: number, c: number): Polygon2D | null {
+    /// BORROW: `polygonRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    private static clipByHalfPlane(polygonRef: Polygon2D, a: number, b: number, c: number): Polygon2D | null {
+        /// OWN: released at the end of this function
         const result = new Polygon2D();
         result.getLoops().length = 0;
-        for (const loop of polygon.getLoops()) {
+        /// BORROW: element of `polygonRef.getLoops()`; valid in this function
+        for (const loopRef of polygonRef.getLoops()) {
             const clipped = new ArrayList<number[]>();
-            const n: number = loop.getVertices().length;
+            const n: number = loopRef.getVertices().length;
             for (let i = 0; i < n; i++) {
-                const p: Vertex2D = loop.getVertices()[i]!;
-                const q: Vertex2D = loop.getVertices()[(i + 1) % n]!;
+                const p: Vertex2D = loopRef.getVertices()[i]!;
+                const q: Vertex2D = loopRef.getVertices()[(i + 1) % n]!;
                 const fp: number = a * p.getX() + b * p.getY() + c;
                 const fq: number = a * q.getX() + b * q.getY() + c;
                 if (fp >= 0.0) {
@@ -1673,13 +1823,14 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     /**
     @return true if the polygon has one contour, counterclockwise and convex
     */
-    private static isConvex(polygon: Polygon2D): boolean {
-        if (polygon.getLoops().length !== 1) {
+    /// BORROW: `polygonRef`: valid during the call
+    private static isConvex(polygonRef: Polygon2D): boolean {
+        if (polygonRef.getLoops().length !== 1) {
             return false;
         }
-        const vertices: Vertex2D[] = polygon.getLoops()[0]!.getVertices();
+        const vertices: Vertex2D[] = polygonRef.getLoops()[0]!.getVertices();
         const n: number = vertices.length;
-        if (n < 3 || HiddenSurfaceRenderer.signedArea(polygon.getLoops()[0]!) <= 0.0) {
+        if (n < 3 || HiddenSurfaceRenderer.signedArea(polygonRef.getLoops()[0]!) <= 0.0) {
             return false;
         }
         for (let i = 0; i < n; i++) {
@@ -1702,54 +1853,56 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     @return true if the inside and outside parts of a clip add up to the
     subject and are within the expected bounds
     */
+    /// BORROW: `clipRef`, `clipPolygonRef`, `subjectRef`, `insideRef`, `outsideRef`: valid during the call
     private static isConsistentClip(
-        clip: _WeilerAthertonArea,
-        clipPolygon: Polygon2D,
-        subject: _WeilerAthertonArea,
-        inside: Polygon2D | null,
-        outside: Polygon2D | null,
+        clipRef: _WeilerAthertonArea,
+        clipPolygonRef: Polygon2D,
+        subjectRef: _WeilerAthertonArea,
+        insideRef: Polygon2D | null,
+        outsideRef: Polygon2D | null,
         shift: number,
     ): boolean {
-        const insideArea: number = inside !== null ? HiddenSurfaceRenderer.enclosedArea(inside) : 0.0;
-        const outsideArea: number = outside !== null ? HiddenSurfaceRenderer.enclosedArea(outside) : 0.0;
+        const insideArea: number = insideRef !== null ? HiddenSurfaceRenderer.enclosedArea(insideRef) : 0.0;
+        const outsideArea: number = outsideRef !== null ? HiddenSurfaceRenderer.enclosedArea(outsideRef) : 0.0;
         const length: number = shift + HiddenSurfaceRenderer.SLIVER_WIDTH;
         const tolerance: number =
-            1.0e-7 * subject.getArea() +
+            1.0e-7 * subjectRef.getArea() +
             HiddenSurfaceRenderer.AREA_EPSILON +
             4.0 *
                 length *
-                (subject.getPerimeter() +
-                    2.0 * (subject.getMaxX() - subject.getMinX() + (subject.getMaxY() - subject.getMinY())));
+                (subjectRef.getPerimeter() +
+                    2.0 *
+                        (subjectRef.getMaxX() - subjectRef.getMinX() + (subjectRef.getMaxY() - subjectRef.getMinY())));
 
         if (insideArea < -tolerance || outsideArea < -tolerance) {
             return false;
         }
-        if (Math.abs(insideArea + outsideArea - subject.getArea()) > tolerance) {
+        if (Math.abs(insideArea + outsideArea - subjectRef.getArea()) > tolerance) {
             return false;
         }
-        if (insideArea > Math.min(subject.getArea(), clip.getArea()) + tolerance) {
+        if (insideArea > Math.min(subjectRef.getArea(), clipRef.getArea()) + tolerance) {
             return false;
         }
-        if (inside !== null) {
-            const box: number[] = HiddenSurfaceRenderer.boundingBox(inside);
+        if (insideRef !== null) {
+            const box: number[] = HiddenSurfaceRenderer.boundingBox(insideRef);
             const slack: number = 2.0 * length;
             if (
-                box[0]! < Math.max(subject.getMinX(), clip.getMinX()) - slack ||
-                box[1]! < Math.max(subject.getMinY(), clip.getMinY()) - slack ||
-                box[2]! > Math.min(subject.getMaxX(), clip.getMaxX()) + slack ||
-                box[3]! > Math.min(subject.getMaxY(), clip.getMaxY()) + slack
+                box[0]! < Math.max(subjectRef.getMinX(), clipRef.getMinX()) - slack ||
+                box[1]! < Math.max(subjectRef.getMinY(), clipRef.getMinY()) - slack ||
+                box[2]! > Math.min(subjectRef.getMaxX(), clipRef.getMaxX()) + slack ||
+                box[3]! > Math.min(subjectRef.getMaxY(), clipRef.getMaxY()) + slack
             ) {
                 return false;
             }
         }
-        if (outside !== null) {
-            const box: number[] = HiddenSurfaceRenderer.boundingBox(outside);
+        if (outsideRef !== null) {
+            const box: number[] = HiddenSurfaceRenderer.boundingBox(outsideRef);
             const slack: number = 2.0 * length;
             if (
-                box[0]! < subject.getMinX() - slack ||
-                box[1]! < subject.getMinY() - slack ||
-                box[2]! > subject.getMaxX() + slack ||
-                box[3]! > subject.getMaxY() + slack
+                box[0]! < subjectRef.getMinX() - slack ||
+                box[1]! < subjectRef.getMinY() - slack ||
+                box[2]! > subjectRef.getMaxX() + slack ||
+                box[3]! > subjectRef.getMaxY() + slack
             ) {
                 return false;
             }
@@ -1762,31 +1915,33 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         // piece inscribed in the clip polygon (all its vertices on its
         // border), or a contour of the subject identical to the clip polygon
         const slack: number = 2.0 * length;
-        const samples: ArrayList<number[]> = HiddenSurfaceRenderer.samplePoints(clipPolygon);
-        samples.addAll(HiddenSurfaceRenderer.samplePoints(subject.getPolygon()));
-        if (inside !== null) {
-            samples.addAll(HiddenSurfaceRenderer.samplePoints(inside));
+        const samples: ArrayList<number[]> = HiddenSurfaceRenderer.samplePoints(clipPolygonRef);
+        samples.addAll(HiddenSurfaceRenderer.samplePoints(subjectRef.getPolygon()));
+        if (insideRef !== null) {
+            samples.addAll(HiddenSurfaceRenderer.samplePoints(insideRef));
         }
-        if (outside !== null) {
-            samples.addAll(HiddenSurfaceRenderer.samplePoints(outside));
+        if (outsideRef !== null) {
+            samples.addAll(HiddenSurfaceRenderer.samplePoints(outsideRef));
         }
-        const clipBorder = new _WeilerAthertonEdgeGrid(clipPolygon, slack);
-        const subjectBorder = new _WeilerAthertonEdgeGrid(subject.getPolygon(), slack);
+        const clipBorder = new _WeilerAthertonEdgeGrid(clipPolygonRef, slack);
+        const subjectBorder = new _WeilerAthertonEdgeGrid(subjectRef.getPolygon(), slack);
+        /// OWN: released at the end of this function
         const insideBorder: _WeilerAthertonEdgeGrid | null =
-            inside !== null ? new _WeilerAthertonEdgeGrid(inside, slack) : null;
+            insideRef !== null ? new _WeilerAthertonEdgeGrid(insideRef, slack) : null;
+        /// OWN: released at the end of this function
         const outsideBorder: _WeilerAthertonEdgeGrid | null =
-            outside !== null ? new _WeilerAthertonEdgeGrid(outside, slack) : null;
+            outsideRef !== null ? new _WeilerAthertonEdgeGrid(outsideRef, slack) : null;
         for (const point of samples) {
             const x: number = point[0]!;
             const y: number = point[1]!;
             if (clipBorder.isNearBorder(x, y) || subjectBorder.isNearBorder(x, y)) {
                 continue;
             }
-            const inSubject: boolean = HiddenSurfaceRenderer.contains(subject.getPolygon(), x, y);
-            const inClip: boolean = HiddenSurfaceRenderer.contains(clipPolygon, x, y);
+            const inSubject: boolean = HiddenSurfaceRenderer.contains(subjectRef.getPolygon(), x, y);
+            const inClip: boolean = HiddenSurfaceRenderer.contains(clipPolygonRef, x, y);
             if (
-                !HiddenSurfaceRenderer.isOnExpectedSide(inside, insideBorder, x, y, inSubject && inClip) ||
-                !HiddenSurfaceRenderer.isOnExpectedSide(outside, outsideBorder, x, y, inSubject && !inClip)
+                !HiddenSurfaceRenderer.isOnExpectedSide(insideRef, insideBorder, x, y, inSubject && inClip) ||
+                !HiddenSurfaceRenderer.isOnExpectedSide(outsideRef, outsideBorder, x, y, inSubject && !inClip)
             ) {
                 return false;
             }
@@ -1795,23 +1950,24 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     }
 
     /**
-    @param part a part of the clip result (null if empty)
-    @param border index of the edges of the part
+    @param partRef a part of the clip result (null if empty)
+    @param borderRef index of the edges of the part
     @param expected true if the point must be in the part
     @return true if the point is in the part as expected, or it is too close
     to its border to tell
     */
+    /// BORROW: `partRef`, `borderRef`: valid during the call
     private static isOnExpectedSide(
-        part: Polygon2D | null,
-        border: _WeilerAthertonEdgeGrid | null,
+        partRef: Polygon2D | null,
+        borderRef: _WeilerAthertonEdgeGrid | null,
         x: number,
         y: number,
         expected: boolean,
     ): boolean {
-        if (part === null) {
+        if (partRef === null) {
             return !expected;
         }
-        return HiddenSurfaceRenderer.contains(part, x, y) === expected || border!.isNearBorder(x, y);
+        return HiddenSurfaceRenderer.contains(partRef, x, y) === expected || borderRef!.isNearBorder(x, y);
     }
 
     /**
@@ -1819,14 +1975,16 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     middle points of its edges, and the centroids of the triangles at its
     vertices (inside the polygon at its ears)
     */
-    private static samplePoints(polygon: Polygon2D): ArrayList<number[]> {
+    /// BORROW: `polygonRef`: valid during the call
+    private static samplePoints(polygonRef: Polygon2D): ArrayList<number[]> {
         const points = new ArrayList<number[]>();
-        for (const loop of polygon.getLoops()) {
-            const n: number = loop.getVertices().length;
+        /// BORROW: element of `polygonRef.getLoops()`; valid in this function
+        for (const loopRef of polygonRef.getLoops()) {
+            const n: number = loopRef.getVertices().length;
             for (let i = 0; i < n; i++) {
-                const p: Vertex2D = loop.getVertices()[(i + n - 1) % n]!;
-                const q: Vertex2D = loop.getVertices()[i]!;
-                const r: Vertex2D = loop.getVertices()[(i + 1) % n]!;
+                const p: Vertex2D = loopRef.getVertices()[(i + n - 1) % n]!;
+                const q: Vertex2D = loopRef.getVertices()[i]!;
+                const r: Vertex2D = loopRef.getVertices()[(i + 1) % n]!;
                 points.add([q.getX(), q.getY()]);
                 points.add([(q.getX() + r.getX()) / 2.0, (q.getY() + r.getY()) / 2.0]);
                 points.add([(p.getX() + q.getX() + r.getX()) / 3.0, (p.getY() + q.getY() + r.getY()) / 3.0]);
@@ -1839,20 +1997,23 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     Adds the parts of a clip result to a list, discarding the contours that
     are degenerate strips (see `SLIVER_WIDTH`).
     */
-    private static addWithoutSlivers(list: ArrayList<_WeilerAthertonArea>, polygon: Polygon2D | null): void {
-        if (polygon === null) {
+    /// BORROW: `polygonRef`: valid during the call
+    private static addWithoutSlivers(list: ArrayList<_WeilerAthertonArea>, polygonRef: Polygon2D | null): void {
+        if (polygonRef === null) {
             return;
         }
+        /// OWN: handed to the new `_WeilerAthertonArea`
         const clean = new Polygon2D();
         let empty = true;
         clean.getLoops().length = 0;
-        for (const loop of polygon.getLoops()) {
-            const area: number = Math.abs(HiddenSurfaceRenderer.signedArea(loop));
-            const halfPerimeter: number = HiddenSurfaceRenderer.perimeter(loop) / 2.0;
+        /// BORROW: element of `polygonRef.getLoops()`; valid in this function
+        for (const loopRef of polygonRef.getLoops()) {
+            const area: number = Math.abs(HiddenSurfaceRenderer.signedArea(loopRef));
+            const halfPerimeter: number = HiddenSurfaceRenderer.perimeter(loopRef) / 2.0;
             if (halfPerimeter <= 0.0 || area / halfPerimeter < HiddenSurfaceRenderer.SLIVER_WIDTH) {
                 continue;
             }
-            HiddenSurfaceRenderer.copyLoop(clean, loop);
+            HiddenSurfaceRenderer.copyLoop(clean, loopRef);
             empty = false;
         }
         if (!empty) {
@@ -1876,6 +2037,7 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         const sources = new ArrayList<_WeilerAthertonSourcePolygon>();
         const projection: Matrix4x4d = camera.calculateProjectionMatrix();
         const depthSign: number = HiddenSurfaceRenderer.depthSign(camera, projection);
+        /// OWN: handed to the new `_WeilerAthertonArea`
         const windowPolygon = new Polygon2D();
         let i: number;
 
@@ -1883,44 +2045,59 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         windowPolygon.addVertex(HiddenSurfaceRenderer.SCALE, -HiddenSurfaceRenderer.SCALE);
         windowPolygon.addVertex(HiddenSurfaceRenderer.SCALE, HiddenSurfaceRenderer.SCALE);
         windowPolygon.addVertex(-HiddenSurfaceRenderer.SCALE, HiddenSurfaceRenderer.SCALE);
-        const window = new _WeilerAthertonArea(windowPolygon);
+        /// ARENA: area made by the renderer; released with it
+        const windowRef = new _WeilerAthertonArea(windowPolygon);
 
-        for (const body of solids) {
-            const geometry: Geometry | null = body.getGeometry();
-            if (!(geometry instanceof PolyhedralBoundedSolid)) {
+        /// BORROW: element of `solids`; valid in this function
+        for (const bodyRef of solids) {
+            /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+            const geometryRef: Geometry | null = bodyRef.getGeometry();
+            if (!(geometryRef instanceof PolyhedralBoundedSolid)) {
                 continue;
             }
-            const brep: PolyhedralBoundedSolid = geometry;
-            const transform: Matrix4x4d = body.getTransformationMatrix();
-            for (i = 0; i < brep.getPolygonsList().size(); i++) {
-                const face: _PolyhedralBoundedSolidFace = brep.getPolygonsList().get(i)!;
-                const source: _WeilerAthertonSourcePolygon | null = this.buildInputPolygon(
-                    face,
-                    body,
+            /// BORROW: `geometryRef`; valid in this function
+            const brepRef: PolyhedralBoundedSolid = geometryRef;
+            const transform: Matrix4x4d = bodyRef.getTransformationMatrix();
+            for (i = 0; i < brepRef.getPolygonsList().size(); i++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const faceRef: _PolyhedralBoundedSolidFace = brepRef.getPolygonsList().get(i)!;
+                /// BORROW: result of `HiddenSurfaceRenderer.buildInputPolygon`; valid in this function
+                const sourceRef: _WeilerAthertonSourcePolygon | null = this.buildInputPolygon(
+                    faceRef,
+                    bodyRef,
                     transform,
                     camera,
                     projection,
                     depthSign,
-                    window,
+                    windowRef,
                 );
-                if (source !== null) {
-                    sources.add(source);
+                if (sourceRef !== null) {
+                    sources.add(sourceRef);
                 }
             }
         }
         return sources;
     }
 
+    /// ARENA: `faceRef`: face of the B-rep solid of its body; released with the solid
+    /// BORROW: `bodyRef`: kept in attribute `bodyRef`
+    /// BORROW: `windowRef`: valid during the call
+    /// ARENA (return): source made by the renderer, or null; released with it
     private buildInputPolygon(
-        face: _PolyhedralBoundedSolidFace,
-        body: SimpleBody,
+        faceRef: _PolyhedralBoundedSolidFace,
+        bodyRef: SimpleBody,
         transform: Matrix4x4d,
         camera: Camera,
         projection: Matrix4x4d,
         depthSign: number,
-        window: _WeilerAthertonArea,
+        windowRef: _WeilerAthertonArea,
     ): _WeilerAthertonSourcePolygon | null {
-        const worldPlane: InfinitePlane | null = HiddenSurfaceRenderer.worldContainingPlane(face, body, transform);
+        /// OWN: released at the end of this function
+        const worldPlane: InfinitePlane | null = HiddenSurfaceRenderer.worldContainingPlane(
+            faceRef,
+            bodyRef,
+            transform,
+        );
         if (worldPlane === null || !HiddenSurfaceRenderer.isFrontFace(worldPlane, camera)) {
             return null;
         }
@@ -1929,23 +2106,27 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         // the near and far planes
         const loops = new ArrayList<ArrayList<number[]>>();
         let complete = true;
-        for (let i = 0; i < face.getBoundariesList().size(); i++) {
-            const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(i) ?? null;
+        for (let i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef: _PolyhedralBoundedSolidLoop | null = faceRef.getBoundariesList().get(i) ?? null;
             let clipLoop = new ArrayList<Vector4Dd>();
-            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
+            if (loopRef === null || loopRef.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
-            let he: _PolyhedralBoundedSolidHalfEdge | null = loop.getBoundaryStartHalfEdge()!;
-            const heStart: _PolyhedralBoundedSolidHalfEdge | null = he;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, result of
+            /// `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let heRef: _PolyhedralBoundedSolidHalfEdge | null = loopRef.getBoundaryStartHalfEdge()!;
+            /// BORROW: `heRef`; valid in this function
+            const heStartRef: _PolyhedralBoundedSolidHalfEdge | null = heRef;
             do {
-                if (he === null || he.getStartingVertex() === null) {
+                if (heRef === null || heRef.getStartingVertex() === null) {
                     break;
                 }
                 clipLoop.add(
-                    projection.multiply(new Vector4Dd(transform.multiply(he.getStartingVertex().getPosition()))),
+                    projection.multiply(new Vector4Dd(transform.multiply(heRef.getStartingVertex().getPosition()))),
                 );
-                he = he.next();
-            } while (he !== heStart);
+                heRef = heRef.next();
+            } while (heRef !== heStartRef);
 
             for (const p of clipLoop) {
                 if (p.z() + p.w() < 0.0 || p.w() - p.z() < 0.0) {
@@ -1993,12 +2174,14 @@ export class HiddenSurfaceRenderer extends RenderingElement {
             }
         }
 
-        const source = new _WeilerAthertonSourcePolygon();
-        if (!HiddenSurfaceRenderer.fitDepthPlane(loops.get(outer), source)) {
+        /// ARENA: source made by the renderer; released with it
+        const sourceRef = new _WeilerAthertonSourcePolygon();
+        if (!HiddenSurfaceRenderer.fitDepthPlane(loops.get(outer), sourceRef)) {
             // Seen edge-on
             return null;
         }
 
+        /// OWN: handed to the new `_WeilerAthertonArea`
         const projected = new Polygon2D();
         projected.getLoops().length = 0;
         HiddenSurfaceRenderer.addLoop(projected, loops.get(outer));
@@ -2009,38 +2192,40 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         }
 
         // Clip to the window of the view
-        let template = new _WeilerAthertonArea(projected);
-        if (!template.overlapsBox(window)) {
+        /// ARENA: area made by the renderer; released with it
+        let templateRef = new _WeilerAthertonArea(projected);
+        if (!templateRef.overlapsBox(windowRef)) {
             return null;
         }
         if (
-            template.getMinX() < window.getMinX() ||
-            template.getMaxX() > window.getMaxX() ||
-            template.getMinY() < window.getMinY() ||
-            template.getMaxY() > window.getMaxY()
+            templateRef.getMinX() < windowRef.getMinX() ||
+            templateRef.getMaxX() > windowRef.getMaxX() ||
+            templateRef.getMinY() < windowRef.getMinY() ||
+            templateRef.getMaxY() > windowRef.getMaxY()
         ) {
             const inside = new ArrayList<_WeilerAthertonArea>();
             const outside = new ArrayList<_WeilerAthertonArea>();
-            this.verifiedClip(window, template, inside, outside);
+            this.verifiedClip(windowRef, templateRef, inside, outside);
             if (inside.isEmpty()) {
                 return null;
             }
-            template = HiddenSurfaceRenderer.merged(inside);
+            templateRef = HiddenSurfaceRenderer.merged(inside);
             complete = false;
         }
 
-        source.setTemplate(template);
-        source.setNearestDepth(Double.MAX_VALUE);
-        for (const loop of template.getPolygon().getLoops()) {
-            for (const v of loop.getVertices()) {
-                source.setNearestDepth(Math.min(source.getNearestDepth(), source.depthAt(v.getX(), v.getY())));
+        sourceRef.setTemplate(templateRef);
+        sourceRef.setNearestDepth(Double.MAX_VALUE);
+        /// BORROW: element of `templateRef.getPolygon().getLoops()`; valid in this function
+        for (const loopRef of templateRef.getPolygon().getLoops()) {
+            for (const v of loopRef.getVertices()) {
+                sourceRef.setNearestDepth(Math.min(sourceRef.getNearestDepth(), sourceRef.depthAt(v.getX(), v.getY())));
             }
         }
-        source.setBody(body);
-        source.setFace(face);
-        source.setWorldPlane(worldPlane);
-        source.setComplete(complete);
-        return source;
+        sourceRef.setBody(bodyRef);
+        sourceRef.setFace(faceRef);
+        sourceRef.setWorldPlane(worldPlane);
+        sourceRef.setComplete(complete);
+        return sourceRef;
     }
 
     /**
@@ -2073,7 +2258,8 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     concave loops), as depth = a*x + b*y + c.
     @return false if the plane is parallel to the line of sight
     */
-    private static fitDepthPlane(loop: ArrayList<number[]>, source: _WeilerAthertonSourcePolygon): boolean {
+    /// BORROW: `sourceRef`: valid during the call
+    private static fitDepthPlane(loop: ArrayList<number[]>, sourceRef: _WeilerAthertonSourcePolygon): boolean {
         let nx = 0.0;
         let ny = 0.0;
         let nz = 0.0;
@@ -2100,9 +2286,9 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         cx /= n;
         cy /= n;
         cz /= n;
-        source.setDepthSlopeX(-nx / nz);
-        source.setDepthSlopeY(-ny / nz);
-        source.setDepthOffset(cz - source.getDepthSlopeX() * cx - source.getDepthSlopeY() * cy);
+        sourceRef.setDepthSlopeX(-nx / nz);
+        sourceRef.setDepthSlopeY(-ny / nz);
+        sourceRef.setDepthOffset(cz - sourceRef.getDepthSlopeX() * cx - sourceRef.getDepthSlopeY() * cy);
         return true;
     }
 
@@ -2145,28 +2331,34 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     normal (from the maintained plane of the face, a Newell fit, not from
     three vertices that could be at a reflex corner), or null if undefined
     */
+    /// BORROW: `faceRef`, `bodyRef`: valid during the call
+    /// OWN (return): new plane, or null; the caller keeps it
     private static worldContainingPlane(
-        face: _PolyhedralBoundedSolidFace,
-        body: SimpleBody,
+        faceRef: _PolyhedralBoundedSolidFace,
+        bodyRef: SimpleBody,
         transform: Matrix4x4d,
     ): InfinitePlane | null {
-        const localPlane: InfinitePlane | null = face.getContainingPlane();
+        /// OWN: released at the end of this function
+        const localPlane: InfinitePlane | null = faceRef.getContainingPlane();
         let pointOnFace: Vector3Dd | null = null;
 
         if (localPlane === null) {
             return null;
         }
-        for (let i = 0; i < face.getBoundariesList().size() && pointOnFace === null; i++) {
-            const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(i) ?? null;
-            const he: _PolyhedralBoundedSolidHalfEdge | null = loop !== null ? loop.getBoundaryStartHalfEdge() : null;
-            if (he !== null && he.getStartingVertex() !== null) {
-                pointOnFace = he.getStartingVertex().getPosition();
+        for (let i = 0; i < faceRef.getBoundariesList().size() && pointOnFace === null; i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef: _PolyhedralBoundedSolidLoop | null = faceRef.getBoundariesList().get(i) ?? null;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            const heRef: _PolyhedralBoundedSolidHalfEdge | null =
+                loopRef !== null ? loopRef.getBoundaryStartHalfEdge() : null;
+            if (heRef !== null && heRef.getStartingVertex() !== null) {
+                pointOnFace = heRef.getStartingVertex().getPosition();
             }
         }
         if (pointOnFace === null) {
             return null;
         }
-        const worldNormal: Vector3Dd = body.transformNormalToWorld(localPlane.getNormal());
+        const worldNormal: Vector3Dd = bodyRef.transformNormalToWorld(localPlane.getNormal());
         if (worldNormal.length() <= VSDK.EPSILON) {
             return null;
         }
@@ -2175,26 +2367,32 @@ export class HiddenSurfaceRenderer extends RenderingElement {
 
     //= 2D polygon utilities ==============================================
 
-    private static addLoop(polygon: Polygon2D, loop: ArrayList<number[]>): void {
-        polygon.nextLoop();
+    /// BORROW: `polygonRef`: valid during the call
+    private static addLoop(polygonRef: Polygon2D, loop: ArrayList<number[]>): void {
+        polygonRef.nextLoop();
         for (const p of loop) {
-            polygon.addVertex(p[0]!, p[1]!);
+            polygonRef.addVertex(p[0]!, p[1]!);
         }
     }
 
-    private static copyLoop(polygon: Polygon2D, loop: _Polygon2DContour): void {
-        polygon.nextLoop();
-        for (const v of loop.getVertices()) {
-            polygon.addVertex(v.getX(), v.getY());
+    /// BORROW: `polygonRef`, `loopRef`: valid during the call
+    private static copyLoop(polygonRef: Polygon2D, loopRef: _Polygon2DContour): void {
+        polygonRef.nextLoop();
+        for (const v of loopRef.getVertices()) {
+            polygonRef.addVertex(v.getX(), v.getY());
         }
     }
 
-    private static translated(polygon: Polygon2D, dx: number, dy: number): Polygon2D {
+    /// BORROW: `polygonRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    private static translated(polygonRef: Polygon2D, dx: number, dy: number): Polygon2D {
+        /// OWN: returned to the caller
         const result = new Polygon2D();
         result.getLoops().length = 0;
-        for (const loop of polygon.getLoops()) {
+        /// BORROW: element of `polygonRef.getLoops()`; valid in this function
+        for (const loopRef of polygonRef.getLoops()) {
             result.nextLoop();
-            for (const v of loop.getVertices()) {
+            for (const v of loopRef.getVertices()) {
                 result.addVertex(v.getX() + dx, v.getY() + dy);
             }
         }
@@ -2205,15 +2403,19 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     @return one area with all the contours of several areas (that do not
     overlap)
     */
+    /// ARENA (return): area made by the renderer; released with it
     private static merged(areas: ArrayList<_WeilerAthertonArea>): _WeilerAthertonArea {
         if (areas.size() === 1) {
             return areas.get(0);
         }
+        /// OWN: handed to the new `_WeilerAthertonArea`
         const result = new Polygon2D();
         result.getLoops().length = 0;
-        for (const area of areas) {
-            for (const loop of area.getPolygon().getLoops()) {
-                HiddenSurfaceRenderer.copyLoop(result, loop);
+        /// BORROW: element of `areas`; valid in this function
+        for (const areaRef of areas) {
+            /// BORROW: element of `areaRef.getPolygon().getLoops()`; valid in this function
+            for (const loopRef of areaRef.getPolygon().getLoops()) {
+                HiddenSurfaceRenderer.copyLoop(result, loopRef);
             }
         }
         return new _WeilerAthertonArea(result);
@@ -2223,21 +2425,22 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     Java's two `signedArea` overloads: the private one over a list of
     {x, y, ...} points, and the package-private one over a contour.
     */
-    public static signedArea(loop: ArrayList<number[]> | _Polygon2DContour): number {
+    /// BORROW: `loopRef`: valid during the call
+    public static signedArea(loopRef: ArrayList<number[]> | _Polygon2DContour): number {
         let area = 0.0;
-        if (loop instanceof _Polygon2DContour) {
-            const n: number = loop.getVertices().length;
+        if (loopRef instanceof _Polygon2DContour) {
+            const n: number = loopRef.getVertices().length;
             for (let i = 0; i < n; i++) {
-                const p: Vertex2D = loop.getVertices()[i]!;
-                const q: Vertex2D = loop.getVertices()[(i + 1) % n]!;
+                const p: Vertex2D = loopRef.getVertices()[i]!;
+                const q: Vertex2D = loopRef.getVertices()[(i + 1) % n]!;
                 area += p.getX() * q.getY() - q.getX() * p.getY();
             }
             return area / 2.0;
         }
-        const n: number = loop.size();
+        const n: number = loopRef.size();
         for (let i = 0; i < n; i++) {
-            const p: number[] = loop.get(i);
-            const q: number[] = loop.get((i + 1) % n);
+            const p: number[] = loopRef.get(i);
+            const q: number[] = loopRef.get((i + 1) % n);
             area += p[0]! * q[1]! - q[0]! * p[1]!;
         }
         return area / 2.0;
@@ -2247,19 +2450,22 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     Java's two `perimeter` overloads: over a contour, and over all the
     contours of a polygon.
     */
-    public static perimeter(loopOrPolygon: _Polygon2DContour | Polygon2D): number {
+    /// BORROW: `loopOrPolygonRef`: valid during the call
+    public static perimeter(loopOrPolygonRef: _Polygon2DContour | Polygon2D): number {
         let length = 0.0;
-        if (loopOrPolygon instanceof Polygon2D) {
-            for (const loop of loopOrPolygon.getLoops()) {
-                length += HiddenSurfaceRenderer.perimeter(loop);
+        if (loopOrPolygonRef instanceof Polygon2D) {
+            /// BORROW: element of `loopOrPolygonRef.getLoops()`; valid in this function
+            for (const loopRef of loopOrPolygonRef.getLoops()) {
+                length += HiddenSurfaceRenderer.perimeter(loopRef);
             }
             return length;
         }
-        const loop: _Polygon2DContour = loopOrPolygon;
-        const n: number = loop.getVertices().length;
+        /// BORROW: parameter `loopOrPolygonRef`; valid in this function
+        const loopRef: _Polygon2DContour = loopOrPolygonRef;
+        const n: number = loopRef.getVertices().length;
         for (let i = 0; i < n; i++) {
-            const p: Vertex2D = loop.getVertices()[i]!;
-            const q: Vertex2D = loop.getVertices()[(i + 1) % n]!;
+            const p: Vertex2D = loopRef.getVertices()[i]!;
+            const q: Vertex2D = loopRef.getVertices()[(i + 1) % n]!;
             length += JavaMath.hypot(q.getX() - p.getX(), q.getY() - p.getY());
         }
         return length;
@@ -2270,10 +2476,12 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     are counterclockwise (positive area) and its holes clockwise (negative
     area), as the clipper keeps them
     */
-    public static enclosedArea(polygon: Polygon2D): number {
+    /// BORROW: `polygonRef`: valid during the call
+    public static enclosedArea(polygonRef: Polygon2D): number {
         let area = 0.0;
-        for (const loop of polygon.getLoops()) {
-            area += HiddenSurfaceRenderer.signedArea(loop);
+        /// BORROW: element of `polygonRef.getLoops()`; valid in this function
+        for (const loopRef of polygonRef.getLoops()) {
+            area += HiddenSurfaceRenderer.signedArea(loopRef);
         }
         return area;
     }
@@ -2282,19 +2490,23 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     @return a copy of a clip result without its degenerate contours (with
     less than three vertices or with no area), or null if no contour is left
     */
-    public static withoutDegenerateContours(polygon: Polygon2D): Polygon2D | null {
+    /// BORROW: `polygonRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static withoutDegenerateContours(polygonRef: Polygon2D): Polygon2D | null {
+        /// OWN: returned to the caller
         const clean = new Polygon2D();
         let empty = true;
 
         clean.getLoops().length = 0;
-        for (const loop of polygon.getLoops()) {
+        /// BORROW: element of `polygonRef.getLoops()`; valid in this function
+        for (const loopRef of polygonRef.getLoops()) {
             if (
-                loop.getVertices().length < 3 ||
-                Math.abs(HiddenSurfaceRenderer.signedArea(loop)) <= HiddenSurfaceRenderer.AREA_EPSILON
+                loopRef.getVertices().length < 3 ||
+                Math.abs(HiddenSurfaceRenderer.signedArea(loopRef)) <= HiddenSurfaceRenderer.AREA_EPSILON
             ) {
                 continue;
             }
-            HiddenSurfaceRenderer.copyLoop(clean, loop);
+            HiddenSurfaceRenderer.copyLoop(clean, loopRef);
             empty = false;
         }
         return empty ? null : clean;
@@ -2303,22 +2515,25 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     /**
     @return true if the point is inside the polygon, for the even-odd rule
     */
-    public static contains(polygon: Polygon2D, x: number, y: number): boolean {
+    /// BORROW: `polygonRef`: valid during the call
+    public static contains(polygonRef: Polygon2D, x: number, y: number): boolean {
         let inside = false;
-        for (const loop of polygon.getLoops()) {
-            if (loop.getVertices().length >= 3 && HiddenSurfaceRenderer.containsInLoop(loop, x, y)) {
+        /// BORROW: element of `polygonRef.getLoops()`; valid in this function
+        for (const loopRef of polygonRef.getLoops()) {
+            if (loopRef.getVertices().length >= 3 && HiddenSurfaceRenderer.containsInLoop(loopRef, x, y)) {
                 inside = !inside;
             }
         }
         return inside;
     }
 
-    private static containsInLoop(loop: _Polygon2DContour, x: number, y: number): boolean {
+    /// BORROW: `loopRef`: valid during the call
+    private static containsInLoop(loopRef: _Polygon2DContour, x: number, y: number): boolean {
         let inside = false;
-        const n: number = loop.getVertices().length;
+        const n: number = loopRef.getVertices().length;
         for (let i = 0, j = n - 1; i < n; j = i++) {
-            const a: Vertex2D = loop.getVertices()[i]!;
-            const b: Vertex2D = loop.getVertices()[j]!;
+            const a: Vertex2D = loopRef.getVertices()[i]!;
+            const b: Vertex2D = loopRef.getVertices()[j]!;
             if (
                 a.getY() > y !== b.getY() > y &&
                 x < ((b.getX() - a.getX()) * (y - a.getY())) / (b.getY() - a.getY()) + a.getX()
@@ -2332,10 +2547,12 @@ export class HiddenSurfaceRenderer extends RenderingElement {
     /**
     @return {minX, minY, maxX, maxY} of the vertices of a polygon
     */
-    public static boundingBox(polygon: Polygon2D): number[] {
+    /// BORROW: `polygonRef`: valid during the call
+    public static boundingBox(polygonRef: Polygon2D): number[] {
         const box: number[] = [Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE];
-        for (const loop of polygon.getLoops()) {
-            for (const v of loop.getVertices()) {
+        /// BORROW: element of `polygonRef.getLoops()`; valid in this function
+        for (const loopRef of polygonRef.getLoops()) {
+            for (const v of loopRef.getVertices()) {
                 box[0] = Math.min(box[0]!, v.getX());
                 box[1] = Math.min(box[1]!, v.getY());
                 box[2] = Math.max(box[2]!, v.getX());
@@ -2355,43 +2572,54 @@ export namespace HiddenSurfaceRenderer {
         /// of the camera (from <-1, -1> at the lower left corner of the view
         /// to <1, 1> at its upper right corner). Main contours are
         /// counterclockwise and holes clockwise.
+        /// OWN: part of this object; released with it
         private readonly area: Polygon2D;
         /// Body the face belongs to
-        private readonly body: SimpleBody;
+        /// BORROW: body of the scene of the caller; must outlive this object
+        private readonly bodyRef: SimpleBody;
         /// Face whose visible area is given
-        private readonly face: _PolyhedralBoundedSolidFace;
+        /// ARENA: face of the B-rep solid of its body; released with the solid
+        private readonly faceRef: _PolyhedralBoundedSolidFace;
         /// Plane of the face in world coordinates, with an outward normal
         private readonly worldPlane: InfinitePlane;
         /// Lights reaching the area (ambient lights included), or null if
         /// shadows were not computed
+        /// OWN: part of this object; released with it
         private readonly lights: ArrayList<Light> | null;
 
         /** Package-private in Java. */
-        public constructor(area: Polygon2D, source: _WeilerAthertonSourcePolygon, lights: ArrayList<Light> | null) {
+        /// OWN: `areaRef`: ownership passes to this object; released with it
+        /// OWN: `lights`: list; ownership passes to this object; released with it; its lights belong to the scene
+        /// BORROW: `sourceRef`: valid during the call
+        public constructor(area: Polygon2D, sourceRef: _WeilerAthertonSourcePolygon, lights: ArrayList<Light> | null) {
             super();
             this.area = area;
-            this.body = source.getBody()!;
-            this.face = source.getFace()!;
-            this.worldPlane = source.getWorldPlane()!;
+            this.bodyRef = sourceRef.getBody()!;
+            this.faceRef = sourceRef.getFace()!;
+            this.worldPlane = sourceRef.getWorldPlane()!;
             this.lights = lights;
         }
 
+        /// BORROW (return): attribute `areaRef`
         public getArea(): Polygon2D {
             return this.area;
         }
 
+        /// BORROW (return): attribute `bodyRef`
         public getBody(): SimpleBody {
-            return this.body;
+            return this.bodyRef;
         }
 
+        /// ARENA (return): face of the B-rep solid of its body; released with the solid
         public getFace(): _PolyhedralBoundedSolidFace {
-            return this.face;
+            return this.faceRef;
         }
 
         public getWorldPlane(): InfinitePlane {
             return this.worldPlane;
         }
 
+        /// BORROW (return): attribute `lights`
         public getLights(): ArrayList<Light> | null {
             return this.lights;
         }

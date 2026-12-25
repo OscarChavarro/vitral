@@ -11,6 +11,7 @@ constructor has no TypeScript counterpart, so every place Java writes
 way in and on the way out is the Java one.
 */
 export class RGBAColorPalette extends MediaEntity {
+    /// OWN: elements released with this object and in `init`, and in `setColorAt` when they are replaced
     private readonly colors: ColorRgba[] = [];
     private readonly positions: number[] = [];
 

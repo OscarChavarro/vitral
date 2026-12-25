@@ -34,34 +34,38 @@ export interface ParallelRaytracerSharedOutput {
     readonly depth: ZBuffer | null;
 }
 
+/// OWN: object of this module, made on the first use; lives as long as the program
 let transfer: ObjectGraphTransfer | null = null;
 
+/// OWN (return): new object; the caller owns it
 function outputTransfer(): ObjectGraphTransfer {
     if (transfer === null) {
         // As `SimpleSceneSnapshotTransfer`: the listeners, the control
         // specifications and the allocator are not carried
         transfer = new ObjectGraphTransfer(
             [RGBImageUncompressed, ZBuffer],
-            new Set<string>(["entityListeners", "controlSpecifications", "arrayAllocator"]),
+            new Set<string>(["entityListeners", "controlSpecifications", "arrayAllocatorRef"]),
         );
     }
     return transfer;
 }
 
 /**
-@param output image and depth buffer whose arrays are in shared memory
+@param outputRef image and depth buffer whose arrays are in shared memory
 @return what `decodeParallelRaytracerSharedOutput` rebuilds in a worker
 @throws Error when an array of the output is not in shared memory (it would
 be copied, and the worker would write its copy)
 */
-export function encodeParallelRaytracerSharedOutput(output: ParallelRaytracerSharedOutput): WorkerTransferValue {
-    return outputTransfer().encode({ image: output.image, depth: output.depth }, 1);
+/// BORROW: `outputRef`: valid during the call
+export function encodeParallelRaytracerSharedOutput(outputRef: ParallelRaytracerSharedOutput): WorkerTransferValue {
+    return outputTransfer().encode({ image: outputRef.image, depth: outputRef.depth }, 1);
 }
 
 /**
 @param descriptor what `encodeParallelRaytracerSharedOutput` gave
 @return the image and depth buffer, over the owner's memory
 */
+/// OWN (return): new object; the caller owns it
 export function decodeParallelRaytracerSharedOutput(descriptor: WorkerTransferValue): ParallelRaytracerSharedOutput {
     const output = outputTransfer().decode(descriptor) as { image?: unknown; depth?: unknown } | null;
     if (

@@ -13,6 +13,7 @@ export type ByteOrder = "BIG_ENDIAN" | "LITTLE_ENDIAN";
 export class ByteBuffer extends Buffer {
     private byteOrderValue: ByteOrder = "BIG_ENDIAN";
 
+    /// BORROW: `bytes`: array of the caller; must outlive this buffer
     private constructor(
         private readonly bytes: Uint8Array,
         position: number,
@@ -43,7 +44,8 @@ export class ByteBuffer extends Buffer {
 
     public get(): number;
     public get(index: number): number;
-    public get(destination: Uint8Array, offset?: number, length?: number): ByteBuffer;
+    /// BORROW: `destinationRef`: valid during the call
+    public get(destinationRef: Uint8Array, offset?: number, length?: number): ByteBuffer;
     public get(argument?: number | Uint8Array, offset = 0, length?: number): number | ByteBuffer {
         if (argument === undefined) return this.signed(this.bytes[this.takeToGet(1)] ?? 0);
         if (typeof argument === "number") return this.signed(this.bytes[this.at(argument, 1)] ?? 0);
@@ -155,6 +157,7 @@ export class ByteBuffer extends Buffer {
     public hasArray(): boolean {
         return true;
     }
+    /// BORROW (return): array of the caller that made the buffer
     public array(): Uint8Array {
         return this.bytes;
     }

@@ -30,10 +30,11 @@ export class TriangleRasterizer {
 
     private static fillColorOf(triangleIndex: number): RGBPixel {
         const entry = TriangleRasterizer.TRIANGLE_FILL_PALETTE[triangleIndex % TriangleRasterizer.PALETTE_SIZE]!;
-        const color: RGBPixel = new RGBPixel();
-        color.r = VSDK.unsigned8BitInteger2signedByte(entry[0]);
-        color.g = VSDK.unsigned8BitInteger2signedByte(entry[1]);
-        color.b = VSDK.unsigned8BitInteger2signedByte(entry[2]);
+        const color: RGBPixel = new RGBPixel(
+            VSDK.unsigned8BitInteger2signedByte(entry[0]),
+            VSDK.unsigned8BitInteger2signedByte(entry[1]),
+            VSDK.unsigned8BitInteger2signedByte(entry[2]),
+        );
         return color;
     }
 
@@ -98,10 +99,11 @@ export class TriangleRasterizer {
         transform: RenderTransform,
         borderColor: RGBPixel,
     ): void {
-        const edgeColor: RGBPixel = new RGBPixel();
-        edgeColor.r = VSDK.unsigned8BitInteger2signedByte(255);
-        edgeColor.g = VSDK.unsigned8BitInteger2signedByte(255);
-        edgeColor.b = VSDK.unsigned8BitInteger2signedByte(255);
+        const edgeColor: RGBPixel = new RGBPixel(
+            VSDK.unsigned8BitInteger2signedByte(255),
+            VSDK.unsigned8BitInteger2signedByte(255),
+            VSDK.unsigned8BitInteger2signedByte(255),
+        );
 
         for (let i = 0; i < triangulation.getTriangleCount(); ++i) {
             const vertexA: Vector2Dd = triangulation.getTriangleVertex(i, 0);

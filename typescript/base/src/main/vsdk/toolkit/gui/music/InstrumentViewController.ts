@@ -36,8 +36,10 @@ export class InstrumentViewController extends Controller {
     private static readonly LATENCY = 0.5;
 
     private readonly view: InstrumentView;
-    private readonly engine: MidiLiveEngine | null;
-    private listener: InstrumentViewListener | null;
+    /// BORROW: engine of the caller, may be null; must outlive this controller
+    private readonly engineRef: MidiLiveEngine | null;
+    /// BORROW: listener of the caller, may be null; must outlive this controller or be replaced before
+    private listenerRef: InstrumentViewListener | null;
     private pressed: InstrumentViewPart;
     /// The key of the piano under the pointer that presses it, or -1
     private pointedKey: number;
@@ -51,14 +53,15 @@ export class InstrumentViewController extends Controller {
     private heard: boolean;
 
     /**
-    @param inEngine plays the notes, with a synthesizer that has the instruments of the view, or null for a view that is
+    @param inEngineRef plays the notes, with a synthesizer that has the instruments of the view, or null for a view that is
     only seen
     */
-    public constructor(inView: InstrumentView, inEngine: MidiLiveEngine | null) {
+    /// BORROW: `inEngineRef`: kept in attribute `engineRef`
+    public constructor(inView: InstrumentView, inEngineRef: MidiLiveEngine | null) {
         super();
         this.view = inView;
-        this.engine = inEngine;
-        this.listener = null;
+        this.engineRef = inEngineRef;
+        this.listenerRef = null;
         this.pressed = InstrumentViewPart.of(InstrumentViewPartKind.NONE, -1);
         this.pointedKey = -1;
         this.typedKeys = new Array<number>(PianoTypingKeys.getSemitoneCount()).fill(0);
@@ -76,8 +79,9 @@ export class InstrumentViewController extends Controller {
         return this.view;
     }
 
-    public setListener(inListener: InstrumentViewListener | null): void {
-        this.listener = inListener;
+    /// BORROW: `inListenerRef`: kept in attribute `listenerRef`
+    public setListener(inListenerRef: InstrumentViewListener | null): void {
+        this.listenerRef = inListenerRef;
     }
 
     /**
@@ -90,14 +94,15 @@ export class InstrumentViewController extends Controller {
         this.secondsSincePress += passed;
         this.view.advanceMonitor(passed);
         this.heard = false;
-        if (this.engine === null) {
+        if (this.engineRef === null) {
             return;
         }
-        const wave = this.view.getWave();
-        this.engine.readWave(wave);
-        this.view.setWaveRate(this.engine.getSampleRate());
-        for (let i = 0; i < wave.length; i++) {
-            this.heard = this.heard || Math.abs(wave[i]!) > InstrumentViewController.SILENT_SAMPLE;
+        /// BORROW: result of `InstrumentView.getWave`; valid in this function
+        const waveRef = this.view.getWave();
+        this.engineRef.readWave(waveRef);
+        this.view.setWaveRate(this.engineRef.getSampleRate());
+        for (let i = 0; i < waveRef.length; i++) {
+            this.heard = this.heard || Math.abs(waveRef[i]!) > InstrumentViewController.SILENT_SAMPLE;
         }
     }
 
@@ -109,8 +114,8 @@ export class InstrumentViewController extends Controller {
     }
 
     public dispose(): void {
-        if (this.engine !== null) {
-            this.engine.stop();
+        if (this.engineRef !== null) {
+            this.engineRef.stop();
         }
     }
 
@@ -129,11 +134,11 @@ export class InstrumentViewController extends Controller {
         this.channels[key] = this.view.isPercussion()
             ? GeneralMidi.PERCUSSION_CHANNEL
             : InstrumentViewController.PROGRAM_CHANNEL;
-        if (this.engine === null) {
+        if (this.engineRef === null) {
             return;
         }
         if (!this.view.isPercussion()) {
-            this.engine.processEvent(
+            this.engineRef.processEvent(
                 MidiEvent.ofChannel(
                     0,
                     MidiEventCommand.PROGRAM_CHANGE,
@@ -143,7 +148,7 @@ export class InstrumentViewController extends Controller {
                 ),
             );
         }
-        this.engine.processEvent(
+        this.engineRef.processEvent(
             MidiEvent.ofChannel(
                 0,
                 MidiEventCommand.NOTE_ON,
@@ -159,8 +164,8 @@ export class InstrumentViewController extends Controller {
             return;
         }
         this.view.releaseKey(key);
-        if (this.engine !== null) {
-            this.engine.processEvent(MidiEvent.ofChannel(0, MidiEventCommand.NOTE_OFF, this.channels[key]!, key, 0));
+        if (this.engineRef !== null) {
+            this.engineRef.processEvent(MidiEvent.ofChannel(0, MidiEventCommand.NOTE_OFF, this.channels[key]!, key, 0));
         }
     }
 
@@ -190,8 +195,8 @@ export class InstrumentViewController extends Controller {
             return;
         }
         this.view.selectElement(instrument, element);
-        if (this.listener !== null) {
-            this.listener.instrumentPartPicked(instrument, element);
+        if (this.listenerRef !== null) {
+            this.listenerRef.instrumentPartPicked(instrument, element);
         }
     }
 

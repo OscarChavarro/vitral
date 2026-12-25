@@ -28,25 +28,27 @@ export class VisibilityClassifier {
         this.withRegions = inWithRegions;
     }
 
-    public classify(receiver: TriangleElement, source: TriangleElement): ShadowRegions.Visibility {
+    /// BORROW: `receiverRef`, `sourceRef`: valid during the call
+    public classify(receiverRef: TriangleElement, sourceRef: TriangleElement): ShadowRegions.Visibility {
         if (!this.withRegions) {
             return ShadowRegions.Visibility.PARTIAL;
         }
-        const sourcePolygon = source.getMesh().getSourcePolygonIndex();
-        if (sourcePolygon < 0 || source.getMesh().getSourceLevel() !== VisibilityClassifier.TRUSTED_LEVEL) {
+        const sourcePolygon = sourceRef.getMesh().getSourcePolygonIndex();
+        if (sourcePolygon < 0 || sourceRef.getMesh().getSourceLevel() !== VisibilityClassifier.TRUSTED_LEVEL) {
             return ShadowRegions.Visibility.PARTIAL;
         }
-        const regions = receiver.getMesh().getDiscontinuities().getRegions(sourcePolygon);
-        if (regions === null) {
+        /// BORROW: result of `DiscontinuityTable.getRegions`; valid in this function
+        const regionsRef = receiverRef.getMesh().getDiscontinuities().getRegions(sourcePolygon);
+        if (regionsRef === null) {
             // No occluder casts a shadow of the source on the patch
             return ShadowRegions.Visibility.VISIBLE;
         }
-        if (receiver.hasSegmentsOf(sourcePolygon)) {
+        if (receiverRef.hasSegmentsOf(sourcePolygon)) {
             return ShadowRegions.Visibility.PARTIAL;
         }
-        return regions.classify(
-            receiver.getPlaneCentroid(),
-            VisibilityClassifier.RELATIVE_TOLERANCE * receiver.getMesh().getSize(),
+        return regionsRef.classify(
+            receiverRef.getPlaneCentroid(),
+            VisibilityClassifier.RELATIVE_TOLERANCE * receiverRef.getMesh().getSize(),
         );
     }
 
@@ -57,15 +59,21 @@ export class VisibilityClassifier {
     patch, PARTIAL on a region boundary, for an unclassified pair and for a
     source that is not a trusted primary source
     */
-    public static classifyPoint(receiver: PatchMesh, source: PatchMesh, point: Vector2Dd): ShadowRegions.Visibility {
-        const sourcePolygon = source.getSourcePolygonIndex();
-        if (sourcePolygon < 0 || source.getSourceLevel() !== VisibilityClassifier.TRUSTED_LEVEL) {
+    /// BORROW: `receiverRef`, `sourceRef`: valid during the call
+    public static classifyPoint(
+        receiverRef: PatchMesh,
+        sourceRef: PatchMesh,
+        point: Vector2Dd,
+    ): ShadowRegions.Visibility {
+        const sourcePolygon = sourceRef.getSourcePolygonIndex();
+        if (sourcePolygon < 0 || sourceRef.getSourceLevel() !== VisibilityClassifier.TRUSTED_LEVEL) {
             return ShadowRegions.Visibility.PARTIAL;
         }
-        const regions = receiver.getDiscontinuities().getRegions(sourcePolygon);
-        if (regions === null) {
+        /// BORROW: result of `DiscontinuityTable.getRegions`; valid in this function
+        const regionsRef = receiverRef.getDiscontinuities().getRegions(sourcePolygon);
+        if (regionsRef === null) {
             return ShadowRegions.Visibility.VISIBLE;
         }
-        return regions.classify(point, VisibilityClassifier.RELATIVE_TOLERANCE * receiver.getSize());
+        return regionsRef.classify(point, VisibilityClassifier.RELATIVE_TOLERANCE * receiverRef.getSize());
     }
 }

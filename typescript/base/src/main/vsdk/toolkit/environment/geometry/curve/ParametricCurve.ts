@@ -72,7 +72,7 @@ export class ParametricCurve extends Curve {
 
     // This equation was derived as the answer of exercise 11.3 in
     // [FOLE1992], from equation base 11.11
-    public static LINEAR_MATRIX: Matrix4x4d = Matrix4x4d.copyOf([
+    public static readonly LINEAR_MATRIX: Matrix4x4d = Matrix4x4d.copyOf([
         [0.0, 0.0, 0.0, 1.0],
         [0.0, 0.0, 1.0, 1.0],
         [-1.0, 1.0, 0.0, 0.0],
@@ -80,7 +80,7 @@ export class ParametricCurve extends Curve {
     ]);
 
     // Equation 11.19 in [FOLE1992]
-    public static HERMITE_MATRIX: Matrix4x4d = Matrix4x4d.copyOf([
+    public static readonly HERMITE_MATRIX: Matrix4x4d = Matrix4x4d.copyOf([
         [2.0, -2.0, 1.0, 1.0],
         [-3.0, 3.0, -2.0, -1.0],
         [0.0, 0.0, 1.0, 0.0],
@@ -88,7 +88,7 @@ export class ParametricCurve extends Curve {
     ]);
 
     // Equation 11.28 in [FOLE1992]
-    public static BEZIER_MATRIX: Matrix4x4d = Matrix4x4d.copyOf([
+    public static readonly BEZIER_MATRIX: Matrix4x4d = Matrix4x4d.copyOf([
         [-1.0, 3.0, -3.0, 1.0],
         [3.0, -6.0, 3.0, 0.0],
         [-3.0, 3.0, 0.0, 0.0],
@@ -96,7 +96,7 @@ export class ParametricCurve extends Curve {
     ]);
 
     // Equation 11.34 in [FOLE1992], but NOT multiplied by 1/6. (why?)
-    public static UNRBSPLINE_MATRIX: Matrix4x4d = Matrix4x4d.copyOf([
+    public static readonly UNRBSPLINE_MATRIX: Matrix4x4d = Matrix4x4d.copyOf([
         [-1.0, 3.0, -3.0, 1.0],
         [3.0, -6.0, 3.0, 0.0],
         [-3.0, 0.0, 3.0, 0.0],
@@ -104,7 +104,7 @@ export class ParametricCurve extends Curve {
     ]);
 
     // Equation 11.47 in [FOLE1992], but NOT multiplied by T. (why?)
-    public static CATMULL_ROM_MATRIX: Matrix4x4d = Matrix4x4d.copyOf([
+    public static readonly CATMULL_ROM_MATRIX: Matrix4x4d = Matrix4x4d.copyOf([
         [-0.5, 1.5, -1.5, 0.5],
         [1.0, -2.5, 2.0, -0.5],
         [-0.5, 0.0, 0.5, 0.0],
@@ -304,6 +304,7 @@ export class ParametricCurve extends Curve {
         return true;
     }
 
+    /// BORROW (return): result of `ParametricCurve.getListed`
     public getPoint(pos: number): Vector3Dd[] | null {
         return this.getListed(this.points, pos);
     }
@@ -629,7 +630,9 @@ export class ParametricCurve extends Curve {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array {
+        /// OWN: returned to the caller
         const minmax: Float64Array = new Float64Array(6);
         let i: number, j: number;
 
@@ -711,7 +714,9 @@ export class ParametricCurve extends Curve {
     piece of the curve.
     @return a new buffer with the segments approximating the curve
     */
+    /// OWN (return): new object; the caller owns it
     public override exportToCalligraphic3DBuffer(): Calligraphic3DBuffer {
+        /// OWN: returned to the caller
         const lines: Calligraphic3DBuffer = new Calligraphic3DBuffer();
         let i: number, j: number;
 

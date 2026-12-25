@@ -11,17 +11,23 @@ export class SnellRefraction {
     /**
     Writes the transmitted direction for relative index eta = n1 / n2 and
     returns true, or returns false when the angle exceeds the critical
-    angle (total internal reflection) and leaves `outDirection` untouched.
-    `outDirection` is a one-element output holder.
+    angle (total internal reflection) and leaves `outDirectionRef` untouched.
+    `outDirectionRef` is a one-element output holder.
     */
-    public static refract(towardViewer: Vector3Dd, normal: Vector3Dd, eta: number, outDirection: Vector3Dd[]): boolean {
+    /// BORROW: `outDirectionRef`: valid during the call
+    public static refract(
+        towardViewer: Vector3Dd,
+        normal: Vector3Dd,
+        eta: number,
+        outDirectionRef: Vector3Dd[],
+    ): boolean {
         const cosI: number = towardViewer.dotProduct(normal);
         const k: number = 1.0 - eta * eta * (1.0 - cosI * cosI);
         if (k < 0.0) {
             return false;
         }
         const c: number = eta * cosI - Math.sqrt(k);
-        outDirection[0] = new Vector3Dd(
+        outDirectionRef[0] = new Vector3Dd(
             -eta * towardViewer.x() + c * normal.x(),
             -eta * towardViewer.y() + c * normal.y(),
             -eta * towardViewer.z() + c * normal.z(),

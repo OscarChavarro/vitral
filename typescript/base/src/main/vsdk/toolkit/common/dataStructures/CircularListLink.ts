@@ -1,15 +1,18 @@
 export class CircularListLink {
-    private nextLink: CircularListLink | null;
+    /// ARENA: next link of the same ring; whoever adds the links owns them
+    private nextLinkRef: CircularListLink | null;
 
     public constructor() {
-        this.nextLink = null;
+        this.nextLinkRef = null;
     }
 
+    /// ARENA (return): attribute `nextLinkRef`
     public getNextLink(): CircularListLink | null {
-        return this.nextLink;
+        return this.nextLinkRef;
     }
 
-    public setNextLink(value: CircularListLink | null): void {
-        this.nextLink = value;
+    /// ARENA: `valueRef`: kept in attribute `nextLinkRef`
+    public setNextLink(valueRef: CircularListLink | null): void {
+        this.nextLinkRef = valueRef;
     }
 }

@@ -70,6 +70,7 @@ export class DoomPictureAnimationRange {
         Object.freeze(this);
     }
 
+    /// OWN (return): new list of the static values; the caller owns it
     public static values(): DoomPictureAnimationRange[] {
         return [...DoomPictureAnimationRange.VALUES];
     }

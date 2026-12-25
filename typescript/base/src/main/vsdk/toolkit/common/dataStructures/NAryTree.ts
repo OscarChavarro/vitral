@@ -7,62 +7,77 @@ import { _NAryTreeNode } from "./_NAryTreeNode.js";
 
 /** Java-compatible N-ary tree. Roots are level one and values are expected unique. */
 export class NAryTree<T> extends FundamentalEntity {
+    /// OWN: root of the tree, made here or given to `setRoot`; released with this tree
     private root: _NAryTreeNode<T> | null;
     public constructor(rootContent?: T) {
         super();
         this.root = arguments.length === 0 ? null : new _NAryTreeLeafNode(rootContent as T);
     }
+    /// BORROW (return): attribute `root`
     public getRoot(): _NAryTreeNode<T> | null {
         return this.root;
     }
+    /// OWN: `root`: ownership passes to `root`
     public setRoot(root: _NAryTreeNode<T> | null): void {
         this.root = root;
     }
+    /// BORROW (return): result of `NAryTree.search`
     public searchNodeByContent(key: T): _NAryTreeNode<T> | null {
         return this.root === null ? null : this.search(this.root, key);
     }
 
     public addChild(existingNodeData: T, newData: T): boolean {
-        const parent = this.searchNodeByContent(existingNodeData);
-        if (parent === null) return false;
-        if (parent instanceof _NAryTreeIntermediateNode) {
-            parent.getChildren().push(new _NAryTreeLeafNode(newData));
+        /// BORROW: result of `NAryTree.searchNodeByContent`; valid in this function
+        const parentRef = this.searchNodeByContent(existingNodeData);
+        if (parentRef === null) return false;
+        if (parentRef instanceof _NAryTreeIntermediateNode) {
+            parentRef.getChildren().push(new _NAryTreeLeafNode(newData));
             return true;
         }
-        if (parent instanceof _NAryTreeLeafNode) {
-            if (parent === this.root) {
-                const node = new _NAryTreeIntermediateNode(parent.getData());
+        if (parentRef instanceof _NAryTreeLeafNode) {
+            if (parentRef === this.root) {
+                /// OWN: kept in attribute `root`
+                const node = new _NAryTreeIntermediateNode(parentRef.getData());
                 node.getChildren().push(new _NAryTreeLeafNode(newData));
                 this.root = node;
                 return true;
             } else {
-                const grandparent = this.searchParent(this.root!, parent);
-                if (grandparent === null) {
+                /// BORROW: result of `NAryTree.searchParent`; valid in this function
+                const grandparentRef = this.searchParent(this.root!, parentRef);
+                if (grandparentRef === null) {
                     Logger.reportMessage(this, VSDK.FATAL_ERROR, "addChild", "unexpected structure! ");
                     return false;
                 }
-                return grandparent.replaceChild(parent, new _NAryTreeLeafNode(newData));
+                return grandparentRef.replaceChild(parentRef, new _NAryTreeLeafNode(newData));
             }
         }
         Logger.reportMessage(this, VSDK.FATAL_ERROR, "addChild", "unexpected node subclass");
         return false;
     }
 
-    private search(node: _NAryTreeNode<T>, key: T): _NAryTreeNode<T> | null {
-        if (this.dataEquals(node.getData(), key)) return node;
-        if (!(node instanceof _NAryTreeIntermediateNode)) return null;
-        for (const child of node.getChildren()) {
-            const candidate = this.search(child, key);
-            if (candidate !== null) return candidate;
+    /// BORROW: `nodeRef`: valid during the call
+    /// BORROW (return): parameter `nodeRef`, `candidateRef`
+    private search(nodeRef: _NAryTreeNode<T>, key: T): _NAryTreeNode<T> | null {
+        if (this.dataEquals(nodeRef.getData(), key)) return nodeRef;
+        if (!(nodeRef instanceof _NAryTreeIntermediateNode)) return null;
+        /// BORROW: element of `nodeRef.getChildren()`; valid in this function
+        for (const childRef of nodeRef.getChildren()) {
+            /// BORROW: result of `NAryTree.search`; valid in this function
+            const candidateRef = this.search(childRef, key);
+            if (candidateRef !== null) return candidateRef;
         }
         return null;
     }
-    private searchParent(node: _NAryTreeNode<T>, key: _NAryTreeNode<T>): _NAryTreeIntermediateNode<T> | null {
-        if (!(node instanceof _NAryTreeIntermediateNode)) return null;
-        if (node.getChildren().includes(key)) return node;
-        for (const child of node.getChildren()) {
-            const candidate = this.searchParent(child, key);
-            if (candidate !== null) return candidate;
+    /// BORROW: `nodeRef`, `keyRef`: valid during the call
+    /// BORROW (return): parameter `nodeRef`, `candidateRef`
+    private searchParent(nodeRef: _NAryTreeNode<T>, keyRef: _NAryTreeNode<T>): _NAryTreeIntermediateNode<T> | null {
+        if (!(nodeRef instanceof _NAryTreeIntermediateNode)) return null;
+        if (nodeRef.getChildren().includes(keyRef)) return nodeRef;
+        /// BORROW: element of `nodeRef.getChildren()`; valid in this function
+        for (const childRef of nodeRef.getChildren()) {
+            /// BORROW: result of `NAryTree.searchParent`; valid in this function
+            const candidateRef = this.searchParent(childRef, keyRef);
+            if (candidateRef !== null) return candidateRef;
         }
         return null;
     }

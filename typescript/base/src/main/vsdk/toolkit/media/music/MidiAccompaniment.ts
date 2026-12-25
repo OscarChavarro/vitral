@@ -9,6 +9,7 @@ a game: it starts where the other one is, is paused with it, and starts again
 each time it ends.
 */
 export class MidiAccompaniment {
+    /// OWN: part of this object; released with it
     private readonly player: MidiPlayer;
 
     /// Whether it goes with the other one, though nothing could play it
@@ -17,6 +18,7 @@ export class MidiAccompaniment {
     /**
     The player is of this accompaniment, which disposes it
     */
+    /// OWN: `inPlayer`: ownership passes to this object; released with it
     public constructor(inPlayer: MidiPlayer) {
         this.player = inPlayer;
         this.going = false;

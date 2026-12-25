@@ -13,26 +13,28 @@ export class SharedTableHandles<T> {
     private readonly handles: (T | undefined)[] = [];
 
     /**
-    @param table the rows
+    @param tableRef the rows
     @param factory creates the handle of a row
     */
+    /// BORROW: `tableRef`: table of the caller; must outlive these handles
     public constructor(
-        private readonly table: SharedTable,
+        private readonly tableRef: SharedTable,
         private readonly factory: (table: SharedTable, row: number) => T,
     ) {}
 
+    /// BORROW (return): attribute `tableRef`
     public getTable(): SharedTable {
-        return this.table;
+        return this.tableRef;
     }
 
     /** @return the handle of the row, created the first time */
     public get(row: number): T {
-        if (!Number.isInteger(row) || row < 0 || row >= this.table.getRowCount()) {
+        if (!Number.isInteger(row) || row < 0 || row >= this.tableRef.getRowCount()) {
             throw new IllegalArgumentException("Row " + row + " is not in the table");
         }
         let handle: T | undefined = this.handles[row];
         if (handle === undefined) {
-            handle = this.factory(this.table, row);
+            handle = this.factory(this.tableRef, row);
             this.handles[row] = handle;
         }
         return handle;

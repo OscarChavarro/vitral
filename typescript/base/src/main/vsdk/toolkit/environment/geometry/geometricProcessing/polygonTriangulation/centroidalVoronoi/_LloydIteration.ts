@@ -115,6 +115,7 @@ export class _LloydIteration {
     public run(numberOfIterations: number): void {
         // Fill list containing moving vertices
         const movingVertices: Vertex[] = [];
+        /// OWN: released at the end of this function
         const vit = this.cdt.finiteVerticesBegin();
         for (; !vit.equals(this.cdt.finiteVerticesEnd()); vit.increment()) {
             if (
@@ -298,9 +299,10 @@ export class _LloydIteration {
     */
     private updateMesh(moves: readonly _LloydIteration.Move[]): void {
         // Apply moves in triangulation
-        for (const move of moves) {
-            const v = move.vertex;
-            const newPosition = move.position;
+        /// BORROW: element of `moves`; valid in this function
+        for (const moveRef of moves) {
+            const v = moveRef.getVertex();
+            const newPosition = moveRef.getPosition();
             const size = v.getSizingInfo();
 
             //cdt.move(v, newPosition);
@@ -338,12 +340,20 @@ export class _LloydIteration {
 
 export namespace _LloydIteration {
     export class Move {
-        public readonly vertex: Vertex;
-        public readonly position: Vector2Dd;
+        private readonly vertex: Vertex;
+        private readonly position: Vector2Dd;
 
         public constructor(vertex: Vertex, position: Vector2Dd) {
             this.vertex = vertex;
             this.position = position;
+        }
+
+        public getVertex(): Vertex {
+            return this.vertex;
+        }
+
+        public getPosition(): Vector2Dd {
+            return this.position;
         }
     }
 }

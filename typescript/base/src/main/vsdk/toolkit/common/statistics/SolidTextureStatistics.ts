@@ -2,12 +2,14 @@
 export class SolidTextureStatistics {
     private callsToNoise = 0n;
     private callsToDNoise = 0n;
-    public constructor(partsPerThread: readonly SolidTextureStatistics[] | null = null) {
+    /// BORROW: `partsPerThreadRef`: valid during the call
+    public constructor(partsPerThreadRef: readonly SolidTextureStatistics[] | null = null) {
         this.reset();
-        if (partsPerThread !== null)
-            for (const part of partsPerThread) {
-                this.callsToNoise += part.callsToNoise;
-                this.callsToDNoise += part.callsToDNoise;
+        /// BORROW: `partRef`: element of `partsPerThreadRef`; valid in this function
+        if (partsPerThreadRef !== null)
+            for (const partRef of partsPerThreadRef) {
+                this.callsToNoise += partRef.callsToNoise;
+                this.callsToDNoise += partRef.callsToDNoise;
             }
     }
     public reset(): void {

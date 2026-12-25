@@ -34,18 +34,19 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
 
     public constructor();
     /** Deep copy (cpp implicit copy constructor) */
-    public constructor(other: BinnedSahTriangleHierarchy);
-    public constructor(other?: BinnedSahTriangleHierarchy) {
-        if (other === undefined) {
+    /// BORROW: `otherRef`: valid during the call
+    public constructor(otherRef: BinnedSahTriangleHierarchy);
+    public constructor(otherRef?: BinnedSahTriangleHierarchy) {
+        if (otherRef === undefined) {
             super();
             this.hierarchy = new BinnedSahHierarchy();
             this.leafVertices = new Float64Array(0);
             return;
         }
-        super(other);
-        this.hierarchy = new BinnedSahHierarchy(other.hierarchy);
-        this.leafVertices = this.getArrayAllocator().allocateFloat64(other.leafVertices.length);
-        this.leafVertices.set(other.leafVertices);
+        super(otherRef);
+        this.hierarchy = new BinnedSahHierarchy(otherRef.hierarchy);
+        this.leafVertices = this.getArrayAllocator().allocateFloat64(otherRef.leafVertices.length);
+        this.leafVertices.set(otherRef.leafVertices);
     }
 
     public getMethod(): TriangleMeshAccelerationMethod {
@@ -87,6 +88,7 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
         this.leafVertices = leafVertices;
     }
 
+    /// BORROW: `workspaceRef`: valid during the call
     public firstHit(
         ray: Ray,
         positions: ArrayLike<number>,
@@ -95,18 +97,22 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
         outU: number[],
         outV: number[],
         outTriangle: number[],
-        workspace?: RayQueryWorkspace | null,
+        workspaceRef?: RayQueryWorkspace | null,
     ): boolean {
         if (this.builtTriangleCount <= 0 || this.hierarchy.getNodeCount() === 0) {
             return false;
         }
-        const scratch = workspace ? workspace.getBinnedSah() : new BinnedSahTraversalWorkspace();
+        const scratch = workspaceRef ? workspaceRef.getBinnedSah() : new BinnedSahTraversalWorkspace();
         const level = BinnedSahTraversalWorkspace.TRIANGLE_LEVEL;
-        const statistics: RaytraceCounters | null = workspace ? workspace.getStatistics() : null;
+        /// BORROW: result of `RayQueryWorkspace.getStatistics`; valid in this function
+        const statisticsRef: RaytraceCounters | null = workspaceRef ? workspaceRef.getStatistics() : null;
         const slab = scratch.getRaySlab(level, ray);
-        const bounds = this.hierarchy.getNodeBounds();
-        const links = this.hierarchy.getNodeLinks();
-        const orderArray = this.hierarchy.getPrimitiveOrder();
+        /// BORROW: result of `BinnedSahHierarchy.getNodeBounds`; valid in this function
+        const boundsRef = this.hierarchy.getNodeBounds();
+        /// BORROW: result of `BinnedSahHierarchy.getNodeLinks`; valid in this function
+        const linksRef = this.hierarchy.getNodeLinks();
+        /// BORROW: result of `BinnedSahHierarchy.getPrimitiveOrder`; valid in this function
+        const orderArrayRef = this.hierarchy.getPrimitiveOrder();
         const vertices = this.leafVertices;
 
         // Same initial bound and tie rule as the brute force loop.
@@ -115,9 +121,9 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
         let bestV = 0;
         let best = -1;
 
-        const rootDistance = slab.entry(bounds, 0, bestT);
+        const rootDistance = slab.entry(boundsRef, 0, bestT);
         if (rootDistance < 0.0) {
-            RaytraceStatistics.recordPrimitiveLevelTraversal(statistics, 0, 0);
+            RaytraceStatistics.recordPrimitiveLevelTraversal(statisticsRef, 0, 0);
             return false;
         }
         // Counted locally, reported once: no shared write per node.
@@ -125,11 +131,13 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
         let triangleTests = 0;
         // Traversal of casTraverseBlas (computeAccelerationStructure.glsl),
         // specialized for triangles: no virtual call per leaf entry.
-        const nodeStack = scratch.getNodeStack(level);
-        const distanceStack = scratch.getDistanceStack(level);
+        /// BORROW: result of `BinnedSahTraversalWorkspace.getNodeStack`; valid in this function
+        const nodeStackRef = scratch.getNodeStack(level);
+        /// BORROW: result of `BinnedSahTraversalWorkspace.getDistanceStack`; valid in this function
+        const distanceStackRef = scratch.getDistanceStack(level);
         let sp = 0;
-        nodeStack[sp] = 0;
-        distanceStack[sp] = rootDistance;
+        nodeStackRef[sp] = 0;
+        distanceStackRef[sp] = rootDistance;
         sp++;
 
         const t: number[] = [0];
@@ -139,12 +147,12 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
             sp--;
             // Strictly farther than the closest hit: nothing there can win, not
             // even a tie (which needs t == bestT).
-            if (distanceStack[sp]! > bestT) {
+            if (distanceStackRef[sp]! > bestT) {
                 continue;
             }
-            const node = nodeStack[sp]!;
-            const leftOrFirst = links[2 * node]!;
-            const count = links[2 * node + 1]!;
+            const node = nodeStackRef[sp]!;
+            const leftOrFirst = linksRef[2 * node]!;
+            const count = linksRef[2 * node + 1]!;
             nodeVisits++;
             if (count > 0) {
                 triangleTests += count;
@@ -156,7 +164,7 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
                     if (!Triangle.intersectRay(ray, v0, v1, v2, t, u, v)) {
                         continue;
                     }
-                    const triangle = orderArray[i]!;
+                    const triangle = orderArrayRef[i]!;
                     if (t[0]! < bestT || (t[0] === bestT && best >= 0 && triangle < best)) {
                         bestT = t[0]!;
                         bestU = u[0]!;
@@ -168,8 +176,8 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
             }
             let left = leftOrFirst;
             let right = left + 1;
-            let dl = slab.entry(bounds, left, bestT);
-            let dr = slab.entry(bounds, right, bestT);
+            let dl = slab.entry(boundsRef, left, bestT);
+            let dr = slab.entry(boundsRef, right, bestT);
             // Push the farther child first, so the nearer one is visited first.
             if (dl >= 0.0 && dr >= 0.0 && dl < dr) {
                 const swapNode = left;
@@ -182,7 +190,7 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
             if (sp + 2 > BinnedSahHierarchy.STACK_SIZE) {
                 // Unreachable with MAXIMUM_DEPTH < STACK_SIZE; never give a
                 // wrong answer if it happens.
-                RaytraceStatistics.recordPrimitiveLevelTraversal(statistics, nodeVisits, triangleTests);
+                RaytraceStatistics.recordPrimitiveLevelTraversal(statisticsRef, nodeVisits, triangleTests);
                 return TriangleAccelerationStructure.firstHitBruteForce(
                     ray,
                     positions,
@@ -191,21 +199,21 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
                     outU,
                     outV,
                     outTriangle,
-                    workspace ?? null,
+                    workspaceRef ?? null,
                 );
             }
             if (dl >= 0.0) {
-                nodeStack[sp] = left;
-                distanceStack[sp] = dl;
+                nodeStackRef[sp] = left;
+                distanceStackRef[sp] = dl;
                 sp++;
             }
             if (dr >= 0.0) {
-                nodeStack[sp] = right;
-                distanceStack[sp] = dr;
+                nodeStackRef[sp] = right;
+                distanceStackRef[sp] = dr;
                 sp++;
             }
         }
-        RaytraceStatistics.recordPrimitiveLevelTraversal(statistics, nodeVisits, triangleTests);
+        RaytraceStatistics.recordPrimitiveLevelTraversal(statisticsRef, nodeVisits, triangleTests);
         if (best < 0) {
             return false;
         }
@@ -216,6 +224,7 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
         return true;
     }
 
+    /// OWN (return): new object; the caller owns it
     public copy(): TriangleAccelerationStructure {
         return new BinnedSahTriangleHierarchy(this);
     }

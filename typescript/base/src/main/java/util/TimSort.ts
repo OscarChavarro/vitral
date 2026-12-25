@@ -16,7 +16,8 @@ export class TimSort<T> {
     private static readonly MIN_MERGE = 32;
     private static readonly MIN_GALLOP = 7;
 
-    private readonly a: T[];
+    /// BORROW: array being sorted, of the caller; valid during the sort
+    private readonly aRef: T[];
     private readonly c: (left: T, right: T) => number;
     private minGallop = TimSort.MIN_GALLOP;
     private stackSize = 0;
@@ -24,7 +25,7 @@ export class TimSort<T> {
     private readonly runLen: number[] = [];
 
     private constructor(a: T[], c: (left: T, right: T) => number) {
-        this.a = a;
+        this.aRef = a;
         this.c = c;
     }
 
@@ -42,6 +43,7 @@ export class TimSort<T> {
             return;
         }
 
+        /// OWN: released at the end of this function
         const ts = new TimSort<T>(a, c);
         const minRun = TimSort.minRunLength(nRemaining);
         do {
@@ -181,7 +183,7 @@ export class TimSort<T> {
     }
 
     private mergeAt(i: number): void {
-        const a = this.a;
+        const a = this.aRef;
         let base1 = this.runBase[i]!;
         let len1 = this.runLen[i]!;
         const base2 = this.runBase[i + 1]!;
@@ -355,7 +357,7 @@ export class TimSort<T> {
 
     private mergeLo(base1: number, len1: number, base2: number, len2: number): void {
         // Copy first run into temp array
-        const a = this.a;
+        const a = this.aRef;
         const tmp = a.slice(base1, base1 + len1);
 
         let cursor1 = 0; // Indexes into tmp array
@@ -444,7 +446,7 @@ export class TimSort<T> {
 
     private mergeHi(base1: number, len1: number, base2: number, len2: number): void {
         // Copy second run into temp array
-        const a = this.a;
+        const a = this.aRef;
         const tmp = a.slice(base2, base2 + len2);
         const tmpBase = 0;
 

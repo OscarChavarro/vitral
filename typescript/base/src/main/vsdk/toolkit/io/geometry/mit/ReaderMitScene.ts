@@ -71,8 +71,24 @@ import type { MitSceneResourceProvider } from "./MitSceneResourceProvider.js";
 
 /** The cpp `hasPlacement` and `placement` locals, shared with `place`. */
 class _PendingPlacement {
-    public hasPlacement = false;
-    public placement = new Matrix4x4d();
+    private hasPlacement = false;
+    private placement = new Matrix4x4d();
+
+    public isHasPlacement(): boolean {
+        return this.hasPlacement;
+    }
+
+    public setHasPlacement(value: boolean): void {
+        this.hasPlacement = value;
+    }
+
+    public getPlacement(): Matrix4x4d {
+        return this.placement;
+    }
+
+    public setPlacement(value: Matrix4x4d): void {
+        this.placement = value;
+    }
 }
 
 /**
@@ -102,20 +118,25 @@ export class ReaderMitScene extends FilePersistenceElement {
     private yaw: number;
     private pitch: number;
     private roll: number;
-    private currentTexture: Image | null;
-    private currentNormalMap: NormalMap | null;
+    /// BORROW: texture owned by the scene of the current import, or null; valid until the import ends
+    private currentTextureRef: Image | null;
+    /// BORROW: normal map owned by the scene of the current import, or null; valid until the import ends
+    private currentNormalMapRef: NormalMap | null;
     private readonly texturePaths = new ArrayList<string>();
+    /// BORROW: elements owned by the scene of the current import; valid until the import ends
     private readonly textures = new ArrayList<Image>();
     private readonly normalMapKeys = new ArrayList<string>();
+    /// BORROW: elements owned by the scene of the current import; valid until the import ends
     private readonly normalMaps = new ArrayList<NormalMap>();
 
-    public constructor(private readonly provider: MitSceneResourceProvider) {
+    /// BORROW: `providerRef`: provider of the caller; valid during the import
+    public constructor(private readonly providerRef: MitSceneResourceProvider) {
         super();
         this.yaw = 0;
         this.pitch = 0;
         this.roll = 0;
-        this.currentTexture = null;
-        this.currentNormalMap = null;
+        this.currentTextureRef = null;
+        this.currentNormalMapRef = null;
         this.sceneDirectory = "";
     }
 
@@ -125,8 +146,8 @@ export class ReaderMitScene extends FilePersistenceElement {
         this.yaw = 0;
         this.pitch = 0;
         this.roll = 0;
-        this.currentTexture = null;
-        this.currentNormalMap = null;
+        this.currentTextureRef = null;
+        this.currentNormalMapRef = null;
         this.texturePaths.clear();
         this.textures.clear();
         this.normalMapKeys.clear();
@@ -141,18 +162,21 @@ export class ReaderMitScene extends FilePersistenceElement {
     private resolveResource(path: string): string {
         if (path.length === 0 || path.charAt(0) === "/" || this.sceneDirectory.length === 0) return path;
         const fromScene = this.sceneDirectory + path;
-        if (this.provider.canOpen(fromScene)) {
+        if (this.providerRef.canOpen(fromScene)) {
             return fromScene;
         }
         return path;
     }
 
-    private loadTexture(path: string, scene: SimpleScene): Image | null {
+    /// BORROW: `sceneRef`: valid during the call
+    /// BORROW (return): image owned by the scene, or null when it can not be read
+    private loadTexture(path: string, sceneRef: SimpleScene): Image | null {
         for (let i = 0; i < this.texturePaths.size(); ++i)
             if (this.texturePaths.get(i) === path) return this.textures.get(i);
+        /// OWN: handed to `SimpleScene.addImage`, handed to list `textures`, returned to the caller
         let texture: RGBImageUncompressed | null;
         try {
-            texture = this.provider.importRGB(this.resolveResource(path));
+            texture = this.providerRef.importRGB(this.resolveResource(path));
         } catch {
             texture = null;
         }
@@ -161,13 +185,15 @@ export class ReaderMitScene extends FilePersistenceElement {
             texture = null;
         }
         if (texture === null) return null;
-        scene.addImage(texture);
+        sceneRef.addImage(texture);
         this.texturePaths.add(path);
         this.textures.add(texture);
         return texture;
     }
 
-    private loadNormalMap(path: string, scale: Vector3Dd, scene: SimpleScene): NormalMap | null {
+    /// BORROW: `sceneRef`: valid during the call
+    /// BORROW (return): normal map owned by the scene, or null when it can not be read
+    private loadNormalMap(path: string, scale: Vector3Dd, sceneRef: SimpleScene): NormalMap | null {
         // The cpp key formats the scale with "%.17g"; any exact (round trip)
         // formatting identifies the same scales.
         const key =
@@ -180,10 +206,11 @@ export class ReaderMitScene extends FilePersistenceElement {
             Double.toString(scale.z());
         for (let i = 0; i < this.normalMapKeys.size(); ++i)
             if (this.normalMapKeys.get(i) === key) return this.normalMaps.get(i);
+        /// OWN: released at the end of this function
         let bumpMap: IndexedColorImageUncompressed | null;
         try {
             const resolved = this.resolveResource(path);
-            bumpMap = ImagePersistence.importIndexedColor(this.provider.readAllBytes(resolved), resolved);
+            bumpMap = ImagePersistence.importIndexedColor(this.providerRef.readAllBytes(resolved), resolved);
         } catch {
             bumpMap = null;
         }
@@ -191,58 +218,63 @@ export class ReaderMitScene extends FilePersistenceElement {
             bumpMap = null;
         }
         if (bumpMap === null) return null;
+        /// OWN: handed to `SimpleScene.addNormalMap`, handed to list `normalMaps`, returned to the caller
         const normalMap = new NormalMap();
         normalMap.importBumpMap(bumpMap, scale);
-        scene.addNormalMap(normalMap);
+        sceneRef.addNormalMap(normalMap);
         this.normalMapKeys.add(key);
         this.normalMaps.add(normalMap);
         return normalMap;
     }
 
     /** Applies the current rotation about the body's origin. */
-    private applyRotation(body: SimpleBody): void {
+    /// BORROW: `bodyRef`: valid during the call
+    private applyRotation(bodyRef: SimpleBody): void {
         if (!this.hasRotation()) return;
         const rotation = new Matrix4x4d().eulerAnglesRotation(this.yaw, this.pitch, this.roll);
-        body.setRotation(rotation);
-        body.setRotationInverse(rotation.inverse());
+        bodyRef.setRotation(rotation);
+        bodyRef.setRotationInverse(rotation.inverse());
     }
 
     /** Applies the current rotation, texture and normal map. */
-    private dressBody(body: SimpleBody): void {
-        this.applyRotation(body);
-        if (this.currentTexture !== null) body.setTextureReference(this.currentTexture);
-        if (this.currentNormalMap !== null) body.setNormalMapReference(this.currentNormalMap);
+    /// BORROW: `bodyRef`: valid during the call
+    private dressBody(bodyRef: SimpleBody): void {
+        this.applyRotation(bodyRef);
+        if (this.currentTextureRef !== null) bodyRef.setTextureReference(this.currentTextureRef);
+        if (this.currentNormalMapRef !== null) bodyRef.setNormalMapReference(this.currentNormalMapRef);
     }
 
     /**
     Moves the bodies of an OBJ file into the scene, placed by the current
     rotation, the translation and a uniform scale; false when unreadable.
     */
+    /// BORROW: `fallbackMaterialRef`, `sceneRef`: valid during the call
     private importObj(
         path: string,
         translation: Vector3Dd,
         uniformScale: number,
-        fallbackMaterial: SimpleMaterial,
-        scene: SimpleScene,
+        fallbackMaterialRef: SimpleMaterial,
+        sceneRef: SimpleScene,
     ): boolean {
         const resolved = this.resolveResource(path);
-        if (!this.provider.canOpen(resolved)) return false;
+        if (!this.providerRef.canOpen(resolved)) return false;
         const imported = new SimpleScene();
-        this.provider.importEnvironment(resolved, imported);
+        this.providerRef.importEnvironment(resolved, imported);
         const bodies = imported.getSimpleBodies();
         if (bodies.isEmpty()) return false;
         const sceneRotation = new Matrix4x4d().eulerAnglesRotation(this.yaw, this.pitch, this.roll);
         for (let i = 0; i < bodies.size(); ++i) {
-            const body = bodies.get(i);
-            if (body.getMaterial() === null) body.setMaterial(new SimpleMaterial(fallbackMaterial));
-            const rotation = sceneRotation.multiply(body.getRotation());
-            const scale = body.getScale().multiply(uniformScale);
-            const position = sceneRotation.multiply(body.getPosition().multiply(uniformScale)).add(translation);
-            body.setRotation(rotation);
-            body.setRotationInverse(rotation.inverse());
-            body.setScale(scale);
-            body.setPosition(position);
-            scene.addBody(body);
+            /// BORROW: element of `bodies`; valid in this function
+            const bodyRef = bodies.get(i);
+            if (bodyRef.getMaterial() === null) bodyRef.setMaterial(new SimpleMaterial(fallbackMaterialRef));
+            const rotation = sceneRotation.multiply(bodyRef.getRotation());
+            const scale = bodyRef.getScale().multiply(uniformScale);
+            const position = sceneRotation.multiply(bodyRef.getPosition().multiply(uniformScale)).add(translation);
+            bodyRef.setRotation(rotation);
+            bodyRef.setRotationInverse(rotation.inverse());
+            bodyRef.setScale(scale);
+            bodyRef.setPosition(position);
+            sceneRef.addBody(bodyRef);
         }
         // The bodies now belong to the target scene.
         bodies.clear();
@@ -309,26 +341,29 @@ export class ReaderMitScene extends FilePersistenceElement {
     }
 
     /** Reads the scene file; relative resources are resolved from its directory. */
-    public importEnvironment(fileName: string, outScene: SimpleScene | null): void;
+    /// BORROW: `outSceneRef`: valid during the call
+    public importEnvironment(fileName: string, outSceneRef: SimpleScene | null): void;
     /**
     TypeScript and Java only: reads a scene from a stream. Without a file name,
     relative resources are resolved from the working directory.
     */
-    public importEnvironment(is: InputStream, outScene: SimpleScene | null): void;
-    public importEnvironment(source: string | InputStream, outScene: SimpleScene | null): void {
-        if (outScene === null) {
+    /// BORROW: `outSceneRef`: valid during the call
+    public importEnvironment(is: InputStream, outSceneRef: SimpleScene | null): void;
+    public importEnvironment(source: string | InputStream, outSceneRef: SimpleScene | null): void {
+        if (outSceneRef === null) {
             Logger.reportMessage(this, Logger.ERROR, "importEnvironment", "outScene is null");
             throw new VSDKFatalException("ReaderMitScene::importEnvironment: outScene is null");
         }
         if (typeof source !== "string") {
             const lines = ReaderMitScene.fgetsLines(source);
             source.close();
-            this.importLines("", lines, outScene);
+            this.importLines("", lines, outSceneRef);
             return;
         }
         let lines: ArrayList<string>;
         try {
-            const is = new ByteArrayInputStream(this.provider.readAllBytes(source));
+            /// OWN: released at the end of this function
+            const is = new ByteArrayInputStream(this.providerRef.readAllBytes(source));
             try {
                 lines = ReaderMitScene.fgetsLines(is);
             } finally {
@@ -338,21 +373,24 @@ export class ReaderMitScene extends FilePersistenceElement {
             Logger.reportMessage(this, Logger.ERROR, "importEnvironment", "could not open file");
             throw new VSDKFatalException("ReaderMitScene::importEnvironment: could not open file");
         }
-        this.importLines(source, lines, outScene);
+        this.importLines(source, lines, outSceneRef);
     }
 
-    private importLines(fileName: string, lines: ArrayList<string>, outScene: SimpleScene): void {
+    /// BORROW: `outSceneRef`: valid during the call
+    private importLines(fileName: string, lines: ArrayList<string>, outSceneRef: SimpleScene): void {
         const fail: (message: string) => never = ReaderMitScene.fail;
         const sscanf = _CScanf.sscanf;
-        outScene.clearOwnedElements();
+        outSceneRef.clearOwnedElements();
         this.resetState(fileName);
 
+        /// OWN: handed to `SimpleScene.addCamera`
         const camera = new Camera();
+        /// OWN: handed to `SimpleScene.addBackground`
         const background = new SimpleBackground();
-        outScene.addCamera(camera);
-        outScene.addBackground(background);
-        outScene.setActiveCameraIndex(0);
-        outScene.setActiveBackgroundIndex(0);
+        outSceneRef.addCamera(camera);
+        outSceneRef.addBackground(background);
+        outSceneRef.setActiveCameraIndex(0);
+        outSceneRef.setActiveBackgroundIndex(0);
 
         let eye = new Vector3Dd(0, 0, 10);
         let up = new Vector3Dd(0, 1, 0);
@@ -374,7 +412,9 @@ export class ReaderMitScene extends FilePersistenceElement {
         let csgBody: CsgBody | null = null;
         const csgNodes = new ArrayList<number>();
         // Open polynomial or blob block.
+        /// OWN: handed to `SceneSolid.setGeometry`
         let polynomial: PolynomialSurface | null = null;
+        /// OWN: handed to `SceneSolid.setGeometry`
         let blob: BlobSolid | null = null;
         // Open patch block: its subdivision settings and control points so far.
         let inPatch = false;
@@ -389,6 +429,7 @@ export class ReaderMitScene extends FilePersistenceElement {
             for (let j = 0; j < 4; j++) patchPoints[i]!.push(new Vector3Dd());
         }
         // Pending placement of the next primitive or outermost csg block.
+        /// OWN: released at the end of this function
         const pending = new _PendingPlacement();
 
         for (let lineIndex = 0; lineIndex < lines.size(); lineIndex++) {
@@ -439,7 +480,7 @@ export class ReaderMitScene extends FilePersistenceElement {
                     fail("ReaderMitScene: transform requires twelve numbers");
                 for (let i = 0; i < 12; ++i)
                     if (!Double.isFinite(m[i]![0]!)) fail("ReaderMitScene: transform requires finite numbers");
-                if (pending.hasPlacement) fail("ReaderMitScene: transform must be followed by a primitive");
+                if (pending.isHasPlacement()) fail("ReaderMitScene: transform must be followed by a primitive");
                 const v = (i: number): number => m[i]![0]!;
                 const rows = [
                     [v(0), v(1), v(2), v(3)],
@@ -447,8 +488,8 @@ export class ReaderMitScene extends FilePersistenceElement {
                     [v(8), v(9), v(10), v(11)],
                     [0, 0, 0, 1],
                 ];
-                pending.placement = new Matrix4x4d(rows);
-                pending.hasPlacement = true;
+                pending.setPlacement(new Matrix4x4d(rows));
+                pending.setHasPlacement(true);
             } else if (cmd === "poly") {
                 const order = [0];
                 const option = [""];
@@ -470,11 +511,12 @@ export class ReaderMitScene extends FilePersistenceElement {
                 if (index < 0) fail("ReaderMitScene: term powers exceed the polynomial order");
                 polynomial.getCoefficients()[index]! += coefficient[0]!;
             } else if (cmd === "end" && polynomial !== null) {
+                /// OWN: released at the end of this function
                 const body = new SimpleBody();
                 body.setGeometry(polynomial);
                 polynomial = null;
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                this.attach(body, pending, csgBody, csgNodes, outScene);
+                this.attach(body, pending, csgBody, csgNodes, outSceneRef);
             } else if (cmd === "blob") {
                 const threshold = [0];
                 const option = [""];
@@ -495,11 +537,12 @@ export class ReaderMitScene extends FilePersistenceElement {
                 blob.addComponent(component);
             } else if (cmd === "end" && blob !== null) {
                 if (blob.getComponentCount() === 0) fail("ReaderMitScene: blob requires a component");
+                /// OWN: released at the end of this function
                 const body = new SimpleBody();
                 body.setGeometry(blob);
                 blob = null;
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                this.attach(body, pending, csgBody, csgNodes, outScene);
+                this.attach(body, pending, csgBody, csgNodes, outSceneRef);
             } else if (cmd === "patch") {
                 if (csgBody !== null) fail("ReaderMitScene: patches are open surfaces and cannot be csg operands");
                 const method = [""];
@@ -559,12 +602,13 @@ export class ReaderMitScene extends FilePersistenceElement {
             } else if (cmd === "end" && inPatch) {
                 if (patchPointCount !== 16) fail("ReaderMitScene: patch takes 16 control points");
                 inPatch = false;
+                /// OWN: released at the end of this function
                 const body = new SimpleBody();
                 body.setGeometry(
                     new SubdividedBezierPatch(patchSubdivision, patchUSteps, patchVSteps, patchFlatness, patchPoints),
                 );
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                this.attach(body, pending, csgBody, csgNodes, outScene);
+                this.attach(body, pending, csgBody, csgNodes, outSceneRef);
             } else if (cmd === "heightfield") {
                 const path = [""];
                 const option = [""];
@@ -576,9 +620,10 @@ export class ReaderMitScene extends FilePersistenceElement {
                 let resolved = path[0]!;
                 const slash = fileName.lastIndexOf("/");
                 if (!path[0]!.startsWith("/") && slash >= 0) resolved = fileName.substring(0, slash + 1) + resolved;
+                /// OWN: handed to `SceneSolid.setGeometry`
                 let heightField: HeightFieldSolid | null = null;
                 try {
-                    heightField = this.provider.importHeightField(resolved);
+                    heightField = this.providerRef.importHeightField(resolved);
                 } catch (e) {
                     if (!(e instanceof VSDKFatalException)) throw e;
                     fail("ReaderMitScene: could not read the heightfield altimetry file");
@@ -592,13 +637,14 @@ export class ReaderMitScene extends FilePersistenceElement {
                     heightField.setBounds(minimum, maximum);
                     heightField.updateBlocks();
                 }
+                /// OWN: released at the end of this function
                 const body = new SimpleBody();
                 body.setGeometry(heightField);
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                this.attach(body, pending, csgBody, csgNodes, outScene);
+                this.attach(body, pending, csgBody, csgNodes, outSceneRef);
             } else if (cmd === "triangles") {
                 if (csgBody !== null) fail("ReaderMitScene: triangles cannot be csg operands");
-                if (pending.hasPlacement) fail("ReaderMitScene: triangles cannot be transformed");
+                if (pending.isHasPlacement()) fail("ReaderMitScene: triangles cannot be transformed");
                 if (inTriangles || inQuads) fail("ReaderMitScene: nested mesh block");
                 triangleGroup.reset();
                 inTriangles = true;
@@ -617,8 +663,9 @@ export class ReaderMitScene extends FilePersistenceElement {
                     throw new VSDKFatalException("ReaderMitScene: invalid triangle face");
                 }
             } else if (cmd === "end" && inTriangles) {
-                const mesh = triangleGroup.flush(outScene, currentMaterial);
-                if (mesh !== null) this.applyRotation(mesh);
+                /// BORROW: result of `ReaderMitTriangleGroup.flush`; valid in this function
+                const meshRef = triangleGroup.flush(outSceneRef, currentMaterial);
+                if (meshRef !== null) this.applyRotation(meshRef);
                 triangleGroup.reset();
                 inTriangles = false;
             } else if (cmd === "csg") {
@@ -644,7 +691,7 @@ export class ReaderMitScene extends FilePersistenceElement {
                     csgNodes.add(0);
                 } else {
                     if (fields === 2) fail("ReaderMitScene: only the outermost csg selects an evaluator");
-                    if (pending.hasPlacement) fail("ReaderMitScene: nested csg blocks cannot be transformed");
+                    if (pending.isHasPlacement()) fail("ReaderMitScene: nested csg blocks cannot be transformed");
                     const node = csgBody.addNode(csgNodes.get(csgNodes.size() - 1), operation);
                     if (node < 0) fail("ReaderMitScene: invalid csg node");
                     csgNodes.add(node);
@@ -652,7 +699,7 @@ export class ReaderMitScene extends FilePersistenceElement {
             } else if (cmd === "end" && csgBody !== null) {
                 csgNodes.remove(csgNodes.size() - 1);
                 if (csgNodes.size() === 0) {
-                    outScene.addBody(csgBody);
+                    outSceneRef.addBody(csgBody);
                     csgBody = null;
                 }
             } else if (cmd === "viewport") {
@@ -698,16 +745,18 @@ export class ReaderMitScene extends FilePersistenceElement {
                 const b = [0];
                 if (sscanf(javaLine, "%*s %lf %lf %lf", r, g, b) === 3) {
                     background.setColor(r[0]!, g[0]!, b[0]!);
-                    outScene.setActiveBackgroundIndex(0);
+                    outSceneRef.setActiveBackgroundIndex(0);
                 }
             } else if (cmd === "surface") {
                 if (inTriangles) {
-                    const mesh = triangleGroup.flush(outScene, currentMaterial);
-                    if (mesh !== null) this.applyRotation(mesh);
+                    /// BORROW: result of `ReaderMitTriangleGroup.flush`; valid in this function
+                    const meshRef = triangleGroup.flush(outSceneRef, currentMaterial);
+                    if (meshRef !== null) this.applyRotation(meshRef);
                 }
                 if (inQuads) {
-                    const mesh = quadGroup.flush(outScene, currentMaterial);
-                    if (mesh !== null) this.applyRotation(mesh);
+                    /// BORROW: result of `ReaderMitQuadGroup.flush`; valid in this function
+                    const meshRef = quadGroup.flush(outSceneRef, currentMaterial);
+                    if (meshRef !== null) this.applyRotation(meshRef);
                 }
                 const r = [0];
                 const g = [0];
@@ -771,12 +820,13 @@ export class ReaderMitScene extends FilePersistenceElement {
                 ) {
                     throw new VSDKFatalException("ReaderMitScene: box requires ordered minimum and maximum corners");
                 }
+                /// OWN: released at the end of this function
                 const b = new SimpleBody();
                 b.setGeometry(
                     new Box(new Vector3Dd(xmin[0]!, ymin[0]!, zmin[0]!), new Vector3Dd(xmax[0]!, ymax[0]!, zmax[0]!)),
                 );
                 b.setMaterial(new SimpleMaterial(currentMaterial));
-                this.attach(b, pending, csgBody, csgNodes, outScene);
+                this.attach(b, pending, csgBody, csgNodes, outSceneRef);
             } else if (cmd === "halfspace") {
                 const a = [0];
                 const b = [0];
@@ -792,10 +842,11 @@ export class ReaderMitScene extends FilePersistenceElement {
                 ) {
                     throw new VSDKFatalException("ReaderMitScene: halfspace requires a nonzero normal and constant");
                 }
+                /// OWN: released at the end of this function
                 const body = new SimpleBody();
                 body.setGeometry(new PlanarHalfSpace(a[0]!, b[0]!, c[0]!, d[0]!));
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                this.attach(body, pending, csgBody, csgNodes, outScene);
+                this.attach(body, pending, csgBody, csgNodes, outSceneRef);
             } else if (cmd === "quadric") {
                 const xx = [0];
                 const yy = [0];
@@ -825,6 +876,7 @@ export class ReaderMitScene extends FilePersistenceElement {
                 ) {
                     throw new VSDKFatalException("ReaderMitScene: quadric requires ten coefficients");
                 }
+                /// OWN: released at the end of this function
                 const b = new SimpleBody();
                 b.setGeometry(
                     new QuadricSurface(
@@ -835,18 +887,19 @@ export class ReaderMitScene extends FilePersistenceElement {
                     ),
                 );
                 b.setMaterial(new SimpleMaterial(currentMaterial));
-                this.attach(b, pending, csgBody, csgNodes, outScene);
+                this.attach(b, pending, csgBody, csgNodes, outSceneRef);
             } else if (cmd === "sphere") {
                 const x = [0];
                 const y = [0];
                 const z = [0];
                 const r = [0];
                 if (sscanf(javaLine, "%*s %lf %lf %lf %lf", x, y, z, r) === 4) {
+                    /// OWN: released at the end of this function
                     const b = new SimpleBody();
                     b.setGeometry(new Sphere(r[0]!));
                     b.setPosition(new Vector3Dd(x[0]!, y[0]!, z[0]!));
                     b.setMaterial(new SimpleMaterial(currentMaterial));
-                    this.attach(b, pending, csgBody, csgNodes, outScene);
+                    this.attach(b, pending, csgBody, csgNodes, outSceneRef);
                 } else fail("ReaderMitScene: sphere requires a center and a radius");
             } else if (cmd === "light") {
                 const r = [0];
@@ -856,13 +909,13 @@ export class ReaderMitScene extends FilePersistenceElement {
                 if (sscanf(javaLine, "%*s %lf %lf %lf %255s", r, g, b, typeStr) === 4) {
                     const type = typeStr[0]!;
                     if (type === "ambient") {
-                        outScene.addLight(new AmbientLight(new ColorRgb(r[0]!, g[0]!, b[0]!)));
+                        outSceneRef.addLight(new AmbientLight(new ColorRgb(r[0]!, g[0]!, b[0]!)));
                     } else if (type === "point") {
                         const x = [0];
                         const y = [0];
                         const z = [0];
                         if (sscanf(javaLine, "%*s %*f %*f %*f %*s %lf %lf %lf", x, y, z) === 3) {
-                            outScene.addLight(
+                            outSceneRef.addLight(
                                 new PointLight(new Vector3Dd(x[0]!, y[0]!, z[0]!), new ColorRgb(r[0]!, g[0]!, b[0]!)),
                             );
                         }
@@ -871,7 +924,7 @@ export class ReaderMitScene extends FilePersistenceElement {
                         const y = [0];
                         const z = [0];
                         if (sscanf(javaLine, "%*s %*f %*f %*f %*s %lf %lf %lf", x, y, z) === 3) {
-                            outScene.addLight(
+                            outSceneRef.addLight(
                                 new DirectionalLight(
                                     new Vector3Dd(x[0]!, y[0]!, z[0]!),
                                     new ColorRgb(r[0]!, g[0]!, b[0]!),
@@ -891,11 +944,12 @@ export class ReaderMitScene extends FilePersistenceElement {
                     size[0]! <= 0
                 )
                     fail("ReaderMitScene: cube requires a center and a positive size");
+                /// OWN: released at the end of this function
                 const body = new SimpleBody();
                 body.setGeometry(new Box(size[0]!, size[0]!, size[0]!));
                 body.setPosition(new Vector3Dd(x[0]!, y[0]!, z[0]!));
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                this.attach(body, pending, csgBody, csgNodes, outScene);
+                this.attach(body, pending, csgBody, csgNodes, outSceneRef);
             } else if (cmd === "cylinder") {
                 const x = [0];
                 const y = [0];
@@ -912,11 +966,12 @@ export class ReaderMitScene extends FilePersistenceElement {
                 )
                     fail("ReaderMitScene: cylinder requires a base center, two radii and a positive height");
                 if (csgBody !== null) fail("ReaderMitScene: cylinder cannot be a csg operand");
+                /// OWN: released at the end of this function
                 const body = new SimpleBody();
                 body.setGeometry(new Cone(bottomRadius[0]!, topRadius[0]!, height[0]!));
                 body.setPosition(new Vector3Dd(x[0]!, y[0]!, z[0]!));
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                this.attach(body, pending, csgBody, csgNodes, outScene);
+                this.attach(body, pending, csgBody, csgNodes, outSceneRef);
             } else if (cmd === "torus") {
                 const x = [0];
                 const y = [0];
@@ -930,11 +985,12 @@ export class ReaderMitScene extends FilePersistenceElement {
                 )
                     fail("ReaderMitScene: torus requires a center and two positive radii");
                 if (csgBody !== null) fail("ReaderMitScene: torus cannot be a csg operand");
+                /// OWN: released at the end of this function
                 const body = new SimpleBody();
                 body.setGeometry(new Torus(majorRadius[0]!, minorRadius[0]!));
                 body.setPosition(new Vector3Dd(x[0]!, y[0]!, z[0]!));
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                this.attach(body, pending, csgBody, csgNodes, outScene);
+                this.attach(body, pending, csgBody, csgNodes, outSceneRef);
             } else if (cmd === "prism") {
                 // prism x y z height n x1 y1 ... xn yn: a simple polygon of n
                 // vertices on the plane z = 0 of the body, placed at (x, y, z),
@@ -975,21 +1031,24 @@ export class ReaderMitScene extends FilePersistenceElement {
                     fail(
                         "ReaderMitScene: prism requires a base position, a positive height, a vertex count of at least 3 and that many x y pairs",
                     );
+                /// OWN: handed to `SceneSolid.setGeometry`
                 const prism = new Prism(polygon, values[3]!);
                 if (!prism.hasValidParameters()) {
                     fail("ReaderMitScene: prism base must be a simple polygon with non-zero area");
                 }
+                /// OWN: released at the end of this function
                 const body = new SimpleBody();
                 body.setGeometry(prism);
                 body.setPosition(new Vector3Dd(values[0]!, values[1]!, values[2]!));
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                this.attach(body, pending, csgBody, csgNodes, outScene);
+                this.attach(body, pending, csgBody, csgNodes, outSceneRef);
             } else if (cmd === "polybox" || cmd === "appel") {
                 if (csgBody !== null) fail("ReaderMitScene: polyhedral solids cannot be csg operands");
                 const x = [0];
                 const y = [0];
                 const z = [0];
                 const scale = [1.0];
+                /// OWN: handed to `SceneSolid.setGeometry`
                 let solid: PolyhedralBoundedSolid | null = null;
                 if (cmd === "polybox") {
                     const sx = [0];
@@ -1002,6 +1061,7 @@ export class ReaderMitScene extends FilePersistenceElement {
                         !(sz[0]! > 0)
                     )
                         fail("ReaderMitScene: polybox requires a center and three positive sizes");
+                    /// OWN: released at the end of this function
                     const box = new Box(sx[0]!, sy[0]!, sz[0]!);
                     solid = box.exportToPolyhedralBoundedSolid();
                 } else {
@@ -1021,12 +1081,13 @@ export class ReaderMitScene extends FilePersistenceElement {
                     );
                 }
                 if (solid === null) fail("ReaderMitScene: could not build the polyhedral solid");
+                /// OWN: released at the end of this function
                 const body = new SimpleBody();
                 body.setGeometry(solid);
                 body.setPosition(new Vector3Dd(x[0]!, y[0]!, z[0]!));
                 body.setScale(new Vector3Dd(scale[0]!, scale[0]!, scale[0]!));
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                this.attach(body, pending, csgBody, csgNodes, outScene);
+                this.attach(body, pending, csgBody, csgNodes, outSceneRef);
             } else if (cmd === "obj") {
                 const path = [""];
                 const x = [0];
@@ -1036,7 +1097,7 @@ export class ReaderMitScene extends FilePersistenceElement {
                 const fields = sscanf(javaLine, "%*s %511s %lf %lf %lf %lf", path, x, y, z, scale);
                 if (fields < 4 || (fields === 5 && !(scale[0]! > 0)))
                     fail("ReaderMitScene: obj requires a file, a position and optionally a positive scale");
-                if (csgBody !== null || pending.hasPlacement)
+                if (csgBody !== null || pending.isHasPlacement())
                     fail("ReaderMitScene: obj models cannot be csg operands or transformed");
                 if (
                     !this.importObj(
@@ -1044,13 +1105,13 @@ export class ReaderMitScene extends FilePersistenceElement {
                         new Vector3Dd(x[0]!, y[0]!, z[0]!),
                         scale[0]!,
                         currentMaterial,
-                        outScene,
+                        outSceneRef,
                     )
                 )
                     fail("ReaderMitScene: could not read the obj file");
             } else if (cmd === "quads") {
                 if (csgBody !== null) fail("ReaderMitScene: quads cannot be csg operands");
-                if (pending.hasPlacement) fail("ReaderMitScene: quads cannot be transformed");
+                if (pending.isHasPlacement()) fail("ReaderMitScene: quads cannot be transformed");
                 if (inQuads || inTriangles) fail("ReaderMitScene: nested mesh block");
                 quadGroup.reset();
                 inQuads = true;
@@ -1066,8 +1127,9 @@ export class ReaderMitScene extends FilePersistenceElement {
             } else if (cmd === "q" && inQuads) {
                 if (!quadGroup.addQuad(javaLine.substring(1))) fail("ReaderMitScene: invalid quad face");
             } else if (cmd === "end" && inQuads) {
-                const mesh = quadGroup.flush(outScene, currentMaterial);
-                if (mesh !== null) this.applyRotation(mesh);
+                /// BORROW: result of `ReaderMitQuadGroup.flush`; valid in this function
+                const meshRef = quadGroup.flush(outSceneRef, currentMaterial);
+                if (meshRef !== null) this.applyRotation(meshRef);
                 quadGroup.reset();
                 inQuads = false;
             } else if (cmd === "rotation") {
@@ -1087,10 +1149,10 @@ export class ReaderMitScene extends FilePersistenceElement {
             } else if (cmd === "texture") {
                 const path = [""];
                 if (sscanf(javaLine, "%*s %511s", path) !== 1) fail("ReaderMitScene: texture requires a file");
-                this.currentTexture = this.loadTexture(ReaderMitScene.unquote(path[0]!), outScene);
-                if (this.currentTexture === null) fail("ReaderMitScene: could not read the texture file");
+                this.currentTextureRef = this.loadTexture(ReaderMitScene.unquote(path[0]!), outSceneRef);
+                if (this.currentTextureRef === null) fail("ReaderMitScene: could not read the texture file");
             } else if (cmd === "notexture") {
-                this.currentTexture = null;
+                this.currentTextureRef = null;
             } else if (cmd === "bumpmap") {
                 const path = [""];
                 const sx = [1];
@@ -1099,14 +1161,14 @@ export class ReaderMitScene extends FilePersistenceElement {
                 const fields = sscanf(javaLine, "%*s %511s %lf %lf %lf", path, sx, sy, sz);
                 if (fields !== 1 && fields !== 4)
                     fail("ReaderMitScene: bumpmap requires a file and optionally three scale factors");
-                this.currentNormalMap = this.loadNormalMap(
+                this.currentNormalMapRef = this.loadNormalMap(
                     ReaderMitScene.unquote(path[0]!),
                     new Vector3Dd(sx[0]!, sy[0]!, sz[0]!),
-                    outScene,
+                    outSceneRef,
                 );
-                if (this.currentNormalMap === null) fail("ReaderMitScene: could not read the bump map file");
+                if (this.currentNormalMapRef === null) fail("ReaderMitScene: could not read the bump map file");
             } else if (cmd === "nobumpmap") {
-                this.currentNormalMap = null;
+                this.currentNormalMapRef = null;
             } else if (cmd === "backgroundcubemap") {
                 const directoryStr = [""];
                 let directory = "../../cubemaps/dorise1";
@@ -1116,7 +1178,7 @@ export class ReaderMitScene extends FilePersistenceElement {
                 for (let i = 0; i < 6; ++i) {
                     const name = "/entorno" + i + ".jpg";
                     try {
-                        faces[i] = this.provider.importRGBA(this.resolveResource(directory + name));
+                        faces[i] = this.providerRef.importRGBA(this.resolveResource(directory + name));
                     } catch {
                         faces[i] = null;
                     }
@@ -1127,18 +1189,18 @@ export class ReaderMitScene extends FilePersistenceElement {
                         fail("ReaderMitScene: could not read the cubemap faces");
                     }
                 }
-                for (let i = 0; i < 6; ++i) outScene.addImage(faces[i]!);
-                outScene.addBackground(
+                for (let i = 0; i < 6; ++i) outSceneRef.addImage(faces[i]!);
+                outSceneRef.addBackground(
                     new CubemapBackground(camera, faces[0]!, faces[1]!, faces[2]!, faces[3]!, faces[4]!, faces[5]!),
                 );
-                outScene.setActiveBackgroundIndex(outScene.getBackgrounds().size() - 1);
+                outSceneRef.setActiveBackgroundIndex(outSceneRef.getBackgrounds().size() - 1);
             } else fail("ReaderMitScene: unsupported command");
         }
 
         if (polynomial !== null) fail("ReaderMitScene: unterminated poly block");
         if (blob !== null) fail("ReaderMitScene: unterminated blob block");
         if (inPatch) fail("ReaderMitScene: unterminated patch block");
-        if (pending.hasPlacement) fail("ReaderMitScene: transform must be followed by a primitive");
+        if (pending.isHasPlacement()) fail("ReaderMitScene: transform must be followed by a primitive");
         if (csgBody !== null) fail("ReaderMitScene: unterminated csg block");
         if (inTriangles || inQuads) {
             throw new VSDKFatalException("ReaderMitScene: unterminated mesh block");
@@ -1169,31 +1231,33 @@ export class ReaderMitScene extends FilePersistenceElement {
     }
 
     // cpp lambda `place`.
-    private static place(body: SimpleBody, pending: _PendingPlacement): boolean {
-        if (!pending.hasPlacement) return true;
-        pending.hasPlacement = false;
-        const forward = pending.placement.multiply(body.getAffinePlacement());
-        return body.setAffinePlacement(forward, forward.inverse()) === AffinePlacementStatus.Valid;
+    /// BORROW: `bodyRef`, `pendingRef`: valid during the call
+    private static place(bodyRef: SimpleBody, pendingRef: _PendingPlacement): boolean {
+        if (!pendingRef.isHasPlacement()) return true;
+        pendingRef.setHasPlacement(false);
+        const forward = pendingRef.getPlacement().multiply(bodyRef.getAffinePlacement());
+        return bodyRef.setAffinePlacement(forward, forward.inverse()) === AffinePlacementStatus.Valid;
     }
 
     // cpp lambda `attach`: every primitive takes the current rotation,
     // texture and normal map.
+    /// BORROW: `bodyRef`, `pendingRef`, `outSceneRef`: valid during the call
     private attach(
-        body: SimpleBody,
-        pending: _PendingPlacement,
+        bodyRef: SimpleBody,
+        pendingRef: _PendingPlacement,
         csgBody: CsgBody | null,
         csgNodes: ArrayList<number>,
-        outScene: SimpleScene,
+        outSceneRef: SimpleScene,
     ): void {
-        this.dressBody(body);
-        if (!ReaderMitScene.place(body, pending)) {
+        this.dressBody(bodyRef);
+        if (!ReaderMitScene.place(bodyRef, pendingRef)) {
             ReaderMitScene.fail("ReaderMitScene: transform is not an invertible affine map");
         }
         if (csgBody === null) {
-            outScene.addBody(body);
+            outSceneRef.addBody(bodyRef);
             return;
         }
-        if (!csgBody.addLeaf(csgNodes.get(csgNodes.size() - 1), body))
+        if (!csgBody.addLeaf(csgNodes.get(csgNodes.size() - 1), bodyRef))
             ReaderMitScene.fail("ReaderMitScene: invalid csg operand");
     }
 }

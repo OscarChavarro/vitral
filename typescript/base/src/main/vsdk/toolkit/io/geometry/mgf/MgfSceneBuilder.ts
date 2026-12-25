@@ -20,7 +20,8 @@ export interface MgfSceneBuilder {
     // the first selection. The builder copies what it keeps of the definition,
     // and reports what it finds wrong in it to warnings (the reader's, at the
     // position of the face that uses the material)
-    defineMaterial(definition: MgfMaterialDefinition, warnings: MgfWarningReporter): number;
+    /// BORROW: `definitionRef`, `warningsRef`: valid during the call
+    defineMaterial(definitionRef: MgfMaterialDefinition, warningsRef: MgfWarningReporter): number;
 
     selectMaterial(materialHandle: number): void;
 
@@ -53,7 +54,8 @@ export interface MgfSceneBuilder {
 
     // A triangle or a quadrilateral; reversed when the current transform
     // mirrors. withBackFace adds the twin face over the back vertices
-    addFace(numberOfVertices: number, vertexHandles: number[], reversed: boolean, withBackFace: boolean): void;
+    /// BORROW: `vertexHandlesRef`: valid during the call
+    addFace(numberOfVertices: number, vertexHandlesRef: number[], reversed: boolean, withBackFace: boolean): void;
 }
 
 /**

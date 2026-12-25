@@ -18,13 +18,15 @@ returned promise where Java would `join()` the consumer thread.
 */
 export class ParallelProgressMonitorConsumer implements Runnable {
     private readonly concreteProgressMonitor: ProgressMonitorConsoleLongFormat;
-    private readonly sharedEventQueue: ConcurrentLinkedQueue<ParallelProgressMonitorEvent>;
+    /// BORROW: event queue of the caller, shared with the producers; must outlive this consumer
+    private readonly sharedEventQueueRef: ConcurrentLinkedQueue<ParallelProgressMonitorEvent>;
     private stillProcessingEvents: boolean;
     private totalElementsToProcess: bigint;
     private currentProcessedElements: bigint;
 
-    public constructor(sharedEventQueue: ConcurrentLinkedQueue<ParallelProgressMonitorEvent>) {
-        this.sharedEventQueue = sharedEventQueue;
+    /// BORROW: `sharedEventQueueRef`: kept in attribute `sharedEventQueueRef`
+    public constructor(sharedEventQueueRef: ConcurrentLinkedQueue<ParallelProgressMonitorEvent>) {
+        this.sharedEventQueueRef = sharedEventQueueRef;
         this.stillProcessingEvents = true;
         this.totalElementsToProcess = 0n;
         this.currentProcessedElements = 0n;
@@ -33,8 +35,8 @@ export class ParallelProgressMonitorConsumer implements Runnable {
 
     public async run(): Promise<void> {
         this.concreteProgressMonitor.begin();
-        while (this.stillProcessingEvents || !this.sharedEventQueue.isEmpty()) {
-            const nextEvent: ParallelProgressMonitorEvent | undefined = this.sharedEventQueue.poll();
+        while (this.stillProcessingEvents || !this.sharedEventQueueRef.isEmpty()) {
+            const nextEvent: ParallelProgressMonitorEvent | undefined = this.sharedEventQueueRef.poll();
 
             if (nextEvent === undefined) {
                 await ParallelProgressMonitorConsumer.sleep(50);

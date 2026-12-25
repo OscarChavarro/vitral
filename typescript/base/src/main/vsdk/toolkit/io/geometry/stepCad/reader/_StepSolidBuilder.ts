@@ -86,13 +86,17 @@ export class _StepSolidBuilder {
     private readonly ecStartVpId = new Map<number, number>();
     private readonly ecEndVpId = new Map<number, number>();
 
+    /// ARENA: vertex of the `verticesList` of the solid being built; released with the solid
     private readonly vertexByVpId = new Map<number, _PolyhedralBoundedSolidVertex>();
 
     /** Per EDGE_CURVE: its half-edge of orientation .T. and of .F. */
+    /// ARENA: half-edge of the `halfEdgesList` of a loop of the solid being built; released with the solid
     private readonly forwardHalfEdge = new Map<number, _PolyhedralBoundedSolidHalfEdge>();
+    /// ARENA: half-edge of the `halfEdgesList` of a loop of the solid being built; released with the solid
     private readonly reverseHalfEdge = new Map<number, _PolyhedralBoundedSolidHalfEdge>();
 
     /** Every half-edge, in the order they are built. */
+    /// ARENA: half-edge of the `halfEdgesList` of a loop of the solid being built; released with the solid
     private readonly halfEdges: _PolyhedralBoundedSolidHalfEdge[] = [];
 
     private constructor(entities: IntegerKeyHashMap<_StepEntity>) {
@@ -100,18 +104,22 @@ export class _StepSolidBuilder {
         this.unitToMetre = this.detectLengthUnitScale();
     }
 
+    /// OWN (return): new object; the caller owns it
     public static build(entities: IntegerKeyHashMap<_StepEntity>): PolyhedralBoundedSolid {
         return new _StepSolidBuilder(entities).buildInternal();
     }
 
     //=================================================================
 
+    /// OWN (return): new solid; the caller owns it
     private buildInternal(): PolyhedralBoundedSolid {
-        const shell: _StepEntity = this.require(this.findClosedShellId(), "CLOSED_SHELL");
-        const faces: _StepEntity[] = this.referenced(shell.getParams()[1]!, "ADVANCED_FACE");
+        /// BORROW: result of `_StepSolidBuilder.require`; valid in this function
+        const shellRef: _StepEntity = this.require(this.findClosedShellId(), "CLOSED_SHELL");
+        const faces: _StepEntity[] = this.referenced(shellRef.getParams()[1]!, "ADVANCED_FACE");
 
         this.collectEdgeCurveEndpoints(faces);
 
+        /// OWN: returned to the caller
         const solid = new PolyhedralBoundedSolid();
 
         this.pass1CreateVertices(solid);
@@ -128,9 +136,10 @@ export class _StepSolidBuilder {
     //= TRAVERSAL =====================================================
 
     private findClosedShellId(): number {
-        for (const e of this.entities.values()) {
-            if ("MANIFOLD_SOLID_BREP" === e.getName()) {
-                return _StepTokenizer.parseRef(e.getParams()[1]!);
+        /// BORROW: element of `entities.values()`; valid in this function
+        for (const eRef of this.entities.values()) {
+            if ("MANIFOLD_SOLID_BREP" === eRef.getName()) {
+                return _StepTokenizer.parseRef(eRef.getParams()[1]!);
             }
         }
         throw new IllegalStateException("STEP file contains no MANIFOLD_SOLID_BREP entity.");
@@ -147,23 +156,27 @@ export class _StepSolidBuilder {
     The EDGE_LOOPs of the FACE_OUTER_BOUNDs and FACE_BOUNDs of the face;
     bounds that are not in the file are skipped.
     */
-    private loopsOf(face: _StepEntity): _StepEntity[] {
+    /// BORROW: `faceRef`: valid during the call
+    private loopsOf(faceRef: _StepEntity): _StepEntity[] {
         const loops: _StepEntity[] = [];
-        for (const boundToken of _StepTokenizer.parseAggregate(face.getParams()[1]!)) {
-            const bound: _StepEntity | undefined = this.entities.get(_StepTokenizer.parseRef(boundToken));
-            if (bound !== undefined) {
-                loops.push(this.require(_StepTokenizer.parseRef(bound.getParams()[1]!), "EDGE_LOOP"));
+        for (const boundToken of _StepTokenizer.parseAggregate(faceRef.getParams()[1]!)) {
+            /// BORROW: element of `entities`; valid in this function
+            const boundRef: _StepEntity | undefined = this.entities.get(_StepTokenizer.parseRef(boundToken));
+            if (boundRef !== undefined) {
+                loops.push(this.require(_StepTokenizer.parseRef(boundRef.getParams()[1]!), "EDGE_LOOP"));
             }
         }
         return loops;
     }
 
-    private orientedEdgesOf(loop: _StepEntity): _StepEntity[] {
-        return this.referenced(loop.getParams()[1]!, "ORIENTED_EDGE");
+    /// BORROW: `loopRef`: valid during the call
+    private orientedEdgesOf(loopRef: _StepEntity): _StepEntity[] {
+        return this.referenced(loopRef.getParams()[1]!, "ORIENTED_EDGE");
     }
 
-    private static edgeCurveId(orientedEdge: _StepEntity): number {
-        return _StepTokenizer.parseRef(orientedEdge.getParams()[3]!);
+    /// BORROW: `orientedEdgeRef`: valid during the call
+    private static edgeCurveId(orientedEdgeRef: _StepEntity): number {
+        return _StepTokenizer.parseRef(orientedEdgeRef.getParams()[3]!);
     }
 
     /**
@@ -173,16 +186,20 @@ export class _StepSolidBuilder {
     geometry entity in params[3] does not affect the topology.
     */
     private collectEdgeCurveEndpoints(faces: _StepEntity[]): void {
-        for (const face of faces) {
-            for (const loop of this.loopsOf(face)) {
-                for (const orientedEdge of this.orientedEdgesOf(loop)) {
-                    const ecId: number = _StepSolidBuilder.edgeCurveId(orientedEdge);
+        /// BORROW: element of `faces`; valid in this function
+        for (const faceRef of faces) {
+            /// BORROW: element of `loopsOf(faceRef)`; valid in this function
+            for (const loopRef of this.loopsOf(faceRef)) {
+                /// BORROW: element of `orientedEdgesOf(loopRef)`; valid in this function
+                for (const orientedEdgeRef of this.orientedEdgesOf(loopRef)) {
+                    const ecId: number = _StepSolidBuilder.edgeCurveId(orientedEdgeRef);
                     if (this.ecStartVpId.has(ecId)) {
                         continue;
                     }
-                    const ec: _StepEntity = this.require(ecId, "EDGE_CURVE");
-                    this.ecStartVpId.set(ecId, _StepTokenizer.parseRef(ec.getParams()[1]!));
-                    this.ecEndVpId.set(ecId, _StepTokenizer.parseRef(ec.getParams()[2]!));
+                    /// BORROW: result of `_StepSolidBuilder.require`; valid in this function
+                    const ecRef: _StepEntity = this.require(ecId, "EDGE_CURVE");
+                    this.ecStartVpId.set(ecId, _StepTokenizer.parseRef(ecRef.getParams()[1]!));
+                    this.ecEndVpId.set(ecId, _StepTokenizer.parseRef(ecRef.getParams()[2]!));
                 }
             }
         }
@@ -191,7 +208,8 @@ export class _StepSolidBuilder {
     //=================================================================
     //= PASS 1: VERTICES ==============================================
 
-    private pass1CreateVertices(solid: PolyhedralBoundedSolid): void {
+    /// BORROW: `solidRef`: valid during the call
+    private pass1CreateVertices(solidRef: PolyhedralBoundedSolid): void {
         const vpIds = new Set<number>(this.ecStartVpId.values());
         for (const vpId of this.ecEndVpId.values()) {
             vpIds.add(vpId);
@@ -201,17 +219,19 @@ export class _StepSolidBuilder {
         for (const vpId of vpIds) {
             this.vertexByVpId.set(
                 vpId,
-                new _PolyhedralBoundedSolidVertex(solid, this.resolveVertexPosition(vpId), pbsId),
+                new _PolyhedralBoundedSolidVertex(solidRef, this.resolveVertexPosition(vpId), pbsId),
             );
             pbsId++;
         }
     }
 
     private resolveVertexPosition(vpId: number): Vector3Dd {
-        const vp: _StepEntity = this.require(vpId, "VERTEX_POINT");
-        const cpId: number = _StepTokenizer.parseRef(vp.getParams()[1]!);
-        const cp: _StepEntity = this.require(cpId, "CARTESIAN_POINT");
-        const coords: string[] = _StepTokenizer.parseAggregate(cp.getParams()[1]!);
+        /// BORROW: result of `_StepSolidBuilder.require`; valid in this function
+        const vpRef: _StepEntity = this.require(vpId, "VERTEX_POINT");
+        const cpId: number = _StepTokenizer.parseRef(vpRef.getParams()[1]!);
+        /// BORROW: result of `_StepSolidBuilder.require`; valid in this function
+        const cpRef: _StepEntity = this.require(cpId, "CARTESIAN_POINT");
+        const coords: string[] = _StepTokenizer.parseAggregate(cpRef.getParams()[1]!);
         const x: number = _StepTokenizer.parseDouble(coords[0]!) * this.unitToMetre;
         const y: number = _StepTokenizer.parseDouble(coords[1]!) * this.unitToMetre;
         const z: number = _StepTokenizer.parseDouble(coords[2]!) * this.unitToMetre;
@@ -225,11 +245,12 @@ export class _StepSolidBuilder {
     prefix is `$` or unrecognised.
     */
     private detectLengthUnitScale(): number {
-        for (const e of this.entities.values()) {
-            if (_StepEntity.COMPLEX_NAME !== e.getName()) {
+        /// BORROW: element of `entities.values()`; valid in this function
+        for (const eRef of this.entities.values()) {
+            if (_StepEntity.COMPLEX_NAME !== eRef.getName()) {
                 continue;
             }
-            const body: string = e.getParams()[0]!;
+            const body: string = eRef.getParams()[0]!;
             const siPos: number = body.indexOf("SI_UNIT(");
             if (!body.includes("LENGTH_UNIT") || siPos < 0) {
                 continue;
@@ -286,14 +307,18 @@ export class _StepSolidBuilder {
     //=================================================================
     //= PASS 2: FACES, LOOPS, HALF-EDGES ==============================
 
-    private pass2CreateFacesAndHalfEdges(solid: PolyhedralBoundedSolid, faces: _StepEntity[]): void {
+    /// BORROW: `solidRef`: solid being built, owned by `buildInternal`; the new faces point to it
+    private pass2CreateFacesAndHalfEdges(solidRef: PolyhedralBoundedSolid, faces: _StepEntity[]): void {
         let faceSeqId = 1;
-        for (const faceEntity of faces) {
-            const face = new _PolyhedralBoundedSolidFace(solid, faceSeqId);
+        /// BORROW: element of `faces`; valid in this function
+        for (const faceEntityRef of faces) {
+            /// OWN: released at the end of this function
+            const face = new _PolyhedralBoundedSolidFace(solidRef, faceSeqId);
             faceSeqId++;
-            const faceSameSense: boolean = _StepSolidBuilder.parseFaceSameSense(faceEntity);
-            for (const loop of this.loopsOf(faceEntity)) {
-                this.buildLoop(face, loop, faceSameSense);
+            const faceSameSense: boolean = _StepSolidBuilder.parseFaceSameSense(faceEntityRef);
+            /// BORROW: element of `loopsOf(faceEntityRef)`; valid in this function
+            for (const loopRef of this.loopsOf(faceEntityRef)) {
+                this.buildLoop(face, loopRef, faceSameSense);
             }
         }
     }
@@ -304,29 +329,36 @@ export class _StepSolidBuilder {
     normal (.T.), false when it is reversed (.F.).  Any parse failure
     defaults to true (no flip).
     */
-    private static parseFaceSameSense(faceEntity: _StepEntity): boolean {
-        if (faceEntity.getParams().length < 4) {
+    /// BORROW: `faceEntityRef`: valid during the call
+    private static parseFaceSameSense(faceEntityRef: _StepEntity): boolean {
+        if (faceEntityRef.getParams().length < 4) {
             return true;
         }
-        return ".F." !== faceEntity.getParams()[3]!.trim();
+        return ".F." !== faceEntityRef.getParams()[3]!.trim();
     }
 
-    private buildLoop(face: _PolyhedralBoundedSolidFace, loopEntity: _StepEntity, faceSameSense: boolean): void {
-        const loop = new _PolyhedralBoundedSolidLoop(face);
+    /// ARENA: `faceRef`: face of the `polygonsList` of the solid being built; released with the solid
+    /// BORROW: `loopEntityRef`: valid during the call
+    private buildLoop(faceRef: _PolyhedralBoundedSolidFace, loopEntityRef: _StepEntity, faceSameSense: boolean): void {
+        /// OWN: released at the end of this function
+        const loop = new _PolyhedralBoundedSolidLoop(faceRef);
 
-        for (const oe of this.orientedEdgesOf(loopEntity)) {
-            const ecId: number = _StepSolidBuilder.edgeCurveId(oe);
+        /// BORROW: element of `orientedEdgesOf(loopEntityRef)`; valid in this function
+        for (const oeRef of this.orientedEdgesOf(loopEntityRef)) {
+            const ecId: number = _StepSolidBuilder.edgeCurveId(oeRef);
             // When same_sense = .F. the face normal is flipped, which means
             // the loop traversal direction is also reversed.  XOR-flipping
             // isForward restores the canonical half-edge direction so that
             // pass3 always sees exactly one .T. (rightHalf) and one .F.
             // (leftHalf) per EDGE_CURVE.
-            const isForward: boolean = (".T." === oe.getParams()[4]!.trim()) === faceSameSense;
+            const isForward: boolean = (".T." === oeRef.getParams()[4]!.trim()) === faceSameSense;
 
             const vpId: number = isForward ? this.ecStartVpId.get(ecId)! : this.ecEndVpId.get(ecId)!;
-            const v: _PolyhedralBoundedSolidVertex = this.vertexByVpId.get(vpId)!;
+            /// BORROW: element of `vertexByVpId`; valid in this function
+            const vRef: _PolyhedralBoundedSolidVertex = this.vertexByVpId.get(vpId)!;
 
-            const he = new _PolyhedralBoundedSolidHalfEdge(v, loop, face.getParentSolid());
+            /// OWN: handed to list `(isForward ? forwardHalfEdge : reverseHalfEdge)`, handed to list `halfEdges`
+            const he = new _PolyhedralBoundedSolidHalfEdge(vRef, loop, faceRef.getParentSolid());
             loop.getHalfEdgesList().add(he);
             (isForward ? this.forwardHalfEdge : this.reverseHalfEdge).set(ecId, he);
             this.halfEdges.push(he);
@@ -352,11 +384,14 @@ export class _StepSolidBuilder {
     //=================================================================
     //= PASS 3: EDGE WIRING ===========================================
 
-    private pass3WireEdges(solid: PolyhedralBoundedSolid): void {
+    /// BORROW: `solidRef`: valid during the call
+    private pass3WireEdges(solidRef: PolyhedralBoundedSolid): void {
         for (const ecId of this.ecStartVpId.keys()) {
-            const right: _PolyhedralBoundedSolidHalfEdge | undefined = this.forwardHalfEdge.get(ecId);
-            const left: _PolyhedralBoundedSolidHalfEdge | undefined = this.reverseHalfEdge.get(ecId);
-            if (right === undefined || left === undefined) {
+            /// ARENA: element of `forwardHalfEdge`; valid in this function
+            const rightRef: _PolyhedralBoundedSolidHalfEdge | undefined = this.forwardHalfEdge.get(ecId);
+            /// ARENA: element of `reverseHalfEdge`; valid in this function
+            const leftRef: _PolyhedralBoundedSolidHalfEdge | undefined = this.reverseHalfEdge.get(ecId);
+            if (rightRef === undefined || leftRef === undefined) {
                 throw new IllegalStateException(
                     "EDGE_CURVE #" +
                         ecId +
@@ -364,11 +399,12 @@ export class _StepSolidBuilder {
                         "with opposite orientations.",
                 );
             }
-            const edge = new _PolyhedralBoundedSolidEdge(solid);
-            edge.setRightHalf(right);
-            edge.setLeftHalf(left);
-            right.setParentEdge(edge);
-            left.setParentEdge(edge);
+            /// OWN: released at the end of this function
+            const edge = new _PolyhedralBoundedSolidEdge(solidRef);
+            edge.setRightHalf(rightRef);
+            edge.setLeftHalf(leftRef);
+            rightRef.setParentEdge(edge);
+            leftRef.setParentEdge(edge);
         }
     }
 
@@ -376,10 +412,12 @@ export class _StepSolidBuilder {
     //= PASS 4: EMANATING HALF-EDGE ===================================
 
     private pass4SetEmanatingHalfEdges(): void {
-        for (const he of this.halfEdges) {
-            const v: _PolyhedralBoundedSolidVertex = he.getStartingVertex();
-            if (v.getEmanatingHalfEdge() === null) {
-                v.setEmanatingHalfEdge(he);
+        /// BORROW: element of `halfEdges`; valid in this function
+        for (const heRef of this.halfEdges) {
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+            const vRef: _PolyhedralBoundedSolidVertex = heRef.getStartingVertex();
+            if (vRef.getEmanatingHalfEdge() === null) {
+                vRef.setEmanatingHalfEdge(heRef);
             }
         }
     }
@@ -387,16 +425,18 @@ export class _StepSolidBuilder {
     //=================================================================
     //= UTILITIES =====================================================
 
+    /// BORROW (return): entity owned by the entity map given to this builder
     private require(id: number, expectedName: string): _StepEntity {
-        const e: _StepEntity | undefined = this.entities.get(id);
-        if (e === undefined) {
+        /// BORROW: element of `entities`; valid in this function
+        const eRef: _StepEntity | undefined = this.entities.get(id);
+        if (eRef === undefined) {
             throw new IllegalStateException("Expected entity #" + id + " (" + expectedName + ") but it was not found.");
         }
-        if (expectedName !== e.getName()) {
+        if (expectedName !== eRef.getName()) {
             throw new IllegalStateException(
-                "Entity #" + id + " expected to be " + expectedName + " but is " + e.getName() + ".",
+                "Entity #" + id + " expected to be " + expectedName + " but is " + eRef.getName() + ".",
             );
         }
-        return e;
+        return eRef;
     }
 }

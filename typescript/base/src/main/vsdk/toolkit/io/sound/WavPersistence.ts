@@ -72,18 +72,21 @@ export class WavPersistence {
     WAVE, a chunk goes past their end, or they have no `fmt ` or no `data`
     chunk.
     */
+    /// OWN (return): new object; the caller owns it
     public static importWav(input: PersistenceElement, length: number): PcmSound | null {
         if (length < WavPersistence.RIFF_HEADER_SIZE) {
             throw new IOException("WavPersistence: no RIFF header");
         }
-        const label = input.startLabel(WavPersistence.SOUND_TYPE, "wave");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const labelRef = input.startLabel(WavPersistence.SOUND_TYPE, "wave");
         try {
             return WavPersistence.importFields(input, length);
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     private static importFields(input: PersistenceElement, length: number): PcmSound | null {
         const self = WavPersistence;
         const riff = input.readFixedSizeAsciiString(4);
@@ -97,7 +100,8 @@ export class WavPersistence {
         let format: _WavFormat | null = null;
         let samples: Uint8Array | null = null;
         while (remaining >= self.CHUNK_HEADER_SIZE) {
-            const chunkLabel = input.startLabel(self.CHUNK_TYPE, "chunk");
+            /// BORROW: label of the persistence element; valid until its `endLabel`
+            const chunkLabelRef = input.startLabel(self.CHUNK_TYPE, "chunk");
             try {
                 const chunkId = input.readFixedSizeAsciiString(4);
                 const chunkSize = input.readUInt32LE();
@@ -118,17 +122,17 @@ export class WavPersistence {
                     remaining--;
                 }
             } finally {
-                input.endLabel(chunkLabel);
+                input.endLabel(chunkLabelRef);
             }
         }
         self.skipTheRest(input, length - (end - remaining));
         if (format === null || samples === null) {
             throw new IOException("WavPersistence: no fmt or no data chunk");
         }
-        if (format.code !== self.PCM) {
+        if (format.getCode() !== self.PCM) {
             return null;
         }
-        return new PcmSound(format.sampleRate, format.channels, format.bitsPerSample, samples);
+        return new PcmSound(format.getSampleRate(), format.getChannels(), format.getBitsPerSample(), samples);
     }
 
     /**
@@ -150,11 +154,12 @@ export class WavPersistence {
 
     private static importSamples(input: PersistenceElement, count: number): Uint8Array {
         const samples = new Uint8Array(count);
-        const label = input.startLabel(WavPersistence.BYTES_TYPE, "samples");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const labelRef = input.startLabel(WavPersistence.BYTES_TYPE, "samples");
         try {
             input.readBytes(samples, 0, count);
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
         return samples;
     }
@@ -170,12 +175,12 @@ export class WavPersistence {
 The fields of a `fmt ` chunk
 */
 class _WavFormat {
-    public readonly code: number;
-    public readonly channels: number;
-    public readonly sampleRate: number;
-    public readonly byteRate: number;
-    public readonly blockAlign: number;
-    public readonly bitsPerSample: number;
+    private readonly code: number;
+    private readonly channels: number;
+    private readonly sampleRate: number;
+    private readonly byteRate: number;
+    private readonly blockAlign: number;
+    private readonly bitsPerSample: number;
 
     public constructor(
         inCode: number,
@@ -191,5 +196,21 @@ class _WavFormat {
         this.byteRate = inByteRate;
         this.blockAlign = inBlockAlign;
         this.bitsPerSample = inBitsPerSample;
+    }
+
+    public getCode(): number {
+        return this.code;
+    }
+
+    public getChannels(): number {
+        return this.channels;
+    }
+
+    public getSampleRate(): number {
+        return this.sampleRate;
+    }
+
+    public getBitsPerSample(): number {
+        return this.bitsPerSample;
     }
 }

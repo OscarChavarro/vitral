@@ -9,38 +9,49 @@ import { HierarchicalRefinementStrategy } from "./refinement/HierarchicalRefinem
 import { LinkingSimpleStrategy } from "./linking/LinkingSimpleStrategy.js";
 
 export class GatheringSimpleStrategy extends GatheringStrategy {
+    /// BORROW: `directPotentialsRef`, `galerkinStateRef`: valid during the call
     private static patchUpdatePotential(
         patch: number,
-        directPotentials: GalerkinDirectPotentials,
-        galerkinState: GalerkinState,
+        directPotentialsRef: GalerkinDirectPotentials,
+        galerkinStateRef: GalerkinState,
     ): void {
-        const topLevelElement = galerkinState.topLevelElement(patch);
-        GatheringStrategy.pushPullPotential(topLevelElement, 0.0, directPotentials);
+        /// BORROW: result of `GalerkinState.topLevelElement`; valid in this function
+        const topLevelElementRef = galerkinStateRef.topLevelElement(patch);
+        GatheringStrategy.pushPullPotential(topLevelElementRef, 0.0, directPotentialsRef);
     }
 
     /**
     Converts the accumulated received radiance into exitant radiance, making the
     hierarchical representation consistent and marks the radiance of the solution as changed
     */
-    private static patchUpdateRadiance(patch: number, galerkinState: GalerkinState, epsilon: number): void {
-        const topLevelElement = galerkinState.topLevelElement(patch);
-        GalerkinBasis.pushPullRadiance(topLevelElement, galerkinState, epsilon);
-        galerkinState.setRadianceChanged(true);
+    /// BORROW: `galerkinStateRef`: valid during the call
+    private static patchUpdateRadiance(patch: number, galerkinStateRef: GalerkinState, epsilon: number): void {
+        /// BORROW: result of `GalerkinState.topLevelElement`; valid in this function
+        const topLevelElementRef = galerkinStateRef.topLevelElement(patch);
+        GalerkinBasis.pushPullRadiance(topLevelElementRef, galerkinStateRef, epsilon);
+        galerkinStateRef.setRadianceChanged(true);
     }
 
     /**
     Lazy linking: delay creating the initial links for a patch until it has
     radiance to distribute in the environment
     */
-    private static patchLazyCreateInteractions(patch: number, galerkinState: GalerkinState, epsilon: number): void {
-        const topLevelElement = galerkinState.topLevelElement(patch);
+    /// BORROW: `galerkinStateRef`: valid during the call
+    private static patchLazyCreateInteractions(patch: number, galerkinStateRef: GalerkinState, epsilon: number): void {
+        /// BORROW: result of `GalerkinState.topLevelElement`; valid in this function
+        const topLevelElementRef = galerkinStateRef.topLevelElement(patch);
 
         if (
-            !topLevelElement.getRadiance()[0]!.isBlack() &&
-            (topLevelElement.getFlags() & GalerkinElementFlags.INTERACTIONS_CREATED_MASK) === 0
+            !topLevelElementRef.getRadiance()[0]!.isBlack() &&
+            (topLevelElementRef.getFlags() & GalerkinElementFlags.INTERACTIONS_CREATED_MASK) === 0
         ) {
-            LinkingSimpleStrategy.createInitialLinks(galerkinState, GalerkinRole.SOURCE, topLevelElement, epsilon);
-            topLevelElement.setFlags(topLevelElement.getFlags() | GalerkinElementFlags.INTERACTIONS_CREATED_MASK);
+            LinkingSimpleStrategy.createInitialLinks(
+                galerkinStateRef,
+                GalerkinRole.SOURCE,
+                topLevelElementRef,
+                epsilon,
+            );
+            topLevelElementRef.setFlags(topLevelElementRef.getFlags() | GalerkinElementFlags.INTERACTIONS_CREATED_MASK);
         }
     }
 
@@ -48,14 +59,16 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
     Does one step of the radiance computations, returns true if the computations
     have converged and false if not
     */
-    private static patchGather(patch: number, galerkinState: GalerkinState, epsilon: number): void {
-        const topLevelElement = galerkinState.topLevelElement(patch);
+    /// BORROW: `galerkinStateRef`: valid during the call
+    private static patchGather(patch: number, galerkinStateRef: GalerkinState, epsilon: number): void {
+        /// BORROW: result of `GalerkinState.topLevelElement`; valid in this function
+        const topLevelElementRef = galerkinStateRef.topLevelElement(patch);
 
         // Don't gather to patches without importance. This optimisation can not
         // be combined with lazy linking based on radiance
         if (
-            galerkinState.getImportanceDriven() !== 0 &&
-            topLevelElement.getPotential() < galerkinState.getDirectPotentials()!.getMaximumPotential() * epsilon
+            galerkinStateRef.getImportanceDriven() !== 0 &&
+            topLevelElementRef.getPotential() < galerkinStateRef.getDirectPotentials()!.getMaximumPotential() * epsilon
         ) {
             return;
         }
@@ -63,24 +76,29 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
         // Build the interactions lazily, if not yet done, when doing Gauss-Seidel,
         // or when the solution is importance-driven, or without lazy linking
         if (
-            (galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL ||
-                galerkinState.getLazyLinking() === 0 ||
-                galerkinState.getImportanceDriven() !== 0) &&
-            (topLevelElement.getFlags() & GalerkinElementFlags.INTERACTIONS_CREATED_MASK) === 0
+            (galerkinStateRef.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL ||
+                galerkinStateRef.getLazyLinking() === 0 ||
+                galerkinStateRef.getImportanceDriven() !== 0) &&
+            (topLevelElementRef.getFlags() & GalerkinElementFlags.INTERACTIONS_CREATED_MASK) === 0
         ) {
-            LinkingSimpleStrategy.createInitialLinks(galerkinState, GalerkinRole.RECEIVER, topLevelElement, epsilon);
-            topLevelElement.setFlags(topLevelElement.getFlags() | GalerkinElementFlags.INTERACTIONS_CREATED_MASK);
+            LinkingSimpleStrategy.createInitialLinks(
+                galerkinStateRef,
+                GalerkinRole.RECEIVER,
+                topLevelElementRef,
+                epsilon,
+            );
+            topLevelElementRef.setFlags(topLevelElementRef.getFlags() | GalerkinElementFlags.INTERACTIONS_CREATED_MASK);
         }
 
         // Refine the interactions and compute light transport at the leaves
-        HierarchicalRefinementStrategy.refineInteractions(topLevelElement, galerkinState, epsilon);
+        HierarchicalRefinementStrategy.refineInteractions(topLevelElementRef, galerkinStateRef, epsilon);
 
         // Immediately convert received radiance into radiance, make the representation
         // consistent and recompute the color of the patch when doing Gauss-Seidel.
         // The new radiance values are immediately used in subsequent steps of
         // the current iteration
-        if (galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL) {
-            GatheringSimpleStrategy.patchUpdateRadiance(patch, galerkinState, epsilon);
+        if (galerkinStateRef.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL) {
+            GatheringSimpleStrategy.patchUpdateRadiance(patch, galerkinStateRef, epsilon);
         }
     }
 
@@ -89,47 +107,53 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
     }
 
     /** Radiance computations, one iteration of gathering to all faces */
+    /// BORROW: `galerkinStateRef`: valid during the call
     public override doGatheringIteration(
-        galerkinState: GalerkinState,
+        galerkinStateRef: GalerkinState,
         _directPotentialsUpdated: boolean,
         epsilon: number,
     ): boolean {
-        const faces = galerkinState.getFaces()!;
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this function
+        const facesRef = galerkinStateRef.getFaces()!;
 
         // Not importance-driven Jacobi iterations with lazy linking
         if (
-            galerkinState.getGalerkinIterationMethod() !== GalerkinIterationMethod.GAUSS_SEIDEL &&
-            galerkinState.getLazyLinking() !== 0 &&
-            galerkinState.getImportanceDriven() === 0
+            galerkinStateRef.getGalerkinIterationMethod() !== GalerkinIterationMethod.GAUSS_SEIDEL &&
+            galerkinStateRef.getLazyLinking() !== 0 &&
+            galerkinStateRef.getImportanceDriven() === 0
         ) {
-            for (let i = 0; i < faces.getNumberOfOrderedFaces(); i++) {
-                GatheringSimpleStrategy.patchLazyCreateInteractions(faces.getFaceInOrder(i), galerkinState, epsilon);
+            for (let i = 0; i < facesRef.getNumberOfOrderedFaces(); i++) {
+                GatheringSimpleStrategy.patchLazyCreateInteractions(
+                    facesRef.getFaceInOrder(i),
+                    galerkinStateRef,
+                    epsilon,
+                );
             }
         }
 
         // No visualisation with ambient term for gathering radiosity algorithms
-        galerkinState.getAmbientRadiance().clear();
+        galerkinStateRef.getAmbientRadiance().clear();
 
         // One iteration = gather to all patches
-        for (let i = 0; i < faces.getNumberOfOrderedFaces(); i++) {
-            GatheringSimpleStrategy.patchGather(faces.getFaceInOrder(i), galerkinState, epsilon);
+        for (let i = 0; i < facesRef.getNumberOfOrderedFaces(); i++) {
+            GatheringSimpleStrategy.patchGather(facesRef.getFaceInOrder(i), galerkinStateRef, epsilon);
         }
 
         // Update the radiosity after gathering to all patches with Jacobi, immediately
         // update with Gauss-Seidel so the new radiosity are already used for the
         // still-to-be-processed patches in the same iteration
-        if (galerkinState.isJacobi()) {
-            for (let i = 0; i < faces.getNumberOfOrderedFaces(); i++) {
-                GatheringSimpleStrategy.patchUpdateRadiance(faces.getFaceInOrder(i), galerkinState, epsilon);
+        if (galerkinStateRef.isJacobi()) {
+            for (let i = 0; i < facesRef.getNumberOfOrderedFaces(); i++) {
+                GatheringSimpleStrategy.patchUpdateRadiance(facesRef.getFaceInOrder(i), galerkinStateRef, epsilon);
             }
         }
 
-        if (galerkinState.getImportanceDriven() !== 0) {
-            for (let i = 0; i < faces.getNumberOfOrderedFaces(); i++) {
+        if (galerkinStateRef.getImportanceDriven() !== 0) {
+            for (let i = 0; i < facesRef.getNumberOfOrderedFaces(); i++) {
                 GatheringSimpleStrategy.patchUpdatePotential(
-                    faces.getFaceInOrder(i),
-                    galerkinState.getDirectPotentials()!,
-                    galerkinState,
+                    facesRef.getFaceInOrder(i),
+                    galerkinStateRef.getDirectPotentials()!,
+                    galerkinStateRef,
                 );
             }
         }

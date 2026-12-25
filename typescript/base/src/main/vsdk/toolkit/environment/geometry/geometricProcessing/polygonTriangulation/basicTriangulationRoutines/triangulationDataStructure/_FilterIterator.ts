@@ -40,6 +40,7 @@ export class _FilterIterator<E> implements _SequenceIterator<E> {
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     public copy(): _FilterIterator<E> {
         return new _FilterIterator<E>(this.pastTheEnd, this.isAccepted, this.position);
     }
@@ -54,8 +55,9 @@ export class _FilterIterator<E> implements _SequenceIterator<E> {
         return this.position.get();
     }
 
-    public equals(other: _FilterIterator<E>): boolean {
-        return this.position.equals(other.position);
+    /// BORROW: `otherRef`: valid during the call
+    public equals(otherRef: _FilterIterator<E>): boolean {
+        return this.position.equals(otherRef.position);
     }
 }
 

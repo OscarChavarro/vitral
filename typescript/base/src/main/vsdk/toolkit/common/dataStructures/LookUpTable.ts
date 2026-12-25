@@ -4,6 +4,7 @@ import { LookUpEntity } from "./LookUpEntity.js";
 export class LookUpTable<T> {
     private behaviorType: LookUpBehaviors;
     private currentTableSize: number;
+    /// OWN: entries of this table; released with it
     private table: Array<LookUpEntity<T>> | null;
     private numberOfDeletedEntries: number;
 
@@ -94,6 +95,7 @@ export class LookUpTable<T> {
         }
 
         for (let i = 0; i < this.currentTableSize; i++) {
+            /// OWN: kept in `table`
             const entry = new LookUpEntity<T>();
             entry.setKey(null);
             entry.setData(null);
@@ -105,6 +107,7 @@ export class LookUpTable<T> {
         return this.currentTableSize;
     }
 
+    /// BORROW (return): `entryRef`
     public lookUpFind(key: string): LookUpEntity<T> | null {
         if (this.currentTableSize <= 0) {
             if (this.lookUpInit(1) === 0) {
@@ -122,16 +125,17 @@ export class LookUpTable<T> {
             let i = 0;
             let n = -1;
             do {
-                const entry = (this.table as Array<LookUpEntity<T>>)[index];
-                if (entry === undefined) {
+                /// BORROW: element of `(table as Array<LookUpEntity<T>>)`; valid in this function
+                const entryRef = (this.table as Array<LookUpEntity<T>>)[index];
+                if (entryRef === undefined) {
                     return null;
                 }
-                if (entry.getKey() === null) {
-                    entry.setValue(hashValue);
-                    return entry;
+                if (entryRef.getKey() === null) {
+                    entryRef.setValue(hashValue);
+                    return entryRef;
                 }
-                if (entry.getValue() === hashValue && this.keysEqual(entry.getKey()!, key)) {
-                    return entry;
+                if (entryRef.getValue() === hashValue && this.keysEqual(entryRef.getKey()!, key)) {
+                    return entryRef;
                 }
 
                 i++;
@@ -154,14 +158,15 @@ export class LookUpTable<T> {
         }
 
         for (let i = this.currentTableSize - 1; i >= 0; i--) {
-            const entry = this.table[i];
-            if (entry === undefined) {
+            /// BORROW: element of `table`; valid in this function
+            const entryRef = this.table[i];
+            if (entryRef === undefined) {
                 continue;
             }
-            if (entry.getKey() !== null) {
-                this.freeKey(entry.getKey()!);
-                if (entry.getData() !== null) {
-                    this.freeData(entry.getData()!);
+            if (entryRef.getKey() !== null) {
+                this.freeKey(entryRef.getKey()!);
+                if (entryRef.getData() !== null) {
+                    this.freeData(entryRef.getData()!);
                 }
             }
         }
@@ -184,23 +189,25 @@ export class LookUpTable<T> {
         }
 
         for (let i = 0; i < oldTableSize; i++) {
-            const entry = (oldTable as Array<LookUpEntity<T>>)[i];
-            if (entry === undefined) {
+            /// BORROW: element of `(oldTable as Array<LookUpEntity<T>>)`; valid in this function
+            const entryRef = (oldTable as Array<LookUpEntity<T>>)[i];
+            if (entryRef === undefined) {
                 continue;
             }
-            if (entry.getKey() === null) {
+            if (entryRef.getKey() === null) {
                 continue;
             }
-            if (entry.getData() !== null) {
-                const newEntry = this.lookUpFind(entry.getKey()!);
-                if (newEntry === null) {
+            if (entryRef.getData() !== null) {
+                /// BORROW: result of `LookUpTable.lookUpFind`; valid in this function
+                const newEntryRef = this.lookUpFind(entryRef.getKey()!);
+                if (newEntryRef === null) {
                     continue;
                 }
-                newEntry.setKey(entry.getKey()!);
-                newEntry.setValue(entry.getValue());
-                newEntry.setData(entry.getData());
+                newEntryRef.setKey(entryRef.getKey()!);
+                newEntryRef.setValue(entryRef.getValue());
+                newEntryRef.setData(entryRef.getData());
             } else {
-                this.freeKey(entry.getKey()!);
+                this.freeKey(entryRef.getKey()!);
             }
         }
 

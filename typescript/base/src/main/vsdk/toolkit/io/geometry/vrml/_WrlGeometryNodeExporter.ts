@@ -14,7 +14,7 @@ import { Polygon2D } from "../../../environment/geometry/surface/polygon/Polygon
 import { PolygonMesh } from "../../../environment/geometry/surface/PolygonMesh.js";
 import type { PolygonTriangulation } from "../../../environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulation.js";
 import { PolygonalSurface } from "../../../environment/geometry/surface/PolygonalSurface.js";
-import type { PolyhedralBoundedSolid } from "../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
+import { PolyhedralBoundedSolid } from "../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolylineSet } from "../../../environment/geometry/curve/PolylineSet.js";
 import { QuadMesh } from "../../../environment/geometry/surface/QuadMesh.js";
 import { Sphere } from "../../../environment/geometry/volume/Sphere.js";
@@ -56,7 +56,8 @@ list of the document being built.
 export class _WrlGeometryNodeExporter {
     private omittingDefaults: boolean;
 
-    private nodes: ArrayList<WrlNode>;
+    /// BORROW: node list of the `WrlSceneExporter` that holds this object; must outlive it
+    private nodesRef: ArrayList<WrlNode>;
 
     private static numbersOf(vectors: ArrayList<Vector3Dd>): ArrayList<number> {
         let numbers: ArrayList<number> = new ArrayList<number>();
@@ -126,72 +127,84 @@ export class _WrlGeometryNodeExporter {
     /**
     The polygons of a geometry, counterclockwise seen from outside: those of
     a mesh, else of its boundary representation, else its triangles.
-    @param closed true for the boundary of a volume
+    @param closedRef true for the boundary of a volume
     @return false when it has none
     */
+    /// BORROW: `geometryRef`, `pointsRef`, `facesRef`, `closedRef`: valid during the call
     private static polygonsOf(
-        geometry: Geometry,
-        points: ArrayList<Vector3Dd>,
-        faces: ArrayList<ArrayList<number>>,
-        closed: boolean[],
+        geometryRef: Geometry,
+        pointsRef: ArrayList<Vector3Dd>,
+        facesRef: ArrayList<ArrayList<number>>,
+        closedRef: boolean[],
     ): boolean {
-        let triangles: TriangleMesh | null = geometry instanceof TriangleMesh ? (geometry as TriangleMesh) : null;
-        let quads: QuadMesh | null = geometry instanceof QuadMesh ? (geometry as QuadMesh) : null;
-        let polygons: PolygonMesh | null = geometry instanceof PolygonMesh ? (geometry as PolygonMesh) : null;
-        let surface: PolygonalSurface | null =
-            geometry instanceof PolygonalSurface ? (geometry as PolygonalSurface) : null;
-        let volume: Volume | null = geometry instanceof Volume ? (geometry as Volume) : null;
-        closed[0] = volume !== null;
-        if (triangles !== null || quads !== null) {
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let trianglesRef: TriangleMesh | null =
+            geometryRef instanceof TriangleMesh ? (geometryRef as TriangleMesh) : null;
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let quadsRef: QuadMesh | null = geometryRef instanceof QuadMesh ? (geometryRef as QuadMesh) : null;
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let polygonsRef: PolygonMesh | null = geometryRef instanceof PolygonMesh ? (geometryRef as PolygonMesh) : null;
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let surfaceRef: PolygonalSurface | null =
+            geometryRef instanceof PolygonalSurface ? (geometryRef as PolygonalSurface) : null;
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let volumeRef: Volume | null = geometryRef instanceof Volume ? (geometryRef as Volume) : null;
+        closedRef[0] = volumeRef !== null;
+        if (trianglesRef !== null || quadsRef !== null) {
             let positions: Float64Array | null =
-                triangles !== null ? triangles.getVertexPositions() : quads!.getVertexPositions();
-            let corners: number = triangles !== null ? 3 : 4;
+                trianglesRef !== null ? trianglesRef.getVertexPositions() : quadsRef!.getVertexPositions();
+            let corners: number = trianglesRef !== null ? 3 : 4;
             let indexes: Int32Array | null =
-                triangles !== null ? triangles.getTriangleIndexes() : quads!.getQuadIndices();
+                trianglesRef !== null ? trianglesRef.getTriangleIndexes() : quadsRef!.getQuadIndices();
             for (let i: number = 0; positions !== null && i + 2 < positions.length; i += 3) {
-                points.add(new Vector3Dd(positions[i]!, positions[i + 1]!, positions[i + 2]!));
+                pointsRef.add(new Vector3Dd(positions[i]!, positions[i + 1]!, positions[i + 2]!));
             }
             for (let i: number = 0; indexes !== null && i + corners <= indexes.length; i += corners) {
                 let face: ArrayList<number> = new ArrayList<number>();
                 for (let k: number = 0; k < corners; k++) {
                     face.add(indexes[i + k]!);
                 }
-                faces.add(face);
+                facesRef.add(face);
             }
-        } else if (polygons !== null) {
-            for (let v: number = 0; v < polygons.getVertexCount(); v++) {
-                points.add(polygons.getPosition(v));
+        } else if (polygonsRef !== null) {
+            for (let v: number = 0; v < polygonsRef.getVertexCount(); v++) {
+                pointsRef.add(polygonsRef.getPosition(v));
             }
-            for (let f: number = 0; f < polygons.getFaceCount(); f++) {
-                faces.add(polygons.getFace(f));
+            for (let f: number = 0; f < polygonsRef.getFaceCount(); f++) {
+                facesRef.add(polygonsRef.getFace(f));
             }
-        } else if (surface !== null || volume !== null) {
+        } else if (volumeRef instanceof PolyhedralBoundedSolid) {
+            _WrlGeometryNodeExporter.addBrepPolygons(volumeRef, pointsRef, facesRef);
+        } else if (surfaceRef !== null || volumeRef !== null) {
+            /// OWN: released at the end of this function; may be null
             let solid: PolyhedralBoundedSolid | null =
-                surface !== null ? surface.exportToPolyhedralBoundedSolid() : volume!.exportToPolyhedralBoundedSolid();
+                surfaceRef !== null
+                    ? surfaceRef.exportToPolyhedralBoundedSolid()
+                    : volumeRef!.exportToPolyhedralBoundedSolid();
             if (solid !== null) {
-                _WrlGeometryNodeExporter.addBrepPolygons(solid, points, faces);
+                _WrlGeometryNodeExporter.addBrepPolygons(solid, pointsRef, facesRef);
             }
         } else {
-            let group: TriangleMeshGroup | null = GeometryTriangulator.exportToTriangleMeshGroup(geometry);
+            let group: TriangleMeshGroup | null = GeometryTriangulator.exportToTriangleMeshGroup(geometryRef);
             if (group !== null) {
                 for (let m: number = 0; m < group.getMeshes().length; m++) {
                     let meshFaces: ArrayList<ArrayList<number>> = new ArrayList<ArrayList<number>>();
                     let meshPoints: ArrayList<Vector3Dd> = new ArrayList<Vector3Dd>();
                     let meshClosed: boolean[] = [false];
                     _WrlGeometryNodeExporter.polygonsOf(group.getMeshes()[m]!, meshPoints, meshFaces, meshClosed);
-                    let offset: number = Math.trunc(points.size());
-                    points.addAll(meshPoints);
+                    let offset: number = Math.trunc(pointsRef.size());
+                    pointsRef.addAll(meshPoints);
                     for (let f: number = 0; f < meshFaces.size(); f++) {
                         let face: ArrayList<number> = new ArrayList<number>();
                         for (let k: number = 0; k < meshFaces.get(f).size(); k++) {
                             face.add(offset + meshFaces.get(f).get(k));
                         }
-                        faces.add(face);
+                        facesRef.add(face);
                     }
                 }
             }
         }
-        return faces.size() > 0;
+        return facesRef.size() > 0;
     }
 
     /**
@@ -199,49 +212,54 @@ export class _WrlGeometryNodeExporter {
     its plane, since an IndexedFaceSet has no holes. Faces without area (the
     wires and points of curves) are left out.
     */
+    /// BORROW: `solidRef`, `pointsRef`, `facesRef`: valid during the call
     private static addBrepPolygons(
-        solid: PolyhedralBoundedSolid,
-        points: ArrayList<Vector3Dd>,
-        faces: ArrayList<ArrayList<number>>,
+        solidRef: PolyhedralBoundedSolid,
+        pointsRef: ArrayList<Vector3Dd>,
+        facesRef: ArrayList<ArrayList<number>>,
     ): void {
         let indexes: Map<_PolyhedralBoundedSolidVertex, number> = new Map<_PolyhedralBoundedSolidVertex, number>();
-        for (let i: number = 0; i < solid.getPolygonsList().size(); i++) {
-            let face: _PolyhedralBoundedSolidFace | null = solid.getPolygonsList().get(i);
-            if (face!.getBoundariesList().size() === 0 || face!.getContainingPlane() === null) {
+        for (let i: number = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            let faceRef: _PolyhedralBoundedSolidFace | null = solidRef.getPolygonsList().get(i);
+            if (faceRef!.getBoundariesList().size() === 0 || faceRef!.getContainingPlane() === null) {
                 continue;
             }
-            if (face!.getBoundariesList().size() > 1) {
-                _WrlGeometryNodeExporter.addTriangulatedFace(face!, points, faces, indexes);
+            if (faceRef!.getBoundariesList().size() > 1) {
+                _WrlGeometryNodeExporter.addTriangulatedFace(faceRef!, pointsRef, facesRef, indexes);
                 continue;
             }
-            let start: _PolyhedralBoundedSolidHalfEdge | null = face!
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            let startRef: _PolyhedralBoundedSolidHalfEdge | null = faceRef!
                 .getBoundariesList()
                 .get(0)!
                 .getBoundaryStartHalfEdge();
-            let current: _PolyhedralBoundedSolidHalfEdge | null = start;
+            /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let currentRef: _PolyhedralBoundedSolidHalfEdge | null = startRef;
             let polygon: ArrayList<number> = new ArrayList<number>();
             do {
-                if (current === null || current.getStartingVertex() === null) {
+                if (currentRef === null || currentRef.getStartingVertex() === null) {
                     polygon.clear();
                     break;
                 }
-                polygon.add(_WrlGeometryNodeExporter.indexOf(current.getStartingVertex(), points, indexes));
-                current = current.next();
-            } while (current !== start);
+                polygon.add(_WrlGeometryNodeExporter.indexOf(currentRef.getStartingVertex(), pointsRef, indexes));
+                currentRef = currentRef.next();
+            } while (currentRef !== startRef);
             if (polygon.size() >= 3) {
-                faces.add(polygon);
+                facesRef.add(polygon);
             }
         }
     }
 
+    /// BORROW: `faceRef`, `pointsRef`, `facesRef`, `indexesRef`: valid during the call
     private static addTriangulatedFace(
-        face: _PolyhedralBoundedSolidFace,
-        points: ArrayList<Vector3Dd>,
-        faces: ArrayList<ArrayList<number>>,
-        indexes: Map<_PolyhedralBoundedSolidVertex, number>,
+        faceRef: _PolyhedralBoundedSolidFace,
+        pointsRef: ArrayList<Vector3Dd>,
+        facesRef: ArrayList<ArrayList<number>>,
+        indexesRef: Map<_PolyhedralBoundedSolidVertex, number>,
     ): void {
         // A basis of the plane with u x v = n, so that counterclockwise triangles in (u, v) face outside
-        let n: Vector3Dd = face.getContainingPlane()!.getNormal().normalized();
+        let n: Vector3Dd = faceRef.getContainingPlane()!.getNormal().normalized();
         let reference: Vector3Dd =
             JavaMath.abs(n.x()) <= JavaMath.abs(n.y()) && JavaMath.abs(n.x()) <= JavaMath.abs(n.z())
                 ? new Vector3Dd(1, 0, 0)
@@ -250,7 +268,7 @@ export class _WrlGeometryNodeExporter {
                   : new Vector3Dd(0, 0, 1);
         let u: Vector3Dd = reference.crossProduct(n).normalized();
         let v: Vector3Dd = n.crossProduct(u);
-        let origin: Vector3Dd = face
+        let origin: Vector3Dd = faceRef
             .getBoundariesList()
             .get(0)!
             .getBoundaryStartHalfEdge()!
@@ -259,68 +277,74 @@ export class _WrlGeometryNodeExporter {
 
         let polygon: Polygon2D = new Polygon2D();
         let ids: ArrayList<number> = new ArrayList<number>();
-        for (let l: number = 0; l < face.getBoundariesList().size(); l++) {
+        for (let l: number = 0; l < faceRef.getBoundariesList().size(); l++) {
             if (l > 0) {
                 polygon.nextLoop();
             }
-            let start: _PolyhedralBoundedSolidHalfEdge | null = face
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            let startRef: _PolyhedralBoundedSolidHalfEdge | null = faceRef
                 .getBoundariesList()
                 .get(l)!
                 .getBoundaryStartHalfEdge();
-            let current: _PolyhedralBoundedSolidHalfEdge | null = start;
+            /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let currentRef: _PolyhedralBoundedSolidHalfEdge | null = startRef;
             do {
-                if (current === null || current.getStartingVertex() === null) {
+                if (currentRef === null || currentRef.getStartingVertex() === null) {
                     return;
                 }
-                let d: Vector3Dd = current.getStartingVertex().getPosition().subtract(origin);
+                let d: Vector3Dd = currentRef.getStartingVertex().getPosition().subtract(origin);
                 polygon.addVertex(d.dotProduct(u), d.dotProduct(v));
-                ids.add(_WrlGeometryNodeExporter.indexOf(current.getStartingVertex(), points, indexes));
-                current = current.next();
-            } while (current !== start);
+                ids.add(_WrlGeometryNodeExporter.indexOf(currentRef.getStartingVertex(), pointsRef, indexesRef));
+                currentRef = currentRef.next();
+            } while (currentRef !== startRef);
         }
         let triangulator: MonotoneDecompositionTriangulator = new MonotoneDecompositionTriangulator();
         let triangulation: PolygonTriangulation = triangulator.triangulate(polygon);
         for (let k: number = triangulation.getInputVertexCount(); k < triangulation.getVertexCount(); k++) {
             let added: Vector2Dd = triangulation.getVertex(k);
-            ids.add(Math.trunc(points.size()));
-            points.add(origin.add(u.multiply(added.x())).add(v.multiply(added.y())));
+            ids.add(Math.trunc(pointsRef.size()));
+            pointsRef.add(origin.add(u.multiply(added.x())).add(v.multiply(added.y())));
         }
         for (let t: number = 0; t < triangulation.getTriangleCount(); t++) {
             let triangle: ArrayList<number> = new ArrayList<number>();
             for (let corner: number = 0; corner < 3; corner++) {
                 triangle.add(ids.get(triangulation.getTriangleVertexIndex(t, corner)));
             }
-            faces.add(triangle);
+            facesRef.add(triangle);
         }
     }
 
+    /// ARENA: `vertexRef`: vertex of the `verticesList` of the solid; also a key of the indexes during the export
+    /// BORROW: `pointsRef`, `indexesRef`: valid during the call
     private static indexOf(
-        vertex: _PolyhedralBoundedSolidVertex,
-        points: ArrayList<Vector3Dd>,
-        indexes: Map<_PolyhedralBoundedSolidVertex, number>,
+        vertexRef: _PolyhedralBoundedSolidVertex,
+        pointsRef: ArrayList<Vector3Dd>,
+        indexesRef: Map<_PolyhedralBoundedSolidVertex, number>,
     ): number {
-        let known: number | null = indexes.get(vertex) ?? null;
+        let known: number | null = indexesRef.get(vertexRef) ?? null;
         if (known !== null) {
             return known;
         }
-        let index: number = Math.trunc(points.size());
-        points.add(vertex.getPosition());
-        indexes.set(vertex, index);
+        let index: number = Math.trunc(pointsRef.size());
+        pointsRef.add(vertexRef.getPosition());
+        indexesRef.set(vertexRef, index);
         return index;
     }
 
     /**
     A Coordinate, Normal, Color or TextureCoordinate node; nullptr for no values
     */
+    /// ARENA (return): node of the `nodesRef` list; released with the exported document; may be null
     private valuesNode(type: string, field: string, values: ArrayList<number>): WrlNode | null {
         if (values.size() === 0) {
             return null;
         }
         let builder: _WrlNodeBuilder = new _WrlNodeBuilder(type, this.omittingDefaults);
         builder.addNumbers(field, values);
-        return builder.build(this.nodes);
+        return builder.build(this.nodesRef);
     }
 
+    /// ARENA (return): node of the `nodesRef` list; released with the exported document
     private faceSetNode(
         points: ArrayList<number>,
         faces: ArrayList<ArrayList<number>>,
@@ -341,9 +365,10 @@ export class _WrlGeometryNodeExporter {
         builder.addBoolean("convex", convex);
         builder.addBoolean("solid", solid);
         builder.addNumber("creaseAngle", creaseAngle);
-        return builder.build(this.nodes);
+        return builder.build(this.nodesRef);
     }
 
+    /// ARENA (return): node of the `nodesRef` list; released with the exported document
     private lineSetNode(
         points: ArrayList<Vector3Dd>,
         polylines: ArrayList<ArrayList<number>>,
@@ -356,24 +381,27 @@ export class _WrlGeometryNodeExporter {
         builder.addNumbers("coordIndex", _WrlGeometryNodeExporter.indexesOf(polylines));
         builder.addNode("color", this.valuesNode("Color", "color", _WrlGeometryNodeExporter.numbersOfColors(colors))!);
         builder.addBoolean("colorPerVertex", colorPerVertex);
-        return builder.build(this.nodes);
+        return builder.build(this.nodesRef);
     }
 
+    /// ARENA (return): node of the `nodesRef` list; released with the exported document
     private pointSetNode(points: ArrayList<Vector3Dd>, colors: ArrayList<ColorRgb>): WrlNode {
         let builder: _WrlNodeBuilder = new _WrlNodeBuilder("PointSet", this.omittingDefaults);
         builder.addNode("coord", this.valuesNode("Coordinate", "point", _WrlGeometryNodeExporter.numbersOf(points))!);
         builder.addNode("color", this.valuesNode("Color", "color", _WrlGeometryNodeExporter.numbersOfColors(colors))!);
-        return builder.build(this.nodes);
+        return builder.build(this.nodesRef);
     }
 
     /**
     The polygons of the geometry through the map, without attributes; a reflection reverses them
     */
-    private polygonsNode(geometry: Geometry, map: Matrix4x4d): WrlNode | null {
+    /// BORROW: `geometryRef`: valid during the call
+    /// ARENA (return): node of the `nodesRef` list; released with the exported document; may be null
+    private polygonsNode(geometryRef: Geometry, map: Matrix4x4d): WrlNode | null {
         let points: ArrayList<Vector3Dd> = new ArrayList<Vector3Dd>();
         let faces: ArrayList<ArrayList<number>> = new ArrayList<ArrayList<number>>();
         let closed: boolean[] = [false];
-        if (!_WrlGeometryNodeExporter.polygonsOf(geometry, points, faces, closed)) {
+        if (!_WrlGeometryNodeExporter.polygonsOf(geometryRef, points, faces, closed)) {
             return null;
         }
         let reversed: boolean = map.determinant() < 0.0;
@@ -403,7 +431,9 @@ export class _WrlGeometryNodeExporter {
     /**
     TriangleMesh, QuadMesh or PolygonMesh; nullptr for any other geometry
     */
-    private meshNode(geometry: Geometry): WrlNode | null {
+    /// BORROW: `geometryRef`: valid during the call
+    /// ARENA (return): node of the `nodesRef` list; released with the exported document; may be null
+    private meshNode(geometryRef: Geometry): WrlNode | null {
         let points: ArrayList<number> = new ArrayList<number>();
         let faces: ArrayList<ArrayList<number>> = new ArrayList<ArrayList<number>>();
         let normals: ArrayList<number> = new ArrayList<number>();
@@ -412,16 +442,21 @@ export class _WrlGeometryNodeExporter {
         let convex: boolean = true;
         let solid: boolean = true;
         let creaseAngle: number = 0.0;
-        let triangles: TriangleMesh | null = geometry instanceof TriangleMesh ? (geometry as TriangleMesh) : null;
-        let quads: QuadMesh | null = geometry instanceof QuadMesh ? (geometry as QuadMesh) : null;
-        let polygons: PolygonMesh | null = geometry instanceof PolygonMesh ? (geometry as PolygonMesh) : null;
-        if (triangles !== null || quads !== null) {
-            let vertexCount: number = triangles !== null ? triangles.getNumVertices() : quads!.getNumVertices();
-            let corners: number = triangles !== null ? 3 : 4;
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let trianglesRef: TriangleMesh | null =
+            geometryRef instanceof TriangleMesh ? (geometryRef as TriangleMesh) : null;
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let quadsRef: QuadMesh | null = geometryRef instanceof QuadMesh ? (geometryRef as QuadMesh) : null;
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let polygonsRef: PolygonMesh | null = geometryRef instanceof PolygonMesh ? (geometryRef as PolygonMesh) : null;
+        if (trianglesRef !== null || quadsRef !== null) {
+            let vertexCount: number =
+                trianglesRef !== null ? trianglesRef.getNumVertices() : quadsRef!.getNumVertices();
+            let corners: number = trianglesRef !== null ? 3 : 4;
             let indexes: Int32Array | null =
-                triangles !== null ? triangles.getTriangleIndexes() : quads!.getQuadIndices();
+                trianglesRef !== null ? trianglesRef.getTriangleIndexes() : quadsRef!.getQuadIndices();
             points = _WrlGeometryNodeExporter.listOf(
-                triangles !== null ? triangles.getVertexPositions() : quads!.getVertexPositions(),
+                trianglesRef !== null ? trianglesRef.getVertexPositions() : quadsRef!.getVertexPositions(),
             );
             for (let i: number = 0; indexes !== null && i + corners <= indexes.length; i += corners) {
                 let face: ArrayList<number> = new ArrayList<number>();
@@ -431,13 +466,13 @@ export class _WrlGeometryNodeExporter {
                 faces.add(face);
             }
             let vertexNormals: ArrayList<number> = _WrlGeometryNodeExporter.listOf(
-                triangles !== null ? triangles.getVertexNormals() : quads!.getVertexNormals(),
+                trianglesRef !== null ? trianglesRef.getVertexNormals() : quadsRef!.getVertexNormals(),
             );
             let vertexColors: ArrayList<number> = _WrlGeometryNodeExporter.listOf(
-                triangles !== null ? triangles.getVertexColors() : quads!.getVertexColors(),
+                trianglesRef !== null ? trianglesRef.getVertexColors() : quadsRef!.getVertexColors(),
             );
             let vertexUvs: ArrayList<number> = _WrlGeometryNodeExporter.listOf(
-                triangles !== null ? triangles.getVertexUvs() : quads!.getVertexUvs(),
+                trianglesRef !== null ? trianglesRef.getVertexUvs() : quadsRef!.getVertexUvs(),
             );
             if (vertexNormals.size() === 3 * vertexCount) {
                 normals = vertexNormals;
@@ -448,182 +483,198 @@ export class _WrlGeometryNodeExporter {
             if (vertexUvs.size() === 2 * vertexCount) {
                 uvs = vertexUvs;
             }
-        } else if (polygons !== null) {
-            for (let v: number = 0; v < polygons.getVertexCount(); v++) {
-                let p: Vector3Dd = polygons.getPosition(v);
+        } else if (polygonsRef !== null) {
+            for (let v: number = 0; v < polygonsRef.getVertexCount(); v++) {
+                let p: Vector3Dd = polygonsRef.getPosition(v);
                 points.add(p.x());
                 points.add(p.y());
                 points.add(p.z());
-                if (polygons.hasNormals()) {
-                    let n: Vector3Dd = polygons.getNormal(v);
+                if (polygonsRef.hasNormals()) {
+                    let n: Vector3Dd = polygonsRef.getNormal(v);
                     normals.add(n.x());
                     normals.add(n.y());
                     normals.add(n.z());
                 }
-                if (polygons.hasColors()) {
-                    let c: ColorRgb = polygons.getColor(v);
+                if (polygonsRef.hasColors()) {
+                    let c: ColorRgb = polygonsRef.getColor(v);
                     colors.add(c.r());
                     colors.add(c.g());
                     colors.add(c.b());
                 }
-                if (polygons.hasUvs()) {
-                    let t: Vector2Dd = polygons.getUv(v);
+                if (polygonsRef.hasUvs()) {
+                    let t: Vector2Dd = polygonsRef.getUv(v);
                     uvs.add(t.x());
                     uvs.add(t.y());
                 }
             }
-            for (let f: number = 0; f < polygons.getFaceCount(); f++) {
-                faces.add(polygons.getFace(f));
+            for (let f: number = 0; f < polygonsRef.getFaceCount(); f++) {
+                faces.add(polygonsRef.getFace(f));
             }
-            convex = polygons.isConvex();
-            solid = polygons.isSolid();
-            creaseAngle = polygons.getCreaseAngle();
+            convex = polygonsRef.isConvex();
+            solid = polygonsRef.isSolid();
+            creaseAngle = polygonsRef.getCreaseAngle();
         } else {
             return null;
         }
         return this.faceSetNode(points, faces, normals, colors, uvs, convex, solid, creaseAngle);
     }
 
-    private elevationGridNode(geometry: Geometry): WrlNode {
-        let grid: ElevationGridSurface | null =
-            geometry instanceof ElevationGridSurface ? (geometry as ElevationGridSurface) : null;
+    /// BORROW: `geometryRef`: valid during the call
+    /// ARENA (return): node of the `nodesRef` list; released with the exported document
+    private elevationGridNode(geometryRef: Geometry): WrlNode {
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let gridRef: ElevationGridSurface | null =
+            geometryRef instanceof ElevationGridSurface ? (geometryRef as ElevationGridSurface) : null;
         let builder: _WrlNodeBuilder = new _WrlNodeBuilder("ElevationGrid", this.omittingDefaults);
         builder.addNode(
             "color",
-            this.valuesNode("Color", "color", _WrlGeometryNodeExporter.numbersOfColors(grid!.getColors()))!,
+            this.valuesNode("Color", "color", _WrlGeometryNodeExporter.numbersOfColors(gridRef!.getColors()))!,
         );
         builder.addNode(
             "normal",
-            this.valuesNode("Normal", "vector", _WrlGeometryNodeExporter.numbersOf(grid!.getNormals()))!,
+            this.valuesNode("Normal", "vector", _WrlGeometryNodeExporter.numbersOf(gridRef!.getNormals()))!,
         );
         builder.addNode(
             "texCoord",
             this.valuesNode(
                 "TextureCoordinate",
                 "point",
-                _WrlGeometryNodeExporter.numbersOf2D(grid!.getTextureCoordinates()),
+                _WrlGeometryNodeExporter.numbersOf2D(gridRef!.getTextureCoordinates()),
             )!,
         );
-        builder.addNumbers("height", grid!.getHeights());
-        builder.addBoolean("ccw", grid!.isCcw());
-        builder.addBoolean("colorPerVertex", grid!.isColorPerVertex());
-        builder.addNumber("creaseAngle", grid!.getCreaseAngle());
-        builder.addBoolean("normalPerVertex", grid!.isNormalPerVertex());
-        builder.addBoolean("solid", grid!.isSolid());
-        builder.addValue("xDimension", WrlFieldValue.ofNumber(WrlFieldTypeId.WRL_SFINT32, grid!.getXDimension()));
-        builder.addNumber("xSpacing", grid!.getXSpacing());
-        builder.addValue("zDimension", WrlFieldValue.ofNumber(WrlFieldTypeId.WRL_SFINT32, grid!.getZDimension()));
-        builder.addNumber("zSpacing", grid!.getZSpacing());
-        return builder.build(this.nodes);
+        builder.addNumbers("height", gridRef!.getHeights());
+        builder.addBoolean("ccw", gridRef!.isCcw());
+        builder.addBoolean("colorPerVertex", gridRef!.isColorPerVertex());
+        builder.addNumber("creaseAngle", gridRef!.getCreaseAngle());
+        builder.addBoolean("normalPerVertex", gridRef!.isNormalPerVertex());
+        builder.addBoolean("solid", gridRef!.isSolid());
+        builder.addValue("xDimension", WrlFieldValue.ofNumber(WrlFieldTypeId.WRL_SFINT32, gridRef!.getXDimension()));
+        builder.addNumber("xSpacing", gridRef!.getXSpacing());
+        builder.addValue("zDimension", WrlFieldValue.ofNumber(WrlFieldTypeId.WRL_SFINT32, gridRef!.getZDimension()));
+        builder.addNumber("zSpacing", gridRef!.getZSpacing());
+        return builder.build(this.nodesRef);
     }
 
-    private extrusionNode(geometry: Geometry): WrlNode {
-        let extrusion: ExtrusionSurface | null =
-            geometry instanceof ExtrusionSurface ? (geometry as ExtrusionSurface) : null;
+    /// BORROW: `geometryRef`: valid during the call
+    /// ARENA (return): node of the `nodesRef` list; released with the exported document
+    private extrusionNode(geometryRef: Geometry): WrlNode {
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let extrusionRef: ExtrusionSurface | null =
+            geometryRef instanceof ExtrusionSurface ? (geometryRef as ExtrusionSurface) : null;
         let orientation: ArrayList<number> = new ArrayList<number>();
-        for (let i: number = 0; i < extrusion!.getOrientationAxes().size(); i++) {
-            let axis: Vector3Dd = extrusion!.getOrientationAxes().get(i);
+        for (let i: number = 0; i < extrusionRef!.getOrientationAxes().size(); i++) {
+            let axis: Vector3Dd = extrusionRef!.getOrientationAxes().get(i);
             orientation.add(axis.x());
             orientation.add(axis.y());
             orientation.add(axis.z());
-            orientation.add(extrusion!.getOrientationAngles().get(i));
+            orientation.add(extrusionRef!.getOrientationAngles().get(i));
         }
         let builder: _WrlNodeBuilder = new _WrlNodeBuilder("Extrusion", this.omittingDefaults);
-        builder.addBoolean("beginCap", extrusion!.hasBeginCap());
-        builder.addBoolean("ccw", extrusion!.isCcw());
-        builder.addBoolean("convex", extrusion!.isConvex());
-        builder.addNumber("creaseAngle", extrusion!.getCreaseAngle());
-        builder.addNumbers("crossSection", _WrlGeometryNodeExporter.numbersOf2D(extrusion!.getCrossSection()));
-        builder.addBoolean("endCap", extrusion!.hasEndCap());
+        builder.addBoolean("beginCap", extrusionRef!.hasBeginCap());
+        builder.addBoolean("ccw", extrusionRef!.isCcw());
+        builder.addBoolean("convex", extrusionRef!.isConvex());
+        builder.addNumber("creaseAngle", extrusionRef!.getCreaseAngle());
+        builder.addNumbers("crossSection", _WrlGeometryNodeExporter.numbersOf2D(extrusionRef!.getCrossSection()));
+        builder.addBoolean("endCap", extrusionRef!.hasEndCap());
         builder.addNumbers("orientation", orientation);
-        builder.addNumbers("scale", _WrlGeometryNodeExporter.numbersOf2D(extrusion!.getScales()));
-        builder.addBoolean("solid", extrusion!.isSolid());
-        builder.addNumbers("spine", _WrlGeometryNodeExporter.numbersOf(extrusion!.getSpine()));
-        return builder.build(this.nodes);
+        builder.addNumbers("scale", _WrlGeometryNodeExporter.numbersOf2D(extrusionRef!.getScales()));
+        builder.addBoolean("solid", extrusionRef!.isSolid());
+        builder.addNumbers("spine", _WrlGeometryNodeExporter.numbersOf(extrusionRef!.getSpine()));
+        return builder.build(this.nodesRef);
     }
 
-    public constructor(inOmittingDefaults: boolean, inNodes: ArrayList<WrlNode>) {
+    /// BORROW: `inNodesRef`: node list of the `WrlSceneExporter` that holds this object; must outlive it
+    public constructor(inOmittingDefaults: boolean, inNodesRef: ArrayList<WrlNode>) {
         this.omittingDefaults = inOmittingDefaults;
-        this.nodes = inNodes;
+        this.nodesRef = inNodesRef;
     }
 
     /**
     The node of a geometry.
-    @param local takes the VITRAL geometry to the VRML node: the shape is
+    @param localRef takes the VITRAL geometry to the VRML node: the shape is
     placed by the body placement times its inverse
-    @param losses what the node cannot keep
+    @param lossesRef what the node cannot keep
     @return nullptr when the geometry has no node and no polygons
     */
-    public exportGeometry(geometry: Geometry, local: Matrix4x4d[], losses: ArrayList<string>): WrlNode | null {
-        local[0] = new Matrix4x4d();
-        let sphere: Sphere | null = geometry instanceof Sphere ? (geometry as Sphere) : null;
-        let box: Box | null = geometry instanceof Box ? (geometry as Box) : null;
-        let cone: Cone | null = geometry instanceof Cone ? (geometry as Cone) : null;
-        if (sphere !== null) {
+    /// BORROW: `geometryRef`, `localRef`, `lossesRef`: valid during the call
+    /// ARENA (return): node of the `nodesRef` list; released with the exported document; may be null
+    public exportGeometry(geometryRef: Geometry, localRef: Matrix4x4d[], lossesRef: ArrayList<string>): WrlNode | null {
+        localRef[0] = new Matrix4x4d();
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let sphereRef: Sphere | null = geometryRef instanceof Sphere ? (geometryRef as Sphere) : null;
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let boxRef: Box | null = geometryRef instanceof Box ? (geometryRef as Box) : null;
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let coneRef: Cone | null = geometryRef instanceof Cone ? (geometryRef as Cone) : null;
+        if (sphereRef !== null) {
             // As WrlSceneImporter: poles from Z to Y, meridians from +X to -Z
-            local[0] = new Matrix4x4d()
+            localRef[0] = new Matrix4x4d()
                 .axisRotation(-Math.PI / 2.0, new Vector3Dd(1, 0, 0))
                 .multiply(new Matrix4x4d().axisRotation(Math.PI / 2.0, new Vector3Dd(0, 0, 1)));
             let builder: _WrlNodeBuilder = new _WrlNodeBuilder("Sphere", this.omittingDefaults);
-            builder.addNumber("radius", sphere.getRadius());
-            return builder.build(this.nodes);
+            builder.addNumber("radius", sphereRef.getRadius());
+            return builder.build(this.nodesRef);
         }
-        if (box !== null) {
+        if (boxRef !== null) {
             // A VRML Box is centred on the origin
-            local[0] = new Matrix4x4d().translation(box.getCenter().multiply(-1.0));
+            localRef[0] = new Matrix4x4d().translation(boxRef.getCenter().multiply(-1.0));
             let builder: _WrlNodeBuilder = new _WrlNodeBuilder("Box", this.omittingDefaults);
-            builder.addVector("size", box.getSize());
-            return builder.build(this.nodes);
+            builder.addVector("size", boxRef.getSize());
+            return builder.build(this.nodesRef);
         }
         let cylinder: boolean =
-            cone !== null && cone.getBottomRadius() > 0.0 && cone.getTopRadius() === cone.getBottomRadius();
-        let pointed: boolean = cone !== null && cone.getBottomRadius() > 0.0 && cone.getTopRadius() === 0.0;
+            coneRef !== null && coneRef.getBottomRadius() > 0.0 && coneRef.getTopRadius() === coneRef.getBottomRadius();
+        let pointed: boolean = coneRef !== null && coneRef.getBottomRadius() > 0.0 && coneRef.getTopRadius() === 0.0;
         if (cylinder || pointed) {
             // As WrlSceneImporter: VITRAL's Cone stands on z = 0 along +Z, VRML's is centred along +Y
-            local[0] = new Matrix4x4d()
+            localRef[0] = new Matrix4x4d()
                 .axisRotation(-Math.PI / 2.0, new Vector3Dd(1, 0, 0))
-                .multiply(new Matrix4x4d().translation(0, 0, -cone!.getHeight() / 2.0));
+                .multiply(new Matrix4x4d().translation(0, 0, -coneRef!.getHeight() / 2.0));
             let builder: _WrlNodeBuilder = new _WrlNodeBuilder(cylinder ? "Cylinder" : "Cone", this.omittingDefaults);
-            builder.addNumber(cylinder ? "radius" : "bottomRadius", cone!.getBottomRadius());
-            builder.addNumber("height", cone!.getHeight());
-            builder.addBoolean("side", cone!.hasSide());
-            builder.addBoolean("bottom", cone!.hasBottom());
+            builder.addNumber(cylinder ? "radius" : "bottomRadius", coneRef!.getBottomRadius());
+            builder.addNumber("height", coneRef!.getHeight());
+            builder.addBoolean("side", coneRef!.hasSide());
+            builder.addBoolean("bottom", coneRef!.hasBottom());
             if (cylinder) {
-                builder.addBoolean("top", cone!.hasTop());
+                builder.addBoolean("top", coneRef!.hasTop());
             }
-            return builder.build(this.nodes);
+            return builder.build(this.nodesRef);
         }
-        let mesh: WrlNode | null = this.meshNode(geometry);
-        if (mesh !== null) {
-            return mesh;
+        /// BORROW: result of `_WrlGeometryNodeExporter.meshNode`; valid in this function
+        let meshRef: WrlNode | null = this.meshNode(geometryRef);
+        if (meshRef !== null) {
+            return meshRef;
         }
-        if ((geometry instanceof ElevationGridSurface ? (geometry as ElevationGridSurface) : null) !== null) {
-            return this.elevationGridNode(geometry);
+        if ((geometryRef instanceof ElevationGridSurface ? (geometryRef as ElevationGridSurface) : null) !== null) {
+            return this.elevationGridNode(geometryRef);
         }
-        if ((geometry instanceof ExtrusionSurface ? (geometry as ExtrusionSurface) : null) !== null) {
-            return this.extrusionNode(geometry);
+        if ((geometryRef instanceof ExtrusionSurface ? (geometryRef as ExtrusionSurface) : null) !== null) {
+            return this.extrusionNode(geometryRef);
         }
-        let lines: PolylineSet | null = geometry instanceof PolylineSet ? (geometry as PolylineSet) : null;
-        if (lines !== null) {
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let linesRef: PolylineSet | null = geometryRef instanceof PolylineSet ? (geometryRef as PolylineSet) : null;
+        if (linesRef !== null) {
             return this.lineSetNode(
-                lines.getPoints(),
-                lines.getPolylines(),
-                lines.getColors(),
-                lines.isColorPerVertex(),
+                linesRef.getPoints(),
+                linesRef.getPolylines(),
+                linesRef.getColors(),
+                linesRef.isColorPerVertex(),
             );
         }
-        let cloud: PointCloud | null = geometry instanceof PointCloud ? (geometry as PointCloud) : null;
-        if (cloud !== null) {
-            return this.pointSetNode(cloud.getPoints(), cloud.getColors());
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let cloudRef: PointCloud | null = geometryRef instanceof PointCloud ? (geometryRef as PointCloud) : null;
+        if (cloudRef !== null) {
+            return this.pointSetNode(cloudRef.getPoints(), cloudRef.getColors());
         }
-        let polygons: WrlNode | null = this.polygonsNode(geometry, new Matrix4x4d());
-        losses.add(
-            polygons !== null
-                ? String(cone !== null ? "a truncated Cone" : "a geometry with no VRML node") +
+        /// BORROW: result of `_WrlGeometryNodeExporter.polygonsNode`; valid in this function
+        let polygonsRef: WrlNode | null = this.polygonsNode(geometryRef, new Matrix4x4d());
+        lossesRef.add(
+            polygonsRef !== null
+                ? String(coneRef !== null ? "a truncated Cone" : "a geometry with no VRML node") +
                       " is written as an IndexedFaceSet of its polygons"
                 : String("a geometry with no VRML node and no polygons is left out"),
         );
-        return polygons;
+        return polygonsRef;
     }
 
     /**
@@ -633,20 +684,27 @@ export class _WrlGeometryNodeExporter {
     or texture coordinates.
     @return nullptr when the geometry has no polygons
     */
-    public exportPlaced(geometry: Geometry, placement: Matrix4x4d): WrlNode | null {
-        let lines: PolylineSet | null = geometry instanceof PolylineSet ? (geometry as PolylineSet) : null;
-        if (lines !== null) {
+    /// BORROW: `geometryRef`: valid during the call
+    /// ARENA (return): node of the `nodesRef` list; released with the exported document; may be null
+    public exportPlaced(geometryRef: Geometry, placement: Matrix4x4d): WrlNode | null {
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let linesRef: PolylineSet | null = geometryRef instanceof PolylineSet ? (geometryRef as PolylineSet) : null;
+        if (linesRef !== null) {
             return this.lineSetNode(
-                _WrlGeometryNodeExporter.mapped(lines.getPoints(), placement),
-                lines.getPolylines(),
-                lines.getColors(),
-                lines.isColorPerVertex(),
+                _WrlGeometryNodeExporter.mapped(linesRef.getPoints(), placement),
+                linesRef.getPolylines(),
+                linesRef.getColors(),
+                linesRef.isColorPerVertex(),
             );
         }
-        let cloud: PointCloud | null = geometry instanceof PointCloud ? (geometry as PointCloud) : null;
-        if (cloud !== null) {
-            return this.pointSetNode(_WrlGeometryNodeExporter.mapped(cloud.getPoints(), placement), cloud.getColors());
+        /// BORROW: parameter `geometryRef`; valid in this function
+        let cloudRef: PointCloud | null = geometryRef instanceof PointCloud ? (geometryRef as PointCloud) : null;
+        if (cloudRef !== null) {
+            return this.pointSetNode(
+                _WrlGeometryNodeExporter.mapped(cloudRef.getPoints(), placement),
+                cloudRef.getColors(),
+            );
         }
-        return this.polygonsNode(geometry, placement);
+        return this.polygonsNode(geometryRef, placement);
     }
 }

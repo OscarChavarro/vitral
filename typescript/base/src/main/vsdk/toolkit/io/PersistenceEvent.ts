@@ -44,9 +44,10 @@ export class PersistenceEvent {
     @param parentLabelId the innermost label open around the event, or -1
     @param labelType for `LABEL_START` and `LABEL_END`, the type of the label
     @param labelName for `LABEL_START` and `LABEL_END`, the name of the label
-    @param callSite the code that asked for the operation (Java only)
+    @param callSiteRef the code that asked for the operation (Java only)
     @param error for `ERROR`, and for labels closed implicitly, the message
     */
+    /// BORROW: `callSiteRef`: call site of the caller, may be null; valid during the notification
     public constructor(
         private readonly sequence: number,
         private readonly operation: PersistenceOperation,
@@ -60,11 +61,12 @@ export class PersistenceEvent {
         private readonly parentLabelId: number,
         private readonly labelType: string | null,
         private readonly labelName: string | null,
-        private readonly callSite: PersistenceCallSite | null,
+        private readonly callSiteRef: PersistenceCallSite | null,
         private readonly error: string | null,
     ) {}
 
     /** The fields of the wire format, in its order, without the absent ones. */
+    /// OWN (return): new object; the caller owns it
     public toJsonObject(): PersistenceEventData {
         return {
             sequence: this.sequence,
@@ -78,7 +80,7 @@ export class PersistenceEvent {
             labelId: this.labelId,
             parentLabelId: this.parentLabelId,
             ...(this.labelType === null ? {} : { labelType: this.labelType, labelName: this.labelName ?? "" }),
-            ...(this.callSite === null ? {} : { callSite: this.callSite }),
+            ...(this.callSiteRef === null ? {} : { callSite: this.callSiteRef }),
             ...(this.error === null ? {} : { error: this.error }),
         };
     }
@@ -88,22 +90,23 @@ export class PersistenceEvent {
         return JSON.stringify(this.toJsonObject());
     }
 
-    public static fromJsonObject(data: PersistenceEventData): PersistenceEvent {
+    /// BORROW: `dataRef`: valid during the call
+    public static fromJsonObject(dataRef: PersistenceEventData): PersistenceEvent {
         return new PersistenceEvent(
-            data.sequence,
-            data.operation,
-            data.dataType,
-            data.byteOrder,
-            data.offset,
-            data.length,
-            data.targetOffset ?? -1,
-            data.value ?? null,
-            data.labelId,
-            data.parentLabelId,
-            data.labelType ?? null,
-            data.labelName ?? null,
-            data.callSite ?? null,
-            data.error ?? null,
+            dataRef.sequence,
+            dataRef.operation,
+            dataRef.dataType,
+            dataRef.byteOrder,
+            dataRef.offset,
+            dataRef.length,
+            dataRef.targetOffset ?? -1,
+            dataRef.value ?? null,
+            dataRef.labelId,
+            dataRef.parentLabelId,
+            dataRef.labelType ?? null,
+            dataRef.labelName ?? null,
+            dataRef.callSite ?? null,
+            dataRef.error ?? null,
         );
     }
 
@@ -160,8 +163,9 @@ export class PersistenceEvent {
         return this.labelName;
     }
 
+    /// BORROW (return): attribute `callSiteRef`
     public getCallSite(): PersistenceCallSite | null {
-        return this.callSite;
+        return this.callSiteRef;
     }
 
     public getError(): string | null {

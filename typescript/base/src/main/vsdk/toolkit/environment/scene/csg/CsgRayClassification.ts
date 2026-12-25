@@ -85,6 +85,7 @@ export class CsgRayClassification {
         return end - this.ownerStarts.get(boundaryIndex);
     }
 
+    /// BORROW (return): element of `owners`
     public getOwner(boundaryIndex: number, ownerIndex: number): CsgRayEventReference | null {
         if (ownerIndex < 0 || ownerIndex >= this.getOwnerCount(boundaryIndex)) return null;
         return this.owners.get(this.ownerStarts.get(boundaryIndex) + ownerIndex);

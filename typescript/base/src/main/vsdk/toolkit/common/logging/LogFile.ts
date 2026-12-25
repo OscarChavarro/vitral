@@ -12,7 +12,8 @@ TypeScript port note: this runtime has no file system, so `open` with a file
 name returns false; the application gives the log an `OutputStream` instead.
 */
 export class LogFile {
-    private stream: OutputStream | null = null;
+    /// BORROW: stream of the caller, null when the log is not open; closed in `close`
+    private streamRef: OutputStream | null = null;
     private static readonly encoder = new TextEncoder();
 
     /**
@@ -21,33 +22,35 @@ export class LogFile {
     when the log is closed (false for null). Either way, closes what the log
     had open before.
     */
-    public open(target: string | OutputStream | null): boolean {
+    /// BORROW: `targetRef`: stream of the caller; must outlive its use by this log, which closes it but does not own it
+    public open(targetRef: string | OutputStream | null): boolean {
         this.close();
-        this.stream = target instanceof OutputStream ? target : null;
-        return this.stream !== null;
+        this.streamRef = targetRef instanceof OutputStream ? targetRef : null;
+        return this.streamRef !== null;
     }
 
     public isOpen(): boolean {
-        return this.stream !== null;
+        return this.streamRef !== null;
     }
 
     /** Appends the text, in UTF-8 (nothing when the log is not open). */
     public write(text: string | null): void {
-        if (this.stream === null || text === null || text.length === 0) return;
+        if (this.streamRef === null || text === null || text.length === 0) return;
         try {
-            this.stream.writeBytes(LogFile.encoder.encode(text));
-            this.stream.flush();
+            this.streamRef.writeBytes(LogFile.encoder.encode(text));
+            this.streamRef.flush();
         } catch {
             this.close();
         }
     }
 
     public close(): void {
-        if (this.stream === null) return;
-        const closing = this.stream;
-        this.stream = null;
+        if (this.streamRef === null) return;
+        /// BORROW: the stream that this log leaves; closed here
+        const closingRef = this.streamRef;
+        this.streamRef = null;
         try {
-            closing.close();
+            closingRef.close();
         } catch {
             // The log is closed anyway: nothing more is written to it
         }

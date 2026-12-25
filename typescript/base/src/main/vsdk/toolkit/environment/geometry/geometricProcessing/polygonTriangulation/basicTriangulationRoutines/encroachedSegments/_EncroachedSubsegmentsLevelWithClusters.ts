@@ -32,12 +32,13 @@ The mesher level of the edges. It is the one with the highest priority, so its p
 the null one (section [RINE2007].3.2).
 */
 export class _EncroachedSubsegmentsLevelWithClusters extends _EncroachedSubsegmentsLevelBaseWithClusters {
+    /// BORROW: `encroachmentCriterionRef`: valid during the call
     public constructor(
         t: _ConstrainedMesh,
         c: _SubsegmentClusters,
-        encroachmentCriterion: _EncroachmentCriterion,
+        encroachmentCriterionRef: _EncroachmentCriterion,
         nullLevel: _NullMesherLevel,
     ) {
-        super(t, c, encroachmentCriterion, nullLevel);
+        super(t, c, encroachmentCriterionRef, nullLevel);
     }
 }

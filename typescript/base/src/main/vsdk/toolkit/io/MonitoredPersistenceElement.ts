@@ -40,6 +40,7 @@ export class MonitoredPersistenceElement implements PersistenceElement {
     /** The error of the `LABEL_END` of a label closed by another one. */
     public static readonly IMPLICITLY_CLOSED = "implicitly closed";
 
+    /// OWN: top of the stack of open labels; its entries and their labels held until `endLabel` or `close`
     private readonly openLabels: OpenLabel[] = [];
     private currentPosition: number;
     private nextSequence = 0;
@@ -49,18 +50,22 @@ export class MonitoredPersistenceElement implements PersistenceElement {
     private static readonly textEncoder = new TextEncoder();
 
     /**
-    @param inner the element whose operations are reported; the count of
+    @param innerRef the element whose operations are reported; the count of
     positions starts at its position when it is seekable, and at 0 otherwise
     */
+    /// BORROW: `innerRef`: wrapped element of the caller; must outlive this monitor, which closes it but does not own
+    /// it
+    /// BORROW: `sinkRef`: sink of the caller; must outlive this monitor
     public constructor(
-        private readonly inner: PersistenceElement,
-        private readonly sink: PersistenceEventSink,
+        private readonly innerRef: PersistenceElement,
+        private readonly sinkRef: PersistenceEventSink,
     ) {
-        this.currentPosition = inner.isSeekable() ? inner.position() : 0;
+        this.currentPosition = innerRef.isSeekable() ? innerRef.position() : 0;
     }
 
+    /// BORROW (return): the wrapped element, of the caller of the constructor
     public getInner(): PersistenceElement {
-        return this.inner;
+        return this.innerRef;
     }
 
     /** Whether events give the values read and written. On by default. */
@@ -79,8 +84,9 @@ export class MonitoredPersistenceElement implements PersistenceElement {
     //= Reporting ==========================================================
 
     private parentLabelId(): number {
-        const top = this.openLabels[this.openLabels.length - 1];
-        return top === undefined ? -1 : top.label.getId();
+        /// BORROW: element of `openLabels`; valid in this function
+        const topRef = this.openLabels[this.openLabels.length - 1];
+        return topRef === undefined ? -1 : topRef.label.getId();
     }
 
     private text(value: unknown): string | null {
@@ -103,7 +109,7 @@ export class MonitoredPersistenceElement implements PersistenceElement {
         value: string | null,
         error: string | null,
     ): void {
-        this.sink(
+        this.sinkRef(
             new PersistenceEvent(
                 this.nextSequence++,
                 operation,
@@ -125,7 +131,7 @@ export class MonitoredPersistenceElement implements PersistenceElement {
 
     private innerPosition(estimate: number): number {
         try {
-            return this.inner.position();
+            return this.innerRef.position();
         } catch {
             return estimate;
         }
@@ -193,7 +199,7 @@ export class MonitoredPersistenceElement implements PersistenceElement {
     //= Position ===========================================================
 
     public isSeekable(): boolean {
-        return this.inner.isSeekable();
+        return this.innerRef.isSeekable();
     }
 
     public position(): number {
@@ -215,7 +221,7 @@ export class MonitoredPersistenceElement implements PersistenceElement {
     public seek(position: number): void {
         const start = this.currentPosition;
         try {
-            this.inner.seek(position);
+            this.innerRef.seek(position);
         } catch (e) {
             this.reportFailure(PersistenceDataType.NONE, NA, start, e);
             throw e;
@@ -227,7 +233,7 @@ export class MonitoredPersistenceElement implements PersistenceElement {
     public skip(count: number): void {
         const start = this.currentPosition;
         try {
-            this.inner.skip(count);
+            this.innerRef.skip(count);
         } catch (e) {
             this.reportFailure(PersistenceDataType.NONE, NA, start, e);
             throw e;
@@ -237,161 +243,166 @@ export class MonitoredPersistenceElement implements PersistenceElement {
     }
 
     public length(): number {
-        return this.inner.length();
+        return this.innerRef.length();
     }
 
     //= Reads ==============================================================
 
     public readInt8(): number {
-        return this.read(PersistenceDataType.INT8, NA, 1, () => this.inner.readInt8());
+        return this.read(PersistenceDataType.INT8, NA, 1, () => this.innerRef.readInt8());
     }
 
     public readUInt8(): number {
-        return this.read(PersistenceDataType.UINT8, NA, 1, () => this.inner.readUInt8());
+        return this.read(PersistenceDataType.UINT8, NA, 1, () => this.innerRef.readUInt8());
     }
 
     public readInt16LE(): number {
-        return this.read(PersistenceDataType.INT16, LE, 2, () => this.inner.readInt16LE());
+        return this.read(PersistenceDataType.INT16, LE, 2, () => this.innerRef.readInt16LE());
     }
 
     public readInt16BE(): number {
-        return this.read(PersistenceDataType.INT16, BE, 2, () => this.inner.readInt16BE());
+        return this.read(PersistenceDataType.INT16, BE, 2, () => this.innerRef.readInt16BE());
     }
 
     public readUInt16LE(): number {
-        return this.read(PersistenceDataType.UINT16, LE, 2, () => this.inner.readUInt16LE());
+        return this.read(PersistenceDataType.UINT16, LE, 2, () => this.innerRef.readUInt16LE());
     }
 
     public readUInt16BE(): number {
-        return this.read(PersistenceDataType.UINT16, BE, 2, () => this.inner.readUInt16BE());
+        return this.read(PersistenceDataType.UINT16, BE, 2, () => this.innerRef.readUInt16BE());
     }
 
     public readInt32LE(): number {
-        return this.read(PersistenceDataType.INT32, LE, 4, () => this.inner.readInt32LE());
+        return this.read(PersistenceDataType.INT32, LE, 4, () => this.innerRef.readInt32LE());
     }
 
     public readInt32BE(): number {
-        return this.read(PersistenceDataType.INT32, BE, 4, () => this.inner.readInt32BE());
+        return this.read(PersistenceDataType.INT32, BE, 4, () => this.innerRef.readInt32BE());
     }
 
     public readUInt32LE(): number {
-        return this.read(PersistenceDataType.UINT32, LE, 4, () => this.inner.readUInt32LE());
+        return this.read(PersistenceDataType.UINT32, LE, 4, () => this.innerRef.readUInt32LE());
     }
 
     public readUInt32BE(): number {
-        return this.read(PersistenceDataType.UINT32, BE, 4, () => this.inner.readUInt32BE());
+        return this.read(PersistenceDataType.UINT32, BE, 4, () => this.innerRef.readUInt32BE());
     }
 
     public readInt64LE(): bigint {
-        return this.read(PersistenceDataType.INT64, LE, 8, () => this.inner.readInt64LE());
+        return this.read(PersistenceDataType.INT64, LE, 8, () => this.innerRef.readInt64LE());
     }
 
     public readInt64BE(): bigint {
-        return this.read(PersistenceDataType.INT64, BE, 8, () => this.inner.readInt64BE());
+        return this.read(PersistenceDataType.INT64, BE, 8, () => this.innerRef.readInt64BE());
     }
 
     public readFloat32LE(): number {
-        return this.read(PersistenceDataType.FLOAT32, LE, 4, () => this.inner.readFloat32LE());
+        return this.read(PersistenceDataType.FLOAT32, LE, 4, () => this.innerRef.readFloat32LE());
     }
 
     public readFloat32BE(): number {
-        return this.read(PersistenceDataType.FLOAT32, BE, 4, () => this.inner.readFloat32BE());
+        return this.read(PersistenceDataType.FLOAT32, BE, 4, () => this.innerRef.readFloat32BE());
     }
 
     public readFloat64LE(): number {
-        return this.read(PersistenceDataType.FLOAT64, LE, 8, () => this.inner.readFloat64LE());
+        return this.read(PersistenceDataType.FLOAT64, LE, 8, () => this.innerRef.readFloat64LE());
     }
 
     public readFloat64BE(): number {
-        return this.read(PersistenceDataType.FLOAT64, BE, 8, () => this.inner.readFloat64BE());
+        return this.read(PersistenceDataType.FLOAT64, BE, 8, () => this.innerRef.readFloat64BE());
     }
 
     public readBoolean(): boolean {
-        return this.read(PersistenceDataType.BOOLEAN, NA, 1, () => this.inner.readBoolean());
+        return this.read(PersistenceDataType.BOOLEAN, NA, 1, () => this.innerRef.readBoolean());
     }
 
-    public readBytes(buffer: Uint8Array, offset: number, length: number): void {
-        this.read(PersistenceDataType.BYTES, NA, length, () => this.inner.readBytes(buffer, offset, length));
+    /// BORROW: `bufferRef`: valid during the call
+    public readBytes(bufferRef: Uint8Array, offset: number, length: number): void {
+        this.read(PersistenceDataType.BYTES, NA, length, () => this.innerRef.readBytes(bufferRef, offset, length));
     }
 
     public readFixedSizeAsciiString(size: number): string {
         return this.read(PersistenceDataType.FIXED_ASCII_STRING, NA, Math.max(size, 0), () =>
-            this.inner.readFixedSizeAsciiString(size),
+            this.innerRef.readFixedSizeAsciiString(size),
         );
     }
 
     public readAsciiString(): string {
-        return this.read(PersistenceDataType.ASCII_STRING, NA, -1, () => this.inner.readAsciiString());
+        return this.read(PersistenceDataType.ASCII_STRING, NA, -1, () => this.innerRef.readAsciiString());
     }
 
     public readUtf8String(): string {
-        return this.read(PersistenceDataType.UTF8_STRING, NA, -1, () => this.inner.readUtf8String());
+        return this.read(PersistenceDataType.UTF8_STRING, NA, -1, () => this.innerRef.readUtf8String());
     }
 
     public readAsciiLine(): string {
-        return this.read(PersistenceDataType.ASCII_LINE, NA, -1, () => this.inner.readAsciiLine());
+        return this.read(PersistenceDataType.ASCII_LINE, NA, -1, () => this.innerRef.readAsciiLine());
     }
 
     public readUtf8Line(): string {
-        return this.read(PersistenceDataType.UTF8_LINE, NA, -1, () => this.inner.readUtf8Line());
+        return this.read(PersistenceDataType.UTF8_LINE, NA, -1, () => this.innerRef.readUtf8Line());
     }
 
-    public readAsciiToken(separators: Uint8Array): string {
-        return this.read(PersistenceDataType.ASCII_TOKEN, NA, -1, () => this.inner.readAsciiToken(separators));
+    /// BORROW: `separatorsRef`: valid during the call
+    public readAsciiToken(separatorsRef: Uint8Array): string {
+        return this.read(PersistenceDataType.ASCII_TOKEN, NA, -1, () => this.innerRef.readAsciiToken(separatorsRef));
     }
 
     //= Writes =============================================================
 
     public writeInt8(value: number): void {
-        this.write(PersistenceDataType.INT8, NA, 1, value, () => this.inner.writeInt8(value));
+        this.write(PersistenceDataType.INT8, NA, 1, value, () => this.innerRef.writeInt8(value));
     }
 
     public writeInt16LE(value: number): void {
-        this.write(PersistenceDataType.INT16, LE, 2, value, () => this.inner.writeInt16LE(value));
+        this.write(PersistenceDataType.INT16, LE, 2, value, () => this.innerRef.writeInt16LE(value));
     }
 
     public writeInt16BE(value: number): void {
-        this.write(PersistenceDataType.INT16, BE, 2, value, () => this.inner.writeInt16BE(value));
+        this.write(PersistenceDataType.INT16, BE, 2, value, () => this.innerRef.writeInt16BE(value));
     }
 
     public writeInt32LE(value: number): void {
-        this.write(PersistenceDataType.INT32, LE, 4, value, () => this.inner.writeInt32LE(value));
+        this.write(PersistenceDataType.INT32, LE, 4, value, () => this.innerRef.writeInt32LE(value));
     }
 
     public writeInt32BE(value: number): void {
-        this.write(PersistenceDataType.INT32, BE, 4, value, () => this.inner.writeInt32BE(value));
+        this.write(PersistenceDataType.INT32, BE, 4, value, () => this.innerRef.writeInt32BE(value));
     }
 
     public writeInt64LE(value: bigint): void {
-        this.write(PersistenceDataType.INT64, LE, 8, value, () => this.inner.writeInt64LE(value));
+        this.write(PersistenceDataType.INT64, LE, 8, value, () => this.innerRef.writeInt64LE(value));
     }
 
     public writeInt64BE(value: bigint): void {
-        this.write(PersistenceDataType.INT64, BE, 8, value, () => this.inner.writeInt64BE(value));
+        this.write(PersistenceDataType.INT64, BE, 8, value, () => this.innerRef.writeInt64BE(value));
     }
 
     public writeFloat32LE(value: number): void {
-        this.write(PersistenceDataType.FLOAT32, LE, 4, value, () => this.inner.writeFloat32LE(value));
+        this.write(PersistenceDataType.FLOAT32, LE, 4, value, () => this.innerRef.writeFloat32LE(value));
     }
 
     public writeFloat32BE(value: number): void {
-        this.write(PersistenceDataType.FLOAT32, BE, 4, value, () => this.inner.writeFloat32BE(value));
+        this.write(PersistenceDataType.FLOAT32, BE, 4, value, () => this.innerRef.writeFloat32BE(value));
     }
 
     public writeFloat64LE(value: number): void {
-        this.write(PersistenceDataType.FLOAT64, LE, 8, value, () => this.inner.writeFloat64LE(value));
+        this.write(PersistenceDataType.FLOAT64, LE, 8, value, () => this.innerRef.writeFloat64LE(value));
     }
 
     public writeFloat64BE(value: number): void {
-        this.write(PersistenceDataType.FLOAT64, BE, 8, value, () => this.inner.writeFloat64BE(value));
+        this.write(PersistenceDataType.FLOAT64, BE, 8, value, () => this.innerRef.writeFloat64BE(value));
     }
 
     public writeBoolean(value: boolean): void {
-        this.write(PersistenceDataType.BOOLEAN, NA, 1, value, () => this.inner.writeBoolean(value));
+        this.write(PersistenceDataType.BOOLEAN, NA, 1, value, () => this.innerRef.writeBoolean(value));
     }
 
-    public writeBytes(buffer: Uint8Array, offset: number, length: number): void {
-        this.write(PersistenceDataType.BYTES, NA, length, "", () => this.inner.writeBytes(buffer, offset, length));
+    /// BORROW: `bufferRef`: valid during the call
+    public writeBytes(bufferRef: Uint8Array, offset: number, length: number): void {
+        this.write(PersistenceDataType.BYTES, NA, length, "", () =>
+            this.innerRef.writeBytes(bufferRef, offset, length),
+        );
     }
 
     /** The bytes of a text and its end mark. */
@@ -401,38 +412,41 @@ export class MonitoredPersistenceElement implements PersistenceElement {
 
     public writeAsciiString(text: string | null): void {
         this.write(PersistenceDataType.ASCII_STRING, NA, MonitoredPersistenceElement.encodedWidth(text), text, () =>
-            this.inner.writeAsciiString(text),
+            this.innerRef.writeAsciiString(text),
         );
     }
 
     public writeUtf8String(text: string | null): void {
         this.write(PersistenceDataType.UTF8_STRING, NA, MonitoredPersistenceElement.encodedWidth(text), text, () =>
-            this.inner.writeUtf8String(text),
+            this.innerRef.writeUtf8String(text),
         );
     }
 
     public writeAsciiLine(text: string | null): void {
         this.write(PersistenceDataType.ASCII_LINE, NA, MonitoredPersistenceElement.encodedWidth(text), text, () =>
-            this.inner.writeAsciiLine(text),
+            this.innerRef.writeAsciiLine(text),
         );
     }
 
     public writeUtf8Line(text: string | null): void {
         this.write(PersistenceDataType.UTF8_LINE, NA, MonitoredPersistenceElement.encodedWidth(text), text, () =>
-            this.inner.writeUtf8Line(text),
+            this.innerRef.writeUtf8Line(text),
         );
     }
 
     public flush(): void {
-        this.inner.flush();
+        this.innerRef.flush();
     }
 
     //= Labels =============================================================
 
-    public startLabel(type: PersistenceLabelType, name: string): PersistenceLabel {
-        const typeName = PersistenceLabel.typeNameOf(type);
+    /// BORROW: `typeRef`: valid during the call
+    /// BORROW (return): label owned by this element, or the shared empty label; valid until `endLabel`
+    public startLabel(typeRef: PersistenceLabelType, name: string): PersistenceLabel {
+        const typeName = PersistenceLabel.typeNameOf(typeRef);
+        /// OWN: handed to a new record, returned to the caller
         const label = new PersistenceLabel(this, this.nextLabelId++, typeName, name);
-        this.sink(
+        this.sinkRef(
             new PersistenceEvent(
                 this.nextSequence++,
                 PersistenceOperation.LABEL_START,
@@ -450,25 +464,26 @@ export class MonitoredPersistenceElement implements PersistenceElement {
                 null,
             ),
         );
-        this.openLabels.push({ label, inner: this.inner.startLabel(typeName, name), start: this.currentPosition });
+        this.openLabels.push({ label, inner: this.innerRef.startLabel(typeName, name), start: this.currentPosition });
         return label;
     }
 
-    private reportLabelEnd(open: OpenLabel, error: string | null): void {
-        this.sink(
+    /// BORROW: `openRef`: valid during the call
+    private reportLabelEnd(openRef: OpenLabel, error: string | null): void {
+        this.sinkRef(
             new PersistenceEvent(
                 this.nextSequence++,
                 PersistenceOperation.LABEL_END,
                 PersistenceDataType.NONE,
                 NA,
-                open.start,
-                this.currentPosition - open.start,
+                openRef.start,
+                this.currentPosition - openRef.start,
                 -1,
-                open.label.getText(),
-                open.label.getId(),
+                openRef.label.getText(),
+                openRef.label.getId(),
                 this.parentLabelId(),
-                open.label.getTypeName(),
-                open.label.getName(),
+                openRef.label.getTypeName(),
+                openRef.label.getName(),
                 null,
                 error,
             ),
@@ -480,15 +495,17 @@ export class MonitoredPersistenceElement implements PersistenceElement {
     in this element, such as `PersistenceLabel.NONE`, are ignored. The
     `LABEL_END` event gives the range of the whole label.
     */
-    public endLabel(label: PersistenceLabel): void {
-        if (!this.openLabels.some((open) => open.label === label)) {
+    /// BORROW: `labelRef`: valid during the call
+    public endLabel(labelRef: PersistenceLabel): void {
+        if (!this.openLabels.some((open) => open.label === labelRef)) {
             return;
         }
         for (;;) {
+            /// OWN: entry taken out of the stack `openLabels`; released in this loop with its label
             const top = this.openLabels.pop()!;
-            if (top.label === label) {
+            if (top.label === labelRef) {
                 this.reportLabelEnd(top, null);
-                this.inner.endLabel(top.inner);
+                this.innerRef.endLabel(top.inner);
                 return;
             }
             this.reportLabelEnd(top, MonitoredPersistenceElement.IMPLICITLY_CLOSED);
@@ -497,12 +514,13 @@ export class MonitoredPersistenceElement implements PersistenceElement {
 
     public close(): void {
         const start = this.currentPosition;
+        /// OWN: entry taken out of the stack `openLabels`; released in this loop with its label
         for (let top = this.openLabels.pop(); top !== undefined; top = this.openLabels.pop()) {
             this.reportLabelEnd(top, MonitoredPersistenceElement.IMPLICITLY_CLOSED);
-            this.inner.endLabel(top.inner);
+            this.innerRef.endLabel(top.inner);
         }
         try {
-            this.inner.close();
+            this.innerRef.close();
         } catch (e) {
             this.reportFailure(PersistenceDataType.NONE, NA, start, e);
             throw e;

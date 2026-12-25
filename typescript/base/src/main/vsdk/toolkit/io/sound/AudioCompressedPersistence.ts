@@ -19,17 +19,20 @@ export class AudioCompressedPersistence {
     The sound of the next length bytes. Throws IOException when they can not be
     read or are of no known format.
     */
+    /// OWN (return): new object; the caller owns it
     public static importAudio(input: PersistenceElement, length: number): AudioCompressed {
         if (length < 0) {
             throw new IOException("AudioCompressedPersistence: negative length");
         }
         const bytes = new Uint8Array(length);
-        const label = input.startLabel(AudioCompressedPersistence.AUDIO_TYPE, "audio");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const labelRef = input.startLabel(AudioCompressedPersistence.AUDIO_TYPE, "audio");
         try {
             input.readBytes(bytes, 0, length);
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
+        /// OWN: returned to the caller
         const audio = AudioCompressed.ofBytes(bytes);
         if (audio.getCompressionFormat() === AudioCompressed.COMPRESSION_UNKNOWN) {
             throw new IOException("AudioCompressedPersistence: neither Ogg Vorbis nor MP3");

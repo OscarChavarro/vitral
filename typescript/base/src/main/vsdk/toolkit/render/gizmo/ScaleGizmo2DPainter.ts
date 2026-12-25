@@ -15,16 +15,18 @@ export class ScaleGizmo2DPainter {
     private constructor() {}
 
     /**
-    @param out list receiving the primitives
-    @param gizmo gizmo, with its camera, transformation matrix and scale set
-    @param camera camera of the viewport, with its viewport size updated
+    @param outRef list receiving the primitives
+    @param gizmoRef gizmo, with its camera, transformation matrix and scale set
+    @param cameraRef camera of the viewport, with its viewport size updated
     */
-    public static paint(out: Gizmo2DDrawList | null, gizmo: ScaleGizmo | null, camera: Camera | null): void {
-        if (out === null || gizmo === null || camera === null) {
+    /// BORROW: `outRef`: kept in attribute `gizmo2DDrawListRef`
+    /// BORROW: `gizmoRef`, `cameraRef`: valid during the call
+    public static paint(outRef: Gizmo2DDrawList | null, gizmoRef: ScaleGizmo | null, cameraRef: Camera | null): void {
+        if (outRef === null || gizmoRef === null || cameraRef === null) {
             return;
         }
-        const projector = new Gizmo2DProjector(camera, out);
+        const projector = new Gizmo2DProjector(cameraRef, outRef);
 
-        ScaleGizmo3DPainter.paint(projector, gizmo);
+        ScaleGizmo3DPainter.paint(projector, gizmoRef);
     }
 }

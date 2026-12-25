@@ -9,24 +9,26 @@ An option whose value is one of a table of choices, matched exactly. The
 value is the `value` of the chosen `CommandLineChoice`.
 */
 export class ChoiceOption extends CommandLineOption {
-    private readonly choices: readonly CommandLineChoice[];
+    /// BORROW: static table of the program; must outlive this option
+    private readonly choicesRef: readonly CommandLineChoice[];
     private readonly defaultValue: number;
     private value: number;
 
     /**
-    @param choices table of choices, which must outlive the option (a static
+    @param choicesRef table of choices, which must outlive the option (a static
     table)
     @param defaultValue the `value` of one of the choices
     */
+    /// BORROW: `choicesRef`: kept in attribute `choicesRef`
     public constructor(
         name: string,
         valueName: string,
         description: string,
-        choices: readonly CommandLineChoice[],
+        choicesRef: readonly CommandLineChoice[],
         defaultValue: number,
     ) {
         super(name, 1, valueName, description);
-        this.choices = choices;
+        this.choicesRef = choicesRef;
         this.defaultValue = defaultValue;
         this.value = defaultValue;
     }
@@ -35,8 +37,8 @@ export class ChoiceOption extends CommandLineOption {
     @return the index of the choice called `name`, or -1
     */
     public findChoice(name: string): number {
-        for (let i = 0; i < this.choices.length; i++) {
-            if (name === this.choices[i]?.getName()) {
+        for (let i = 0; i < this.choicesRef.length; i++) {
+            if (name === this.choicesRef[i]?.getName()) {
                 return i;
             }
         }
@@ -47,26 +49,28 @@ export class ChoiceOption extends CommandLineOption {
     Appends the names of the choices separated by ", "
     */
     public appendChoiceNames(out: StringBuilder): void {
-        for (let i = 0; i < this.choices.length; i++) {
+        for (let i = 0; i < this.choicesRef.length; i++) {
             if (i > 0) {
                 out.append(", ");
             }
-            out.append(this.choices[i]?.getName() ?? "");
+            out.append(this.choicesRef[i]?.getName() ?? "");
         }
     }
 
-    protected override parseValues(values: readonly string[], diagnostics: CommandLineDiagnostics): boolean {
-        const text = values[0] ?? "";
+    /// BORROW: `valuesRef`: valid during the call
+    protected override parseValues(valuesRef: readonly string[], diagnostics: CommandLineDiagnostics): boolean {
+        const text = valuesRef[0] ?? "";
         const index = this.findChoice(text);
-        const choice = this.choices[index];
-        if (choice === undefined) {
+        /// BORROW: element of `choicesRef`; valid in this function
+        const choiceRef = this.choicesRef[index];
+        if (choiceRef === undefined) {
             const problem = new StringBuilder();
             problem.append("'" + text + "' is not one of ");
             this.appendChoiceNames(problem);
             this.reportValueError(diagnostics, problem.toString());
             return false;
         }
-        this.value = choice.getValue();
+        this.value = choiceRef.getValue();
         return true;
     }
 
@@ -79,20 +83,21 @@ export class ChoiceOption extends CommandLineOption {
     }
 
     public getChoiceCount(): number {
-        return this.choices.length;
+        return this.choicesRef.length;
     }
 
     public getChoice(index: number): CommandLineChoice | undefined {
-        return this.choices[index];
+        return this.choicesRef[index];
     }
 
     /**
     @return the name of the choice with the given value, or null
     */
     public getChoiceName(choiceValue: number): string | null {
-        for (const choice of this.choices) {
-            if (choice.getValue() === choiceValue) {
-                return choice.getName();
+        /// BORROW: element of `choicesRef`; valid in this function
+        for (const choiceRef of this.choicesRef) {
+            if (choiceRef.getValue() === choiceValue) {
+                return choiceRef.getName();
             }
         }
         return null;
@@ -117,17 +122,17 @@ export class ChoiceOption extends CommandLineOption {
     description
     */
     public override appendHelpDetails(out: StringBuilder, indent: string, markdown: boolean): void {
-        CommandLineChoiceTable.append(out, indent, markdown, this.choices);
+        CommandLineChoiceTable.append(out, indent, markdown, this.choicesRef);
     }
 
     public override checkDeclaration(): string {
         if (this.getChoiceName(this.defaultValue) === null) {
             return "default value is not one of the choices";
         }
-        for (let i = 0; i < this.choices.length; i++) {
-            for (let j = i + 1; j < this.choices.length; j++) {
-                if (this.choices[i]?.getName() === this.choices[j]?.getName()) {
-                    return "choice '" + (this.choices[i]?.getName() ?? "") + "' declared twice";
+        for (let i = 0; i < this.choicesRef.length; i++) {
+            for (let j = i + 1; j < this.choicesRef.length; j++) {
+                if (this.choicesRef[i]?.getName() === this.choicesRef[j]?.getName()) {
+                    return "choice '" + (this.choicesRef[i]?.getName() ?? "") + "' declared twice";
                 }
             }
         }

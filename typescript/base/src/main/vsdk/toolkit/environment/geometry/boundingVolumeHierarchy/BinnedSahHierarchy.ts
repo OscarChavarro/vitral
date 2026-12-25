@@ -70,7 +70,8 @@ export class BinnedSahHierarchy {
     private nodeCount = 0;
     // Allocates the arrays above. TypeScript: null after a transfer to a
     // worker (transient there), read as `HeapArrayAllocator`
-    private arrayAllocator: ArrayAllocator | null = HeapArrayAllocator.getInstance();
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this object
+    private arrayAllocatorRef: ArrayAllocator | null = HeapArrayAllocator.getInstance();
 
     public constructor();
     /** Deep copy, with the allocator of the original (cpp copies the
@@ -80,7 +81,7 @@ export class BinnedSahHierarchy {
         if (other === undefined) {
             return;
         }
-        this.arrayAllocator = other.arrayAllocator;
+        this.arrayAllocatorRef = other.arrayAllocatorRef;
         this.nodeBounds = this.copyOfFloat64(other.nodeBounds, other.nodeBounds.length);
         this.nodeLinks = this.copyOfInt32(other.nodeLinks, other.nodeLinks.length);
         this.primitiveOrder = this.copyOfInt32(other.primitiveOrder, other.primitiveOrder.length);
@@ -117,12 +118,14 @@ export class BinnedSahHierarchy {
     }
 
     /** The allocator of the arrays of the next `build` */
-    public setArrayAllocator(inArrayAllocator: ArrayAllocator): void {
-        this.arrayAllocator = inArrayAllocator;
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef`
+    public setArrayAllocator(inArrayAllocatorRef: ArrayAllocator): void {
+        this.arrayAllocatorRef = inArrayAllocatorRef;
     }
 
+    /// BORROW (return): attribute `arrayAllocatorRef`, result of `HeapArrayAllocator.getInstance`
     public getArrayAllocator(): ArrayAllocator {
-        return this.arrayAllocator ?? HeapArrayAllocator.getInstance();
+        return this.arrayAllocatorRef ?? HeapArrayAllocator.getInstance();
     }
 
     /**
@@ -157,8 +160,8 @@ export class BinnedSahHierarchy {
 
     private setNodeBounds(node: number, box: _BinnedSahBox): void {
         for (let a = 0; a < 3; a++) {
-            this.nodeBounds[6 * node + a] = box.minimum[a]!;
-            this.nodeBounds[6 * node + 3 + a] = box.maximum[a]!;
+            this.nodeBounds[6 * node + a] = box.getMinimum()[a]!;
+            this.nodeBounds[6 * node + 3 + a] = box.getMaximum()[a]!;
         }
     }
 
@@ -201,7 +204,7 @@ export class BinnedSahHierarchy {
             }
             // [WALD2007].3.1 Bins of equal width over the centroid bounds; all
             // three axes are tried, [WALD2007] bins only the widest one.
-            const lo = centroidBox.minimum[axis]!;
+            const lo = centroidBox.getMinimum()[axis]!;
             const scale = BINS / extent;
 
             // [WALD2007].3.4 Bin updates: count and full 3D bounds per bin,
@@ -286,8 +289,8 @@ export class BinnedSahHierarchy {
         for (let i = 0; i < primitiveCount; i++) {
             const box = new _BinnedSahBox();
             for (let a = 0; a < 3; a++) {
-                box.minimum[a] = boxValues.get(6 * i + a);
-                box.maximum[a] = boxValues.get(6 * i + 3 + a);
+                box.getMinimum()[a] = boxValues.get(6 * i + a);
+                box.getMaximum()[a] = boxValues.get(6 * i + 3 + a);
             }
             boxes.add(box);
         }
@@ -314,10 +317,10 @@ export class BinnedSahHierarchy {
 
         const stack = new ArrayList<_BinnedSahBuildTask>();
         let task = new _BinnedSahBuildTask();
-        task.node = 0;
-        task.first = 0;
-        task.count = primitiveCount;
-        task.depth = 1;
+        task.setNode(0);
+        task.setFirst(0);
+        task.setCount(primitiveCount);
+        task.setDepth(1);
         stack.add(task);
 
         const scratch = new ArrayList<number>(primitiveCount);
@@ -332,7 +335,7 @@ export class BinnedSahHierarchy {
             const bounds = new _BinnedSahBox();
             const centroidBox = new _BinnedSahBox();
             const c: number[] = [0, 0, 0];
-            for (let i = task.first; i < task.first + task.count; i++) {
+            for (let i = task.getFirst(); i < task.getFirst() + task.getCount(); i++) {
                 const box = boxes.get(this.primitiveOrder[i]!);
                 bounds.enclose(box);
                 for (let a = 0; a < 3; a++) {
@@ -340,12 +343,12 @@ export class BinnedSahHierarchy {
                 }
                 centroidBox.enclosePoint(c);
             }
-            this.setNodeBounds(task.node, bounds);
-            this.setNodeLinks(task.node, task.first, task.count);
+            this.setNodeBounds(task.getNode(), bounds);
+            this.setNodeLinks(task.getNode(), task.getFirst(), task.getCount());
 
             // [WALD2007].3.8 Termination a): few primitives. The depth cap is
             // not in [WALD2007]: it bounds the traversal stack.
-            if (task.count <= maximumLeafSize || task.depth >= BinnedSahHierarchy.MAXIMUM_DEPTH) {
+            if (task.getCount() <= maximumLeafSize || task.getDepth() >= BinnedSahHierarchy.MAXIMUM_DEPTH) {
                 continue;
             }
 
@@ -357,8 +360,8 @@ export class BinnedSahHierarchy {
                 BinnedSahHierarchy.findSplit(
                     boxes,
                     this.primitiveOrder,
-                    task.first,
-                    task.count,
+                    task.getFirst(),
+                    task.getCount(),
                     centroidBox,
                     axisHolder,
                     splitBinHolder,
@@ -368,52 +371,52 @@ export class BinnedSahHierarchy {
                 const axis = axisHolder[0]!;
                 const splitBin = splitBinHolder[0]!;
                 const splitCost = splitCostHolder[0]!;
-                const leafCost = task.count * bounds.halfArea();
+                const leafCost = task.getCount() * bounds.halfArea();
                 // [WALD2007].3.8 Termination c): the split costs more than the
                 // leaf (only for nodes small enough to stay a leaf).
-                if (splitCost >= leafCost && task.count <= 2 * maximumLeafSize) {
+                if (splitCost >= leafCost && task.getCount() <= 2 * maximumLeafSize) {
                     continue;
                 }
                 // [WALD2007].3.6 ID list partitioning with a temporary array;
                 // stable: members of bins [0, splitBin] first.
-                const lo = centroidBox.minimum[axis]!;
+                const lo = centroidBox.getMinimum()[axis]!;
                 const scale = BinnedSahHierarchy.BIN_COUNT / centroidBox.extent(axis);
                 scratch.clear();
-                for (let i = task.first; i < task.first + task.count; i++) {
+                for (let i = task.getFirst(); i < task.getFirst() + task.getCount(); i++) {
                     const p = this.primitiveOrder[i]!;
                     if (BinnedSahHierarchy.binOf(boxes.get(p).centroid(axis), lo, scale) <= splitBin) {
-                        this.primitiveOrder[task.first + leftCount] = p;
+                        this.primitiveOrder[task.getFirst() + leftCount] = p;
                         leftCount++;
                     } else {
                         scratch.add(p);
                     }
                 }
                 for (let i = 0; i < scratch.size(); i++) {
-                    this.primitiveOrder[task.first + leftCount + i] = scratch.get(i);
+                    this.primitiveOrder[task.getFirst() + leftCount + i] = scratch.get(i);
                 }
             } else {
                 // Every centroid is the same point: [WALD2007].3.8 b) would make
                 // a leaf; the range is split in halves so the leaf size stays
                 // bounded.
-                leftCount = Math.trunc(task.count / 2);
+                leftCount = Math.trunc(task.getCount() / 2);
             }
 
             const left = this.addEmptyNode();
             this.addEmptyNode();
-            this.setNodeLinks(task.node, left, 0);
+            this.setNodeLinks(task.getNode(), left, 0);
 
             // Right first, so the left subtree is flattened first (depth first).
             const rightTask = new _BinnedSahBuildTask();
-            rightTask.node = left + 1;
-            rightTask.first = task.first + leftCount;
-            rightTask.count = task.count - leftCount;
-            rightTask.depth = task.depth + 1;
+            rightTask.setNode(left + 1);
+            rightTask.setFirst(task.getFirst() + leftCount);
+            rightTask.setCount(task.getCount() - leftCount);
+            rightTask.setDepth(task.getDepth() + 1);
             stack.add(rightTask);
             const leftTask = new _BinnedSahBuildTask();
-            leftTask.node = left;
-            leftTask.first = task.first;
-            leftTask.count = leftCount;
-            leftTask.depth = task.depth + 1;
+            leftTask.setNode(left);
+            leftTask.setFirst(task.getFirst());
+            leftTask.setCount(leftCount);
+            leftTask.setDepth(task.getDepth() + 1);
             stack.add(leftTask);
         }
         this.freezeNodes();
@@ -452,21 +455,22 @@ export class BinnedSahHierarchy {
     (a temporary workspace: for cold callers) and the same with the stacks
     of one level of a caller-owned workspace.
     @param inOutBestT one-element input/output holder
-    @param workspace scratch of the calling thread, or null (or omitted)
+    @param workspaceRef scratch of the calling thread, or null (or omitted)
     @param level nesting level of the traversal in the query
     (`BinnedSahTraversalWorkspace.INSTANCE_LEVEL`, `MESH_LEVEL`...)
     */
+    /// BORROW: `workspaceRef`: valid during the call
     public traverseClosest(
         ray: Ray,
         visitor: BinnedSahLeafVisitor,
         inOutBestT: number[],
-        workspace: BinnedSahTraversalWorkspace | null = null,
+        workspaceRef: BinnedSahTraversalWorkspace | null = null,
         level: number = BinnedSahTraversalWorkspace.INSTANCE_LEVEL,
     ): boolean {
         if (this.nodeCount === 0 || this.primitiveOrder.length === 0) {
             return true;
         }
-        const scratch = workspace ?? new BinnedSahTraversalWorkspace();
+        const scratch = workspaceRef ?? new BinnedSahTraversalWorkspace();
         // Counted locally, reported once: no shared write per node.
         const nodeVisits = scratch.clearedNodeVisits(level);
         const entryTests = scratch.clearedEntryTests(level);
@@ -497,22 +501,23 @@ export class BinnedSahHierarchy {
     workspace (a temporary one: for cold callers) and with the stacks of one
     level of a caller-owned workspace.
     @param inOutBestT, nodeVisits, entryTests one-element input/output holders
-    @param workspace scratch of the calling thread, or null (or omitted)
+    @param workspaceRef scratch of the calling thread, or null (or omitted)
     @param level nesting level of the traversal in the query
     */
+    /// BORROW: `workspaceRef`: valid during the call
     public traverse(
         ray: Ray,
         visitor: BinnedSahStoppingLeafVisitor,
         inOutBestT: number[],
         nodeVisits: number[],
         entryTests: number[],
-        workspace: BinnedSahTraversalWorkspace | null = null,
+        workspaceRef: BinnedSahTraversalWorkspace | null = null,
         level: number = BinnedSahTraversalWorkspace.INSTANCE_LEVEL,
     ): boolean {
         if (this.nodeCount === 0 || this.primitiveOrder.length === 0) {
             return true;
         }
-        const scratch = workspace ?? new BinnedSahTraversalWorkspace();
+        const scratch = workspaceRef ?? new BinnedSahTraversalWorkspace();
         return BinnedSahTraversal.traverseNodes(
             this.nodeBounds,
             this.nodeLinks,
@@ -621,15 +626,16 @@ export namespace BinnedSahHierarchy {
 
         /** Entry parameter of the ray in the box of a node clipped to
         [0, tMax], or -1 on a miss or an empty box (`casSlab`)
-        @param bounds node boxes, six values per node (`getNodeBounds`)
+        @param boundsRef node boxes, six values per node (`getNodeBounds`)
         @param node index of the node */
-        public entry(bounds: Float64Array, node: number, tMax: number): number {
+        /// BORROW: `boundsRef`: valid during the call
+        public entry(boundsRef: Float64Array, node: number, tMax: number): number {
             let tNear = 0.0;
             let tFar = tMax;
             const base = 6 * node;
             for (let a = 0; a < 3; a++) {
-                const minimum = bounds[base + a]!;
-                const maximum = bounds[base + 3 + a]!;
+                const minimum = boundsRef[base + a]!;
+                const maximum = boundsRef[base + 3 + a]!;
                 // Empty box (the negative box of an empty instance or mesh): the
                 // swap below would otherwise turn it into a box that is entered.
                 if (minimum > maximum) {
@@ -657,14 +663,17 @@ export namespace BinnedSahHierarchy {
             return tNear;
         }
 
+        /// BORROW (return): attribute `origin`
         public getOrigin(): number[] {
             return this.origin;
         }
 
+        /// BORROW (return): attribute `inverse`
         public getInverse(): number[] {
             return this.inverse;
         }
 
+        /// BORROW (return): attribute `parallel`
         public getParallel(): boolean[] {
             return this.parallel;
         }

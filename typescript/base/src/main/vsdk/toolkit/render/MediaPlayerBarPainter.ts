@@ -51,21 +51,27 @@ export class MediaPlayerBarPainter {
     Adds the texts at the right of the view of the scene, centered on its height
     @param measurer measures the text as the backend draws it, to start the texts at the same left side
     */
-    public static paint(out: Gizmo2DDrawList, bar: MediaPlayerBar, measurer: InputGizmo2DPainter.TextMeasurer): void {
+    /// BORROW: `outRef`: valid during the call
+    public static paint(
+        outRef: Gizmo2DDrawList,
+        bar: MediaPlayerBar,
+        measurer: InputGizmo2DPainter.TextMeasurer,
+    ): void {
         const painter = MediaPlayerBarPainter;
         const left = bar.getPanelX() + bar.getPanelWidth() + painter.PADDING;
         const middle = bar.getPanelY() + bar.getPanelHeight() / 2.0;
         const title = bar.getTitle();
         if (title.length === 0) {
-            painter.addText(out, measurer, painter.getTimeText(bar), left, middle);
+            painter.addText(outRef, measurer, painter.getTimeText(bar), left, middle);
             return;
         }
-        painter.addText(out, measurer, title, left, middle - painter.LINE_HEIGHT / 2.0);
-        painter.addText(out, measurer, painter.getTimeText(bar), left, middle + painter.LINE_HEIGHT / 2.0);
+        painter.addText(outRef, measurer, title, left, middle - painter.LINE_HEIGHT / 2.0);
+        painter.addText(outRef, measurer, painter.getTimeText(bar), left, middle + painter.LINE_HEIGHT / 2.0);
     }
 
+    /// BORROW: `outRef`: valid during the call
     private static addText(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         measurer: InputGizmo2DPainter.TextMeasurer,
         text: string,
         left: number,
@@ -73,7 +79,7 @@ export class MediaPlayerBarPainter {
     ): void {
         const painter = MediaPlayerBarPainter;
         const x = left + measurer.getTextWidth(text, painter.FONT_SIZE) / 2.0;
-        out.addOverlayLabel(
+        outRef.addOverlayLabel(
             x + painter.SHADOW_OFFSET,
             middle + painter.SHADOW_OFFSET,
             text,
@@ -81,6 +87,6 @@ export class MediaPlayerBarPainter {
             painter.FONT_SIZE,
             Gizmo2DDrawList.Alignment.CENTER,
         );
-        out.addOverlayLabel(x, middle, text, painter.WHITE, painter.FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
+        outRef.addOverlayLabel(x, middle, text, painter.WHITE, painter.FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
     }
 }

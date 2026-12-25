@@ -27,12 +27,14 @@ export abstract class PolyhedralBoundedSolidDebugger extends RenderingElement {
         PolyhedralBoundedSolidDebugger.plugins.set(className, factory);
     }
 
+    /// OWN (return): new object, or null; the caller owns it
     public static createOfflineRenderer(): PolyhedralBoundedSolidDebugger | null {
         return PolyhedralBoundedSolidDebugger.loadPluginHelper(
             "vsdk.toolkit.render.jogl.Jogl2PolyhedralBoundedSolidDebugger",
         );
     }
 
+    /// OWN (return): new object, or null; the caller owns it
     private static loadPluginHelper(className: string): PolyhedralBoundedSolidDebugger | null {
         try {
             const handle: (() => unknown) | undefined = PolyhedralBoundedSolidDebugger.plugins.get(className);
@@ -49,5 +51,6 @@ export abstract class PolyhedralBoundedSolidDebugger extends RenderingElement {
         return null;
     }
 
-    public abstract execute(solid: PolyhedralBoundedSolid, filename: string): void;
+    /// BORROW: `solidRef`: valid during the call
+    public abstract execute(solidRef: PolyhedralBoundedSolid, filename: string): void;
 }

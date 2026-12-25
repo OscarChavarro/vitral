@@ -8,5 +8,6 @@ import type { Geometry } from "../Geometry.js";
  */
 export interface RayCrossingBody {
     /** @return the geometry of the body */
+    /// BORROW (return): object of this one; valid while it lives
     getGeometry(): Geometry | null;
 }

@@ -42,7 +42,8 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
     only, and the faces that it joins can have different normals, so some
     faces of the result need to be divided in triangles.
     */
-    public static triangulateNonPlanarFaces(solid: PolyhedralBoundedSolid): void {
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place
+    public static triangulateNonPlanarFaces(solidRef: PolyhedralBoundedSolid): void {
         let i: number;
         let safetyCount: number;
         let maxIterations: number;
@@ -51,39 +52,42 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
         _PolyhedralBoundedSolidSetFinisher.lastTriangulatedFaceCount = 0;
         i = 0;
         safetyCount = 0;
-        initialCount = solid.getPolygonsList().size();
+        initialCount = solidRef.getPolygonsList().size();
         maxIterations = 50 * (initialCount + 1);
-        while (i < solid.getPolygonsList().size() && safetyCount < maxIterations) {
-            let face: _PolyhedralBoundedSolidFace;
+        while (i < solidRef.getPolygonsList().size() && safetyCount < maxIterations) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            let faceRef: _PolyhedralBoundedSolidFace;
             let loopSize: number;
 
             safetyCount++;
-            face = solid.getPolygonsList().get(i)!;
-            if (PolyhedralBoundedSolidGeometricValidator.validateFaceIsPlanar(face)) {
+            faceRef = solidRef.getPolygonsList().get(i)!;
+            if (PolyhedralBoundedSolidGeometricValidator.validateFaceIsPlanar(faceRef)) {
                 i++;
                 continue;
             }
-            loopSize = face.getBoundariesList().get(0)!.getHalfEdgesList().size();
-            if (face.getBoundariesList().size() === 1 && loopSize <= 3) {
+            loopSize = faceRef.getBoundariesList().get(0)!.getHalfEdgesList().size();
+            if (faceRef.getBoundariesList().size() === 1 && loopSize <= 3) {
                 // Degenerate or collinear small face.
-                let loop0: _PolyhedralBoundedSolidLoop = face.getBoundariesList().get(0)!;
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                let loop0Ref: _PolyhedralBoundedSolidLoop = faceRef.getBoundariesList().get(0)!;
                 // §9.5-degenerate: size-1 self-referential face with orphaned
                 // mirror cannot be killed via lkef. Prune it directly — the
                 // edge is dangling (mirror has no parentLoop) so removing the
                 // face and edge is safe and leaves the solid consistent.
                 if (
                     loopSize === 1 &&
-                    loop0.getHalfEdgesList().get(0) !== null &&
-                    loop0.getHalfEdgesList().get(0)!.next() === loop0.getHalfEdgesList().get(0)
+                    loop0Ref.getHalfEdgesList().get(0) !== null &&
+                    loop0Ref.getHalfEdgesList().get(0)!.next() === loop0Ref.getHalfEdgesList().get(0)
                 ) {
-                    let h0: _PolyhedralBoundedSolidHalfEdge = loop0.getHalfEdgesList().get(0)!;
-                    if (h0.mirrorHalfEdge() === null || h0.mirrorHalfEdge()!.getParentLoop() === null) {
-                        solid.getPolygonsList().remove(i);
-                        if (h0.getParentEdge() !== null) {
+                    /// BORROW: result of `CircularArrayList.get`; valid in this function
+                    let h0Ref: _PolyhedralBoundedSolidHalfEdge = loop0Ref.getHalfEdgesList().get(0)!;
+                    if (h0Ref.mirrorHalfEdge() === null || h0Ref.mirrorHalfEdge()!.getParentLoop() === null) {
+                        solidRef.getPolygonsList().remove(i);
+                        if (h0Ref.getParentEdge() !== null) {
                             let edgeIdx: number;
-                            for (edgeIdx = 0; edgeIdx < solid.getEdgesList().size(); edgeIdx++) {
-                                if (solid.getEdgesList().get(edgeIdx) === h0.getParentEdge()) {
-                                    solid.getEdgesList().remove(edgeIdx);
+                            for (edgeIdx = 0; edgeIdx < solidRef.getEdgesList().size(); edgeIdx++) {
+                                if (solidRef.getEdgesList().get(edgeIdx) === h0Ref.getParentEdge()) {
+                                    solidRef.getEdgesList().remove(edgeIdx);
                                     break;
                                 }
                             }
@@ -96,15 +100,16 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
                 // non-planar; restart the scan from index 0 so it is re-checked.
                 let killed = false;
                 let k: number;
-                for (k = 0; k < loop0.getHalfEdgesList().size(); k++) {
-                    let h: _PolyhedralBoundedSolidHalfEdge = loop0.getHalfEdgesList().get(k)!;
+                for (k = 0; k < loop0Ref.getHalfEdgesList().size(); k++) {
+                    /// BORROW: result of `CircularArrayList.get`; valid in this function
+                    let hRef: _PolyhedralBoundedSolidHalfEdge = loop0Ref.getHalfEdgesList().get(k)!;
                     if (
-                        h !== null &&
-                        h.mirrorHalfEdge() !== null &&
-                        h.mirrorHalfEdge()!.getParentLoop() !== null &&
-                        h.mirrorHalfEdge()!.getParentLoop().getParentFace() !== face
+                        hRef !== null &&
+                        hRef.mirrorHalfEdge() !== null &&
+                        hRef.mirrorHalfEdge()!.getParentLoop() !== null &&
+                        hRef.mirrorHalfEdge()!.getParentLoop().getParentFace() !== faceRef
                     ) {
-                        PolyhedralBoundedSolidEulerOperators.lkef(solid, h.mirrorHalfEdge()!, h);
+                        PolyhedralBoundedSolidEulerOperators.lkef(solidRef, hRef.mirrorHalfEdge()!, hRef);
                         killed = true;
                         break;
                     }
@@ -117,52 +122,59 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
                 continue;
             }
             _PolyhedralBoundedSolidSetFinisher.lastTriangulatedFaceCount +=
-                _PolyhedralBoundedSolidFaceTriangulator.triangulate(solid, face);
+                _PolyhedralBoundedSolidFaceTriangulator.triangulate(solidRef, faceRef);
             i++;
         }
     }
 
-    /** Adds to `reached` every face connected to `seed` through edges. */
+    /** Adds to `reached` every face connected to `seedRef` through edges. */
+    /// ARENA: `seedRef`: face of the solid's `polygonsList`; released with the solid
+    /// BORROW: `componentRef`: valid during the call
     private static flood(
-        seed: _PolyhedralBoundedSolidFace,
+        seedRef: _PolyhedralBoundedSolidFace,
         reached: Map<_PolyhedralBoundedSolidFace, boolean>,
-        component: ArrayList<_PolyhedralBoundedSolidFace> | null,
+        componentRef: ArrayList<_PolyhedralBoundedSolidFace> | null,
     ): void {
         let pending: ArrayList<_PolyhedralBoundedSolidFace> = new ArrayList<_PolyhedralBoundedSolidFace>();
         let i: number;
 
-        if (seed === null || reached.has(seed)) {
+        if (seedRef === null || reached.has(seedRef)) {
             return;
         }
-        reached.set(seed, true);
-        pending.add(seed);
+        reached.set(seedRef, true);
+        pending.add(seedRef);
         while (!pending.isEmpty()) {
-            let face: _PolyhedralBoundedSolidFace = pending.remove(pending.size() - 1);
-            if (component !== null) {
-                component.add(face);
+            /// BORROW: element of `pending`; valid in this function
+            let faceRef: _PolyhedralBoundedSolidFace = pending.remove(pending.size() - 1);
+            if (componentRef !== null) {
+                componentRef.add(faceRef);
             }
-            for (i = 0; i < face.getBoundariesList().size(); i++) {
-                let loop: _PolyhedralBoundedSolidLoop = face.getBoundariesList().get(i)!;
-                let start: _PolyhedralBoundedSolidHalfEdge = loop.getBoundaryStartHalfEdge()!;
-                let he: _PolyhedralBoundedSolidHalfEdge = start;
-                let guard = loop.getHalfEdgesList().size();
-                if (start === null) {
+            for (i = 0; i < faceRef.getBoundariesList().size(); i++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                let loopRef: _PolyhedralBoundedSolidLoop = faceRef.getBoundariesList().get(i)!;
+                /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+                let startRef: _PolyhedralBoundedSolidHalfEdge = loopRef.getBoundaryStartHalfEdge()!;
+                /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                let heRef: _PolyhedralBoundedSolidHalfEdge = startRef;
+                let guard = loopRef.getHalfEdgesList().size();
+                if (startRef === null) {
                     continue;
                 }
                 do {
-                    let mate: _PolyhedralBoundedSolidHalfEdge = he.mirrorHalfEdge()!;
+                    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.mirrorHalfEdge`; valid in this function
+                    let mateRef: _PolyhedralBoundedSolidHalfEdge = heRef.mirrorHalfEdge()!;
                     if (
-                        mate !== null &&
-                        mate.getParentLoop() !== null &&
-                        mate.getParentLoop().getParentFace() !== null &&
-                        !reached.has(mate.getParentLoop().getParentFace())
+                        mateRef !== null &&
+                        mateRef.getParentLoop() !== null &&
+                        mateRef.getParentLoop().getParentFace() !== null &&
+                        !reached.has(mateRef.getParentLoop().getParentFace())
                     ) {
-                        reached.set(mate.getParentLoop().getParentFace(), true);
-                        pending.add(mate.getParentLoop().getParentFace());
+                        reached.set(mateRef.getParentLoop().getParentFace(), true);
+                        pending.add(mateRef.getParentLoop().getParentFace());
                     }
-                    he = he.next()!;
+                    heRef = heRef.next()!;
                     guard--;
-                } while (he !== null && he !== start && guard >= 0);
+                } while (heRef !== null && heRef !== startRef && guard >= 0);
             }
         }
     }
@@ -170,18 +182,20 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
     //= Shells that the curve does not cut =================================
 
     /**
-    One face of every shell of `solid` that no cut reaches and that the
-    result takes. The whole shell is on the same side of `other`: the one of
+    One face of every shell of `solidRef` that no cut reaches and that the
+    result takes. The whole shell is on the same side of `otherRef`: the one of
     any of its points that is not a plain contact.
-    @param cutFaces faces that lead to every part of `solid` that has been
+    @param cutFaces faces that lead to every part of `solidRef` that has been
            cut
-    @param other the other solid, as it was before the operation edited it
+    @param otherRef the other solid, as it was before the operation edited it
     */
+    /// BORROW: `solidRef`: valid during the call
+    /// BORROW: `otherRef`: solid of the caller, read or edited in place
     private static shellsToKeep(
         which: number,
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         cutFaces: ArrayList<_PolyhedralBoundedSolidFace>,
-        other: PolyhedralBoundedSolid,
+        otherRef: PolyhedralBoundedSolid,
         op: number,
     ): ArrayList<_PolyhedralBoundedSolidFace> {
         let seeds: ArrayList<_PolyhedralBoundedSolidFace> = new ArrayList<_PolyhedralBoundedSolidFace>();
@@ -192,19 +206,20 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
         for (i = 0; i < cutFaces.size(); i++) {
             _PolyhedralBoundedSolidSetFinisher.flood(cutFaces.get(i), reached, null);
         }
-        for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            let face: _PolyhedralBoundedSolidFace = solid.getPolygonsList().get(i)!;
-            if (reached.has(face)) {
+        for (i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            let faceRef: _PolyhedralBoundedSolidFace = solidRef.getPolygonsList().get(i)!;
+            if (reached.has(faceRef)) {
                 continue;
             }
             let shell: ArrayList<_PolyhedralBoundedSolidFace> = new ArrayList<_PolyhedralBoundedSolidFace>();
-            _PolyhedralBoundedSolidSetFinisher.flood(face, reached, shell);
+            _PolyhedralBoundedSolidSetFinisher.flood(faceRef, reached, shell);
             if (otherFaces === null) {
-                otherFaces = PolyhedralBoundedSolidFaceGeometry.of(other);
+                otherFaces = PolyhedralBoundedSolidFaceGeometry.of(otherRef);
             }
-            let inside = _PolyhedralBoundedSolidSetFinisher.shellCountsAsInside(which, shell, other, otherFaces, op);
+            let inside = _PolyhedralBoundedSolidSetFinisher.shellCountsAsInside(which, shell, otherRef, otherFaces, op);
             if (_PolyhedralBoundedSolidSetNeighborhoodClassifier.isKept(which, inside, op)) {
-                seeds.add(face);
+                seeds.add(faceRef);
                 _SetOperationTrace.tracePipelineSummary(
                     "finish keeps a whole shell of " +
                         shell.size() +
@@ -221,10 +236,11 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
     A point away from the other surface decides. Only a shell that is all
     over the other surface is decided by the faces that they share.
     */
+    /// BORROW: `otherRef`: valid during the call
     private static shellCountsAsInside(
         which: number,
         shell: ArrayList<_PolyhedralBoundedSolidFace>,
-        other: PolyhedralBoundedSolid,
+        otherRef: PolyhedralBoundedSolid,
         otherFaces: PolyhedralBoundedSolidFaceGeometry[],
         op: number,
     ): boolean {
@@ -233,13 +249,14 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
         let i: number;
 
         for (i = 0; i < shell.size(); i++) {
-            let face: _PolyhedralBoundedSolidFace = shell.get(i);
-            let witness = _PolyhedralBoundedSolidSetNonIntersectingClassifier.faceInteriorWitness(face);
+            /// BORROW: element of `shell`; valid in this function
+            let faceRef: _PolyhedralBoundedSolidFace = shell.get(i);
+            let witness = _PolyhedralBoundedSolidSetNonIntersectingClassifier.faceInteriorWitness(faceRef);
             if (witness === null) {
                 continue;
             }
             let status = _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyPointAgainstSolid(
-                other,
+                otherRef,
                 otherFaces,
                 witness,
                 tolerance,
@@ -249,9 +266,9 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
             }
             if (sharedOrientation === 0) {
                 sharedOrientation = _PolyhedralBoundedSolidSetFinisher.orientationOfSharedSurface(
-                    face,
+                    faceRef,
                     witness,
-                    other,
+                    otherRef,
                     otherFaces,
                 );
             }
@@ -272,32 +289,34 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
     }
 
     /**
-    1 or -1 when `point`, inside `face`, is on a parallel face of `other`
+    1 or -1 when `point`, inside `faceRef`, is on a parallel face of `otherRef`
     with the same or the opposite normal; 0 when it is on none.
     */
+    /// BORROW: `faceRef`, `otherRef`: valid during the call
     private static orientationOfSharedSurface(
-        face: _PolyhedralBoundedSolidFace,
+        faceRef: _PolyhedralBoundedSolidFace,
         point: Vector3Dd,
-        other: PolyhedralBoundedSolid,
+        otherRef: PolyhedralBoundedSolid,
         otherFaces: PolyhedralBoundedSolidFaceGeometry[],
     ): number {
-        let normal: Vector3Dd = face.getContainingPlane()!.getNormal();
+        let normal: Vector3Dd = faceRef.getContainingPlane()!.getNormal();
         let tolerance = _PolyhedralBoundedSolidSetIntersector.reach(1.0);
         let i: number;
 
         for (i = 0; i < otherFaces.length; i++) {
-            let plane = otherFaces[i]!.getPlane();
+            /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry.getPlane`; valid in this function
+            let planeRef = otherFaces[i]!.getPlane();
             if (
-                plane !== null &&
-                Math.abs(plane.pointDistance(point)) <= tolerance &&
+                planeRef !== null &&
+                Math.abs(planeRef.pointDistance(point)) <= tolerance &&
                 PolyhedralBoundedSolidNumericPolicy.unitVectorsParallel(
                     normal,
-                    plane.getNormal(),
+                    planeRef.getNormal(),
                     _PolyhedralBoundedSolidOperator.numericContext,
                 ) &&
-                other.getPolygonsList().get(i)!.testPointInside(point, tolerance, plane) !== Geometry.OUTSIDE
+                otherRef.getPolygonsList().get(i)!.testPointInside(point, tolerance, planeRef) !== Geometry.OUTSIDE
             ) {
-                return normal.dotProduct(plane.getNormal()) > 0.0 ? 1 : -1;
+                return normal.dotProduct(planeRef.getNormal()) > 0.0 ? 1 : -1;
             }
         }
         return 0;
@@ -310,18 +329,19 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
     ([MANT1988] Sec. 15.4): the shells of each one that the result takes.
     The solids must not have been edited.
     */
+    /// BORROW: `solidARef`, `solidBRef`, `outResRef`: solid of the caller, read or edited in place
     public static finishWithoutCurve(
-        solidA: PolyhedralBoundedSolid,
-        solidB: PolyhedralBoundedSolid,
-        outRes: PolyhedralBoundedSolid,
+        solidARef: PolyhedralBoundedSolid,
+        solidBRef: PolyhedralBoundedSolid,
+        outResRef: PolyhedralBoundedSolid,
         op: number,
     ): void {
         _PolyhedralBoundedSolidSetFinisher.finish(
-            solidA,
-            solidB,
-            solidA,
-            solidB,
-            outRes,
+            solidARef,
+            solidBRef,
+            solidARef,
+            solidBRef,
+            outResRef,
             op,
             new _SetOperationContext(1.0),
         );
@@ -331,15 +351,17 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
     Answer integrator for the set operations ([MANT1988] Program 15.15):
     separates the solids along the null faces left by connect, takes from
     each one the parts that belong to the result and glues them.
-    @param originalA solid A before the operation edited it
-    @param originalB solid B before the operation edited it
+    @param originalARef solid A before the operation edited it
+    @param originalBRef solid B before the operation edited it
     */
+    /// BORROW: `inSolidARef`, `inSolidBRef`, `originalARef`, `originalBRef`, `outResRef`: solid of the caller, read or
+    /// edited in place
     public static finish(
-        inSolidA: PolyhedralBoundedSolid,
-        inSolidB: PolyhedralBoundedSolid,
-        originalA: PolyhedralBoundedSolid,
-        originalB: PolyhedralBoundedSolid,
-        outRes: PolyhedralBoundedSolid,
+        inSolidARef: PolyhedralBoundedSolid,
+        inSolidBRef: PolyhedralBoundedSolid,
+        originalARef: PolyhedralBoundedSolid,
+        originalBRef: PolyhedralBoundedSolid,
+        outResRef: PolyhedralBoundedSolid,
         op: number,
         ctx: _SetOperationContext,
     ): void {
@@ -355,7 +377,7 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
             keptA.add(
                 _PolyhedralBoundedSolidSetFinisher.openNullFace(
                     _SetOperationCurveRay.A,
-                    inSolidA,
+                    inSolidARef,
                     ctx.getSonfa()!.get(i),
                     ctx,
                     op,
@@ -365,7 +387,7 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
             keptB.add(
                 _PolyhedralBoundedSolidSetFinisher.openNullFace(
                     _SetOperationCurveRay.B,
-                    inSolidB,
+                    inSolidBRef,
                     ctx.getSonfb()!.get(i),
                     ctx,
                     op,
@@ -378,47 +400,47 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
         // null face. Both lists are made before a solid is taken apart.
         let wholeShellsOfA: ArrayList<_PolyhedralBoundedSolidFace> = _PolyhedralBoundedSolidSetFinisher.shellsToKeep(
             _SetOperationCurveRay.A,
-            inSolidA,
+            inSolidARef,
             cutA,
-            originalB,
+            originalBRef,
             op,
         );
         let wholeShellsOfB: ArrayList<_PolyhedralBoundedSolidFace> = _PolyhedralBoundedSolidSetFinisher.shellsToKeep(
             _SetOperationCurveRay.B,
-            inSolidB,
+            inSolidBRef,
             cutB,
-            originalA,
+            originalARef,
             op,
         );
 
         if (op === _PolyhedralBoundedSolidOperator.SUBTRACT) {
-            inSolidB.revert();
+            inSolidBRef.revert();
         }
         for (i = 0; i < curves; i++) {
-            _PolyhedralBoundedSolidOperator.movefac(keptA.get(i), outRes);
-            _PolyhedralBoundedSolidOperator.movefac(keptB.get(i), outRes);
+            _PolyhedralBoundedSolidOperator.movefac(keptA.get(i), outResRef);
+            _PolyhedralBoundedSolidOperator.movefac(keptB.get(i), outResRef);
         }
         for (i = 0; i < wholeShellsOfA.size(); i++) {
-            _PolyhedralBoundedSolidOperator.movefac(wholeShellsOfA.get(i), outRes);
+            _PolyhedralBoundedSolidOperator.movefac(wholeShellsOfA.get(i), outResRef);
         }
         for (i = 0; i < wholeShellsOfB.size(); i++) {
-            _PolyhedralBoundedSolidOperator.movefac(wholeShellsOfB.get(i), outRes);
+            _PolyhedralBoundedSolidOperator.movefac(wholeShellsOfB.get(i), outResRef);
         }
-        _PolyhedralBoundedSolidOperator.cleanup(outRes);
+        _PolyhedralBoundedSolidOperator.cleanup(outResRef);
 
         for (i = 0; i < curves; i++) {
-            _PolyhedralBoundedSolidSetFinisher.glue(outRes, keptA.get(i), keptB.get(i));
+            _PolyhedralBoundedSolidSetFinisher.glue(outResRef, keptA.get(i), keptB.get(i));
         }
-        _PolyhedralBoundedSolidOperator.cleanup(outRes);
-        _PolyhedralBoundedSolidSetFinisher.triangulateNonPlanarFaces(outRes);
-        PolyhedralBoundedSolidTopologyEditing.compactIds(outRes);
+        _PolyhedralBoundedSolidOperator.cleanup(outResRef);
+        _PolyhedralBoundedSolidSetFinisher.triangulateNonPlanarFaces(outResRef);
+        PolyhedralBoundedSolidTopologyEditing.compactIds(outResRef);
         _SetOperationTrace.tracePipelineSummary(
             "finish end outRes faces=" +
-                outRes.getPolygonsList().size() +
+                outResRef.getPolygonsList().size() +
                 " edges=" +
-                outRes.getEdgesList().size() +
+                outResRef.getEdgesList().size() +
                 " vertices=" +
-                outRes.getVerticesList().size(),
+                outResRef.getVerticesList().size(),
         );
     }
 
@@ -427,31 +449,34 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
     separates the parts of the solid on the two sides of the curve.
     @return the face of the part that the result takes
     */
+    /// ARENA: `nullFaceRef`: face of the solid's `polygonsList`; released with the solid
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place
     private static openNullFace(
         which: number,
-        solid: PolyhedralBoundedSolid,
-        nullFace: _PolyhedralBoundedSolidFace,
+        solidRef: PolyhedralBoundedSolid,
+        nullFaceRef: _PolyhedralBoundedSolidFace,
         ctx: _SetOperationContext,
         op: number,
         cutFaces: ArrayList<_PolyhedralBoundedSolidFace>,
     ): _PolyhedralBoundedSolidFace {
-        if (nullFace.getBoundariesList().size() !== 2) {
+        if (nullFaceRef.getBoundariesList().size() !== 2) {
             throw new SolidOperationFailedException(
-                "Boolean operation: a null face has " + nullFace.getBoundariesList().size() + " loops instead of 2",
+                "Boolean operation: a null face has " + nullFaceRef.getBoundariesList().size() + " loops instead of 2",
             );
         }
-        let other: _PolyhedralBoundedSolidFace = PolyhedralBoundedSolidEulerOperators.lmfkrh(
-            solid,
-            nullFace.getBoundariesList().get(1)!,
-            solid.getMaxFaceId() + 1,
+        /// ARENA: new face of the solid's `polygonsList`; released with the solid
+        let otherRef: _PolyhedralBoundedSolidFace = PolyhedralBoundedSolidEulerOperators.lmfkrh(
+            solidRef,
+            nullFaceRef.getBoundariesList().get(1)!,
+            solidRef.getMaxFaceId() + 1,
         );
         let inside = ctx
             .getInsideByVertex()
-            .get(nullFace.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!.getStartingVertex());
+            .get(nullFaceRef.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!.getStartingVertex());
 
-        cutFaces.add(nullFace);
-        cutFaces.add(other);
-        return _PolyhedralBoundedSolidSetNeighborhoodClassifier.isKept(which, inside!, op) ? nullFace : other;
+        cutFaces.add(nullFaceRef);
+        cutFaces.add(otherRef);
+        return _PolyhedralBoundedSolidSetNeighborhoodClassifier.isKept(which, inside!, op) ? nullFaceRef : otherRef;
     }
 
     /**
@@ -459,49 +484,72 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
     The curve can pass more than once through a point, so the loops are
     matched by a segment and not by a vertex.
     */
+    /// ARENA: `faceARef`: face of the solid's `polygonsList`; released with the solid
+    /// ARENA: `faceBRef`: face of `solidRef`; retired here, it can be read until the solid is released
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place
     private static glue(
-        solid: PolyhedralBoundedSolid,
-        faceA: _PolyhedralBoundedSolidFace,
-        faceB: _PolyhedralBoundedSolidFace,
+        solidRef: PolyhedralBoundedSolid,
+        faceARef: _PolyhedralBoundedSolidFace,
+        faceBRef: _PolyhedralBoundedSolidFace,
     ): void {
-        let h1: _PolyhedralBoundedSolidHalfEdge = faceA.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
-        let start: _PolyhedralBoundedSolidHalfEdge = faceB.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
-        let h2: _PolyhedralBoundedSolidHalfEdge = start;
-        let h1next: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, `h1nextRef`; valid in this
+        /// function
+        let h1Ref: _PolyhedralBoundedSolidHalfEdge = faceARef.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+        let startRef: _PolyhedralBoundedSolidHalfEdge = faceBRef
+            .getBoundariesList()
+            .get(0)!
+            .getBoundaryStartHalfEdge()!;
+        /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        let h2Ref: _PolyhedralBoundedSolidHalfEdge = startRef;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        let h1nextRef: _PolyhedralBoundedSolidHalfEdge;
 
-        while (!_PolyhedralBoundedSolidSetFinisher.isSegmentOf(h1, h2.previous()!)) {
-            h2 = h2.next()!;
-            if (h2 === start) {
+        while (!_PolyhedralBoundedSolidSetFinisher.isSegmentOf(h1Ref, h2Ref.previous()!)) {
+            h2Ref = h2Ref.next()!;
+            if (h2Ref === startRef) {
                 throw new SolidOperationFailedException(
                     "Boolean operation: the two copies of the intersection " + "curve do not match",
                 );
             }
         }
         if (
-            faceA.getBoundariesList().get(0)!.getHalfEdgesList().size() !==
-            faceB.getBoundariesList().get(0)!.getHalfEdgesList().size()
+            faceARef.getBoundariesList().get(0)!.getHalfEdgesList().size() !==
+            faceBRef.getBoundariesList().get(0)!.getHalfEdgesList().size()
         ) {
             throw new SolidOperationFailedException(
                 "Boolean operation: the two copies of the intersection " + "curve have different lengths",
             );
         }
-        PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, faceA, faceB);
-        PolyhedralBoundedSolidEulerOperators.lmekr(solid, h1, h2);
-        PolyhedralBoundedSolidEulerOperators.lkev(solid, h1.previous(), h2.previous());
-        while (h1.next() !== h2) {
-            h1next = h1.next()!;
-            PolyhedralBoundedSolidEulerOperators.lmef(solid, h1.next(), h1.previous(), solid.getMaxFaceId() + 1);
-            PolyhedralBoundedSolidEulerOperators.lkev(solid, h1.next(), h1.next()!.mirrorHalfEdge());
-            PolyhedralBoundedSolidEulerOperators.lkef(solid, h1.mirrorHalfEdge()!, h1);
-            h1 = h1next;
+        PolyhedralBoundedSolidEulerOperators.lkfmrh(solidRef, faceARef, faceBRef);
+        PolyhedralBoundedSolidEulerOperators.lmekr(solidRef, h1Ref, h2Ref);
+        PolyhedralBoundedSolidEulerOperators.lkev(solidRef, h1Ref.previous(), h2Ref.previous());
+        while (h1Ref.next() !== h2Ref) {
+            h1nextRef = h1Ref.next()!;
+            PolyhedralBoundedSolidEulerOperators.lmef(
+                solidRef,
+                h1Ref.next(),
+                h1Ref.previous(),
+                solidRef.getMaxFaceId() + 1,
+            );
+            PolyhedralBoundedSolidEulerOperators.lkev(solidRef, h1Ref.next(), h1Ref.next()!.mirrorHalfEdge());
+            PolyhedralBoundedSolidEulerOperators.lkef(solidRef, h1Ref.mirrorHalfEdge()!, h1Ref);
+            h1Ref = h1nextRef;
         }
-        PolyhedralBoundedSolidEulerOperators.lkef(solid, h1.mirrorHalfEdge()!, h1);
+        PolyhedralBoundedSolidEulerOperators.lkef(solidRef, h1Ref.mirrorHalfEdge()!, h1Ref);
     }
 
-    /** True when `back` goes over the same segment as `he`, backwards. */
-    private static isSegmentOf(he: _PolyhedralBoundedSolidHalfEdge, back: _PolyhedralBoundedSolidHalfEdge): boolean {
+    /** True when `backRef` goes over the same segment as `heRef`, backwards. */
+    /// BORROW: `heRef`, `backRef`: valid during the call
+    private static isSegmentOf(
+        heRef: _PolyhedralBoundedSolidHalfEdge,
+        backRef: _PolyhedralBoundedSolidHalfEdge,
+    ): boolean {
         let tolerance = _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon();
 
-        return he.vertexPositionMatch(back.next()!, tolerance) && he.next()!.vertexPositionMatch(back, tolerance);
+        return (
+            heRef.vertexPositionMatch(backRef.next()!, tolerance) &&
+            heRef.next()!.vertexPositionMatch(backRef, tolerance)
+        );
     }
 }

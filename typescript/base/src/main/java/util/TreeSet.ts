@@ -9,6 +9,7 @@ natural order (`compareTo`, or the numeric and string orders), and
 `iterator()` gives them in that order.
 */
 export class TreeSet<T> implements Iterable<T> {
+    /// OWN: part of this object; released with it
     private readonly comparator: _NaturalOrderComparator<T> = new _NaturalOrderComparator<T>();
     private readonly elements: T[] = [];
 

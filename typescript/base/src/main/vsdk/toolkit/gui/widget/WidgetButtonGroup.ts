@@ -3,6 +3,7 @@ import type { WidgetCommand } from "./WidgetCommand.js";
 import { WidgetElement } from "./WidgetElement.js";
 
 export class WidgetButtonGroup extends WidgetElement {
+    /// BORROW: commands of the `Widget` context; released with this object
     private readonly commands: WidgetCommand[];
     private name: string | null = null;
 
@@ -14,10 +15,11 @@ export class WidgetButtonGroup extends WidgetElement {
     public static readonly HORIZONTAL = 1;
     public static readonly VERTICAL = 2;
 
-    public constructor(parent: Widget) {
+    /// BORROW: `parentRef`: kept in attribute `contextRef`
+    public constructor(parentRef: Widget) {
         super();
         this.commands = [];
-        this.context = parent;
+        this.contextRef = parentRef;
     }
 
     public setShowText(f: boolean): void {
@@ -65,10 +67,12 @@ export class WidgetButtonGroup extends WidgetElement {
     }
 
     public addCommandByName(commandName: string): void {
-        const command: WidgetCommand | null = this.context === null ? null : this.context.getCommandByName(commandName);
+        /// BORROW: result of `Widget.getCommandByName`; valid in this function
+        const commandRef: WidgetCommand | null =
+            this.contextRef === null ? null : this.contextRef.getCommandByName(commandName);
 
-        if (command !== null) {
-            this.commands.push(command);
+        if (commandRef !== null) {
+            this.commands.push(commandRef);
         }
     }
 }

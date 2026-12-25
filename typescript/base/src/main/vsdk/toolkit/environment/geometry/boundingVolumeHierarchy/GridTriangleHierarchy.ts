@@ -38,6 +38,7 @@ which the tie rule does not take twice).
 export class GridTriangleHierarchy extends TriangleAccelerationStructure {
     /** Padded triangle boxes, six values per triangle, kept for `copy` */
     private readonly triangleBoxes: ArrayList<number>;
+    /// OWN: part of this object until `GridTriangleHierarchy.buildIndex`
     private index: GridSpatialIndex | null;
 
     public constructor();
@@ -100,6 +101,7 @@ export class GridTriangleHierarchy extends TriangleAccelerationStructure {
         this.buildIndex();
     }
 
+    /// BORROW: `queryWorkspaceRef`: valid during the call
     public firstHit(
         ray: Ray,
         positions: ArrayLike<number>,
@@ -108,12 +110,12 @@ export class GridTriangleHierarchy extends TriangleAccelerationStructure {
         outU: number[],
         outV: number[],
         outTriangle: number[],
-        queryWorkspace?: RayQueryWorkspace | null,
+        queryWorkspaceRef?: RayQueryWorkspace | null,
     ): boolean {
         if (this.builtTriangleCount <= 0 || this.index === null) {
             return false;
         }
-        const scratch = queryWorkspace ? queryWorkspace.getGrid() : new GridTraversalWorkspace();
+        const scratch = queryWorkspaceRef ? queryWorkspaceRef.getGrid() : new GridTraversalWorkspace();
         const test = scratch.getTriangleTest();
         test.reset(ray, positions, indexes);
         // No mailbox: nothing grows with the mesh (see the class comment).
@@ -123,7 +125,7 @@ export class GridTriangleHierarchy extends TriangleAccelerationStructure {
         // accepts only parameters above VSDK.EPSILON, so 0 loses no hit.
         const result = this.index.queryWith(ray, 0.0, 1e308, SpatialQueryMode.CLOSEST_HIT, test, workspace);
         RaytraceStatistics.recordPrimitiveLevelTraversal(
-            queryWorkspace ? queryWorkspace.getStatistics() : null,
+            queryWorkspaceRef ? queryWorkspaceRef.getStatistics() : null,
             workspace.getNodeVisits(),
             workspace.getPrimitiveTests(),
         );
@@ -131,12 +133,13 @@ export class GridTriangleHierarchy extends TriangleAccelerationStructure {
             return false;
         }
         outT[0] = result.getParameter();
-        outU[0] = test.bestU;
-        outV[0] = test.bestV;
+        outU[0] = test.getBestU();
+        outV[0] = test.getBestV();
         outTriangle[0] = result.getPrimitive();
         return true;
     }
 
+    /// OWN (return): new object; the caller owns it
     public copy(): TriangleAccelerationStructure {
         return new GridTriangleHierarchy(this);
     }

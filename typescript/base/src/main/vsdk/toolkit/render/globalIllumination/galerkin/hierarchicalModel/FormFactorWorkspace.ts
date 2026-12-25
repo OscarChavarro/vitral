@@ -22,22 +22,28 @@ export class FormFactorWorkspace {
     // cubature rule the solver may use (GalerkinState checks its rules)
     public static readonly MAXIMUM_CUBATURE_NODES = 20;
 
-    private lastReceiver: GalerkinElement | null = null;
-    private lastSource: GalerkinElement | null = null;
-    private receiverCubatureRule: CubatureRule | null = null;
-    private sourceCubatureRule: CubatureRule | null = null;
+    /// ARENA: element of the `GalerkinElementTable` of the state; released with its tree by the solver
+    private lastReceiverRef: GalerkinElement | null = null;
+    /// ARENA: element of the `GalerkinElementTable` of the state; released with its tree by the solver
+    private lastSourceRef: GalerkinElement | null = null;
+    /// BORROW: cubature rule of the state; outlives this workspace
+    private receiverCubatureRuleRef: CubatureRule | null = null;
+    /// BORROW: cubature rule of the state; outlives this workspace
+    private sourceCubatureRuleRef: CubatureRule | null = null;
     private readonly receiverNodes: Vector3Dd[];
     private readonly sourceNodes: Vector3Dd[];
     private readonly kernel: number[][];
     private maximumKernelValue = 0.0;
     private visibilityCount = 0; // Number of rays that "pass" occluders
-    private readonly shadowStatistics: RenderRayStatistics; // Not owned
+    /// BORROW: counters of the state or of a worker; must outlive this workspace
+    private readonly shadowStatisticsRef: RenderRayStatistics; // Not owned
 
     private readonly kernelDistance = [0.0];
     private readonly shadowTestDistance = [0.0];
 
-    public constructor(inShadowStatistics: RenderRayStatistics) {
-        this.shadowStatistics = inShadowStatistics;
+    /// BORROW: `inShadowStatisticsRef`: kept in attribute `shadowStatisticsRef`
+    public constructor(inShadowStatisticsRef: RenderRayStatistics) {
+        this.shadowStatisticsRef = inShadowStatisticsRef;
         this.receiverNodes = [];
         this.sourceNodes = [];
         this.kernel = [];
@@ -48,43 +54,54 @@ export class FormFactorWorkspace {
         }
     }
 
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree by the solver
     public getLastReceiver(): GalerkinElement | null {
-        return this.lastReceiver;
+        return this.lastReceiverRef;
     }
 
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree by the solver
     public getLastSource(): GalerkinElement | null {
-        return this.lastSource;
+        return this.lastSourceRef;
     }
 
-    public setLastPair(receiver: GalerkinElement, source: GalerkinElement): void {
-        this.lastReceiver = receiver;
-        this.lastSource = source;
+    /// ARENA: `receiverRef`, `sourceRef`: element of the `GalerkinElementTable` of the state; released with its tree by
+    /// the solver
+    public setLastPair(receiverRef: GalerkinElement, sourceRef: GalerkinElement): void {
+        this.lastReceiverRef = receiverRef;
+        this.lastSourceRef = sourceRef;
     }
 
+    /// BORROW (return): attribute `receiverCubatureRuleRef`
     public getReceiverCubatureRule(): CubatureRule | null {
-        return this.receiverCubatureRule;
+        return this.receiverCubatureRuleRef;
     }
 
+    /// BORROW (return): attribute `sourceCubatureRuleRef`
     public getSourceCubatureRule(): CubatureRule | null {
-        return this.sourceCubatureRule;
+        return this.sourceCubatureRuleRef;
     }
 
-    public setReceiverCubatureRule(rule: CubatureRule | null): void {
-        this.receiverCubatureRule = rule;
+    /// BORROW: `ruleRef`: kept in attribute `receiverCubatureRuleRef`
+    public setReceiverCubatureRule(ruleRef: CubatureRule | null): void {
+        this.receiverCubatureRuleRef = ruleRef;
     }
 
-    public setSourceCubatureRule(rule: CubatureRule | null): void {
-        this.sourceCubatureRule = rule;
+    /// BORROW: `ruleRef`: kept in attribute `sourceCubatureRuleRef`
+    public setSourceCubatureRule(ruleRef: CubatureRule | null): void {
+        this.sourceCubatureRuleRef = ruleRef;
     }
 
+    /// BORROW (return): attribute `receiverNodes`
     public getReceiverNodes(): Vector3Dd[] {
         return this.receiverNodes;
     }
 
+    /// BORROW (return): attribute `sourceNodes`
     public getSourceNodes(): Vector3Dd[] {
         return this.sourceNodes;
     }
 
+    /// BORROW (return): attribute `kernel`
     public getKernel(): number[][] {
         return this.kernel;
     }
@@ -105,8 +122,9 @@ export class FormFactorWorkspace {
         this.visibilityCount = value;
     }
 
+    /// BORROW (return): attribute `shadowStatisticsRef`
     public getShadowStatistics(): RenderRayStatistics {
-        return this.shadowStatistics;
+        return this.shadowStatisticsRef;
     }
 
     public getKernelDistance(): number[] {

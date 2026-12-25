@@ -130,14 +130,14 @@ describe("ImagePersistenceRgbeTest", () => {
         expect(color.getR()).toBe(1500.25);
         expect(color.getG()).toBe(-3.0);
         expect(color.getB()).toBe(0.5);
-        expect(pixel.r & 0xff).toBe(255);
-        expect(pixel.g & 0xff).toBe(0);
-        expect(pixel.b & 0xff).toBe(127);
+        expect(pixel.getR() & 0xff).toBe(255);
+        expect(pixel.getG() & 0xff).toBe(0);
+        expect(pixel.getB() & 0xff).toBe(127);
 
         // Action
-        pixel.r = -1; // (byte)255
-        pixel.g = 0;
-        pixel.b = 51; // (byte)51
+        pixel.setR(-1); // (byte)255
+        pixel.setG(0);
+        pixel.setB(51); // (byte)51
         image.putPixelRgb(1, 0, pixel);
 
         // Assert

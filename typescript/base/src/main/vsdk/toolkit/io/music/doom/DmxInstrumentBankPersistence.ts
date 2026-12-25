@@ -63,12 +63,14 @@ export class DmxInstrumentBankPersistence {
     The instruments of a lump, or null when the lump does not start with the header. Throws
     IOException when the lump can not be read or is shorter than the instruments and their names.
     */
+    /// OWN (return): new object; the caller owns it
     public static importInstrumentBank(input: PersistenceElement, length: number): FmInstrumentBank | null {
         if (length < DmxInstrumentBankPersistence.HEADER_SIZE) {
             return null;
         }
         const start = input.position();
-        const label = input.startLabel(DmxInstrumentBankPersistence.BANK_TYPE, "instrumentBank");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const labelRef = input.startLabel(DmxInstrumentBankPersistence.BANK_TYPE, "instrumentBank");
         try {
             const header = input.readFixedSizeAsciiString(DmxInstrumentBankPersistence.HEADER_SIZE);
             if (header !== DmxInstrumentBankPersistence.HEADER) {
@@ -87,28 +89,31 @@ export class DmxInstrumentBankPersistence {
             input.seek(start + DmxInstrumentBankPersistence.HEADER_SIZE);
             return DmxInstrumentBankPersistence.importInstruments(input, names);
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
     }
 
     private static importNames(input: PersistenceElement): ArrayList<string> {
         const names = new ArrayList<string>();
-        const namesLabel = input.startLabel(DmxInstrumentBankPersistence.NAMES_TYPE, "names");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const namesLabelRef = input.startLabel(DmxInstrumentBankPersistence.NAMES_TYPE, "names");
         try {
             for (let i = 0; i < DmxInstrumentBankPersistence.INSTRUMENTS; i++) {
                 const instrumentName = input.readFixedSizeAsciiString(DmxInstrumentBankPersistence.NAME_SIZE);
                 names.add(instrumentName);
             }
         } finally {
-            input.endLabel(namesLabel);
+            input.endLabel(namesLabelRef);
         }
         return names;
     }
 
+    /// OWN (return): new object; the caller owns it
     private static importInstruments(input: PersistenceElement, names: ArrayList<string>): FmInstrumentBank {
         const programs = new ArrayList<FmInstrument>();
         const percussions = new ArrayList<FmInstrument>();
-        const instrumentsLabel = input.startLabel(DmxInstrumentBankPersistence.INSTRUMENTS_TYPE, "instruments");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const instrumentsLabelRef = input.startLabel(DmxInstrumentBankPersistence.INSTRUMENTS_TYPE, "instruments");
         try {
             for (let i = 0; i < DmxInstrumentBankPersistence.INSTRUMENTS; i++) {
                 const percussion = i >= GeneralMidi.PROGRAMS;
@@ -117,7 +122,7 @@ export class DmxInstrumentBankPersistence {
                 (percussion ? percussions : programs).add(instrument);
             }
         } finally {
-            input.endLabel(instrumentsLabel);
+            input.endLabel(instrumentsLabelRef);
         }
         return new FmInstrumentBank(programs, percussions, GeneralMidi.FIRST_PERCUSSION_KEY);
     }
@@ -127,37 +132,44 @@ export class DmxInstrumentBankPersistence {
     @param percussionKey the key that plays it in the channel of the percussion, or -1 for a program
     */
     private static importInstrument(input: PersistenceElement, name: string, percussionKey: number): FmInstrument {
-        const instrumentLabel = input.startLabel(DmxInstrumentBankPersistence.INSTRUMENT_TYPE, "instrument");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const instrumentLabelRef = input.startLabel(DmxInstrumentBankPersistence.INSTRUMENT_TYPE, "instrument");
         try {
-            instrumentLabel.setText(name + (percussionKey >= 0 ? ", percussion key " + percussionKey : ""));
-            const flagsLabel = input.startLabel(DmxInstrumentBankPersistence.FIELD_TYPE, "flags");
+            instrumentLabelRef.setText(name + (percussionKey >= 0 ? ", percussion key " + percussionKey : ""));
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            const flagsLabelRef = input.startLabel(DmxInstrumentBankPersistence.FIELD_TYPE, "flags");
             const flags = input.readUInt16LE();
-            flagsLabel.setText(DmxInstrumentBankPersistence.describeFlags(flags));
-            input.endLabel(flagsLabel);
+            flagsLabelRef.setText(DmxInstrumentBankPersistence.describeFlags(flags));
+            input.endLabel(flagsLabelRef);
             const noteFixed = (flags & DmxInstrumentBankPersistence.FIXED_NOTE) !== 0;
             const doubleVoice = (flags & DmxInstrumentBankPersistence.DOUBLE_VOICE) !== 0;
 
-            const fineTuningLabel = input.startLabel(DmxInstrumentBankPersistence.FIELD_TYPE, "fineTuning");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            const fineTuningLabelRef = input.startLabel(DmxInstrumentBankPersistence.FIELD_TYPE, "fineTuning");
             const fineTuning = input.readUInt8();
             const detune =
                 (fineTuning - DmxInstrumentBankPersistence.CENTERED_TUNING) / DmxInstrumentBankPersistence.TUNING_STEPS;
-            fineTuningLabel.setText(fineTuning + ": " + Math.round(100.0 * detune) + " cents in the second voice");
-            input.endLabel(fineTuningLabel);
+            fineTuningLabelRef.setText(fineTuning + ": " + Math.round(100.0 * detune) + " cents in the second voice");
+            input.endLabel(fineTuningLabelRef);
 
-            const fixedNoteLabel = input.startLabel(DmxInstrumentBankPersistence.FIELD_TYPE, "fixedNote");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            const fixedNoteLabelRef = input.startLabel(DmxInstrumentBankPersistence.FIELD_TYPE, "fixedNote");
             const fixedNote = input.readUInt8();
-            fixedNoteLabel.setText(fixedNote + (noteFixed ? ": " + GeneralMidi.getNoteName(fixedNote) : ": not used"));
-            input.endLabel(fixedNoteLabel);
+            fixedNoteLabelRef.setText(
+                fixedNote + (noteFixed ? ": " + GeneralMidi.getNoteName(fixedNote) : ": not used"),
+            );
+            input.endLabel(fixedNoteLabelRef);
 
             const voices = new ArrayList<FmVoice>();
-            const voicesLabel = input.startLabel(DmxInstrumentBankPersistence.VOICES_TYPE, "voices");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            const voicesLabelRef = input.startLabel(DmxInstrumentBankPersistence.VOICES_TYPE, "voices");
             try {
                 for (let i = 0; i < DmxInstrumentBankPersistence.VOICES; i++) {
                     const voice = DmxInstrumentBankPersistence.importVoice(input, noteFixed, i === 0 || doubleVoice);
                     voices.add(voice);
                 }
             } finally {
-                input.endLabel(voicesLabel);
+                input.endLabel(voicesLabelRef);
             }
             return new FmInstrument(
                 name,
@@ -172,7 +184,7 @@ export class DmxInstrumentBankPersistence {
                 detune,
             );
         } finally {
-            input.endLabel(instrumentLabel);
+            input.endLabel(instrumentLabelRef);
         }
     }
 
@@ -189,24 +201,27 @@ export class DmxInstrumentBankPersistence {
     The modulator, the register of the feedback, the carrier, a byte not used and the offset of the notes
     */
     private static importVoice(input: PersistenceElement, fixedNote: boolean, played: boolean): FmVoice {
-        const voiceLabel = input.startLabel(DmxInstrumentBankPersistence.VOICE_TYPE, "voice");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const voiceLabelRef = input.startLabel(DmxInstrumentBankPersistence.VOICE_TYPE, "voice");
         try {
-            voiceLabel.setText(played ? "played" : "not played");
+            voiceLabelRef.setText(played ? "played" : "not played");
             const modulator = DmxInstrumentBankPersistence.importOperator(input, "modulator", true);
 
-            const feedbackLabel = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "feedback");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            const feedbackLabelRef = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "feedback");
             const feedback = input.readUInt8();
-            feedbackLabel.setText(OplRegisterText.withByte(feedback, OplRegisterText.describeConnection(feedback)));
-            input.endLabel(feedbackLabel);
+            feedbackLabelRef.setText(OplRegisterText.withByte(feedback, OplRegisterText.describeConnection(feedback)));
+            input.endLabel(feedbackLabelRef);
 
             const carrier = DmxInstrumentBankPersistence.importOperator(input, "carrier", false);
             // A byte not used
             input.readUInt8();
 
-            const noteOffsetLabel = input.startLabel(DmxInstrumentBankPersistence.FIELD_TYPE, "noteOffset");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            const noteOffsetLabelRef = input.startLabel(DmxInstrumentBankPersistence.FIELD_TYPE, "noteOffset");
             const noteOffset = input.readInt16LE();
-            noteOffsetLabel.setText(noteOffset + (fixedNote ? ": not used, the note is fixed" : " semitones"));
-            input.endLabel(noteOffsetLabel);
+            noteOffsetLabelRef.setText(noteOffset + (fixedNote ? ": not used, the note is fixed" : " semitones"));
+            input.endLabel(noteOffsetLabelRef);
             return OplRegisters.voiceOf(
                 modulator,
                 carrier,
@@ -214,7 +229,7 @@ export class DmxInstrumentBankPersistence {
                 (fixedNote ? 0 : noteOffset) + DmxInstrumentBankPersistence.OCTAVE_OF_DMX,
             );
         } finally {
-            input.endLabel(voiceLabel);
+            input.endLabel(voiceLabelRef);
         }
     }
 
@@ -224,43 +239,52 @@ export class DmxInstrumentBankPersistence {
     @param hasLevel false for the carriers, whose level DMX does not use
     */
     private static importOperator(input: PersistenceElement, name: string, hasLevel: boolean): FmOperator {
-        const operatorLabel = input.startLabel(DmxInstrumentBankPersistence.OPERATOR_TYPE, name);
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const operatorLabelRef = input.startLabel(DmxInstrumentBankPersistence.OPERATOR_TYPE, name);
         try {
-            const flagsLabel = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "tremoloVibrato");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            const flagsLabelRef = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "tremoloVibrato");
             const tremoloVibrato = input.readUInt8();
-            flagsLabel.setText(OplRegisterText.withByte(tremoloVibrato, OplRegisterText.describeFlags(tremoloVibrato)));
-            input.endLabel(flagsLabel);
+            flagsLabelRef.setText(
+                OplRegisterText.withByte(tremoloVibrato, OplRegisterText.describeFlags(tremoloVibrato)),
+            );
+            input.endLabel(flagsLabelRef);
 
-            const attackLabel = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "attackDecay");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            const attackLabelRef = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "attackDecay");
             const attackDecay = input.readUInt8();
-            attackLabel.setText(
+            attackLabelRef.setText(
                 OplRegisterText.withByte(attackDecay, OplRegisterText.describeAttackAndDecay(attackDecay)),
             );
-            input.endLabel(attackLabel);
+            input.endLabel(attackLabelRef);
 
-            const sustainLabel = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "sustainRelease");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            const sustainLabelRef = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "sustainRelease");
             const sustainRelease = input.readUInt8();
-            sustainLabel.setText(
+            sustainLabelRef.setText(
                 OplRegisterText.withByte(sustainRelease, OplRegisterText.describeSustainAndRelease(sustainRelease)),
             );
-            input.endLabel(sustainLabel);
+            input.endLabel(sustainLabelRef);
 
-            const waveformLabel = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "waveform");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            const waveformLabelRef = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "waveform");
             const waveform = input.readUInt8();
-            waveformLabel.setText(OplRegisterText.withByte(waveform, OplRegisterText.describeWaveform(waveform)));
-            input.endLabel(waveformLabel);
+            waveformLabelRef.setText(OplRegisterText.withByte(waveform, OplRegisterText.describeWaveform(waveform)));
+            input.endLabel(waveformLabelRef);
 
-            const scaleLabel = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "scale");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            const scaleLabelRef = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "scale");
             const scale = input.readUInt8();
-            scaleLabel.setText(OplRegisterText.withByte(scale, OplRegisterText.describeScaling(scale)));
-            input.endLabel(scaleLabel);
+            scaleLabelRef.setText(OplRegisterText.withByte(scale, OplRegisterText.describeScaling(scale)));
+            input.endLabel(scaleLabelRef);
 
-            const levelLabel = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "level");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            const levelLabelRef = input.startLabel(DmxInstrumentBankPersistence.REGISTER_TYPE, "level");
             const level = input.readUInt8();
-            levelLabel.setText(
+            levelLabelRef.setText(
                 OplRegisterText.withByte(level, OplRegisterText.describeLevel(level) + (hasLevel ? "" : ", not used")),
             );
-            input.endLabel(levelLabel);
+            input.endLabel(levelLabelRef);
             return OplRegisters.operatorOf(
                 tremoloVibrato,
                 (scale & DmxInstrumentBankPersistence.SCALING_BITS) |
@@ -270,7 +294,7 @@ export class DmxInstrumentBankPersistence {
                 waveform,
             );
         } finally {
-            input.endLabel(operatorLabel);
+            input.endLabel(operatorLabelRef);
         }
     }
 }

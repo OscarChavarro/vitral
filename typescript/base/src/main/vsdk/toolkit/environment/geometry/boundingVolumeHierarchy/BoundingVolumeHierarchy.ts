@@ -14,5 +14,6 @@ export abstract class BoundingVolumeHierarchy extends PreRayHitElement {
     public abstract axisAlignedExtent(): AxisAlignedBoundingBox;
 
     /** Caller owns the returned copy. */
+    /// OWN (return): new object; the caller owns it
     public abstract copy(): BoundingVolumeHierarchy;
 }

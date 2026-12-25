@@ -20,20 +20,24 @@ export abstract class Curve extends Geometry {
     @param r
     @return always if false
     */
+    /// BORROW (return): always null
     public doIntersectionFirstHit(r: Ray): Ray | null;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit?: RayHit | null): Ray | null | boolean {
-        if (outHit === undefined) {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef?: RayHit | null): Ray | null | boolean {
+        if (outHitRef === undefined) {
             return null;
         }
-        const hit: Ray | null = this.doIntersectionFirstHit(inRay);
-        if (hit === null) {
+        /// BORROW: result of `Curve.doIntersectionFirstHit`; valid in this function
+        const hitRef: Ray | null = this.doIntersectionFirstHit(inRay);
+        if (hitRef === null) {
             return false;
         }
-        if (outHit !== null) {
-            outHit.setRay(hit);
-            this.doExtraInformation(hit, hit.getT(), outHit);
+        if (outHitRef !== null) {
+            outHitRef.setRay(hitRef);
+            this.doExtraInformation(hitRef, hitRef.getT(), outHitRef);
         }
         return true;
     }
@@ -45,7 +49,8 @@ export abstract class Curve extends Geometry {
     @param intT
     @param outData
     */
-    public override doExtraInformation(_inRay: Ray, _intT: number, _outData: RayHit): void {}
+    /// BORROW: `_outDataRef`: valid during the call
+    public override doExtraInformation(_inRay: Ray, _intT: number, _outDataRef: RayHit): void {}
 
     /**
     Exports a line approximation of current curve, as the 3D segments of a
@@ -54,5 +59,6 @@ export abstract class Curve extends Geometry {
     and to remove their hidden parts (see `HiddenLineRenderer`).
     @return a new buffer with the segments approximating the curve
     */
+    /// OWN (return): new object; the caller owns it
     public abstract exportToCalligraphic3DBuffer(): Calligraphic3DBuffer;
 }

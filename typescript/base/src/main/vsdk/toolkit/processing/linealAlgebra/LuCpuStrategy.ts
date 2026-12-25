@@ -29,6 +29,7 @@ export class LuCpuStrategy implements DeterminantStrategy, InverseStrategy {
     }
     public determinant(matrix: MatrixNxM): number {
         MatrixAlgorithmsSupport.requireSquare(matrix);
+        /// OWN: released at the end of this function
         const decomposition = this.decompose(MatrixAlgorithmsSupport.toArray(matrix));
         if (decomposition === null) return 0;
         let determinant = decomposition.getPivotSign();
@@ -37,6 +38,7 @@ export class LuCpuStrategy implements DeterminantStrategy, InverseStrategy {
     }
     public inverse(matrix: MatrixNxM): MatrixNxM {
         MatrixAlgorithmsSupport.requireSquare(matrix);
+        /// OWN: released at the end of this function
         const decomposition = this.decompose(MatrixAlgorithmsSupport.toArray(matrix));
         if (decomposition === null) throw new MatrixSingularException("Matrix is singular during LU decomposition");
         const n = decomposition.getFactors().length;
@@ -50,6 +52,7 @@ export class LuCpuStrategy implements DeterminantStrategy, InverseStrategy {
         return MatrixAlgorithmsSupport.fromArray(inverse);
     }
     /** @return the decomposition, or null if the matrix is singular */
+    /// OWN (return): new object; the caller owns it
     private decompose(source: number[][]): LuDecomposition | null {
         const n = source.length,
             scales = MatrixAlgorithmsSupport.columnScales(source),
@@ -77,13 +80,14 @@ export class LuCpuStrategy implements DeterminantStrategy, InverseStrategy {
         }
         return new LuDecomposition(lu, piv, pivotSign);
     }
-    private solve(decomposition: LuDecomposition, b: number[]): number[] {
-        const n = decomposition.getFactors().length,
-            x = Array.from({ length: n }, (_, i) => b[decomposition.getPivots()[i]!]!);
-        for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) x[i]! -= decomposition.getFactors()[i]![j]! * x[j]!;
+    /// BORROW: `decompositionRef`: valid during the call
+    private solve(decompositionRef: LuDecomposition, b: number[]): number[] {
+        const n = decompositionRef.getFactors().length,
+            x = Array.from({ length: n }, (_, i) => b[decompositionRef.getPivots()[i]!]!);
+        for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) x[i]! -= decompositionRef.getFactors()[i]![j]! * x[j]!;
         for (let i = n - 1; i >= 0; i--) {
-            for (let j = i + 1; j < n; j++) x[i]! -= decomposition.getFactors()[i]![j]! * x[j]!;
-            x[i]! /= decomposition.getFactors()[i]![i]!;
+            for (let j = i + 1; j < n; j++) x[i]! -= decompositionRef.getFactors()[i]![j]! * x[j]!;
+            x[i]! /= decompositionRef.getFactors()[i]![i]!;
         }
         return x;
     }

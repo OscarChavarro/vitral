@@ -12,14 +12,15 @@ export class CentralProjection {
     private constructor() {}
 
     /** Keeps the part of the convex polygon where n . p + c >= minimumDistance */
+    /// BORROW: `clippedRef`: valid during the call
     public static clipByPlane(
         polygon: readonly Vector3Dd[],
         normal: Vector3Dd,
         constant: number,
         minimumDistance: number,
-        clipped: Vector3Dd[],
+        clippedRef: Vector3Dd[],
     ): void {
-        clipped.length = 0;
+        clippedRef.length = 0;
         const n = polygon.length;
         for (let i = 0; i < n; i++) {
             const s = polygon[i]!;
@@ -27,11 +28,11 @@ export class CentralProjection {
             const fs = normal.dotProduct(s) + constant - minimumDistance;
             const ft = normal.dotProduct(t) + constant - minimumDistance;
             if (fs >= 0.0) {
-                clipped.push(s);
+                clippedRef.push(s);
             }
             if (fs >= 0.0 !== ft >= 0.0) {
                 const u = fs / (fs - ft);
-                clipped.push(s.add(t.subtract(s).multiply(u)));
+                clippedRef.push(s.add(t.subtract(s).multiply(u)));
             }
         }
     }

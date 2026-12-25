@@ -5,34 +5,45 @@ import type { WrlNode } from "./WrlNode.js";
 that documents can be written back; they are never executed.
 */
 export class WrlRoute {
-    private fromNode: WrlNode;
+    /// ARENA: node of the document tables; released with its `WrlDocument`
+    private fromNodeRef: WrlNode;
 
     private fromEvent: string;
 
-    private toNode: WrlNode;
+    /// ARENA: node of the document tables; released with its `WrlDocument`
+    private toNodeRef: WrlNode;
 
     private toEvent: string;
 
     private line: number;
 
-    public constructor(inFromNode: WrlNode, inFromEvent: string, inToNode: WrlNode, inToEvent: string, inLine: number) {
-        this.fromNode = inFromNode;
+    /// ARENA: `inFromNodeRef`, `inToNodeRef`: node of the document tables; released with its `WrlDocument`
+    public constructor(
+        inFromNodeRef: WrlNode,
+        inFromEvent: string,
+        inToNodeRef: WrlNode,
+        inToEvent: string,
+        inLine: number,
+    ) {
+        this.fromNodeRef = inFromNodeRef;
         this.fromEvent = inFromEvent;
-        this.toNode = inToNode;
+        this.toNodeRef = inToNodeRef;
         this.toEvent = inToEvent;
         this.line = inLine;
     }
 
+    /// ARENA (return): node of the document tables; released with its `WrlDocument`
     public getFromNode(): WrlNode {
-        return this.fromNode;
+        return this.fromNodeRef;
     }
 
     public getFromEvent(): string {
         return this.fromEvent;
     }
 
+    /// ARENA (return): node of the document tables; released with its `WrlDocument`
     public getToNode(): WrlNode {
-        return this.toNode;
+        return this.toNodeRef;
     }
 
     public getToEvent(): string {

@@ -74,22 +74,25 @@ export abstract class LightingShader extends Shader {
         }
     }
 
+    /// BORROW: `infoRef`, `workspaceRef`: valid during the call
     public shadeLocal(
-        info: RayHit,
+        infoRef: RayHit,
         viewX: number,
         viewY: number,
         viewZ: number,
         lights: List<Light>,
         scene: PreparedSimpleScene,
         surface: SurfaceAppearance,
-        workspace: TraceWorkspace,
+        workspaceRef: TraceWorkspace,
     ): Shader.LocalShadingResult {
-        const material: SimpleMaterial = surface.getMaterial()!;
-        const texture: Image | null = surface.getTexture();
-        let surfaceNormal: Vector3Dd = info.getNormal();
+        /// BORROW: result of `SurfaceAppearance.getMaterial`; valid in this function
+        const materialRef: SimpleMaterial = surface.getMaterial()!;
+        /// BORROW: result of `SurfaceAppearance.getTexture`; valid in this function
+        const textureRef: Image | null = surface.getTexture();
+        let surfaceNormal: Vector3Dd = infoRef.getNormal();
 
         if (this.bumpMapEnabled) {
-            surfaceNormal = LightingShader.computeBlinnPerturbedNormal(info, surface.getNormalMap(), surfaceNormal);
+            surfaceNormal = LightingShader.computeBlinnPerturbedNormal(infoRef, surface.getNormalMap(), surfaceNormal);
         }
 
         const normalX: number = surfaceNormal.x();
@@ -98,20 +101,21 @@ export abstract class LightingShader extends Shader {
 
         // The ambient lights are the data of the indirect illumination schemes
         const indirect: ColorRgb = this.indirectIllumination.evaluateContribution(
-            new IndirectIlluminationQuery(lights, info, surfaceNormal, material, surface.getTexture()),
+            new IndirectIlluminationQuery(lights, infoRef, surfaceNormal, materialRef, surface.getTexture()),
         );
         let outR: number = indirect.r();
         let outG: number = indirect.g();
         let outB: number = indirect.b();
 
         for (let i = 0; i < lights.size(); i++) {
-            const light: Light = lights.get(i);
-            if (light.isAmbient()) {
+            /// BORROW: element of `lights`; valid in this function
+            const lightRef: Light = lights.get(i);
+            if (lightRef.isAmbient()) {
                 continue;
             }
-            const lightEmission: ColorRgb = light.getEmission();
+            const lightEmission: ColorRgb = lightRef.getEmission();
 
-            const lightDirection: Light.LightDirection = light.getDirectionAndDistance(info.getPoint());
+            const lightDirection: Light.LightDirection = lightRef.getDirectionAndDistance(infoRef.getPoint());
             const maxShadowDistance: number = lightDirection.maxShadowDistance();
             if (maxShadowDistance <= VSDK.EPSILON) {
                 continue;
@@ -121,20 +125,20 @@ export abstract class LightingShader extends Shader {
             const lz: number = lightDirection.direction().z();
 
             const shadowDirection: Vector3Dd = new Vector3Dd(lx, ly, lz);
-            const lightSourceRay: Ray = new Ray(info.getPoint(), shadowDirection);
-            let attenuation: number = light.evaluateLightResponseFactor(lightSourceRay);
+            const lightSourceRay: Ray = new Ray(infoRef.getPoint(), shadowDirection);
+            let attenuation: number = lightRef.evaluateLightResponseFactor(lightSourceRay);
             if (attenuation <= 0.0) {
                 continue;
             }
 
             const shadowFactor: number = LightingShader.shadowTransmittance(
-                info,
+                infoRef,
                 lx,
                 ly,
                 lz,
                 maxShadowDistance,
                 scene,
-                workspace,
+                workspaceRef,
             );
             if (shadowFactor <= 0.0) {
                 continue;
@@ -147,16 +151,16 @@ export abstract class LightingShader extends Shader {
             }
 
             if (this.directDiffuseEnabled) {
-                const diffuse: ColorRgb = material.getDiffuseReference();
+                const diffuse: ColorRgb = materialRef.getDiffuseReference();
                 let diffuseR: number = diffuse.r();
                 let diffuseG: number = diffuse.g();
                 let diffuseB: number = diffuse.b();
 
-                if (this.textureEnabled && texture !== null) {
+                if (this.textureEnabled && textureRef !== null) {
                     const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(
-                        texture,
-                        info.getU(),
-                        1 - info.getV(),
+                        textureRef,
+                        infoRef.getU(),
+                        1 - infoRef.getV(),
                     )!;
                     diffuseR *= textureColor.r();
                     diffuseG *= textureColor.g();
@@ -173,7 +177,7 @@ export abstract class LightingShader extends Shader {
                 continue;
             }
 
-            const specular: ColorRgb = material.getSpecularReference();
+            const specular: ColorRgb = materialRef.getSpecularReference();
             if (specular.r() + specular.g() + specular.b() <= 0) {
                 continue;
             }
@@ -184,7 +188,8 @@ export abstract class LightingShader extends Shader {
             const reflectedViewZ: number = twoLambert * normalZ - lz;
             let spec: number = viewX * reflectedViewX + viewY * reflectedViewY + viewZ * reflectedViewZ;
             if (spec > 0) {
-                spec = ((specular.r() + specular.g() + specular.b()) / 3) * Math.pow(spec, material.getPhongExponent());
+                spec =
+                    ((specular.r() + specular.g() + specular.b()) / 3) * Math.pow(spec, materialRef.getPhongExponent());
                 outR += attenuation * spec * lightEmission.r();
                 outG += attenuation * spec * lightEmission.g();
                 outB += attenuation * spec * lightEmission.b();
@@ -194,52 +199,54 @@ export abstract class LightingShader extends Shader {
         return new Shader.LocalShadingResult(surfaceNormal, new ColorRgb(outR, outG, outB));
     }
 
+    /// BORROW: `infoRef`, `workspaceRef`: valid during the call
     private static shadowTransmittance(
-        info: RayHit,
+        infoRef: RayHit,
         lightDirX: number,
         lightDirY: number,
         lightDirZ: number,
         maxShadowDistance: number,
         scene: PreparedSimpleScene,
-        workspace: TraceWorkspace,
+        workspaceRef: TraceWorkspace,
     ): number {
         const shadowOrigin: Vector3Dd = new Vector3Dd(
-            info.getPoint().x() + VSDK.EPSILON * lightDirX,
-            info.getPoint().y() + VSDK.EPSILON * lightDirY,
-            info.getPoint().z() + VSDK.EPSILON * lightDirZ,
+            infoRef.getPoint().x() + VSDK.EPSILON * lightDirX,
+            infoRef.getPoint().y() + VSDK.EPSILON * lightDirY,
+            infoRef.getPoint().z() + VSDK.EPSILON * lightDirZ,
         );
         const shadowDirection: Vector3Dd = new Vector3Dd(lightDirX, lightDirY, lightDirZ);
         const shadowRay: Ray = new Ray(shadowOrigin, shadowDirection);
-        return ShadowTransmittance.evaluate(shadowRay, maxShadowDistance, scene, workspace, true);
+        return ShadowTransmittance.evaluate(shadowRay, maxShadowDistance, scene, workspaceRef, true);
     }
 
+    /// BORROW: `infoRef`, `normalMapRef`: valid during the call
     private static computeBlinnPerturbedNormal(
-        info: RayHit,
-        normalMap: NormalMap | null,
+        infoRef: RayHit,
+        normalMapRef: NormalMap | null,
         surfaceNormal: Vector3Dd,
     ): Vector3Dd {
-        if (normalMap === null) {
+        if (normalMapRef === null) {
             return surfaceNormal;
         }
         const normalVariation: Vector3Dd | null = CpuTextureSamplingConfig.sampleNormal(
-            normalMap,
-            info.getU(),
-            1 - info.getV(),
+            normalMapRef,
+            infoRef.getU(),
+            1 - infoRef.getV(),
         );
         if (normalVariation === null) {
             return surfaceNormal;
         }
 
         const baseNormal: Vector3Dd = surfaceNormal.normalized();
-        const surfaceTangentU: Vector3Dd = info
+        const surfaceTangentU: Vector3Dd = infoRef
             .getTangent()
-            .subtract(baseNormal.multiply(baseNormal.dotProduct(info.getTangent())))
+            .subtract(baseNormal.multiply(baseNormal.dotProduct(infoRef.getTangent())))
             .normalized();
         const surfaceTangentV: Vector3Dd = baseNormal.crossProduct(surfaceTangentU).normalized();
         const nCrossPv: Vector3Dd = baseNormal.crossProduct(surfaceTangentV);
         const nCrossPu: Vector3Dd = baseNormal.crossProduct(surfaceTangentU);
 
-        const bumpScale: Vector3Dd = normalMap.getBumpMapScale();
+        const bumpScale: Vector3Dd = normalMapRef.getBumpMapScale();
         let nz: number = normalVariation.z();
         if (Math.abs(nz) <= VSDK.EPSILON) {
             nz = nz < 0 ? -VSDK.EPSILON : VSDK.EPSILON;

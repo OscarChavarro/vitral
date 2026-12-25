@@ -96,6 +96,7 @@ export class Triangle extends FundamentalEntity {
         return Triangle.intersectRayCore(ray, v0, v1, v2, query.getMinT(), query.getMaxT(), 0, true, true, t, u, v);
     }
 
+    /// OWN (return): new object; the caller owns it
     public static doIntersectionWithTriangle(
         ray: Ray,
         v0: Vector3Dd,
@@ -350,13 +351,14 @@ export class Triangle extends FundamentalEntity {
         }
         return containmentValue(Containment.OUTSIDE);
     }
-    public static minMax(p0: Vector3Dd, p1: Vector3Dd, p2: Vector3Dd, mm: Float64Array | number[]): void {
-        mm[0] = JavaMath.min(p0.x(), JavaMath.min(p1.x(), p2.x()));
-        mm[1] = JavaMath.min(p0.y(), JavaMath.min(p1.y(), p2.y()));
-        mm[2] = JavaMath.min(p0.z(), JavaMath.min(p1.z(), p2.z()));
-        mm[3] = JavaMath.max(p0.x(), JavaMath.max(p1.x(), p2.x()));
-        mm[4] = JavaMath.max(p0.y(), JavaMath.max(p1.y(), p2.y()));
-        mm[5] = JavaMath.max(p0.z(), JavaMath.max(p1.z(), p2.z()));
+    /// BORROW: `mmRef`: valid during the call
+    public static minMax(p0: Vector3Dd, p1: Vector3Dd, p2: Vector3Dd, mmRef: Float64Array | number[]): void {
+        mmRef[0] = JavaMath.min(p0.x(), JavaMath.min(p1.x(), p2.x()));
+        mmRef[1] = JavaMath.min(p0.y(), JavaMath.min(p1.y(), p2.y()));
+        mmRef[2] = JavaMath.min(p0.z(), JavaMath.min(p1.z(), p2.z()));
+        mmRef[3] = JavaMath.max(p0.x(), JavaMath.max(p1.x(), p2.x()));
+        mmRef[4] = JavaMath.max(p0.y(), JavaMath.max(p1.y(), p2.y()));
+        mmRef[5] = JavaMath.max(p0.z(), JavaMath.max(p1.z(), p2.z()));
     }
 
     public override toString() {

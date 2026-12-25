@@ -21,15 +21,17 @@ export class Matrix4x4f extends FundamentalEntity {
     private static readonly SINGULARITY_TOLERANCE = 5e-7;
     private readonly m: number[][];
     public constructor();
-    public constructor(o: Matrix4x4f | number[][]);
-    public constructor(o: Matrix4x4f | number[][] = Matrix4x4f.buildIdentityValues()) {
+    /// BORROW: `oRef`: valid during the call
+    public constructor(oRef: Matrix4x4f | number[][]);
+    public constructor(oRef: Matrix4x4f | number[][] = Matrix4x4f.buildIdentityValues()) {
         super();
-        const values = o instanceof Matrix4x4f ? o.m : o;
+        const values = oRef instanceof Matrix4x4f ? oRef.m : oRef;
         Matrix4x4f.validate4x4(values);
         this.m = Matrix4x4f.deepCopy(values);
     }
-    public static copyOf(o: Matrix4x4f | number[][]): Matrix4x4f {
-        return new Matrix4x4f(o);
+    /// BORROW: `oRef`: valid during the call
+    public static copyOf(oRef: Matrix4x4f | number[][]): Matrix4x4f {
+        return new Matrix4x4f(oRef);
     }
     public static identityMatrix(): Matrix4x4f {
         return new Matrix4x4f();
@@ -47,6 +49,7 @@ export class Matrix4x4f extends FundamentalEntity {
         result.m[r]![c] = f(v);
         return result;
     }
+    /// OWN (return): new array of rows; the caller owns the rows and the array
     public toArrayCopy(): number[][] {
         return Matrix4x4f.deepCopy(this.m);
     }
@@ -170,10 +173,11 @@ export class Matrix4x4f extends FundamentalEntity {
         }
         return !(Math.abs(determinant) > Matrix4x4f.SINGULARITY_TOLERANCE * Math.min(rowBound, columnBound));
     }
-    private static minor3x3(sub: number[][]): number {
-        const s0 = sub[0]!;
-        const s1 = sub[1]!;
-        const s2 = sub[2]!;
+    /// BORROW: `subRef`: valid during the call
+    private static minor3x3(subRef: number[][]): number {
+        const s0 = subRef[0]!;
+        const s1 = subRef[1]!;
+        const s2 = subRef[2]!;
         return f(
             f(
                 f(s0[0]! * f(f(s1[1]! * s2[2]!) - f(s1[2]! * s2[1]!))) -
@@ -288,22 +292,30 @@ export class Matrix4x4f extends FundamentalEntity {
         s += "------------------------------\n";
         return s;
     }
+    /// OWN (return): new array; the caller owns it
     public exportToDoubleArrayRowOrder(): Float64Array {
+        /// OWN: returned to the caller
         const array = new Float64Array(16);
         for (let i = 0, k = 0; i < 4; i++) for (let j = 0; j < 4; j++, k++) array[k] = this.m[i]![j]!;
         return array;
     }
+    /// OWN (return): new array; the caller owns it
     public exportToFloatArrayRowOrder(): Float32Array {
+        /// OWN: returned to the caller
         const array = new Float32Array(16);
         for (let i = 0, k = 0; i < 4; i++) for (let j = 0; j < 4; j++, k++) array[k] = this.m[i]![j]!;
         return array;
     }
+    /// OWN (return): new array; the caller owns it
     public exportToDoubleArrayColumnOrder(): Float64Array {
+        /// OWN: returned to the caller
         const array = new Float64Array(16);
         for (let j = 0, k = 0; j < 4; j++) for (let i = 0; i < 4; i++, k++) array[k] = this.m[i]![j]!;
         return array;
     }
+    /// OWN (return): new array; the caller owns it
     public exportToFloatArrayColumnOrder(): Float32Array {
+        /// OWN: returned to the caller
         const array = new Float32Array(16);
         for (let j = 0, k = 0; j < 4; j++) for (let i = 0; i < 4; i++, k++) array[k] = this.m[i]![j]!;
         return array;

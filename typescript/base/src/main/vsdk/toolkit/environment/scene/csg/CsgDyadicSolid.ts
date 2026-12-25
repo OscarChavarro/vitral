@@ -11,33 +11,40 @@ export class CsgDyadicSolid {
         return result;
     }
 
-    private static proportional(a: readonly CsgDyadic[], b: readonly CsgDyadic[], count: number): boolean {
+    /// BORROW: `aRef`, `bRef`: valid during the call
+    private static proportional(aRef: readonly CsgDyadic[], bRef: readonly CsgDyadic[], count: number): boolean {
         let pivot = -1;
         for (let i = 0; i < count; ++i)
-            if (a[i]!.getSign() || b[i]!.getSign()) {
+            if (aRef[i]!.getSign() || bRef[i]!.getSign()) {
                 pivot = i;
                 break;
             }
-        if (pivot < 0 || !a[pivot]!.getSign() || a[pivot]!.getSign() !== b[pivot]!.getSign()) return false;
+        if (pivot < 0 || !aRef[pivot]!.getSign() || aRef[pivot]!.getSign() !== bRef[pivot]!.getSign()) return false;
         for (let i = 0; i < count; ++i) {
             const x = new CsgDyadic();
             const y = new CsgDyadic();
-            if (!CsgDyadic.multiply(a[i]!, b[pivot]!, x) || !CsgDyadic.multiply(b[i]!, a[pivot]!, y) || !x.equals(y))
+            if (
+                !CsgDyadic.multiply(aRef[i]!, bRef[pivot]!, x) ||
+                !CsgDyadic.multiply(bRef[i]!, aRef[pivot]!, y) ||
+                !x.equals(y)
+            )
                 return false;
         }
         return true;
     }
 
+    /// BORROW: `localRef`, `resultRef`: valid during the call
     private static planeWorld(
-        local: readonly number[] | null,
+        localRef: readonly number[] | null,
         forward: Matrix4x4d,
-        result: CsgDyadic[] | null,
+        resultRef: CsgDyadic[] | null,
     ): boolean {
-        if (local === null || result === null || (local[0] === 0 && local[1] === 0 && local[2] === 0)) return false;
+        if (localRef === null || resultRef === null || (localRef[0] === 0 && localRef[1] === 0 && localRef[2] === 0))
+            return false;
         const input = CsgDyadic.newArray(4);
         const inverse = CsgDyadicSolid.square(4);
         const candidate = CsgDyadic.newArray(4);
-        for (let i = 0; i < 4; ++i) if (!CsgDyadic.fromDouble(local[i]!, input[i]!)) return false;
+        for (let i = 0; i < 4; ++i) if (!CsgDyadic.fromDouble(localRef[i]!, input[i]!)) return false;
         if (!CsgDyadicTransform.inverseNumerator(forward, inverse)) return false;
         for (let i = 0; i < 4; ++i) {
             const column = CsgDyadic.newArray(4);
@@ -45,36 +52,38 @@ export class CsgDyadicSolid {
             if (!CsgDyadicTransform.dot(column, input, 4, candidate[i]!)) return false;
             if (inverse[3]![3]!.getSign() < 0) candidate[i]!.negate();
         }
-        for (let i = 0; i < 4; ++i) result[i]!.assign(candidate[i]!);
+        for (let i = 0; i < 4; ++i) resultRef[i]!.assign(candidate[i]!);
         return true;
     }
 
-    private static quadricLocal(local: readonly number[] | null, result: CsgDyadic[] | null): boolean {
-        if (local === null || result === null) return false;
+    /// BORROW: `localRef`, `resultRef`: valid during the call
+    private static quadricLocal(localRef: readonly number[] | null, resultRef: CsgDyadic[] | null): boolean {
+        if (localRef === null || resultRef === null) return false;
         const candidate = CsgDyadic.newArray(10);
-        for (let i = 0; i < 10; ++i) if (!CsgDyadic.fromDouble(local[i]!, candidate[i]!)) return false;
-        for (let i = 0; i < 10; ++i) result[i]!.assign(candidate[i]!);
+        for (let i = 0; i < 10; ++i) if (!CsgDyadic.fromDouble(localRef[i]!, candidate[i]!)) return false;
+        for (let i = 0; i < 10; ++i) resultRef[i]!.assign(candidate[i]!);
         return true;
     }
 
+    /// BORROW: `localRef`, `resultRef`: valid during the call
     private static quadricWorld(
-        local: readonly CsgDyadic[] | null,
+        localRef: readonly CsgDyadic[] | null,
         forward: Matrix4x4d,
-        result: CsgDyadic[] | null,
+        resultRef: CsgDyadic[] | null,
     ): boolean {
-        if (local === null || result === null) return false;
+        if (localRef === null || resultRef === null) return false;
         const inverse = CsgDyadicSolid.square(4);
         if (!CsgDyadicTransform.inverseNumerator(forward, inverse)) return false;
         // Use twice the homogeneous coefficient matrix, avoiding any division.
         const q = CsgDyadicSolid.square(4);
         const intermediate = CsgDyadicSolid.square(4);
         const world = CsgDyadicSolid.square(4);
-        for (let i = 0; i < 3; ++i) if (!CsgDyadic.add(local[i]!, local[i]!, q[i]![i]!)) return false;
-        if (!CsgDyadic.add(local[9]!, local[9]!, q[3]![3]!)) return false;
+        for (let i = 0; i < 3; ++i) if (!CsgDyadic.add(localRef[i]!, localRef[i]!, q[i]![i]!)) return false;
+        if (!CsgDyadic.add(localRef[9]!, localRef[9]!, q[3]![3]!)) return false;
         const row: number[] = [0, 0, 1, 0, 1, 2];
         const col: number[] = [1, 2, 2, 3, 3, 3];
         for (let i = 0; i < 6; ++i) {
-            q[col[i]!]![row[i]!]!.assign(local[3 + i]!);
+            q[col[i]!]![row[i]!]!.assign(localRef[3 + i]!);
             q[row[i]!]![col[i]!]!.assign(q[col[i]!]![row[i]!]!);
         }
         for (let i = 0; i < 4; ++i)
@@ -93,33 +102,35 @@ export class CsgDyadicSolid {
                 }
                 if (!CsgDyadicTransform.dot(column, values, 4, world[i]![j]!)) return false;
             }
-        result[0]!.assign(world[0]![0]!);
-        result[1]!.assign(world[1]![1]!);
-        result[2]!.assign(world[2]![2]!);
-        for (let i = 0; i < 6; ++i) result[3 + i]!.assign(world[row[i]!]![col[i]!]!);
-        result[9]!.assign(world[3]![3]!);
+        resultRef[0]!.assign(world[0]![0]!);
+        resultRef[1]!.assign(world[1]![1]!);
+        resultRef[2]!.assign(world[2]![2]!);
+        for (let i = 0; i < 6; ++i) resultRef[3 + i]!.assign(world[row[i]!]![col[i]!]!);
+        resultRef[9]!.assign(world[3]![3]!);
         return true;
     }
 
+    /// BORROW: `aRef`, `bRef`: valid during the call
     public static samePlanes(
-        a: readonly number[] | null,
+        aRef: readonly number[] | null,
         pa: Matrix4x4d,
-        b: readonly number[] | null,
+        bRef: readonly number[] | null,
         pb: Matrix4x4d,
     ): boolean {
         const x = CsgDyadic.newArray(4);
         const y = CsgDyadic.newArray(4);
         return (
-            CsgDyadicSolid.planeWorld(a, pa, x) &&
-            CsgDyadicSolid.planeWorld(b, pb, y) &&
+            CsgDyadicSolid.planeWorld(aRef, pa, x) &&
+            CsgDyadicSolid.planeWorld(bRef, pb, y) &&
             CsgDyadicSolid.proportional(x, y, 4)
         );
     }
 
+    /// BORROW: `aRef`, `bRef`: valid during the call
     public static sameQuadrics(
-        a: readonly number[] | null,
+        aRef: readonly number[] | null,
         pa: Matrix4x4d,
-        b: readonly number[] | null,
+        bRef: readonly number[] | null,
         pb: Matrix4x4d,
     ): boolean {
         const qa = CsgDyadic.newArray(10);
@@ -127,15 +138,21 @@ export class CsgDyadicSolid {
         const x = CsgDyadic.newArray(10);
         const y = CsgDyadic.newArray(10);
         return (
-            CsgDyadicSolid.quadricLocal(a, qa) &&
-            CsgDyadicSolid.quadricLocal(b, qb) &&
+            CsgDyadicSolid.quadricLocal(aRef, qa) &&
+            CsgDyadicSolid.quadricLocal(bRef, qb) &&
             CsgDyadicSolid.quadricWorld(qa, pa, x) &&
             CsgDyadicSolid.quadricWorld(qb, pb, y) &&
             CsgDyadicSolid.proportional(x, y, 10)
         );
     }
 
-    public static sphereQuadric(radius: number, ps: Matrix4x4d, q: readonly number[] | null, pq: Matrix4x4d): boolean {
+    /// BORROW: `qRef`: valid during the call
+    public static sphereQuadric(
+        radius: number,
+        ps: Matrix4x4d,
+        qRef: readonly number[] | null,
+        pq: Matrix4x4d,
+    ): boolean {
         if (!Double.isFinite(radius) || radius <= 0) return false;
         const local = CsgDyadic.newArray(10);
         const quadric = CsgDyadic.newArray(10);
@@ -148,7 +165,7 @@ export class CsgDyadicSolid {
         if (!CsgDyadic.multiply(r, r, local[9]!)) return false;
         local[9]!.negate();
         return (
-            CsgDyadicSolid.quadricLocal(q, quadric) &&
+            CsgDyadicSolid.quadricLocal(qRef, quadric) &&
             CsgDyadicSolid.quadricWorld(local, ps, x) &&
             CsgDyadicSolid.quadricWorld(quadric, pq, y) &&
             CsgDyadicSolid.proportional(x, y, 10)

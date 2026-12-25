@@ -7,7 +7,8 @@ of the entity under edition, so the application can repaint or react.
 export interface GenericEditorListener {
     /**
     Called after a new value has been validated and written to the entity.
-    @param entity the entity that changed
+    @param entityRef the entity that changed
     */
-    notifyEntityChanged(entity: Entity): void;
+    /// BORROW: `entityRef`: valid during the call
+    notifyEntityChanged(entityRef: Entity): void;
 }

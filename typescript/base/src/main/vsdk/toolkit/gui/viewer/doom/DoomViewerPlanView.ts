@@ -18,22 +18,23 @@ export class DoomViewerPlanView {
     /**
     Puts a camera over the center of a box, looking down, with the orthogonal zoom that frames the box in the
     viewport of the camera.
-    @param camera the camera to move
+    @param cameraRef the camera to move
     @param minimum the lower corner of the box, in map units
     @param maximum the upper corner of the box, in map units
     */
-    public static frame(camera: Camera, minimum: Vector3Dd, maximum: Vector3Dd): void {
+    /// BORROW: `cameraRef`: valid during the call
+    public static frame(cameraRef: Camera, minimum: Vector3Dd, maximum: Vector3Dd): void {
         const center = minimum.add(maximum).multiply(0.5);
         const size = maximum.subtract(minimum);
-        const aspect = Math.max(1.0, camera.getViewportXSize()) / Math.max(1.0, camera.getViewportYSize());
+        const aspect = Math.max(1.0, cameraRef.getViewportXSize()) / Math.max(1.0, cameraRef.getViewportYSize());
         const halfHeight = Math.max(1.0, Math.max(size.y() / 2.0, size.x() / 2.0 / aspect));
 
-        camera.setProjectionMode(Camera.PROJECTION_MODE_ORTHOGONAL);
-        camera.setOrthogonalZoom(DoomViewerPlanView.FILL / halfHeight);
-        camera.setPosition(new Vector3Dd(center.x(), center.y(), maximum.z() + DoomViewerPlanView.CLEARANCE));
-        camera.setUpDirect(new Vector3Dd(0, 1, 0));
-        camera.setFocusedPositionMaintainingOrthogonality(center);
-        camera.setNearPlaneDistance(1.0);
-        camera.setFarPlaneDistance(2.0 * DoomViewerPlanView.CLEARANCE + size.z());
+        cameraRef.setProjectionMode(Camera.PROJECTION_MODE_ORTHOGONAL);
+        cameraRef.setOrthogonalZoom(DoomViewerPlanView.FILL / halfHeight);
+        cameraRef.setPosition(new Vector3Dd(center.x(), center.y(), maximum.z() + DoomViewerPlanView.CLEARANCE));
+        cameraRef.setUpDirect(new Vector3Dd(0, 1, 0));
+        cameraRef.setFocusedPositionMaintainingOrthogonality(center);
+        cameraRef.setNearPlaneDistance(1.0);
+        cameraRef.setFarPlaneDistance(2.0 * DoomViewerPlanView.CLEARANCE + size.z());
     }
 }

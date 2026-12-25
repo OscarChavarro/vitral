@@ -114,25 +114,26 @@ export class DoomTextureCompositionPainter {
     /**
     Adds a line of text over black, from its left side
     */
+    /// BORROW: `outRef`, `measurerRef`: valid during the call
     private static addLabel(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         text: string,
         left: number,
         top: number,
         color: ColorRgb,
         fontSize: number,
         lineHeight: number,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): void {
-        const width = measurer.getTextWidth(text, fontSize);
-        out.addOverlayRectangle(
+        const width = measurerRef.getTextWidth(text, fontSize);
+        outRef.addOverlayRectangle(
             left - 3.0,
             top + 1.0,
             width + 6.0,
             lineHeight - 2.0,
             DoomTextureCompositionPainter.BLACK,
         );
-        out.addOverlayLabel(
+        outRef.addOverlayLabel(
             left + width / 2.0,
             top + lineHeight / 2.0,
             text,
@@ -146,28 +147,29 @@ export class DoomTextureCompositionPainter {
     Adds lines of text at the right side of the viewport
     @return the top of the line after them
     */
+    /// BORROW: `outRef`, `measurerRef`: valid during the call
     private static addColumn(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         labels: ArrayList<string>,
         top: number,
         color: ColorRgb,
         viewportWidth: number,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): number {
         const fontSize = DoomTextureLumpPainter.FONT_SIZE;
         const lineHeight = DoomTextureLumpPainter.LINE_HEIGHT;
         let lineTop = top;
         for (let i = 0; i < labels.size(); i++) {
-            const width = measurer.getTextWidth(labels.get(i), fontSize);
+            const width = measurerRef.getTextWidth(labels.get(i), fontSize);
             DoomTextureCompositionPainter.addLabel(
-                out,
+                outRef,
                 labels.get(i),
                 viewportWidth - DoomTextureLumpPainter.MARGIN - width,
                 lineTop,
                 color,
                 fontSize,
                 lineHeight,
-                measurer,
+                measurerRef,
             );
             lineTop += lineHeight;
         }
@@ -178,31 +180,33 @@ export class DoomTextureCompositionPainter {
     Adds a frame around a rectangle
     @param distance from the rectangle to the middle of the lines of the frame, negative for a frame inside it
     */
+    /// BORROW: `outRef`, `rRef`: valid during the call
     private static addFrame(
-        out: Gizmo2DDrawList,
-        r: [number, number, number, number],
+        outRef: Gizmo2DDrawList,
+        rRef: [number, number, number, number],
         distance: number,
         color: ColorRgb,
         width: number,
     ): void {
-        const left = r[0] - distance;
-        const top = r[1] - distance;
-        const right = r[2] + distance;
-        const bottom = r[3] + distance;
+        const left = rRef[0] - distance;
+        const top = rRef[1] - distance;
+        const right = rRef[2] + distance;
+        const bottom = rRef[3] + distance;
         const corner = width / 2.0;
-        out.addOverlayLine(left - corner, top, right + corner, top, color, width);
-        out.addOverlayLine(right, top, right, bottom, color, width);
-        out.addOverlayLine(right + corner, bottom, left - corner, bottom, color, width);
-        out.addOverlayLine(left, bottom, left, top, color, width);
+        outRef.addOverlayLine(left - corner, top, right + corner, top, color, width);
+        outRef.addOverlayLine(right, top, right, bottom, color, width);
+        outRef.addOverlayLine(right + corner, bottom, left - corner, bottom, color, width);
+        outRef.addOverlayLine(left, bottom, left, top, color, width);
     }
 
+    /// BORROW: `rRef`: valid during the call
     private static overlaps(
         rectangles: ArrayList<[number, number, number, number]>,
-        r: [number, number, number, number],
+        rRef: [number, number, number, number],
     ): boolean {
         for (let i = 0; i < rectangles.size(); i++) {
             const other = rectangles.get(i);
-            if (r[0] < other[2] && other[0] < r[2] && r[1] < other[3] && other[1] < r[3]) {
+            if (rRef[0] < other[2] && other[0] < rRef[2] && rRef[1] < other[3] && other[1] < rRef[3]) {
                 return true;
             }
         }
@@ -213,12 +217,13 @@ export class DoomTextureCompositionPainter {
     Adds the number of each patch in the upper left corner of its frame, at the right of the numbers that are there,
     when the frame has room for it
     */
+    /// BORROW: `outRef`, `measurerRef`: valid during the call
     private static addNumbers(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         composition: DoomTextureComposition,
         layout: DoomTextureCompositionLayout,
         selectedPatch: number,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): void {
         const fontSize = DoomTextureCompositionLayout.TILE_FONT_SIZE;
         const lineHeight = DoomTextureCompositionLayout.TILE_LINE_HEIGHT;
@@ -228,7 +233,7 @@ export class DoomTextureCompositionPainter {
             if (frame === null) {
                 continue;
             }
-            const width = measurer.getTextWidth("" + p, fontSize) + 6;
+            const width = measurerRef.getTextWidth("" + p, fontSize) + 6;
             let number: [number, number, number, number] = [
                 frame[0] + 3,
                 frame[1] + 3,
@@ -241,7 +246,7 @@ export class DoomTextureCompositionPainter {
             if (number[2] <= frame[2] && number[3] <= frame[3]) {
                 numbers.add(number);
                 DoomTextureCompositionPainter.addLabel(
-                    out,
+                    outRef,
                     "" + p,
                     number[0] + 3.0,
                     number[1],
@@ -250,7 +255,7 @@ export class DoomTextureCompositionPainter {
                         : DoomTextureCompositionPainter.getPatchColor(p),
                     fontSize,
                     lineHeight,
-                    measurer,
+                    measurerRef,
                 );
             }
         }
@@ -260,62 +265,63 @@ export class DoomTextureCompositionPainter {
     Adds the frames of the pictures and the labels
     @param layout the places of the pictures in the viewport
     @param selectedPatch the patch to highlight, or -1 for none
-    @param measurer measures the text as the backend draws it, to put it over black
+    @param measurerRef measures the text as the backend draws it, to put it over black
     */
+    /// BORROW: `outRef`, `measurerRef`: valid during the call
     public static paint(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         composition: DoomTextureComposition,
         layout: DoomTextureCompositionLayout,
         selectedPatch: number,
         viewportWidth: number,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): void {
         const fontSize = DoomTextureLumpPainter.FONT_SIZE;
         const lineHeight = DoomTextureLumpPainter.LINE_HEIGHT;
         const selected = selectedPatch >= 0 && selectedPatch < composition.getPatchCount();
         const top = DoomTextureCompositionPainter.addColumn(
-            out,
+            outRef,
             DoomTextureCompositionPainter.getLabels(composition),
             DoomTextureLumpPainter.MARGIN,
             DoomTextureCompositionPainter.WHITE,
             viewportWidth,
-            measurer,
+            measurerRef,
         );
         if (selected) {
             DoomTextureCompositionPainter.addColumn(
-                out,
+                outRef,
                 DoomTextureCompositionPainter.getPatchLabels(composition, selectedPatch),
                 top + lineHeight / 2.0,
                 DoomTextureCompositionPainter.getPatchColor(selectedPatch),
                 viewportWidth,
-                measurer,
+                measurerRef,
             );
         }
 
         const texture = layout.getTextureRectangle();
         const scale = DoomTextureCompositionPainter.getScaleLabel(layout);
         DoomTextureCompositionPainter.addFrame(
-            out,
+            outRef,
             texture,
             DoomTextureCompositionPainter.FRAME_WIDTH / 2.0,
             DoomTextureCompositionPainter.WHITE,
             DoomTextureCompositionPainter.FRAME_WIDTH,
         );
         DoomTextureCompositionPainter.addLabel(
-            out,
+            outRef,
             scale,
-            (texture[0] + texture[2] - measurer.getTextWidth(scale, fontSize)) / 2.0,
+            (texture[0] + texture[2] - measurerRef.getTextWidth(scale, fontSize)) / 2.0,
             texture[3] + 4.0,
             DoomTextureCompositionPainter.WHITE,
             fontSize,
             lineHeight,
-            measurer,
+            measurerRef,
         );
         for (let p = 0; p < composition.getPatchCount(); p++) {
             const frame = layout.getPatchFrame(p);
             if (frame !== null) {
                 DoomTextureCompositionPainter.addFrame(
-                    out,
+                    outRef,
                     frame,
                     -DoomTextureCompositionPainter.FRAME_WIDTH / 2.0,
                     DoomTextureCompositionPainter.getPatchColor(p),
@@ -327,7 +333,7 @@ export class DoomTextureCompositionPainter {
             const tileLine = DoomTextureCompositionLayout.TILE_LINE_HEIGHT;
             for (let i = 0; i < lines.size(); i++) {
                 DoomTextureCompositionPainter.addLabel(
-                    out,
+                    outRef,
                     lines.get(i),
                     tile[0],
                     tile[1] - 3.0 - (lines.size() - i) * tileLine,
@@ -336,12 +342,12 @@ export class DoomTextureCompositionPainter {
                         : DoomTextureCompositionPainter.getPatchColor(p),
                     DoomTextureCompositionLayout.TILE_FONT_SIZE,
                     tileLine,
-                    measurer,
+                    measurerRef,
                 );
             }
             if (tile[2] > tile[0] && p !== selectedPatch) {
                 DoomTextureCompositionPainter.addFrame(
-                    out,
+                    outRef,
                     tile,
                     DoomTextureCompositionPainter.FRAME_WIDTH / 2.0,
                     DoomTextureCompositionPainter.getPatchColor(p),
@@ -353,7 +359,7 @@ export class DoomTextureCompositionPainter {
             const frame = layout.getPatchFrame(selectedPatch);
             if (frame !== null) {
                 DoomTextureCompositionPainter.addFrame(
-                    out,
+                    outRef,
                     frame,
                     -DoomTextureCompositionPainter.SELECTED_FRAME_WIDTH / 2.0,
                     DoomTextureCompositionPainter.WHITE,
@@ -363,7 +369,7 @@ export class DoomTextureCompositionPainter {
             const tile = layout.getPatchRectangle(selectedPatch);
             if (tile[2] > tile[0]) {
                 DoomTextureCompositionPainter.addFrame(
-                    out,
+                    outRef,
                     tile,
                     DoomTextureCompositionPainter.SELECTED_FRAME_WIDTH / 2.0,
                     DoomTextureCompositionPainter.WHITE,
@@ -371,6 +377,6 @@ export class DoomTextureCompositionPainter {
                 );
             }
         }
-        DoomTextureCompositionPainter.addNumbers(out, composition, layout, selectedPatch, measurer);
+        DoomTextureCompositionPainter.addNumbers(outRef, composition, layout, selectedPatch, measurerRef);
     }
 }

@@ -10,6 +10,7 @@ export class HeapArrayAllocator implements ArrayAllocator {
     private constructor() {}
 
     /** @return the instance shared by every object (it has no state) */
+    /// BORROW (return): static object of the class; valid during the whole program
     public static getInstance(): HeapArrayAllocator {
         return HeapArrayAllocator.instance;
     }

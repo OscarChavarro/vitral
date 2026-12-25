@@ -14,9 +14,9 @@ const TOLERANCE = 1e-6;
 
 function pixel(r: number, g: number, b: number): RGBAPixelHDR {
     const created = new RGBAPixelHDR();
-    created.r = r;
-    created.g = g;
-    created.b = b;
+    created.setR(r);
+    created.setG(g);
+    created.setB(b);
     return created;
 }
 

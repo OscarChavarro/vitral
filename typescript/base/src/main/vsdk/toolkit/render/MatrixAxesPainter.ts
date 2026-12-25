@@ -19,22 +19,24 @@ export class MatrixAxesPainter {
 
     /**
     Adds the segments of the x, y and z axes, in that order.
-    @param out sink receiving the segments
+    @param outRef sink receiving the segments
     @param a the matrix
     */
-    public static paint(out: GizmoPrimitiveSink | null, a: Matrix4x4d | null): void {
-        if (out === null || a === null) {
+    /// BORROW: `outRef`: valid during the call
+    public static paint(outRef: GizmoPrimitiveSink | null, a: Matrix4x4d | null): void {
+        if (outRef === null || a === null) {
             return;
         }
         const origin = new Vector3Dd(a.get(0, 3), a.get(1, 3), a.get(2, 3));
 
-        MatrixAxesPainter.addAxis(out, a, origin, 0, MatrixAxesPainter.X_COLOR);
-        MatrixAxesPainter.addAxis(out, a, origin, 1, MatrixAxesPainter.Y_COLOR);
-        MatrixAxesPainter.addAxis(out, a, origin, 2, MatrixAxesPainter.Z_COLOR);
+        MatrixAxesPainter.addAxis(outRef, a, origin, 0, MatrixAxesPainter.X_COLOR);
+        MatrixAxesPainter.addAxis(outRef, a, origin, 1, MatrixAxesPainter.Y_COLOR);
+        MatrixAxesPainter.addAxis(outRef, a, origin, 2, MatrixAxesPainter.Z_COLOR);
     }
 
+    /// BORROW: `outRef`: valid during the call
     private static addAxis(
-        out: GizmoPrimitiveSink,
+        outRef: GizmoPrimitiveSink,
         a: Matrix4x4d,
         origin: Vector3Dd,
         column: number,
@@ -46,6 +48,6 @@ export class MatrixAxesPainter {
             origin.z() + a.get(2, column),
         );
 
-        out.addSegment(origin, end, color, 1.0, 0.0);
+        outRef.addSegment(origin, end, color, 1.0, 0.0);
     }
 }

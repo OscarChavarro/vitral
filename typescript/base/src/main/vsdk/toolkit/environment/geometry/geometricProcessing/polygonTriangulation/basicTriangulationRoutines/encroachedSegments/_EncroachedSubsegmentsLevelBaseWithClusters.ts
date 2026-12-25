@@ -69,13 +69,14 @@ export abstract class _EncroachedSubsegmentsLevelBaseWithClusters extends _Encro
 
     // CONSTRUCTORS
 
+    /// BORROW: `encroachmentCriterionRef`, `previousRef`: valid during the call
     public constructor(
         tr: _ConstrainedMesh,
         allClusters: _SubsegmentClusters,
-        encroachmentCriterion: _EncroachmentCriterion,
-        previous: _PreviousMesherLevel,
+        encroachmentCriterionRef: _EncroachmentCriterion,
+        previousRef: _PreviousMesherLevel,
     ) {
-        super(tr, encroachmentCriterion, previous);
+        super(tr, encroachmentCriterionRef, previousRef);
         this.clusters = allClusters;
     }
 
@@ -194,10 +195,7 @@ export abstract class _EncroachedSubsegmentsLevelBaseWithClusters extends _Encro
             const fh = boundaryEdge.getFirst()!;
             const i = boundaryEdge.getSecond()!;
 
-            if (
-                fh.isConstrained(i) &&
-                this.encroachmentCriterion.isEncroached(this.constrainedTriangulation, fh, i, p)
-            ) {
+            if (fh.isConstrained(i) && this.encroachmentCriterion.isEncroached(this.triangulationRefImpl(), fh, i, p)) {
                 const v1 = fh.vertex(cw(i));
                 const v2 = fh.vertex(ccw(i));
 
@@ -228,6 +226,7 @@ export abstract class _EncroachedSubsegmentsLevelBaseWithClusters extends _Encro
 
     /** Puts the cluster of `[va,vb]` in `startCluster`, if there is one. */
     private findStartCluster(va: Vertex, vb: Vertex): boolean {
+        /// OWN: released at the end of this function
         const found = this.clusters.getCluster(va, vb);
         if (found === null) {
             return false;
@@ -239,6 +238,7 @@ export abstract class _EncroachedSubsegmentsLevelBaseWithClusters extends _Encro
 
     /** Puts the cluster of `[va,vb]` in `endCluster`, if there is one. */
     private findEndCluster(va: Vertex, vb: Vertex): boolean {
+        /// OWN: released at the end of this function
         const found = this.clusters.getCluster(va, vb);
         if (found === null) {
             return false;

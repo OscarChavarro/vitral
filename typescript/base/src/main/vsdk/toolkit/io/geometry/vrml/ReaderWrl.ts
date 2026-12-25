@@ -18,12 +18,18 @@ stops it, and no document is given.
 */
 export class ReaderWrl {
     /**
-    @param diagnostics where problems are added; may be nullptr
+    @param diagnosticsRef where problems are added; may be nullptr
     @return the document, to be deleted by the caller, or nullptr when an
     error stopped the reading
     */
-    public static readDocument(source: PersistenceElement, diagnostics: ArrayList<WrlDiagnostic>): WrlDocument | null {
-        let parser: _WrlParser = new _WrlParser(source, diagnostics);
+    /// BORROW: `sourceRef`: data of the caller, valid during the read
+    /// BORROW: `diagnosticsRef`: list of the caller, where the problems are added; may be null
+    /// OWN (return): new document, or null when an error stops the read; the caller owns it
+    public static readDocument(
+        sourceRef: PersistenceElement,
+        diagnosticsRef: ArrayList<WrlDiagnostic>,
+    ): WrlDocument | null {
+        let parser: _WrlParser = new _WrlParser(sourceRef, diagnosticsRef);
         return parser.parseDocument();
     }
 

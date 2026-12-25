@@ -186,10 +186,11 @@ export class DoomTextureLumpPainter {
         return "Scale " + scale + ":1";
     }
 
-    private static widestLabel(labels: ArrayList<string>, measurer: InputGizmo2DPainter.TextMeasurer): number {
+    /// BORROW: `measurerRef`: valid during the call
+    private static widestLabel(labels: ArrayList<string>, measurerRef: InputGizmo2DPainter.TextMeasurer): number {
         let width = 0.0;
         for (let i = 0; i < labels.size(); i++) {
-            width = Math.max(width, measurer.getTextWidth(labels.get(i), DoomTextureLumpPainter.FONT_SIZE));
+            width = Math.max(width, measurerRef.getTextWidth(labels.get(i), DoomTextureLumpPainter.FONT_SIZE));
         }
         return width;
     }
@@ -197,11 +198,12 @@ export class DoomTextureLumpPainter {
     /**
     The width of MINI and its lines: the picture at its own size or its widest line
     */
-    private static getMiniWidth(texture: DoomTextureLump, measurer: InputGizmo2DPainter.TextMeasurer): number {
+    /// BORROW: `measurerRef`: valid during the call
+    private static getMiniWidth(texture: DoomTextureLump, measurerRef: InputGizmo2DPainter.TextMeasurer): number {
         return Math.ceil(
             Math.max(
                 texture.getWidth(),
-                DoomTextureLumpPainter.widestLabel(DoomTextureLumpPainter.getLabels(texture), measurer),
+                DoomTextureLumpPainter.widestLabel(DoomTextureLumpPainter.getLabels(texture), measurerRef),
             ),
         );
     }
@@ -210,7 +212,8 @@ export class DoomTextureLumpPainter {
     The width of ANIMATION and its lines: its widest frame or line, over all the frames, so that it does not change
     while the animation plays; 0 without an animation
     */
-    private static getAnimationWidth(texture: DoomTextureLump, measurer: InputGizmo2DPainter.TextMeasurer): number {
+    /// BORROW: `measurerRef`: valid during the call
+    private static getAnimationWidth(texture: DoomTextureLump, measurerRef: InputGizmo2DPainter.TextMeasurer): number {
         if (!texture.isAnimated()) {
             return 0;
         }
@@ -220,7 +223,10 @@ export class DoomTextureLumpPainter {
             width = Math.max(
                 width,
                 texture.getFrame(frame).getWidth(),
-                DoomTextureLumpPainter.widestLabel(DoomTextureLumpPainter.getAnimationLabels(texture, frame), measurer),
+                DoomTextureLumpPainter.widestLabel(
+                    DoomTextureLumpPainter.getAnimationLabels(texture, frame),
+                    measurerRef,
+                ),
             );
         }
         return Math.ceil(width);
@@ -248,10 +254,11 @@ export class DoomTextureLumpPainter {
     /**
     The width of the column at the right: MINI and ANIMATION with their lines
     */
-    private static getColumnWidth(texture: DoomTextureLump, measurer: InputGizmo2DPainter.TextMeasurer): number {
+    /// BORROW: `measurerRef`: valid during the call
+    private static getColumnWidth(texture: DoomTextureLump, measurerRef: InputGizmo2DPainter.TextMeasurer): number {
         return Math.max(
-            DoomTextureLumpPainter.getMiniWidth(texture, measurer),
-            DoomTextureLumpPainter.getAnimationWidth(texture, measurer),
+            DoomTextureLumpPainter.getMiniWidth(texture, measurerRef),
+            DoomTextureLumpPainter.getAnimationWidth(texture, measurerRef),
         );
     }
 
@@ -271,13 +278,14 @@ export class DoomTextureLumpPainter {
     The whole factor that the enlarged picture has: the largest one that fits in the room at the left of the column, at
     least 1
     */
+    /// BORROW: `measurerRef`: valid during the call
     public static getScale(
         texture: DoomTextureLump,
         viewportWidth: number,
         viewportHeight: number,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): number {
-        const room = DoomTextureLumpPainter.getRoom(texture, viewportWidth, viewportHeight, measurer);
+        const room = DoomTextureLumpPainter.getRoom(texture, viewportWidth, viewportHeight, measurerRef);
         if (texture.getWidth() <= 0 || texture.getHeight() <= 0) {
             return 1;
         }
@@ -290,16 +298,17 @@ export class DoomTextureLumpPainter {
     /**
     The room of the enlarged picture: left, top, right and bottom, in pixels from the upper left corner of the viewport
     */
+    /// BORROW: `measurerRef`: valid during the call
     private static getRoom(
         texture: DoomTextureLump,
         viewportWidth: number,
         viewportHeight: number,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): [number, number, number, number] {
         const margin = DoomTextureLumpPainter.MARGIN;
         const gap = DoomTextureLumpPainter.GAP;
         const left = margin;
-        const right = viewportWidth - margin - DoomTextureLumpPainter.getColumnWidth(texture, measurer) - gap;
+        const right = viewportWidth - margin - DoomTextureLumpPainter.getColumnWidth(texture, measurerRef) - gap;
         const bottom = viewportHeight - margin - DoomTextureLumpPainter.LINE_HEIGHT;
         return [left, margin, Math.max(left, right), Math.max(margin, bottom)];
     }
@@ -309,13 +318,14 @@ export class DoomTextureLumpPainter {
     @param image MINI, BIG or ANIMATION
     @param tic the tic of the animation, from 0
     */
+    /// BORROW: `measurerRef`: valid during the call
     public static calculateRectangle(
         texture: DoomTextureLump,
         image: number,
         tic: number,
         viewportWidth: number,
         viewportHeight: number,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): [number, number, number, number] {
         const margin = DoomTextureLumpPainter.MARGIN;
         const lineHeight = DoomTextureLumpPainter.LINE_HEIGHT;
@@ -338,8 +348,8 @@ export class DoomTextureLumpPainter {
             const top = DoomTextureLumpPainter.getAnimationTop(texture) + 2 * lineHeight;
             return [right - frame.getWidth(), top, right, top + frame.getHeight()];
         }
-        const room = DoomTextureLumpPainter.getRoom(texture, viewportWidth, viewportHeight, measurer);
-        const scale = DoomTextureLumpPainter.getScale(texture, viewportWidth, viewportHeight, measurer);
+        const room = DoomTextureLumpPainter.getRoom(texture, viewportWidth, viewportHeight, measurerRef);
+        const scale = DoomTextureLumpPainter.getScale(texture, viewportWidth, viewportHeight, measurerRef);
         const left = Math.round(room[0] + Math.max(0, room[2] - room[0] - scale * width) / 2.0);
         const top = Math.round(room[1] + Math.max(0, room[3] - room[1] - scale * height) / 2.0);
         return [left, top, left + scale * width, top + scale * height];
@@ -361,28 +371,30 @@ export class DoomTextureLumpPainter {
     /**
     Adds a cyan cross at a point
     */
-    private static addOrigin(out: Gizmo2DDrawList, x: number, y: number): void {
+    /// BORROW: `outRef`: valid during the call
+    private static addOrigin(outRef: Gizmo2DDrawList, x: number, y: number): void {
         const self = DoomTextureLumpPainter;
-        out.addOverlayLine(x - self.ORIGIN_ARM, y, x + self.ORIGIN_ARM, y, self.CYAN, self.FRAME_WIDTH);
-        out.addOverlayLine(x, y - self.ORIGIN_ARM, x, y + self.ORIGIN_ARM, self.CYAN, self.FRAME_WIDTH);
+        outRef.addOverlayLine(x - self.ORIGIN_ARM, y, x + self.ORIGIN_ARM, y, self.CYAN, self.FRAME_WIDTH);
+        outRef.addOverlayLine(x, y - self.ORIGIN_ARM, x, y + self.ORIGIN_ARM, self.CYAN, self.FRAME_WIDTH);
     }
 
     /**
     Adds a line of text over black, at its left or right side
     */
+    /// BORROW: `outRef`, `measurerRef`: valid during the call
     private static addLabel(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         text: string,
         x: number,
         top: number,
         alignRight: boolean,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): void {
-        const width = measurer.getTextWidth(text, DoomTextureLumpPainter.FONT_SIZE);
+        const width = measurerRef.getTextWidth(text, DoomTextureLumpPainter.FONT_SIZE);
         const left = alignRight ? x - width : x;
         const lineHeight = DoomTextureLumpPainter.LINE_HEIGHT;
-        out.addOverlayRectangle(left - 4.0, top + 2.0, width + 8.0, lineHeight - 4.0, DoomTextureLumpPainter.BLACK);
-        out.addOverlayLabel(
+        outRef.addOverlayRectangle(left - 4.0, top + 2.0, width + 8.0, lineHeight - 4.0, DoomTextureLumpPainter.BLACK);
+        outRef.addOverlayLabel(
             left + width / 2.0,
             top + lineHeight / 2.0,
             text,
@@ -395,54 +407,56 @@ export class DoomTextureLumpPainter {
     /**
     Adds a white frame just outside a rectangle
     */
-    private static addFrame(out: Gizmo2DDrawList, r: [number, number, number, number]): void {
+    /// BORROW: `outRef`, `rRef`: valid during the call
+    private static addFrame(outRef: Gizmo2DDrawList, rRef: [number, number, number, number]): void {
         const d = DoomTextureLumpPainter.FRAME_WIDTH / 2.0;
         const color = DoomTextureLumpPainter.WHITE;
         const width = DoomTextureLumpPainter.FRAME_WIDTH;
-        out.addOverlayLine(r[0] - d, r[1] - d, r[2] + d, r[1] - d, color, width);
-        out.addOverlayLine(r[2] + d, r[1] - d, r[2] + d, r[3] + d, color, width);
-        out.addOverlayLine(r[2] + d, r[3] + d, r[0] - d, r[3] + d, color, width);
-        out.addOverlayLine(r[0] - d, r[3] + d, r[0] - d, r[1] - d, color, width);
+        outRef.addOverlayLine(rRef[0] - d, rRef[1] - d, rRef[2] + d, rRef[1] - d, color, width);
+        outRef.addOverlayLine(rRef[2] + d, rRef[1] - d, rRef[2] + d, rRef[3] + d, color, width);
+        outRef.addOverlayLine(rRef[2] + d, rRef[3] + d, rRef[0] - d, rRef[3] + d, color, width);
+        outRef.addOverlayLine(rRef[0] - d, rRef[3] + d, rRef[0] - d, rRef[1] - d, color, width);
     }
 
     /**
     Adds the frames of the pictures and the labels
     @param tic the tic of the animation, from 0
-    @param measurer measures the text as the backend draws it, to put it over black
+    @param measurerRef measures the text as the backend draws it, to put it over black
     */
+    /// BORROW: `outRef`, `measurerRef`: valid during the call
     public static paint(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         texture: DoomTextureLump,
         tic: number,
         viewportWidth: number,
         viewportHeight: number,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): void {
         const margin = DoomTextureLumpPainter.MARGIN;
         const lineHeight = DoomTextureLumpPainter.LINE_HEIGHT;
         const labels = DoomTextureLumpPainter.getLabels(texture);
         for (let i = 0; i < labels.size(); i++) {
             DoomTextureLumpPainter.addLabel(
-                out,
+                outRef,
                 labels.get(i),
                 viewportWidth - margin,
                 margin + i * lineHeight,
                 true,
-                measurer,
+                measurerRef,
             );
         }
         if (texture.getWidth() <= 0 || texture.getHeight() <= 0) {
             return;
         }
         DoomTextureLumpPainter.addFrame(
-            out,
+            outRef,
             DoomTextureLumpPainter.calculateRectangle(
                 texture,
                 DoomTextureLumpPainter.MINI,
                 tic,
                 viewportWidth,
                 viewportHeight,
-                measurer,
+                measurerRef,
             ),
         );
         const big = DoomTextureLumpPainter.calculateRectangle(
@@ -451,26 +465,26 @@ export class DoomTextureLumpPainter {
             tic,
             viewportWidth,
             viewportHeight,
-            measurer,
+            measurerRef,
         );
-        DoomTextureLumpPainter.addFrame(out, big);
+        DoomTextureLumpPainter.addFrame(outRef, big);
         const scaleLabel = DoomTextureLumpPainter.getScaleLabel(
-            DoomTextureLumpPainter.getScale(texture, viewportWidth, viewportHeight, measurer),
+            DoomTextureLumpPainter.getScale(texture, viewportWidth, viewportHeight, measurerRef),
         );
-        const scaleWidth = measurer.getTextWidth(scaleLabel, DoomTextureLumpPainter.FONT_SIZE);
+        const scaleWidth = measurerRef.getTextWidth(scaleLabel, DoomTextureLumpPainter.FONT_SIZE);
         DoomTextureLumpPainter.addLabel(
-            out,
+            outRef,
             scaleLabel,
             (big[0] + big[2] - scaleWidth) / 2.0,
             big[3] + 4.0,
             false,
-            measurer,
+            measurerRef,
         );
         const sprite = texture.getKind() === DoomTextureLump.SPRITE;
         if (sprite) {
-            const scale = DoomTextureLumpPainter.getScale(texture, viewportWidth, viewportHeight, measurer);
+            const scale = DoomTextureLumpPainter.getScale(texture, viewportWidth, viewportHeight, measurerRef);
             DoomTextureLumpPainter.addOrigin(
-                out,
+                outRef,
                 big[0] + scale * texture.getPicture().getLeftOffset(),
                 big[1] + scale * texture.getPicture().getTopOffset(),
             );
@@ -483,30 +497,30 @@ export class DoomTextureLumpPainter {
         const animationTop = DoomTextureLumpPainter.getAnimationTop(texture);
         for (let i = 0; i < animationLabels.size(); i++) {
             DoomTextureLumpPainter.addLabel(
-                out,
+                outRef,
                 animationLabels.get(i),
                 viewportWidth - margin,
                 animationTop + i * lineHeight,
                 true,
-                measurer,
+                measurerRef,
             );
         }
         if (texture.getFrame(frame).getWidth() > 0) {
             DoomTextureLumpPainter.addFrame(
-                out,
+                outRef,
                 DoomTextureLumpPainter.calculateRectangle(
                     texture,
                     DoomTextureLumpPainter.ANIMATION,
                     tic,
                     viewportWidth,
                     viewportHeight,
-                    measurer,
+                    measurerRef,
                 ),
             );
         }
         if (sprite) {
             const origin = DoomTextureLumpPainter.getAnimationOrigin(texture, viewportWidth);
-            DoomTextureLumpPainter.addOrigin(out, origin[0], origin[1]);
+            DoomTextureLumpPainter.addOrigin(outRef, origin[0], origin[1]);
         }
     }
 }

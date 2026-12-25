@@ -10,104 +10,111 @@ import { HierarchicalRefinementStrategy } from "./refinement/HierarchicalRefinem
 import { LinkingClusteredStrategy } from "./linking/LinkingClusteredStrategy.js";
 
 export class GatheringClusteredStrategy extends GatheringStrategy {
-    private static updatePotential(cluster: GalerkinElement): number {
-        if ((cluster.getFlags() & GalerkinElementFlags.IS_CLUSTER_MASK) !== 0) {
-            cluster.setPotential(0.0);
+    /// BORROW: `clusterRef`: valid during the call
+    private static updatePotential(clusterRef: GalerkinElement): number {
+        if ((clusterRef.getFlags() & GalerkinElementFlags.IS_CLUSTER_MASK) !== 0) {
+            clusterRef.setPotential(0.0);
             for (
                 let i = 0;
-                cluster.getIrregularSubElements() !== null && i < cluster.getIrregularSubElements()!.length;
+                clusterRef.getIrregularSubElements() !== null && i < clusterRef.getIrregularSubElements()!.length;
                 i++
             ) {
-                if (!(cluster.getIrregularSubElements()![i] instanceof GalerkinElement)) {
+                if (!(clusterRef.getIrregularSubElements()![i] instanceof GalerkinElement)) {
                     continue;
                 }
-                const subCluster = cluster.getIrregularSubElements()![i] as GalerkinElement;
-                cluster.setPotential(
-                    cluster.getPotential() +
-                        subCluster.getArea() * GatheringClusteredStrategy.updatePotential(subCluster),
+                /// BORROW: element of `clusterRef.getIrregularSubElements()`; valid in this function
+                const subClusterRef = clusterRef.getIrregularSubElements()![i] as GalerkinElement;
+                clusterRef.setPotential(
+                    clusterRef.getPotential() +
+                        subClusterRef.getArea() * GatheringClusteredStrategy.updatePotential(subClusterRef),
                 );
             }
-            cluster.setPotential(cluster.getPotential() / cluster.getArea());
+            clusterRef.setPotential(clusterRef.getPotential() / clusterRef.getArea());
         }
-        return cluster.getPotential();
+        return clusterRef.getPotential();
     }
 
-    private static updateClusterDirectPotential(element: GalerkinElement, potentialIncrement: number): void {
-        if (element.getRegularSubElements() !== null) {
+    /// BORROW: `elementRef`: valid during the call
+    private static updateClusterDirectPotential(elementRef: GalerkinElement, potentialIncrement: number): void {
+        if (elementRef.getRegularSubElements() !== null) {
             for (let i = 0; i < 4; i++) {
-                if (element.getRegularSubElements()![i] instanceof GalerkinElement) {
+                if (elementRef.getRegularSubElements()![i] instanceof GalerkinElement) {
                     GatheringClusteredStrategy.updateClusterDirectPotential(
-                        element.getRegularSubElements()![i] as GalerkinElement,
+                        elementRef.getRegularSubElements()![i] as GalerkinElement,
                         potentialIncrement,
                     );
                 }
             }
         }
-        element.setDirectPotential(element.getDirectPotential() + potentialIncrement);
-        element.setPotential(element.getPotential() + potentialIncrement);
+        elementRef.setDirectPotential(elementRef.getDirectPotential() + potentialIncrement);
+        elementRef.setPotential(elementRef.getPotential() + potentialIncrement);
     }
 
     public constructor() {
         super();
     }
 
+    /// BORROW: `galerkinStateRef`: valid during the call
     public override doGatheringIteration(
-        galerkinState: GalerkinState,
+        galerkinStateRef: GalerkinState,
         directPotentialsUpdated: boolean,
         epsilon: number,
     ): boolean {
         if (directPotentialsUpdated) {
-            const faces = galerkinState.getFaces()!;
-            for (let i = 0; i < faces.getNumberOfOrderedFaces(); i++) {
-                const patch = faces.getFaceInOrder(i);
-                const top = galerkinState.topLevelElement(patch);
-                const potentialIncrement = galerkinState.getDirectPotentials()!.get(patch) - top.getDirectPotential();
-                GatheringClusteredStrategy.updateClusterDirectPotential(top, potentialIncrement);
+            /// BORROW: result of `GalerkinState.getFaces`; valid in this function
+            const facesRef = galerkinStateRef.getFaces()!;
+            for (let i = 0; i < facesRef.getNumberOfOrderedFaces(); i++) {
+                const patch = facesRef.getFaceInOrder(i);
+                /// BORROW: result of `GalerkinState.topLevelElement`; valid in this function
+                const topRef = galerkinStateRef.topLevelElement(patch);
+                const potentialIncrement =
+                    galerkinStateRef.getDirectPotentials()!.get(patch) - topRef.getDirectPotential();
+                GatheringClusteredStrategy.updateClusterDirectPotential(topRef, potentialIncrement);
             }
-            GatheringClusteredStrategy.updatePotential(galerkinState.getTopCluster() as GalerkinElement);
+            GatheringClusteredStrategy.updatePotential(galerkinStateRef.getTopCluster() as GalerkinElement);
         }
 
-        System.out.print(`Galerkin (clustered) iteration ${galerkinState.getIterationNumber()}\n`);
+        System.out.print(`Galerkin (clustered) iteration ${galerkinStateRef.getIterationNumber()}\n`);
 
-        if (galerkinState.getIterationNumber() <= 1) {
+        if (galerkinStateRef.getIterationNumber() <= 1) {
             LinkingClusteredStrategy.createInitialLinks(
-                galerkinState.getTopCluster() as GalerkinElement,
+                galerkinStateRef.getTopCluster() as GalerkinElement,
                 GalerkinRole.RECEIVER,
-                galerkinState,
+                galerkinStateRef,
             );
         }
 
-        const userErrorThreshold = galerkinState.getRelLinkErrorThreshold();
-        if (galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.PARALLEL_JACOBI) {
+        const userErrorThreshold = galerkinStateRef.getRelLinkErrorThreshold();
+        if (galerkinStateRef.getGalerkinIterationMethod() === GalerkinIterationMethod.PARALLEL_JACOBI) {
             HierarchicalRefinementStrategy.refineInteractionsInParallel(
-                galerkinState.getTopCluster() as GalerkinElement,
-                galerkinState,
+                galerkinStateRef.getTopCluster() as GalerkinElement,
+                galerkinStateRef,
                 epsilon,
             );
         } else {
             HierarchicalRefinementStrategy.refineInteractions(
-                galerkinState.getTopCluster() as GalerkinElement,
-                galerkinState,
+                galerkinStateRef.getTopCluster() as GalerkinElement,
+                galerkinStateRef,
                 epsilon,
             );
         }
-        galerkinState.setRelLinkErrorThreshold(userErrorThreshold);
+        galerkinStateRef.setRelLinkErrorThreshold(userErrorThreshold);
 
-        GalerkinBasis.pushPullRadiance(galerkinState.getTopCluster(), galerkinState, epsilon);
+        GalerkinBasis.pushPullRadiance(galerkinStateRef.getTopCluster(), galerkinStateRef, epsilon);
 
-        if (galerkinState.getImportanceDriven() !== 0) {
+        if (galerkinStateRef.getImportanceDriven() !== 0) {
             GatheringStrategy.pushPullPotential(
-                galerkinState.getTopCluster(),
+                galerkinStateRef.getTopCluster(),
                 0.0,
-                galerkinState.getDirectPotentials()!,
+                galerkinStateRef.getDirectPotentials()!,
             );
         }
 
         // No visualisation with ambient term for gathering radiosity algorithms
-        galerkinState.getAmbientRadiance().clear();
+        galerkinStateRef.getAmbientRadiance().clear();
 
         // The radiance of every face may have changed
-        galerkinState.setRadianceChanged(true);
+        galerkinStateRef.setRadianceChanged(true);
 
         return false; // Never done
     }

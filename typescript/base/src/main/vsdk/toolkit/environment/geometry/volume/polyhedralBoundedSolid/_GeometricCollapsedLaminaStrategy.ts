@@ -21,7 +21,12 @@ a degenerate contact, not a shape. Small faces of shells that enclose
 volume are not judged here.</p>
 */
 export class _GeometricCollapsedLaminaStrategy implements _PolyhedralBoundedSolidValidationStrategy {
-    public validate(solid: PolyhedralBoundedSolid, numericContext: ToleranceContext, msg: StringBuilder): boolean {
-        return PolyhedralBoundedSolidGeometricValidator.validateNoCollapsedLaminae(solid, numericContext, msg);
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
+    public validate(
+        solidRef: PolyhedralBoundedSolid,
+        numericContext: ToleranceContext,
+        msgRef: StringBuilder,
+    ): boolean {
+        return PolyhedralBoundedSolidGeometricValidator.validateNoCollapsedLaminae(solidRef, numericContext, msgRef);
     }
 }

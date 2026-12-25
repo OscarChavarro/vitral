@@ -32,57 +32,62 @@ export abstract class ImageProcessing extends ProcessingElement {
     }
 
     /** Both Java overloads: `IndexedColorImageUncompressed` and `RGBImageUncompressed`. */
-    public static gammaCorrection(img: IndexedColorImageUncompressed | RGBImageUncompressed, gamma: number): void {
-        if (img instanceof IndexedColorImageUncompressed) {
-            ImageProcessing.gammaCorrectionIndexed(img, gamma);
+    /// BORROW: `imgRef`: valid during the call
+    public static gammaCorrection(imgRef: IndexedColorImageUncompressed | RGBImageUncompressed, gamma: number): void {
+        if (imgRef instanceof IndexedColorImageUncompressed) {
+            ImageProcessing.gammaCorrectionIndexed(imgRef, gamma);
         } else {
-            ImageProcessing.gammaCorrectionRgb(img, gamma);
+            ImageProcessing.gammaCorrectionRgb(imgRef, gamma);
         }
     }
 
-    private static gammaCorrectionIndexed(img: IndexedColorImageUncompressed, gamma: number): void {
+    /// BORROW: `imgRef`: valid during the call
+    private static gammaCorrectionIndexed(imgRef: IndexedColorImageUncompressed, gamma: number): void {
         let x: number, y: number;
         let val: number;
 
-        for (x = 0; x < img.getXSize(); x++) {
-            for (y = 0; y < img.getYSize(); y++) {
-                val = img.getPixel(x, y);
+        for (x = 0; x < imgRef.getXSize(); x++) {
+            for (y = 0; y < imgRef.getYSize(); y++) {
+                val = imgRef.getPixel(x, y);
                 val = ImageProcessing.gammaCorrection8bits(val, gamma);
-                img.putPixelByte(x, y, VSDK.unsigned8BitInteger2signedByte(val));
+                imgRef.putPixelByte(x, y, VSDK.unsigned8BitInteger2signedByte(val));
             }
         }
     }
 
-    private static gammaCorrectionRgb(img: RGBImageUncompressed, gamma: number): void {
+    /// BORROW: `imgRef`: valid during the call
+    private static gammaCorrectionRgb(imgRef: RGBImageUncompressed, gamma: number): void {
         let x: number, y: number;
+        /// OWN: released at the end of this function
         const p: RGBPixel = new RGBPixel();
         let r: number, g: number, b: number;
 
-        for (x = 0; x < img.getXSize(); x++) {
-            for (y = 0; y < img.getYSize(); y++) {
-                img.getPixelRgb(x, y, p);
-                r = ImageProcessing.gammaCorrection8bits(VSDK.signedByte2unsignedInteger(p.r), gamma);
-                g = ImageProcessing.gammaCorrection8bits(VSDK.signedByte2unsignedInteger(p.g), gamma);
-                b = ImageProcessing.gammaCorrection8bits(VSDK.signedByte2unsignedInteger(p.b), gamma);
-                p.r = VSDK.unsigned8BitInteger2signedByte(r);
-                p.g = VSDK.unsigned8BitInteger2signedByte(g);
-                p.b = VSDK.unsigned8BitInteger2signedByte(b);
-                img.putPixelRgb(x, y, p);
+        for (x = 0; x < imgRef.getXSize(); x++) {
+            for (y = 0; y < imgRef.getYSize(); y++) {
+                imgRef.getPixelRgb(x, y, p);
+                r = ImageProcessing.gammaCorrection8bits(VSDK.signedByte2unsignedInteger(p.getR()), gamma);
+                g = ImageProcessing.gammaCorrection8bits(VSDK.signedByte2unsignedInteger(p.getG()), gamma);
+                b = ImageProcessing.gammaCorrection8bits(VSDK.signedByte2unsignedInteger(p.getB()), gamma);
+                p.setR(VSDK.unsigned8BitInteger2signedByte(r));
+                p.setG(VSDK.unsigned8BitInteger2signedByte(g));
+                p.setB(VSDK.unsigned8BitInteger2signedByte(b));
+                imgRef.putPixelRgb(x, y, p);
             }
         }
     }
 
     /**
-    Given the `input` and `output` previously created images, fills in
-    `output`'s space the `this` image using bilinear interpolation.
+    Given the `inputRef` and `outputRef` previously created images, fills in
+    `outputRef`'s space the `this` image using bilinear interpolation.
     \todo  worked well only in the growing case. Must add the shrinking
     case for area averaging.
     */
-    public static resize(input: Image, output: Image): void {
-        const xSizeIn: number = input.getXSize();
-        const ySizeIn: number = input.getYSize();
-        const xSizeOut: number = output.getXSize();
-        const ySizeOut: number = output.getYSize();
+    /// BORROW: `inputRef`, `outputRef`: valid during the call
+    public static resize(inputRef: Image, outputRef: Image): void {
+        const xSizeIn: number = inputRef.getXSize();
+        const ySizeIn: number = inputRef.getYSize();
+        const xSizeOut: number = outputRef.getXSize();
+        const ySizeOut: number = outputRef.getYSize();
         let u: number, v: number;
         let x: number, y: number;
         let source: ColorRgb;
@@ -90,21 +95,21 @@ export abstract class ImageProcessing extends ProcessingElement {
         let acum: RGBPixel;
 
         if (xSizeOut === xSizeIn && ySizeOut === ySizeIn) {
-            ImageProcessing.copy(input, output);
+            ImageProcessing.copy(inputRef, outputRef);
         } else if (xSizeOut > xSizeIn && ySizeOut > ySizeIn) {
             for (x = 0; x < xSizeOut; x++) {
                 for (y = 0; y < ySizeOut; y++) {
                     u = x / xSizeOut;
                     v = y / ySizeOut;
-                    source = input.getColorRgbBiLinear(u, v);
-                    target.r = VSDK.unsigned8BitInteger2signedByte(javaIntCast(source.r() * 255));
-                    target.g = VSDK.unsigned8BitInteger2signedByte(javaIntCast(source.g() * 255));
-                    target.b = VSDK.unsigned8BitInteger2signedByte(javaIntCast(source.b() * 255));
-                    output.putPixelRgb(x, y, target);
+                    source = inputRef.getColorRgbBiLinear(u, v);
+                    target.setR(VSDK.unsigned8BitInteger2signedByte(javaIntCast(source.r() * 255)));
+                    target.setG(VSDK.unsigned8BitInteger2signedByte(javaIntCast(source.g() * 255)));
+                    target.setB(VSDK.unsigned8BitInteger2signedByte(javaIntCast(source.b() * 255)));
+                    outputRef.putPixelRgb(x, y, target);
                 }
             }
         } else {
-            output.init(xSizeOut, ySizeOut);
+            outputRef.init(xSizeOut, ySizeOut);
             const xf: number = xSizeIn / xSizeOut;
             const yf: number = ySizeIn / ySizeOut;
             // A dimension that grows takes one input pixel
@@ -126,38 +131,39 @@ export abstract class ImageProcessing extends ProcessingElement {
                         y0 = javaIntCast(yy * yf);
                         y1 = (y0 + yfi) | 0;
                         for (y = y0; y < y1 && y < ySizeIn; y++) {
-                            target = input.getPixelRgb(x, y);
-                            acumr += VSDK.signedByte2unsignedInteger(target.r);
-                            acumg += VSDK.signedByte2unsignedInteger(target.g);
-                            acumb += VSDK.signedByte2unsignedInteger(target.b);
+                            target = inputRef.getPixelRgb(x, y);
+                            acumr += VSDK.signedByte2unsignedInteger(target.getR());
+                            acumg += VSDK.signedByte2unsignedInteger(target.getG());
+                            acumb += VSDK.signedByte2unsignedInteger(target.getB());
                         }
                     }
-                    acum.r = VSDK.unsigned8BitInteger2signedByte(javaIntCast(acumr / w));
-                    acum.g = VSDK.unsigned8BitInteger2signedByte(javaIntCast(acumg / w));
-                    acum.b = VSDK.unsigned8BitInteger2signedByte(javaIntCast(acumb / w));
-                    output.putPixelRgb(xx, yy, acum);
+                    acum.setR(VSDK.unsigned8BitInteger2signedByte(javaIntCast(acumr / w)));
+                    acum.setG(VSDK.unsigned8BitInteger2signedByte(javaIntCast(acumg / w)));
+                    acum.setB(VSDK.unsigned8BitInteger2signedByte(javaIntCast(acumb / w)));
+                    outputRef.putPixelRgb(xx, yy, acum);
                 }
             }
         }
     }
 
     /**
-    Copies the contents from the `input` image to the `output` image. Note that
+    Copies the contents from the `inputRef` image to the `outputRef` image. Note that
     this method can serve also as a format conversion between different Image
     formats (i.e. convert an RGBImageUncompressed to an IndexedColorImageUncompressed).
     */
-    public static copy(input: Image, output: Image): void {
-        const xSize: number = input.getXSize();
-        const ySize: number = input.getYSize();
+    /// BORROW: `inputRef`, `outputRef`: valid during the call
+    public static copy(inputRef: Image, outputRef: Image): void {
+        const xSize: number = inputRef.getXSize();
+        const ySize: number = inputRef.getYSize();
         let x: number, y: number;
         let target: RGBPixel;
 
-        output.init(xSize, ySize);
+        outputRef.init(xSize, ySize);
 
         for (x = 0; x < xSize; x++) {
             for (y = 0; y < ySize; y++) {
-                target = input.getPixelRgb(x, y);
-                output.putPixelRgb(x, y, target);
+                target = inputRef.getPixelRgb(x, y);
+                outputRef.putPixelRgb(x, y, target);
             }
         }
     }
@@ -167,9 +173,10 @@ export abstract class ImageProcessing extends ProcessingElement {
     output square image of such dimension. Then copies the input image
     centered in the output image.
     */
-    public static squareFill(input: Image, output: Image): void {
-        const xSize: number = input.getXSize();
-        const ySize: number = input.getYSize();
+    /// BORROW: `inputRef`, `outputRef`: valid during the call
+    public static squareFill(inputRef: Image, outputRef: Image): void {
+        const xSize: number = inputRef.getXSize();
+        const ySize: number = inputRef.getYSize();
         let x: number, y: number;
         let target: RGBPixel;
         let maxSize: number = xSize;
@@ -178,7 +185,7 @@ export abstract class ImageProcessing extends ProcessingElement {
             maxSize = ySize;
         }
 
-        output.init(maxSize, maxSize);
+        outputRef.init(maxSize, maxSize);
 
         let dx: number, dy: number;
         dx = Math.trunc((maxSize - xSize) / 2);
@@ -186,8 +193,8 @@ export abstract class ImageProcessing extends ProcessingElement {
 
         for (x = 0; x < xSize; x++) {
             for (y = 0; y < ySize; y++) {
-                target = input.getPixelRgb(x, y);
-                output.putPixelRgb(x + dx, y + dy, target);
+                target = inputRef.getPixelRgb(x, y);
+                outputRef.putPixelRgb(x + dx, y + dy, target);
             }
         }
     }
@@ -196,18 +203,19 @@ export abstract class ImageProcessing extends ProcessingElement {
     Grows the input image copying the input in the center of a border of
     `border` size.
     */
-    public static frame(input: Image, output: Image, border: number): void {
-        const xSize: number = input.getXSize();
-        const ySize: number = input.getYSize();
+    /// BORROW: `inputRef`, `outputRef`: valid during the call
+    public static frame(inputRef: Image, outputRef: Image, border: number): void {
+        const xSize: number = inputRef.getXSize();
+        const ySize: number = inputRef.getYSize();
         let x: number, y: number;
         let target: RGBPixel;
 
-        output.init(xSize + 2 * border, ySize + 2 * border);
+        outputRef.init(xSize + 2 * border, ySize + 2 * border);
 
         for (x = 0; x < xSize; x++) {
             for (y = 0; y < ySize; y++) {
-                target = input.getPixelRgb(x, y);
-                output.putPixelRgb(x + border, y + border, target);
+                target = inputRef.getPixelRgb(x, y);
+                outputRef.putPixelRgb(x + border, y + border, target);
             }
         }
     }
@@ -216,9 +224,10 @@ export abstract class ImageProcessing extends ProcessingElement {
     This method extracts a region of interest from source image rectangle
     including points from <x0Roi, y0Roi> to <x1Roi, y1Roi>.
     */
+    /// BORROW: `sourceRef`, `roiRef`: valid during the call
     public static extractRoi(
-        source: Image,
-        roi: Image,
+        sourceRef: Image,
+        roiRef: Image,
         x0Roi: number,
         y0Roi: number,
         x1Roi: number,
@@ -240,10 +249,10 @@ export abstract class ImageProcessing extends ProcessingElement {
 
         if (x0Roi < 0) x0Roi = 0;
         if (y0Roi < 0) y0Roi = 0;
-        if (x1Roi >= source.getXSize()) x1Roi = source.getXSize() - 1;
-        if (y1Roi >= source.getYSize()) y1Roi = source.getYSize() - 1;
+        if (x1Roi >= sourceRef.getXSize()) x1Roi = sourceRef.getXSize() - 1;
+        if (y1Roi >= sourceRef.getYSize()) y1Roi = sourceRef.getYSize() - 1;
 
-        if (x0Roi >= source.getXSize() || y0Roi >= source.getYSize()) {
+        if (x0Roi >= sourceRef.getXSize() || y0Roi >= sourceRef.getYSize()) {
             return;
         }
 
@@ -253,11 +262,11 @@ export abstract class ImageProcessing extends ProcessingElement {
         let target: RGBPixel;
         let x: number, y: number;
 
-        roi.init(dx, dy);
+        roiRef.init(dx, dy);
         for (x = 0; x < dx; x++) {
             for (y = 0; y < dy; y++) {
-                target = source.getPixelRgb(x0Roi + x, y0Roi + y);
-                roi.putPixelRgb(x, y, target);
+                target = sourceRef.getPixelRgb(x0Roi + x, y0Roi + y);
+                roiRef.putPixelRgb(x, y, target);
             }
         }
     }
@@ -272,19 +281,20 @@ export abstract class ImageProcessing extends ProcessingElement {
     version of the algorithm (time O(N^4), space O(2*N^2)). It is provided
     for reference; use processDistanceFieldWithArray instead.
     */
+    /// BORROW: `inInputRef`, `outOutputRef`: valid during the call
     public static processDistanceField(
-        inInput: Image | null,
-        outOutput: IndexedColorImageUncompressed | null,
+        inInputRef: Image | null,
+        outOutputRef: IndexedColorImageUncompressed | null,
         threshold: number,
     ): boolean {
-        if (inInput === null || outOutput === null) {
+        if (inInputRef === null || outOutputRef === null) {
             return false;
         }
 
-        const dx: number = inInput.getXSize();
-        const dy: number = inInput.getYSize();
+        const dx: number = inInputRef.getXSize();
+        const dy: number = inInputRef.getYSize();
 
-        if (dx !== outOutput.getXSize() || dy !== outOutput.getYSize()) {
+        if (dx !== outOutputRef.getXSize() || dy !== outOutputRef.getYSize()) {
             return false;
         }
 
@@ -301,11 +311,11 @@ export abstract class ImageProcessing extends ProcessingElement {
                 mindist2 = maxdist2;
                 for (xx = 0; xx < dx; xx++) {
                     for (yy = 0; yy < dy; yy++) {
-                        p = inInput.getPixelRgb(xx, yy);
+                        p = inInputRef.getPixelRgb(xx, yy);
                         val = Math.trunc(
-                            (VSDK.signedByte2unsignedInteger(p.r) +
-                                VSDK.signedByte2unsignedInteger(p.g) +
-                                VSDK.signedByte2unsignedInteger(p.b)) /
+                            (VSDK.signedByte2unsignedInteger(p.getR()) +
+                                VSDK.signedByte2unsignedInteger(p.getG()) +
+                                VSDK.signedByte2unsignedInteger(p.getB())) /
                                 3,
                         );
                         if (val >= threshold) {
@@ -317,7 +327,7 @@ export abstract class ImageProcessing extends ProcessingElement {
                     }
                 }
                 val = javaIntCast((Math.sqrt(mindist2) / maxdist) * 255.0);
-                outOutput.putPixelByte(x, y, VSDK.unsigned8BitInteger2signedByte(val));
+                outOutputRef.putPixelByte(x, y, VSDK.unsigned8BitInteger2signedByte(val));
             }
         }
         return true;
@@ -333,19 +343,20 @@ export abstract class ImageProcessing extends ProcessingElement {
     `processDistanceField`, using a dynamic programming technique which
     requires an extra preprocessing step and an array of the inside pixels.
     */
+    /// BORROW: `inInputRef`, `outOutputRef`: valid during the call
     public static processDistanceFieldWithArray(
-        inInput: Image | null,
-        outOutput: IndexedColorImageUncompressed | null,
+        inInputRef: Image | null,
+        outOutputRef: IndexedColorImageUncompressed | null,
         threshold: number,
     ): boolean {
-        if (inInput === null || outOutput === null) {
+        if (inInputRef === null || outOutputRef === null) {
             return false;
         }
 
-        const dx: number = inInput.getXSize();
-        const dy: number = inInput.getYSize();
+        const dx: number = inInputRef.getXSize();
+        const dy: number = inInputRef.getYSize();
 
-        if (dx !== outOutput.getXSize() || dy !== outOutput.getYSize()) {
+        if (dx !== outOutputRef.getXSize() || dy !== outOutputRef.getYSize()) {
             return false;
         }
 
@@ -356,11 +367,11 @@ export abstract class ImageProcessing extends ProcessingElement {
 
         for (x = 0; x < dx; x++) {
             for (y = 0; y < dy; y++) {
-                p = inInput.getPixelRgb(x, y);
+                p = inInputRef.getPixelRgb(x, y);
                 val = Math.trunc(
-                    (VSDK.signedByte2unsignedInteger(p.r) +
-                        VSDK.signedByte2unsignedInteger(p.g) +
-                        VSDK.signedByte2unsignedInteger(p.b)) /
+                    (VSDK.signedByte2unsignedInteger(p.getR()) +
+                        VSDK.signedByte2unsignedInteger(p.getG()) +
+                        VSDK.signedByte2unsignedInteger(p.getB())) /
                         3,
                 );
                 if (val >= threshold) {
@@ -375,11 +386,11 @@ export abstract class ImageProcessing extends ProcessingElement {
 
         for (x = 0; x < dx; x++) {
             for (y = 0; y < dy; y++) {
-                p = inInput.getPixelRgb(x, y);
+                p = inInputRef.getPixelRgb(x, y);
                 val = Math.trunc(
-                    (VSDK.signedByte2unsignedInteger(p.r) +
-                        VSDK.signedByte2unsignedInteger(p.g) +
-                        VSDK.signedByte2unsignedInteger(p.b)) /
+                    (VSDK.signedByte2unsignedInteger(p.getR()) +
+                        VSDK.signedByte2unsignedInteger(p.getG()) +
+                        VSDK.signedByte2unsignedInteger(p.getB())) /
                         3,
                 );
                 if (val >= threshold) {
@@ -408,7 +419,7 @@ export abstract class ImageProcessing extends ProcessingElement {
                     }
                 }
                 val = javaIntCast((Math.sqrt(mindist2) / maxdist) * 255.0);
-                outOutput.putPixelByte(x, y, VSDK.unsigned8BitInteger2signedByte(val));
+                outOutputRef.putPixelByte(x, y, VSDK.unsigned8BitInteger2signedByte(val));
             }
         }
         return true;

@@ -44,13 +44,14 @@ is one unit tall above them.
 export class ReaderAltimetry {
     // Next whitespace separated token, skipping comments; null at end of file
     // (cpp: false). A token of `capacity` characters or more also gives null.
-    private static readToken(file: _CharacterInput, capacity: number): string | null {
-        let c = file.fgetc();
+    /// BORROW: `fileRef`: valid during the call
+    private static readToken(fileRef: _CharacterInput, capacity: number): string | null {
+        let c = fileRef.fgetc();
         while (c !== EOF) {
             if (c === SHARP) {
-                while (c !== EOF && c !== LF) c = file.fgetc();
+                while (c !== EOF && c !== LF) c = fileRef.fgetc();
             } else if (c === SPACE || c === TAB || c === CR || c === LF) {
-                c = file.fgetc();
+                c = fileRef.fgetc();
             } else {
                 break;
             }
@@ -60,9 +61,9 @@ export class ReaderAltimetry {
         while (c !== EOF && c !== SPACE && c !== TAB && c !== CR && c !== LF && c !== SHARP) {
             if (token.length + 1 >= capacity) return null;
             token += String.fromCharCode(c);
-            c = file.fgetc();
+            c = fileRef.fgetc();
         }
-        if (c === SHARP) file.ungetc(c);
+        if (c === SHARP) fileRef.ungetc(c);
         return token;
     }
 
@@ -76,6 +77,7 @@ export class ReaderAltimetry {
     }
 
     // Throws VSDKFatalException for unreadable or malformed input.
+    /// OWN (return): new object; the caller owns it
     public static importHeightField(stream: InputStream): HeightFieldSolid {
         let bytes: Uint8Array;
         try {
@@ -86,16 +88,18 @@ export class ReaderAltimetry {
         return ReaderAltimetry.importHeightFieldFrom(new _CharacterInput(bytes));
     }
 
-    private static importHeightFieldFrom(file: _CharacterInput): HeightFieldSolid {
+    /// BORROW: `fileRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    private static importHeightFieldFrom(fileRef: _CharacterInput): HeightFieldSolid {
         const capacity = 128;
         let token: string | null;
         const columns = [0];
         const rows = [0];
         if (
-            (token = ReaderAltimetry.readToken(file, capacity)) === null ||
+            (token = ReaderAltimetry.readToken(fileRef, capacity)) === null ||
             token !== "altimetry" ||
-            !ReaderAltimetry.parseNumber(ReaderAltimetry.readToken(file, capacity), columns) ||
-            !ReaderAltimetry.parseNumber(ReaderAltimetry.readToken(file, capacity), rows) ||
+            !ReaderAltimetry.parseNumber(ReaderAltimetry.readToken(fileRef, capacity), columns) ||
+            !ReaderAltimetry.parseNumber(ReaderAltimetry.readToken(fileRef, capacity), rows) ||
             columns[0]! !== Math.trunc(columns[0]!) ||
             rows[0]! !== Math.trunc(rows[0]!) ||
             columns[0]! < 2 ||
@@ -108,6 +112,7 @@ export class ReaderAltimetry {
         }
         const columnCount = Math.trunc(columns[0]!);
         const rowCount = Math.trunc(rows[0]!);
+        /// OWN: returned to the caller
         const solid = new HeightFieldSolid(
             columnCount,
             rowCount,
@@ -119,7 +124,7 @@ export class ReaderAltimetry {
         for (let z = 0; z < rowCount; z++) {
             for (let x = 0; x < columnCount; x++) {
                 const height = [0];
-                if (!ReaderAltimetry.parseNumber(ReaderAltimetry.readToken(file, capacity), height)) {
+                if (!ReaderAltimetry.parseNumber(ReaderAltimetry.readToken(fileRef, capacity), height)) {
                     throw new VSDKFatalException("ReaderAltimetry: missing or invalid height");
                 }
                 solid.setHeight(x, z, height[0]!);
@@ -127,7 +132,7 @@ export class ReaderAltimetry {
                 if (height[0]! > highest) highest = height[0]!;
             }
         }
-        const extra = ReaderAltimetry.readToken(file, capacity) !== null;
+        const extra = ReaderAltimetry.readToken(fileRef, capacity) !== null;
         if (extra) {
             throw new VSDKFatalException("ReaderAltimetry: more heights than columns*rows");
         }

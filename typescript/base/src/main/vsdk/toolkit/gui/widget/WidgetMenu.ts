@@ -2,14 +2,16 @@ import type { Widget } from "./Widget.js";
 import { WidgetMenuElement } from "./WidgetMenuElement.js";
 
 export class WidgetMenu extends WidgetMenuElement {
+    /// ARENA: nodes of the menu tree of the `Widget` that holds this menu; released with this object
     private readonly children: WidgetMenuElement[];
     private name: string | null;
     private mnemonic: string;
     private accelerator: string | null;
 
-    public constructor(c: Widget | null) {
+    /// BORROW: `cRef`: kept in attribute `contextRef`
+    public constructor(cRef: Widget | null) {
         super();
-        this.context = c;
+        this.contextRef = cRef;
         this.children = [];
         this.name = null;
         this.mnemonic = "\0";
@@ -26,8 +28,9 @@ export class WidgetMenu extends WidgetMenuElement {
         this.accelerator = this.processAccelerator(n);
     }
 
-    public addChild(i: WidgetMenuElement): void {
-        this.children.push(i);
+    /// ARENA: `iRef`: added to `children`; released with the widget that holds this menu
+    public addChild(iRef: WidgetMenuElement): void {
+        this.children.push(iRef);
     }
 
     public override toStringAtLevel(level: number): string {

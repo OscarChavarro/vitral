@@ -23,9 +23,10 @@ export class _MgfMaterialContext {
 
     // This context takes the material and the clock of another, as the C++
     // assignment does
-    public assign(other: _MgfMaterialContext): void {
-        this.material = new MgfMaterial(other.material);
-        this.clock = other.clock;
+    /// BORROW: `otherRef`: valid during the call
+    public assign(otherRef: _MgfMaterialContext): void {
+        this.material = new MgfMaterial(otherRef.material);
+        this.clock = otherRef.clock;
     }
 
     // The material to change; markChanged() counts the change

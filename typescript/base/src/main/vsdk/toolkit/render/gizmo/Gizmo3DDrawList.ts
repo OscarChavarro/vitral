@@ -173,14 +173,16 @@ export class Gizmo3DDrawList implements GizmoPrimitiveSink {
     public getPrimitivesInDrawingOrder(): Gizmo3DDrawListPrimitive[] {
         const ordered: Gizmo3DDrawListPrimitive[] = [];
 
-        for (const p of this.primitives) {
-            if (!p.isTranslucent()) {
-                ordered.push(p);
+        /// BORROW: element of `primitives`; valid in this function
+        for (const pRef of this.primitives) {
+            if (!pRef.isTranslucent()) {
+                ordered.push(pRef);
             }
         }
-        for (const p of this.primitives) {
-            if (p.isTranslucent()) {
-                ordered.push(p);
+        /// BORROW: element of `primitives`; valid in this function
+        for (const pRef of this.primitives) {
+            if (pRef.isTranslucent()) {
+                ordered.push(pRef);
             }
         }
         return ordered;
@@ -190,8 +192,9 @@ export class Gizmo3DDrawList implements GizmoPrimitiveSink {
     @return true if any primitive is translucent
     */
     public hasTranslucentPrimitives(): boolean {
-        for (const p of this.primitives) {
-            if (p.isTranslucent()) {
+        /// BORROW: element of `primitives`; valid in this function
+        for (const pRef of this.primitives) {
+            if (pRef.isTranslucent()) {
                 return true;
             }
         }

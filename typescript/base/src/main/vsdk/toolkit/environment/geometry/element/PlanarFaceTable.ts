@@ -90,16 +90,17 @@ export class PlanarFaceTable {
 
     /**
     Call it after the last face: finds the runs
-    @param inArrayAllocator allocator of the arrays (TypeScript only)
+    @param inArrayAllocatorRef allocator of the arrays (TypeScript only)
     */
-    public close(inArrayAllocator: ArrayAllocator = HeapArrayAllocator.getInstance()): void {
+    /// BORROW: `inArrayAllocatorRef`: valid during the call
+    public close(inArrayAllocatorRef: ArrayAllocator = HeapArrayAllocator.getInstance()): void {
         const n = this.addedKinds.size();
-        this.values = inArrayAllocator.allocateFloat64(this.addedValues.size());
+        this.values = inArrayAllocatorRef.allocateFloat64(this.addedValues.size());
         for (let i = 0; i < this.values.length; i++) {
             this.values[i] = this.addedValues.get(i);
         }
-        this.kinds = inArrayAllocator.allocateInt32(n);
-        this.runEnds = inArrayAllocator.allocateInt32(n);
+        this.kinds = inArrayAllocatorRef.allocateInt32(n);
+        this.runEnds = inArrayAllocatorRef.allocateInt32(n);
         for (let i = 0; i < n; i++) {
             this.kinds[i] = this.addedKinds.get(i);
             this.runEnds[i] = n;
@@ -122,7 +123,9 @@ export class PlanarFaceTable {
     }
 
     /** A closed table over the arrays of `describe`. TypeScript only. */
+    /// OWN (return): new object; the caller owns it
     public static attach(arrays: PlanarFaceTableArrays): PlanarFaceTable {
+        /// OWN: returned to the caller
         const table = new PlanarFaceTable();
         table.values = arrays.values;
         table.kinds = arrays.kinds;
@@ -138,8 +141,9 @@ export class PlanarFaceTable {
     @param inOutBestDistance one-element input/output holder
     @param filter whether a face that is hit counts
     @param anyHit ends at the first hit
-    @return the face of the accepted hit, or -1; `hit` is only written with one
+    @return the face of the accepted hit, or -1; `hitRef` is only written with one
     */
+    /// BORROW: `hitRef`: output record of the caller, may be null; only written during the call
     public rangeHit(
         first: number,
         count: number,
@@ -151,7 +155,7 @@ export class PlanarFaceTable {
         inOutBestDistance: number[],
         anyHit: boolean,
         filter: PlanarFaceTable.Filter,
-        hit: PlanarFace.RayHit,
+        hitRef: PlanarFace.RayHit,
     ): number {
         let found = -1;
         const end = first + count;
@@ -171,7 +175,7 @@ export class PlanarFaceTable {
                 inOutBestDistance,
                 anyHit,
                 filter,
-                hit,
+                hitRef,
             );
             found = face >= 0 ? face : found;
             i = runEnd;
@@ -179,6 +183,7 @@ export class PlanarFaceTable {
         return found;
     }
 
+    /// BORROW: `hitRef`: valid during the call
     private runHit(
         kind: number,
         first: number,
@@ -191,7 +196,7 @@ export class PlanarFaceTable {
         inOutBestDistance: number[],
         anyHit: boolean,
         filter: PlanarFaceTable.Filter,
-        hit: PlanarFace.RayHit,
+        hitRef: PlanarFace.RayHit,
     ): number {
         const candidate = PlanarFaceTable.candidate;
         const uv = PlanarFaceTable.candidateParameters;
@@ -222,10 +227,10 @@ export class PlanarFaceTable {
                 filter.accepts(i)
             ) {
                 found = i;
-                hit.setSide(PlanarFaceTable.candidateSide);
-                hit.setDistance(candidate[0]!);
-                hit.setPoint(candidate[1]!, candidate[2]!, candidate[3]!);
-                hit.setParameters(uv[0]!, uv[1]!);
+                hitRef.setSide(PlanarFaceTable.candidateSide);
+                hitRef.setDistance(candidate[0]!);
+                hitRef.setPoint(candidate[1]!, candidate[2]!, candidate[3]!);
+                hitRef.setParameters(uv[0]!, uv[1]!);
                 inOutBestDistance[0] = candidate[0]!;
                 if (anyHit) {
                     break;

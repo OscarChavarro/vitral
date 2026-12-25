@@ -168,15 +168,16 @@ export class ElevationGridSurface extends PolygonalSurface {
     }
 
     /** The normal of the cell, when the normals are given per cell. */
-    protected override refineDetail(face: number, normalReversed: boolean, hit: RayHit): void {
-        if (this.normals.size() === 0 || this.normalPerVertex || !hit.needsNormal()) {
+    /// BORROW: `hitRef`: valid during the call
+    protected override refineDetail(face: number, normalReversed: boolean, hitRef: RayHit): void {
+        if (this.normals.size() === 0 || this.normalPerVertex || !hitRef.needsNormal()) {
             return;
         }
         let normal: Vector3Dd = this.normals.get(Math.trunc(face / 2));
         if (normal.length() > 0) {
             normal = normal.normalized();
-            hit.setNormal(normalReversed ? normal.multiply(-1) : normal);
-            hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+            hitRef.setNormal(normalReversed ? normal.multiply(-1) : normal);
+            hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }
 
@@ -299,6 +300,7 @@ export class ElevationGridSurface extends PolygonalSurface {
         );
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copyGeometry(): Geometry {
         return new ElevationGridSurface(
             this.xDimension,

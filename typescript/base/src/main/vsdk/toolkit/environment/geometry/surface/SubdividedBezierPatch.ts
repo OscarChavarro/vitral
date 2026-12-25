@@ -68,9 +68,10 @@ export class SubdividedBezierPatch extends Surface {
 
     private readonly nodes: ArrayList<SubdividedBezierPatchNode> = new ArrayList<SubdividedBezierPatchNode>();
 
+    /// BORROW: `pointsRef`: valid during the call
     private static sphereAround(
         count: number,
-        points: Vector3Dd[],
+        pointsRef: Vector3Dd[],
         center: Vector3Dd[],
         radiusSquared: number[],
     ): void {
@@ -78,18 +79,18 @@ export class SubdividedBezierPatch extends Surface {
         let yc: number = 0;
         let zc: number = 0;
         for (let i = 0; i < count; i++) {
-            xc += points[i]!.x();
-            yc += points[i]!.y();
-            zc += points[i]!.z();
+            xc += pointsRef[i]!.x();
+            yc += pointsRef[i]!.y();
+            zc += pointsRef[i]!.z();
         }
         xc /= count;
         yc /= count;
         zc /= count;
         let r0: number = 0.0;
         for (let i = 0; i < count; i++) {
-            const x0: number = points[i]!.x() - xc;
-            const y0: number = points[i]!.y() - yc;
-            const z0: number = points[i]!.z() - zc;
+            const x0: number = pointsRef[i]!.x() - xc;
+            const y0: number = pointsRef[i]!.y() - yc;
+            const z0: number = pointsRef[i]!.z() - zc;
             const r1: number = x0 * x0 + y0 * y0 + z0 * z0;
             if (r1 > r0) {
                 r0 = r1;
@@ -590,6 +591,9 @@ export class SubdividedBezierPatch extends Surface {
         return Math.trunc(i) * 2 * (this.vSteps + 1) + j;
     }
 
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef`
+    /// BORROW: `pointsRef`: kept in attribute `pointsRef`
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef`
     private intersectWith(
         origin: Vector3Dd,
         direction: Vector3Dd,
@@ -597,18 +601,18 @@ export class SubdividedBezierPatch extends Surface {
         orient: boolean,
         alreadyUsed: number,
         maximumHits: number,
-        depths: number[],
-        points: Vector3Dd[],
-        normals: Vector3Dd[],
+        depthsRef: number[],
+        pointsRef: Vector3Dd[],
+        normalsRef: Vector3Dd[],
     ): number {
         let hits: HitList = new HitList();
-        hits.used = alreadyUsed;
-        hits.maximum = maximumHits;
-        hits.count = 0;
-        hits.depths = depths;
-        hits.points = points;
-        hits.normals = normals;
-        hits.orientNormals = orient;
+        hits.setUsed(alreadyUsed);
+        hits.setMaximum(maximumHits);
+        hits.setCount(0);
+        hits.setDepths(depthsRef);
+        hits.setPoints(pointsRef);
+        hits.setNormals(normalsRef);
+        hits.setOrientNormals(orient);
         switch (this.subdivision) {
             case BezierPatchSubdivision.UniformGrid:
                 return this.intersectUniform(origin, direction, minimumDepth, hits);
@@ -616,10 +620,10 @@ export class SubdividedBezierPatch extends Surface {
                 return this.intersectGrid(origin, direction, minimumDepth, hits);
             case BezierPatchSubdivision.Adaptive:
                 this.subdivide(origin, direction, minimumDepth, this.controlPoints, 0, hits);
-                return hits.count;
+                return hits.getCount();
             case BezierPatchSubdivision.AdaptiveTree:
                 if (!this.nodes.isEmpty()) this.walkTree(origin, direction, minimumDepth, 0, hits);
-                return hits.count;
+                return hits.getCount();
             case BezierPatchSubdivision.SmoothGrid:
                 return this.intersectSmooth(origin, direction, minimumDepth, hits);
         }
@@ -651,7 +655,7 @@ export class SubdividedBezierPatch extends Surface {
                         origin,
                         direction,
                         minimumDepth,
-                        hits.orientNormals,
+                        hits.isOrientNormals(),
                         v0,
                         v2,
                         v1,
@@ -666,7 +670,7 @@ export class SubdividedBezierPatch extends Surface {
                     )
                 ) {
                     hits.add(depth[0]!, ip[0]!, normal[0]!);
-                    if (hits.isFull()) return hits.count;
+                    if (hits.isFull()) return hits.getCount();
                 }
                 if (
                     SubdividedBezierPatch.trianglePlane(v1, v2, v3, n, d) &&
@@ -674,7 +678,7 @@ export class SubdividedBezierPatch extends Surface {
                         origin,
                         direction,
                         minimumDepth,
-                        hits.orientNormals,
+                        hits.isOrientNormals(),
                         v1,
                         v2,
                         v3,
@@ -689,11 +693,11 @@ export class SubdividedBezierPatch extends Surface {
                     )
                 ) {
                     hits.add(depth[0]!, ip[0]!, normal[0]!);
-                    if (hits.isFull()) return hits.count;
+                    if (hits.isFull()) return hits.getCount();
                 }
             }
         }
-        return hits.count;
+        return hits.getCount();
     }
 
     private intersectGrid(origin: Vector3Dd, direction: Vector3Dd, minimumDepth: number, hits: HitList): number {
@@ -723,7 +727,7 @@ export class SubdividedBezierPatch extends Surface {
                         origin,
                         direction,
                         minimumDepth,
-                        hits.orientNormals,
+                        hits.isOrientNormals(),
                         v[0],
                         v[2],
                         v[1],
@@ -738,7 +742,7 @@ export class SubdividedBezierPatch extends Surface {
                     )
                 ) {
                     hits.add(depth[0]!, ip[0]!, normal[0]!);
-                    if (hits.isFull()) return hits.count;
+                    if (hits.isFull()) return hits.getCount();
                 }
                 n = this.gridPlaneNormals.get(Math.trunc(this.planeIndex(i, 2 * j + 1)));
                 if (n.x() === 0.0 && n.y() === 0.0 && n.z() === 0.0) {
@@ -749,7 +753,7 @@ export class SubdividedBezierPatch extends Surface {
                         origin,
                         direction,
                         minimumDepth,
-                        hits.orientNormals,
+                        hits.isOrientNormals(),
                         v[1],
                         v[2],
                         v[3],
@@ -764,11 +768,11 @@ export class SubdividedBezierPatch extends Surface {
                     )
                 ) {
                     hits.add(depth[0]!, ip[0]!, normal[0]!);
-                    if (hits.isFull()) return hits.count;
+                    if (hits.isFull()) return hits.getCount();
                 }
             }
         }
-        return hits.count;
+        return hits.getCount();
     }
 
     private intersectSmooth(origin: Vector3Dd, direction: Vector3Dd, minimumDepth: number, hits: HitList): number {
@@ -799,7 +803,7 @@ export class SubdividedBezierPatch extends Surface {
                             origin,
                             direction,
                             minimumDepth,
-                            hits.orientNormals,
+                            hits.isOrientNormals(),
                             v0,
                             v2,
                             v1,
@@ -814,7 +818,7 @@ export class SubdividedBezierPatch extends Surface {
                         )
                     ) {
                         hits.add(depth[0]!, ip[0]!, normal[0]!);
-                        if (hits.isFull()) return hits.count;
+                        if (hits.isFull()) return hits.getCount();
                     }
                 }
                 n = this.gridPlaneNormals.get(Math.trunc(this.planeIndex(i, 2 * j + 1)));
@@ -830,7 +834,7 @@ export class SubdividedBezierPatch extends Surface {
                         origin,
                         direction,
                         minimumDepth,
-                        hits.orientNormals,
+                        hits.isOrientNormals(),
                         v1,
                         v2,
                         v3,
@@ -845,11 +849,11 @@ export class SubdividedBezierPatch extends Surface {
                     )
                 ) {
                     hits.add(depth[0]!, ip[0]!, normal[0]!);
-                    if (hits.isFull()) return hits.count;
+                    if (hits.isFull()) return hits.getCount();
                 }
             }
         }
-        return hits.count;
+        return hits.getCount();
     }
 
     private subdivide(
@@ -860,7 +864,7 @@ export class SubdividedBezierPatch extends Surface {
         depth: number,
         hits: HitList,
     ): void {
-        if (hits.used >= hits.maximum) {
+        if (hits.getUsed() >= hits.getMaximum()) {
             return;
         }
         let center: Vector3Dd[] = [new Vector3Dd()];
@@ -949,7 +953,7 @@ export class SubdividedBezierPatch extends Surface {
                 origin,
                 direction,
                 minimumDepth,
-                hits.orientNormals,
+                hits.isOrientNormals(),
                 c0,
                 c1,
                 c2,
@@ -974,7 +978,7 @@ export class SubdividedBezierPatch extends Surface {
                 origin,
                 direction,
                 minimumDepth,
-                hits.orientNormals,
+                hits.isOrientNormals(),
                 c0,
                 c2,
                 c3,
@@ -999,7 +1003,7 @@ export class SubdividedBezierPatch extends Surface {
         index: number,
         hits: HitList,
     ): void {
-        if (hits.used >= hits.maximum) {
+        if (hits.getUsed() >= hits.getMaximum()) {
             return;
         }
         const node: SubdividedBezierPatchNode = this.nodes.get(index);
@@ -1024,12 +1028,14 @@ export class SubdividedBezierPatch extends Surface {
         );
     }
 
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef`
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef`
     private collectHits(
         ray: Ray,
         query: RayCrossingQuery,
         count: number[],
-        depths: number[],
-        normals: Vector3Dd[],
+        depthsRef: number[],
+        normalsRef: Vector3Dd[],
     ): RayFirstHitStatus {
         count[0] = 0;
         const o: Vector3Dd = ray.getOrigin();
@@ -1063,14 +1069,14 @@ export class SubdividedBezierPatch extends Surface {
             query.getMinT(),
             0,
             SubdividedBezierPatch.MAXIMUM_HITS,
-            depths,
+            depthsRef,
             points,
-            normals,
+            normalsRef,
         );
         // A full budget may have hidden further hits.
         if (found >= SubdividedBezierPatch.MAXIMUM_HITS) return RayFirstHitStatus.Indeterminate;
         for (let i = 0; i < found; i++) {
-            if (!Double.isFinite(depths[i]!)) return RayFirstHitStatus.Indeterminate;
+            if (!Double.isFinite(depthsRef[i]!)) return RayFirstHitStatus.Indeterminate;
         }
         count[0] = found;
         return RayFirstHitStatus.Hit;
@@ -1303,15 +1309,18 @@ export class SubdividedBezierPatch extends Surface {
     // SmoothGrid, interpolated) normal. alreadyUsed hits of a shared budget of
     // maximumHits are already spent; returns how many were added, at most
     // maximumHits - alreadyUsed, written from index 0 of the arrays.
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef`
+    /// BORROW: `pointsRef`: kept in attribute `pointsRef`
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef`
     public intersect(
         origin: Vector3Dd,
         direction: Vector3Dd,
         minimumDepth: number,
         alreadyUsed: number,
         maximumHits: number,
-        depths: number[],
-        points: Vector3Dd[],
-        normals: Vector3Dd[],
+        depthsRef: number[],
+        pointsRef: Vector3Dd[],
+        normalsRef: Vector3Dd[],
     ): number {
         return this.intersectWith(
             origin,
@@ -1320,24 +1329,27 @@ export class SubdividedBezierPatch extends Surface {
             false,
             alreadyUsed,
             maximumHits,
-            depths,
-            points,
-            normals,
+            depthsRef,
+            pointsRef,
+            normalsRef,
         );
     }
 
     // As intersect, with every normal turned to the u x v side of its
     // triangle; the PovRay SmoothGrid interpolation can leave it reversed or,
     // dividing by zero, not finite, and then the triangle normal is used.
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef`
+    /// BORROW: `pointsRef`: kept in attribute `pointsRef`
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef`
     public intersectOriented(
         origin: Vector3Dd,
         direction: Vector3Dd,
         minimumDepth: number,
         alreadyUsed: number,
         maximumHits: number,
-        depths: number[],
-        points: Vector3Dd[],
-        normals: Vector3Dd[],
+        depthsRef: number[],
+        pointsRef: Vector3Dd[],
+        normalsRef: Vector3Dd[],
     ): number {
         return this.intersectWith(
             origin,
@@ -1346,12 +1358,13 @@ export class SubdividedBezierPatch extends Surface {
             true,
             alreadyUsed,
             maximumHits,
-            depths,
-            points,
-            normals,
+            depthsRef,
+            pointsRef,
+            normalsRef,
         );
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copyGeometry(): Geometry {
         return new SubdividedBezierPatch(this);
     }
@@ -1377,14 +1390,15 @@ export class SubdividedBezierPatch extends Surface {
         if (!result.setFinite(low, high)) result.setIndeterminate();
     }
 
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call
     public override queryFirstHit(
         ray: Ray,
         query: RayCrossingQuery,
-        hit: RayHit | null,
-        boundary: RayBoundary | null = null,
+        hitRef: RayHit | null,
+        boundaryRef: RayBoundary | null = null,
     ): RayFirstHitStatus {
-        if (hit !== null) hit.clear();
-        if (boundary !== null) boundary.assign(new RayBoundary());
+        if (hitRef !== null) hitRef.clear();
+        if (boundaryRef !== null) boundaryRef.assign(new RayBoundary());
         let depths: number[] = new Array<number>(SubdividedBezierPatch.MAXIMUM_HITS).fill(0);
         let normals: Vector3Dd[] = Array.from({ length: SubdividedBezierPatch.MAXIMUM_HITS }, () => new Vector3Dd());
         for (let i = 0; i < SubdividedBezierPatch.MAXIMUM_HITS; i++) normals[i] = new Vector3Dd();
@@ -1397,29 +1411,30 @@ export class SubdividedBezierPatch extends Surface {
             if (depths[i]! <= query.getMaxT() && (best < 0 || depths[i]! < depths[best]!)) best = i;
         }
         if (best < 0) return RayFirstHitStatus.Miss;
-        if (boundary !== null) boundary.assign(new RayBoundary(depths[best]!, this, false, best));
-        if (hit !== null) {
-            hit.setHitDistance(depths[best]!);
-            if (hit.shouldStoreRay()) hit.setRay(ray.withT(depths[best]!));
-            if (hit.needsAnySurfaceData()) {
-                hit.beginDetailEvaluation();
-                if (hit.needsPoint()) {
-                    hit.setPoint(ray.getOrigin().add(ray.getDirection().multiply(depths[best]!)));
-                    hit.markDetailAvailable(RayHit.DETAIL_POINT);
+        if (boundaryRef !== null) boundaryRef.assign(new RayBoundary(depths[best]!, this, false, best));
+        if (hitRef !== null) {
+            hitRef.setHitDistance(depths[best]!);
+            if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(depths[best]!));
+            if (hitRef.needsAnySurfaceData()) {
+                hitRef.beginDetailEvaluation();
+                if (hitRef.needsPoint()) {
+                    hitRef.setPoint(ray.getOrigin().add(ray.getDirection().multiply(depths[best]!)));
+                    hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
                 }
-                if (hit.needsNormal()) {
-                    hit.setNormal(normals[best]!);
-                    hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+                if (hitRef.needsNormal()) {
+                    hitRef.setNormal(normals[best]!);
+                    hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
                 }
             }
         }
         return RayFirstHitStatus.Hit;
     }
 
-    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit | null): RayFirstHitStatus {
-        if (hit !== null) hit.clear();
+    /// BORROW: `hitRef`: valid during the call
+    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hitRef: RayHit | null): RayFirstHitStatus {
+        if (hitRef !== null) hitRef.clear();
         if (
-            hit === null ||
+            hitRef === null ||
             boundary.getGeometry() !== this ||
             !Double.isFinite(boundary.getT()) ||
             boundary.getSurfaceIndex() < 0 ||
@@ -1442,16 +1457,16 @@ export class SubdividedBezierPatch extends Surface {
         if (status !== RayFirstHitStatus.Hit) return status;
         const index: number = Math.trunc(boundary.getSurfaceIndex());
         if (index >= count || depths[index] !== boundary.getT()) return RayFirstHitStatus.Indeterminate;
-        hit.setHitDistance(boundary.getT());
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
-        hit.beginDetailEvaluation();
-        if (hit.needsPoint()) {
-            hit.setPoint(ray.getOrigin().add(ray.getDirection().multiply(boundary.getT())));
-            hit.markDetailAvailable(RayHit.DETAIL_POINT);
+        hitRef.setHitDistance(boundary.getT());
+        if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(boundary.getT()));
+        hitRef.beginDetailEvaluation();
+        if (hitRef.needsPoint()) {
+            hitRef.setPoint(ray.getOrigin().add(ray.getDirection().multiply(boundary.getT())));
+            hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
-        if (hit.needsNormal()) {
-            hit.setNormal(boundary.isNormalReversed() ? normals[index]!.multiply(-1.0) : normals[index]!);
-            hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+        if (hitRef.needsNormal()) {
+            hitRef.setNormal(boundary.isNormalReversed() ? normals[index]!.multiply(-1.0) : normals[index]!);
+            hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
         return RayFirstHitStatus.Hit;
     }
@@ -1488,28 +1503,32 @@ export class SubdividedBezierPatch extends Surface {
 
     // Like PovRay, ignores hits nearer than POVRAY_MINIMUM_DEPTH: the
     // overlapping pieces of an adaptive subdivision would shadow themselves.
-    public override doIntersectionFirstHit(ray: Ray, hit: RayHit): boolean;
-    public override doIntersectionFirstHit(ray: Ray, hit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(ray: Ray, hit: RayHit | null): boolean {
+    /// BORROW: `hitRef`: valid during the call
+    public override doIntersectionFirstHit(ray: Ray, hitRef: RayHit): boolean;
+    /// BORROW: `hitRef`: valid during the call
+    public override doIntersectionFirstHit(ray: Ray, hitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(ray: Ray, hitRef: RayHit | null): boolean {
         return (
             this.queryFirstHit(
                 ray,
                 new RayCrossingQuery(SubdividedBezierPatch.POVRAY_MINIMUM_DEPTH, Double.POSITIVE_INFINITY),
-                hit,
+                hitRef,
             ) === RayFirstHitStatus.Hit
         );
     }
 
-    public override doExtraInformation(ray: Ray, t: number, hit: RayHit): void;
-    public override doExtraInformation(ray: Ray, t: number, hit: RayHit | null): void;
-    public override doExtraInformation(ray: Ray, t: number, hit: RayHit | null): void {
-        if (hit === null) return;
-        hit.beginDetailEvaluation();
-        if (hit.needsPoint()) {
-            hit.setPoint(ray.getOrigin().add(ray.getDirection().multiply(t)));
-            hit.markDetailAvailable(RayHit.DETAIL_POINT);
+    /// BORROW: `hitRef`: valid during the call
+    public override doExtraInformation(ray: Ray, t: number, hitRef: RayHit): void;
+    /// BORROW: `hitRef`: valid during the call
+    public override doExtraInformation(ray: Ray, t: number, hitRef: RayHit | null): void;
+    public override doExtraInformation(ray: Ray, t: number, hitRef: RayHit | null): void {
+        if (hitRef === null) return;
+        hitRef.beginDetailEvaluation();
+        if (hitRef.needsPoint()) {
+            hitRef.setPoint(ray.getOrigin().add(ray.getDirection().multiply(t)));
+            hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
-        if (!hit.needsNormal()) return;
+        if (!hitRef.needsNormal()) return;
         let depths: number[] = new Array<number>(SubdividedBezierPatch.MAXIMUM_HITS).fill(0);
         let normals: Vector3Dd[] = Array.from({ length: SubdividedBezierPatch.MAXIMUM_HITS }, () => new Vector3Dd());
         for (let i = 0; i < SubdividedBezierPatch.MAXIMUM_HITS; i++) normals[i] = new Vector3Dd();
@@ -1526,11 +1545,12 @@ export class SubdividedBezierPatch extends Surface {
             if (best < 0 || JavaMath.abs(depths[i]! - t) < JavaMath.abs(depths[best]! - t)) best = i;
         }
         if (best >= 0 && JavaMath.abs(depths[best]! - t) <= 1.0e-6 * (1.0 + JavaMath.abs(t))) {
-            hit.setNormal(normals[best]!);
-            hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+            hitRef.setNormal(normals[best]!);
+            hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array {
         let bounds: GeometryBounds = new GeometryBounds();
         this.getBounds(bounds);
@@ -1550,18 +1570,65 @@ export class SubdividedBezierPatch extends Surface {
 // The hit sink of every strategy; returns false once the hit budget is spent.
 // cpp private nested class SubdividedBezierPatch::HitList.
 class HitList {
-    public used: number = 0;
-    public maximum: number = 0;
-    public count: number = 0;
-    public depths: number[] = [];
-    public points: Vector3Dd[] = [];
-    public normals: Vector3Dd[] = [];
-    public orientNormals: boolean = false;
+    private used: number = 0;
+    private maximum: number = 0;
+    private count: number = 0;
+    /// BORROW: output array of the caller; valid during the query
+    private depthsRef: number[] = [];
+    /// BORROW: output array of the caller; valid during the query
+    private pointsRef: Vector3Dd[] = [];
+    /// BORROW: output array of the caller; valid during the query
+    private normalsRef: Vector3Dd[] = [];
+    private orientNormals: boolean = false;
+
+    public getUsed(): number {
+        return this.used;
+    }
+
+    public setUsed(value: number): void {
+        this.used = value;
+    }
+
+    public getMaximum(): number {
+        return this.maximum;
+    }
+
+    public setMaximum(value: number): void {
+        this.maximum = value;
+    }
+
+    public getCount(): number {
+        return this.count;
+    }
+
+    public setCount(value: number): void {
+        this.count = value;
+    }
+
+    public setDepths(value: number[]): void {
+        this.depthsRef = value;
+    }
+
+    public setPoints(value: Vector3Dd[]): void {
+        this.pointsRef = value;
+    }
+
+    public setNormals(value: Vector3Dd[]): void {
+        this.normalsRef = value;
+    }
+
+    public isOrientNormals(): boolean {
+        return this.orientNormals;
+    }
+
+    public setOrientNormals(value: boolean): void {
+        this.orientNormals = value;
+    }
     public add(depth: number, point: Vector3Dd, normal: Vector3Dd): boolean {
         if (this.used + this.count >= this.maximum) return false;
-        this.depths[this.count] = depth;
-        this.points[this.count] = point;
-        this.normals[this.count] = normal;
+        this.depthsRef[this.count] = depth;
+        this.pointsRef[this.count] = point;
+        this.normalsRef[this.count] = normal;
         this.count++;
         return true;
     }

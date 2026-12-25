@@ -458,8 +458,8 @@ export class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
 
         // flip edges and updates the set of edges to be flipped
         while (!edgeSet.isEmpty()) {
-            const f = edgeSet.first().edge.getFirst()!;
-            const indf = edgeSet.first().edge.getSecond()!;
+            const f = edgeSet.first().getEdge().getFirst()!;
+            const indf = edgeSet.first().getEdge().getSecond()!;
 
             // erase from edgeSet the 4 edges of the wing of the edge to be
             // flipped (the first one), i.e. the edges of the faces f and
@@ -506,14 +506,18 @@ export namespace _ConstrainedDelaunayTriangulation2 {
     be flipped. The order is an implementation detail: section [LAWS1977].3.2.1 ends with any.
     */
     export class PositionedEdge {
-        public readonly edge: Edge;
-        public readonly first: Vector2Dd;
-        public readonly second: Vector2Dd;
+        private readonly edge: Edge;
+        private readonly first: Vector2Dd;
+        private readonly second: Vector2Dd;
 
         public constructor(e: Edge) {
             this.edge = e;
             this.first = new Vector2Dd(e.getFirst()!.vertex(ccw(e.getSecond()!)).point());
             this.second = new Vector2Dd(e.getFirst()!.vertex(cw(e.getSecond()!)).point());
+        }
+
+        public getEdge(): Edge {
+            return this.edge;
         }
 
         public compareTo(other: PositionedEdge): number {

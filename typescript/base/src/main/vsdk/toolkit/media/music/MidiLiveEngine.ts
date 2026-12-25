@@ -22,7 +22,8 @@ export interface MidiLiveEngine {
     /**
     Takes the last samples that were made, both sides joined, from -1 to 1 and from the oldest one, silence included
     */
-    readWave(samples: number[]): void;
+    /// BORROW: `samplesRef`: valid during the call
+    readWave(samplesRef: number[]): void;
 
     /**
     The frames of a second of the wave

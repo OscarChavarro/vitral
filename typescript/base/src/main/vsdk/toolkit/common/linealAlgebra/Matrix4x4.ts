@@ -101,15 +101,16 @@ export class Matrix4x4 {
         dst.setZ(this.m[2][0] * sx + this.m[2][1] * sy + this.m[2][2] * sz);
     }
 
-    public transformPoint4D(src: Vector4D, dst: Vector4D): void {
-        const sx = src.x();
-        const sy = src.y();
-        const sz = src.z();
-        const sw = src.w();
-        dst.setX(this.m[0][0] * sx + this.m[0][1] * sy + this.m[0][2] * sz + this.m[0][3] * sw);
-        dst.setY(this.m[1][0] * sx + this.m[1][1] * sy + this.m[1][2] * sz + this.m[1][3] * sw);
-        dst.setZ(this.m[2][0] * sx + this.m[2][1] * sy + this.m[2][2] * sz + this.m[2][3] * sw);
-        dst.setW(this.m[3][0] * sx + this.m[3][1] * sy + this.m[3][2] * sz + this.m[3][3] * sw);
+    /// BORROW: `srcRef`, `dstRef`: valid during the call
+    public transformPoint4D(srcRef: Vector4D, dstRef: Vector4D): void {
+        const sx = srcRef.x();
+        const sy = srcRef.y();
+        const sz = srcRef.z();
+        const sw = srcRef.w();
+        dstRef.setX(this.m[0][0] * sx + this.m[0][1] * sy + this.m[0][2] * sz + this.m[0][3] * sw);
+        dstRef.setY(this.m[1][0] * sx + this.m[1][1] * sy + this.m[1][2] * sz + this.m[1][3] * sw);
+        dstRef.setZ(this.m[2][0] * sx + this.m[2][1] * sy + this.m[2][2] * sz + this.m[2][3] * sw);
+        dstRef.setW(this.m[3][0] * sx + this.m[3][1] * sy + this.m[3][2] * sz + this.m[3][3] * sw);
     }
 
     public recoverRotationParameters(angle: number[], axis: Vector3D): void {

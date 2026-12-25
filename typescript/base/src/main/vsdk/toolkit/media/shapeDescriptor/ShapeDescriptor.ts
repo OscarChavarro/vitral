@@ -11,6 +11,8 @@ export abstract class ShapeDescriptor extends MediaEntity {
     public setLabel(label: string): void {
         this.label = label;
     }
+    /// OWN (return): new array, or null when there is none; the caller owns it
     public abstract getFeatureVector(): Float64Array;
-    public abstract setFeatureVector(vector: Float64Array | number[]): void;
+    /// BORROW: `vectorRef`: valid during the call
+    public abstract setFeatureVector(vectorRef: Float64Array | number[]): void;
 }

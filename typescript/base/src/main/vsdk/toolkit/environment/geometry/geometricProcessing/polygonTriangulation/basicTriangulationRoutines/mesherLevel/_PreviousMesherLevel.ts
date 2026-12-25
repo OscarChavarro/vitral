@@ -24,7 +24,8 @@ import type { _TriangulationMesherLevelTraits2 } from "./_TriangulationMesherLev
 
 /** What a mesher level needs from the previous one (section [RINE2007].3.2). */
 export interface _PreviousMesherLevel {
-    refine(visitor: _MeshVisitor<never>): void;
+    /// BORROW: `visitorRef`: valid during the call
+    refine(visitorRef: _MeshVisitor<never>): void;
 
     checkRefinementPoint(p: Vector2Dd, zone: _TriangulationMesherLevelTraits2.Zone): _RefinementPointStatus;
 

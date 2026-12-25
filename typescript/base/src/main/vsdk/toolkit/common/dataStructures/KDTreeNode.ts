@@ -1,9 +1,13 @@
 export class KDTreeNode<T> {
-    private loson: KDTreeNode<T> | null = null;
-    private hison: KDTreeNode<T> | null = null;
+    /// ARENA: node of the same `KDTree`; released with the tree
+    private losonRef: KDTreeNode<T> | null = null;
+    /// ARENA: node of the same `KDTree`; released with the tree
+    private hisonRef: KDTreeNode<T> | null = null;
     private rawFlags: number;
+    /// BORROW: `dataRef`: copy made by the tree and held by its nodes, or element of the caller when the tree does not
+    /// copy its data; must outlive the tree
     public constructor(
-        private readonly data: T,
+        private readonly dataRef: T,
         flags: number,
     ) {
         this.rawFlags = flags & 0xfff0;
@@ -15,28 +19,33 @@ export class KDTreeNode<T> {
         this.rawFlags = (this.rawFlags & 0xfff0) | axis;
     }
 
+    /// ARENA (return): node of the same `KDTree`, or null; released with the tree
     public getLoson(): KDTreeNode<T> | null {
-        return this.loson;
+        return this.losonRef;
     }
 
-    public setLoson(value: KDTreeNode<T> | null): void {
-        this.loson = value;
+    /// ARENA: `valueRef`: node of the same `KDTree`, or null; released with the tree
+    public setLoson(valueRef: KDTreeNode<T> | null): void {
+        this.losonRef = valueRef;
     }
 
+    /// ARENA (return): node of the same `KDTree`, or null; released with the tree
     public getHison(): KDTreeNode<T> | null {
-        return this.hison;
+        return this.hisonRef;
     }
 
-    public setHison(value: KDTreeNode<T> | null): void {
-        this.hison = value;
+    /// ARENA: `valueRef`: node of the same `KDTree`, or null; released with the tree
+    public setHison(valueRef: KDTreeNode<T> | null): void {
+        this.hisonRef = valueRef;
     }
 
     public getRawFlags(): number {
         return this.rawFlags;
     }
 
+    /// BORROW (return): attribute `dataRef`: copy held by the tree, or element of the caller
     public getData(): T {
-        return this.data;
+        return this.dataRef;
     }
 
     public setRawFlags(value: number): void {

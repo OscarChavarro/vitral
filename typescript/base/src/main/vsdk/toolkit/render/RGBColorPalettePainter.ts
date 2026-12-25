@@ -38,9 +38,9 @@ export class RGBColorPalettePainter {
 
     /**
     Adds the bar of a palette to a list (nothing for an empty palette).
-    @param out list that receives the primitives, in pixels of the viewport
+    @param outRef list that receives the primitives, in pixels of the viewport
     from its upper left corner
-    @param palette the palette to present
+    @param paletteRef the palette to present
     @param name the name written over the bar, such as `"palette[0]"`
     @param selectedColor the index of the color the triangles point to, or
     -1 for none
@@ -49,9 +49,10 @@ export class RGBColorPalettePainter {
     @param measurer measures the code of the selected color as the backend
     draws it, to end it beside the left triangle
     */
+    /// BORROW: `outRef`, `paletteRef`: valid during the call
     public static paint(
-        out: Gizmo2DDrawList,
-        palette: RGBColorPalette,
+        outRef: Gizmo2DDrawList,
+        paletteRef: RGBColorPalette,
         name: string,
         selectedColor: number,
         viewportWidth: number,
@@ -59,7 +60,7 @@ export class RGBColorPalettePainter {
         measurer: InputGizmo2DPainter.TextMeasurer,
     ): void {
         const self = RGBColorPalettePainter;
-        const count = palette.size();
+        const count = paletteRef.size();
         if (count <= 0) {
             return;
         }
@@ -69,13 +70,13 @@ export class RGBColorPalettePainter {
         const left = viewportWidth - self.RIGHT_MARGIN - barWidth;
         const band = barHeight / count;
 
-        self.paintBar(out, palette, left, top, barWidth, barHeight);
+        self.paintBar(outRef, paletteRef, left, top, barWidth, barHeight);
         const selected = selectedColor >= 0 && selectedColor < count;
         const y = top + (selectedColor + 0.5) * band;
         if (selected) {
-            self.addPointers(out, left, barWidth, y);
+            self.addPointers(outRef, left, barWidth, y);
         }
-        out.addOverlayLabel(
+        outRef.addOverlayLabel(
             left + barWidth / 2.0,
             top / 2.0,
             name,
@@ -84,9 +85,9 @@ export class RGBColorPalettePainter {
             Gizmo2DDrawList.Alignment.CENTER,
         );
         if (selected) {
-            const code = self.colorCode(palette.getColorAt(selectedColor) ?? self.BLACK);
+            const code = self.colorCode(paletteRef.getColorAt(selectedColor) ?? self.BLACK);
             const right = left - self.BORDER_GAP - self.TRIANGLE_GAP - self.TRIANGLE_SIZE - self.CODE_GAP;
-            out.addOverlayLabel(
+            outRef.addOverlayLabel(
                 right - measurer.getTextWidth(code, self.FONT_SIZE) / 2.0,
                 y,
                 code,
@@ -127,23 +128,24 @@ export class RGBColorPalettePainter {
     /**
     Adds the bands of the colors of a palette, from the first one at the top,
     and the white frame around them (nothing for an empty palette).
-    @param out list that receives the primitives
-    @param palette the palette
+    @param outRef list that receives the primitives
+    @param paletteRef the palette
     @param left left pixel of the bar
     @param top upper pixel of the bar
     @param barWidth width of the bar, in pixels
     @param barHeight height of the bar, in pixels
     */
+    /// BORROW: `outRef`, `paletteRef`: valid during the call
     public static paintBar(
-        out: Gizmo2DDrawList,
-        palette: RGBColorPalette,
+        outRef: Gizmo2DDrawList,
+        paletteRef: RGBColorPalette,
         left: number,
         top: number,
         barWidth: number,
         barHeight: number,
     ): void {
         const self = RGBColorPalettePainter;
-        const count = palette.size();
+        const count = paletteRef.size();
         if (count <= 0) {
             return;
         }
@@ -151,11 +153,11 @@ export class RGBColorPalettePainter {
         for (let i = 0; i < count; i++) {
             const y0 = Math.round(top + i * band);
             const y1 = Math.round(top + (i + 1) * band);
-            const color = palette.getColorAt(i);
-            out.addOverlayRectangle(left, y0, barWidth, Math.max(1, y1 - y0), color ?? self.BLACK);
+            const color = paletteRef.getColorAt(i);
+            outRef.addOverlayRectangle(left, y0, barWidth, Math.max(1, y1 - y0), color ?? self.BLACK);
         }
         self.addFrame(
-            out,
+            outRef,
             left - self.BORDER_GAP,
             top - self.BORDER_GAP,
             barWidth + 2 * self.BORDER_GAP,
@@ -163,30 +165,32 @@ export class RGBColorPalettePainter {
         );
     }
 
-    private static addFrame(out: Gizmo2DDrawList, x: number, y: number, width: number, height: number): void {
+    /// BORROW: `outRef`: valid during the call
+    private static addFrame(outRef: Gizmo2DDrawList, x: number, y: number, width: number, height: number): void {
         const self = RGBColorPalettePainter;
         const right = x + width;
         const bottom = y + height;
-        out.addOverlayLine(x, y, right, y, self.WHITE, self.BORDER_WIDTH);
-        out.addOverlayLine(right, y, right, bottom, self.WHITE, self.BORDER_WIDTH);
-        out.addOverlayLine(right, bottom, x, bottom, self.WHITE, self.BORDER_WIDTH);
-        out.addOverlayLine(x, bottom, x, y, self.WHITE, self.BORDER_WIDTH);
+        outRef.addOverlayLine(x, y, right, y, self.WHITE, self.BORDER_WIDTH);
+        outRef.addOverlayLine(right, y, right, bottom, self.WHITE, self.BORDER_WIDTH);
+        outRef.addOverlayLine(right, bottom, x, bottom, self.WHITE, self.BORDER_WIDTH);
+        outRef.addOverlayLine(x, bottom, x, y, self.WHITE, self.BORDER_WIDTH);
     }
 
     /** The two triangles at the sides of the bar, pointing to the height y. */
-    private static addPointers(out: Gizmo2DDrawList, left: number, barWidth: number, y: number): void {
+    /// BORROW: `outRef`: valid during the call
+    private static addPointers(outRef: Gizmo2DDrawList, left: number, barWidth: number, y: number): void {
         const self = RGBColorPalettePainter;
         const half = self.TRIANGLE_SIZE / 2.0;
         const before = left - self.BORDER_GAP - self.TRIANGLE_GAP;
         const after = left + barWidth + self.BORDER_GAP + self.TRIANGLE_GAP;
-        out.addPolygon(
+        outRef.addPolygon(
             [before - self.TRIANGLE_SIZE, before, before - self.TRIANGLE_SIZE],
             [y - half, y, y + half],
             0.0,
             self.WHITE,
             1.0,
         );
-        out.addPolygon(
+        outRef.addPolygon(
             [after + self.TRIANGLE_SIZE, after, after + self.TRIANGLE_SIZE],
             [y - half, y, y + half],
             0.0,

@@ -51,8 +51,9 @@ export class _FilledRegionFinder {
         let maximumX = -Infinity;
         let minimumY = Infinity;
         let maximumY = -Infinity;
-        for (const contour of input.getLoops()) {
-            for (const vertex of contour.getVertices()) {
+        /// BORROW: element of `input.getLoops()`; valid in this function
+        for (const contourRef of input.getLoops()) {
+            for (const vertex of contourRef.getVertices()) {
                 minimumX = Math.min(minimumX, vertex.getX());
                 maximumX = Math.max(maximumX, vertex.getX());
                 minimumY = Math.min(minimumY, vertex.getY());
@@ -73,10 +74,11 @@ export class _FilledRegionFinder {
         const scale = this.computeScale(input);
         const result: _ContourData[] = [];
         let flattened = 0;
-        for (const loop of input.getLoops()) {
-            if (loop.getVertices().length === 0) continue;
+        /// BORROW: element of `input.getLoops()`; valid in this function
+        for (const loopRef of input.getLoops()) {
+            if (loopRef.getVertices().length === 0) continue;
             const contour = new _ContourData();
-            for (const vertex of loop.getVertices())
+            for (const vertex of loopRef.getVertices())
                 contour
                     .getVertices()
                     .push(new _IndexedVertex(scale * vertex.getX(), scale * vertex.getY(), flattened++));

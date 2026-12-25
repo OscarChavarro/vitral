@@ -38,28 +38,31 @@ export class PolygonalSurface extends Surface {
     Changes the detail of a hit on polygon `face` after the mesh filled it.
     The default changes nothing.
     */
-    protected refineDetail(_face: number, _normalReversed: boolean, _hit: RayHit): void {}
+    /// BORROW: `_hitRef`: valid during the call
+    protected refineDetail(_face: number, _normalReversed: boolean, _hitRef: RayHit): void {}
 
     public getPolygonCount(): number {
         return this.mesh.getFaceCount();
     }
 
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean {
         let local: RayHit = new RayHit();
         return (
             this.queryFirstHit(
                 inRay,
                 new RayCrossingQuery(VSDK.EPSILON, Double.POSITIVE_INFINITY),
-                outHit !== null ? outHit : local,
+                outHitRef !== null ? outHitRef : local,
             ) === RayFirstHitStatus.Hit
         );
     }
 
-    public override doExtraInformation(inRay: Ray, inT: number, outHit: RayHit): void {
-        if (outHit !== null) {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outHitRef: RayHit): void {
+        if (outHitRef !== null) {
             const t = new Float64Array([inT]);
             this.mesh.getFaceNear(inRay, inT, t);
-            this.queryFirstHit(inRay, new RayCrossingQuery(t[0]!, t[0]!), outHit);
+            this.queryFirstHit(inRay, new RayCrossingQuery(t[0]!, t[0]!), outHitRef);
         }
     }
 
@@ -75,41 +78,43 @@ export class PolygonalSurface extends Surface {
         return this.mesh.emitRayCrossings(ray, query, owned);
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call
     public override queryFirstHit(
         ray: Ray,
         query: RayCrossingQuery,
-        result: RayHit | null,
-        boundary: RayBoundary | null = null,
+        resultRef: RayHit | null,
+        boundaryRef: RayBoundary | null = null,
     ): RayFirstHitStatus {
         let inner: RayBoundary = new RayBoundary();
-        let status: RayFirstHitStatus = this.mesh.queryFirstHit(ray, query, result, inner);
-        if (boundary !== null) {
-            boundary.assign(new RayBoundary());
+        let status: RayFirstHitStatus = this.mesh.queryFirstHit(ray, query, resultRef, inner);
+        if (boundaryRef !== null) {
+            boundaryRef.assign(new RayBoundary());
         }
         if (status !== RayFirstHitStatus.Hit) {
             return status;
         }
-        if (boundary !== null) {
-            boundary.assign(new RayBoundary(inner.getT(), this, false, inner.getSurfaceIndex()));
+        if (boundaryRef !== null) {
+            boundaryRef.assign(new RayBoundary(inner.getT(), this, false, inner.getSurfaceIndex()));
         }
-        if (result !== null && result.needsAnySurfaceData()) {
-            this.refineDetail(Math.trunc(inner.getSurfaceIndex()), false, result);
+        if (resultRef !== null && resultRef.needsAnySurfaceData()) {
+            this.refineDetail(Math.trunc(inner.getSurfaceIndex()), false, resultRef);
         }
         return status;
     }
 
-    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit): RayFirstHitStatus {
+    /// BORROW: `hitRef`: valid during the call
+    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hitRef: RayHit): RayFirstHitStatus {
         if (boundary.getGeometry() !== this) {
-            if (hit !== null) {
-                hit.clear();
+            if (hitRef !== null) {
+                hitRef.clear();
             }
             return RayFirstHitStatus.InvalidInput;
         }
         let inner: RayBoundary = new RayBoundary(boundary);
         inner.setGeometry(this.mesh);
-        let status: RayFirstHitStatus = this.mesh.querySurfaceDetail(ray, inner, hit);
+        let status: RayFirstHitStatus = this.mesh.querySurfaceDetail(ray, inner, hitRef);
         if (status === RayFirstHitStatus.Hit) {
-            this.refineDetail(Math.trunc(boundary.getSurfaceIndex()), boundary.isNormalReversed(), hit);
+            this.refineDetail(Math.trunc(boundary.getSurfaceIndex()), boundary.isNormalReversed(), hitRef);
         }
         return status;
     }
@@ -118,6 +123,7 @@ export class PolygonalSurface extends Surface {
         this.mesh.getBounds(result);
     }
 
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array {
         return this.mesh.getMinMax();
     }
@@ -127,6 +133,7 @@ export class PolygonalSurface extends Surface {
     `PolygonMesh.exportToPolyhedralBoundedSolid`), owned by the caller, or
     nullptr
     */
+    /// OWN (return): new solid, null when it can not be built; the caller owns it
     public exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid | null {
         return this.mesh.exportToPolyhedralBoundedSolid();
     }

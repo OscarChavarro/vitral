@@ -53,6 +53,7 @@ export class PcmSoundConverter {
     }
 
     /** The whole sound in another format, of 16 bits; without samples when a sample rate is not positive */
+    /// OWN (return): new object; the caller owns it
     public static convert(sound: PcmSound, sampleRate: number, channels: number): PcmSound {
         if (sound.getSampleRate() <= 0 || sampleRate <= 0) {
             return PcmSound.ofSamples(sampleRate, channels, new Int16Array(0));

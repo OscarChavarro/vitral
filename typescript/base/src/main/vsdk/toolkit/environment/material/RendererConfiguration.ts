@@ -118,27 +118,28 @@ export class RendererConfiguration extends FundamentalEntity {
     into this object, as Java's `clone(RendererConfiguration)`.
     */
     public override clone(): RendererConfiguration;
-    public override clone(other: RendererConfiguration): void;
-    public override clone(other?: RendererConfiguration): RendererConfiguration | void {
-        if (other !== undefined) {
-            this.shadingType = other.shadingType;
-            this.surfaces = other.surfaces;
-            this.wires = other.wires;
-            this.boundingVolume = other.boundingVolume;
-            this.selectionCorners = other.selectionCorners;
-            this.texture = other.texture;
-            this.bumpMap = other.bumpMap;
-            this.points = other.points;
-            this.normals = other.normals;
-            this.trianglesNormals = other.trianglesNormals;
-            this.withShadows = other.withShadows;
-            this.lodHint = other.lodHint;
-            this.wireColor = new ColorRgb(other.wireColor);
-            this.boundingVolumeColor = new ColorRgb(other.boundingVolumeColor);
-            this.useVertexColors = other.useVertexColors;
-            this.vertexNormalSmoothingThresholdDegrees = other.vertexNormalSmoothingThresholdDegrees;
-            this.meshAccelerationMethod = other.meshAccelerationMethod;
-            this.indirectIlluminationModels = other.indirectIlluminationModels;
+    /// BORROW: `otherRef`: valid during the call
+    public override clone(otherRef: RendererConfiguration): void;
+    public override clone(otherRef?: RendererConfiguration): RendererConfiguration | void {
+        if (otherRef !== undefined) {
+            this.shadingType = otherRef.shadingType;
+            this.surfaces = otherRef.surfaces;
+            this.wires = otherRef.wires;
+            this.boundingVolume = otherRef.boundingVolume;
+            this.selectionCorners = otherRef.selectionCorners;
+            this.texture = otherRef.texture;
+            this.bumpMap = otherRef.bumpMap;
+            this.points = otherRef.points;
+            this.normals = otherRef.normals;
+            this.trianglesNormals = otherRef.trianglesNormals;
+            this.withShadows = otherRef.withShadows;
+            this.lodHint = otherRef.lodHint;
+            this.wireColor = new ColorRgb(otherRef.wireColor);
+            this.boundingVolumeColor = new ColorRgb(otherRef.boundingVolumeColor);
+            this.useVertexColors = otherRef.useVertexColors;
+            this.vertexNormalSmoothingThresholdDegrees = otherRef.vertexNormalSmoothingThresholdDegrees;
+            this.meshAccelerationMethod = otherRef.meshAccelerationMethod;
+            this.indirectIlluminationModels = otherRef.indirectIlluminationModels;
             return;
         }
 

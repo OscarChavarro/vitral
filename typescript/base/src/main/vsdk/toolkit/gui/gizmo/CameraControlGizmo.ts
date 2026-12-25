@@ -112,12 +112,14 @@ export class CameraControlGizmo extends Gizmo {
     /// Direction (i, j, k) of each region of the cube
     private readonly regionDirections: number[][];
     /// Bodies of the regions, then the compass
+    /// OWN: elements are part of this object; released with it
     private readonly parts: ArrayList<SimpleBody>;
     /// Edges of the boundary representations of the parts, by part
     private edgeSegments: Float32Array[] | null;
 
     //= Presentation ======================================================
-    private camera: Camera | null;
+    /// BORROW: camera of the application, may be null; must outlive this gizmo or be replaced before
+    private cameraRef: Camera | null;
     private readonly hudCamera: Camera;
     private baseSizeInPixels: number;
     private baseMarginInPixels: number;
@@ -155,7 +157,7 @@ export class CameraControlGizmo extends Gizmo {
 
         this.buildModel();
 
-        this.camera = null;
+        this.cameraRef = null;
         this.hudCamera = new Camera();
         this.hudCamera.setProjectionMode(Camera.PROJECTION_MODE_ORTHOGONAL);
         this.hudCamera.setOrthogonalZoom(1.0 / CameraControlGizmo.HUD_HALF_EXTENT);
@@ -213,6 +215,7 @@ export class CameraControlGizmo extends Gizmo {
                     // Centered boxes, placed by the position of the part
                     // (renderers tessellate boxes centered at the origin)
                     const half = new Vector3Dd((bx[1]! - bx[0]!) / 2, (by[1]! - by[0]!) / 2, (bz[1]! - bz[0]!) / 2);
+                    /// OWN: handed to `CameraControlGizmo.createPart`
                     const box = new Box(half.multiply(-1), half);
                     this.parts.add(
                         CameraControlGizmo.createPart(
@@ -226,6 +229,7 @@ export class CameraControlGizmo extends Gizmo {
             }
         }
 
+        /// OWN: handed to `CameraControlGizmo.createPart`
         const compass = new Tube(
             CameraControlGizmo.COMPASS_INTERNAL_RADIUS,
             CameraControlGizmo.COMPASS_EXTERNAL_RADIUS,
@@ -236,7 +240,10 @@ export class CameraControlGizmo extends Gizmo {
         );
     }
 
+    /// OWN: `geometry`: ownership passes to the new body; released with it
+    /// OWN (return): new object; the caller owns it
     private static createPart(geometry: Geometry, position: Vector3Dd, name: string): SimpleBody {
+        /// OWN: returned to the caller
         const body = new SimpleBody();
 
         body.setGeometry(geometry);
@@ -264,15 +271,19 @@ export class CameraControlGizmo extends Gizmo {
     @return the boundary representation of the geometry of the part, in the
     space of the part (its body places it with its position)
     */
+    /// OWN (return): new solid; the caller owns it
     public exportPartToPolyhedralBoundedSolid(part: number): PolyhedralBoundedSolid {
-        const body = this.parts.get(part);
+        /// BORROW: element of `parts`; valid in this function
+        const bodyRef = this.parts.get(part);
+        /// OWN: new solid; returned to the caller
         let brep: PolyhedralBoundedSolid;
 
-        const geometry = body.getGeometry();
-        if (geometry instanceof Tube) {
-            brep = geometry.exportToPolyhedralBoundedSolid(CameraControlGizmo.COMPASS_SLICES);
+        /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+        const geometryRef = bodyRef.getGeometry();
+        if (geometryRef instanceof Tube) {
+            brep = geometryRef.exportToPolyhedralBoundedSolid(CameraControlGizmo.COMPASS_SLICES);
         } else {
-            brep = (geometry as Volume).exportToPolyhedralBoundedSolid() as PolyhedralBoundedSolid;
+            brep = (geometryRef as Volume).exportToPolyhedralBoundedSolid() as PolyhedralBoundedSolid;
         }
         return brep;
     }
@@ -288,14 +299,16 @@ export class CameraControlGizmo extends Gizmo {
         if (this.edgeSegments === null) {
             this.edgeSegments = new Array<Float32Array>(CameraControlGizmo.NUMBER_OF_PARTS);
             for (let p = 0; p < CameraControlGizmo.NUMBER_OF_PARTS; p++) {
+                /// OWN: new solid; released at the end of the loop step
                 const brep = this.exportPartToPolyhedralBoundedSolid(p);
                 const offset = this.parts.get(p).getPosition();
                 const n = brep.getEdgesList().size();
                 const positions = new Float32Array(6 * n);
                 for (let e = 0; e < n; e++) {
-                    const edge: _PolyhedralBoundedSolidEdge = brep.getEdgesList().get(e)!;
-                    const a = edge.getRightHalf()!.getStartingVertex().getPosition().add(offset);
-                    const b = edge.getLeftHalf()!.getStartingVertex().getPosition().add(offset);
+                    /// BORROW: result of `CircularArrayList.get`; valid in this function
+                    const edgeRef: _PolyhedralBoundedSolidEdge = brep.getEdgesList().get(e)!;
+                    const a = edgeRef.getRightHalf()!.getStartingVertex().getPosition().add(offset);
+                    const b = edgeRef.getLeftHalf()!.getStartingVertex().getPosition().add(offset);
                     positions[6 * e] = a.x();
                     positions[6 * e + 1] = a.y();
                     positions[6 * e + 2] = a.z();
@@ -322,8 +335,9 @@ export class CameraControlGizmo extends Gizmo {
     @return the unit vector from the center of the cube towards the region
     */
     public getRegionDirection(region: number): Vector3Dd {
-        const d = this.regionDirections[region]!;
-        return new Vector3Dd(d[0]!, d[1]!, d[2]!).normalized();
+        /// BORROW: element of `regionDirections`; valid in this function
+        const dRef = this.regionDirections[region]!;
+        return new Vector3Dd(dRef[0]!, dRef[1]!, dRef[2]!).normalized();
     }
 
     /**
@@ -334,8 +348,9 @@ export class CameraControlGizmo extends Gizmo {
     */
     public findRegion(i: number, j: number, k: number): number {
         for (let r = 0; r < CameraControlGizmo.NUMBER_OF_CUBE_REGIONS; r++) {
-            const d = this.regionDirections[r]!;
-            if (d[0] === i && d[1] === j && d[2] === k) {
+            /// BORROW: element of `regionDirections`; valid in this function
+            const dRef = this.regionDirections[r]!;
+            if (dRef[0] === i && dRef[1] === j && dRef[2] === k) {
                 return r;
             }
         }
@@ -353,8 +368,9 @@ export class CameraControlGizmo extends Gizmo {
         if (region < 0 || region >= CameraControlGizmo.NUMBER_OF_CUBE_REGIONS) {
             return CameraControlGizmo.KIND_NONE;
         }
-        const d = this.regionDirections[region]!;
-        const nonZero = JavaMath.abs(d[0]!) + JavaMath.abs(d[1]!) + JavaMath.abs(d[2]!);
+        /// BORROW: element of `regionDirections`; valid in this function
+        const dRef = this.regionDirections[region]!;
+        const nonZero = JavaMath.abs(dRef[0]!) + JavaMath.abs(dRef[1]!) + JavaMath.abs(dRef[2]!);
         switch (nonZero) {
             case 1:
                 return CameraControlGizmo.KIND_FACE;
@@ -373,10 +389,11 @@ export class CameraControlGizmo extends Gizmo {
         if (this.getRegionKind(region) !== CameraControlGizmo.KIND_FACE) {
             return null;
         }
-        const d = this.regionDirections[region]!;
+        /// BORROW: element of `regionDirections`; valid in this function
+        const dRef = this.regionDirections[region]!;
         for (let axis = 0; axis < 3; axis++) {
-            if (d[axis] !== 0) {
-                return CameraControlGizmo.FACE_LABELS[2 * axis + (d[axis]! > 0 ? 1 : 0)]!;
+            if (dRef[axis] !== 0) {
+                return CameraControlGizmo.FACE_LABELS[2 * axis + (dRef[axis]! > 0 ? 1 : 0)]!;
             }
         }
         return null;
@@ -392,16 +409,17 @@ export class CameraControlGizmo extends Gizmo {
         if (region < 0 || region >= CameraControlGizmo.NUMBER_OF_CUBE_REGIONS) {
             return "None";
         }
-        const d = this.regionDirections[region]!;
+        /// BORROW: element of `regionDirections`; valid in this function
+        const dRef = this.regionDirections[region]!;
         let sb = "";
         // Vertical first, as in "TOP FRONT RIGHT"
         const order = [2, 1, 0];
         for (const axis of order) {
-            if (d[axis] !== 0) {
+            if (dRef[axis] !== 0) {
                 if (sb.length > 0) {
                     sb += " ";
                 }
-                sb += CameraControlGizmo.FACE_LABELS[2 * axis + (d[axis]! > 0 ? 1 : 0)]!;
+                sb += CameraControlGizmo.FACE_LABELS[2 * axis + (dRef[axis]! > 0 ? 1 : 0)]!;
             }
         }
         return sb;
@@ -427,8 +445,9 @@ export class CameraControlGizmo extends Gizmo {
     face, on the surface of the cube)
     */
     public getFaceLabelPosition(region: number): Vector3Dd {
-        const d = this.regionDirections[region]!;
-        return new Vector3Dd(d[0]!, d[1]!, d[2]!);
+        /// BORROW: element of `regionDirections`; valid in this function
+        const dRef = this.regionDirections[region]!;
+        return new Vector3Dd(dRef[0]!, dRef[1]!, dRef[2]!);
     }
 
     //= Views =============================================================
@@ -474,9 +493,10 @@ export class CameraControlGizmo extends Gizmo {
     */
     public calculateViewRotation(region: number, currentRotation: Matrix4x4d): Matrix4x4d | null {
         const front = this.getRegionDirection(region).multiply(-1);
-        const d = this.regionDirections[region]!;
+        /// BORROW: element of `regionDirections`; valid in this function
+        const dRef = this.regionDirections[region]!;
 
-        if (d[0] !== 0 || d[1] !== 0) {
+        if (dRef[0] !== 0 || dRef[1] !== 0) {
             return CameraControlGizmo.createCameraRotation(front, new Vector3Dd(0, 0, 1));
         }
 
@@ -492,7 +512,7 @@ export class CameraControlGizmo extends Gizmo {
         );
         // Tilting down to look at the TOP, what was ahead goes up on the
         // screen; tilting up to look at the BOTTOM, it goes down
-        const hint = currentUp.add(currentFront.multiply(d[2]!));
+        const hint = currentUp.add(currentFront.multiply(dRef[2]!));
         const candidates: Vector3Dd[] = [
             new Vector3Dd(1, 0, 0),
             new Vector3Dd(-1, 0, 0),
@@ -515,21 +535,24 @@ export class CameraControlGizmo extends Gizmo {
     //= Presentation ======================================================
 
     /**
-    @param camera camera of the view the gizmo shows and controls
+    @param cameraRef camera of the view the gizmo shows and controls
     */
-    public setCamera(camera: Camera | null): void {
-        this.camera = camera;
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef`
+    public setCamera(cameraRef: Camera | null): void {
+        this.cameraRef = cameraRef;
         this.updateHudCamera();
     }
 
+    /// BORROW (return): attribute `cameraRef`
     public getCamera(): Camera | null {
-        return this.camera;
+        return this.cameraRef;
     }
 
     /**
     @return the orthogonal camera the gizmo is seen through, oriented as the
     camera of the view, with a viewport of the size of the area of the gizmo
     */
+    /// BORROW (return): attribute `hudCamera`
     public getHudCamera(): Camera {
         return this.hudCamera;
     }
@@ -540,8 +563,8 @@ export class CameraControlGizmo extends Gizmo {
     */
     public updateHudCamera(): void {
         const rotation: Matrix4x4d =
-            this.camera !== null
-                ? this.camera.getRotation()
+            this.cameraRef !== null
+                ? this.cameraRef.getRotation()
                 : CameraControlGizmo.createCameraRotation(new Vector3Dd(1, 1, -1), new Vector3Dd(0, 0, 1))!;
         const front = new Vector3Dd(rotation.get(0, 0), rotation.get(1, 0), rotation.get(2, 0)).normalized();
 
@@ -563,7 +586,7 @@ export class CameraControlGizmo extends Gizmo {
     `viewportSizeX` is the width of the viewport, in pixels; `titleAreaEndX`
     the first pixel to the right of the title area (0 if there is no title);
     `titleAreaEndY` the first pixel under the title area (0 if there is no
-    title); `scaler` the scaler of the viewport set, or null to use base
+    title); `scalerRef` the scaler of the viewport set, or null to use base
     sizes.
 
     The second one makes the gizmo show and control the camera of a
@@ -571,37 +594,41 @@ export class CameraControlGizmo extends Gizmo {
     `Viewport.getTitleAreaSizeX`). Renderers and interaction techniques must
     place the gizmo the same way.
     */
+    /// BORROW: `scalerRef`: valid during the call
     public placeInViewport(
         viewportSizeX: number,
         titleAreaEndX: number,
         titleAreaEndY: number,
-        scaler: ViewportElementScaler | null,
+        scalerRef: ViewportElementScaler | null,
     ): void;
-    public placeInViewport(viewport: Viewport, scaler: ViewportElementScaler | null): void;
+    /// BORROW: `viewportRef`, `scalerRef`: valid during the call
+    public placeInViewport(viewportRef: Viewport, scalerRef: ViewportElementScaler | null): void;
     public placeInViewport(
         first: number | Viewport,
         second: number | ViewportElementScaler | null,
         titleAreaEndY?: number,
-        scaler?: ViewportElementScaler | null,
+        scalerRef?: ViewportElementScaler | null,
     ): void {
         if (typeof first !== "number") {
-            const viewport = first;
-            this.camera = viewport.getActiveCamera();
+            /// BORROW: parameter `first`; valid in this function
+            const viewportRef = first;
+            this.cameraRef = viewportRef.getActiveCamera();
             this.placeInViewport(
-                viewport.getPixelSizeX(),
-                viewport.getTitleAreaStartX() + viewport.getTitleAreaSizeX(),
-                viewport.getTitleAreaStartY() + viewport.getTitleAreaSizeY(),
+                viewportRef.getPixelSizeX(),
+                viewportRef.getTitleAreaStartX() + viewportRef.getTitleAreaSizeX(),
+                viewportRef.getTitleAreaStartY() + viewportRef.getTitleAreaSizeY(),
                 second as ViewportElementScaler | null,
             );
             return;
         }
         const viewportSizeX = first;
         const titleAreaEndX = second as number;
-        const theScaler = scaler ?? null;
+        /// BORROW: parameter `scalerRef`; valid in this function
+        const theScalerRef = scalerRef ?? null;
 
-        if (theScaler !== null) {
-            this.sizeInPixels = JavaMath.max(16, theScaler.scaleSize(this.baseSizeInPixels));
-            this.marginInPixels = theScaler.scaleSize(this.baseMarginInPixels);
+        if (theScalerRef !== null) {
+            this.sizeInPixels = JavaMath.max(16, theScalerRef.scaleSize(this.baseSizeInPixels));
+            this.marginInPixels = theScalerRef.scaleSize(this.baseMarginInPixels);
         } else {
             this.sizeInPixels = this.baseSizeInPixels;
             this.marginInPixels = this.baseMarginInPixels;

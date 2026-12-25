@@ -45,18 +45,26 @@ export class TextureUtils {
     private static readonly WAVE_RANDOM_MASK = 0x7fff;
     private static readonly WAVE_RANDOM_DIVISOR = TextureUtils.WAVE_RANDOM_MASK;
 
+    /// OWN: released with this object; `initialize` resets it in place
     private proceduralNoise: ProceduralNoise | null = null;
     private frequencyInstance: Float64Array = new Float64Array(0);
     private waveSourcesInstance: Vector3Dd[] = [];
 
-    public constructor(stats: SolidTextureStatistics | null = null) {
-        if (stats !== null) {
-            this.proceduralNoise = new ProceduralNoise(stats);
+    /// BORROW: `statsRef`: counters of the caller, or null; must outlive the noise that keeps them
+    public constructor(statsRef: SolidTextureStatistics | null = null) {
+        if (statsRef !== null) {
+            this.proceduralNoise = new ProceduralNoise(statsRef);
         }
     }
 
-    public initialize(stats: SolidTextureStatistics): void {
-        this.proceduralNoise = new ProceduralNoise(stats);
+    /// BORROW: `statsRef`: counters of the caller, or null; must outlive the noise that keeps them
+    public initialize(statsRef: SolidTextureStatistics): void {
+        // The same object is kept: the texture fixtures refer to it
+        if (this.proceduralNoise === null) {
+            this.proceduralNoise = new ProceduralNoise(statsRef);
+        } else {
+            this.proceduralNoise.reset(statsRef);
+        }
     }
 
     public getProceduralNoise(): ProceduralNoise {
@@ -74,21 +82,26 @@ export class TextureUtils {
         return x < 0.0 ? 0.0 - x : x;
     }
 
+    /// BORROW (return): storage of this object, or null; valid until `initializeNoise` or its end
     public waveFrequency(): Float64Array {
         return this.frequencyInstance;
     }
 
+    /// BORROW (return): storage of this object, or null; valid until `initializeNoise` or its end
     public waveSources(): Vector3Dd[] {
         return this.waveSourcesInstance;
     }
 
-    public static computeColor(color: ColorRgba, colorMap: RGBAColorPalette, value: number): void {
-        color.set(colorMap.evalLinear(value));
+    /// BORROW: `colorMapRef`: valid during the call
+    public static computeColor(color: ColorRgba, colorMapRef: RGBAColorPalette, value: number): void {
+        color.set(colorMapRef.evalLinear(value));
     }
 
     public initializeNoise(numberOfWaves: number): void {
-        const noise: ProceduralNoise = this.getProceduralNoise();
-        noise.initialize();
+        /// BORROW: result of `TextureUtils.getProceduralNoise`; valid in this function
+        const noiseRef: ProceduralNoise = this.getProceduralNoise();
+        noiseRef.initialize();
+        /// OWN: released at the end of this function
         const random = new _CRandom(0);
         for (let i = 0; i < 4096; i++) {
             random.next();
@@ -97,7 +110,7 @@ export class TextureUtils {
         this.waveSourcesInstance = new Array<Vector3Dd>(numberOfWaves);
 
         for (let i = 0; i < numberOfWaves; i++) {
-            const point: Vector3Dd = noise.differentialNoise(i, 0.0, 0.0).normalized();
+            const point: Vector3Dd = noiseRef.differentialNoise(i, 0.0, 0.0).normalized();
             this.waveSourcesInstance[i] = point;
             this.frequencyInstance[i] =
                 (random.next() & TextureUtils.WAVE_RANDOM_MASK) / TextureUtils.WAVE_RANDOM_DIVISOR + 0.01;

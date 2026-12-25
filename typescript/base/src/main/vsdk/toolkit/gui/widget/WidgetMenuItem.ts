@@ -15,9 +15,10 @@ export class WidgetMenuItem extends WidgetMenuElement {
         return this.isSeparatorFlag;
     }
 
-    public constructor(c: Widget | null) {
+    /// BORROW: `cRef`: kept in attribute `contextRef`
+    public constructor(cRef: Widget | null) {
         super();
-        this.context = c;
+        this.contextRef = cRef;
         this.name = null;
         this.commandName = null;
         this.isSeparatorFlag = false;

@@ -21,8 +21,9 @@ export class RGBAImageUncompressed extends Image implements Cloneable {
     }
 
     /** Also moves the pixels the image holds to the new allocator */
-    public override setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
-        super.setArrayAllocator(inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this image
+    public override setArrayAllocator(inArrayAllocatorRef: ArrayAllocator | null): void {
+        super.setArrayAllocator(inArrayAllocatorRef);
         if (this.data !== null) {
             const moved: Uint8Array = this.getArrayAllocator().allocateUint8Buffer(this.data.length);
             moved.set(this.data);
@@ -54,13 +55,13 @@ export class RGBAImageUncompressed extends Image implements Cloneable {
             d = this.data!;
         if (r instanceof RGBAPixel) {
             checkBufferIndex(i, d.length);
-            d[i] = r.r;
+            d[i] = r.getR();
             checkBufferIndex(i + 1, d.length);
-            d[i + 1] = r.g;
+            d[i + 1] = r.getG();
             checkBufferIndex(i + 2, d.length);
-            d[i + 2] = r.b;
+            d[i + 2] = r.getB();
             checkBufferIndex(i + 3, d.length);
-            d[i + 3] = r.a;
+            d[i + 3] = r.getA();
         } else {
             // Java only declares the `byte` overloads here, which store the
             // signed bytes as given; the three-argument one fills the alpha
@@ -75,54 +76,60 @@ export class RGBAImageUncompressed extends Image implements Cloneable {
             d[i + 3] = a === undefined ? -1 : a;
         }
     }
-    public override putPixelRgb(x: number, y: number, p: RGBPixel): void {
+    /// BORROW: `pRef`: valid during the call
+    public override putPixelRgb(x: number, y: number, pRef: RGBPixel): void {
         const i = this.at(x, y),
             d = this.data!;
         checkBufferIndex(i, d.length);
-        d[i] = p.r;
+        d[i] = pRef.getR();
         checkBufferIndex(i + 1, d.length);
-        d[i + 1] = p.g;
+        d[i + 1] = pRef.getG();
         checkBufferIndex(i + 2, d.length);
-        d[i + 2] = p.b;
+        d[i + 2] = pRef.getB();
         checkBufferIndex(i + 3, d.length);
         d[i + 3] = -1;
     }
+    /// OWN (return): new object; the caller owns it
     public getPixel(x: number, y: number): RGBAPixel {
+        /// OWN: `p`: returned to the caller
         const i = this.at(x, y),
             d = this.data!,
             p = new RGBAPixel();
         checkBufferIndex(i, d.length);
-        p.r = byte(d[i]!);
+        p.setR(byte(d[i]!));
         checkBufferIndex(i + 1, d.length);
-        p.g = byte(d[i + 1]!);
+        p.setG(byte(d[i + 1]!));
         checkBufferIndex(i + 2, d.length);
-        p.b = byte(d[i + 2]!);
+        p.setB(byte(d[i + 2]!));
         checkBufferIndex(i + 3, d.length);
-        p.a = byte(d[i + 3]!);
+        p.setA(byte(d[i + 3]!));
         return p;
     }
+    /// OWN (return): new object; the caller owns it
     public override getPixelRgb(x: number, y: number): RGBPixel;
-    public override getPixelRgb(x: number, y: number, p: RGBPixel): void;
-    public override getPixelRgb(x: number, y: number, p?: RGBPixel): RGBPixel | void {
+    /// BORROW: `pRef`: valid during the call
+    public override getPixelRgb(x: number, y: number, pRef: RGBPixel): void;
+    public override getPixelRgb(x: number, y: number, pRef?: RGBPixel): RGBPixel | void {
+        /// OWN: `q`: released at the end of this function
+        /// OWN: `o`: returned to the caller
         const q = this.getPixel(x, y),
-            o = new RGBPixel();
-        o.r = q.r;
-        o.g = q.g;
-        o.b = q.b;
-        if (p) {
-            p.r = o.r;
-            p.g = o.g;
-            p.b = o.b;
+            o = new RGBPixel(q.getR(), q.getG(), q.getB());
+        if (pRef) {
+            pRef.setR(o.getR());
+            pRef.setG(o.getG());
+            pRef.setB(o.getB());
             return;
         }
         return o;
     }
-    public getPixelRgba(x: number, y: number, p: RGBAPixel): void {
+    /// BORROW: `pRef`: valid during the call
+    public getPixelRgba(x: number, y: number, pRef: RGBAPixel): void {
+        /// OWN: released at the end of this function
         const q = this.getPixel(x, y);
-        p.r = q.r;
-        p.g = q.g;
-        p.b = q.b;
-        p.a = q.a;
+        pRef.setR(q.getR());
+        pRef.setG(q.getG());
+        pRef.setB(q.getB());
+        pRef.setA(q.getA());
     }
     public getXSize(): number {
         return this.xSize;
@@ -131,7 +138,9 @@ export class RGBAImageUncompressed extends Image implements Cloneable {
         return this.ySize;
     }
     /** An independent copy of the pixel bytes, as Java's `getRawImage()`. */
+    /// OWN (return): new array, or null when it is empty; the caller owns it
     public getRawImage(): Int8Array {
+        /// OWN: returned to the caller
         const copy: Int8Array = new Int8Array(this.getRawImageSizeInBytes());
         copy.set(new Int8Array(this.data!.buffer, this.data!.byteOffset, copy.length));
         return copy;
@@ -142,8 +151,9 @@ export class RGBAImageUncompressed extends Image implements Cloneable {
     public getRawImageDirectBuffer(): Uint8Array {
         return this.data!;
     }
-    public setRawImage(w: number, h: number, data: Int8Array | Uint8Array): void {
-        if (data.length !== Math.imul(Math.imul(w, h), 4)) {
+    /// BORROW: `dataRef`: valid during the call
+    public setRawImage(w: number, h: number, dataRef: Int8Array | Uint8Array): void {
+        if (dataRef.length !== Math.imul(Math.imul(w, h), 4)) {
             throw new IllegalArgumentException(
                 "Expected " +
                     Math.imul(Math.imul(w, h), 4) +
@@ -152,12 +162,13 @@ export class RGBAImageUncompressed extends Image implements Cloneable {
                     "x" +
                     h +
                     " RGBA image, but got " +
-                    data.length,
+                    dataRef.length,
             );
         }
         this.initNoFill(w, h);
-        this.data!.set(data);
+        this.data!.set(dataRef);
     }
+    /// OWN (return): new object; the caller owns it
     public override clone(): RGBAImageUncompressed {
         super.clone();
         //Image parentCopy = (Image)super.clone();
@@ -166,6 +177,7 @@ export class RGBAImageUncompressed extends Image implements Cloneable {
         let x: number;
         let y: number;
 
+        /// OWN: returned to the caller
         const copy = new RGBAImageUncompressed();
         copy.init(xxSize, yySize);
         for (x = 0; x < xxSize; x++) {
@@ -175,13 +187,16 @@ export class RGBAImageUncompressed extends Image implements Cloneable {
         }
         return copy;
     }
+    /// OWN (return): new object; the caller owns it
     public exportToRgbImage(): RGBImageUncompressed {
+        /// OWN: returned to the caller
         const out = new RGBImageUncompressed();
         out.init(this.xSize, this.ySize);
         for (let x = 0; x < this.xSize; x++)
             for (let y = 0; y < this.ySize; y++) {
+                /// OWN: released at the end of this function
                 const p = this.getPixel(x, y);
-                out.putPixel(x, y, p.r, p.g, p.b);
+                out.putPixel(x, y, p.getR(), p.getG(), p.getB());
             }
         return out;
     }

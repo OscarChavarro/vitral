@@ -23,18 +23,21 @@ export class CsgRayLeaf {
     }
 
     /** C++ copy assignment. */
-    public assign(other: CsgRayLeaf): CsgRayLeaf {
-        if (this !== other) {
-            this.path.assign(other.path);
-            this.classification.assign(other.classification);
+    /// BORROW: `otherRef`: valid during the call
+    /// BORROW (return): this object
+    public assign(otherRef: CsgRayLeaf): CsgRayLeaf {
+        if (this !== otherRef) {
+            this.path.assign(otherRef.path);
+            this.classification.assign(otherRef.classification);
             this.placements.clear();
-            for (let i = 0; i < other.placements.size(); ++i) {
-                const placement = other.placements.get(i);
+            for (let i = 0; i < otherRef.placements.size(); ++i) {
+                /// BORROW: element of `otherRef.placements`; valid in this function
+                const placementRef = otherRef.placements.get(i);
                 this.placements.add(
                     new CsgRayPlacement(
-                        placement.getOperand(),
-                        placement.getChildToParent(),
-                        placement.getParentToChild(),
+                        placementRef.getOperand(),
+                        placementRef.getChildToParent(),
+                        placementRef.getParentToChild(),
                     ),
                 );
             }
@@ -57,19 +60,23 @@ export class CsgRayLeaf {
         return this.classification;
     }
 
-    public prependOperand(operand: CsgOperandView | null): boolean {
-        return this.path.prepend(operand);
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in `path`; the expression must outlive this
+    /// leaf
+    public prependOperand(operandRef: CsgOperandView | null): boolean {
+        return this.path.prepend(operandRef);
     }
 
     // Parent placements are ordered from the leaf outwards.
-    public appendPlacement(operand: CsgOperandView | null, forward: Matrix4x4d, inverse: Matrix4x4d): boolean {
-        return operand !== null && this.placements.add(new CsgRayPlacement(operand, forward, inverse));
+    /// BORROW: `operandRef`: kept in attribute `operandRef`
+    public appendPlacement(operandRef: CsgOperandView | null, forward: Matrix4x4d, inverse: Matrix4x4d): boolean {
+        return operandRef !== null && this.placements.add(new CsgRayPlacement(operandRef, forward, inverse));
     }
 
     public getPlacementCount(): number {
         return this.placements.size();
     }
 
+    /// BORROW (return): element of `placements`
     public getPlacement(index: number): CsgRayPlacement | null {
         return index >= 0 && index < this.placements.size() ? this.placements.get(index) : null;
     }

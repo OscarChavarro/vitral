@@ -14,13 +14,14 @@ export class _Reader3dsMaterialMapping {
     ) {}
 
     public static read(chunk: _Reader3dsChunk): _Reader3dsMaterialMapping {
-        const data = chunk.getData();
-        return _Reader3dsChunk.labeled(data, _Reader3dsMaterialMapping.TYPE, "materialMapping", () => {
-            const materialName = data.readAsciiString();
-            const count = data.readUInt16LE();
+        /// BORROW: result of `_Reader3dsChunk.getData`; valid in this function
+        const dataRef = chunk.getData();
+        return _Reader3dsChunk.labeled(dataRef, _Reader3dsMaterialMapping.TYPE, "materialMapping", () => {
+            const materialName = dataRef.readAsciiString();
+            const count = dataRef.readUInt16LE();
             const triangles = new Int32Array(count);
             for (let i = 0; i < count; i++) {
-                triangles[i] = data.readUInt16LE();
+                triangles[i] = dataRef.readUInt16LE();
             }
             return new _Reader3dsMaterialMapping(materialName, triangles);
         });

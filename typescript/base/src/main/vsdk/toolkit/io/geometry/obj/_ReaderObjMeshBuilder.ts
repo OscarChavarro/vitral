@@ -27,9 +27,11 @@ export class _ReaderObjMeshBuilder {
     );
 
     private readonly triangles: _ReaderObjVertex[][] = [];
+    /// SHARED: materials of the material libraries read, or null for one not found; shared with the mesh of `build`
     private readonly materials: (SimpleMaterial | null)[] = [];
     /** Pairs (first triangle, material) of each material selection. */
     private readonly materialSelections: number[][] = [];
+    /// BORROW: elements are textures of the OBJ read; owned at its end by the mesh group
     private readonly textures: RGBAImageUncompressed[] = [];
     /** The number of `usemap` of each texture, with 0 for no texture. */
     private readonly textureSelections: number[] = [1];
@@ -52,8 +54,9 @@ export class _ReaderObjMeshBuilder {
     }
 
     /** Selects a material from the next triangle on; null for a default. */
-    public useMaterial(material: SimpleMaterial | null): void {
-        this.materials.push(material);
+    /// SHARED: `materialRef`: material of a material library, or null; kept in `materials`
+    public useMaterial(materialRef: SimpleMaterial | null): void {
+        this.materials.push(materialRef);
         this.materialSelections.push([this.triangles.length, this.materials.length - 1]);
     }
 
@@ -69,12 +72,13 @@ export class _ReaderObjMeshBuilder {
     }
 
     /** Maps a texture from the next triangle on; null for none. */
-    public useTexture(texture: RGBAImageUncompressed | null): void {
+    /// BORROW: `textureRef`: texture of the OBJ read, or null; owned at its end by the mesh group
+    public useTexture(textureRef: RGBAImageUncompressed | null): void {
         let index = 0;
-        if (texture !== null) {
-            index = this.textures.indexOf(texture) + 1;
+        if (textureRef !== null) {
+            index = this.textures.indexOf(textureRef) + 1;
             if (index === 0) {
-                this.textures.push(texture);
+                this.textures.push(textureRef);
                 this.textureSelections.push(0);
                 index = this.textures.length;
             }

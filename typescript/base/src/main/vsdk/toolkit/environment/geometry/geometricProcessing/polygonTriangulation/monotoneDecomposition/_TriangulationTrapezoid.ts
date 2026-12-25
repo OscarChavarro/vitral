@@ -10,14 +10,16 @@ export class _TriangulationTrapezoid {
     private upperRightTrapezoidIndex = 0;
     private lowerLeftTrapezoidIndex = 0;
     private lowerRightTrapezoidIndex = 0;
-    private sinkNode: _TriangulationTrapezoidQueryNode | null = null;
+    /// ARENA: node of `_Construct.queryNodes`; held until `_Construct.resetTrapezoidQueryNodes`
+    private sinkNodeRef: _TriangulationTrapezoidQueryNode | null = null;
     private savedUpperNeighborIndex = 0;
     private savedUpperNeighborSide = 0;
     private status = _Construct.ST_VALID;
-    public copyFrom(x: _TriangulationTrapezoid): void {
-        Object.assign(this, x);
-        this.upperPoint = new Vector2Dd(x.upperPoint);
-        this.lowerPoint = new Vector2Dd(x.lowerPoint);
+    /// BORROW: `xRef`: valid during the call
+    public copyFrom(xRef: _TriangulationTrapezoid): void {
+        Object.assign(this, xRef);
+        this.upperPoint = new Vector2Dd(xRef.upperPoint);
+        this.lowerPoint = new Vector2Dd(xRef.lowerPoint);
     }
     public insidePolygon(): number {
         if (this.status === _Construct.ST_INVALID || this.leftSegmentIndex <= 0 || this.rightSegmentIndex <= 0)
@@ -91,12 +93,14 @@ export class _TriangulationTrapezoid {
         this.lowerRightTrapezoidIndex = value;
     }
 
+    /// ARENA (return): node of `_Construct.queryNodes`; held until `_Construct.resetTrapezoidQueryNodes`
     public getSinkNode(): _TriangulationTrapezoidQueryNode | null {
-        return this.sinkNode;
+        return this.sinkNodeRef;
     }
 
-    public setSinkNode(value: _TriangulationTrapezoidQueryNode | null): void {
-        this.sinkNode = value;
+    /// ARENA: `valueRef`: node of `_Construct.queryNodes`; held until `_Construct.resetTrapezoidQueryNodes`
+    public setSinkNode(valueRef: _TriangulationTrapezoidQueryNode | null): void {
+        this.sinkNodeRef = valueRef;
     }
 
     public getSavedUpperNeighborIndex(): number {

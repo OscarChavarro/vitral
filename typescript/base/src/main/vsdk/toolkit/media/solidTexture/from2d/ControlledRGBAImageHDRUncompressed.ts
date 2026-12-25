@@ -33,6 +33,7 @@ export class ControlledRGBAImageHDRUncompressed extends RGBAImageHDRUncompressed
     private onceFlag = false;
     private useColorFlag = true;
     private imageGradient: Vector3Dd = new Vector3Dd();
+    /// OWN: released with this object and when `setIndexedData` replaces it
     private indexedData: IndexedColorImageHDRUncompressed | null = null;
 
     public getMapType(): number {
@@ -83,10 +84,12 @@ export class ControlledRGBAImageHDRUncompressed extends RGBAImageHDRUncompressed
         this.imageGradient = v;
     }
 
+    /// BORROW (return): image owned by this one, or null; valid until `setIndexedData` or its end
     public getIndexedData(): IndexedColorImageHDRUncompressed | null {
         return this.indexedData;
     }
 
+    /// OWN: `v`: ownership passes to this image; released with it; the previous one stays with its owner
     public setIndexedData(v: IndexedColorImageHDRUncompressed | null): void {
         this.indexedData = v;
     }

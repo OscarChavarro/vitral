@@ -8,7 +8,8 @@ import { ToneMappingContext } from "./ToneMappingContext.js";
 Most of the functions have similar meaning as for a radiance or ray-tracing method
 */
 export abstract class ToneMap {
-    private static activeToneMap: ToneMap | null = null;
+    /// BORROW: operator of the program, or null; the program sets null before it leaves the operator
+    private static activeToneMapRef: ToneMap | null = null;
     private colorSpace: Cie;
 
     public constructor() {
@@ -46,10 +47,10 @@ export abstract class ToneMap {
     }
 
     private static toneMapScaleForDisplay(radiance: ColorRgb): ColorRgb {
-        if (ToneMap.activeToneMap === null) {
+        if (ToneMap.activeToneMapRef === null) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "ToneMap::toneMapScaleForDisplay", "No active tone map");
         }
-        return ToneMap.activeToneMap!.scaleForDisplay(radiance);
+        return ToneMap.activeToneMapRef!.scaleForDisplay(radiance);
     }
 
     /**
@@ -98,8 +99,9 @@ export abstract class ToneMap {
         ToneMap.recomputeGammaTable(toneMapOptions, 2, gamma.getB(), epsilon);
     }
 
-    public static setActiveToneMap(toneMap: ToneMap | null): void {
-        ToneMap.activeToneMap = toneMap;
+    /// BORROW: `toneMapRef`: operator of the caller, kept until the next call
+    public static setActiveToneMap(toneMapRef: ToneMap | null): void {
+        ToneMap.activeToneMapRef = toneMapRef;
     }
 
     public static radianceToRgb(color: ColorRgb, toneMapOptions: ToneMappingContext): ColorRgb {

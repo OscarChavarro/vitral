@@ -17,13 +17,14 @@ export class IndirectIlluminationSelector {
 
     /**
     `select(configuration)`: one provider per scheme set in
-    `configuration`, in the order of `IndirectIlluminationModel`; a
+    `configurationRef`, in the order of `IndirectIlluminationModel`; a
     `NoIndirectIlluminationProvider` when no scheme is set; the constant
-    ambient term when `configuration` is null.
+    ambient term when `configurationRef` is null.
     `select(models)`: the composition of the bits of `models` (see
     `IndirectIlluminationModelUtil.bit`).
     */
-    public static select(configuration: RendererConfiguration | null): IndirectIlluminationComposition;
+    /// BORROW: `configurationRef`: valid during the call
+    public static select(configurationRef: RendererConfiguration | null): IndirectIlluminationComposition;
     public static select(models: number): IndirectIlluminationComposition;
     public static select(argument: RendererConfiguration | number | null): IndirectIlluminationComposition {
         if (argument === null) {

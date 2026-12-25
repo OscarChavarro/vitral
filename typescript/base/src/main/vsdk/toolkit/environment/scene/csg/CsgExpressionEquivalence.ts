@@ -26,10 +26,12 @@ export class CsgExpressionEquivalence {
         pathA: ArrayList<CsgExpression>,
         pathB: ArrayList<CsgExpression>,
     ): boolean {
-        const childA = a.getChildExpression();
-        const childB = b.getChildExpression();
-        if (childA === null || childB === null)
-            return childA === null && childB === null && a.isSameSolid(b) && b.isSameSolid(a);
+        /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this function
+        const childARef = a.getChildExpression();
+        /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this function
+        const childBRef = b.getChildExpression();
+        if (childARef === null || childBRef === null)
+            return childARef === null && childBRef === null && a.isSameSolid(b) && b.isSameSolid(a);
         // Arbitrary application views may add inversion, clipping or other
         // semantics not represented by their child and placement. Only the known
         // shared structural views can be compared by unpacking their children.
@@ -49,7 +51,7 @@ export class CsgExpressionEquivalence {
             return false;
         for (let i = 0; i < 4; ++i)
             for (let j = 0; j < 4; ++j) if (forwardA[0]!.get(i, j) !== forwardB[0]!.get(i, j)) return false;
-        return CsgExpressionEquivalence.sameExpression(childA, childB, pathA, pathB);
+        return CsgExpressionEquivalence.sameExpression(childARef, childBRef, pathA, pathB);
     }
 
     private static collectOperand(
@@ -58,15 +60,16 @@ export class CsgExpressionEquivalence {
         path: ArrayList<CsgExpression>,
         output: ArrayList<CsgOperandView>,
     ): boolean {
-        const child = view.getChildExpression();
+        /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this function
+        const childRef = view.getChildExpression();
         const knownView =
             CsgExpressionEquivalence.isType(view, CsgTree) ||
             CsgExpressionEquivalence.isType(view, CsgPlacedExpression);
         if (
-            child === null ||
+            childRef === null ||
             !knownView ||
-            !CsgExpressionEquivalence.isType(child, CsgTree) ||
-            child.getOperation() !== operation
+            !CsgExpressionEquivalence.isType(childRef, CsgTree) ||
+            childRef.getOperation() !== operation
         )
             return output.add(view);
         const forward: Matrix4x4d[] = [new Matrix4x4d()];
@@ -76,11 +79,12 @@ export class CsgExpressionEquivalence {
         for (let i = 0; i < 4; ++i)
             for (let j = 0; j < 4; ++j) if (forward[0]!.get(i, j) !== (i === j ? 1.0 : 0.0)) identity = false;
         if (!identity) return output.add(view);
-        if (path.contains(child) || child.getOperandCount() <= 0 || !path.add(child)) return false;
+        if (path.contains(childRef) || childRef.getOperandCount() <= 0 || !path.add(childRef)) return false;
         let valid = true;
-        for (let i = 0; i < child.getOperandCount() && valid; ++i) {
-            const item = child.getOperand(i);
-            valid = item !== null && CsgExpressionEquivalence.collectOperand(item, operation, path, output);
+        for (let i = 0; i < childRef.getOperandCount() && valid; ++i) {
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const itemRef = childRef.getOperand(i);
+            valid = itemRef !== null && CsgExpressionEquivalence.collectOperand(itemRef, operation, path, output);
         }
         path.remove(path.size() - 1);
         return valid;
@@ -134,22 +138,28 @@ export class CsgExpressionEquivalence {
         let equal = true;
         let start = 0;
         if (op === CsgOperation.DIFFERENCE) {
-            const firstA = a.getOperand(0);
-            const firstB = b.getOperand(0);
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const firstARef = a.getOperand(0);
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const firstBRef = b.getOperand(0);
             equal =
-                firstA !== null && firstB !== null && CsgExpressionEquivalence.sameView(firstA, firstB, pathA, pathB);
+                firstARef !== null &&
+                firstBRef !== null &&
+                CsgExpressionEquivalence.sameView(firstARef, firstBRef, pathA, pathB);
             start = 1;
         }
         const itemsA = new ArrayList<CsgOperandView>();
         const itemsB = new ArrayList<CsgOperandView>();
         const associative = op === CsgOperation.DIFFERENCE ? CsgOperation.UNION : op;
         for (let i = start; equal && i < a.getOperandCount(); ++i) {
-            const item = a.getOperand(i);
-            equal = item !== null && CsgExpressionEquivalence.collectOperand(item, associative, pathA, itemsA);
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const itemRef = a.getOperand(i);
+            equal = itemRef !== null && CsgExpressionEquivalence.collectOperand(itemRef, associative, pathA, itemsA);
         }
         for (let i = start; equal && i < b.getOperandCount(); ++i) {
-            const item = b.getOperand(i);
-            equal = item !== null && CsgExpressionEquivalence.collectOperand(item, associative, pathB, itemsB);
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const itemRef = b.getOperand(i);
+            equal = itemRef !== null && CsgExpressionEquivalence.collectOperand(itemRef, associative, pathB, itemsB);
         }
         if (equal) equal = CsgExpressionEquivalence.sameSets(itemsA, itemsB, pathA, pathB);
         pathA.remove(pathA.size() - 1);

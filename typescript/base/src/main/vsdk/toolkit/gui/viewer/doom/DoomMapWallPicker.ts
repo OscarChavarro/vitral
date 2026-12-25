@@ -59,14 +59,15 @@ export class DoomMapWallPicker {
 
     /**
     The side of a line whose wall is seen at a pixel
-    @param camera the camera that shows the map
+    @param cameraRef the camera that shows the map
     @param x the pointer in the viewport of the camera, in pixels from its left
     @param y the pointer in the viewport of the camera, in pixels from its top
     @return the index of the side in DoomMap.getLineSides(), or NONE when a floor, a ceiling or the sky is seen
     */
-    public pick(camera: Camera, x: number, y: number): number {
-        camera.updateVectors();
-        return this.pickAlong(new CameraRaySampler(camera).generateRay(x, y));
+    /// BORROW: `cameraRef`: valid during the call
+    public pick(cameraRef: Camera, x: number, y: number): number {
+        cameraRef.updateVectors();
+        return this.pickAlong(new CameraRaySampler(cameraRef).generateRay(x, y));
     }
 
     /**
@@ -87,14 +88,15 @@ export class DoomMapWallPicker {
 
     /**
     The sector of the surface that is seen at a pixel: the one of a floor or a ceiling, or the one in front of a wall
-    @param camera the camera that shows the map
+    @param cameraRef the camera that shows the map
     @param x the pointer in the viewport of the camera, in pixels from its left
     @param y the pointer in the viewport of the camera, in pixels from its top
     @return the index of the sector in DoomMap.getSectors(), or NONE when the sky or nothing is seen
     */
-    public pickSector(camera: Camera, x: number, y: number): number {
-        camera.updateVectors();
-        return this.pickSectorAlong(new CameraRaySampler(camera).generateRay(x, y));
+    /// BORROW: `cameraRef`: valid during the call
+    public pickSector(cameraRef: Camera, x: number, y: number): number {
+        cameraRef.updateVectors();
+        return this.pickSectorAlong(new CameraRaySampler(cameraRef).generateRay(x, y));
     }
 
     /**
@@ -108,14 +110,15 @@ export class DoomMapWallPicker {
     /**
     The leaf of the BSP where the surface that is seen at a pixel is: the one of a floor or a ceiling, or the one in front
     of a wall
-    @param camera the camera that shows the map
+    @param cameraRef the camera that shows the map
     @param x the pointer in the viewport of the camera, in pixels from its left
     @param y the pointer in the viewport of the camera, in pixels from its top
     @return the index of the leaf in DoomMap.getLeaves(), or NONE when the sky or nothing is seen
     */
-    public pickLeaf(camera: Camera, x: number, y: number): number {
-        camera.updateVectors();
-        return this.pickLeafAlong(new CameraRaySampler(camera).generateRay(x, y));
+    /// BORROW: `cameraRef`: valid during the call
+    public pickLeaf(cameraRef: Camera, x: number, y: number): number {
+        cameraRef.updateVectors();
+        return this.pickLeafAlong(new CameraRaySampler(cameraRef).generateRay(x, y));
     }
 
     /**
@@ -128,15 +131,16 @@ export class DoomMapWallPicker {
 
     /**
     The line segment whose wall is seen at a pixel
-    @param camera the camera that shows the map
+    @param cameraRef the camera that shows the map
     @param x the pointer in the viewport of the camera, in pixels from its left
     @param y the pointer in the viewport of the camera, in pixels from its top
     @return the index of the line segment in DoomMap.getLineSegments(), or NONE when a floor, a ceiling or the sky is
     seen
     */
-    public pickLineSegment(camera: Camera, x: number, y: number): number {
-        camera.updateVectors();
-        return this.pickLineSegmentAlong(new CameraRaySampler(camera).generateRay(x, y));
+    /// BORROW: `cameraRef`: valid during the call
+    public pickLineSegment(cameraRef: Camera, x: number, y: number): number {
+        cameraRef.updateVectors();
+        return this.pickLineSegmentAlong(new CameraRaySampler(cameraRef).generateRay(x, y));
     }
 
     /**

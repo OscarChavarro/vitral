@@ -48,10 +48,12 @@ export class BinnedSahInstanceHierarchy {
     public constructor() {}
 
     /** The allocator of the arrays of the hierarchy built by the next `build` */
-    public setArrayAllocator(inArrayAllocator: ArrayAllocator): void {
-        this.hierarchy.setArrayAllocator(inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `inArrayAllocatorRef`
+    public setArrayAllocator(inArrayAllocatorRef: ArrayAllocator): void {
+        this.hierarchy.setArrayAllocator(inArrayAllocatorRef);
     }
 
+    /// BORROW (return): result of `BinnedSahHierarchy.getArrayAllocator`
     public getArrayAllocator(): ArrayAllocator {
         return this.hierarchy.getArrayAllocator();
     }
@@ -179,16 +181,17 @@ export class BinnedSahInstanceHierarchy {
     visitor queries the meshes of the instances with the deeper levels of
     the same workspace.
     @param inOutBestT one-element input/output holder
-    @param workspace scratch of the calling thread, or null (or omitted)
+    @param workspaceRef scratch of the calling thread, or null (or omitted)
     */
+    /// BORROW: `workspaceRef`: valid during the call
     public traverseClosest(
         worldRay: Ray,
         visitor: BinnedSahInstanceVisitor,
         inOutBestT: number[],
-        workspace: BinnedSahTraversalWorkspace | null = null,
+        workspaceRef: BinnedSahTraversalWorkspace | null = null,
     ): void {
         const level = BinnedSahTraversalWorkspace.INSTANCE_LEVEL;
-        const scratch = workspace ?? new BinnedSahTraversalWorkspace();
+        const scratch = workspaceRef ?? new BinnedSahTraversalWorkspace();
         const adapter = scratch.instanceAdapter(level, this, worldRay, visitor);
         if (!this.hierarchy.traverseClosest(worldRay, adapter, inOutBestT, scratch, level)) {
             // Stack overflow: visiting every instance still gives the closest
@@ -216,9 +219,10 @@ export class BinnedSahInstanceHierarchy {
     }
 
     /** Padded world box of an instance: six values */
-    public getWorldBox(instance: number, outBox: number[]): void {
+    /// BORROW: `outBoxRef`: valid during the call
+    public getWorldBox(instance: number, outBoxRef: number[]): void {
         for (let k = 0; k < 6; k++) {
-            outBox[k] = this.worldBoxes.get(6 * instance + k);
+            outBoxRef[k] = this.worldBoxes.get(6 * instance + k);
         }
     }
 }

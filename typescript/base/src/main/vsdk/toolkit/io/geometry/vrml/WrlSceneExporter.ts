@@ -84,25 +84,31 @@ export class WrlSceneExporter {
 
     private configuration: WrlExportConfiguration;
 
-    private diagnostics: ArrayList<WrlDiagnostic>;
+    /// BORROW: list of the caller, where the problems are added; may be null
+    private diagnosticsRef: ArrayList<WrlDiagnostic>;
 
+    /// OWN: elements handed by `exportScene` to the new `WrlDocument`, which owns them
     private nodes: ArrayList<WrlNode>;
 
     private statements: ArrayList<WrlStatement>;
 
     private geometryExporter: _WrlGeometryNodeExporter;
 
+    /// ARENA: node of the `nodes` list; released with the exported document; may be null
     private geometryNodes: Map<Geometry, WrlNode | null>;
 
     private geometryLocals: Map<Geometry, Matrix4x4d>;
 
+    /// ARENA: node of the `nodes` list; released with the exported document; may be null
     private materialNodes: Map<SimpleMaterial, WrlNode | null>;
 
+    /// ARENA: node of the `nodes` list; released with the exported document
     private textureNodes: Map<Image, WrlNode>;
 
-    private constructor(inConfiguration: WrlExportConfiguration, inDiagnostics: ArrayList<WrlDiagnostic>) {
+    /// BORROW: `inDiagnosticsRef`: list of the caller, where the problems are added; may be null
+    private constructor(inConfiguration: WrlExportConfiguration, inDiagnosticsRef: ArrayList<WrlDiagnostic>) {
         this.configuration = inConfiguration;
-        this.diagnostics = inDiagnostics;
+        this.diagnosticsRef = inDiagnosticsRef;
         this.nodes = new ArrayList<WrlNode>();
         this.statements = new ArrayList<WrlStatement>();
         this.geometryExporter = new _WrlGeometryNodeExporter(inConfiguration.isOmittingDefaults(), this.nodes);
@@ -113,14 +119,15 @@ export class WrlSceneExporter {
     }
 
     private report(message: string): void {
-        if (this.diagnostics !== null) {
-            this.diagnostics.add(new WrlDiagnostic(WrlDiagnosticSeverity.WRL_WARNING, 0, message));
+        if (this.diagnosticsRef !== null) {
+            this.diagnosticsRef.add(new WrlDiagnostic(WrlDiagnosticSeverity.WRL_WARNING, 0, message));
         }
     }
 
-    private addRoot(node: WrlNode): void {
-        if (node !== null) {
-            this.statements.add(WrlStatement.ofNode(node));
+    /// ARENA: `nodeRef`: node of the `nodes` list; released with the exported document; may be null
+    private addRoot(nodeRef: WrlNode): void {
+        if (nodeRef !== null) {
+            this.statements.add(WrlStatement.ofNode(nodeRef));
         }
     }
 
@@ -148,27 +155,30 @@ export class WrlSceneExporter {
         this.addRoot(builder.build(this.nodes));
     }
 
-    private exportBackground(background: Background): void {
-        if (background === null) {
+    /// BORROW: `backgroundRef`: valid during the call
+    private exportBackground(backgroundRef: Background): void {
+        if (backgroundRef === null) {
             return;
         }
-        let simple: SimpleBackground | null =
-            background instanceof SimpleBackground ? (background as SimpleBackground) : null;
-        if (simple === null) {
+        /// BORROW: parameter `backgroundRef`; valid in this function
+        let simpleRef: SimpleBackground | null =
+            backgroundRef instanceof SimpleBackground ? (backgroundRef as SimpleBackground) : null;
+        if (simpleRef === null) {
             this.report(String("only a SimpleBackground is written: the active background is left out"));
             return;
         }
-        let color: ColorRgb = simple.colorInDireccion(new Vector3Dd(0, 0, 1));
+        let color: ColorRgb = simpleRef.colorInDireccion(new Vector3Dd(0, 0, 1));
         let builder: _WrlNodeBuilder = new _WrlNodeBuilder("Background", this.configuration.isOmittingDefaults());
         builder.addVector("skyColor", new Vector3Dd(color.r(), color.g(), color.b()));
         this.addRoot(builder.build(this.nodes));
     }
 
-    private exportViewpoint(camera: Camera): void {
-        if (camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
+    /// BORROW: `cameraRef`: valid during the call
+    private exportViewpoint(cameraRef: Camera): void {
+        if (cameraRef.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
             this.report(
                 String("VRML 97 has no orthographic Viewpoint: camera ") +
-                    camera.getName() +
+                    cameraRef.getName() +
                     " is written as a perspective one",
             );
         }
@@ -176,95 +186,102 @@ export class WrlSceneExporter {
         let axis: Vector3Dd[] = [new Vector3Dd()];
         let angle: Float64Array = new Float64Array([0]);
         let fieldOfView: Float64Array = new Float64Array([0]);
-        WrlCameraMapping.computeViewpoint(camera, this.getToFile(), position, axis, angle, fieldOfView);
+        WrlCameraMapping.computeViewpoint(cameraRef, this.getToFile(), position, axis, angle, fieldOfView);
         let builder: _WrlNodeBuilder = new _WrlNodeBuilder("Viewpoint", this.configuration.isOmittingDefaults());
-        builder.addString("description", camera.getName()!);
+        builder.addString("description", cameraRef.getName()!);
         builder.addNumber("fieldOfView", fieldOfView[0]!);
         builder.addRotation("orientation", axis[0]!, angle[0]!);
         builder.addVector("position", position[0]!);
         this.addRoot(builder.build(this.nodes));
     }
 
-    private exportLight(light: Light): void {
-        let directional: DirectionalLight | null =
-            light instanceof DirectionalLight ? (light as DirectionalLight) : null;
-        let point: PointLight | null = light instanceof PointLight ? (light as PointLight) : null;
-        let spot: SpotLight | null = light instanceof SpotLight ? (light as SpotLight) : null;
-        if (directional === null && point === null && spot === null) {
-            this.report(String("light ") + light.getName() + " has no VRML node and is left out");
+    /// BORROW: `lightRef`: valid during the call
+    private exportLight(lightRef: Light): void {
+        /// BORROW: parameter `lightRef`; valid in this function
+        let directionalRef: DirectionalLight | null =
+            lightRef instanceof DirectionalLight ? (lightRef as DirectionalLight) : null;
+        /// BORROW: parameter `lightRef`; valid in this function
+        let pointRef: PointLight | null = lightRef instanceof PointLight ? (lightRef as PointLight) : null;
+        /// BORROW: parameter `lightRef`; valid in this function
+        let spotRef: SpotLight | null = lightRef instanceof SpotLight ? (lightRef as SpotLight) : null;
+        if (directionalRef === null && pointRef === null && spotRef === null) {
+            this.report(String("light ") + lightRef.getName() + " has no VRML node and is left out");
             return;
         }
         let colorOut: ColorRgb[] = [new ColorRgb()];
         let intensityOut: Float64Array = new Float64Array([0]);
-        WrlSceneExporter.splitEmission(light.getEmission(), colorOut, intensityOut);
+        WrlSceneExporter.splitEmission(lightRef.getEmission(), colorOut, intensityOut);
         let color: ColorRgb = colorOut[0]!;
         let intensity: number = intensityOut[0]!;
         if (intensity > 1.0) {
-            this.report(String("light ") + light.getName() + " has an intensity above 1, outside the VRML range");
+            this.report(String("light ") + lightRef.getName() + " has an intensity above 1, outside the VRML range");
         }
         let toFile: Matrix4x4d = this.getToFile();
         let builder: _WrlNodeBuilder = new _WrlNodeBuilder(
-            directional !== null ? "DirectionalLight" : point !== null ? "PointLight" : "SpotLight",
+            directionalRef !== null ? "DirectionalLight" : pointRef !== null ? "PointLight" : "SpotLight",
             this.configuration.isOmittingDefaults(),
         );
-        builder.setDefName(WrlSceneExporter.identifierOf(light.getName()!));
+        builder.setDefName(WrlSceneExporter.identifierOf(lightRef.getName()!));
         builder.addVector("color", new Vector3Dd(color.r(), color.g(), color.b()));
         builder.addNumber("intensity", intensity);
-        if (directional !== null) {
+        if (directionalRef !== null) {
             // A DirectionalLight keeps its direction as its position
-            builder.addVector("direction", toFile.withoutTranslation().multiply(light.getPosition()));
+            builder.addVector("direction", toFile.withoutTranslation().multiply(lightRef.getPosition()));
         } else {
-            builder.addVector("location", toFile.multiply(light.getPosition()));
+            builder.addVector("location", toFile.multiply(lightRef.getPosition()));
         }
-        if (spot !== null) {
+        if (spotRef !== null) {
             // As WrlSceneImporter: the radius is the cosine of the beam width, the falloff the one of the cut off angle
-            if (spot.getCoefficient() !== 0.0) {
-                this.report(String("the exponent of SpotLight ") + light.getName() + " is left out");
+            if (spotRef.getCoefficient() !== 0.0) {
+                this.report(String("the exponent of SpotLight ") + lightRef.getName() + " is left out");
             }
-            let radius: number = JavaMath.max(-1.0, JavaMath.min(1.0, spot.getRadius()));
-            let falloff: number = JavaMath.max(-1.0, JavaMath.min(1.0, spot.getFalloff()));
+            let radius: number = JavaMath.max(-1.0, JavaMath.min(1.0, spotRef.getRadius()));
+            let falloff: number = JavaMath.max(-1.0, JavaMath.min(1.0, spotRef.getFalloff()));
             builder.addNumber("beamWidth", JavaMath.acos(radius));
             builder.addNumber("cutOffAngle", JavaMath.acos(falloff));
             builder.addVector(
                 "direction",
-                toFile.withoutTranslation().multiply(spot.getPointsAt().subtract(spot.getPosition())),
+                toFile.withoutTranslation().multiply(spotRef.getPointsAt().subtract(spotRef.getPosition())),
             );
         }
         this.addRoot(builder.build(this.nodes));
     }
 
-    private exportBody(body: SimpleBody): void {
-        let geometry: Geometry | null = body.getGeometry();
-        let name: string = body.getName();
-        if (geometry === null) {
+    /// BORROW: `bodyRef`: valid during the call
+    private exportBody(bodyRef: SimpleBody): void {
+        /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+        let geometryRef: Geometry | null = bodyRef.getGeometry();
+        let name: string = bodyRef.getName();
+        if (geometryRef === null) {
             this.report(String("body ") + name + " has no geometry and is left out");
             return;
         }
         let forward: Matrix4x4d[] = [new Matrix4x4d()];
         let inverse: Matrix4x4d[] = [new Matrix4x4d()];
-        if (body.queryAffinePlacement(forward, inverse) !== AffinePlacementStatus.Valid) {
+        if (bodyRef.queryAffinePlacement(forward, inverse) !== AffinePlacementStatus.Valid) {
             this.report(String("body ") + name + " has no valid placement and is left out");
             return;
         }
         let placement: Matrix4x4d = this.getToFile().multiply(forward[0]!);
 
-        let known: boolean = this.geometryNodes.has(geometry);
-        let geometryNode: WrlNode | null = this.geometryNodes.get(geometry) ?? null;
+        let known: boolean = this.geometryNodes.has(geometryRef);
+        /// ARENA: node of the `nodes` list; released with the exported document; may be null
+        let geometryNodeRef: WrlNode | null = this.geometryNodes.get(geometryRef) ?? null;
         let local: Matrix4x4d = new Matrix4x4d();
         if (!known) {
             let losses: ArrayList<string> = new ArrayList<string>();
             let localOut: Matrix4x4d[] = [local];
-            geometryNode = this.geometryExporter.exportGeometry(geometry, localOut, losses);
+            geometryNodeRef = this.geometryExporter.exportGeometry(geometryRef, localOut, losses);
             local = localOut[0]!;
             for (let i: number = 0; i < losses.size(); i++) {
                 this.report(String("body ") + name + ": " + losses.get(i));
             }
-            this.geometryNodes.set(geometry, geometryNode!);
-            this.geometryLocals.set(geometry, local);
+            this.geometryNodes.set(geometryRef, geometryNodeRef!);
+            this.geometryLocals.set(geometryRef, local);
         } else {
-            local = this.geometryLocals.get(geometry)!;
+            local = this.geometryLocals.get(geometryRef)!;
         }
-        if (geometryNode === null) {
+        if (geometryNodeRef === null) {
             return;
         }
 
@@ -277,26 +294,27 @@ export class WrlSceneExporter {
                     " has a placement with a reflection, which a Transform cannot " +
                     "give: its geometry is written already placed",
             );
-            geometryNode = this.geometryExporter.exportPlaced(geometry, placement);
-            if (geometryNode === null) {
+            geometryNodeRef = this.geometryExporter.exportPlaced(geometryRef, placement);
+            if (geometryNodeRef === null) {
                 return;
             }
         }
 
         let linesOrPoints: boolean =
-            (geometry instanceof PolylineSet ? (geometry as PolylineSet) : null) !== null ||
-            (geometry instanceof PointCloud ? (geometry as PointCloud) : null) !== null;
+            (geometryRef instanceof PolylineSet ? (geometryRef as PolylineSet) : null) !== null ||
+            (geometryRef instanceof PointCloud ? (geometryRef as PointCloud) : null) !== null;
         let shape: _WrlNodeBuilder = new _WrlNodeBuilder("Shape", this.configuration.isOmittingDefaults());
         shape.setDefName(WrlSceneExporter.identifierOf(name));
-        shape.addNode("appearance", this.appearanceOf(body, linesOrPoints)!);
-        shape.addNode("geometry", geometryNode);
-        let shapeNode: WrlNode = shape.build(this.nodes);
+        shape.addNode("appearance", this.appearanceOf(bodyRef, linesOrPoints)!);
+        shape.addNode("geometry", geometryNodeRef);
+        /// ARENA: node of the `nodes` list; released with the exported document
+        let shapeNodeRef: WrlNode = shape.build(this.nodes);
         if (!transform.isWritable()) {
-            this.addRoot(shapeNode);
+            this.addRoot(shapeNodeRef);
             return;
         }
         let children: ArrayList<WrlNode> = new ArrayList<WrlNode>();
-        children.add(shapeNode);
+        children.add(shapeNodeRef);
         let builder: _WrlNodeBuilder = new _WrlNodeBuilder("Transform", this.configuration.isOmittingDefaults());
         builder.addNodes("children", children);
         builder.addRotation("rotation", transform.getRotationAxis(), transform.getRotationAngle());
@@ -310,15 +328,19 @@ export class WrlSceneExporter {
         this.addRoot(builder.build(this.nodes));
     }
 
-    private appearanceOf(body: SimpleBody, linesOrPoints: boolean): WrlNode | null {
-        let material: WrlNode | null = this.materialOf(body.getMaterial()!, linesOrPoints);
-        let texture: WrlNode | null = body.getTexture() === null ? null : this.textureOf(body.getTexture()!);
-        if (material === null && texture === null) {
+    /// BORROW: `bodyRef`: valid during the call
+    /// ARENA (return): node of the `nodes` list; released with the exported document; may be null
+    private appearanceOf(bodyRef: SimpleBody, linesOrPoints: boolean): WrlNode | null {
+        /// ARENA: node of the `nodes` list; released with the exported document; may be null
+        let materialRef: WrlNode | null = this.materialOf(bodyRef.getMaterial()!, linesOrPoints);
+        /// ARENA: node of the `nodes` list; released with the exported document; may be null
+        let textureRef: WrlNode | null = bodyRef.getTexture() === null ? null : this.textureOf(bodyRef.getTexture()!);
+        if (materialRef === null && textureRef === null) {
             return null;
         }
         let builder: _WrlNodeBuilder = new _WrlNodeBuilder("Appearance", this.configuration.isOmittingDefaults());
-        builder.addNode("material", material!);
-        builder.addNode("texture", texture!);
+        builder.addNode("material", materialRef!);
+        builder.addNode("texture", textureRef!);
         return builder.build(this.nodes);
     }
 
@@ -327,18 +349,20 @@ export class WrlSceneExporter {
     Shape without Material gives (unlit white: black but for its emission)
     is written as no Material. Lines and points take only the emission.
     */
-    private materialOf(material: SimpleMaterial, linesOrPoints: boolean): WrlNode | null {
-        if (material === null) {
+    /// BORROW: `materialRef`: material of a body of the scene, or null; also a key of `materialNodes` during the export
+    /// ARENA (return): node of the `nodes` list; released with the exported document; null for no Material
+    private materialOf(materialRef: SimpleMaterial, linesOrPoints: boolean): WrlNode | null {
+        if (materialRef === null) {
             return null;
         }
-        if (this.materialNodes.has(material)) {
-            return this.materialNodes.get(material) ?? null;
+        if (this.materialNodes.has(materialRef)) {
+            return this.materialNodes.get(materialRef) ?? null;
         }
-        let ambient: ColorRgb = material.getAmbient();
-        let diffuse: ColorRgb = material.getDiffuse();
-        let specular: ColorRgb = material.getSpecular();
-        let emission: ColorRgb = material.getEmission();
-        let name: string = material.getName();
+        let ambient: ColorRgb = materialRef.getAmbient();
+        let diffuse: ColorRgb = materialRef.getDiffuse();
+        let specular: ColorRgb = materialRef.getSpecular();
+        let emission: ColorRgb = materialRef.getEmission();
+        let name: string = materialRef.getName();
         let black: boolean =
             ambient.r() === 0.0 &&
             ambient.g() === 0.0 &&
@@ -354,16 +378,16 @@ export class WrlSceneExporter {
             emission.r() === 1.0 &&
             emission.g() === 1.0 &&
             emission.b() === 1.0 &&
-            material.getOpacity() === 1.0
+            materialRef.getOpacity() === 1.0
         ) {
-            this.materialNodes.set(material, null);
+            this.materialNodes.set(materialRef, null);
             return null;
         }
 
         let builder: _WrlNodeBuilder = new _WrlNodeBuilder("Material", this.configuration.isOmittingDefaults());
         builder.setDefName(WrlSceneExporter.identifierOf(name));
         builder.addVector("emissiveColor", new Vector3Dd(emission.r(), emission.g(), emission.b()));
-        builder.addNumber("transparency", 1.0 - material.getOpacity());
+        builder.addNumber("transparency", 1.0 - materialRef.getOpacity());
         if (!linesOrPoints) {
             // ambient = ambientIntensity x diffuseColor (4.14.4)
             let diffuseSum: number = diffuse.r() + diffuse.g() + diffuse.b();
@@ -385,7 +409,7 @@ export class WrlSceneExporter {
                 this.report(String("material ") + name + ": ambientIntensity above 1 is written as 1");
                 ratio = 1.0;
             }
-            let shininess: number = material.getPhongExponent() / 128.0;
+            let shininess: number = materialRef.getPhongExponent() / 128.0;
             if (shininess > 1.0) {
                 this.report(String("material ") + name + ": a Phong exponent above 128 is written as 128");
                 shininess = 1.0;
@@ -394,10 +418,10 @@ export class WrlSceneExporter {
             builder.addVector("diffuseColor", new Vector3Dd(diffuse.r(), diffuse.g(), diffuse.b()));
             builder.addNumber("shininess", shininess);
             builder.addVector("specularColor", new Vector3Dd(specular.r(), specular.g(), specular.b()));
-            let transmittance: ColorRgb = material.getTransmittance();
+            let transmittance: ColorRgb = materialRef.getTransmittance();
             if (
-                material.getReflectionCoefficient() !== 0.0 ||
-                material.getRefractionCoefficient() !== 0.0 ||
+                materialRef.getReflectionCoefficient() !== 0.0 ||
+                materialRef.getRefractionCoefficient() !== 0.0 ||
                 transmittance.r() !== 0.0 ||
                 transmittance.g() !== 0.0 ||
                 transmittance.b() !== 0.0
@@ -405,68 +429,74 @@ export class WrlSceneExporter {
                 this.report(String("material ") + name + ": reflection, refraction and transmittance are left out");
             }
         }
-        let node: WrlNode = builder.build(this.nodes);
-        this.materialNodes.set(material, node);
-        return node;
+        /// ARENA: node of the `nodes` list; released with the exported document
+        let nodeRef: WrlNode = builder.build(this.nodes);
+        this.materialNodes.set(materialRef, nodeRef);
+        return nodeRef;
     }
 
     /**
     A PixelTexture (6.33, 5.5): its rows from the bottom one (the last row of a VITRAL image), as `WrlSceneImporter::importTexture` reads them
     */
-    private textureOf(image: Image): WrlNode {
-        if (this.textureNodes.has(image)) {
-            return this.textureNodes.get(image)!;
+    /// BORROW: `imageRef`: texture of a body of the scene; also a key of `textureNodes` during the export
+    /// ARENA (return): node of the `nodes` list; released with the exported document
+    private textureOf(imageRef: Image): WrlNode {
+        if (this.textureNodes.has(imageRef)) {
+            return this.textureNodes.get(imageRef)!;
         }
-        let rgba: RGBAImageUncompressed | null =
-            image instanceof RGBAImageUncompressed ? (image as RGBAImageUncompressed) : null;
-        let width: number = image.getXSize();
-        let height: number = image.getYSize();
+        /// BORROW: parameter `imageRef`; valid in this function
+        let rgbaRef: RGBAImageUncompressed | null =
+            imageRef instanceof RGBAImageUncompressed ? (imageRef as RGBAImageUncompressed) : null;
+        let width: number = imageRef.getXSize();
+        let height: number = imageRef.getYSize();
         let values: ArrayList<number> = new ArrayList<number>();
         values.add(width);
         values.add(height);
-        values.add(rgba !== null ? 4.0 : 3.0);
+        values.add(rgbaRef !== null ? 4.0 : 3.0);
         for (let y: number = height - 1; y >= 0; y--) {
             for (let x: number = 0; x < width; x++) {
                 let r: number,
                     g: number,
                     b: number,
                     a: number = 0;
-                if (rgba !== null) {
+                if (rgbaRef !== null) {
                     let pixel: RGBAPixel = new RGBAPixel();
-                    rgba.getPixelRgba(x, y, pixel);
-                    r = pixel.r & 0xff;
-                    g = pixel.g & 0xff;
-                    b = pixel.b & 0xff;
-                    a = pixel.a & 0xff;
+                    rgbaRef.getPixelRgba(x, y, pixel);
+                    r = pixel.getR() & 0xff;
+                    g = pixel.getG() & 0xff;
+                    b = pixel.getB() & 0xff;
+                    a = pixel.getA() & 0xff;
                     values.add(((r * 256.0 + g) * 256.0 + b) * 256.0 + a);
                 } else {
                     let pixel: RGBPixel = new RGBPixel();
-                    image.getPixelRgb(x, y, pixel);
-                    r = pixel.r & 0xff;
-                    g = pixel.g & 0xff;
-                    b = pixel.b & 0xff;
+                    imageRef.getPixelRgb(x, y, pixel);
+                    r = pixel.getR() & 0xff;
+                    g = pixel.getG() & 0xff;
+                    b = pixel.getB() & 0xff;
                     values.add((r * 256.0 + g) * 256.0 + b);
                 }
             }
         }
         let builder: _WrlNodeBuilder = new _WrlNodeBuilder("PixelTexture", this.configuration.isOmittingDefaults());
         builder.addValue("image", WrlFieldValue.ofNumbers(WrlFieldTypeId.WRL_SFIMAGE, values));
-        let node: WrlNode = builder.build(this.nodes);
-        this.textureNodes.set(image, node);
-        return node;
+        /// ARENA: node of the `nodes` list; released with the exported document
+        let nodeRef: WrlNode = builder.build(this.nodes);
+        this.textureNodes.set(imageRef, nodeRef);
+        return nodeRef;
     }
 
     /**
     A VRML light has a color and an intensity (6.33): the intensity is the largest component of the emission
     */
-    private static splitEmission(emission: ColorRgb, color: ColorRgb[], intensity: Float64Array): void {
+    /// BORROW: `colorRef`, `intensityRef`: valid during the call
+    private static splitEmission(emission: ColorRgb, colorRef: ColorRgb[], intensityRef: Float64Array): void {
         let largest: number = JavaMath.max(emission.r(), JavaMath.max(emission.g(), emission.b()));
         if (largest > 0.0) {
-            color[0] = new ColorRgb(emission.r() / largest, emission.g() / largest, emission.b() / largest);
-            intensity[0] = largest;
+            colorRef[0] = new ColorRgb(emission.r() / largest, emission.g() / largest, emission.b() / largest);
+            intensityRef[0] = largest;
         } else {
-            color[0] = new ColorRgb(1, 1, 1);
-            intensity[0] = 0.0;
+            colorRef[0] = new ColorRgb(1, 1, 1);
+            intensityRef[0] = 0.0;
         }
     }
 
@@ -498,15 +528,17 @@ export class WrlSceneExporter {
     }
 
     /**
-    @param diagnostics where losses are added; may be nullptr
+    @param diagnosticsRef where losses are added; may be nullptr
     @return a new document, owned by the caller
     */
+    /// BORROW: `diagnosticsRef`: list of the caller, where the problems are added; may be null
+    /// OWN (return): new object; the caller owns it
     public static exportScene(
         scene: SimpleScene,
         configuration: WrlExportConfiguration,
-        diagnostics: ArrayList<WrlDiagnostic>,
+        diagnosticsRef: ArrayList<WrlDiagnostic>,
     ): WrlDocument | null {
-        let exporter: WrlSceneExporter = new WrlSceneExporter(configuration, diagnostics);
+        let exporter: WrlSceneExporter = new WrlSceneExporter(configuration, diagnosticsRef);
         exporter.exportWorldInfo();
         exporter.exportNavigationInfo();
         // The active elements of the scene, if their indexes are in range
@@ -519,12 +551,13 @@ export class WrlSceneExporter {
         // The first Viewpoint is the bound one (4.6.10)
         let cameras: ArrayList<Camera> = scene.getCameras();
         let camera: number = scene.getActiveCameraIndex();
-        let active: Camera | null = camera >= 0 && camera < cameras.size() ? cameras.get(camera) : null;
-        if (active !== null) {
-            exporter.exportViewpoint(active);
+        /// BORROW: element of `cameras`; valid in this function
+        let activeRef: Camera | null = camera >= 0 && camera < cameras.size() ? cameras.get(camera) : null;
+        if (activeRef !== null) {
+            exporter.exportViewpoint(activeRef);
         }
         for (let i: number = 0; i < cameras.size(); i++) {
-            if (cameras.get(i) !== active) {
+            if (cameras.get(i) !== activeRef) {
                 exporter.exportViewpoint(cameras.get(i));
             }
         }

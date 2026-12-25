@@ -6,38 +6,46 @@ import { ColorRgb } from "../../common/color/ColorRgb.js";
 import { unsigned, byte, javaIntCast, positiveMod } from "./_pixel.js";
 export abstract class Image extends MediaEntity {
     // Allocates the pixel arrays (null: the heap)
-    private arrayAllocator: ArrayAllocator | null = null;
+    /// BORROW: the `HeapArrayAllocator` singleton, or the allocator of the caller, which must outlive this image
+    private arrayAllocatorRef: ArrayAllocator | null = null;
 
     /**
     The allocator of the pixel arrays: the subclasses that hold their pixels
     in an array move them to the given allocator now, and the arrays the image
     creates from now on (`init`, `initNoFill`, `allocate`) use it too
     */
-    public setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
-        this.arrayAllocator = inArrayAllocator;
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this image
+    public setArrayAllocator(inArrayAllocatorRef: ArrayAllocator | null): void {
+        this.arrayAllocatorRef = inArrayAllocatorRef;
     }
 
     /** @return the allocator of the image, `HeapArrayAllocator` by default */
+    /// BORROW (return): the `HeapArrayAllocator` singleton, or the allocator of the caller of the setter
     public getArrayAllocator(): ArrayAllocator {
-        return this.arrayAllocator !== null ? this.arrayAllocator : HeapArrayAllocator.getInstance();
+        return this.arrayAllocatorRef !== null ? this.arrayAllocatorRef : HeapArrayAllocator.getInstance();
     }
 
     public abstract init(w: number, h: number): boolean;
     public abstract initNoFill(w: number, h: number): boolean;
     public abstract getXSize(): number;
     public abstract getYSize(): number;
-    public abstract putPixelRgb(x: number, y: number, p: RGBPixel): void;
+    /// BORROW: `pRef`: valid during the call
+    public abstract putPixelRgb(x: number, y: number, pRef: RGBPixel): void;
+    /// OWN (return): new object; the caller owns it
     public abstract getPixelRgb(x: number, y: number): RGBPixel;
-    public abstract getPixelRgb(x: number, y: number, p: RGBPixel): void;
+    /// BORROW: `pRef`: valid during the call
+    public abstract getPixelRgb(x: number, y: number, pRef: RGBPixel): void;
     public getPixel8bitGrayScale(x: number, y: number): number {
+        /// OWN: released at the end of this function
         const p = this.getPixelRgb(x, y);
-        return byte((unsigned(p.r) + unsigned(p.g) + unsigned(p.b)) / 3);
+        return byte((unsigned(p.getR()) + unsigned(p.getG()) + unsigned(p.getB())) / 3);
     }
     public getColorRgbNearest(x: number, y: number): ColorRgb {
         const i = Math.min(Math.floor((x - Math.floor(x)) * this.getXSize()), this.getXSize() - 1);
         const j = Math.min(Math.floor((y - Math.floor(y)) * this.getYSize()), this.getYSize() - 1);
+        /// OWN: released at the end of this function
         const p = this.getPixelRgb(i, j);
-        return new ColorRgb(unsigned(p.r) / 255, unsigned(p.g) / 255, unsigned(p.b) / 255);
+        return new ColorRgb(unsigned(p.getR()) / 255, unsigned(p.getG()) / 255, unsigned(p.getB()) / 255);
     }
     public getColorRgbBiLinear(x: number, y: number): ColorRgb {
         const w = this.getXSize(),
@@ -53,8 +61,9 @@ export abstract class Image extends MediaEntity {
             du = U - Math.floor(U),
             dv = V - Math.floor(V);
         const c = (i: number, j: number) => {
+            /// OWN: released at the end of this function
             const p = this.getPixelRgb(i, j);
-            return new ColorRgb(unsigned(p.r) / 255, unsigned(p.g) / 255, unsigned(p.b) / 255);
+            return new ColorRgb(unsigned(p.getR()) / 255, unsigned(p.getG()) / 255, unsigned(p.getB()) / 255);
         };
         const F00 = c(i0, j0),
             F10 = c(i1, j0),
@@ -85,14 +94,19 @@ export abstract class Image extends MediaEntity {
         const p = this.getPixelRgb(0, 0);
         for (let i = 0; i < this.getXSize(); i++)
             for (let j = 0; j < this.getYSize(); j++) {
-                p.r = p.g = p.b = (i % 2 !== 0 && j % 2 === 0) || (j % 2 !== 0 && i % 2 === 0) ? -1 : 0;
+                const gray = (i % 2 !== 0 && j % 2 === 0) || (j % 2 !== 0 && i % 2 === 0) ? -1 : 0;
+                p.setR(gray);
+                p.setG(gray);
+                p.setB(gray);
                 if (j === Math.trunc(this.getYSize() / 2)) {
-                    p.r = -1;
-                    p.g = p.b = 0;
+                    p.setR(-1);
+                    p.setG(0);
+                    p.setB(0);
                 }
                 if (i === Math.trunc(this.getXSize() / 2)) {
-                    p.r = p.b = 0;
-                    p.g = -1;
+                    p.setR(0);
+                    p.setB(0);
+                    p.setG(-1);
                 }
                 this.putPixelRgb(i, j, p);
             }

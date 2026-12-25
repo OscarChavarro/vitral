@@ -48,7 +48,7 @@ export class SelectionCorners {
     Builds the segments of the mark (Java's two overloads: without the
     fractions, the default proportions are used).
 
-    @param minmax bounding box as given by `Geometry.getMinMax()`:
+    @param minmaxRef bounding box as given by `Geometry.getMinMax()`:
     minimum x, y, z followed by maximum x, y, z
     @param borderFraction fraction of the size of the box the mark is
     enlarged on each side
@@ -58,17 +58,18 @@ export class SelectionCorners {
     of a corner start at the corner and go inside the box, along the X, Y and
     Z axes. It is empty if the bounding box is missing or incomplete.
     */
+    /// BORROW: `minmaxRef`: valid during the call
     public static buildSegments(
-        minmax: ArrayLike<number> | null,
+        minmaxRef: ArrayLike<number> | null,
         borderFraction: number = SelectionCorners.DEFAULT_BORDER_FRACTION,
         lineFraction: number = SelectionCorners.DEFAULT_LINE_FRACTION,
     ): Vector3Dd[] {
-        if (minmax === null || minmax.length < 6) {
+        if (minmaxRef === null || minmaxRef.length < 6) {
             return [];
         }
 
-        let min = new Vector3Dd(minmax[0]!, minmax[1]!, minmax[2]!);
-        let max = new Vector3Dd(minmax[3]!, minmax[4]!, minmax[5]!);
+        let min = new Vector3Dd(minmaxRef[0]!, minmaxRef[1]!, minmaxRef[2]!);
+        let max = new Vector3Dd(minmaxRef[3]!, minmaxRef[4]!, minmaxRef[5]!);
         const size: Vector3Dd = max.subtract(min);
 
         min = min.subtract(size.multiply(borderFraction));

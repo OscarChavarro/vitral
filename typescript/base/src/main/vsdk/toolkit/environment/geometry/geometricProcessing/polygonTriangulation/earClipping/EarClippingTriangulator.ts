@@ -22,11 +22,12 @@ many vertices: up to O(n^3) against O(n log* n).
 export class EarClippingTriangulator implements PolygonTriangulator {
     private static readonly EPSILON = 1e-9;
 
-    private triangulatePolygon(input: Polygon2D): PolygonTriangulation {
+    /// BORROW: `inputRef`: valid during the call
+    private triangulatePolygon(inputRef: Polygon2D): PolygonTriangulation {
         const triangles: EarClippingTriangulator.Triangle[] = [];
-        this.triangulate(input, triangles);
+        this.triangulate(inputRef, triangles);
 
-        const triangulation = new PolygonTriangulation(input);
+        const triangulation = new PolygonTriangulation(inputRef);
         for (const triangle of triangles) {
             triangulation.addTriangle(triangle.getPoint0(), triangle.getPoint1(), triangle.getPoint2());
         }

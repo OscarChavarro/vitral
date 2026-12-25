@@ -22,8 +22,9 @@ export class ScreenPolygon {
     /** The empty polygon */
     public constructor();
     /** Copies the first inNumberOfVertices vertices of inVertices */
-    public constructor(inNumberOfVertices: number, inMask: number, inVertices: readonly PolygonVertex[]);
-    public constructor(inNumberOfVertices = 0, inMask = 0, inVertices: readonly PolygonVertex[] = []) {
+    /// BORROW: `inVerticesRef`: valid during the call
+    public constructor(inNumberOfVertices: number, inMask: number, inVerticesRef: readonly PolygonVertex[]);
+    public constructor(inNumberOfVertices = 0, inMask = 0, inVerticesRef: readonly PolygonVertex[] = []) {
         this.numberOfVertices = inNumberOfVertices;
         this.mask = inMask;
         this.vertices = [];
@@ -44,7 +45,7 @@ export class ScreenPolygon {
             throw new VSDKFatalException(message);
         }
         for (let i = 0; i < inNumberOfVertices; i++) {
-            this.vertices[i] = inVertices[i]!;
+            this.vertices[i] = inVerticesRef[i]!;
         }
     }
 

@@ -39,7 +39,14 @@ export class _RayPickIntervals {
     Interval of the line of the ray inside the sphere.
     @return false when the line misses it
     */
-    public static sphere(ray: Ray, center: Vector3Dd, radius: number, start: Float64Array, end: Float64Array): boolean {
+    /// BORROW: `startRef`, `endRef`: valid during the call
+    public static sphere(
+        ray: Ray,
+        center: Vector3Dd,
+        radius: number,
+        startRef: Float64Array,
+        endRef: Float64Array,
+    ): boolean {
         let d: Vector3Dd = ray.getDirection();
         let w: Vector3Dd = ray.getOrigin().subtract(center);
         let a: number = d.dotProduct(d);
@@ -54,8 +61,8 @@ export class _RayPickIntervals {
         let q: number = b > 0 ? -b - root : root - b;
         let t0: number = q / a;
         let t1: number = q !== 0 ? c / q : t0;
-        start[0] = t0 < t1 ? t0 : t1;
-        end[0] = t0 < t1 ? t1 : t0;
+        startRef[0] = t0 < t1 ? t0 : t1;
+        endRef[0] = t0 < t1 ? t1 : t0;
         return true;
     }
 
@@ -65,13 +72,14 @@ export class _RayPickIntervals {
     segment has no length).
     @return false when the line misses it
     */
+    /// BORROW: `startRef`, `endRef`: valid during the call
     public static capsule(
         ray: Ray,
         a: Vector3Dd,
         b: Vector3Dd,
         radius: number,
-        start: Float64Array,
-        end: Float64Array,
+        startRef: Float64Array,
+        endRef: Float64Array,
     ): boolean {
         let infinity: number = Double.POSITIVE_INFINITY;
         let found: boolean = false;
@@ -81,8 +89,8 @@ export class _RayPickIntervals {
         // its two spheres and its cylinder, which overlap
         for (let k: number = 0; k < 2; k++) {
             if (_RayPickIntervals.sphere(ray, k === 0 ? a : b, radius, s, e)) {
-                start[0] = found && start[0]! < s[0]! ? start[0]! : s[0]!;
-                end[0] = found && end[0]! > e[0]! ? end[0]! : e[0]!;
+                startRef[0] = found && startRef[0]! < s[0]! ? startRef[0]! : s[0]!;
+                endRef[0] = found && endRef[0]! > e[0]! ? endRef[0]! : e[0]!;
                 found = true;
             }
         }
@@ -134,8 +142,8 @@ export class _RayPickIntervals {
             high = JavaMath.min(high, t0 < t1 ? t1 : t0);
         }
         if (low <= high) {
-            start[0] = found && start[0]! < low ? start[0]! : low;
-            end[0] = found && end[0]! > high ? end[0]! : high;
+            startRef[0] = found && startRef[0]! < low ? startRef[0]! : low;
+            endRef[0] = found && endRef[0]! > high ? endRef[0]! : high;
             found = true;
         }
         return found;

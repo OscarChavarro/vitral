@@ -10,6 +10,7 @@ Step 3.1.1 of [SEID1991].3: adds a segment to T(S) and Q(S).
 */
 export class _IncrementalSegmentInserter {
     private constructor() {}
+    /// ARENA (return): result of `_Construct.trapezoidAt`
     private static trap(index: number): _TriangulationTrapezoid {
         return _Construct.trapezoidAt(index);
     }
@@ -17,23 +18,28 @@ export class _IncrementalSegmentInserter {
     private static normalizeSegmentForInsertion(segment: _TriangulationSegment, swapped: { value: boolean }): void {
         swapped.value = false;
         if (_Construct.greaterThan(segment.getEndPoint(), segment.getStartPoint())) {
+            /// ARENA: `nodeRef`: result of `_TriangulationSegment.getStartPointQueryNode`; valid in this function
             const point = new Vector2Dd(segment.getStartPoint()),
-                node = segment.getStartPointQueryNode();
+                nodeRef = segment.getStartPointQueryNode();
             segment.getStartPoint().set(segment.getEndPoint());
             segment.getEndPoint().set(point);
             segment.setStartPointQueryNode(segment.getEndPointQueryNode());
-            segment.setEndPointQueryNode(node);
+            segment.setEndPointQueryNode(nodeRef);
             swapped.value = true;
         }
     }
 
     private static updateLowerNeighbourLinksAfterSplit(split: number, originalUpper: number): void {
-        const trapezoid = this.trap(split);
-        for (const lower of [trapezoid.getLowerLeftTrapezoidIndex(), trapezoid.getLowerRightTrapezoidIndex()]) {
+        /// ARENA: result of `_IncrementalSegmentInserter.trap`; valid in this function
+        const trapezoidRef = this.trap(split);
+        for (const lower of [trapezoidRef.getLowerLeftTrapezoidIndex(), trapezoidRef.getLowerRightTrapezoidIndex()]) {
             if (lower <= 0) continue;
-            const neighbour = this.trap(lower);
-            if (neighbour.getUpperLeftTrapezoidIndex() === originalUpper) neighbour.setUpperLeftTrapezoidIndex(split);
-            if (neighbour.getUpperRightTrapezoidIndex() === originalUpper) neighbour.setUpperRightTrapezoidIndex(split);
+            /// ARENA: result of `_IncrementalSegmentInserter.trap`; valid in this function
+            const neighbourRef = this.trap(lower);
+            if (neighbourRef.getUpperLeftTrapezoidIndex() === originalUpper)
+                neighbourRef.setUpperLeftTrapezoidIndex(split);
+            if (neighbourRef.getUpperRightTrapezoidIndex() === originalUpper)
+                neighbourRef.setUpperRightTrapezoidIndex(split);
         }
     }
 
@@ -44,48 +50,55 @@ export class _IncrementalSegmentInserter {
     private static splitTrapezoidAtEndpoint(index: number, segment: _TriangulationSegment, first: boolean): number {
         const endpoint = first ? segment.getStartPoint() : segment.getEndPoint();
         const other = first ? segment.getEndPoint() : segment.getStartPoint();
-        const root = first ? segment.getStartPointQueryNode() : segment.getEndPointQueryNode();
-        const upper = root!.locateEndpoint(endpoint, other),
+        /// ARENA: result of `_TriangulationSegment.getStartPointQueryNode`, result of
+        /// `_TriangulationSegment.getEndPointQueryNode`; valid in this function
+        const rootRef = first ? segment.getStartPointQueryNode() : segment.getEndPointQueryNode();
+        const upper = rootRef!.locateEndpoint(endpoint, other),
             lower = _Construct.allocateTrapezoidIndex();
         if (lower < 0) return -1;
-        const old = this.trap(upper),
+        /// OWN: `copy`: released at the end of this function
+        /// ARENA: `oldRef`: result of `_IncrementalSegmentInserter.trap`; valid in this function
+        const oldRef = this.trap(upper),
             copy = new _TriangulationTrapezoid();
-        copy.copyFrom(old);
+        copy.copyFrom(oldRef);
         _Construct.setTrapezoidAt(lower, copy);
-        old.getLowerPoint().set(endpoint);
+        oldRef.getLowerPoint().set(endpoint);
         copy.getUpperPoint().set(endpoint);
-        old.setLowerLeftTrapezoidIndex(lower);
-        old.setLowerRightTrapezoidIndex(0);
+        oldRef.setLowerLeftTrapezoidIndex(lower);
+        oldRef.setLowerRightTrapezoidIndex(0);
         copy.setUpperLeftTrapezoidIndex(upper);
         copy.setUpperRightTrapezoidIndex(0);
         this.updateLowerNeighbourLinksAfterSplit(lower, upper);
-        const upperSink = _Construct.allocateQueryNode(),
-            lowerSink = _Construct.allocateQueryNode(),
-            query = old.getSinkNode();
-        if (!upperSink || !lowerSink || !query) return -1;
-        query.setQueryNodeType(_Construct.T_Y);
-        query.getSplitPoint().set(endpoint);
-        query.setSegmentIndex(index);
-        query.setLeftChild(lowerSink);
-        query.setRightChild(upperSink);
-        upperSink.setQueryNodeType(_Construct.T_SINK);
-        upperSink.setTrapezoidIndex(upper);
-        upperSink.setParent(query);
-        lowerSink.setQueryNodeType(_Construct.T_SINK);
-        lowerSink.setTrapezoidIndex(lower);
-        lowerSink.setParent(query);
-        old.setSinkNode(upperSink);
-        copy.setSinkNode(lowerSink);
+        /// ARENA: `upperSinkRef`, `lowerSinkRef`: result of `_Construct.allocateQueryNode`; valid in this function
+        /// ARENA: `queryRef`: result of `_TriangulationTrapezoid.getSinkNode`; valid in this function
+        const upperSinkRef = _Construct.allocateQueryNode(),
+            lowerSinkRef = _Construct.allocateQueryNode(),
+            queryRef = oldRef.getSinkNode();
+        if (!upperSinkRef || !lowerSinkRef || !queryRef) return -1;
+        queryRef.setQueryNodeType(_Construct.T_Y);
+        queryRef.getSplitPoint().set(endpoint);
+        queryRef.setSegmentIndex(index);
+        queryRef.setLeftChild(lowerSinkRef);
+        queryRef.setRightChild(upperSinkRef);
+        upperSinkRef.setQueryNodeType(_Construct.T_SINK);
+        upperSinkRef.setTrapezoidIndex(upper);
+        upperSinkRef.setParent(queryRef);
+        lowerSinkRef.setQueryNodeType(_Construct.T_SINK);
+        lowerSinkRef.setTrapezoidIndex(lower);
+        lowerSinkRef.setParent(queryRef);
+        oldRef.setSinkNode(upperSinkRef);
+        copy.setSinkNode(lowerSinkRef);
         return first ? lower : upper;
     }
 
     private static inserted(index: number, endpoint: number): boolean {
-        const segment = _Construct.segmentAt(index);
+        /// BORROW: result of `_Construct.segmentAt`; valid in this function
+        const segmentRef = _Construct.segmentAt(index);
         return _Construct
             .segmentAt(
                 endpoint === _Construct.SEGMENT_FIRST_ENDPOINT
-                    ? segment.getPreviousSegmentIndex()
-                    : segment.getNextSegmentIndex(),
+                    ? segmentRef.getPreviousSegmentIndex()
+                    : segmentRef.getNextSegmentIndex(),
             )
             .isInserted();
     }
@@ -119,8 +132,9 @@ export class _IncrementalSegmentInserter {
             current > 0 &&
             _Construct.greaterThanEqualTo(this.trap(current).getLowerPoint(), this.trap(last).getLowerPoint())
         ) {
-            const cell = this.trap(current);
-            const candidates = [cell.getLowerLeftTrapezoidIndex(), cell.getLowerRightTrapezoidIndex()];
+            /// ARENA: result of `_IncrementalSegmentInserter.trap`; valid in this function
+            const cellRef = this.trap(current);
+            const candidates = [cellRef.getLowerLeftTrapezoidIndex(), cellRef.getLowerRightTrapezoidIndex()];
             const next =
                 candidates.find(
                     (value) =>
@@ -130,27 +144,31 @@ export class _IncrementalSegmentInserter {
                             : this.trap(value).getLeftSegmentIndex()) === segmentIndex,
                 ) ?? 0;
             if (next <= 0) break;
-            const following = this.trap(next);
+            /// ARENA: result of `_IncrementalSegmentInserter.trap`; valid in this function
+            const followingRef = this.trap(next);
             if (
-                cell.getLeftSegmentIndex() !== following.getLeftSegmentIndex() ||
-                cell.getRightSegmentIndex() !== following.getRightSegmentIndex()
+                cellRef.getLeftSegmentIndex() !== followingRef.getLeftSegmentIndex() ||
+                cellRef.getRightSegmentIndex() !== followingRef.getRightSegmentIndex()
             ) {
                 current = next;
                 continue;
             }
-            const parent = following.getSinkNode()!.getParent()!;
-            if (parent.getLeftChild() === following.getSinkNode()) parent.setLeftChild(cell.getSinkNode());
-            else parent.setRightChild(cell.getSinkNode());
+            /// ARENA: result of `_TriangulationTrapezoidQueryNode.getParent`; valid in this function
+            const parentRef = followingRef.getSinkNode()!.getParent()!;
+            if (parentRef.getLeftChild() === followingRef.getSinkNode()) parentRef.setLeftChild(cellRef.getSinkNode());
+            else parentRef.setRightChild(cellRef.getSinkNode());
             for (const field of ["lowerLeftTrapezoidIndex", "lowerRightTrapezoidIndex"] as const) {
-                cell[field] = following[field];
-                if (cell[field] <= 0) continue;
-                const neighbour = this.trap(cell[field]);
-                if (neighbour.getUpperLeftTrapezoidIndex() === next) neighbour.setUpperLeftTrapezoidIndex(current);
-                else if (neighbour.getUpperRightTrapezoidIndex() === next)
-                    neighbour.setUpperRightTrapezoidIndex(current);
+                cellRef[field] = followingRef[field];
+                if (cellRef[field] <= 0) continue;
+                /// ARENA: result of `_IncrementalSegmentInserter.trap`; valid in this function
+                const neighbourRef = this.trap(cellRef[field]);
+                if (neighbourRef.getUpperLeftTrapezoidIndex() === next)
+                    neighbourRef.setUpperLeftTrapezoidIndex(current);
+                else if (neighbourRef.getUpperRightTrapezoidIndex() === next)
+                    neighbourRef.setUpperRightTrapezoidIndex(current);
             }
-            cell.getLowerPoint().set(following.getLowerPoint());
-            following.setStatus(_Construct.ST_INVALID);
+            cellRef.getLowerPoint().set(followingRef.getLowerPoint());
+            followingRef.setStatus(_Construct.ST_INVALID);
         }
         return 0;
     }
@@ -162,25 +180,29 @@ export class _IncrementalSegmentInserter {
     */
     public static addSegment(segmentIndex: number): number {
         const s = new _TriangulationSegment();
-        let sk: _TriangulationTrapezoidQueryNode;
+        /// BORROW: result of `_TriangulationTrapezoid.getSinkNode`; valid in this function
+        let skRef: _TriangulationTrapezoidQueryNode;
         let tfirstr = 0;
         let tlastr = 0;
-        let i1: _TriangulationTrapezoidQueryNode;
-        let i2: _TriangulationTrapezoidQueryNode;
+        /// BORROW: result of `_Construct.allocateQueryNode`; valid in this function
+        let i1Ref: _TriangulationTrapezoidQueryNode;
+        /// BORROW: result of `_Construct.allocateQueryNode`; valid in this function
+        let i2Ref: _TriangulationTrapezoidQueryNode;
         let t: number;
         let tn: number;
         let tribot = 0;
         const isSwapped = { value: false };
         let tmptriseg: number;
 
-        const src = _Construct.segmentAt(segmentIndex);
-        s.getStartPoint().set(src.getStartPoint());
-        s.getEndPoint().set(src.getEndPoint());
-        s.setInserted(src.isInserted());
-        s.setStartPointQueryNode(src.getStartPointQueryNode());
-        s.setEndPointQueryNode(src.getEndPointQueryNode());
-        s.setNextSegmentIndex(src.getNextSegmentIndex());
-        s.setPreviousSegmentIndex(src.getPreviousSegmentIndex());
+        /// BORROW: result of `_Construct.segmentAt`; valid in this function
+        const srcRef = _Construct.segmentAt(segmentIndex);
+        s.getStartPoint().set(srcRef.getStartPoint());
+        s.getEndPoint().set(srcRef.getEndPoint());
+        s.setInserted(srcRef.isInserted());
+        s.setStartPointQueryNode(srcRef.getStartPointQueryNode());
+        s.setEndPointQueryNode(srcRef.getEndPointQueryNode());
+        s.setNextSegmentIndex(srcRef.getNextSegmentIndex());
+        s.setPreviousSegmentIndex(srcRef.getPreviousSegmentIndex());
         this.normalizeSegmentForInsertion(s, isSwapped);
 
         const insertedFirstEndpoint = { value: false };
@@ -213,33 +235,33 @@ export class _IncrementalSegmentInserter {
         t = tfirst;
         while (t > 0 && _Construct.greaterThanEqualTo(this.trap(t).getLowerPoint(), this.trap(tlast).getLowerPoint())) {
             const savedTrapezoidIndex = t;
-            sk = this.trap(t).getSinkNode()!;
-            i1 = _Construct.allocateQueryNode()!;
-            i2 = _Construct.allocateQueryNode()!;
+            skRef = this.trap(t).getSinkNode()!;
+            i1Ref = _Construct.allocateQueryNode()!;
+            i2Ref = _Construct.allocateQueryNode()!;
 
-            sk.setQueryNodeType(_Construct.T_X);
-            sk.setSegmentIndex(segmentIndex);
-            sk.setLeftChild(i1);
-            sk.setRightChild(i2);
+            skRef.setQueryNodeType(_Construct.T_X);
+            skRef.setSegmentIndex(segmentIndex);
+            skRef.setLeftChild(i1Ref);
+            skRef.setRightChild(i2Ref);
 
-            i1.setQueryNodeType(_Construct.T_SINK);
-            i1.setTrapezoidIndex(t);
-            i1.setParent(sk);
+            i1Ref.setQueryNodeType(_Construct.T_SINK);
+            i1Ref.setTrapezoidIndex(t);
+            i1Ref.setParent(skRef);
 
-            i2.setQueryNodeType(_Construct.T_SINK);
+            i2Ref.setQueryNodeType(_Construct.T_SINK);
             tn = _Construct.allocateTrapezoidIndex();
             if (tn < 0) return -1;
             _Construct.setTrapezoidAt(tn, new _TriangulationTrapezoid());
-            i2.setTrapezoidIndex(tn);
+            i2Ref.setTrapezoidIndex(tn);
             this.trap(tn).setStatus(_Construct.ST_VALID);
-            i2.setParent(sk);
+            i2Ref.setParent(skRef);
 
             if (t === tfirst) tfirstr = tn;
             if (_Construct.equalTo(this.trap(t).getLowerPoint(), this.trap(tlast).getLowerPoint())) tlastr = tn;
 
             this.trap(tn).copyFrom(this.trap(t));
-            this.trap(t).setSinkNode(i1);
-            this.trap(tn).setSinkNode(i2);
+            this.trap(t).setSinkNode(i1Ref);
+            this.trap(tn).setSinkNode(i2Ref);
             const savedNewTrapezoidIndex = tn;
 
             if (this.trap(t).getLowerLeftTrapezoidIndex() <= 0 && this.trap(t).getLowerRightTrapezoidIndex() <= 0) {
@@ -316,18 +338,19 @@ export class _IncrementalSegmentInserter {
                         this.trap(t).setLowerRightTrapezoidIndex(-1);
                     }
                 } else {
-                    const lower = this.trap(this.trap(t).getLowerLeftTrapezoidIndex());
-                    if (lower.getUpperLeftTrapezoidIndex() > 0 && lower.getUpperRightTrapezoidIndex() > 0) {
-                        if (lower.getUpperLeftTrapezoidIndex() === t) {
-                            lower.setSavedUpperNeighborIndex(lower.getUpperRightTrapezoidIndex());
-                            lower.setSavedUpperNeighborSide(_Construct.S_LEFT);
+                    /// ARENA: result of `_IncrementalSegmentInserter.trap`; valid in this function
+                    const lowerRef = this.trap(this.trap(t).getLowerLeftTrapezoidIndex());
+                    if (lowerRef.getUpperLeftTrapezoidIndex() > 0 && lowerRef.getUpperRightTrapezoidIndex() > 0) {
+                        if (lowerRef.getUpperLeftTrapezoidIndex() === t) {
+                            lowerRef.setSavedUpperNeighborIndex(lowerRef.getUpperRightTrapezoidIndex());
+                            lowerRef.setSavedUpperNeighborSide(_Construct.S_LEFT);
                         } else {
-                            lower.setSavedUpperNeighborIndex(lower.getUpperLeftTrapezoidIndex());
-                            lower.setSavedUpperNeighborSide(_Construct.S_RIGHT);
+                            lowerRef.setSavedUpperNeighborIndex(lowerRef.getUpperLeftTrapezoidIndex());
+                            lowerRef.setSavedUpperNeighborSide(_Construct.S_RIGHT);
                         }
                     }
-                    lower.setUpperLeftTrapezoidIndex(t);
-                    lower.setUpperRightTrapezoidIndex(tn);
+                    lowerRef.setUpperLeftTrapezoidIndex(t);
+                    lowerRef.setUpperRightTrapezoidIndex(tn);
                 }
                 t = this.trap(t).getLowerLeftTrapezoidIndex();
             } else if (
@@ -402,18 +425,19 @@ export class _IncrementalSegmentInserter {
                         this.trap(t).setLowerRightTrapezoidIndex(-1);
                     }
                 } else {
-                    const lower = this.trap(this.trap(t).getLowerRightTrapezoidIndex());
-                    if (lower.getUpperLeftTrapezoidIndex() > 0 && lower.getUpperRightTrapezoidIndex() > 0) {
-                        if (lower.getUpperLeftTrapezoidIndex() === t) {
-                            lower.setSavedUpperNeighborIndex(lower.getUpperRightTrapezoidIndex());
-                            lower.setSavedUpperNeighborSide(_Construct.S_LEFT);
+                    /// ARENA: result of `_IncrementalSegmentInserter.trap`; valid in this function
+                    const lowerRef = this.trap(this.trap(t).getLowerRightTrapezoidIndex());
+                    if (lowerRef.getUpperLeftTrapezoidIndex() > 0 && lowerRef.getUpperRightTrapezoidIndex() > 0) {
+                        if (lowerRef.getUpperLeftTrapezoidIndex() === t) {
+                            lowerRef.setSavedUpperNeighborIndex(lowerRef.getUpperRightTrapezoidIndex());
+                            lowerRef.setSavedUpperNeighborSide(_Construct.S_LEFT);
                         } else {
-                            lower.setSavedUpperNeighborIndex(lower.getUpperLeftTrapezoidIndex());
-                            lower.setSavedUpperNeighborSide(_Construct.S_RIGHT);
+                            lowerRef.setSavedUpperNeighborIndex(lowerRef.getUpperLeftTrapezoidIndex());
+                            lowerRef.setSavedUpperNeighborSide(_Construct.S_RIGHT);
                         }
                     }
-                    lower.setUpperLeftTrapezoidIndex(t);
-                    lower.setUpperRightTrapezoidIndex(tn);
+                    lowerRef.setUpperLeftTrapezoidIndex(t);
+                    lowerRef.setUpperRightTrapezoidIndex(tn);
                 }
                 t = this.trap(t).getLowerRightTrapezoidIndex();
             } else {

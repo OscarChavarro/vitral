@@ -73,6 +73,7 @@ export class InfinitePlane extends HalfSpace<Ray, RayHit> {
         this.c = other.c;
         this.d = other.d;
     }
+    /// OWN (return): new object; the caller owns it
     public override copyGeometry(): Geometry | null {
         return new InfinitePlane(this);
     }
@@ -159,38 +160,44 @@ export class InfinitePlane extends HalfSpace<Ray, RayHit> {
         return RayCrossingSupport.Supported;
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call
     public override queryFirstHit(
         ray: Ray,
         query: RayCrossingQuery,
-        result: RayHit | null,
-        boundary: RayBoundary | null = null,
+        resultRef: RayHit | null,
+        boundaryRef: RayBoundary | null = null,
     ): RayFirstHitStatus {
-        if (result) result.clear();
-        if (boundary) boundary.assign(new RayBoundary());
+        if (resultRef) resultRef.clear();
+        if (boundaryRef) boundaryRef.assign(new RayBoundary());
         const depth = [0];
         const status = this.evaluateRay(ray, query, depth);
         if (status !== RayFirstHitStatus.Hit) return status;
-        if (boundary) boundary.assign(new RayBoundary(depth[0]!, this));
-        if (result) {
-            result.setHitDistance(depth[0]!);
-            if (result.shouldStoreRay()) result.setRay(ray.withT(depth[0]!));
-            if (result.needsAnySurfaceData()) this.doExtraInformation(ray, depth[0]!, result);
+        if (boundaryRef) boundaryRef.assign(new RayBoundary(depth[0]!, this));
+        if (resultRef) {
+            resultRef.setHitDistance(depth[0]!);
+            if (resultRef.shouldStoreRay()) resultRef.setRay(ray.withT(depth[0]!));
+            if (resultRef.needsAnySurfaceData()) this.doExtraInformation(ray, depth[0]!, resultRef);
         }
         return RayFirstHitStatus.Hit;
     }
 
-    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit | null): RayFirstHitStatus {
-        if (hit) hit.clear();
-        if (!hit || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT()))
+    /// BORROW: `hitRef`: valid during the call
+    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hitRef: RayHit | null): RayFirstHitStatus {
+        if (hitRef) hitRef.clear();
+        if (!hitRef || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT()))
             return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() !== 0) return RayFirstHitStatus.Unsupported;
         const status = this.queryFirstHit(ray, new RayCrossingQuery(boundary.getT(), boundary.getT()), null);
         if (status !== RayFirstHitStatus.Hit) return status;
-        hit.setHitDistance(boundary.getT());
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
-        this.doExtraInformation(ray, boundary.getT(), hit);
-        if (boundary.isNormalReversed() && hit.needsNormal() && hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL)
-            hit.setNormal(hit.getNormal().multiply(-1));
+        hitRef.setHitDistance(boundary.getT());
+        if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(boundary.getT()));
+        this.doExtraInformation(ray, boundary.getT(), hitRef);
+        if (
+            boundary.isNormalReversed() &&
+            hitRef.needsNormal() &&
+            hitRef.getAvailableDetailMask() & RayHit.DETAIL_NORMAL
+        )
+            hitRef.setNormal(hitRef.getNormal().multiply(-1));
         return RayFirstHitStatus.Hit;
     }
 
@@ -248,11 +255,14 @@ export class InfinitePlane extends HalfSpace<Ray, RayHit> {
         this.d = constant;
     }
 
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(ray: Ray): Ray | null;
-    public override doIntersectionFirstHit(ray: Ray, hit: RayHit): boolean;
-    public override doIntersectionFirstHit(ray: Ray, hit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(ray: Ray, hit?: RayHit | null): Ray | null | boolean {
-        if (hit === undefined) {
+    /// BORROW: `hitRef`: valid during the call
+    public override doIntersectionFirstHit(ray: Ray, hitRef: RayHit): boolean;
+    /// BORROW: `hitRef`: valid during the call
+    public override doIntersectionFirstHit(ray: Ray, hitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(ray: Ray, hitRef?: RayHit | null): Ray | null | boolean {
+        if (hitRef === undefined) {
             const denominator =
                 this.a * ray.getDirection().x() + this.b * ray.getDirection().y() + this.c * ray.getDirection().z();
             if (Math.abs(denominator) < VSDK.EPSILON) return null;
@@ -269,17 +279,19 @@ export class InfinitePlane extends HalfSpace<Ray, RayHit> {
         if (r === null) {
             return false;
         }
-        if (hit !== null) {
-            hit.setRay(r);
-            this.doExtraInformation(r, r.getT(), hit);
+        if (hitRef !== null) {
+            hitRef.setRay(r);
+            this.doExtraInformation(r, r.getT(), hitRef);
         }
         return true;
     }
+    /// OWN (return): new object; the caller owns it
     public doIntersectionWithNegative(ray: Ray): Ray | null {
         const denominator =
             this.a * ray.getDirection().x() + this.b * ray.getDirection().y() + this.c * ray.getDirection().z();
         if (Math.abs(denominator) < VSDK.EPSILON) {
             const r = new Ray(ray.getOrigin(), ray.getDirection().multiply(-1));
+            /// OWN: released at the end of this function
             const hit = this.doIntersectionFirstHit(r);
             if (hit !== null) {
                 return ray.withT(-hit.getT());
@@ -333,19 +345,20 @@ export class InfinitePlane extends HalfSpace<Ray, RayHit> {
     Check the general interface contract in superclass method
     Geometry.doExtraInformation.
     */
-    public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
-        if ((outData as RayHit | null) === null) return;
-        outData.beginDetailEvaluation();
-        outData.setPoint(
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outDataRef: RayHit): void {
+        if ((outDataRef as RayHit | null) === null) return;
+        outDataRef.beginDetailEvaluation();
+        outDataRef.setPoint(
             new Vector3Dd(
                 inRay.getOrigin().x() + inT * inRay.getDirection().x(),
                 inRay.getOrigin().y() + inT * inRay.getDirection().y(),
                 inRay.getOrigin().z() + inT * inRay.getDirection().z(),
             ),
         );
-        outData.setNormal(this.surfaceNormal());
-        if (outData.needsPoint()) outData.markDetailAvailable(RayHit.DETAIL_POINT);
-        if (outData.needsNormal()) outData.markDetailAvailable(RayHit.DETAIL_NORMAL);
+        outDataRef.setNormal(this.surfaceNormal());
+        if (outDataRef.needsPoint()) outDataRef.markDetailAvailable(RayHit.DETAIL_POINT);
+        if (outDataRef.needsNormal()) outDataRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
     }
 
     /**
@@ -353,7 +366,9 @@ export class InfinitePlane extends HalfSpace<Ray, RayHit> {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): number[] {
+        /// OWN: returned to the caller
         const minmax: number[] = [0, 0, 0, 0, 0, 0];
         for (let i = 0; i < 3; i++) {
             minmax[i] = -Double.MAX_VALUE;
@@ -379,6 +394,7 @@ export class InfinitePlane extends HalfSpace<Ray, RayHit> {
     @return a mesh of `tiles` x `tiles` quadrilaterals, or null if the plane
     is degenerated (zero normal)
     */
+    /// OWN (return): new object; the caller owns it
     public exportToQuadMesh(near: Vector3Dd, size: number, tiles: number): QuadMesh | null {
         const length = Math.sqrt(this.a * this.a + this.b * this.b + this.c * this.c);
         if (!(length > 0) || tiles < 1) {
@@ -395,6 +411,7 @@ export class InfinitePlane extends HalfSpace<Ray, RayHit> {
         const cv = JavaMath.rint(offset.dotProduct(v) / cell) * cell;
         const corner = origin.add(u.multiply(cu - size / 2)).add(v.multiply(cv - size / 2));
         const vertices = tiles + 1;
+        /// OWN: returned to the caller
         const mesh = new QuadMesh();
         let i: number;
         let j: number;

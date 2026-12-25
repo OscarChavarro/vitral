@@ -17,5 +17,6 @@ export interface AudioDecoder {
     browsers decode in the background (`decodeAudioData`). It is rejected
     with an IOException when the bytes are wrong.
     */
+    /// OWN (return): new object; the caller owns it
     decode(audio: AudioCompressed): Promise<PcmSound>;
 }

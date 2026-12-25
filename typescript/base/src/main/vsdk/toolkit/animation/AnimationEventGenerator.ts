@@ -27,6 +27,7 @@ listener sees carries the time of one period earlier.
 */
 export class AnimationEventGenerator {
     private readonly fps: number;
+    /// BORROW: elements owned by the caller of `addAnimationListener`; must outlive the run
     private readonly listeners: AnimationListener[];
     private timerId: ReturnType<typeof setInterval> | null = null;
 
@@ -35,8 +36,9 @@ export class AnimationEventGenerator {
         this.listeners = [];
     }
 
-    public addAnimationListener(l: AnimationListener): void {
-        this.listeners.push(l);
+    /// BORROW: `lRef`: listener of the caller; kept in the list; must outlive the run of this generator
+    public addAnimationListener(lRef: AnimationListener): void {
+        this.listeners.push(lRef);
     }
 
     private dispatch(e: AnimationEvent): void {

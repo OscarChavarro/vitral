@@ -56,11 +56,12 @@ export class DoomMapVertexPainter {
 
     /**
     Adds the box of a column.
-    @param out list that receives the edges, in map units
+    @param outRef list that receives the edges, in map units
     @param boxSize the width of the box, in map units
     */
+    /// BORROW: `outRef`: valid during the call
     public static paintBox(
-        out: Gizmo3DDrawList,
+        outRef: Gizmo3DDrawList,
         column: DoomMapVertexColumn,
         boxSize: number,
         emphasized: boolean,
@@ -79,20 +80,21 @@ export class DoomMapVertexPainter {
             const high = new Vector3Dd(cornerX[i]!, cornerY[i]!, column.getHighest());
             const nextLow = new Vector3Dd(cornerX[next]!, cornerY[next]!, column.getLowest());
             const nextHigh = new Vector3Dd(cornerX[next]!, cornerY[next]!, column.getHighest());
-            out.addSegment(low, nextLow, self.WHITE, width, self.LINE_DEPTH_BIAS);
-            out.addSegment(high, nextHigh, self.WHITE, width, self.LINE_DEPTH_BIAS);
-            out.addSegment(low, high, self.WHITE, width, self.LINE_DEPTH_BIAS);
+            outRef.addSegment(low, nextLow, self.WHITE, width, self.LINE_DEPTH_BIAS);
+            outRef.addSegment(high, nextHigh, self.WHITE, width, self.LINE_DEPTH_BIAS);
+            outRef.addSegment(low, high, self.WHITE, width, self.LINE_DEPTH_BIAS);
         }
     }
 
     /**
     Adds the points of a column, one for each of its 3D vertices.
-    @param out list that receives the points, in map units
+    @param outRef list that receives the points, in map units
     */
-    public static paintPoints(out: Gizmo3DDrawList, column: DoomMapVertexColumn, emphasized: boolean): void {
+    /// BORROW: `outRef`: valid during the call
+    public static paintPoints(outRef: Gizmo3DDrawList, column: DoomMapVertexColumn, emphasized: boolean): void {
         const self = DoomMapVertexPainter;
         for (let i = 0; i < column.getHeightCount(); i++) {
-            out.addPoint(
+            outRef.addPoint(
                 new Vector3Dd(column.getPosition().x(), column.getPosition().y(), column.getHeight(i)),
                 self.RED,
                 emphasized ? self.EMPHASIZED_POINT_SIZE : self.POINT_SIZE,
@@ -103,28 +105,29 @@ export class DoomMapVertexPainter {
 
     /**
     Adds the index of a column beside its highest vertex, or nothing when that vertex is out of the view.
-    @param out list that receives the label, in pixels of the viewport from its upper left corner
-    @param camera the camera that shows the map, with its vectors updated
+    @param outRef list that receives the label, in pixels of the viewport from its upper left corner
+    @param cameraRef the camera that shows the map, with its vectors updated
     @param boxSize the width of the box, in map units
     */
+    /// BORROW: `outRef`, `cameraRef`: valid during the call
     public static paintLabel(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         column: DoomMapVertexColumn,
-        camera: Camera,
+        cameraRef: Camera,
         boxSize: number,
         emphasized: boolean,
     ): void {
         const self = DoomMapVertexPainter;
         const top = new Vector3Dd(column.getPosition().x(), column.getPosition().y(), column.getHighest());
-        const pixel = camera.projectPoint(top);
+        const pixel = cameraRef.projectPoint(top);
         if (pixel === null) {
             return;
         }
         let gap = self.LABEL_GAP;
-        if (camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
-            gap += ((boxSize / 2.0) * camera.getOrthogonalZoom() * camera.getViewportYSize()) / 2.0;
+        if (cameraRef.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
+            gap += ((boxSize / 2.0) * cameraRef.getOrthogonalZoom() * cameraRef.getViewportYSize()) / 2.0;
         }
-        out.addOverlayLabel(
+        outRef.addOverlayLabel(
             pixel.x() + gap,
             pixel.y(),
             String(column.getIndex()),
@@ -137,27 +140,28 @@ export class DoomMapVertexPainter {
     /**
     Adds a note about a vertex of the 3D model, centered over it (under it near the top of the view) and moved to be
     whole inside the view, or nothing when the vertex is out of the view.
-    @param out list that receives the note, in pixels of the viewport from its upper left corner
+    @param outRef list that receives the note, in pixels of the viewport from its upper left corner
     @param position where the vertex is, in map units
-    @param camera the camera that shows the map, with its vectors updated
-    @param measurer the measurer of the texts of the adapter
+    @param cameraRef the camera that shows the map, with its vectors updated
+    @param measurerRef the measurer of the texts of the adapter
     */
+    /// BORROW: `outRef`, `cameraRef`, `measurerRef`: valid during the call
     public static paintNote(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         position: Vector3Dd,
         text: string,
-        camera: Camera,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        cameraRef: Camera,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): void {
         const self = DoomMapVertexPainter;
-        const pixel = camera.projectPoint(position);
+        const pixel = cameraRef.projectPoint(position);
         if (pixel === null) {
             return;
         }
-        const half = measurer.getTextWidth(text, self.NOTE_FONT_SIZE) / 2.0 + self.NOTE_GAP;
-        const x = Math.max(half, Math.min(camera.getViewportXSize() - half, pixel.x()));
-        const distance = self.NOTE_GAP + measurer.getTextHeight(self.NOTE_FONT_SIZE) / 2.0;
+        const half = measurerRef.getTextWidth(text, self.NOTE_FONT_SIZE) / 2.0 + self.NOTE_GAP;
+        const x = Math.max(half, Math.min(cameraRef.getViewportXSize() - half, pixel.x()));
+        const distance = self.NOTE_GAP + measurerRef.getTextHeight(self.NOTE_FONT_SIZE) / 2.0;
         const y = pixel.y() < 2.0 * distance ? pixel.y() + distance : pixel.y() - distance;
-        out.addOverlayLabel(x, y, text, self.WHITE, self.NOTE_FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
+        outRef.addOverlayLabel(x, y, text, self.WHITE, self.NOTE_FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
     }
 }

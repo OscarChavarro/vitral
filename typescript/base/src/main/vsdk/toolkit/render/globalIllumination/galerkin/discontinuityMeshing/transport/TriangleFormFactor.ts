@@ -26,13 +26,14 @@ export class TriangleFormFactor {
     private constructor() {}
 
     /** Whether the segment from y to x is free of front faces, the receiver and source patches excluded */
+    /// BORROW: `receiverRef`, `sourceRef`, `visibilityQueryRef`, `scratchRef`: valid during the call
     public static unoccluded(
         x: Vector3Dd,
         y: Vector3Dd,
-        receiver: TriangleElement,
-        source: TriangleElement,
-        visibilityQuery: GalerkinVisibilityQuery,
-        scratch: WorkerScratch,
+        receiverRef: TriangleElement,
+        sourceRef: TriangleElement,
+        visibilityQueryRef: GalerkinVisibilityQuery,
+        scratchRef: WorkerScratch,
         epsilon: number,
     ): boolean {
         let direction = x.subtract(y);
@@ -41,13 +42,15 @@ export class TriangleFormFactor {
             return true;
         }
         direction = direction.multiply(1.0 / distance);
-        const receiverMesh = receiver.getMesh();
-        const sourceMesh = source.getMesh();
+        /// BORROW: result of `TriangleElement.getMesh`; valid in this function
+        const receiverMeshRef = receiverRef.getMesh();
+        /// BORROW: result of `TriangleElement.getMesh`; valid in this function
+        const sourceMeshRef = sourceRef.getMesh();
         const exclusions = new GalerkinRayExclusions(
-            receiverMesh.getFaceIndex(),
-            receiverMesh.getTwinFaceIndex(),
-            sourceMesh.getFaceIndex(),
-            sourceMesh.getTwinFaceIndex(),
+            receiverMeshRef.getFaceIndex(),
+            receiverMeshRef.getTwinFaceIndex(),
+            sourceMeshRef.getFaceIndex(),
+            sourceMeshRef.getTwinFaceIndex(),
             -1,
             0,
             -1,
@@ -58,31 +61,33 @@ export class TriangleFormFactor {
         // The direction as given, not normalized again (C++ Ray::setDirection)
         const ray = Ray.fromAffine(y, direction);
         const shortenedDistance = [distance * (1.0 - epsilon)];
-        scratch.countShadowRay();
+        scratchRef.countShadowRay();
         return (
-            visibilityQuery.anyFrontFaceHit(
+            visibilityQueryRef.anyFrontFaceHit(
                 ray,
                 epsilon * shortenedDistance[0]!,
                 shortenedDistance,
                 exclusions,
-                scratch.getVisibilityWorkspace(),
+                scratchRef.getVisibilityWorkspace(),
             ) < 0
         );
     }
 
     /** The unoccluded kernel, and the visible one through visibleKernel[0] */
+    /// BORROW: `receiverRef`, `sourceRef`, `visibilityQueryRef`, `scratchRef`, `visibleKernelRef`: valid during the
+    /// call
     private static kernel(
         x: Vector3Dd,
         y: Vector3Dd,
-        receiver: TriangleElement,
-        source: TriangleElement,
+        receiverRef: TriangleElement,
+        sourceRef: TriangleElement,
         sampleVisibility: boolean,
-        visibilityQuery: GalerkinVisibilityQuery,
-        scratch: WorkerScratch,
+        visibilityQueryRef: GalerkinVisibilityQuery,
+        scratchRef: WorkerScratch,
         epsilon: number,
-        visibleKernel: number[],
+        visibleKernelRef: number[],
     ): number {
-        visibleKernel[0] = 0.0;
+        visibleKernelRef[0] = 0.0;
         // From source to receiver (y to x), for the one-sided surfaces
         let direction = x.subtract(y);
         const distance = direction.length();
@@ -90,20 +95,20 @@ export class TriangleFormFactor {
             return 0.0;
         }
         direction = direction.multiply(1.0 / distance);
-        const cosThetaY = direction.dotProduct(source.getMesh().getFrame().getNormal());
+        const cosThetaY = direction.dotProduct(sourceRef.getMesh().getFrame().getNormal());
         if (cosThetaY <= 0.0) {
             return 0.0;
         }
-        const cosThetaX = -direction.dotProduct(receiver.getMesh().getFrame().getNormal());
+        const cosThetaX = -direction.dotProduct(receiverRef.getMesh().getFrame().getNormal());
         if (cosThetaX <= 0.0) {
             return 0.0;
         }
         const value = (cosThetaX * cosThetaY) / (Math.PI * distance * distance);
         if (
             !sampleVisibility ||
-            TriangleFormFactor.unoccluded(x, y, receiver, source, visibilityQuery, scratch, epsilon)
+            TriangleFormFactor.unoccluded(x, y, receiverRef, sourceRef, visibilityQueryRef, scratchRef, epsilon)
         ) {
-            visibleKernel[0] = value;
+            visibleKernelRef[0] = value;
         }
         return value;
     }
@@ -112,17 +117,20 @@ export class TriangleFormFactor {
     The link from source to receiver, or null when the form factor is 0
     (facing away, in the umbra, or occluded at every cubature node)
     */
+    /// ARENA: `receiverRef`, `sourceRef`: element of the tree of its `PatchMesh`; released with the patch mesh
+    /// BORROW: `visibilityQueryRef`, `scratchRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
     public static createLink(
-        receiver: TriangleElement,
-        source: TriangleElement,
+        receiverRef: TriangleElement,
+        sourceRef: TriangleElement,
         receiverRule: CubatureRule,
         sourceRule: CubatureRule,
         classifier: VisibilityClassifier,
-        visibilityQuery: GalerkinVisibilityQuery,
-        scratch: WorkerScratch,
+        visibilityQueryRef: GalerkinVisibilityQuery,
+        scratchRef: WorkerScratch,
         epsilon: number,
     ): TriangleLink | null {
-        const visibility = classifier.classify(receiver, source);
+        const visibility = classifier.classify(receiverRef, sourceRef);
         if (visibility === ShadowRegions.Visibility.OCCLUDED) {
             return null;
         }
@@ -130,7 +138,7 @@ export class TriangleFormFactor {
         const sourceNode: Vector3Dd[] = [];
         const numberOfSourceNodes = sourceRule.getNumberOfNodes();
         for (let l = 0; l < numberOfSourceNodes; l++) {
-            sourceNode.push(source.spacePointAt(sourceRule.getU(l), sourceRule.getV(l)));
+            sourceNode.push(sourceRef.spacePointAt(sourceRule.getU(l), sourceRule.getV(l)));
         }
 
         let formFactor = 0.0;
@@ -139,7 +147,7 @@ export class TriangleFormFactor {
         let maximum = 0.0;
         const visible = [0.0];
         for (let k = 0; k < receiverRule.getNumberOfNodes(); k++) {
-            const x = receiver.spacePointAt(receiverRule.getU(k), receiverRule.getV(k));
+            const x = receiverRef.spacePointAt(receiverRule.getU(k), receiverRule.getV(k));
             let pointFormFactor = 0.0;
             let unoccludedPointFormFactor = 0.0;
             for (let l = 0; l < numberOfSourceNodes; l++) {
@@ -148,18 +156,18 @@ export class TriangleFormFactor {
                     TriangleFormFactor.kernel(
                         x,
                         sourceNode[l]!,
-                        receiver,
-                        source,
+                        receiverRef,
+                        sourceRef,
                         sampleVisibility,
-                        visibilityQuery,
-                        scratch,
+                        visibilityQueryRef,
+                        scratchRef,
                         epsilon,
                         visible,
                     );
                 pointFormFactor += sourceRule.getWeight(l) * visible[0]!;
             }
-            pointFormFactor *= source.getArea();
-            unoccludedPointFormFactor *= source.getArea();
+            pointFormFactor *= sourceRef.getArea();
+            unoccludedPointFormFactor *= sourceRef.getArea();
             if (unoccludedPointFormFactor > 1.0) {
                 // The same scale for both, so that the visible fraction is kept
                 pointFormFactor /= unoccludedPointFormFactor;
@@ -178,6 +186,6 @@ export class TriangleFormFactor {
         if (maximum <= 0.0) {
             return null;
         }
-        return new TriangleLink(receiver, source, formFactor, minimum, maximum, unoccludedFormFactor, visibility);
+        return new TriangleLink(receiverRef, sourceRef, formFactor, minimum, maximum, unoccludedFormFactor, visibility);
     }
 }

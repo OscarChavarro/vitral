@@ -21,11 +21,13 @@ export class CameraControllerBlender extends CameraController {
     /** Distance that the keys move the camera */
     private static readonly STEP = 100.0;
 
-    private camera: Camera;
+    /// BORROW: controlled camera, of the caller; must outlive this controller
+    private cameraRef: Camera;
 
-    public constructor(camera: Camera) {
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef`
+    public constructor(cameraRef: Camera) {
         super();
-        this.camera = camera;
+        this.cameraRef = cameraRef;
     }
 
     /**
@@ -35,10 +37,10 @@ export class CameraControllerBlender extends CameraController {
     private turnAroundOrigin(angle: number, rotationAxis: Vector3Dd): void {
         const turn = new Matrix4x4d().axisRotation(angle, rotationAxis);
         CameraController.setPose(
-            this.camera,
-            turn.multiply(this.camera.getPosition()),
-            this.camera.getFocusedPosition(),
-            turn.multiply(this.camera.getRotation()),
+            this.cameraRef,
+            turn.multiply(this.cameraRef.getPosition()),
+            this.cameraRef.getFocusedPosition(),
+            turn.multiply(this.cameraRef.getRotation()),
         );
     }
 
@@ -47,10 +49,10 @@ export class CameraControllerBlender extends CameraController {
      */
     private move(translation: Vector3Dd): void {
         CameraController.setPose(
-            this.camera,
-            this.camera.getPosition().add(translation),
-            this.camera.getFocusedPosition().add(translation),
-            this.camera.getRotation(),
+            this.cameraRef,
+            this.cameraRef.getPosition().add(translation),
+            this.cameraRef.getFocusedPosition().add(translation),
+            this.cameraRef.getRotation(),
         );
     }
 
@@ -67,7 +69,7 @@ export class CameraControllerBlender extends CameraController {
     }
 
     public override processKeyPressedEvent(keyEvent: KeyEvent): boolean {
-        const R = this.camera.getRotation();
+        const R = this.cameraRef.getRotation();
         const front = CameraController.axis(R, 0);
         const left = CameraController.axis(R, 1);
         const up = CameraController.axis(R, 2);
@@ -77,7 +79,9 @@ export class CameraControllerBlender extends CameraController {
 
         switch (keyEvent.getKeycode()) {
             case KeyEvent.KEY_NUM5:
-                this.camera.setProjectionMode(CameraController.otherProjectionMode(this.camera.getProjectionMode()));
+                this.cameraRef.setProjectionMode(
+                    CameraController.otherProjectionMode(this.cameraRef.getProjectionMode()),
+                );
                 break;
             case KeyEvent.KEY_NUM4:
                 this.turnOrMove(control, -angle, zAxis, left);
@@ -93,9 +97,9 @@ export class CameraControllerBlender extends CameraController {
                 break;
             case KeyEvent.KEY_NUM1:
                 CameraController.setPose(
-                    this.camera,
-                    this.camera.getPosition(),
-                    this.camera.getFocusedPosition(),
+                    this.cameraRef,
+                    this.cameraRef.getPosition(),
+                    this.cameraRef.getFocusedPosition(),
                     new Matrix4x4d(),
                 );
                 break;
@@ -110,11 +114,11 @@ export class CameraControllerBlender extends CameraController {
         }
 
         // Heuristic to simulate Blender's orthogonal behavior
-        const distance = this.camera.getPosition().length();
+        const distance = this.cameraRef.getPosition().length();
         if (distance < 0.1) {
-            this.camera.setOrthogonalZoom(10);
+            this.cameraRef.setOrthogonalZoom(10);
         } else {
-            this.camera.setOrthogonalZoom(1 / distance);
+            this.cameraRef.setOrthogonalZoom(1 / distance);
         }
         return true;
     }
@@ -147,12 +151,14 @@ export class CameraControllerBlender extends CameraController {
         return false;
     }
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller
     public override getCamera(): Camera {
-        return this.camera;
+        return this.cameraRef;
     }
 
-    public override setCamera(camera: Camera): void {
-        this.camera = camera;
+    /// BORROW: `cameraRef`: camera of the caller, kept by the controller; must outlive it or be replaced before
+    public override setCamera(cameraRef: Camera): void {
+        this.cameraRef = cameraRef;
     }
 
     /**

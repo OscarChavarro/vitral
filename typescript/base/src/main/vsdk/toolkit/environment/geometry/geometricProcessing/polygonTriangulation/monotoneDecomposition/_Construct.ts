@@ -24,12 +24,19 @@ export class _Construct {
     public static readonly S_RIGHT = 2;
     public static readonly ST_VALID = 1;
     public static readonly ST_INVALID = 2;
-    public static nextQueryNodeIndex = 1;
-    public static nextTrapezoidIndex = 1;
-    public static queryNodes: Array<_TriangulationTrapezoidQueryNode | null> = [];
-    public static trapezoids: Array<_TriangulationTrapezoid | null> = [];
-    public static segments: _TriangulationSegment[] = [];
+    private static nextQueryNodeIndex = 1;
+    private static nextTrapezoidIndex = 1;
+    /// OWN: elements are part of this object until `_Construct.resetTrapezoidQueryNodes`
+    private static queryNodes: Array<_TriangulationTrapezoidQueryNode | null> = [];
+    /// OWN: elements are part of this object until `_Construct.resetTrapezoids`
+    private static trapezoids: Array<_TriangulationTrapezoid | null> = [];
+    private static segments: _TriangulationSegment[] = [];
     private constructor() {}
+
+    /// BORROW (return): static table; its elements are held until `_Construct.resetTrapezoids`
+    public static getTrapezoids(): Array<_TriangulationTrapezoid | null> {
+        return _Construct.trapezoids;
+    }
 
     public static resetTrapezoidQueryNodes(): void {
         this.queryNodes.fill(null);
@@ -74,8 +81,9 @@ export class _Construct {
     Decision of the X nodes of [SEID1991].3.
     */
     public static isLeftOfSegment(segmentIndex: number, point: Vector2Dd): boolean {
-        const s = this.segmentAt(segmentIndex);
-        return this.isLeftOf(s.getStartPoint(), s.getEndPoint(), point);
+        /// BORROW: result of `_Construct.segmentAt`; valid in this function
+        const sRef = this.segmentAt(segmentIndex);
+        return this.isLeftOf(sRef.getStartPoint(), sRef.getEndPoint(), point);
     }
     /**
     @returns true if the point is at the left of the line by the first two points,
@@ -95,16 +103,21 @@ export class _Construct {
     /**
     A trapezoid is only missing when the contours are not valid.
     */
+    /// ARENA (return): trapezoid of `_Construct.trapezoids`; held until `_Construct.resetTrapezoids`
     public static trapezoidAt(index: number): _TriangulationTrapezoid {
-        const trapezoid = index > 0 ? this.trapezoids[index] : null;
-        if (!trapezoid) throw new VSDKFatalException(this.INVALID_CONTOURS);
-        return trapezoid;
+        /// BORROW: element of `trapezoids`; valid in this function
+        const trapezoidRef = index > 0 ? this.trapezoids[index] : null;
+        if (!trapezoidRef) throw new VSDKFatalException(this.INVALID_CONTOURS);
+        return trapezoidRef;
     }
+    /// OWN: `value`: ownership passes to `trapezoids`; held until `_Construct.resetTrapezoids`
     public static setTrapezoidAt(index: number, value: _TriangulationTrapezoid): void {
         this.trapezoids[index] = value;
     }
+    /// ARENA (return): node of `_Construct.queryNodes`; held until `_Construct.resetTrapezoidQueryNodes`
     public static allocateQueryNode(): _TriangulationTrapezoidQueryNode | null {
         if (this.nextQueryNodeIndex >= this.queryNodes.length) return null;
+        /// OWN: kept in `queryNodes`, returned to the caller
         const node = new _TriangulationTrapezoidQueryNode();
         this.queryNodes[this.nextQueryNodeIndex++] = node;
         return node;
@@ -116,41 +129,48 @@ export class _Construct {
     /**
     Step 2 of [SEID1991].3: T(S) and Q(S) for only one segment.
     */
+    /// ARENA (return): node of `_Construct.queryNodes`; held until `_Construct.resetTrapezoidQueryNodes`
     private static initQueryStructure(segmentIndex: number): _TriangulationTrapezoidQueryNode | null {
-        const segment = this.segmentAt(segmentIndex);
+        /// BORROW: result of `_Construct.segmentAt`; valid in this function
+        const segmentRef = this.segmentAt(segmentIndex);
         this.resetTrapezoids();
         this.resetTrapezoidQueryNodes();
-        const upper = this.allocateQueryNode(),
-            outsideUpper = this.allocateQueryNode(),
-            lower = this.allocateQueryNode();
-        const outsideLower = this.allocateQueryNode(),
-            split = this.allocateQueryNode(),
-            left = this.allocateQueryNode(),
-            right = this.allocateQueryNode();
-        if (!upper || !outsideUpper || !lower || !outsideLower || !split || !left || !right) return null;
-        const isUpward = this.greaterThan(segment.getEndPoint(), segment.getStartPoint());
-        upper.setQueryNodeType(this.T_Y);
-        upper.getSplitPoint().set(isUpward ? segment.getEndPoint() : segment.getStartPoint());
-        upper.setRightChild(outsideUpper);
-        outsideUpper.setQueryNodeType(this.T_SINK);
-        outsideUpper.setParent(upper);
-        upper.setLeftChild(lower);
-        lower.setQueryNodeType(this.T_Y);
-        lower.setParent(upper);
-        lower.getSplitPoint().set(isUpward ? segment.getStartPoint() : segment.getEndPoint());
-        lower.setLeftChild(outsideLower);
-        outsideLower.setQueryNodeType(this.T_SINK);
-        outsideLower.setParent(lower);
-        lower.setRightChild(split);
-        split.setQueryNodeType(this.T_X);
-        split.setSegmentIndex(segmentIndex);
-        split.setParent(lower);
-        split.setLeftChild(left);
-        left.setQueryNodeType(this.T_SINK);
-        left.setParent(split);
-        split.setRightChild(right);
-        right.setQueryNodeType(this.T_SINK);
-        right.setParent(split);
+        /// ARENA: `upperRef`, `outsideUpperRef`, `lowerRef`: result of `_Construct.allocateQueryNode`; valid in this
+        /// function
+        const upperRef = this.allocateQueryNode(),
+            outsideUpperRef = this.allocateQueryNode(),
+            lowerRef = this.allocateQueryNode();
+        /// ARENA: `outsideLowerRef`, `splitRef`, `leftRef`, `rightRef`: result of `_Construct.allocateQueryNode`; valid
+        /// in this function
+        const outsideLowerRef = this.allocateQueryNode(),
+            splitRef = this.allocateQueryNode(),
+            leftRef = this.allocateQueryNode(),
+            rightRef = this.allocateQueryNode();
+        if (!upperRef || !outsideUpperRef || !lowerRef || !outsideLowerRef || !splitRef || !leftRef || !rightRef)
+            return null;
+        const isUpward = this.greaterThan(segmentRef.getEndPoint(), segmentRef.getStartPoint());
+        upperRef.setQueryNodeType(this.T_Y);
+        upperRef.getSplitPoint().set(isUpward ? segmentRef.getEndPoint() : segmentRef.getStartPoint());
+        upperRef.setRightChild(outsideUpperRef);
+        outsideUpperRef.setQueryNodeType(this.T_SINK);
+        outsideUpperRef.setParent(upperRef);
+        upperRef.setLeftChild(lowerRef);
+        lowerRef.setQueryNodeType(this.T_Y);
+        lowerRef.setParent(upperRef);
+        lowerRef.getSplitPoint().set(isUpward ? segmentRef.getStartPoint() : segmentRef.getEndPoint());
+        lowerRef.setLeftChild(outsideLowerRef);
+        outsideLowerRef.setQueryNodeType(this.T_SINK);
+        outsideLowerRef.setParent(lowerRef);
+        lowerRef.setRightChild(splitRef);
+        splitRef.setQueryNodeType(this.T_X);
+        splitRef.setSegmentIndex(segmentIndex);
+        splitRef.setParent(lowerRef);
+        splitRef.setLeftChild(leftRef);
+        leftRef.setQueryNodeType(this.T_SINK);
+        leftRef.setParent(splitRef);
+        splitRef.setRightChild(rightRef);
+        rightRef.setQueryNodeType(this.T_SINK);
+        rightRef.setParent(splitRef);
         const first = this.allocateTrapezoidIndex(),
             second = this.allocateTrapezoidIndex(),
             bottom = this.allocateTrapezoidIndex(),
@@ -161,12 +181,12 @@ export class _Construct {
             t2 = this.trapezoidAt(second),
             t3 = this.trapezoidAt(bottom),
             t4 = this.trapezoidAt(top);
-        t1.getUpperPoint().set(upper.getSplitPoint());
-        t2.getUpperPoint().set(upper.getSplitPoint());
-        t4.getLowerPoint().set(upper.getSplitPoint());
-        t1.getLowerPoint().set(lower.getSplitPoint());
-        t2.getLowerPoint().set(lower.getSplitPoint());
-        t3.getUpperPoint().set(lower.getSplitPoint());
+        t1.getUpperPoint().set(upperRef.getSplitPoint());
+        t2.getUpperPoint().set(upperRef.getSplitPoint());
+        t4.getLowerPoint().set(upperRef.getSplitPoint());
+        t1.getLowerPoint().set(lowerRef.getSplitPoint());
+        t2.getLowerPoint().set(lowerRef.getSplitPoint());
+        t3.getUpperPoint().set(lowerRef.getSplitPoint());
         t4.getUpperPoint().set(this.TRIANGULATION_INFINITY, this.TRIANGULATION_INFINITY);
         t3.getLowerPoint().set(-this.TRIANGULATION_INFINITY, -this.TRIANGULATION_INFINITY);
         t1.setRightSegmentIndex(segmentIndex);
@@ -179,16 +199,16 @@ export class _Construct {
         t3.setUpperLeftTrapezoidIndex(first);
         t4.setLowerRightTrapezoidIndex(second);
         t3.setUpperRightTrapezoidIndex(second);
-        t1.setSinkNode(left);
-        t2.setSinkNode(right);
-        t3.setSinkNode(outsideLower);
-        t4.setSinkNode(outsideUpper);
-        outsideUpper.setTrapezoidIndex(top);
-        outsideLower.setTrapezoidIndex(bottom);
-        left.setTrapezoidIndex(first);
-        right.setTrapezoidIndex(second);
-        segment.setInserted(true);
-        return upper;
+        t1.setSinkNode(leftRef);
+        t2.setSinkNode(rightRef);
+        t3.setSinkNode(outsideLowerRef);
+        t4.setSinkNode(outsideUpperRef);
+        outsideUpperRef.setTrapezoidIndex(top);
+        outsideLowerRef.setTrapezoidIndex(bottom);
+        leftRef.setTrapezoidIndex(first);
+        rightRef.setTrapezoidIndex(second);
+        segmentRef.setInserted(true);
+        return upperRef;
     }
 
     /**
@@ -196,21 +216,23 @@ export class _Construct {
     As the segment does not cross the ones of S, it only leaves each trapezoid
     through its lower side, or through its upper one if the segment goes up.
     */
-    private static traceSegment(s: _TriangulationSegment, trapezoidIndex: number): number {
-        const isUpward = this.greaterThan(s.getEndPoint(), s.getStartPoint());
+    /// BORROW: `sRef`: valid during the call
+    private static traceSegment(sRef: _TriangulationSegment, trapezoidIndex: number): number {
+        const isUpward = this.greaterThan(sRef.getEndPoint(), sRef.getStartPoint());
         let current = trapezoidIndex;
 
         for (let steps = 0; steps < this.trapezoids.length; steps++) {
-            const t = this.trapezoidAt(current);
-            const side = isUpward ? t.getUpperPoint() : t.getLowerPoint();
-            if (!(isUpward ? this.greaterThan(s.getEndPoint(), side) : this.greaterThan(side, s.getEndPoint()))) {
+            /// BORROW: result of `_Construct.trapezoidAt`; valid in this function
+            const tRef = this.trapezoidAt(current);
+            const side = isUpward ? tRef.getUpperPoint() : tRef.getLowerPoint();
+            if (!(isUpward ? this.greaterThan(sRef.getEndPoint(), side) : this.greaterThan(side, sRef.getEndPoint()))) {
                 return current;
             }
-            const left = isUpward ? t.getUpperLeftTrapezoidIndex() : t.getLowerLeftTrapezoidIndex();
-            const right = isUpward ? t.getUpperRightTrapezoidIndex() : t.getLowerRightTrapezoidIndex();
+            const left = isUpward ? tRef.getUpperLeftTrapezoidIndex() : tRef.getLowerLeftTrapezoidIndex();
+            const right = isUpward ? tRef.getUpperRightTrapezoidIndex() : tRef.getLowerRightTrapezoidIndex();
             if (left > 0 && right > 0) {
                 // The two neighbours meet at the vertex of this side
-                current = this.isLeftOf(s.getStartPoint(), s.getEndPoint(), side) ? right : left;
+                current = this.isLeftOf(sRef.getStartPoint(), sRef.getEndPoint(), side) ? right : left;
             } else {
                 current = left > 0 ? left : right;
             }
@@ -231,17 +253,18 @@ export class _Construct {
             last = this.segmentAt(first).getPreviousSegmentIndex();
             let current = 0;
             for (let i = first; i <= last; i++) {
-                const s = this.segmentAt(i);
-                if (s.isInserted()) {
+                /// BORROW: result of `_Construct.segmentAt`; valid in this function
+                const sRef = this.segmentAt(i);
+                if (sRef.isInserted()) {
                     current = 0;
                     continue;
                 }
                 if (current === 0) {
-                    current = s.getStartPointQueryNode()!.locateEndpoint(s.getStartPoint(), s.getEndPoint());
+                    current = sRef.getStartPointQueryNode()!.locateEndpoint(sRef.getStartPoint(), sRef.getEndPoint());
                 }
-                s.setStartPointQueryNode(this.trapezoidAt(current).getSinkNode());
-                current = this.traceSegment(s, current);
-                s.setEndPointQueryNode(this.trapezoidAt(current).getSinkNode());
+                sRef.setStartPointQueryNode(this.trapezoidAt(current).getSinkNode());
+                current = this.traceSegment(sRef, current);
+                sRef.setEndPointQueryNode(this.trapezoidAt(current).getSinkNode());
             }
         }
     }
@@ -252,11 +275,12 @@ export class _Construct {
     */
     public static constructTrapezoids(nseg: number): number {
         this.prepareStorage(nseg);
-        const root = this.initQueryStructure(_RandomSegmentOrder.chooseSegment());
+        /// BORROW: result of `_Construct.initQueryStructure`; valid in this function
+        const rootRef = this.initQueryStructure(_RandomSegmentOrder.chooseSegment());
 
         for (let i = 1; i <= nseg; i++) {
-            this.segments[i]!.setStartPointQueryNode(root);
-            this.segments[i]!.setEndPointQueryNode(root);
+            this.segments[i]!.setStartPointQueryNode(rootRef);
+            this.segments[i]!.setEndPointQueryNode(rootRef);
         }
 
         // Step 3

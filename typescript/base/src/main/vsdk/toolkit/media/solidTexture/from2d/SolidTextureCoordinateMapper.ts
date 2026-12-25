@@ -44,70 +44,72 @@ Note the return convention, which is Java's and is easy to read backwards:
 should fall back, and **false** when the coordinates were written.
 */
 export class SolidTextureCoordinateMapper {
+    /// BORROW: `imageRef`, `coordinateRef`: valid during the call
     public map(
         x: number,
         y: number,
         z: number,
-        image: ControlledRGBAImageHDRUncompressed,
-        coordinate: SolidTextureCoordinate,
+        imageRef: ControlledRGBAImageHDRUncompressed,
+        coordinateRef: SolidTextureCoordinate,
         smallTolerance: number,
     ): boolean {
         let ok: boolean;
-        switch (image.getMapTypeEnum()) {
+        switch (imageRef.getMapTypeEnum()) {
             case ImageToSolidTextureProjectionMethods.PLANAR_MAP:
-                ok = SolidTextureCoordinateMapper.planarImageMap(x, y, z, image, coordinate);
+                ok = SolidTextureCoordinateMapper.planarImageMap(x, y, z, imageRef, coordinateRef);
                 break;
             case ImageToSolidTextureProjectionMethods.SPHERICAL_MAP:
-                ok = SolidTextureCoordinateMapper.sphericalImageMap(x, y, z, image, coordinate);
+                ok = SolidTextureCoordinateMapper.sphericalImageMap(x, y, z, imageRef, coordinateRef);
                 break;
             case ImageToSolidTextureProjectionMethods.CYLINDRICAL_MAP:
-                ok = SolidTextureCoordinateMapper.cylindricalImageMap(x, y, z, image, coordinate);
+                ok = SolidTextureCoordinateMapper.cylindricalImageMap(x, y, z, imageRef, coordinateRef);
                 break;
             case ImageToSolidTextureProjectionMethods.TORUS_MAP:
-                ok = SolidTextureCoordinateMapper.torusImageMap(x, y, z, image, coordinate);
+                ok = SolidTextureCoordinateMapper.torusImageMap(x, y, z, imageRef, coordinateRef);
                 break;
         }
         if (!ok) {
             return true;
         }
 
-        coordinate.setY(coordinate.getY() + smallTolerance);
-        coordinate.setX(coordinate.getX() + smallTolerance);
-        coordinate.setY(image.getYSize() - coordinate.getY());
+        coordinateRef.setY(coordinateRef.getY() + smallTolerance);
+        coordinateRef.setX(coordinateRef.getX() + smallTolerance);
+        coordinateRef.setY(imageRef.getYSize() - coordinateRef.getY());
 
-        if (coordinate.getX() < 0.0) {
-            coordinate.setX(coordinate.getX() + image.getXSize());
-        } else if (coordinate.getX() >= image.getXSize()) {
-            coordinate.setX(coordinate.getX() - image.getXSize());
+        if (coordinateRef.getX() < 0.0) {
+            coordinateRef.setX(coordinateRef.getX() + imageRef.getXSize());
+        } else if (coordinateRef.getX() >= imageRef.getXSize()) {
+            coordinateRef.setX(coordinateRef.getX() - imageRef.getXSize());
         }
-        if (coordinate.getY() < 0.0) {
-            coordinate.setY(coordinate.getY() + image.getYSize());
-        } else if (coordinate.getY() >= image.getYSize()) {
-            coordinate.setY(coordinate.getY() - image.getYSize());
+        if (coordinateRef.getY() < 0.0) {
+            coordinateRef.setY(coordinateRef.getY() + imageRef.getYSize());
+        } else if (coordinateRef.getY() >= imageRef.getYSize()) {
+            coordinateRef.setY(coordinateRef.getY() - imageRef.getYSize());
         }
 
         if (
-            coordinate.getX() >= image.getXSize() ||
-            coordinate.getY() >= image.getYSize() ||
-            coordinate.getX() < 0.0 ||
-            coordinate.getY() < 0.0
+            coordinateRef.getX() >= imageRef.getXSize() ||
+            coordinateRef.getY() >= imageRef.getYSize() ||
+            coordinateRef.getX() < 0.0 ||
+            coordinateRef.getY() < 0.0
         ) {
             throw new Error("Picture index out of range");
         }
         return false;
     }
 
+    /// BORROW: `imageRef`, `coordinateRef`: valid during the call
     private static cylindricalImageMap(
         x: number,
         y: number,
         z: number,
-        image: ControlledRGBAImageHDRUncompressed,
-        coordinate: SolidTextureCoordinate,
+        imageRef: ControlledRGBAImageHDRUncompressed,
+        coordinateRef: SolidTextureCoordinate,
     ): boolean {
-        if (image.getOnceFlag() && (y < 0.0 || y > 1.0)) {
+        if (imageRef.getOnceFlag() && (y < 0.0 || y > 1.0)) {
             return false;
         }
-        coordinate.setY((y * image.getYSize()) % image.getYSize());
+        coordinateRef.setY((y * imageRef.getYSize()) % imageRef.getYSize());
         let len: number = Math.sqrt(x * x + y * y + z * z);
         if (len === 0.0) {
             return false;
@@ -129,18 +131,19 @@ export class SolidTextureCoordinateMapper {
             }
         }
         theta /= 2.0 * Math.PI;
-        coordinate.setX(theta * image.getXSize());
+        coordinateRef.setX(theta * imageRef.getXSize());
         return true;
     }
 
+    /// BORROW: `imageRef`, `coordinateRef`: valid during the call
     private static torusImageMap(
         x: number,
         y: number,
         z: number,
-        image: ControlledRGBAImageHDRUncompressed,
-        coordinate: SolidTextureCoordinate,
+        imageRef: ControlledRGBAImageHDRUncompressed,
+        coordinateRef: SolidTextureCoordinate,
     ): boolean {
-        const r0: number = image.getImageGradient().x();
+        const r0: number = imageRef.getImageGradient().x();
         let len: number = Math.sqrt(x * x + z * z);
         if (len === 0.0) {
             return false;
@@ -164,17 +167,18 @@ export class SolidTextureCoordinateMapper {
         }
         theta /= 2.0 * Math.PI;
         phi /= 2.0 * Math.PI;
-        coordinate.setX(-theta * image.getXSize());
-        coordinate.setY(phi * image.getYSize());
+        coordinateRef.setX(-theta * imageRef.getXSize());
+        coordinateRef.setY(phi * imageRef.getYSize());
         return true;
     }
 
+    /// BORROW: `imageRef`, `coordinateRef`: valid during the call
     private static sphericalImageMap(
         x: number,
         y: number,
         z: number,
-        image: ControlledRGBAImageHDRUncompressed,
-        coordinate: SolidTextureCoordinate,
+        imageRef: ControlledRGBAImageHDRUncompressed,
+        coordinateRef: SolidTextureCoordinate,
     ): boolean {
         let len: number = Math.sqrt(x * x + y * y + z * z);
         if (len === 0.0) {
@@ -198,32 +202,36 @@ export class SolidTextureCoordinateMapper {
             }
         }
         theta /= 2.0 * Math.PI;
-        coordinate.setX(theta * image.getXSize());
-        coordinate.setY(phi * image.getYSize());
+        coordinateRef.setX(theta * imageRef.getXSize());
+        coordinateRef.setY(phi * imageRef.getYSize());
         return true;
     }
 
+    /// BORROW: `imageRef`, `coordinateRef`: valid during the call
     private static planarImageMap(
         x: number,
         y: number,
         z: number,
-        image: ControlledRGBAImageHDRUncompressed,
-        coordinate: SolidTextureCoordinate,
+        imageRef: ControlledRGBAImageHDRUncompressed,
+        coordinateRef: SolidTextureCoordinate,
     ): boolean {
-        if (image.getImageGradient().x() !== 0.0) {
-            if (image.getOnceFlag() && (x < 0.0 || x > 1.0)) return false;
-            if (image.getImageGradient().x() > 0.0) coordinate.setX((x * image.getXSize()) % image.getXSize());
-            else coordinate.setY((x * image.getYSize()) % image.getYSize());
+        if (imageRef.getImageGradient().x() !== 0.0) {
+            if (imageRef.getOnceFlag() && (x < 0.0 || x > 1.0)) return false;
+            if (imageRef.getImageGradient().x() > 0.0)
+                coordinateRef.setX((x * imageRef.getXSize()) % imageRef.getXSize());
+            else coordinateRef.setY((x * imageRef.getYSize()) % imageRef.getYSize());
         }
-        if (image.getImageGradient().y() !== 0.0) {
-            if (image.getOnceFlag() && (y < 0.0 || y > 1.0)) return false;
-            if (image.getImageGradient().y() > 0.0) coordinate.setX((y * image.getXSize()) % image.getXSize());
-            else coordinate.setY((y * image.getYSize()) % image.getYSize());
+        if (imageRef.getImageGradient().y() !== 0.0) {
+            if (imageRef.getOnceFlag() && (y < 0.0 || y > 1.0)) return false;
+            if (imageRef.getImageGradient().y() > 0.0)
+                coordinateRef.setX((y * imageRef.getXSize()) % imageRef.getXSize());
+            else coordinateRef.setY((y * imageRef.getYSize()) % imageRef.getYSize());
         }
-        if (image.getImageGradient().z() !== 0.0) {
-            if (image.getOnceFlag() && (z < 0.0 || z > 1.0)) return false;
-            if (image.getImageGradient().z() > 0.0) coordinate.setX((z * image.getXSize()) % image.getXSize());
-            else coordinate.setY((z * image.getYSize()) % image.getYSize());
+        if (imageRef.getImageGradient().z() !== 0.0) {
+            if (imageRef.getOnceFlag() && (z < 0.0 || z > 1.0)) return false;
+            if (imageRef.getImageGradient().z() > 0.0)
+                coordinateRef.setX((z * imageRef.getXSize()) % imageRef.getXSize());
+            else coordinateRef.setY((z * imageRef.getYSize()) % imageRef.getYSize());
         }
         return true;
     }

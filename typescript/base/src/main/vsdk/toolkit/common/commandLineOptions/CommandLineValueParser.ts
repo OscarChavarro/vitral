@@ -80,17 +80,18 @@ export class CommandLineValueParser {
     }
 
     /**
-    Parses the numbers with `parseDouble` into `values`.
+    Parses the numbers with `parseDouble` into `valuesRef`.
     @return -1 when all of them are numbers, or the index of the first one
     that is not
     */
-    public static parseDoubles(texts: readonly string[], count: number, values: number[]): number {
+    /// BORROW: `textsRef`, `valuesRef`: valid during the call
+    public static parseDoubles(textsRef: readonly string[], count: number, valuesRef: number[]): number {
         for (let i = 0; i < count; i++) {
-            const parsed = CommandLineValueParser.parseDouble(texts[i] ?? "");
+            const parsed = CommandLineValueParser.parseDouble(textsRef[i] ?? "");
             if (parsed === null) {
                 return i;
             }
-            values[i] = parsed;
+            valuesRef[i] = parsed;
         }
         return -1;
     }

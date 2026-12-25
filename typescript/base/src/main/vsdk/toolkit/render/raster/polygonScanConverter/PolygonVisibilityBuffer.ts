@@ -16,6 +16,7 @@ client to this package.
 export class PolygonVisibilityBuffer<Sample> {
     private readonly context: PolygonRasterContext;
     private readonly background: Sample;
+    /// OWN: part of this object; released with it
     private readonly samples: Sample[];
 
     public constructor(width: number, height: number, backgroundValue: Sample, depthTesting = true) {
@@ -59,30 +60,33 @@ export class PolygonVisibilityBuffer<Sample> {
 
     public clear(): void {
         const viewport = this.getViewport();
-        const depth = this.context.getDepthBuffer();
+        /// BORROW: result of `PolygonRasterContext.getDepthBuffer`; valid in this function
+        const depthRef = this.context.getDepthBuffer();
         for (let y = viewport.getMinY(); y <= viewport.getMaxY(); y++) {
             const firstSample = y * this.getWidth() + viewport.getMinX();
             const endSample = firstSample + this.getViewportWidth();
             for (let i = firstSample; i < endSample; i++) {
                 this.samples[i] = this.background;
             }
-            if (depth !== null) {
+            if (depthRef !== null) {
                 for (let i = firstSample; i < endSample; i++) {
-                    depth[i] = PolygonScanConverter.MAXIMUM_DEPTH;
+                    depthRef[i] = PolygonScanConverter.MAXIMUM_DEPTH;
                 }
             }
         }
     }
 
-    public drawPolygon(numberOfVertices: number, vertices: readonly Vector3Dd[], value: Sample): void {
-        const polygon = this.context.projectPolygon(numberOfVertices, vertices);
+    /// BORROW: `verticesRef`: valid during the call
+    public drawPolygon(numberOfVertices: number, verticesRef: readonly Vector3Dd[], value: Sample): void {
+        const polygon = this.context.projectPolygon(numberOfVertices, verticesRef);
         if (polygon.getNumberOfVertices() === 0) {
             return;
         }
 
-        const depth = this.context.getDepthBuffer();
-        if (depth !== null) {
-            PolygonScanConverter.scanZ(this.samples, depth, this.getWidth(), value, polygon, this.getViewport());
+        /// BORROW: result of `PolygonRasterContext.getDepthBuffer`; valid in this function
+        const depthRef = this.context.getDepthBuffer();
+        if (depthRef !== null) {
+            PolygonScanConverter.scanZ(this.samples, depthRef, this.getWidth(), value, polygon, this.getViewport());
         } else {
             PolygonScanConverter.scanFlat(this.samples, this.getWidth(), value, polygon, this.getViewport());
         }

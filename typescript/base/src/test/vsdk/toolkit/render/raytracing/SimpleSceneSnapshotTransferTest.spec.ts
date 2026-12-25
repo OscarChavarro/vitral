@@ -178,7 +178,7 @@ describe("SimpleSceneSnapshotTransferTest", () => {
                 for (let x = 0; x < width; x++) {
                     const a = expected.getPixel(x, y);
                     const b = actual.getPixel(x, y);
-                    if (a.r !== b.r || a.g !== b.g || a.b !== b.b) {
+                    if (a.getR() !== b.getR() || a.getG() !== b.getG() || a.getB() !== b.getB()) {
                         different++;
                     }
                 }

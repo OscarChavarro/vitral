@@ -36,33 +36,40 @@ export class SharedStringTable {
     private static readonly encoder: TextEncoder = new TextEncoder();
     private static readonly decoder: TextDecoder = new TextDecoder();
 
+    /// OWN: memory of the allocator; the tables attached from the descriptor share it
     private readonly header: Int32Array;
+    /// OWN: memory of the allocator; the tables attached from the descriptor share it
     private offsets: Int32Array;
+    /// OWN: memory of the allocator; the tables attached from the descriptor share it
     private bytes: Uint8Array;
-    private readonly allocator: ArrayAllocator | null;
+    /// BORROW: allocator of the caller, null in an attached table; must outlive this table
+    private readonly allocatorRef: ArrayAllocator | null;
     private readonly ids: Map<string, number> = new Map<string, number>();
     private layoutVersion: number;
 
     /**
-    @param allocator where the arrays go (a `SharedArrayAllocator` to share them)
+    @param allocatorRef where the arrays go (a `SharedArrayAllocator` to share them)
     @param initialStrings strings there is room for at first
     @param initialBytes bytes of their encodings there is room for at first
     */
-    public constructor(allocator: ArrayAllocator, initialStrings?: number, initialBytes?: number);
+    /// BORROW: `allocatorRef`: valid during the call
+    public constructor(allocatorRef: ArrayAllocator, initialStrings?: number, initialBytes?: number);
     /** Attaches the arrays of another table: see `attach` */
-    public constructor(descriptor: SharedStringTableDescriptor);
+    /// BORROW: `descriptorRef`: valid during the call
+    public constructor(descriptorRef: SharedStringTableDescriptor);
     public constructor(
         first: ArrayAllocator | SharedStringTableDescriptor,
         initialStrings: number = 16,
         initialBytes: number = 256,
     ) {
         if ("header" in first && "offsets" in first) {
-            this.allocator = null;
+            this.allocatorRef = null;
             this.header = first.header;
             this.offsets = first.offsets;
             this.bytes = first.bytes;
         } else {
-            const allocator = first as ArrayAllocator;
+            /// BORROW: parameter `first`; valid in this function
+            const allocatorRef = first as ArrayAllocator;
             if (
                 !Number.isInteger(initialStrings) ||
                 initialStrings < 1 ||
@@ -71,19 +78,22 @@ export class SharedStringTable {
             ) {
                 throw new IllegalArgumentException("The initial sizes must be positive integers");
             }
-            this.allocator = allocator;
-            this.header = allocator.allocateInt32(SharedStringTableHeader.WORDS);
-            this.offsets = allocator.allocateInt32(initialStrings + 1);
-            this.bytes = allocator.allocateUint8(initialBytes);
+            this.allocatorRef = allocatorRef;
+            this.header = allocatorRef.allocateInt32(SharedStringTableHeader.WORDS);
+            this.offsets = allocatorRef.allocateInt32(initialStrings + 1);
+            this.bytes = allocatorRef.allocateUint8(initialBytes);
         }
         this.layoutVersion = this.header[SharedStringTableHeader.LAYOUT_VERSION]!;
     }
 
-    /** @param descriptor what `describe` of the owner gave */
-    public static attach(descriptor: SharedStringTableDescriptor): SharedStringTable {
-        return new SharedStringTable(descriptor);
+    /** @param descriptorRef what `describe` of the owner gave */
+    /// BORROW: `descriptorRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static attach(descriptorRef: SharedStringTableDescriptor): SharedStringTable {
+        return new SharedStringTable(descriptorRef);
     }
 
+    /// OWN (return): new object; the caller owns it
     public describe(): SharedStringTableDescriptor {
         return { header: this.header, offsets: this.offsets, bytes: this.bytes };
     }
@@ -100,7 +110,7 @@ export class SharedStringTable {
 
     /** @return the id of a new copy of the string */
     public add(value: string): number {
-        if (this.allocator === null) {
+        if (this.allocatorRef === null) {
             throw new IllegalStateException("An attached string table can not add strings");
         }
         const encoded: Uint8Array = SharedStringTable.encoder.encode(value);
@@ -137,7 +147,7 @@ export class SharedStringTable {
 
     /** Removes every string (the arrays keep their capacity) */
     public clear(): void {
-        if (this.allocator === null) {
+        if (this.allocatorRef === null) {
             throw new IllegalStateException("An attached string table can not be cleared");
         }
         this.bytes.fill(0, 0, this.header[SharedStringTableHeader.BYTES_USED]!);
@@ -150,13 +160,15 @@ export class SharedStringTable {
     private reserve(strings: number, bytes: number): void {
         let replaced = false;
         if (strings + 1 > this.offsets.length) {
-            const offsets: Int32Array = this.allocator!.allocateInt32(Math.max(strings + 1, 2 * this.offsets.length));
+            const offsets: Int32Array = this.allocatorRef!.allocateInt32(
+                Math.max(strings + 1, 2 * this.offsets.length),
+            );
             offsets.set(this.offsets);
             this.offsets = offsets;
             replaced = true;
         }
         if (bytes > this.bytes.length) {
-            const larger: Uint8Array = this.allocator!.allocateUint8(Math.max(bytes, 2 * this.bytes.length));
+            const larger: Uint8Array = this.allocatorRef!.allocateUint8(Math.max(bytes, 2 * this.bytes.length));
             larger.set(this.bytes);
             this.bytes = larger;
             replaced = true;

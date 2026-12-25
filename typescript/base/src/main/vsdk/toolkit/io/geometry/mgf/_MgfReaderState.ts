@@ -29,14 +29,16 @@ export class _MgfReaderState implements MgfWarningReporter {
     private readonly objects: _MgfObjectContexts;
     private readonly transforms: _MgfTransformStack;
 
+    /// BORROW: `includesRef`: resolver of the caller of `MgfReader.read`, or null; must outlive this state
+    /// BORROW: `builderRef`: scene builder of the caller of `MgfReader.read`; must outlive this state
     public constructor(
         inConfiguration: MgfReaderConfiguration,
-        includes: MgfIncludeResolver | null,
-        builder: MgfSceneBuilder,
+        includesRef: MgfIncludeResolver | null,
+        builderRef: MgfSceneBuilder,
     ) {
         this.configuration = new MgfReaderConfiguration(inConfiguration);
-        this.inputs = new _MgfInputStack(includes);
-        this.geometry = new _MgfGeometryAssembly(builder);
+        this.inputs = new _MgfInputStack(includesRef);
+        this.geometry = new _MgfGeometryAssembly(builderRef);
         this.materialSelection = new _MgfMaterialSelection(
             inConfiguration.getInitialMaterialName(),
             inConfiguration.isInitialMaterialSided(),
@@ -85,12 +87,13 @@ export class _MgfReaderState implements MgfWarningReporter {
     }
 
     public warning(message: string): void {
-        const input = this.inputs.getCurrent()!;
+        /// BORROW: result of `_MgfInputStack.getCurrent`; valid in this function
+        const inputRef = this.inputs.getCurrent()!;
         Logger.reportMessage(
             null,
             Logger.WARNING,
             "",
-            `${input.getFileName()} line ${input.getLineNumber()}: ${message}`,
+            `${inputRef.getFileName()} line ${inputRef.getLineNumber()}: ${message}`,
         );
     }
 }

@@ -20,31 +20,68 @@ import { _Polygon2DContour } from "../../environment/geometry/surface/polygon/_P
 import { RenderingElement } from "../RenderingElement.js";
 
 class FillEdge {
-    public yMin = 0;
-    public yMaxExclusive = 0;
-    public xAtCurrentY = 0;
-    public inverseSlope = 0;
-    public sortOrder = 0;
+    private yMin = 0;
+    private yMaxExclusive = 0;
+    private xAtCurrentY = 0;
+    private inverseSlope = 0;
+    private sortOrder = 0;
+
+    public setYMin(value: number): void {
+        this.yMin = value;
+    }
+
+    public getYMaxExclusive(): number {
+        return this.yMaxExclusive;
+    }
+
+    public setYMaxExclusive(value: number): void {
+        this.yMaxExclusive = value;
+    }
+
+    public getXAtCurrentY(): number {
+        return this.xAtCurrentY;
+    }
+
+    public setXAtCurrentY(value: number): void {
+        this.xAtCurrentY = value;
+    }
+
+    public getInverseSlope(): number {
+        return this.inverseSlope;
+    }
+
+    public setInverseSlope(value: number): void {
+        this.inverseSlope = value;
+    }
+
+    public getSortOrder(): number {
+        return this.sortOrder;
+    }
+
+    public setSortOrder(value: number): void {
+        this.sortOrder = value;
+    }
 }
 
 interface SpanShader {
-    shade(img: Image, polygon: Polygon2D, y: number, xStart: number, xEndExclusive: number): void;
+    /// BORROW: `imgRef`: valid during the call
+    shade(imgRef: Image, polygon: Polygon2D, y: number, xStart: number, xEndExclusive: number): void;
 }
 
 export class Rasterizer2D extends RenderingElement {
     private static readonly ACTIVE_EDGE_COMPARATOR: Comparator<FillEdge> = {
         compare(a: FillEdge, b: FillEdge): number {
-            let cmp = Double.compare(a.xAtCurrentY, b.xAtCurrentY);
+            let cmp = Double.compare(a.getXAtCurrentY(), b.getXAtCurrentY());
             if (cmp !== 0) {
                 return cmp;
             }
 
-            cmp = Double.compare(a.inverseSlope, b.inverseSlope);
+            cmp = Double.compare(a.getInverseSlope(), b.getInverseSlope());
             if (cmp !== 0) {
                 return cmp;
             }
 
-            return Integer.compare(a.sortOrder, b.sortOrder);
+            return Integer.compare(a.getSortOrder(), b.getSortOrder());
         },
     };
 
@@ -55,7 +92,8 @@ export class Rasterizer2D extends RenderingElement {
     of double floating point arithmetic, while original Bresenham algorithm
     make use of most efficient integer line arithmetic.
     */
-    public static drawLine(img: Image, x0: number, y0: number, x1: number, y1: number, p: RGBPixel): void {
+    /// BORROW: `imgRef`: valid during the call
+    public static drawLine(imgRef: Image, x0: number, y0: number, x1: number, y1: number, p: RGBPixel): void {
         let dx: number, dy: number;
         let dxdy: number;
         let dydx: number;
@@ -70,8 +108,8 @@ export class Rasterizer2D extends RenderingElement {
             dydx = dy / dx;
             for (x = x0, yy = y0; x <= x1; x++) {
                 y = Math.trunc(yy);
-                if (x >= 0 && x < img.getXSize() && y >= 0 && y < img.getYSize()) {
-                    img.putPixelRgb(x, y, p);
+                if (x >= 0 && x < imgRef.getXSize() && y >= 0 && y < imgRef.getYSize()) {
+                    imgRef.putPixelRgb(x, y, p);
                 }
                 yy += dydx;
             }
@@ -80,8 +118,8 @@ export class Rasterizer2D extends RenderingElement {
             dydx = dy / dx;
             for (x = x1, yy = y1; x <= x0; x++) {
                 y = Math.trunc(yy);
-                if (x >= 0 && x < img.getXSize() && y >= 0 && y < img.getYSize()) {
-                    img.putPixelRgb(x, y, p);
+                if (x >= 0 && x < imgRef.getXSize() && y >= 0 && y < imgRef.getYSize()) {
+                    imgRef.putPixelRgb(x, y, p);
                 }
                 yy += dydx;
             }
@@ -90,8 +128,8 @@ export class Rasterizer2D extends RenderingElement {
             dxdy = dx / dy;
             for (y = y0, xx = x0; y <= y1; y++) {
                 x = Math.trunc(xx);
-                if (x >= 0 && x < img.getXSize() && y >= 0 && y < img.getYSize()) {
-                    img.putPixelRgb(x, y, p);
+                if (x >= 0 && x < imgRef.getXSize() && y >= 0 && y < imgRef.getYSize()) {
+                    imgRef.putPixelRgb(x, y, p);
                 }
                 xx += dxdy;
             }
@@ -100,8 +138,8 @@ export class Rasterizer2D extends RenderingElement {
             dxdy = dx / dy;
             for (y = y1, xx = x1; y <= y0; y++) {
                 x = Math.trunc(xx);
-                if (x >= 0 && x < img.getXSize() && y >= 0 && y < img.getYSize()) {
-                    img.putPixelRgb(x, y, p);
+                if (x >= 0 && x < imgRef.getXSize() && y >= 0 && y < imgRef.getYSize()) {
+                    imgRef.putPixelRgb(x, y, p);
                 }
                 xx += dxdy;
             }
@@ -113,50 +151,49 @@ export class Rasterizer2D extends RenderingElement {
     using white color. Line coordinates are expected in the range
     <-1, -1> to <1, 1>, and are mapped to the full image viewport.
     */
-    public static exportRgbImage(lineSet: Calligraphic2DBuffer, inOutRasterViewport: RGBImageUncompressed): void {
-        const xt: number = inOutRasterViewport.getXSize();
-        const yt: number = inOutRasterViewport.getYSize();
+    /// BORROW: `lineSetRef`, `inOutRasterViewportRef`: valid during the call
+    public static exportRgbImage(lineSetRef: Calligraphic2DBuffer, inOutRasterViewportRef: RGBImageUncompressed): void {
+        const xt: number = inOutRasterViewportRef.getXSize();
+        const yt: number = inOutRasterViewportRef.getYSize();
 
         let e0: Vector3Dd;
         let e1: Vector3Dd;
         let x0: number, y0: number, x1: number, y1: number;
-        const pixel: RGBPixel = new RGBPixel();
+        const pixel: RGBPixel = new RGBPixel(-1, -1, -1);
 
-        pixel.r = -1;
-        pixel.g = -1;
-        pixel.b = -1;
-
-        for (let j = 0; j < lineSet.getNumLines(); j++) {
-            const segment: [Vector3Dd, Vector3Dd] = lineSet.get2DLine(j);
+        for (let j = 0; j < lineSetRef.getNumLines(); j++) {
+            const segment: [Vector3Dd, Vector3Dd] = lineSetRef.get2DLine(j);
             e0 = segment[0];
             e1 = segment[1];
             x0 = Math.trunc((xt - 1) * ((e0.x() + 1) / 2));
             y0 = Math.trunc((yt - 1) * (1 - (e0.y() + 1) / 2));
             x1 = Math.trunc((xt - 1) * ((e1.x() + 1) / 2));
             y1 = Math.trunc((yt - 1) * (1 - (e1.y() + 1) / 2));
-            Rasterizer2D.drawLine(inOutRasterViewport, x0, y0, x1, y1, pixel);
+            Rasterizer2D.drawLine(inOutRasterViewportRef, x0, y0, x1, y1, pixel);
         }
     }
 
     /**
     Draws a lines outline from a given polygon.
     */
-    public static drawPolygon(img: Image, p: Polygon2D, color: RGBPixel): void {
+    /// BORROW: `imgRef`: valid during the call
+    public static drawPolygon(imgRef: Image, p: Polygon2D, color: RGBPixel): void {
         let va: Vertex2D;
         let vb: Vertex2D | null = null;
         let i: number;
         let j: number;
 
         for (i = 0; i < p.getLoops().length; i++) {
-            const contour: _Polygon2DContour = p.getLoops()[i]!;
-            if (contour.getVertices().length < 2) {
+            /// BORROW: element of `p.getLoops()`; valid in this function
+            const contourRef: _Polygon2DContour = p.getLoops()[i]!;
+            if (contourRef.getVertices().length < 2) {
                 continue;
             }
-            for (j = 0; j < contour.getVertices().length - 1; j++) {
-                va = contour.getVertices()[j]!;
-                vb = contour.getVertices()[j + 1]!;
+            for (j = 0; j < contourRef.getVertices().length - 1; j++) {
+                va = contourRef.getVertices()[j]!;
+                vb = contourRef.getVertices()[j + 1]!;
                 Rasterizer2D.drawLine(
-                    img,
+                    imgRef,
                     Math.trunc(va.getX()),
                     Math.trunc(va.getY()),
                     Math.trunc(vb.getX()),
@@ -165,9 +202,9 @@ export class Rasterizer2D extends RenderingElement {
                 );
             }
             va = vb!;
-            vb = contour.getVertices()[0]!;
+            vb = contourRef.getVertices()[0]!;
             Rasterizer2D.drawLine(
-                img,
+                imgRef,
                 Math.trunc(va.getX()),
                 Math.trunc(va.getY()),
                 Math.trunc(vb.getX()),
@@ -187,12 +224,13 @@ export class Rasterizer2D extends RenderingElement {
         return value;
     }
 
+    /// BORROW: `yRangeRef`: valid during the call
     private static addFillEdge(
         buckets: FillEdge[][],
         a: Vertex2D,
         b: Vertex2D,
         imageHeight: number,
-        yRange: number[],
+        yRangeRef: number[],
         sortOrder: number,
     ): void {
         let dx = b.getX() - a.getX();
@@ -230,20 +268,21 @@ export class Rasterizer2D extends RenderingElement {
         }
 
         const edge = new FillEdge();
-        edge.yMin = clippedYMin;
-        edge.yMaxExclusive = clippedYMaxExclusive;
-        edge.inverseSlope = inverseSlope;
-        edge.xAtCurrentY = top.getX() + (clippedYMin - top.getY()) * inverseSlope;
-        edge.sortOrder = sortOrder;
+        edge.setYMin(clippedYMin);
+        edge.setYMaxExclusive(clippedYMaxExclusive);
+        edge.setInverseSlope(inverseSlope);
+        edge.setXAtCurrentY(top.getX() + (clippedYMin - top.getY()) * inverseSlope);
+        edge.setSortOrder(sortOrder);
 
         buckets[clippedYMin]!.push(edge);
-        yRange[0] = Math.min(yRange[0]!, clippedYMin);
-        yRange[1] = Math.max(yRange[1]!, clippedYMaxExclusive);
+        yRangeRef[0] = Math.min(yRangeRef[0]!, clippedYMin);
+        yRangeRef[1] = Math.max(yRangeRef[1]!, clippedYMaxExclusive);
     }
 
-    private static rasterizePolygonSpans(img: Image, polygon: Polygon2D, shader: SpanShader): void {
-        const imageWidth = img.getXSize();
-        const imageHeight = img.getYSize();
+    /// BORROW: `imgRef`: valid during the call
+    private static rasterizePolygonSpans(imgRef: Image, polygon: Polygon2D, shader: SpanShader): void {
+        const imageWidth = imgRef.getXSize();
+        const imageHeight = imgRef.getYSize();
 
         if (imageWidth <= 0 || imageHeight <= 0) {
             return;
@@ -261,15 +300,16 @@ export class Rasterizer2D extends RenderingElement {
         let j: number;
 
         for (i = 0; i < polygon.getLoops().length; i++) {
-            const contour: _Polygon2DContour = polygon.getLoops()[i]!;
-            const vertexCount = contour.getVertices().length;
+            /// BORROW: element of `polygon.getLoops()`; valid in this function
+            const contourRef: _Polygon2DContour = polygon.getLoops()[i]!;
+            const vertexCount = contourRef.getVertices().length;
             if (vertexCount < 2) {
                 continue;
             }
 
             for (j = 0; j < vertexCount; j++) {
-                const a: Vertex2D = contour.getVertices()[j]!;
-                const b: Vertex2D = contour.getVertices()[(j + 1) % vertexCount]!;
+                const a: Vertex2D = contourRef.getVertices()[j]!;
+                const b: Vertex2D = contourRef.getVertices()[(j + 1) % vertexCount]!;
                 Rasterizer2D.addFillEdge(buckets, a, b, imageHeight, yRange, sortOrder);
                 sortOrder++;
             }
@@ -288,14 +328,16 @@ export class Rasterizer2D extends RenderingElement {
             }
 
             for (i = activeEdges.length - 1; i >= 0; i--) {
-                if (y >= activeEdges[i]!.yMaxExclusive) {
+                if (y >= activeEdges[i]!.getYMaxExclusive()) {
                     activeEdges.splice(i, 1);
                 }
             }
 
             if (activeEdges.length < 2) {
                 for (i = 0; i < activeEdges.length; i++) {
-                    activeEdges[i]!.xAtCurrentY += activeEdges[i]!.inverseSlope;
+                    activeEdges[i]!.setXAtCurrentY(
+                        activeEdges[i]!.getXAtCurrentY() + activeEdges[i]!.getInverseSlope(),
+                    );
                 }
                 continue;
             }
@@ -303,8 +345,8 @@ export class Rasterizer2D extends RenderingElement {
             Collections.sort(activeEdges, Rasterizer2D.ACTIVE_EDGE_COMPARATOR);
 
             for (i = 0; i + 1 < activeEdges.length; i += 2) {
-                let xLeft = activeEdges[i]!.xAtCurrentY;
-                let xRight = activeEdges[i + 1]!.xAtCurrentY;
+                let xLeft = activeEdges[i]!.getXAtCurrentY();
+                let xRight = activeEdges[i + 1]!.getXAtCurrentY();
 
                 if (xLeft > xRight) {
                     const tmp = xLeft;
@@ -323,12 +365,12 @@ export class Rasterizer2D extends RenderingElement {
                 xEndExclusive = Rasterizer2D.clamp(xEndExclusive, 0, imageWidth);
 
                 if (xStart < xEndExclusive) {
-                    shader.shade(img, polygon, y, xStart, xEndExclusive);
+                    shader.shade(imgRef, polygon, y, xStart, xEndExclusive);
                 }
             }
 
             for (i = 0; i < activeEdges.length; i++) {
-                activeEdges[i]!.xAtCurrentY += activeEdges[i]!.inverseSlope;
+                activeEdges[i]!.setXAtCurrentY(activeEdges[i]!.getXAtCurrentY() + activeEdges[i]!.getInverseSlope());
             }
         }
     }
@@ -346,8 +388,9 @@ export class Rasterizer2D extends RenderingElement {
     mid-point algoritms for intersection finding, or "active edge tables"
     (AETs) for efficient edge-coherence based traversals.
     */
-    public static fillPolygon(img: Image, p: Polygon2D, color: RGBPixel): void {
-        Rasterizer2D.rasterizePolygonSpans(img, p, {
+    /// BORROW: `imgRef`: valid during the call
+    public static fillPolygon(imgRef: Image, p: Polygon2D, color: RGBPixel): void {
+        Rasterizer2D.rasterizePolygonSpans(imgRef, p, {
             shade(image: Image, polygon: Polygon2D, y: number, xStart: number, xEndExclusive: number): void {
                 let x: number;
                 for (x = xStart; x < xEndExclusive; x++) {
@@ -394,9 +437,9 @@ export class Rasterizer2D extends RenderingElement {
         const gg = Math.trunc(clippedG * 255.0);
         const bb = Math.trunc(clippedB * 255.0);
 
-        outPixel.r = VSDK.unsigned8BitInteger2signedByte(rr);
-        outPixel.g = VSDK.unsigned8BitInteger2signedByte(gg);
-        outPixel.b = VSDK.unsigned8BitInteger2signedByte(bb);
+        outPixel.setR(VSDK.unsigned8BitInteger2signedByte(rr));
+        outPixel.setG(VSDK.unsigned8BitInteger2signedByte(gg));
+        outPixel.setB(VSDK.unsigned8BitInteger2signedByte(bb));
     }
 
     /**
@@ -412,8 +455,9 @@ export class Rasterizer2D extends RenderingElement {
     mid-point algoritms for intersection finding, or "active edge tables"
     (AETs) for efficient edge-coherence based traversals.
     */
-    public static fillSmoothPolygon(img: Image, p: Polygon2D): void {
-        Rasterizer2D.rasterizePolygonSpans(img, p, {
+    /// BORROW: `imgRef`: valid during the call
+    public static fillSmoothPolygon(imgRef: Image, p: Polygon2D): void {
+        Rasterizer2D.rasterizePolygonSpans(imgRef, p, {
             shade(image: Image, polygon: Polygon2D, y: number, xStart: number, xEndExclusive: number): void {
                 const color = new RGBPixel();
                 let x: number;

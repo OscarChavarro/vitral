@@ -2,11 +2,13 @@ import type { Vector3Dd } from "../linealAlgebra/Vector3Dd.js";
 
 export class KDQuery<T> {
     private found = 0;
+    /// BORROW: `resultsRef`: array of the caller of `KDTree.query`; valid during the query
+    /// BORROW: `distancesRef`: array of the caller of `KDTree.query`, or a local one of it; valid during the query
     public constructor(
         private readonly point: Vector3Dd,
         private readonly wanted: number,
-        private readonly results: T[],
-        private readonly distances: number[],
+        private readonly resultsRef: T[],
+        private readonly distancesRef: number[],
         private maximumDistance: number,
         private readonly squaredRadius: number,
         private readonly excludeFlags: number,
@@ -28,12 +30,14 @@ export class KDQuery<T> {
         return this.wanted;
     }
 
+    /// BORROW (return): array of the caller of `KDTree.query`; valid during the query
     public getResults(): T[] {
-        return this.results;
+        return this.resultsRef;
     }
 
+    /// BORROW (return): array of `KDTree.query` or of its caller; valid during the query
     public getDistances(): number[] {
-        return this.distances;
+        return this.distancesRef;
     }
 
     public getMaximumDistance(): number {

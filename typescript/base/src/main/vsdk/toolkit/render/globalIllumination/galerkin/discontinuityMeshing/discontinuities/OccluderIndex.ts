@@ -24,16 +24,18 @@ export class OccluderIndex {
     // Patch positions, grouped by leaf
     private readonly items: number[];
 
-    public constructor(meshes: readonly PatchMesh[]) {
+    /// BORROW: `meshesRef`: valid during the call
+    public constructor(meshesRef: readonly PatchMesh[]) {
         this.patchBoxes = [];
         this.nodeBoxes = [];
         this.nodeLinks = [];
         this.items = [];
         const box = new Float64Array(6);
-        for (let m = 0; m < meshes.length; m++) {
-            const patch = meshes[m]!.getFace();
-            for (let i = 0; i < patch.getNumberOfVertices(); i++) {
-                const p = patch.getPosition(i);
+        for (let m = 0; m < meshesRef.length; m++) {
+            /// BORROW: result of `PatchMesh.getFace`; valid in this function
+            const patchRef = meshesRef[m]!.getFace();
+            for (let i = 0; i < patchRef.getNumberOfVertices(); i++) {
+                const p = patchRef.getPosition(i);
                 for (let k = 0; k < 3; k++) {
                     const c = p.component(k);
                     box[k] = i === 0 || c < box[k]! ? c : box[k]!;
@@ -124,9 +126,10 @@ export class OccluderIndex {
         return node;
     }
 
-    private static overlaps(box: Float64Array, minimum: Vector3Dd, maximum: Vector3Dd, margin: number): boolean {
+    /// BORROW: `boxRef`: valid during the call
+    private static overlaps(boxRef: Float64Array, minimum: Vector3Dd, maximum: Vector3Dd, margin: number): boolean {
         for (let k = 0; k < 3; k++) {
-            if (box[3 + k]! < minimum.component(k) - margin || box[k]! > maximum.component(k) + margin) {
+            if (boxRef[3 + k]! < minimum.component(k) - margin || boxRef[k]! > maximum.component(k) + margin) {
                 return false;
             }
         }
@@ -136,14 +139,17 @@ export class OccluderIndex {
     /**
     Bottom-up merge sort of the values
     */
-    private static sortAscending(values: number[], buffer: number[]): void {
-        const n = values.length;
-        buffer.length = 0;
+    /// BORROW: `valuesRef`, `bufferRef`: valid during the call
+    private static sortAscending(valuesRef: number[], bufferRef: number[]): void {
+        const n = valuesRef.length;
+        bufferRef.length = 0;
         for (let i = 0; i < n; i++) {
-            buffer.push(values[i]!);
+            bufferRef.push(valuesRef[i]!);
         }
-        let from = values;
-        let to = buffer;
+        /// BORROW: parameter `valuesRef`, `toRef`; valid in this function
+        let fromRef = valuesRef;
+        /// BORROW: parameter `bufferRef`, `swapRef`; valid in this function
+        let toRef = bufferRef;
         for (let width = 1; width < n; width *= 2) {
             for (let low = 0; low < n; low += 2 * width) {
                 const middle = low + width < n ? low + width : n;
@@ -151,20 +157,21 @@ export class OccluderIndex {
                 let i = low;
                 let j = middle;
                 for (let k = low; k < high; k++) {
-                    if (i < middle && (j >= high || from[i]! <= from[j]!)) {
-                        to[k] = from[i++]!;
+                    if (i < middle && (j >= high || fromRef[i]! <= fromRef[j]!)) {
+                        toRef[k] = fromRef[i++]!;
                     } else {
-                        to[k] = from[j++]!;
+                        toRef[k] = fromRef[j++]!;
                     }
                 }
             }
-            const swap = from;
-            from = to;
-            to = swap;
+            /// BORROW: `fromRef`; valid in this function
+            const swapRef = fromRef;
+            fromRef = toRef;
+            toRef = swapRef;
         }
-        if (from !== values) {
+        if (fromRef !== valuesRef) {
             for (let i = 0; i < n; i++) {
-                values[i] = from[i]!;
+                valuesRef[i] = fromRef[i]!;
             }
         }
     }
@@ -172,19 +179,26 @@ export class OccluderIndex {
     /**
     The positions in the patch list of the patches whose box meets the query
     box enlarged by margin, ascending
-    @param buffer scratch space of the caller
+    @param bufferRef scratch space of the caller
     */
-    public query(minimum: Vector3Dd, maximum: Vector3Dd, margin: number, result: number[], buffer: number[]): void {
-        result.length = 0;
+    /// BORROW: `resultRef`, `bufferRef`: valid during the call
+    public query(
+        minimum: Vector3Dd,
+        maximum: Vector3Dd,
+        margin: number,
+        resultRef: number[],
+        bufferRef: number[],
+    ): void {
+        resultRef.length = 0;
         if (this.nodeLinks.length === 0) {
             return;
         }
         // Depth-first, with the buffer as the stack
-        buffer.length = 0;
-        buffer.push(0);
+        bufferRef.length = 0;
+        bufferRef.push(0);
         const box = new Float64Array(6);
-        while (buffer.length > 0) {
-            const node = buffer.pop()!;
+        while (bufferRef.length > 0) {
+            const node = bufferRef.pop()!;
             for (let k = 0; k < 6; k++) {
                 box[k] = this.nodeBoxes[6 * node + k]!;
             }
@@ -193,8 +207,8 @@ export class OccluderIndex {
             }
             const left = this.nodeLinks[4 * node + 2]!;
             if (left >= 0) {
-                buffer.push(this.nodeLinks[4 * node + 3]!);
-                buffer.push(left);
+                bufferRef.push(this.nodeLinks[4 * node + 3]!);
+                bufferRef.push(left);
                 continue;
             }
             const first = this.nodeLinks[4 * node]!;
@@ -205,10 +219,10 @@ export class OccluderIndex {
                     box[k] = this.patchBoxes[6 * item + k]!;
                 }
                 if (OccluderIndex.overlaps(box, minimum, maximum, margin)) {
-                    result.push(item);
+                    resultRef.push(item);
                 }
             }
         }
-        OccluderIndex.sortAscending(result, buffer);
+        OccluderIndex.sortAscending(resultRef, bufferRef);
     }
 }

@@ -98,8 +98,10 @@ export class VgaTextScreenDump {
     characters that blink are not shown, only their background
     @return a new image of getImageWidth(font) x getImageHeight(font) pixels
     */
+    /// OWN (return): new object; the caller owns it
     public computeImage(font: VgaFont, blinkingShown: boolean): RGBImageUncompressed {
         const glyphHeight = font.getGlyphHeight();
+        /// OWN: returned to the caller
         const image = new RGBImageUncompressed();
         image.init(VgaTextScreenDump.getImageWidth(font), VgaTextScreenDump.getImageHeight(font));
         for (let row = 0; row < VgaTextScreenDump.ROWS; row++) {

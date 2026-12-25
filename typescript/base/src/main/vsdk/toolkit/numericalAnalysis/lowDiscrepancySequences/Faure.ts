@@ -174,7 +174,8 @@ export class Faure {
     Coordinates are computed directly from the digits of the index, so any seed
     in [0, getMaximumSeed()] can be requested in any order
     */
-    public getPoint(seed: number, x: number[]): void {
+    /// BORROW: `xRef`: valid during the call
+    public getPoint(seed: number, xRef: number[]): void {
         if (seed < 0 || seed > this.getMaximumSeed()) {
             Logger.reportMessage(
                 "Faure",
@@ -201,7 +202,7 @@ export class Faure {
                 }
                 xx = xx / this.base + y;
             }
-            x[i] = xx / this.base;
+            xRef[i] = xx / this.base;
         }
     }
 

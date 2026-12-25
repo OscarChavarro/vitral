@@ -26,26 +26,27 @@ export class StlWriter extends FilePersistenceElement {
         super();
     }
 
+    /// BORROW: `solidRef`, `outputStreamRef`: valid during the call
     public static exportSolid(
-        solid: PolyhedralBoundedSolid | null,
-        outputStream: OutputStream | null,
+        solidRef: PolyhedralBoundedSolid | null,
+        outputStreamRef: OutputStream | null,
         scaleFactor = 1.0,
     ): void {
-        if (solid === null) {
+        if (solidRef === null) {
             throw new IllegalArgumentException("solid is null");
         }
-        if (outputStream === null) {
+        if (outputStreamRef === null) {
             throw new IllegalArgumentException("outputStream is null");
         }
         if (!Double.isFinite(scaleFactor) || scaleFactor <= 0.0) {
             throw new IllegalArgumentException("scaleFactor must be finite and > 0");
         }
 
-        _StlSolidValidator.validate(solid);
-        const facets: _StlFacetEmitter.Facet[] = _StlFaceTriangulator.triangulateSolid(solid);
+        _StlSolidValidator.validate(solidRef);
+        const facets: _StlFacetEmitter.Facet[] = _StlFaceTriangulator.triangulateSolid(solidRef);
 
         const buffer = new ByteArrayOutputStream(StlWriter.STL_BINARY_HEADER_LENGTH + 4 + facets.length * 50);
         _StlFacetEmitter.writeBinaryStl(buffer, StlWriter.HEADER_LABEL, facets, scaleFactor);
-        buffer.writeTo(outputStream);
+        buffer.writeTo(outputStreamRef);
     }
 }

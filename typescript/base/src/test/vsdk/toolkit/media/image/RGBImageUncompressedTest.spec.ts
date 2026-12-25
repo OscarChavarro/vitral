@@ -13,6 +13,6 @@ describe("RGBImageUncompressedTest", () => {
 
         // Assert
         const pixel = converted.getPixel(1, 0);
-        expect([pixel.r, pixel.g, pixel.b, pixel.a & 0xff]).toEqual([10, 20, 30, 255]);
+        expect([pixel.getR(), pixel.getG(), pixel.getB(), pixel.getA() & 0xff]).toEqual([10, 20, 30, 255]);
     });
 });

@@ -27,6 +27,7 @@ pass and drop it at the end.</p>
 OUTSIDE, so skipping the test then changes no result.</p>
  */
 export class PolyhedralBoundedSolidFaceGeometry {
+    /// OWN: part of this object; released with it
     private readonly plane: InfinitePlane | null;
     private readonly dominantCoordinate: number;
     private readonly minX: number;
@@ -39,10 +40,14 @@ export class PolyhedralBoundedSolidFaceGeometry {
     private readonly planeDeviation: number;
     private readonly longestEdge: number;
 
-    private constructor(face: _PolyhedralBoundedSolidFace) {
-        let loop: _PolyhedralBoundedSolidLoop | null;
-        let he: _PolyhedralBoundedSolidHalfEdge;
-        let start: _PolyhedralBoundedSolidHalfEdge;
+    /// BORROW: `faceRef`: valid during the call
+    private constructor(faceRef: _PolyhedralBoundedSolidFace) {
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let loopRef: _PolyhedralBoundedSolidLoop | null;
+        /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        let heRef: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+        let startRef: _PolyhedralBoundedSolidHalfEdge;
         let lowX = Number.POSITIVE_INFINITY;
         let lowY = Number.POSITIVE_INFINITY;
         let lowZ = Number.POSITIVE_INFINITY;
@@ -53,16 +58,16 @@ export class PolyhedralBoundedSolidFaceGeometry {
         let longest = 0.0;
         let i: number;
 
-        this.plane = face.getContainingPlane();
-        for (i = 0; i < face.getBoundariesList().size(); i++) {
-            loop = face.getBoundariesList().get(i);
-            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
+        this.plane = faceRef.getContainingPlane();
+        for (i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            loopRef = faceRef.getBoundariesList().get(i);
+            if (loopRef === null || loopRef.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
-            start = loop.getBoundaryStartHalfEdge()!;
-            he = start;
+            startRef = loopRef.getBoundaryStartHalfEdge()!;
+            heRef = startRef;
             do {
-                const p = he.getStartingVertex().getPosition();
+                const p = heRef.getStartingVertex().getPosition();
                 lowX = Math.min(lowX, p.x());
                 lowY = Math.min(lowY, p.y());
                 lowZ = Math.min(lowZ, p.z());
@@ -72,12 +77,12 @@ export class PolyhedralBoundedSolidFaceGeometry {
                 if (this.plane !== null) {
                     deviation = Math.max(deviation, Math.abs(this.plane.pointDistance(p)));
                 }
-                if (he.next() === null) {
+                if (heRef.next() === null) {
                     break;
                 }
-                longest = Math.max(longest, Vector3Dd.distance(p, he.next()!.getStartingVertex().getPosition()));
-                he = he.next()!;
-            } while (he !== start);
+                longest = Math.max(longest, Vector3Dd.distance(p, heRef.next()!.getStartingVertex().getPosition()));
+                heRef = heRef.next()!;
+            } while (heRef !== startRef);
         }
         this.minX = lowX;
         this.minY = lowY;
@@ -102,28 +107,33 @@ export class PolyhedralBoundedSolidFaceGeometry {
         return 3;
     }
 
-    /** One snapshot of `face`. */
-    public static of(face: _PolyhedralBoundedSolidFace): PolyhedralBoundedSolidFaceGeometry;
+    /** One snapshot of `faceRef`. */
+    /// BORROW: `faceRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static of(faceRef: _PolyhedralBoundedSolidFace): PolyhedralBoundedSolidFaceGeometry;
     /** One snapshot per face, indexed like `solid.getPolygonsList()`. */
-    public static of(solid: PolyhedralBoundedSolid): PolyhedralBoundedSolidFaceGeometry[];
+    /// BORROW: `solidRef`: valid during the call
+    public static of(solidRef: PolyhedralBoundedSolid): PolyhedralBoundedSolidFaceGeometry[];
     public static of(
         faceOrSolid: _PolyhedralBoundedSolidFace | PolyhedralBoundedSolid,
     ): PolyhedralBoundedSolidFaceGeometry | PolyhedralBoundedSolidFaceGeometry[] {
         if ("boundariesList" in faceOrSolid) {
             return new PolyhedralBoundedSolidFaceGeometry(faceOrSolid);
         }
-        const solid = faceOrSolid;
-        const n = solid.getPolygonsList().size();
+        /// BORROW: parameter `faceOrSolid`; valid in this function
+        const solidRef = faceOrSolid;
+        const n = solidRef.getPolygonsList().size();
         const out: PolyhedralBoundedSolidFaceGeometry[] = new Array<PolyhedralBoundedSolidFaceGeometry>(n);
         let i: number;
 
         for (i = 0; i < n; i++) {
-            out[i] = new PolyhedralBoundedSolidFaceGeometry(solid.getPolygonsList().get(i)!);
+            out[i] = new PolyhedralBoundedSolidFaceGeometry(solidRef.getPolygonsList().get(i)!);
         }
         return out;
     }
 
     /** The containing plane, or null for a degenerate face. */
+    /// BORROW (return): attribute `plane`
     public getPlane(): InfinitePlane | null {
         return this.plane;
     }
@@ -168,14 +178,15 @@ export class PolyhedralBoundedSolidFaceGeometry {
     True when the boxes of the two faces, each grown by `margin`, do not
     overlap.
     */
-    public boxSeparatedFrom(other: PolyhedralBoundedSolidFaceGeometry, margin: number): boolean {
+    /// BORROW: `otherRef`: valid during the call
+    public boxSeparatedFrom(otherRef: PolyhedralBoundedSolidFaceGeometry, margin: number): boolean {
         return (
-            this.maxX + margin < other.minX - margin ||
-            other.maxX + margin < this.minX - margin ||
-            this.maxY + margin < other.minY - margin ||
-            other.maxY + margin < this.minY - margin ||
-            this.maxZ + margin < other.minZ - margin ||
-            other.maxZ + margin < this.minZ - margin
+            this.maxX + margin < otherRef.minX - margin ||
+            otherRef.maxX + margin < this.minX - margin ||
+            this.maxY + margin < otherRef.minY - margin ||
+            otherRef.maxY + margin < this.minY - margin ||
+            this.maxZ + margin < otherRef.minZ - margin ||
+            otherRef.maxZ + margin < this.minZ - margin
         );
     }
 

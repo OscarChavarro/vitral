@@ -9,6 +9,7 @@ export class TraceWorkspace {
 
     private readonly traversalCandidateHit: RayHit;
     private readonly nearestHit: RayHit;
+    /// OWN: part of this object; released with it
     private readonly shadowCandidateHitField: RayHit;
     private readonly reflectionHits: RayHit[];
     private readonly shadingHits: RayHit[];
@@ -46,6 +47,7 @@ export class TraceWorkspace {
     the field is named `shadowCandidateHitField` here and the Java method name
     is kept for the callers (the shaders) that use it.
     */
+    /// BORROW (return): attribute `shadowCandidateHitField`
     public shadowCandidateHit(): RayHit {
         return this.shadowCandidateHitField;
     }
@@ -58,6 +60,7 @@ export class TraceWorkspace {
         return this.nearestHit;
     }
 
+    /// BORROW (return): attribute `shadowCandidateHitField`
     public getShadowCandidateHitField(): RayHit {
         return this.shadowCandidateHitField;
     }

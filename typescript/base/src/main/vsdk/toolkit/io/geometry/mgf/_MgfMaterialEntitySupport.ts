@@ -19,49 +19,55 @@ export class _MgfMaterialEntitySupport {
     Looks up the first material defined with the given name. Returns its index
     in the definition list, which is its scene builder handle, or -1 if not found
     */
-    private static materialLookup(name: string, state: _MgfReaderState): number {
-        const selection = state.getMaterialSelection();
+    /// BORROW: `stateRef`: valid during the call
+    private static materialLookup(name: string, stateRef: _MgfReaderState): number {
+        const selection = stateRef.getMaterialSelection();
         for (let i = 0; i < selection.getNumberOfDefinitions(); i++) {
-            const m = selection.getDefinition(i);
-            if (m !== null && m.getName() === name) {
+            /// BORROW: result of `_MgfMaterialSelection.getDefinition`; valid in this function
+            const mRef = selection.getDefinition(i);
+            if (mRef !== null && mRef.getName() === name) {
                 return i;
             }
         }
         return -1;
     }
 
-    private static selectMaterial(handle: number, state: _MgfReaderState): void {
-        state.getMaterialSelection().setCurrentMaterial(state.getMaterialSelection().getDefinition(handle));
-        state.getGeometry().getSceneBuilder().selectMaterial(handle);
+    /// BORROW: `stateRef`: valid during the call
+    private static selectMaterial(handle: number, stateRef: _MgfReaderState): void {
+        stateRef.getMaterialSelection().setCurrentMaterial(stateRef.getMaterialSelection().getDefinition(handle));
+        stateRef.getGeometry().getSceneBuilder().selectMaterial(handle);
     }
 
     /**
     Gives the scene builder the material of the current material context, unless
     it has it already, and selects it
     */
-    public static mgfGetCurrentMaterial(allSurfacesSided: boolean, state: _MgfReaderState): void {
-        const currentMaterialContext = state.getMaterials().getCurrentMaterialContext()!;
-        const selection = state.getMaterialSelection();
+    /// BORROW: `stateRef`: valid during the call
+    public static mgfGetCurrentMaterial(allSurfacesSided: boolean, stateRef: _MgfReaderState): void {
+        /// BORROW: result of `_MgfMaterialRegistry.getCurrentMaterialContext`; valid in this function
+        const currentMaterialContextRef = stateRef.getMaterials().getCurrentMaterialContext()!;
+        const selection = stateRef.getMaterialSelection();
         const materialName =
             selection.getCurrentMaterialName().length === 0 ? "unnamed" : selection.getCurrentMaterialName();
         // Is it another material than the one used for the previous face? If not, the
         // material remains the same
-        if (materialName === selection.getCurrentMaterial().getName() && currentMaterialContext.getClock() === 0) {
+        if (materialName === selection.getCurrentMaterial().getName() && currentMaterialContextRef.getClock() === 0) {
             return;
         }
-        const storedMaterial = _MgfMaterialEntitySupport.materialLookup(materialName, state);
-        if (storedMaterial >= 0 && currentMaterialContext.getClock() === 0) {
-            _MgfMaterialEntitySupport.selectMaterial(storedMaterial, state);
+        const storedMaterial = _MgfMaterialEntitySupport.materialLookup(materialName, stateRef);
+        if (storedMaterial >= 0 && currentMaterialContextRef.getClock() === 0) {
+            _MgfMaterialEntitySupport.selectMaterial(storedMaterial, stateRef);
             return;
         }
         // New material, or a material that changed
+        /// OWN: handed to `_MgfMaterialSelection.addDefinition`
         const definition = new MgfMaterialDefinition(
             materialName,
-            currentMaterialContext.getMaterial(),
-            allSurfacesSided || currentMaterialContext.getMaterial().isSided(),
+            currentMaterialContextRef.getMaterial(),
+            allSurfacesSided || currentMaterialContextRef.getMaterial().isSided(),
         );
         const index = selection.addDefinition(definition);
-        const handle = state.getGeometry().getSceneBuilder().defineMaterial(definition, state);
+        const handle = stateRef.getGeometry().getSceneBuilder().defineMaterial(definition, stateRef);
         if (handle !== index) {
             Logger.reportMessage(
                 null,
@@ -70,25 +76,30 @@ export class _MgfMaterialEntitySupport {
                 "Scene builder material handles out of definition order",
             );
         }
-        _MgfMaterialEntitySupport.selectMaterial(handle, state);
+        _MgfMaterialEntitySupport.selectMaterial(handle, stateRef);
         // Reset the clock value to be aware of possible changes in future
-        currentMaterialContext.markUsed();
+        currentMaterialContextRef.markUsed();
     }
 
-    public static initMaterialContextTables(state: _MgfReaderState): void {
-        state.getMaterials().reset();
-        state.getMaterialSelection().setCurrentMaterialName("");
+    /// BORROW: `stateRef`: valid during the call
+    public static initMaterialContextTables(stateRef: _MgfReaderState): void {
+        stateRef.getMaterials().reset();
+        stateRef.getMaterialSelection().setCurrentMaterialName("");
     }
 
     /**
     This routine returns true if the current material has changed
     */
-    public static mgfMaterialChanged(material: MgfMaterialDefinition, state: _MgfReaderState): boolean {
-        const currentName = state.getMaterialSelection().getCurrentMaterialName();
+    /// BORROW: `materialRef`, `stateRef`: valid during the call
+    public static mgfMaterialChanged(materialRef: MgfMaterialDefinition, stateRef: _MgfReaderState): boolean {
+        const currentName = stateRef.getMaterialSelection().getCurrentMaterialName();
         const materialName = currentName.length === 0 ? "unnamed" : currentName;
         // Is it another material than the one used for the previous face? If not, the
         // current material context remains the same
-        if (materialName === material.getName() && state.getMaterials().getCurrentMaterialContext()!.getClock() === 0) {
+        if (
+            materialName === materialRef.getName() &&
+            stateRef.getMaterials().getCurrentMaterialContext()!.getClock() === 0
+        ) {
             return false;
         }
         return true;
@@ -98,12 +109,13 @@ export class _MgfMaterialEntitySupport {
     Reads the value of a material component into value[0]: MGF_OK, or an
     error when it is not a number or is out of [minimum, maximum]
     */
-    private static readValue(argument: string, minimum: number, maximum: number, value: number[]): number {
+    /// BORROW: `valueRef`: valid during the call
+    private static readValue(argument: string, minimum: number, maximum: number, valueRef: number[]): number {
         if (!_MgfTokenValidator.isFloat(argument)) {
             return MgfError.MGF_ERROR_ARGUMENT_TYPE;
         }
-        value[0] = _MgfTokenValidator.parseFloat(argument);
-        if (value[0] < minimum || value[0] > maximum) {
+        valueRef[0] = _MgfTokenValidator.parseFloat(argument);
+        if (valueRef[0] < minimum || valueRef[0] > maximum) {
             return MgfError.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
         }
         return MgfError.MGF_OK;
@@ -112,11 +124,13 @@ export class _MgfMaterialEntitySupport {
     /**
     Handle material entity
     */
-    public static handleMaterialEntity(av: ArrayList<string>, state: _MgfReaderState): number {
+    /// BORROW: `stateRef`: valid during the call
+    public static handleMaterialEntity(av: ArrayList<string>, stateRef: _MgfReaderState): number {
         const ac = av.size();
-        const materials = state.getMaterials();
-        let currentMaterialContext: _MgfMaterialContext | null = materials.getCurrentMaterialContext();
-        const color = state.getColors().getCurrentColor()!;
+        const materials = stateRef.getMaterials();
+        /// ARENA: material of the registry of the reader state; released with it; null after a failed lookup
+        let currentMaterialContextRef: _MgfMaterialContext | null = materials.getCurrentMaterialContext();
+        const color = stateRef.getColors().getCurrentColor()!;
         const unbounded = _MgfMaterialEntitySupport.UNBOUNDED;
         const value = [0.0];
         const roughness = [0.0];
@@ -130,18 +144,20 @@ export class _MgfMaterialEntitySupport {
                 if (ac === 1) {
                     // Set unnamed material context
                     materials.selectUnnamed();
-                    state.getMaterialSelection().setCurrentMaterialName("");
+                    stateRef.getMaterialSelection().setCurrentMaterialName("");
                     return MgfError.MGF_OK;
                 }
                 if (!_MgfTokenValidator.isName(av.get(1))) {
                     return MgfError.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
                 }
-                currentMaterialContext = materials.find(av.get(1)); // Lookup context
-                materials.setCurrent(currentMaterialContext);
-                state.getMaterialSelection().setCurrentMaterialName(currentMaterialContext !== null ? av.get(1) : "");
+                currentMaterialContextRef = materials.find(av.get(1)); // Lookup context
+                materials.setCurrent(currentMaterialContextRef);
+                stateRef
+                    .getMaterialSelection()
+                    .setCurrentMaterialName(currentMaterialContextRef !== null ? av.get(1) : "");
                 if (ac === 2) {
                     // Re-establish previous context
-                    if (currentMaterialContext === null) {
+                    if (currentMaterialContextRef === null) {
                         return MgfError.MGF_ERROR_UNDEFINED_REFERENCE;
                     }
                     return MgfError.MGF_OK;
@@ -149,22 +165,23 @@ export class _MgfMaterialEntitySupport {
                 if (av.get(2) !== "=") {
                     return MgfError.MGF_ERROR_ARGUMENT_TYPE;
                 }
-                if (currentMaterialContext === null) {
+                if (currentMaterialContextRef === null) {
                     // Create new material
-                    state.getMaterialSelection().setCurrentMaterialName(av.get(1));
-                    currentMaterialContext = materials.create(av.get(1));
-                    materials.setCurrent(currentMaterialContext);
+                    stateRef.getMaterialSelection().setCurrentMaterialName(av.get(1));
+                    currentMaterialContextRef = materials.create(av.get(1));
+                    materials.setCurrent(currentMaterialContextRef);
                 }
                 if (ac === 3) {
                     // Use default template
-                    currentMaterialContext.replaceMaterial(materials.getDefaultMaterialContext().getMaterial());
+                    currentMaterialContextRef.replaceMaterial(materials.getDefaultMaterialContext().getMaterial());
                     return MgfError.MGF_OK;
                 }
-                const templateMaterial = materials.find(av.get(3)); // Lookup template
-                if (templateMaterial === null) {
+                /// BORROW: result of `_MgfMaterialRegistry.find`; valid in this function
+                const templateMaterialRef = materials.find(av.get(3)); // Lookup template
+                if (templateMaterialRef === null) {
                     return MgfError.MGF_ERROR_UNDEFINED_REFERENCE;
                 }
-                currentMaterialContext.replaceMaterial(templateMaterial.getMaterial());
+                currentMaterialContextRef.replaceMaterial(templateMaterialRef.getMaterial());
                 return MgfError.MGF_OK;
             }
             case _MgfEntity.IR: {
@@ -179,10 +196,10 @@ export class _MgfMaterialEntitySupport {
                 if (real <= VSDK.EPSILON) {
                     return MgfError.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
                 }
-                currentMaterialContext!
+                currentMaterialContextRef!
                     .getMaterial()
                     .setRefractionIndex(real, _MgfTokenValidator.parseFloat(av.get(2)));
-                currentMaterialContext!.markChanged();
+                currentMaterialContextRef!.markChanged();
                 return MgfError.MGF_OK;
             }
             case _MgfEntity.RD:
@@ -202,19 +219,19 @@ export class _MgfMaterialEntitySupport {
                     return status;
                 }
                 if (_MgfEntity.number(av.get(0)) === _MgfEntity.RD) {
-                    currentMaterialContext!
+                    currentMaterialContextRef!
                         .getMaterial()
                         .setDiffuseReflection(new MgfMaterialComponent(value[0]!, color, 0.0));
                 } else if (_MgfEntity.number(av.get(0)) === _MgfEntity.TD) {
-                    currentMaterialContext!
+                    currentMaterialContextRef!
                         .getMaterial()
                         .setDiffuseTransmission(new MgfMaterialComponent(value[0]!, color, 0.0));
                 } else {
-                    currentMaterialContext!
+                    currentMaterialContextRef!
                         .getMaterial()
                         .setDiffuseEmission(new MgfMaterialComponent(value[0]!, color, 0.0));
                 }
-                currentMaterialContext!.markChanged();
+                currentMaterialContextRef!.markChanged();
                 return MgfError.MGF_OK;
             case _MgfEntity.RS:
             case _MgfEntity.TS:
@@ -233,15 +250,15 @@ export class _MgfMaterialEntitySupport {
                     return status;
                 }
                 if (_MgfEntity.number(av.get(0)) === _MgfEntity.RS) {
-                    currentMaterialContext!
+                    currentMaterialContextRef!
                         .getMaterial()
                         .setSpecularReflection(new MgfMaterialComponent(value[0]!, color, roughness[0]!));
                 } else {
-                    currentMaterialContext!
+                    currentMaterialContextRef!
                         .getMaterial()
                         .setSpecularTransmission(new MgfMaterialComponent(value[0]!, color, roughness[0]!));
                 }
-                currentMaterialContext!.markChanged();
+                currentMaterialContextRef!.markChanged();
                 return MgfError.MGF_OK;
             case _MgfEntity.SIDES: {
                 // Set number of sides
@@ -255,8 +272,8 @@ export class _MgfMaterialEntitySupport {
                 if (sides !== 1 && sides !== 2) {
                     return MgfError.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
                 }
-                currentMaterialContext!.getMaterial().setSided(sides === 1);
-                currentMaterialContext!.markChanged();
+                currentMaterialContextRef!.getMaterial().setSided(sides === 1);
+                currentMaterialContextRef!.markChanged();
                 return MgfError.MGF_OK;
             }
             default:

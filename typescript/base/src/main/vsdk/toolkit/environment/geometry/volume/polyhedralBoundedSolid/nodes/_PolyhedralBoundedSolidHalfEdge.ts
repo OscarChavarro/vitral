@@ -25,15 +25,18 @@ not be used from outer classes.
 */
 export class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity implements ArrayLinkable {
     /// Defined as presented in [MANT1988].10.2.1
-    private parentLoop: _PolyhedralBoundedSolidLoop;
+    /// ARENA: loop of the `boundariesList` of its face; released with the solid
+    private parentLoopRef: _PolyhedralBoundedSolidLoop;
 
     /// Defined as presented in [MANT1988].10.2.2. Note that as commented in
     /// [MANT1988].10.2.2, this reference can be `null` in the special case
     /// of empty loops.
-    private parentEdge: _PolyhedralBoundedSolidEdge | null;
+    /// ARENA: edge of the solid's `edgesList`; released with the solid
+    private parentEdgeRef: _PolyhedralBoundedSolidEdge | null;
 
     /// Defined as presented in [MANT1988].10.2.1
-    private startingVertex: _PolyhedralBoundedSolidVertex;
+    /// ARENA: vertex of the solid's `verticesList`; released with the solid
+    private startingVertexRef: _PolyhedralBoundedSolidVertex;
 
     //
     private id: number;
@@ -43,32 +46,38 @@ export class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity implement
     /// role of the intrusive `nxt`/`prv` links of [MANT1988] Program 10.1:
     /// `next()` and `previous()` are O(1) through it. The list keeps it up
     /// to date (see `ArrayLinkable`).
-    private listOwner: object | null = null;
+    /// BORROW: the list that holds this node; only compared
+    private listOwnerRef: object | null = null;
     private listIndex = -1;
 
+    /// BORROW (return): list that last recorded this element, or null; only to compare it
     public getListOwner(): object | null {
-        return this.listOwner;
+        return this.listOwnerRef;
     }
 
     public getListIndex(): number {
         return this.listIndex;
     }
 
-    public setListSlot(owner: object | null, index: number): void {
-        this.listOwner = owner;
+    /// BORROW: `ownerRef`: list that holds this element, or null; only compared
+    public setListSlot(ownerRef: object | null, index: number): void {
+        this.listOwnerRef = ownerRef;
         this.listIndex = index;
     }
 
     //=================================================================
+    /// ARENA: `vRef`: vertex of the solid's `verticesList`; released with the solid
+    /// ARENA: `parentLoopRef`: loop of the `boundariesList` of its face; released with the solid
+    /// BORROW: `_parentSolidRef`: valid during the call
     public constructor(
-        v: _PolyhedralBoundedSolidVertex,
-        parentLoop: _PolyhedralBoundedSolidLoop,
-        _parentSolid: PolyhedralBoundedSolid,
+        vRef: _PolyhedralBoundedSolidVertex,
+        parentLoopRef: _PolyhedralBoundedSolidLoop,
+        _parentSolidRef: PolyhedralBoundedSolid,
     ) {
         super();
-        this.startingVertex = v;
-        this.parentLoop = parentLoop;
-        this.parentEdge = null;
+        this.startingVertexRef = vRef;
+        this.parentLoopRef = parentLoopRef;
+        this.parentEdgeRef = null;
 
         this.id = _PolyhedralBoundedSolidHalfEdge.currentId;
         _PolyhedralBoundedSolidHalfEdge.currentId++;
@@ -78,16 +87,18 @@ export class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity implement
     Locates the previous half edge in current list
     @return requested half edge
     */
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid
     public previous(): _PolyhedralBoundedSolidHalfEdge | null {
-        return this.parentLoop.getHalfEdgesList().previousOf(this);
+        return this.parentLoopRef.getHalfEdgesList().previousOf(this);
     }
 
     /**
     Locates the next half edge in current list
     @return requested halfedge
     */
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid
     public next(): _PolyhedralBoundedSolidHalfEdge | null {
-        return this.parentLoop.getHalfEdgesList().nextOf(this);
+        return this.parentLoopRef.getHalfEdgesList().nextOf(this);
     }
 
     /**
@@ -97,44 +108,49 @@ export class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity implement
     sections [MANT1988].10.3. and [MANT1988].10.4.2.
     @return complementary halfedge
     */
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid
     public mirrorHalfEdge(): _PolyhedralBoundedSolidHalfEdge | null {
-        if (this.parentEdge === null) return null;
+        if (this.parentEdgeRef === null) return null;
 
-        if (this === this.parentEdge.getRightHalf()) {
-            return this.parentEdge.getLeftHalf();
+        if (this === this.parentEdgeRef.getRightHalf()) {
+            return this.parentEdgeRef.getLeftHalf();
         }
-        return this.parentEdge.getRightHalf();
+        return this.parentEdgeRef.getRightHalf();
     }
 
     /**
-    Given `this` and `other` halfedges, returns true if their starting vertexes
+    Given `this` and `otherRef` halfedges, returns true if their starting vertexes
     position are nearly equal (with respect to a the given `tolerance`).
     This method follows the suggested funcionality of procedure "match" from
     program [MANT1988].12.9. and presented in section [MANT1988].12.4.2.
-    @param other
+    @param otherRef
     @param tolerance
     @return true if given halfedges are very close (under tolerance), false
     if they are far away
     */
-    public vertexPositionMatch(other: _PolyhedralBoundedSolidHalfEdge, tolerance: number): boolean {
-        return Vector3Dd.distance(this.startingVertex.getPosition(), other.startingVertex.getPosition()) <= tolerance;
+    /// BORROW: `otherRef`: valid during the call
+    public vertexPositionMatch(otherRef: _PolyhedralBoundedSolidHalfEdge, tolerance: number): boolean {
+        return (
+            Vector3Dd.distance(this.startingVertexRef.getPosition(), otherRef.startingVertexRef.getPosition()) <=
+            tolerance
+        );
     }
 
     public override toString(): string {
         let msg: string;
         msg = "HalfEdge id " + this.id + ". ";
 
-        msg = msg + "From vertex [" + this.startingVertex.getId() + "] ";
-        msg = msg + "to vertex [" + this.next()!.startingVertex.getId() + "]. ";
+        msg = msg + "From vertex [" + this.startingVertexRef.getId() + "] ";
+        msg = msg + "to vertex [" + this.next()!.startingVertexRef.getId() + "]. ";
 
-        msg += "Parent face [" + this.parentLoop.getParentFace().getId() + "]. ";
-        if (this.parentEdge === null) {
+        msg += "Parent face [" + this.parentLoopRef.getParentFace().getId() + "]. ";
+        if (this.parentEdgeRef === null) {
             msg = msg + "<without parent edge>. ";
         } else {
-            msg = msg + "Parent edge " + this.parentEdge.getId() + " ";
-            if (this === this.parentEdge.getLeftHalf()) {
+            msg = msg + "Parent edge " + this.parentEdgeRef.getId() + " ";
+            if (this === this.parentEdgeRef.getLeftHalf()) {
                 msg = msg + "(left)";
-            } else if (this === this.parentEdge.getRightHalf()) {
+            } else if (this === this.parentEdgeRef.getRightHalf()) {
                 msg = msg + "(right)";
             } else {
                 msg = msg + "(INCONSISTENT!)";
@@ -145,28 +161,34 @@ export class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity implement
         return msg;
     }
 
+    /// ARENA (return): loop of the `boundariesList` of its face; released with the solid
     public getParentLoop(): _PolyhedralBoundedSolidLoop {
-        return this.parentLoop;
+        return this.parentLoopRef;
     }
 
-    public setParentLoop(value: _PolyhedralBoundedSolidLoop): void {
-        this.parentLoop = value;
+    /// ARENA: `valueRef`: loop of the `boundariesList` of its face; released with the solid
+    public setParentLoop(valueRef: _PolyhedralBoundedSolidLoop): void {
+        this.parentLoopRef = valueRef;
     }
 
+    /// ARENA (return): edge of the solid's `edgesList`; released with the solid
     public getParentEdge(): _PolyhedralBoundedSolidEdge | null {
-        return this.parentEdge;
+        return this.parentEdgeRef;
     }
 
-    public setParentEdge(value: _PolyhedralBoundedSolidEdge | null): void {
-        this.parentEdge = value;
+    /// ARENA: `valueRef`: edge of the solid's `edgesList`; released with the solid
+    public setParentEdge(valueRef: _PolyhedralBoundedSolidEdge | null): void {
+        this.parentEdgeRef = valueRef;
     }
 
+    /// ARENA (return): vertex of the solid's `verticesList`; released with the solid
     public getStartingVertex(): _PolyhedralBoundedSolidVertex {
-        return this.startingVertex;
+        return this.startingVertexRef;
     }
 
-    public setStartingVertex(value: _PolyhedralBoundedSolidVertex): void {
-        this.startingVertex = value;
+    /// ARENA: `valueRef`: vertex of the solid's `verticesList`; released with the solid
+    public setStartingVertex(valueRef: _PolyhedralBoundedSolidVertex): void {
+        this.startingVertexRef = valueRef;
     }
 
     public getId(): number {

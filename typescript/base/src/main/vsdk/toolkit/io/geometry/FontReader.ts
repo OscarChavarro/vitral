@@ -14,5 +14,6 @@ Port of `vsdk.toolkit.io.geometry.FontReader`. Java's only concrete factory is
 `WebFontReader` in `@vitral/webgl`.
 */
 export abstract class FontReader extends FilePersistenceElement {
+    /// OWN (return): new object; the caller owns it
     public abstract extractGlyph(fontFile: string, characterAndItsContext: string): ParametricCurve | null;
 }

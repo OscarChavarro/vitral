@@ -16,10 +16,12 @@ import type { Shader } from "./Shader.js";
 export class ShaderSelector {
     private constructor() {}
 
-    public static select(qualitySelection: RendererConfiguration): Shader {
-        const shadingType: number = qualitySelection.getShadingType();
-        const textureEnabled: boolean = qualitySelection.isTextureSet();
-        const bumpMapEnabled: boolean = qualitySelection.isBumpMapSet();
+    /// BORROW: `qualitySelectionRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static select(qualitySelectionRef: RendererConfiguration): Shader {
+        const shadingType: number = qualitySelectionRef.getShadingType();
+        const textureEnabled: boolean = qualitySelectionRef.isTextureSet();
+        const bumpMapEnabled: boolean = qualitySelectionRef.isBumpMapSet();
 
         if (shadingType === RendererConfiguration.SHADING_TYPE_NOLIGHT) {
             if (textureEnabled) {
@@ -28,7 +30,7 @@ export class ShaderSelector {
             return new ConstantShader();
         }
 
-        const indirect: IndirectIlluminationComposition = IndirectIlluminationSelector.select(qualitySelection);
+        const indirect: IndirectIlluminationComposition = IndirectIlluminationSelector.select(qualitySelectionRef);
         if (shadingType === RendererConfiguration.SHADING_TYPE_FLAT) {
             if (textureEnabled) {
                 return new FlatTexturedShader(indirect);

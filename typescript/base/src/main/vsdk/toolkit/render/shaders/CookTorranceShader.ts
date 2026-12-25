@@ -31,12 +31,32 @@ Port of the Java private record `CookTorranceShader.MicrofacetParams`.
 */
 class _MicrofacetParams {
     public constructor(
-        public readonly roughness: number,
-        public readonly alpha: number,
-        public readonly fresnelF0: ColorRgb,
-        public readonly kd: number,
-        public readonly ks: number,
+        private readonly roughness: number,
+        private readonly alpha: number,
+        private readonly fresnelF0: ColorRgb,
+        private readonly kd: number,
+        private readonly ks: number,
     ) {}
+
+    public getRoughness(): number {
+        return this.roughness;
+    }
+
+    public getAlpha(): number {
+        return this.alpha;
+    }
+
+    public getFresnelF0(): ColorRgb {
+        return this.fresnelF0;
+    }
+
+    public getKd(): number {
+        return this.kd;
+    }
+
+    public getKs(): number {
+        return this.ks;
+    }
 }
 
 export class CookTorranceShader extends Shader {
@@ -80,21 +100,28 @@ export class CookTorranceShader extends Shader {
         }
     }
 
+    /// BORROW: `infoRef`, `workspaceRef`: valid during the call
     public shadeLocal(
-        info: RayHit,
+        infoRef: RayHit,
         viewX: number,
         viewY: number,
         viewZ: number,
         lights: List<Light>,
         scene: PreparedSimpleScene,
         surface: SurfaceAppearance,
-        workspace: TraceWorkspace,
+        workspaceRef: TraceWorkspace,
     ): Shader.LocalShadingResult {
-        const material: SimpleMaterial = surface.getMaterial()!;
-        const texture: Image | null = surface.getTexture();
-        let surfaceNormal: Vector3Dd = info.getNormal();
+        /// BORROW: result of `SurfaceAppearance.getMaterial`; valid in this function
+        const materialRef: SimpleMaterial = surface.getMaterial()!;
+        /// BORROW: result of `SurfaceAppearance.getTexture`; valid in this function
+        const textureRef: Image | null = surface.getTexture();
+        let surfaceNormal: Vector3Dd = infoRef.getNormal();
         if (this.bumpMapEnabled) {
-            surfaceNormal = CookTorranceShader.computeBlinnPerturbedNormal(info, surface.getNormalMap(), surfaceNormal);
+            surfaceNormal = CookTorranceShader.computeBlinnPerturbedNormal(
+                infoRef,
+                surface.getNormalMap(),
+                surfaceNormal,
+            );
         }
 
         const normal: Vector3Dd = surfaceNormal.normalized();
@@ -112,19 +139,20 @@ export class CookTorranceShader extends Shader {
 
         // The ambient lights are the data of the indirect illumination schemes
         const indirect: ColorRgb = this.indirectIllumination.evaluateContribution(
-            new IndirectIlluminationQuery(lights, info, surfaceNormal, material, surface.getTexture()),
+            new IndirectIlluminationQuery(lights, infoRef, surfaceNormal, materialRef, surface.getTexture()),
         );
         let outR: number = indirect.r();
         let outG: number = indirect.g();
         let outB: number = indirect.b();
         for (let i = 0; i < lights.size(); i++) {
-            const light: Light = lights.get(i);
-            if (light.isAmbient()) {
+            /// BORROW: element of `lights`; valid in this function
+            const lightRef: Light = lights.get(i);
+            if (lightRef.isAmbient()) {
                 continue;
             }
-            const lightEmission: ColorRgb = light.getEmission();
+            const lightEmission: ColorRgb = lightRef.getEmission();
 
-            const lightDirection: Light.LightDirection = light.getDirectionAndDistance(info.getPoint());
+            const lightDirection: Light.LightDirection = lightRef.getDirectionAndDistance(infoRef.getPoint());
             if (lightDirection.maxShadowDistance() <= VSDK.EPSILON) {
                 continue;
             }
@@ -132,20 +160,20 @@ export class CookTorranceShader extends Shader {
             const lightDirY: number = lightDirection.direction().y();
             const lightDirZ: number = lightDirection.direction().z();
 
-            const lightSourceRay: Ray = new Ray(info.getPoint(), lightDirection.direction());
-            let attenuation: number = light.evaluateLightResponseFactor(lightSourceRay);
+            const lightSourceRay: Ray = new Ray(infoRef.getPoint(), lightDirection.direction());
+            let attenuation: number = lightRef.evaluateLightResponseFactor(lightSourceRay);
             if (attenuation <= 0.0) {
                 continue;
             }
 
             const shadowFactor: number = CookTorranceShader.shadowTransmittance(
-                info,
+                infoRef,
                 lightDirX,
                 lightDirY,
                 lightDirZ,
                 lightDirection.maxShadowDistance(),
                 scene,
-                workspace,
+                workspaceRef,
             );
             if (shadowFactor <= 0.0) {
                 continue;
@@ -176,22 +204,23 @@ export class CookTorranceShader extends Shader {
             const ndotH: number = Math.max(0.0, normalX * halfX + normalY * halfY + normalZ * halfZ);
             const vdotH: number = Math.max(0.0, viewDirX * halfX + viewDirY * halfY + viewDirZ * halfZ);
 
-            const params: _MicrofacetParams = CookTorranceShader.resolveMicrofacetParams(material);
-            const roughness: number = Math.max(CookTorranceShader.MIN_ROUGHNESS, params.roughness);
+            /// OWN: released at the end of this function
+            const params: _MicrofacetParams = CookTorranceShader.resolveMicrofacetParams(materialRef);
+            const roughness: number = Math.max(CookTorranceShader.MIN_ROUGHNESS, params.getRoughness());
             const alpha: number = Math.max(
                 CookTorranceShader.MIN_ROUGHNESS * CookTorranceShader.MIN_ROUGHNESS,
-                params.alpha,
+                params.getAlpha(),
             );
 
-            const baseDiffuse: ColorRgb = material.getDiffuseReference();
+            const baseDiffuse: ColorRgb = materialRef.getDiffuseReference();
             let diffuseR: number = baseDiffuse.r();
             let diffuseG: number = baseDiffuse.g();
             let diffuseB: number = baseDiffuse.b();
-            if (this.textureEnabled && texture !== null) {
+            if (this.textureEnabled && textureRef !== null) {
                 const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(
-                    texture,
-                    info.getU(),
-                    1.0 - info.getV(),
+                    textureRef,
+                    infoRef.getU(),
+                    1.0 - infoRef.getV(),
                 )!;
                 diffuseR *= textureColor.r();
                 diffuseG *= textureColor.g();
@@ -201,18 +230,18 @@ export class CookTorranceShader extends Shader {
             const distribution: number = CookTorranceShader.beckmannDistribution(ndotH, roughness);
             const geometry: number = CookTorranceShader.smithSchlickGeometry(ndotV, ndotL, alpha);
             const fresnelPower: number = Math.pow(Math.max(0.0, 1.0 - vdotH), 5.0);
-            const fresnelR: number = params.fresnelF0.r() + (1.0 - params.fresnelF0.r()) * fresnelPower;
-            const fresnelG: number = params.fresnelF0.g() + (1.0 - params.fresnelF0.g()) * fresnelPower;
-            const fresnelB: number = params.fresnelF0.b() + (1.0 - params.fresnelF0.b()) * fresnelPower;
+            const fresnelR: number = params.getFresnelF0().r() + (1.0 - params.getFresnelF0().r()) * fresnelPower;
+            const fresnelG: number = params.getFresnelF0().g() + (1.0 - params.getFresnelF0().g()) * fresnelPower;
+            const fresnelB: number = params.getFresnelF0().b() + (1.0 - params.getFresnelF0().b()) * fresnelPower;
             const denominator: number = Math.max(CookTorranceShader.EPS, 4.0 * ndotL * ndotV);
 
-            const specR: number = (params.ks * distribution * geometry * fresnelR) / denominator;
-            const specG: number = (params.ks * distribution * geometry * fresnelG) / denominator;
-            const specB: number = (params.ks * distribution * geometry * fresnelB) / denominator;
+            const specR: number = (params.getKs() * distribution * geometry * fresnelR) / denominator;
+            const specG: number = (params.getKs() * distribution * geometry * fresnelG) / denominator;
+            const specB: number = (params.getKs() * distribution * geometry * fresnelB) / denominator;
 
-            const directDiffuseR: number = this.directDiffuseEnabled ? params.kd * diffuseR * ndotL : 0.0;
-            const directDiffuseG: number = this.directDiffuseEnabled ? params.kd * diffuseG * ndotL : 0.0;
-            const directDiffuseB: number = this.directDiffuseEnabled ? params.kd * diffuseB * ndotL : 0.0;
+            const directDiffuseR: number = this.directDiffuseEnabled ? params.getKd() * diffuseR * ndotL : 0.0;
+            const directDiffuseG: number = this.directDiffuseEnabled ? params.getKd() * diffuseG * ndotL : 0.0;
+            const directDiffuseB: number = this.directDiffuseEnabled ? params.getKd() * diffuseB * ndotL : 0.0;
             outR += attenuation * lightEmission.r() * (directDiffuseR + specR);
             outG += attenuation * lightEmission.g() * (directDiffuseG + specG);
             outB += attenuation * lightEmission.b() * (directDiffuseB + specB);
@@ -221,20 +250,22 @@ export class CookTorranceShader extends Shader {
         return new Shader.LocalShadingResult(surfaceNormal, new ColorRgb(outR, outG, outB));
     }
 
-    private static resolveMicrofacetParams(material: SimpleMaterial): _MicrofacetParams {
+    /// BORROW: `materialRef`: valid during the call
+    private static resolveMicrofacetParams(materialRef: SimpleMaterial): _MicrofacetParams {
         let roughness: number = CookTorranceShader.DEFAULT_ROUGHNESS;
         let alpha: number = roughness * roughness;
-        let f0: ColorRgb = material.getSpecularReference();
+        let f0: ColorRgb = materialRef.getSpecularReference();
         let kd = 1.0;
         let ks = 1.0;
 
-        if (material instanceof MicroFacetedMaterial) {
-            const microFacetedMaterial: MicroFacetedMaterial = material;
-            roughness = microFacetedMaterial.getRoughness();
-            alpha = microFacetedMaterial.getAlpha();
-            f0 = microFacetedMaterial.getFresnelF0();
-            kd = microFacetedMaterial.getKd();
-            ks = microFacetedMaterial.getKs();
+        if (materialRef instanceof MicroFacetedMaterial) {
+            /// BORROW: parameter `materialRef`; valid in this function
+            const microFacetedMaterialRef: MicroFacetedMaterial = materialRef;
+            roughness = microFacetedMaterialRef.getRoughness();
+            alpha = microFacetedMaterialRef.getAlpha();
+            f0 = microFacetedMaterialRef.getFresnelF0();
+            kd = microFacetedMaterialRef.getKd();
+            ks = microFacetedMaterialRef.getKs();
         }
         return new _MicrofacetParams(roughness, alpha, f0, kd, ks);
     }
@@ -265,33 +296,34 @@ export class CookTorranceShader extends Shader {
     vector and only ever reassigned to another vector), so that half of the
     guard is unreachable and is left out.
     */
+    /// BORROW: `infoRef`, `normalMapRef`: valid during the call
     private static computeBlinnPerturbedNormal(
-        info: RayHit,
-        normalMap: NormalMap | null,
+        infoRef: RayHit,
+        normalMapRef: NormalMap | null,
         surfaceNormal: Vector3Dd,
     ): Vector3Dd {
-        if (normalMap === null) {
+        if (normalMapRef === null) {
             return surfaceNormal;
         }
         const normalVariation: Vector3Dd | null = CpuTextureSamplingConfig.sampleNormal(
-            normalMap,
-            info.getU(),
-            1.0 - info.getV(),
+            normalMapRef,
+            infoRef.getU(),
+            1.0 - infoRef.getV(),
         );
         if (normalVariation === null) {
             return surfaceNormal;
         }
 
         const baseNormal: Vector3Dd = surfaceNormal.normalized();
-        const surfaceTangentU: Vector3Dd = info
+        const surfaceTangentU: Vector3Dd = infoRef
             .getTangent()
-            .subtract(baseNormal.multiply(baseNormal.dotProduct(info.getTangent())))
+            .subtract(baseNormal.multiply(baseNormal.dotProduct(infoRef.getTangent())))
             .normalized();
         const surfaceTangentV: Vector3Dd = baseNormal.crossProduct(surfaceTangentU).normalized();
         const nCrossPv: Vector3Dd = baseNormal.crossProduct(surfaceTangentV);
         const nCrossPu: Vector3Dd = baseNormal.crossProduct(surfaceTangentU);
 
-        const bumpScale: Vector3Dd = normalMap.getBumpMapScale();
+        const bumpScale: Vector3Dd = normalMapRef.getBumpMapScale();
         let nz: number = normalVariation.z();
         if (Math.abs(nz) <= VSDK.EPSILON) {
             nz = nz < 0 ? -VSDK.EPSILON : VSDK.EPSILON;
@@ -303,25 +335,26 @@ export class CookTorranceShader extends Shader {
         return surfaceNormal.add(normalPerturbation).normalized();
     }
 
+    /// BORROW: `infoRef`, `workspaceRef`: valid during the call
     private static shadowTransmittance(
-        info: RayHit,
+        infoRef: RayHit,
         lightDirX: number,
         lightDirY: number,
         lightDirZ: number,
         maxShadowDistance: number,
         scene: PreparedSimpleScene,
-        workspace: TraceWorkspace,
+        workspaceRef: TraceWorkspace,
     ): number {
         if (maxShadowDistance <= VSDK.EPSILON) {
             return 0.0;
         }
         const shadowOrigin: Vector3Dd = new Vector3Dd(
-            info.getPoint().x() + VSDK.EPSILON * lightDirX,
-            info.getPoint().y() + VSDK.EPSILON * lightDirY,
-            info.getPoint().z() + VSDK.EPSILON * lightDirZ,
+            infoRef.getPoint().x() + VSDK.EPSILON * lightDirX,
+            infoRef.getPoint().y() + VSDK.EPSILON * lightDirY,
+            infoRef.getPoint().z() + VSDK.EPSILON * lightDirZ,
         );
         const shadowDirection: Vector3Dd = new Vector3Dd(lightDirX, lightDirY, lightDirZ);
         const shadowRay: Ray = new Ray(shadowOrigin, shadowDirection);
-        return ShadowTransmittance.evaluate(shadowRay, maxShadowDistance, scene, workspace, false);
+        return ShadowTransmittance.evaluate(shadowRay, maxShadowDistance, scene, workspaceRef, false);
     }
 }

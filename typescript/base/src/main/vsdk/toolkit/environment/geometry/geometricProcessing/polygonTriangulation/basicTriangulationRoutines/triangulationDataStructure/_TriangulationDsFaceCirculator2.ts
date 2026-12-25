@@ -36,7 +36,9 @@ export class _TriangulationDsFaceCirculator2 extends _TriangulationCwCcw2 {
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     public copy(): _TriangulationDsFaceCirculator2 {
+        /// OWN: returned to the caller
         const result = new _TriangulationDsFaceCirculator2(null);
         result.center = this.center;
         result.pos = this.pos;
@@ -55,8 +57,9 @@ export class _TriangulationDsFaceCirculator2 extends _TriangulationCwCcw2 {
         this.pos = this.pos!.neighbor(_TriangulationCwCcw2.cw(i));
     }
 
-    public equals(other: _TriangulationDsFaceCirculator2): boolean {
-        return this.center === other.center && this.pos === other.pos;
+    /// BORROW: `otherRef`: valid during the call
+    public equals(otherRef: _TriangulationDsFaceCirculator2): boolean {
+        return this.center === otherRef.center && this.pos === otherRef.pos;
     }
 
     public isEmpty(): boolean {

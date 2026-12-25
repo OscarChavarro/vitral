@@ -36,18 +36,19 @@ export class DoomBspTreePainter {
     private constructor() {}
 
     /**
-    @param out list that receives the drawing, in pixels of the view from its upper left corner
-    @param selections the color of the selection of each node (by its index among the nodes of the map), or null for a
+    @param outRef list that receives the drawing, in pixels of the view from its upper left corner
+    @param selectionsRef the color of the selection of each node (by its index among the nodes of the map), or null for a
     node that is not selected; the array may be shorter than the nodes
-    @param leafSelections the same for the leaves (by their index among the sub sectors of the map), or null for none
+    @param leafSelectionsRef the same for the leaves (by their index among the sub sectors of the map), or null for none
     @param centerX the point of the drawing at the center of the view
     @param scale pixels by unit of the drawing
     */
+    /// BORROW: `outRef`, `selectionsRef`, `leafSelectionsRef`: valid during the call
     public static paintTree(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         layout: DoomBspTreeLayout,
-        selections: readonly (ColorRgb | null)[] | null,
-        leafSelections: readonly (ColorRgb | null)[] | null,
+        selectionsRef: readonly (ColorRgb | null)[] | null,
+        leafSelectionsRef: readonly (ColorRgb | null)[] | null,
         centerX: number,
         centerY: number,
         scale: number,
@@ -62,15 +63,15 @@ export class DoomBspTreePainter {
             const x1 = view.x(layout.getX(box));
             const y1 = view.y(layout.getY(box) - layout.getHeight(box) / 2.0);
             if (view.sees(Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1))) {
-                out.addOverlayLine(x0, y0, x1, y1, DoomBspTreePainter.ARC_COLOR, 1.0);
+                outRef.addOverlayLine(x0, y0, x1, y1, DoomBspTreePainter.ARC_COLOR, 1.0);
             }
         }
         for (let box = 0; box < layout.getNumberOfBoxes(); box++) {
             DoomBspTreePainter.paintBox(
-                out,
+                outRef,
                 layout,
                 box,
-                DoomBspTreePainter.selectionOf(layout, box, layout.isLeaf(box) ? leafSelections : selections),
+                DoomBspTreePainter.selectionOf(layout, box, layout.isLeaf(box) ? leafSelectionsRef : selectionsRef),
                 view,
             );
         }
@@ -91,47 +92,49 @@ export class DoomBspTreePainter {
         return [centerX + (pixelX - viewWidth / 2.0) / scale, centerY + (pixelY - viewHeight / 2.0) / scale];
     }
 
+    /// BORROW: `selectionsRef`: valid during the call
     private static selectionOf(
         layout: DoomBspTreeLayout,
         box: number,
-        selections: readonly (ColorRgb | null)[] | null,
+        selectionsRef: readonly (ColorRgb | null)[] | null,
     ): ColorRgb | null {
-        if (selections === null || layout.getElement(box) >= selections.length) {
+        if (selectionsRef === null || layout.getElement(box) >= selectionsRef.length) {
             return null;
         }
-        return selections[layout.getElement(box)] ?? null;
+        return selectionsRef[layout.getElement(box)] ?? null;
     }
 
+    /// BORROW: `outRef`: valid during the call
     private static paintBox(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         layout: DoomBspTreeLayout,
         box: number,
         selection: ColorRgb | null,
         view: DoomBspTreePainterView,
     ): void {
         const self = DoomBspTreePainter;
-        const width = layout.getWidth(box) * view.scale;
-        const height = layout.getHeight(box) * view.scale;
+        const width = layout.getWidth(box) * view.getScale();
+        const height = layout.getHeight(box) * view.getScale();
         const left = view.x(layout.getX(box)) - width / 2.0;
         const top = view.y(layout.getY(box)) - height / 2.0;
         const border = selection === null ? 1.0 : self.SELECTION_WIDTH;
         if (!view.sees(left - border, top - border, left + width + border, top + height + border)) {
             return;
         }
-        out.addOverlayRectangle(
+        outRef.addOverlayRectangle(
             left - border,
             top - border,
             width + 2.0 * border,
             height + 2.0 * border,
             selection ?? self.FRAME_COLOR,
         );
-        out.addOverlayRectangle(left, top, width, height, layout.getColor(box));
-        const fontSize = Math.round((layout.isLeaf(box) ? self.LEAF_FONT_SIZE : self.NODE_FONT_SIZE) * view.scale);
+        outRef.addOverlayRectangle(left, top, width, height, layout.getColor(box));
+        const fontSize = Math.round((layout.isLeaf(box) ? self.LEAF_FONT_SIZE : self.NODE_FONT_SIZE) * view.getScale());
         if (fontSize >= self.MINIMUM_FONT_SIZE) {
             const text = DoomBspNodePainter.getChildName(
                 layout.isLeaf(box) ? layout.getElement(box) | DoomBspNode.LEAF_FLAG : layout.getElement(box),
             );
-            out.addOverlayLabel(
+            outRef.addOverlayLabel(
                 left + width / 2.0,
                 top + height / 2.0,
                 text,
@@ -150,10 +153,14 @@ class DoomBspTreePainterView {
     public constructor(
         private readonly centerX: number,
         private readonly centerY: number,
-        public readonly scale: number,
+        private readonly scale: number,
         private readonly width: number,
         private readonly height: number,
     ) {}
+
+    public getScale(): number {
+        return this.scale;
+    }
 
     public x(drawingX: number): number {
         return (drawingX - this.centerX) * this.scale + this.width / 2.0;

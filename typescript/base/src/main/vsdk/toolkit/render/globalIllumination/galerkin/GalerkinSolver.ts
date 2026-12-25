@@ -45,9 +45,11 @@ memory has no counterpart.
 */
 export class GalerkinSolver {
     private readonly state: GalerkinState;
+    /// OWN: part of this object until `GalerkinSolver.deleteGatheringStrategy`
     private gatheringStrategy: GatheringStrategy | null;
     private readonly clusterWorld: GalerkinCandidateList;
     private readonly sceneWorld: GalerkinCandidateList;
+    /// OWN: part of this object until `GalerkinSolver.deleteVisibilityWorkspace`
     private visibilityWorkspace: GalerkinVisibilityWorkspace | null;
     // Zero potentials of the faces, for the solves the host binds none to
     private readonly noDirectPotentials: GalerkinDirectPotentials;
@@ -61,15 +63,18 @@ export class GalerkinSolver {
         this.noDirectPotentials = new GalerkinDirectPotentials();
     }
 
+    /// BORROW (return): attribute `state`
     public getState(): GalerkinState {
         return this.state;
     }
 
     /** The faces of the solve; bound before any top-level element is created */
-    public setFaces(faces: GalerkinFaceTable | null): void {
-        this.state.setFaces(faces);
+    /// BORROW: `facesRef`: kept in attribute `facesRef`
+    public setFaces(facesRef: GalerkinFaceTable | null): void {
+        this.state.setFaces(facesRef);
     }
 
+    /// BORROW (return): result of `GalerkinState.getFaces`
     public getFaces(): GalerkinFaceTable | null {
         return this.state.getFaces();
     }
@@ -88,10 +93,11 @@ export class GalerkinSolver {
         if (faceIndex < 0 || faceIndex >= this.state.getNumberOfTopLevelElements()) {
             return;
         }
-        const element = this.state.topLevelElementOrNull(faceIndex);
-        if (element !== null) {
+        /// BORROW: result of `GalerkinState.topLevelElementOrNull`; valid in this function
+        const elementRef = this.state.topLevelElementOrNull(faceIndex);
+        if (elementRef !== null) {
             this.state.setTopLevelElement(faceIndex, null);
-            element.destroy();
+            elementRef.destroy();
         }
     }
 
@@ -106,8 +112,9 @@ export class GalerkinSolver {
     }
 
     /** The geometry hierarchies of the solve; bound before initialize */
-    public setGeometries(geometries: GalerkinGeometryTable | null): void {
-        this.state.setGeometries(geometries);
+    /// BORROW: `geometriesRef`: kept in attribute `geometriesRef`
+    public setGeometries(geometriesRef: GalerkinGeometryTable | null): void {
+        this.state.setGeometries(geometriesRef);
     }
 
     /** The radiometric summary of the faces; bound before initialize and kept up to date by the host */
@@ -116,11 +123,12 @@ export class GalerkinSolver {
     }
 
     /** The direct potentials of the faces (null: zero potentials of the solver's own) */
-    public setDirectPotentials(directPotentials: GalerkinDirectPotentials | null): void {
-        if (directPotentials === null) {
+    /// BORROW: `directPotentialsRef`: kept in attribute `directPotentialsRef`
+    public setDirectPotentials(directPotentialsRef: GalerkinDirectPotentials | null): void {
+        if (directPotentialsRef === null) {
             this.bindNoDirectPotentials();
         } else {
-            this.state.setDirectPotentials(directPotentials);
+            this.state.setDirectPotentials(directPotentialsRef);
         }
     }
 
@@ -129,8 +137,9 @@ export class GalerkinSolver {
     refinement reads the potentials of every solve, importance-driven or not
     */
     private bindNoDirectPotentials(): void {
-        const faces = this.state.getFaces();
-        this.noDirectPotentials.setNumberOfFaces(faces !== null ? faces.getNumberOfFaces() : 0);
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this function
+        const facesRef = this.state.getFaces();
+        this.noDirectPotentials.setNumberOfFaces(facesRef !== null ? facesRef.getNumberOfFaces() : 0);
         this.noDirectPotentials.setMaximums(0.0, 0.0);
         this.state.setDirectPotentials(this.noDirectPotentials);
     }
@@ -139,17 +148,20 @@ export class GalerkinSolver {
     The host's visibility query, with the workspace of the serial solver (null:
     a new one of the query); null unbinds it
     */
+    /// OWN: `serialWorkspace`: ownership passes to this solver; released with this object, or at once when there is no
+    /// visibility query
+    /// BORROW: `visibilityRef`: kept in attribute `visibilityRef`
     public setVisibility(
-        visibility: GalerkinVisibilityQuery | null,
+        visibilityRef: GalerkinVisibilityQuery | null,
         serialWorkspace: GalerkinVisibilityWorkspace | null,
     ): void {
         this.state.setVisibility(null, null);
         this.deleteVisibilityWorkspace();
-        if (visibility === null) {
+        if (visibilityRef === null) {
             return;
         }
-        this.visibilityWorkspace = serialWorkspace !== null ? serialWorkspace : visibility.newWorkspace();
-        this.state.setVisibility(visibility, this.visibilityWorkspace);
+        this.visibilityWorkspace = serialWorkspace !== null ? serialWorkspace : visibilityRef.newWorkspace();
+        this.state.setVisibility(visibilityRef, this.visibilityWorkspace);
     }
 
     private deleteVisibilityWorkspace(): void {
@@ -171,18 +183,21 @@ export class GalerkinSolver {
     of an importance-driven one
     */
     private initializeFace(faceIndex: number): void {
-        const element = this.state.topLevelElement(faceIndex);
+        /// BORROW: result of `GalerkinState.topLevelElement`; valid in this function
+        const elementRef = this.state.topLevelElement(faceIndex);
         const shooting = this.state.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL;
         if (this.state.getUseConstantRadiance() !== 0) {
             if (shooting) {
-                element.getUnShotRadiance()![0]!.subtract(element.getRadiance()[0]!, this.state.getConstantRadiance());
+                elementRef
+                    .getUnShotRadiance()![0]!
+                    .subtract(elementRef.getRadiance()[0]!, this.state.getConstantRadiance());
             }
         } else {
-            const ed = element.getEd();
-            element.getRadiance()[0]!.set(ed.getRed(), ed.getGreen(), ed.getBlue());
+            const ed = elementRef.getEd();
+            elementRef.getRadiance()[0]!.set(ed.getRed(), ed.getGreen(), ed.getBlue());
             if (shooting) {
-                const radiance = element.getRadiance()[0]!;
-                element.getUnShotRadiance()![0]!.set(radiance.getRed(), radiance.getGreen(), radiance.getBlue());
+                const radiance = elementRef.getRadiance()[0]!;
+                elementRef.getUnShotRadiance()![0]!.set(radiance.getRed(), radiance.getGreen(), radiance.getBlue());
             }
         }
 
@@ -192,11 +207,11 @@ export class GalerkinSolver {
                 case GalerkinIterationMethod.GAUSS_SEIDEL:
                 case GalerkinIterationMethod.JACOBI:
                 case GalerkinIterationMethod.PARALLEL_JACOBI:
-                    element.setPotential(potential);
+                    elementRef.setPotential(potential);
                     break;
                 case GalerkinIterationMethod.SOUTH_WELL:
-                    element.setPotential(potential);
-                    element.setUnShotPotential(potential);
+                    elementRef.setPotential(potential);
+                    elementRef.setUnShotPotential(potential);
                     break;
                 default:
                     Logger.reportMessage(
@@ -216,13 +231,14 @@ export class GalerkinSolver {
     private buildWorlds(): void {
         this.clusterWorld.clear();
         this.sceneWorld.clear();
-        const geometries = this.state.getGeometries();
-        if (geometries !== null) {
-            for (let i = 0; i < geometries.getClusterWorld().length; i++) {
-                this.clusterWorld.addNode(geometries.getClusterWorld()[i]!);
+        /// BORROW: result of `GalerkinState.getGeometries`; valid in this function
+        const geometriesRef = this.state.getGeometries();
+        if (geometriesRef !== null) {
+            for (let i = 0; i < geometriesRef.getClusterWorld().length; i++) {
+                this.clusterWorld.addNode(geometriesRef.getClusterWorld()[i]!);
             }
-            for (let i = 0; i < geometries.getSceneWorld().length; i++) {
-                this.sceneWorld.addNode(geometries.getSceneWorld()[i]!);
+            for (let i = 0; i < geometriesRef.getSceneWorld().length; i++) {
+                this.sceneWorld.addNode(geometriesRef.getSceneWorld()[i]!);
             }
         }
         this.state.setWorlds(this.clusterWorld, this.sceneWorld);
@@ -243,8 +259,9 @@ export class GalerkinSolver {
     hierarchy. The faces and the visibility query must be bound
     */
     public initialize(): void {
-        const faces = this.state.getFaces();
-        if (faces === null || this.state.getVisibility() === null) {
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this function
+        const facesRef = this.state.getFaces();
+        if (facesRef === null || this.state.getVisibility() === null) {
             Logger.reportMessage(
                 "GalerkinSolver",
                 Logger.FATAL_ERROR,
@@ -281,8 +298,8 @@ export class GalerkinSolver {
             this.state.getAmbientRadiance().set(averageRadiance.getR(), averageRadiance.getG(), averageRadiance.getB());
         }
 
-        for (let k = 0; k < faces.getNumberOfOrderedFaces(); k++) {
-            const face = faces.getFaceInOrder(k);
+        for (let k = 0; k < facesRef.getNumberOfOrderedFaces(); k++) {
+            const face = facesRef.getFaceInOrder(k);
             if (face >= this.state.getNumberOfTopLevelElements() || this.state.topLevelElementOrNull(face) === null) {
                 this.createTopLevelElement(face);
             }
@@ -291,10 +308,11 @@ export class GalerkinSolver {
 
         this.destroyClusters();
         this.buildWorlds();
-        const geometries = this.state.getGeometries();
+        /// BORROW: result of `GalerkinState.getGeometries`; valid in this function
+        const geometriesRef = this.state.getGeometries();
         this.state.setTopCluster(
             ClusterCreationStrategy.createClusterHierarchy(
-                geometries !== null ? geometries.getClusterRoot() : -1,
+                geometriesRef !== null ? geometriesRef.getClusterRoot() : -1,
                 this.state,
             ),
         );
@@ -392,6 +410,7 @@ export class GalerkinSolver {
     }
 
     /** The top-level element of a face, or null */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree by the solver
     public getTopLevelElement(faceIndex: number): GalerkinElement | null {
         if (faceIndex < 0 || faceIndex >= this.state.getNumberOfTopLevelElements()) {
             return null;
@@ -400,6 +419,7 @@ export class GalerkinSolver {
     }
 
     /** The top cluster of the cluster hierarchy, or null */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree by the solver
     public getTopCluster(): GalerkinElement | null {
         return this.state.getTopCluster();
     }
@@ -412,10 +432,11 @@ export class GalerkinSolver {
 
     /** The radiance of a face to display: with the ambient radiance when the option is on */
     public getDisplayRadiance(faceIndex: number): ColorRgb {
-        const element = this.state.topLevelElement(faceIndex);
-        const radiance = element.getRadiance()[0]!;
+        /// BORROW: result of `GalerkinState.topLevelElement`; valid in this function
+        const elementRef = this.state.topLevelElement(faceIndex);
+        const radiance = elementRef.getRadiance()[0]!;
         if (this.state.getUseAmbientRadiance() !== 0) {
-            const rd = element.getRd();
+            const rd = elementRef.getRd();
             const ambient = this.state.getAmbientRadiance();
             return new ColorRgb(
                 rd.getRed() * ambient.getRed() + radiance.getRed(),
@@ -428,20 +449,23 @@ export class GalerkinSolver {
 
     /** The radiance at the point of parameters (u, v) of a face */
     public radianceAt(faceIndex: number, u: number, v: number): ColorRgb {
-        const face = this.state.getFaces()!.getFace(faceIndex);
+        /// BORROW: result of `GalerkinFaceTable.getFace`; valid in this function
+        const faceRef = this.state.getFaces()!.getFace(faceIndex);
         const uv = new Vector2Dd(u, v);
-        if (face.hasJacobian()) {
-            face.biLinearToUniform(uv);
+        if (faceRef.hasJacobian()) {
+            faceRef.biLinearToUniform(uv);
         }
 
-        const topLevelElement = GalerkinElement.fromFaceIndex(this.state, faceIndex);
+        /// BORROW: result of `GalerkinElement.fromFaceIndex`; valid in this function
+        const topLevelElementRef = GalerkinElement.fromFaceIndex(this.state, faceIndex);
         const uu = [uv.x()];
         const vv = [uv.y()];
-        const leaf = topLevelElement.regularLeafAtPoint(uu, vv);
-        const radiance = GalerkinBasis.radianceAtPoint(leaf, leaf.getRadiance(), uu[0]!, vv[0]!);
+        /// BORROW: result of `GalerkinElement.regularLeafAtPoint`; valid in this function
+        const leafRef = topLevelElementRef.regularLeafAtPoint(uu, vv);
+        const radiance = GalerkinBasis.radianceAtPoint(leafRef, leafRef.getRadiance(), uu[0]!, vv[0]!);
 
         if (this.state.getUseAmbientRadiance() !== 0) {
-            const reflectivity = topLevelElement.getRd();
+            const reflectivity = topLevelElementRef.getRd();
             const ambient = this.state.getAmbientRadiance();
             return new ColorRgb(
                 radiance.getRed() + reflectivity.getRed() * ambient.getRed(),

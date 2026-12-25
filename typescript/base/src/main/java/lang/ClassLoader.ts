@@ -9,6 +9,7 @@ export class ClassLoader {
         if (type === undefined) throw new Error(`Class not found: ${name}`);
         return type;
     }
+    /// OWN (return): new object; the caller owns it
     public static getSystemClassLoader(): ClassLoader {
         return new ClassLoader();
     }

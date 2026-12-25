@@ -174,7 +174,8 @@ export abstract class CommandLineOption {
     @return false, with an error in the diagnostics, when the values do
     not fit the option
     */
-    public parse(values: readonly string[], count: number, diagnostics: CommandLineDiagnostics): boolean {
+    /// BORROW: `valuesRef`: valid during the call
+    public parse(valuesRef: readonly string[], count: number, diagnostics: CommandLineDiagnostics): boolean {
         this.present = true;
         if (count < this.minimumValueCount || count > this.valueCount) {
             this.reportValueError(
@@ -189,10 +190,11 @@ export abstract class CommandLineOption {
             );
             return false;
         }
-        let complete = values;
+        /// OWN: released at the end of this function
+        let complete = valuesRef;
         if (count < this.valueCount) {
             const missing = new Array<string>(this.valueCount - count).fill(this.impliedValue);
-            complete = values.slice(0, count).concat(missing);
+            complete = valuesRef.slice(0, count).concat(missing);
         }
         if (!this.parseValues(complete, diagnostics)) {
             return false;
@@ -267,5 +269,6 @@ export abstract class CommandLineOption {
     /**
     Parses exactly `getValueCount()` values (`parse` checks the count)
     */
-    protected abstract parseValues(values: readonly string[], diagnostics: CommandLineDiagnostics): boolean;
+    /// BORROW: `valuesRef`: valid during the call
+    protected abstract parseValues(valuesRef: readonly string[], diagnostics: CommandLineDiagnostics): boolean;
 }

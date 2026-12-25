@@ -22,7 +22,8 @@ export class DoomLumpBytes {
             this.fail("negative length");
         }
         this.bytes = new Uint8Array(length);
-        const label = input.startLabel(type, name);
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const labelRef = input.startLabel(type, name);
         let read = true;
         try {
             if (length !== 0) {
@@ -34,7 +35,7 @@ export class DoomLumpBytes {
             }
             read = false;
         }
-        input.endLabel(label);
+        input.endLabel(labelRef);
         if (!read) {
             this.fail("can not read the lump");
         }

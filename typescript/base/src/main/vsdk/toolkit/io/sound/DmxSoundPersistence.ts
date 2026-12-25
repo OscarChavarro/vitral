@@ -33,18 +33,21 @@ export class DmxSoundPersistence {
     SHORTEST samples or less. Throws IOException when the lump can not be
     read.
     */
+    /// OWN (return): new object; the caller owns it
     public static importSound(input: PersistenceElement, length: number): PcmSound | null {
         if (length < 0) {
             throw new IOException("DmxSoundPersistence: negative length");
         }
-        const label = input.startLabel(DmxSoundPersistence.SOUND_TYPE, "sound");
+        /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+        const labelRef = input.startLabel(DmxSoundPersistence.SOUND_TYPE, "sound");
         try {
             return DmxSoundPersistence.importFields(input, length);
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     private static importFields(input: PersistenceElement, length: number): PcmSound | null {
         const self = DmxSoundPersistence;
         if (length < self.HEADER_SIZE) {
@@ -72,11 +75,12 @@ export class DmxSoundPersistence {
     */
     private static importBytes(input: PersistenceElement, count: number, name: string): Uint8Array {
         const bytes = new Uint8Array(count);
-        const label = input.startLabel(DmxSoundPersistence.BYTES_TYPE, name);
+        /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+        const labelRef = input.startLabel(DmxSoundPersistence.BYTES_TYPE, name);
         try {
             input.readBytes(bytes, 0, count);
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
         return bytes;
     }

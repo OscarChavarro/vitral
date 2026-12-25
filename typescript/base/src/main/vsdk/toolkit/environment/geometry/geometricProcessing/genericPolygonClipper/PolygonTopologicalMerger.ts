@@ -21,19 +21,23 @@ export class PolygonTopologicalMerger {
     private static readonly DEFAULT_EPSILON = 1e-9;
 
     /** Java overloads `mergeInPlace(Polygon2D)` and `mergeInPlace(Polygon2D, double)`. */
-    public mergeInPlace(polygon: Polygon2D | null, epsilon: number = PolygonTopologicalMerger.DEFAULT_EPSILON): void {
+    /// BORROW: `polygonRef`: valid during the call
+    public mergeInPlace(
+        polygonRef: Polygon2D | null,
+        epsilon: number = PolygonTopologicalMerger.DEFAULT_EPSILON,
+    ): void {
         let i: number;
         let canonicalContours: Vertex2D[][];
 
-        if (polygon === null) {
+        if (polygonRef === null) {
             return;
         }
 
         canonicalContours = [];
         const contourBins = new Map<number, number[]>();
         const unindexedContours: number[] = [];
-        for (i = 0; i < polygon.getLoops().length; ++i) {
-            const contour = polygon.getLoops()[i]!;
+        for (i = 0; i < polygonRef.getLoops().length; ++i) {
+            const contour = polygonRef.getLoops()[i]!;
             const normalized = PolygonTopologicalMerger.normalizeContour(contour, epsilon);
             if (normalized.length < 3) {
                 continue;
@@ -53,14 +57,15 @@ export class PolygonTopologicalMerger {
             let duplicate = false;
             if (indexed) {
                 for (let offset = -2; offset <= 2 && !duplicate; ++offset) {
-                    const indices = contourBins.get(bin + offset);
-                    if (indices === undefined) {
+                    /// BORROW: element of `contourBins`; valid in this function
+                    const indicesRef = contourBins.get(bin + offset);
+                    if (indicesRef === undefined) {
                         continue;
                     }
-                    for (let j = 0; j < indices.length; ++j) {
+                    for (let j = 0; j < indicesRef.length; ++j) {
                         if (
                             PolygonTopologicalMerger.areEquivalentContours(
-                                canonicalContours[indices[j]!]!,
+                                canonicalContours[indicesRef[j]!]!,
                                 normalized,
                                 epsilon,
                             )
@@ -90,9 +95,10 @@ export class PolygonTopologicalMerger {
                 const index = canonicalContours.length;
                 canonicalContours.push(normalized);
                 if (indexed) {
-                    const indices = contourBins.get(bin);
-                    if (indices !== undefined) {
-                        indices.push(index);
+                    /// BORROW: element of `contourBins`; valid in this function
+                    const indicesRef = contourBins.get(bin);
+                    if (indicesRef !== undefined) {
+                        indicesRef.push(index);
                     } else {
                         const values: number[] = [];
                         values.push(index);
@@ -105,6 +111,7 @@ export class PolygonTopologicalMerger {
         }
         canonicalContours = PolygonTopologicalMerger.weldInternalEdges(canonicalContours, epsilon);
 
+        /// OWN: released at the end of this function
         const merged = new Polygon2D();
         merged.getLoops().length = 0;
         for (i = 0; i < canonicalContours.length; ++i) {
@@ -119,13 +126,14 @@ export class PolygonTopologicalMerger {
             merged.nextLoop();
         }
 
-        polygon.setLoops(merged.getLoops());
+        polygonRef.setLoops(merged.getLoops());
     }
 
-    private static normalizeContour(contour: _Polygon2DContour, epsilon: number): Vertex2D[] {
+    /// BORROW: `contourRef`: valid during the call
+    private static normalizeContour(contourRef: _Polygon2DContour, epsilon: number): Vertex2D[] {
         let i: number;
 
-        const input = contour.getVertices();
+        const input = contourRef.getVertices();
         const withoutDuplicates: Vertex2D[] = [];
         for (i = 0; i < input.length; ++i) {
             const v = input[i]!;
@@ -232,6 +240,7 @@ export class PolygonTopologicalMerger {
             return contours;
         }
 
+        /// OWN: released at the end of this function
         const signedUsage = new _SignedUsageMap();
         PolygonTopologicalMerger.splitAndAccumulateSegments(segments, epsilon, signedUsage);
 
@@ -242,9 +251,9 @@ export class PolygonTopologicalMerger {
                 continue;
             }
             if (balance > 0) {
-                boundaryEdges.push(new _DirectedEdge(e.key.start, e.key.end));
+                boundaryEdges.push(new _DirectedEdge(e.key.getStart(), e.key.getEnd()));
             } else {
-                boundaryEdges.push(new _DirectedEdge(e.key.end, e.key.start));
+                boundaryEdges.push(new _DirectedEdge(e.key.getEnd(), e.key.getStart()));
             }
         }
         if (boundaryEdges.length === 0) {
@@ -254,20 +263,25 @@ export class PolygonTopologicalMerger {
         return PolygonTopologicalMerger.extractLoopsFromBoundaryEdges(boundaryEdges, epsilon);
     }
 
+    /// BORROW: `signedUsageRef`: valid during the call
     private static splitAndAccumulateSegments(
         segments: _Segment2D[],
         epsilon: number,
-        signedUsage: _SignedUsageMap,
+        signedUsageRef: _SignedUsageMap,
     ): void {
         let i: number;
         let j: number;
         const vertexCount = 2 * segments.length;
+        /// OWN: released at the end of this function
         const vertices: _MergerVertexIndex[] = new Array<_MergerVertexIndex>(vertexCount);
+        /// OWN: released at the end of this function
         const scratch: _MergerVertexIndex[] = new Array<_MergerVertexIndex>(vertexCount);
+        /// OWN: released at the end of this function
         const candidates: number[] = new Array<number>(vertexCount);
+        /// OWN: released at the end of this function
         const candidateScratch: number[] = new Array<number>(vertexCount);
         for (i = 0; i < vertexCount; ++i) {
-            const p = i % 2 === 0 ? segments[i >> 1]!.start : segments[i >> 1]!.end;
+            const p = i % 2 === 0 ? segments[i >> 1]!.getStart() : segments[i >> 1]!.getEnd();
             vertices[i] = new _MergerVertexIndex(p.getX(), p.getY(), i);
         }
         PolygonTopologicalMerger.sortMergerVertices(vertices, scratch, 0, vertexCount);
@@ -275,26 +289,30 @@ export class PolygonTopologicalMerger {
             const seg = segments[i]!;
             const splitPoints: _SplitPoint[] = [];
 
-            splitPoints.push(new _SplitPoint(0.0, seg.start));
-            splitPoints.push(new _SplitPoint(1.0, seg.end));
-            const minX = (seg.start.getX() < seg.end.getX() ? seg.start.getX() : seg.end.getX()) - epsilon;
-            const maxX = (seg.start.getX() > seg.end.getX() ? seg.start.getX() : seg.end.getX()) + epsilon;
-            const minY = (seg.start.getY() < seg.end.getY() ? seg.start.getY() : seg.end.getY()) - epsilon;
-            const maxY = (seg.start.getY() > seg.end.getY() ? seg.start.getY() : seg.end.getY()) + epsilon;
+            splitPoints.push(new _SplitPoint(0.0, seg.getStart()));
+            splitPoints.push(new _SplitPoint(1.0, seg.getEnd()));
+            const minX =
+                (seg.getStart().getX() < seg.getEnd().getX() ? seg.getStart().getX() : seg.getEnd().getX()) - epsilon;
+            const maxX =
+                (seg.getStart().getX() > seg.getEnd().getX() ? seg.getStart().getX() : seg.getEnd().getX()) + epsilon;
+            const minY =
+                (seg.getStart().getY() < seg.getEnd().getY() ? seg.getStart().getY() : seg.getEnd().getY()) - epsilon;
+            const maxY =
+                (seg.getStart().getY() > seg.getEnd().getY() ? seg.getStart().getY() : seg.getEnd().getY()) + epsilon;
             let low = 0;
             let high = vertexCount;
             while (low < high) {
                 const middle = low + ((high - low) >> 1);
-                if (vertices[middle]!.x < minX) {
+                if (vertices[middle]!.getX() < minX) {
                     low = middle + 1;
                 } else {
                     high = middle;
                 }
             }
             let candidateCount = 0;
-            for (j = low; j < vertexCount && vertices[j]!.x <= maxX; ++j) {
-                if (vertices[j]!.y >= minY && vertices[j]!.y <= maxY) {
-                    candidates[candidateCount++] = vertices[j]!.order;
+            for (j = low; j < vertexCount && vertices[j]!.getX() <= maxX; ++j) {
+                if (vertices[j]!.getY() >= minY && vertices[j]!.getY() <= maxY) {
+                    candidates[candidateCount++] = vertices[j]!.getOrder();
                 }
             }
             // Keep the original order for equal split parameters and coordinates.
@@ -304,7 +322,7 @@ export class PolygonTopologicalMerger {
                 const source = segments[order >> 1]!;
                 PolygonTopologicalMerger.maybeAddPointOnSegment(
                     seg,
-                    order % 2 === 0 ? source.start : source.end,
+                    order % 2 === 0 ? source.getStart() : source.getEnd(),
                     epsilon,
                     splitPoints,
                 );
@@ -314,22 +332,23 @@ export class PolygonTopologicalMerger {
             splitPoints.sort((a, b) => a.compareTo(b));
             const dedup = PolygonTopologicalMerger.dedupSplitPoints(splitPoints, epsilon);
             for (j = 0; j + 1 < dedup.length; ++j) {
-                const p0 = dedup[j]!.point;
-                const p1 = dedup[j + 1]!.point;
+                const p0 = dedup[j]!.getPoint();
+                const p1 = dedup[j + 1]!.getPoint();
                 if (PolygonTopologicalMerger.samePoint(p0, p1, epsilon)) {
                     continue;
                 }
                 const key = new _EdgeKey(p0, p1, epsilon);
                 const delta = key.isForward(p0, epsilon) ? 1 : -1;
-                const current = signedUsage.get(key);
-                signedUsage.put(key, (current === undefined ? 0 : current) + delta);
+                const current = signedUsageRef.get(key);
+                signedUsageRef.put(key, (current === undefined ? 0 : current) + delta);
             }
         }
     }
 
+    /// BORROW: `valuesRef`, `scratchRef`: valid during the call
     private static sortMergerVertices(
-        values: _MergerVertexIndex[],
-        scratch: _MergerVertexIndex[],
+        valuesRef: _MergerVertexIndex[],
+        scratchRef: _MergerVertexIndex[],
         begin: number,
         end: number,
     ): void {
@@ -337,40 +356,41 @@ export class PolygonTopologicalMerger {
             return;
         }
         const middle = begin + ((end - begin) >> 1);
-        PolygonTopologicalMerger.sortMergerVertices(values, scratch, begin, middle);
-        PolygonTopologicalMerger.sortMergerVertices(values, scratch, middle, end);
+        PolygonTopologicalMerger.sortMergerVertices(valuesRef, scratchRef, begin, middle);
+        PolygonTopologicalMerger.sortMergerVertices(valuesRef, scratchRef, middle, end);
         let a = begin;
         let b = middle;
         for (let i = begin; i < end; ++i) {
-            if (b === end || (a < middle && values[a]!.x <= values[b]!.x)) {
-                scratch[i] = values[a++]!;
+            if (b === end || (a < middle && valuesRef[a]!.getX() <= valuesRef[b]!.getX())) {
+                scratchRef[i] = valuesRef[a++]!;
             } else {
-                scratch[i] = values[b++]!;
+                scratchRef[i] = valuesRef[b++]!;
             }
         }
         for (let i = begin; i < end; ++i) {
-            values[i] = scratch[i]!;
+            valuesRef[i] = scratchRef[i]!;
         }
     }
 
-    private static sortMergerOrders(values: number[], scratch: number[], begin: number, end: number): void {
+    /// BORROW: `valuesRef`, `scratchRef`: valid during the call
+    private static sortMergerOrders(valuesRef: number[], scratchRef: number[], begin: number, end: number): void {
         if (end - begin < 2) {
             return;
         }
         const middle = begin + ((end - begin) >> 1);
-        PolygonTopologicalMerger.sortMergerOrders(values, scratch, begin, middle);
-        PolygonTopologicalMerger.sortMergerOrders(values, scratch, middle, end);
+        PolygonTopologicalMerger.sortMergerOrders(valuesRef, scratchRef, begin, middle);
+        PolygonTopologicalMerger.sortMergerOrders(valuesRef, scratchRef, middle, end);
         let a = begin;
         let b = middle;
         for (let i = begin; i < end; ++i) {
-            if (b === end || (a < middle && values[a]! <= values[b]!)) {
-                scratch[i] = values[a++]!;
+            if (b === end || (a < middle && valuesRef[a]! <= valuesRef[b]!)) {
+                scratchRef[i] = valuesRef[a++]!;
             } else {
-                scratch[i] = values[b++]!;
+                scratchRef[i] = valuesRef[b++]!;
             }
         }
         for (let i = begin; i < end; ++i) {
-            values[i] = scratch[i]!;
+            valuesRef[i] = scratchRef[i]!;
         }
     }
 
@@ -383,15 +403,15 @@ export class PolygonTopologicalMerger {
     }
 
     private static parameterOnSegment(seg: _Segment2D, p: Vertex2D, epsilon: number): number {
-        const dx = seg.end.getX() - seg.start.getX();
-        const dy = seg.end.getY() - seg.start.getY();
+        const dx = seg.getEnd().getX() - seg.getStart().getX();
+        const dy = seg.getEnd().getY() - seg.getStart().getY();
         const len2 = dx * dx + dy * dy;
         let t: number;
 
         if (len2 <= epsilon * epsilon) {
             return -1.0;
         }
-        t = ((p.getX() - seg.start.getX()) * dx + (p.getY() - seg.start.getY()) * dy) / len2;
+        t = ((p.getX() - seg.getStart().getX()) * dx + (p.getY() - seg.getStart().getY()) * dy) / len2;
         if (t < -epsilon || t > 1.0 + epsilon) {
             return -1.0;
         }
@@ -400,8 +420,8 @@ export class PolygonTopologicalMerger {
         } else if (t > 1.0) {
             t = 1.0;
         }
-        const projx = seg.start.getX() + t * dx;
-        const projy = seg.start.getY() + t * dy;
+        const projx = seg.getStart().getX() + t * dx;
+        const projy = seg.getStart().getY() + t * dy;
         const dist2 = (p.getX() - projx) * (p.getX() - projx) + (p.getY() - projy) * (p.getY() - projy);
         if (dist2 > epsilon * epsilon) {
             return -1.0;
@@ -416,8 +436,8 @@ export class PolygonTopologicalMerger {
             const cur = input[i]!;
             if (
                 out.length === 0 ||
-                Math.abs(out[out.length - 1]!.segmentParameter - cur.segmentParameter) > epsilon ||
-                !PolygonTopologicalMerger.samePoint(out[out.length - 1]!.point, cur.point, epsilon)
+                Math.abs(out[out.length - 1]!.getSegmentParameter() - cur.getSegmentParameter()) > epsilon ||
+                !PolygonTopologicalMerger.samePoint(out[out.length - 1]!.getPoint(), cur.getPoint(), epsilon)
             ) {
                 out.push(cur);
             }
@@ -432,7 +452,7 @@ export class PolygonTopologicalMerger {
         const loops: Vertex2D[][] = [];
 
         for (i = 0; i < edges.length; ++i) {
-            const key = new _PointKey(edges[i]!.start, epsilon);
+            const key = new _PointKey(edges[i]!.getStart(), epsilon);
             if (!outgoing.containsKey(key)) {
                 outgoing.put(key, []);
             }
@@ -460,10 +480,10 @@ export class PolygonTopologicalMerger {
     ): Vertex2D[] {
         const loop: Vertex2D[] = [];
         const startEdge = edges[startEdgeIndex]!;
-        const start = startEdge.start;
-        let current = startEdge.end;
-        let prevDx = startEdge.end.getX() - startEdge.start.getX();
-        let prevDy = startEdge.end.getY() - startEdge.start.getY();
+        const start = startEdge.getStart();
+        let current = startEdge.getEnd();
+        let prevDx = startEdge.getEnd().getX() - startEdge.getStart().getX();
+        let prevDy = startEdge.getEnd().getY() - startEdge.getStart().getY();
         let guard = edges.length * 2 + 4;
         let currentEdge: number;
 
@@ -473,10 +493,11 @@ export class PolygonTopologicalMerger {
 
         while (!PolygonTopologicalMerger.samePoint(current, start, epsilon) && guard > 0) {
             const key = new _PointKey(current, epsilon);
-            const candidates = outgoing.get(key);
+            /// BORROW: element of `outgoing`; valid in this function
+            const candidatesRef = outgoing.get(key);
             let nextEdge = -1;
-            if (candidates !== undefined) {
-                nextEdge = PolygonTopologicalMerger.chooseNextEdge(edges, candidates, used, prevDx, prevDy);
+            if (candidatesRef !== undefined) {
+                nextEdge = PolygonTopologicalMerger.chooseNextEdge(edges, candidatesRef, used, prevDx, prevDy);
             }
             if (nextEdge < 0) {
                 break;
@@ -484,9 +505,9 @@ export class PolygonTopologicalMerger {
             used.add(nextEdge);
             currentEdge = nextEdge;
             const e = edges[currentEdge]!;
-            prevDx = e.end.getX() - e.start.getX();
-            prevDy = e.end.getY() - e.start.getY();
-            current = e.end;
+            prevDx = e.getEnd().getX() - e.getStart().getX();
+            prevDy = e.getEnd().getY() - e.getStart().getY();
+            current = e.getEnd();
             if (!PolygonTopologicalMerger.samePoint(current, start, epsilon)) {
                 loop.push(PolygonTopologicalMerger.copyVertex(current));
             }
@@ -515,8 +536,8 @@ export class PolygonTopologicalMerger {
                 continue;
             }
             const e = edges[idx]!;
-            const dx = e.end.getX() - e.start.getX();
-            const dy = e.end.getY() - e.start.getY();
+            const dx = e.getEnd().getX() - e.getStart().getX();
+            const dy = e.getEnd().getY() - e.getStart().getY();
             const cross = prevDx * dy - prevDy * dx;
             const dot = prevDx * dx + prevDy * dy;
             let angle = Math.atan2(cross, dot);
@@ -534,35 +555,72 @@ export class PolygonTopologicalMerger {
 
 class _Segment2D {
     public constructor(
-        public readonly start: Vertex2D,
-        public readonly end: Vertex2D,
+        private readonly start: Vertex2D,
+        private readonly end: Vertex2D,
     ) {}
+
+    public getStart(): Vertex2D {
+        return this.start;
+    }
+
+    public getEnd(): Vertex2D {
+        return this.end;
+    }
 }
 
 class _MergerVertexIndex {
     public constructor(
-        public readonly x: number,
-        public readonly y: number,
-        public readonly order: number,
+        private readonly x: number,
+        private readonly y: number,
+        private readonly order: number,
     ) {}
+
+    public getX(): number {
+        return this.x;
+    }
+
+    public getY(): number {
+        return this.y;
+    }
+
+    public getOrder(): number {
+        return this.order;
+    }
 }
 
 class _SplitPoint {
     public constructor(
-        public readonly segmentParameter: number,
-        public readonly point: Vertex2D,
+        private readonly segmentParameter: number,
+        private readonly point: Vertex2D,
     ) {}
 
-    public compareTo(other: _SplitPoint): number {
-        return Double.compare(this.segmentParameter, other.segmentParameter);
+    public getSegmentParameter(): number {
+        return this.segmentParameter;
+    }
+
+    public getPoint(): Vertex2D {
+        return this.point;
+    }
+
+    /// BORROW: `otherRef`: valid during the call
+    public compareTo(otherRef: _SplitPoint): number {
+        return Double.compare(this.segmentParameter, otherRef.segmentParameter);
     }
 }
 
 class _DirectedEdge {
     public constructor(
-        public readonly start: Vertex2D,
-        public readonly end: Vertex2D,
+        private readonly start: Vertex2D,
+        private readonly end: Vertex2D,
     ) {}
+
+    public getStart(): Vertex2D {
+        return this.start;
+    }
+
+    public getEnd(): Vertex2D {
+        return this.end;
+    }
 }
 
 /** `PolygonTopologicalMerger.copyVertex`, which Java's nested `EdgeKey` calls. */
@@ -577,12 +635,20 @@ function longHashCode(value: number): number {
 }
 
 class _PointKey {
-    public readonly quantizedX: number;
-    public readonly quantizedY: number;
+    private readonly quantizedX: number;
+    private readonly quantizedY: number;
 
     public constructor(p: Vertex2D, epsilon: number) {
         this.quantizedX = JavaMath.round(p.getX() / epsilon);
         this.quantizedY = JavaMath.round(p.getY() / epsilon);
+    }
+
+    public getQuantizedX(): number {
+        return this.quantizedX;
+    }
+
+    public getQuantizedY(): number {
+        return this.quantizedY;
     }
 
     public hashCode(): number {
@@ -599,19 +665,22 @@ class _PointKey {
         if (!(obj instanceof _PointKey)) {
             return false;
         }
-        const other = obj;
-        return this.quantizedX === other.quantizedX && this.quantizedY === other.quantizedY;
+        /// BORROW: parameter `obj`; valid in this function
+        const otherRef = obj;
+        return this.quantizedX === otherRef.quantizedX && this.quantizedY === otherRef.quantizedY;
     }
 }
 
 class _EdgeKey {
-    public readonly start: Vertex2D;
-    public readonly end: Vertex2D;
-    public readonly startKey: _PointKey;
-    public readonly endKey: _PointKey;
+    private readonly start: Vertex2D;
+    private readonly end: Vertex2D;
+    private readonly startKey: _PointKey;
+    private readonly endKey: _PointKey;
 
     public constructor(p0: Vertex2D, p1: Vertex2D, epsilon: number) {
+        /// OWN: kept in attribute `startKey`, kept in attribute `endKey`
         const k0 = new _PointKey(p0, epsilon);
+        /// OWN: kept in attribute `endKey`, kept in attribute `startKey`
         const k1 = new _PointKey(p1, epsilon);
         if (_EdgeKey.compareKeys(k0, k1) <= 0) {
             this.start = copyVertex(p0);
@@ -624,6 +693,14 @@ class _EdgeKey {
             this.startKey = k1;
             this.endKey = k0;
         }
+    }
+
+    public getStart(): Vertex2D {
+        return this.start;
+    }
+
+    public getEnd(): Vertex2D {
+        return this.end;
     }
 
     public isForward(candidate: Vertex2D, epsilon: number): boolean {
@@ -647,21 +724,22 @@ class _EdgeKey {
         if (!(obj instanceof _EdgeKey)) {
             return false;
         }
-        const other = obj;
-        return this.startKey.equals(other.startKey) && this.endKey.equals(other.endKey);
+        /// BORROW: parameter `obj`; valid in this function
+        const otherRef = obj;
+        return this.startKey.equals(otherRef.startKey) && this.endKey.equals(otherRef.endKey);
     }
 
     private static compareKeys(a: _PointKey, b: _PointKey): number {
-        if (a.quantizedX < b.quantizedX) {
+        if (a.getQuantizedX() < b.getQuantizedX()) {
             return -1;
         }
-        if (a.quantizedX > b.quantizedX) {
+        if (a.getQuantizedX() > b.getQuantizedX()) {
             return 1;
         }
-        if (a.quantizedY < b.quantizedY) {
+        if (a.getQuantizedY() < b.getQuantizedY()) {
             return -1;
         }
-        if (a.quantizedY > b.quantizedY) {
+        if (a.getQuantizedY() > b.getQuantizedY()) {
             return 1;
         }
         return 0;
@@ -675,26 +753,32 @@ JVM iterates the table, which decides the order of the boundary edges and so
 the first vertex and the order of the merged contours.
 */
 class _SignedUsageMap {
+    /// OWN: part of this object; released with it
     private readonly map = new HashMap<_EdgeKey, number>();
+    /// ARENA: keys of `map`, in insertion order; released with this map
     private readonly keys: _EdgeKey[] = [];
+    /// OWN: part of this object; released with it
     private readonly order = new HashMapIterationOrder();
 
-    public get(key: _EdgeKey): number | undefined {
-        return this.map.get(key);
+    /// BORROW: `keyRef`: valid during the call
+    public get(keyRef: _EdgeKey): number | undefined {
+        return this.map.get(keyRef);
     }
 
-    public put(key: _EdgeKey, value: number): void {
-        if (!this.map.containsKey(key)) {
-            this.keys.push(key);
-            this.order.add(key.hashCode());
+    /// ARENA: `keyRef`: kept in attribute `keys`
+    public put(keyRef: _EdgeKey, value: number): void {
+        if (!this.map.containsKey(keyRef)) {
+            this.keys.push(keyRef);
+            this.order.add(keyRef.hashCode());
         }
-        this.map.put(key, value);
+        this.map.put(keyRef, value);
     }
 
     public entrySet(): { key: _EdgeKey; value: number }[] {
         return this.order.order().map((index) => {
-            const key = this.keys[index]!;
-            return { key, value: this.map.get(key)! };
+            /// ARENA: element of `keys`; valid in this function
+            const keyRef = this.keys[index]!;
+            return { key: keyRef, value: this.map.get(keyRef)! };
         });
     }
 }

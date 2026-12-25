@@ -9,21 +9,24 @@ GalerkinGeometryTable, from a root node); the faces of the other nodes use
 median splits.
 */
 export class ClusterHierarchy {
+    /// OWN: part of this object; released with it
     private readonly root: ClusterNode | null;
     private numberOfClusters: number;
+    /// ARENA: nodes of the tree of `root`; released with it; null for a face without mesh
     private readonly patchNodes: (ClusterNode | null)[];
 
     /**
-    @param geometries the geometry table of the solve, or null for no clusters
+    @param geometriesRef the geometry table of the solve, or null for no clusters
     @param rootNode the node of the table the tree starts at, -1 for no clusters
     @param faces the patch mesh of each face index (null for none)
     */
+    /// BORROW: `geometriesRef`: valid during the call
     public constructor(
-        geometries: GalerkinGeometryTable | null,
+        geometriesRef: GalerkinGeometryTable | null,
         rootNode: number,
         faces: readonly (PatchMesh | null)[],
     ) {
-        this.root = ClusterHierarchy.buildGeometry(geometries, rootNode, faces);
+        this.root = ClusterHierarchy.buildGeometry(geometriesRef, rootNode, faces);
         this.numberOfClusters = 0;
         this.patchNodes = [];
         for (let i = 0; i < faces.length; i++) {
@@ -36,6 +39,7 @@ export class ClusterHierarchy {
         }
     }
 
+    /// OWN (return): new subtree, or null; the caller owns it
     private static buildFaces(first: number, last: number, faces: readonly (PatchMesh | null)[]): ClusterNode | null {
         if (first > last) {
             return null;
@@ -44,7 +48,9 @@ export class ClusterHierarchy {
             return faces[first] !== null && faces[first] !== undefined ? new ClusterNode(faces[first]!) : null;
         }
         const middle = first + Math.trunc((last - first) / 2);
+        /// OWN: new subtree; ownership passes to the parent node or to the caller
         const left = ClusterHierarchy.buildFaces(first, middle, faces);
+        /// OWN: new subtree; ownership passes to the parent node or to the caller
         const right = ClusterHierarchy.buildFaces(middle + 1, last, faces);
         if (left === null) {
             return right;
@@ -52,26 +58,35 @@ export class ClusterHierarchy {
         if (right === null) {
             return left;
         }
+        /// OWN: returned to the caller
         const node = new ClusterNode();
         node.addChild(left);
         node.addChild(right);
         return node;
     }
 
+    /// BORROW: `geometriesRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
     private static buildGeometry(
-        geometries: GalerkinGeometryTable | null,
+        geometriesRef: GalerkinGeometryTable | null,
         node: number,
         faces: readonly (PatchMesh | null)[],
     ): ClusterNode | null {
-        if (geometries === null || node < 0 || geometries.getFirstFace(node) > geometries.getLastFace(node)) {
+        if (geometriesRef === null || node < 0 || geometriesRef.getFirstFace(node) > geometriesRef.getLastFace(node)) {
             return null;
         }
-        if (!geometries.isAggregate(node)) {
-            return ClusterHierarchy.buildFaces(geometries.getFirstFace(node), geometries.getLastFace(node), faces);
+        if (!geometriesRef.isAggregate(node)) {
+            return ClusterHierarchy.buildFaces(
+                geometriesRef.getFirstFace(node),
+                geometriesRef.getLastFace(node),
+                faces,
+            );
         }
+        /// OWN: returned to the caller
         const cluster = new ClusterNode();
-        for (let i = 0; i < geometries.getNumberOfItems(node); i++) {
-            const child = ClusterHierarchy.buildGeometry(geometries, geometries.getItem(node, i), faces);
+        for (let i = 0; i < geometriesRef.getNumberOfItems(node); i++) {
+            /// OWN: handed to `ClusterNode.addChild`
+            const child = ClusterHierarchy.buildGeometry(geometriesRef, geometriesRef.getItem(node, i), faces);
             if (child !== null) {
                 cluster.addChild(child);
             }
@@ -82,18 +97,21 @@ export class ClusterHierarchy {
         return cluster;
     }
 
-    private assignIds(node: ClusterNode): void {
-        node.setId(this.numberOfClusters++);
-        const mesh = node.getMesh();
-        if (mesh !== null) {
-            this.patchNodes[node.getFirstFace()] = node;
-            mesh.setClusterNode(node);
+    /// ARENA: `nodeRef`: node of the tree of `root`; released with it
+    private assignIds(nodeRef: ClusterNode): void {
+        nodeRef.setId(this.numberOfClusters++);
+        /// BORROW: result of `ClusterNode.getMesh`; valid in this function
+        const meshRef = nodeRef.getMesh();
+        if (meshRef !== null) {
+            this.patchNodes[nodeRef.getFirstFace()] = nodeRef;
+            meshRef.setClusterNode(nodeRef);
         }
-        for (let i = 0; i < node.getNumberOfChildren(); i++) {
-            this.assignIds(node.getChild(i));
+        for (let i = 0; i < nodeRef.getNumberOfChildren(); i++) {
+            this.assignIds(nodeRef.getChild(i));
         }
     }
 
+    /// ARENA (return): node of the `ClusterHierarchy` of the solver; released with the hierarchy
     public getRoot(): ClusterNode | null {
         return this.root;
     }

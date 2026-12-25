@@ -46,8 +46,10 @@ export class CameraControlGizmoInteractionTechnique {
     /// Maximum elevation of the camera while orbiting freely
     public static readonly MAX_ELEVATION: number = JavaMath.toRadians(89.0);
 
-    private readonly gizmo: CameraControlGizmo;
+    /// BORROW: gizmo of the caller; must outlive this technique
+    private readonly gizmoRef: CameraControlGizmo;
     private animationDurationInSeconds: number;
+    /// OWN: part of this object until `CameraControlGizmoInteractionTechnique.cancelAnimation`
     private animation: CameraControlGizmoAnimation | null;
 
     // State of the gesture in course
@@ -56,6 +58,7 @@ export class CameraControlGizmoInteractionTechnique {
     private pressRegion: number = CameraControlGizmo.NO_REGION;
     private pressX: number = 0;
     private pressY: number = 0;
+    /// OWN: part of this object until `CameraControlGizmoInteractionTechnique.endGesture`
     private pressHudCamera: Camera | null = null;
     private pressRotation: Matrix4x4d | null = null;
     private pressPivot: Vector3Dd | null = null;
@@ -63,18 +66,20 @@ export class CameraControlGizmoInteractionTechnique {
     private pressCompassAngle: number = Double.NaN;
 
     /**
-    @param gizmo gizmo used by this technique; its camera (see
+    @param gizmoRef gizmo used by this technique; its camera (see
     `CameraControlGizmo.setCamera`) is the one controlled
     */
-    public constructor(gizmo: CameraControlGizmo) {
-        this.gizmo = gizmo;
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef`
+    public constructor(gizmoRef: CameraControlGizmo) {
+        this.gizmoRef = gizmoRef;
         this.animationDurationInSeconds = CameraControlGizmoAnimation.DEFAULT_DURATION_IN_SECONDS;
         this.animation = null;
         this.endGesture();
     }
 
+    /// BORROW (return): attribute `gizmoRef`
     public getGizmo(): CameraControlGizmo {
-        return this.gizmo;
+        return this.gizmoRef;
     }
 
     public getAnimationDurationInSeconds(): number {
@@ -90,7 +95,7 @@ export class CameraControlGizmoInteractionTechnique {
     in course
     */
     public isActive(): boolean {
-        return this.gizmo.isActive() || this.gestureInCourse;
+        return this.gizmoRef.isActive() || this.gestureInCourse;
     }
 
     /**
@@ -117,7 +122,7 @@ export class CameraControlGizmoInteractionTechnique {
             return false;
         }
         const changed = this.animation!.advance(nanoTime);
-        this.gizmo.updateHudCamera();
+        this.gizmoRef.updateHudCamera();
         return changed;
     }
 
@@ -137,17 +142,18 @@ export class CameraControlGizmoInteractionTechnique {
     @return true if an animation started
     */
     public animateToRegion(region: number): boolean {
-        const camera = this.gizmo.getCamera();
+        /// BORROW: result of `CameraControlGizmo.getCamera`; valid in this function
+        const cameraRef = this.gizmoRef.getCamera();
 
-        if (camera === null || region < 0 || region >= CameraControlGizmo.NUMBER_OF_CUBE_REGIONS) {
+        if (cameraRef === null || region < 0 || region >= CameraControlGizmo.NUMBER_OF_CUBE_REGIONS) {
             return false;
         }
         this.cancelAnimation();
-        const target = this.gizmo.calculateViewRotation(region, camera.getRotation());
+        const target = this.gizmoRef.calculateViewRotation(region, cameraRef.getRotation());
         if (target === null) {
             return false;
         }
-        this.animation = new CameraControlGizmoAnimation(camera, target, this.animationDurationInSeconds);
+        this.animation = new CameraControlGizmoAnimation(cameraRef, target, this.animationDurationInSeconds);
         return true;
     }
 
@@ -173,9 +179,10 @@ export class CameraControlGizmoInteractionTechnique {
         if (this.gestureInCourse) {
             return false;
         }
-        const changed = this.gizmo.isActive() || this.gizmo.getVolatileSelection() !== CameraControlGizmo.NO_REGION;
-        this.gizmo.setActive(false);
-        this.gizmo.setVolatileSelection(CameraControlGizmo.NO_REGION);
+        const changed =
+            this.gizmoRef.isActive() || this.gizmoRef.getVolatileSelection() !== CameraControlGizmo.NO_REGION;
+        this.gizmoRef.setActive(false);
+        this.gizmoRef.setVolatileSelection(CameraControlGizmo.NO_REGION);
         return changed;
     }
 
@@ -188,24 +195,25 @@ export class CameraControlGizmoInteractionTechnique {
     */
     public processMousePressedEvent(e: MouseEvent): boolean {
         this.endGesture();
-        if (!this.gizmo.containsPixel(e.getX(), e.getY()) || this.gizmo.getCamera() === null) {
+        if (!this.gizmoRef.containsPixel(e.getX(), e.getY()) || this.gizmoRef.getCamera() === null) {
             return false;
         }
         this.updateHover(e.getX(), e.getY());
         this.cancelAnimation();
 
-        const camera = this.gizmo.getCamera()!;
+        /// BORROW: result of `CameraControlGizmo.getCamera`; valid in this function
+        const cameraRef = this.gizmoRef.getCamera()!;
         this.gestureInCourse = true;
-        this.pressRegion = this.gizmo.pickRegion(e.getX(), e.getY());
+        this.pressRegion = this.gizmoRef.pickRegion(e.getX(), e.getY());
         this.pressX = e.getX();
         this.pressY = e.getY();
-        this.pressHudCamera = new Camera(this.gizmo.getHudCamera());
-        this.pressRotation = camera.getRotation().withoutTranslation();
-        this.pressPivot = camera.getFocusedPosition();
-        this.pressDistance = this.pressPivot.subtract(camera.getPosition()).length();
+        this.pressHudCamera = new Camera(this.gizmoRef.getHudCamera());
+        this.pressRotation = cameraRef.getRotation().withoutTranslation();
+        this.pressPivot = cameraRef.getFocusedPosition();
+        this.pressDistance = this.pressPivot.subtract(cameraRef.getPosition()).length();
         this.pressCompassAngle = CameraControlGizmo.compassAngleAt(
-            e.getX() - this.gizmo.getHudX(),
-            e.getY() - this.gizmo.getHudY(),
+            e.getX() - this.gizmoRef.getHudX(),
+            e.getY() - this.gizmoRef.getHudY(),
             this.pressHudCamera,
         );
         return true;
@@ -280,7 +288,7 @@ export class CameraControlGizmoInteractionTechnique {
         const pressRotation = this.pressRotation!;
         const scale =
             CameraControlGizmoInteractionTechnique.ORBIT_RADIANS_PER_PIXEL *
-            (this.gizmo.getBaseSizeInPixels() / JavaMath.max(1, this.gizmo.getSizeInPixels()));
+            (this.gizmoRef.getBaseSizeInPixels() / JavaMath.max(1, this.gizmoRef.getSizeInPixels()));
         const front = new Vector3Dd(
             pressRotation.get(0, 0),
             pressRotation.get(1, 0),
@@ -317,8 +325,8 @@ export class CameraControlGizmoInteractionTechnique {
             return null;
         }
         const angle = CameraControlGizmo.compassAngleAt(
-            x - this.gizmo.getHudX(),
-            y - this.gizmo.getHudY(),
+            x - this.gizmoRef.getHudX(),
+            y - this.gizmoRef.getHudY(),
             this.pressHudCamera!,
         );
         if (Double.isNaN(angle)) {
@@ -330,23 +338,24 @@ export class CameraControlGizmoInteractionTechnique {
     }
 
     private applyRotation(rotation: Matrix4x4d): void {
-        const camera = this.gizmo.getCamera()!;
+        /// BORROW: result of `CameraControlGizmo.getCamera`; valid in this function
+        const cameraRef = this.gizmoRef.getCamera()!;
         const front = new Vector3Dd(rotation.get(0, 0), rotation.get(1, 0), rotation.get(2, 0)).normalized();
 
-        camera.setRotation(rotation);
-        camera.setPosition(this.pressPivot!.subtract(front.multiply(this.pressDistance)));
-        camera.updateVectors();
-        this.gizmo.updateHudCamera();
+        cameraRef.setRotation(rotation);
+        cameraRef.setPosition(this.pressPivot!.subtract(front.multiply(this.pressDistance)));
+        cameraRef.updateVectors();
+        this.gizmoRef.updateHudCamera();
     }
 
     private updateHover(x: number, y: number): boolean {
-        const wasActive = this.gizmo.isActive();
-        const previous = this.gizmo.getVolatileSelection();
-        const inside = this.gizmo.containsPixel(x, y);
+        const wasActive = this.gizmoRef.isActive();
+        const previous = this.gizmoRef.getVolatileSelection();
+        const inside = this.gizmoRef.containsPixel(x, y);
 
-        this.gizmo.setActive(inside);
-        this.gizmo.setVolatileSelection(inside ? this.gizmo.pickRegion(x, y) : CameraControlGizmo.NO_REGION);
-        return wasActive !== this.gizmo.isActive() || previous !== this.gizmo.getVolatileSelection();
+        this.gizmoRef.setActive(inside);
+        this.gizmoRef.setVolatileSelection(inside ? this.gizmoRef.pickRegion(x, y) : CameraControlGizmo.NO_REGION);
+        return wasActive !== this.gizmoRef.isActive() || previous !== this.gizmoRef.getVolatileSelection();
     }
 
     private endGesture(): void {

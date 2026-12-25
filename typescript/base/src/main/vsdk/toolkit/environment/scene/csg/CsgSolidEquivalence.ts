@@ -49,7 +49,8 @@ export class CsgSolidEquivalence {
         return true;
     }
 
-    private static signedPermutation(a: Matrix4x4d, b: Matrix4x4d, axes: number[], signs: number[]): boolean {
+    /// BORROW: `axesRef`, `signsRef`: valid during the call
+    private static signedPermutation(a: Matrix4x4d, b: Matrix4x4d, axesRef: number[], signsRef: number[]): boolean {
         if (!CsgSolidEquivalence.sameTranslation(a, b)) return false;
         const used: boolean[] = [false, false, false];
         for (let j = 0; j < 3; ++j) {
@@ -63,8 +64,8 @@ export class CsgSolidEquivalence {
                         if (a.get(i, k) !== -b.get(i, j)) reverse = false;
                     }
                     if (same || reverse) {
-                        axes[j] = k;
-                        signs[j] = same ? 1 : -1;
+                        axesRef[j] = k;
+                        signsRef[j] = same ? 1 : -1;
                         used[k] = true;
                         found = true;
                     }
@@ -74,25 +75,28 @@ export class CsgSolidEquivalence {
         return true;
     }
 
-    private static proportional(a: readonly number[], b: readonly number[], count: number): boolean {
+    /// BORROW: `aRef`, `bRef`: valid during the call
+    private static proportional(aRef: readonly number[], bRef: readonly number[], count: number): boolean {
         let pivot = -1;
         for (let i = 0; i < count; ++i) {
-            if (!Double.isFinite(a[i]!) || !Double.isFinite(b[i]!)) return false;
-            if (pivot < 0 && (a[i] !== 0 || b[i] !== 0)) pivot = i;
+            if (!Double.isFinite(aRef[i]!) || !Double.isFinite(bRef[i]!)) return false;
+            if (pivot < 0 && (aRef[i] !== 0 || bRef[i] !== 0)) pivot = i;
         }
-        if (pivot < 0 || a[pivot] === 0 || b[pivot] === 0 || a[pivot]! < 0 !== b[pivot]! < 0) return false;
+        if (pivot < 0 || aRef[pivot] === 0 || bRef[pivot] === 0 || aRef[pivot]! < 0 !== bRef[pivot]! < 0) return false;
         for (let i = 0; i < count; ++i)
-            if (!CsgExactArithmetic.equalProducts(a[i]!, b[pivot]!, b[i]!, a[pivot]!)) return false;
+            if (!CsgExactArithmetic.equalProducts(aRef[i]!, bRef[pivot]!, bRef[i]!, aRef[pivot]!)) return false;
         return true;
     }
 
     private static sameBox(a: Box, pa: Matrix4x4d, b: Box, pb: Matrix4x4d): boolean {
-        const ab = a.getRawBounds();
-        const bb = b.getRawBounds();
-        const amin: number[] = [ab[0]!.x(), ab[0]!.y(), ab[0]!.z()];
-        const amax: number[] = [ab[1]!.x(), ab[1]!.y(), ab[1]!.z()];
-        const bmin: number[] = [bb[0]!.x(), bb[0]!.y(), bb[0]!.z()];
-        const bmax: number[] = [bb[1]!.x(), bb[1]!.y(), bb[1]!.z()];
+        /// BORROW: result of `Box.getRawBounds`; valid in this function
+        const abRef = a.getRawBounds();
+        /// BORROW: result of `Box.getRawBounds`; valid in this function
+        const bbRef = b.getRawBounds();
+        const amin: number[] = [abRef[0]!.x(), abRef[0]!.y(), abRef[0]!.z()];
+        const amax: number[] = [abRef[1]!.x(), abRef[1]!.y(), abRef[1]!.z()];
+        const bmin: number[] = [bbRef[0]!.x(), bbRef[0]!.y(), bbRef[0]!.z()];
+        const bmax: number[] = [bbRef[1]!.x(), bbRef[1]!.y(), bbRef[1]!.z()];
         for (let i = 0; i < 3; ++i)
             if (
                 !Double.isFinite(amin[i]!) ||
@@ -213,8 +217,9 @@ export class CsgSolidEquivalence {
         return true;
     }
 
+    /// BORROW: `coefficientsRef`: valid during the call
     private static axisPlane(
-        coefficients: readonly number[],
+        coefficientsRef: readonly number[],
         placement: Matrix4x4d,
         axis: number[],
         scale: number[],
@@ -223,9 +228,9 @@ export class CsgSolidEquivalence {
         positive: boolean[],
     ): boolean {
         let local = -1;
-        for (let i = 0; i < 4; ++i) if (!Double.isFinite(coefficients[i]!)) return false;
+        for (let i = 0; i < 4; ++i) if (!Double.isFinite(coefficientsRef[i]!)) return false;
         for (let i = 0; i < 3; ++i)
-            if (coefficients[i] !== 0) {
+            if (coefficientsRef[i] !== 0) {
                 if (local >= 0) return false;
                 local = i;
             }
@@ -242,23 +247,24 @@ export class CsgSolidEquivalence {
             }
         }
         if (axis[0]! < 0) return false;
-        const candidate = -coefficients[3]! / coefficients[local]!;
+        const candidate = -coefficientsRef[3]! / coefficientsRef[local]!;
         if (
             !Double.isFinite(candidate) ||
-            !CsgExactArithmetic.equalProducts(candidate, coefficients[local]!, -coefficients[3]!, 1)
+            !CsgExactArithmetic.equalProducts(candidate, coefficientsRef[local]!, -coefficientsRef[3]!, 1)
         )
             return false;
         scale[0] = placement.get(axis[0]!, local);
         offset[0] = placement.get(axis[0]!, 3);
         root[0] = candidate;
-        positive[0] = coefficients[local]! < 0 === scale[0] < 0;
+        positive[0] = coefficientsRef[local]! < 0 === scale[0] < 0;
         return true;
     }
 
+    /// BORROW: `aRef`, `bRef`: valid during the call
     private static sameOrientedPlane(
-        a: readonly number[],
+        aRef: readonly number[],
         pa: Matrix4x4d,
-        b: readonly number[],
+        bRef: readonly number[],
         pb: Matrix4x4d,
     ): boolean {
         const axisA: number[] = [-1];
@@ -272,8 +278,8 @@ export class CsgSolidEquivalence {
         const positiveA: boolean[] = [false];
         const positiveB: boolean[] = [false];
         if (
-            CsgSolidEquivalence.axisPlane(a, pa, axisA, scaleA, offsetA, rootA, positiveA) &&
-            CsgSolidEquivalence.axisPlane(b, pb, axisB, scaleB, offsetB, rootB, positiveB)
+            CsgSolidEquivalence.axisPlane(aRef, pa, axisA, scaleA, offsetA, rootA, positiveA) &&
+            CsgSolidEquivalence.axisPlane(bRef, pb, axisB, scaleB, offsetB, rootB, positiveB)
         )
             return (
                 axisA[0] === axisB[0] &&
@@ -282,18 +288,19 @@ export class CsgSolidEquivalence {
             );
         const worldA: number[] = [0, 0, 0, 0];
         const worldB: number[] = [0, 0, 0, 0];
-        if (CsgExactPlane.world(a, pa, worldA) && CsgExactPlane.world(b, pb, worldB))
+        if (CsgExactPlane.world(aRef, pa, worldA) && CsgExactPlane.world(bRef, pb, worldB))
             return CsgSolidEquivalence.proportional(worldA, worldB, 4);
         const axes: number[] = [0, 0, 0];
         const signs: number[] = [0, 0, 0];
-        if (!CsgSolidEquivalence.signedPermutation(pa, pb, axes, signs)) return CsgDyadicSolid.samePlanes(a, pa, b, pb);
+        if (!CsgSolidEquivalence.signedPermutation(pa, pb, axes, signs))
+            return CsgDyadicSolid.samePlanes(aRef, pa, bRef, pb);
         const transformed: number[] = [
-            signs[0]! * a[axes[0]!]!,
-            signs[1]! * a[axes[1]!]!,
-            signs[2]! * a[axes[2]!]!,
-            a[3]!,
+            signs[0]! * aRef[axes[0]!]!,
+            signs[1]! * aRef[axes[1]!]!,
+            signs[2]! * aRef[axes[2]!]!,
+            aRef[3]!,
         ];
-        return CsgSolidEquivalence.proportional(transformed, b, 4);
+        return CsgSolidEquivalence.proportional(transformed, bRef, 4);
     }
 
     private static sameHalfSpace(a: PlanarHalfSpace, pa: Matrix4x4d, b: PlanarHalfSpace, pb: Matrix4x4d): boolean {
@@ -392,7 +399,8 @@ export class CsgSolidEquivalence {
         return CsgSolidEquivalence.sameOrientedPlane(a, pp, b, pq);
     }
 
-    private static worldQuadric(quadric: QuadricSurface, placement: Matrix4x4d, result: number[]): boolean {
+    /// BORROW: `resultRef`: valid during the call
+    private static worldQuadric(quadric: QuadricSurface, placement: Matrix4x4d, resultRef: number[]): boolean {
         const sq = quadric.squareCoefficients();
         const mixed = quadric.mixedCoefficients();
         const lin = quadric.linearCoefficients();
@@ -408,7 +416,7 @@ export class CsgSolidEquivalence {
             lin.z(),
             quadric.constantCoefficient(),
         ];
-        return CsgExactQuadric.world(local, placement, result);
+        return CsgExactQuadric.world(local, placement, resultRef);
     }
 
     private static sameQuadric(a: QuadricSurface, pa: Matrix4x4d, b: QuadricSurface, pb: Matrix4x4d): boolean {
@@ -487,9 +495,11 @@ export class CsgSolidEquivalence {
     public static same(a: SceneSolid, b: SceneSolid): boolean {
         if (a === b) return true;
         // Each scene specialization explicitly exposes its unmodified core solid.
-        const ga = a.getSolidEquivalenceGeometry();
-        const gb = b.getSolidEquivalenceGeometry();
-        if (ga === null || gb === null) return false;
+        /// BORROW: result of `SceneSolid.getSolidEquivalenceGeometry`; valid in this function
+        const gaRef = a.getSolidEquivalenceGeometry();
+        /// BORROW: result of `SceneSolid.getSolidEquivalenceGeometry`; valid in this function
+        const gbRef = b.getSolidEquivalenceGeometry();
+        if (gaRef === null || gbRef === null) return false;
         const pa: Matrix4x4d[] = [new Matrix4x4d()];
         const ia: Matrix4x4d[] = [new Matrix4x4d()];
         const pb: Matrix4x4d[] = [new Matrix4x4d()];
@@ -499,11 +509,13 @@ export class CsgSolidEquivalence {
             b.queryAffinePlacement(pb, ib) !== AffinePlacementStatus.Valid
         )
             return false;
-        const sa = ga instanceof Sphere ? ga : null;
-        const sb = gb instanceof Sphere ? gb : null;
-        if (sa !== null && sb !== null && sa.constructor === Sphere && sb.constructor === Sphere) {
-            const ra = sa.getRadius();
-            const rb = sb.getRadius();
+        /// BORROW: `gaRef`; valid in this function
+        const saRef = gaRef instanceof Sphere ? gaRef : null;
+        /// BORROW: `gbRef`; valid in this function
+        const sbRef = gbRef instanceof Sphere ? gbRef : null;
+        if (saRef !== null && sbRef !== null && saRef.constructor === Sphere && sbRef.constructor === Sphere) {
+            const ra = saRef.getRadius();
+            const rb = sbRef.getRadius();
             if (
                 !Double.isFinite(ra) ||
                 !Double.isFinite(rb) ||
@@ -534,26 +546,52 @@ export class CsgSolidEquivalence {
             }
             return true;
         }
-        const ba = ga instanceof Box ? ga : null;
-        const bb = gb instanceof Box ? gb : null;
-        if (ba !== null && bb !== null && ba.constructor === Box && bb.constructor === Box)
-            return CsgSolidEquivalence.sameBox(ba, pa[0]!, bb, pb[0]!);
-        const ha = ga instanceof PlanarHalfSpace ? ga : null;
-        const hb = gb instanceof PlanarHalfSpace ? gb : null;
-        if (ha !== null && hb !== null && ha.constructor === PlanarHalfSpace && hb.constructor === PlanarHalfSpace)
-            return CsgSolidEquivalence.sameHalfSpace(ha, pa[0]!, hb, pb[0]!);
-        const qa = ga instanceof QuadricSurface ? ga : null;
-        const qb = gb instanceof QuadricSurface ? gb : null;
-        if (qa !== null && qb !== null && qa.constructor === QuadricSurface && qb.constructor === QuadricSurface)
-            return CsgSolidEquivalence.sameQuadric(qa, pa[0]!, qb, pb[0]!);
-        if (sa !== null && qb !== null && sa.constructor === Sphere && qb.constructor === QuadricSurface)
-            return CsgSolidEquivalence.sphereQuadric(sa, pa[0]!, qb, pb[0]!);
-        if (sb !== null && qa !== null && sb.constructor === Sphere && qa.constructor === QuadricSurface)
-            return CsgSolidEquivalence.sphereQuadric(sb, pb[0]!, qa, pa[0]!);
-        if (ha !== null && qb !== null && ha.constructor === PlanarHalfSpace && qb.constructor === QuadricSurface)
-            return CsgSolidEquivalence.halfSpaceQuadric(ha, pa[0]!, qb, pb[0]!);
-        if (hb !== null && qa !== null && hb.constructor === PlanarHalfSpace && qa.constructor === QuadricSurface)
-            return CsgSolidEquivalence.halfSpaceQuadric(hb, pb[0]!, qa, pa[0]!);
+        /// BORROW: `gaRef`; valid in this function
+        const baRef = gaRef instanceof Box ? gaRef : null;
+        /// BORROW: `gbRef`; valid in this function
+        const bbRef = gbRef instanceof Box ? gbRef : null;
+        if (baRef !== null && bbRef !== null && baRef.constructor === Box && bbRef.constructor === Box)
+            return CsgSolidEquivalence.sameBox(baRef, pa[0]!, bbRef, pb[0]!);
+        /// BORROW: `gaRef`; valid in this function
+        const haRef = gaRef instanceof PlanarHalfSpace ? gaRef : null;
+        /// BORROW: `gbRef`; valid in this function
+        const hbRef = gbRef instanceof PlanarHalfSpace ? gbRef : null;
+        if (
+            haRef !== null &&
+            hbRef !== null &&
+            haRef.constructor === PlanarHalfSpace &&
+            hbRef.constructor === PlanarHalfSpace
+        )
+            return CsgSolidEquivalence.sameHalfSpace(haRef, pa[0]!, hbRef, pb[0]!);
+        /// BORROW: `gaRef`; valid in this function
+        const qaRef = gaRef instanceof QuadricSurface ? gaRef : null;
+        /// BORROW: `gbRef`; valid in this function
+        const qbRef = gbRef instanceof QuadricSurface ? gbRef : null;
+        if (
+            qaRef !== null &&
+            qbRef !== null &&
+            qaRef.constructor === QuadricSurface &&
+            qbRef.constructor === QuadricSurface
+        )
+            return CsgSolidEquivalence.sameQuadric(qaRef, pa[0]!, qbRef, pb[0]!);
+        if (saRef !== null && qbRef !== null && saRef.constructor === Sphere && qbRef.constructor === QuadricSurface)
+            return CsgSolidEquivalence.sphereQuadric(saRef, pa[0]!, qbRef, pb[0]!);
+        if (sbRef !== null && qaRef !== null && sbRef.constructor === Sphere && qaRef.constructor === QuadricSurface)
+            return CsgSolidEquivalence.sphereQuadric(sbRef, pb[0]!, qaRef, pa[0]!);
+        if (
+            haRef !== null &&
+            qbRef !== null &&
+            haRef.constructor === PlanarHalfSpace &&
+            qbRef.constructor === QuadricSurface
+        )
+            return CsgSolidEquivalence.halfSpaceQuadric(haRef, pa[0]!, qbRef, pb[0]!);
+        if (
+            hbRef !== null &&
+            qaRef !== null &&
+            hbRef.constructor === PlanarHalfSpace &&
+            qaRef.constructor === QuadricSurface
+        )
+            return CsgSolidEquivalence.halfSpaceQuadric(hbRef, pb[0]!, qaRef, pa[0]!);
         return false;
     }
 }

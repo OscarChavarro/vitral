@@ -56,14 +56,15 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
     public constructor(other: RayHit);
     public constructor(a: number | RayHit = RayHit.DETAIL_ALL, storeRay: boolean = true) {
         super();
-        const other: RayHit | null = a instanceof RayHit ? a : null;
+        /// BORROW: parameter `a`; valid in this function
+        const otherRef: RayHit | null = a instanceof RayHit ? a : null;
         // RayHit(RayHit other): this(other.requiredDetailMask), then clone(other)
-        this.requiredDetailMask = other !== null ? other.requiredDetailMask : (a as number);
-        this.storeRay = other !== null ? true : storeRay;
+        this.requiredDetailMask = otherRef !== null ? otherRef.requiredDetailMask : (a as number);
+        this.storeRay = otherRef !== null ? true : storeRay;
         this.clear();
         RaytraceStatistics.recordRayHitInstance();
-        if (other !== null) {
-            this.clone(other);
+        if (otherRef !== null) {
+            this.clone(otherRef);
         }
     }
 
@@ -175,6 +176,7 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
     public needsAnySurfaceData() {
         return this.requiredDetailMask !== RayHit.DETAIL_NONE;
     }
+    /// BORROW (return): attribute `ray`
     public getRay() {
         return this.ray;
     }

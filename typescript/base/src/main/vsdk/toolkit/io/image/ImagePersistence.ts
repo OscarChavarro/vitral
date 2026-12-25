@@ -42,7 +42,8 @@ The PPM writer is a literal port and is implemented here by hand, with no
 third-party code, exactly as the Java and C++ ports do for that format.
 */
 export class ImagePersistence extends FilePersistenceElement {
-    public static nativeWarningGiven = false;
+    private static nativeWarningGiven = false;
+    /// OWN: helpers made on the first use; live as long as the program
     private static helpers: ImagePersistenceHelper[] | null = null;
 
     public static initHelpers(): void {
@@ -54,6 +55,7 @@ export class ImagePersistence extends FilePersistenceElement {
         }
     }
 
+    /// OWN: `h`: ownership passes to `helpers`; lives as long as the program
     public static registerHelper(h: ImagePersistenceHelper): void {
         ImagePersistence.initHelpers();
         ImagePersistence.helpers!.push(h);
@@ -84,7 +86,9 @@ export class ImagePersistence extends FilePersistenceElement {
     Java's private `createNotAvailableImageRGBA`; protected here because the
     `@vitral/fs` subclass holds the file importers that use it.
     */
+    /// OWN (return): new object; the caller owns it
     protected static createNotAvailableImageRGBA(): RGBAImageUncompressed {
+        /// OWN: returned to the caller
         let data: RGBAImageUncompressed;
         data = new RGBAImageUncompressed();
         data.init(256, 256);
@@ -99,7 +103,9 @@ export class ImagePersistence extends FilePersistenceElement {
     }
 
     /** Java's private `createNotAvailableImageRGB` (see `createNotAvailableImageRGBA`). */
+    /// OWN (return): new object; the caller owns it
     protected static createNotAvailableImageRGB(): RGBImageUncompressed {
+        /// OWN: returned to the caller
         let data: RGBImageUncompressed;
         data = new RGBImageUncompressed();
         data.init(256, 256);
@@ -114,7 +120,9 @@ export class ImagePersistence extends FilePersistenceElement {
     }
 
     /** Java's private `createNotAvailableImageIndexedColor` (see `createNotAvailableImageRGBA`). */
+    /// OWN (return): new object; the caller owns it
     protected static createNotAvailableImageIndexedColor(): IndexedColorImageUncompressed {
+        /// OWN: returned to the caller
         let data: IndexedColorImageUncompressed;
         data = new IndexedColorImageUncompressed();
         data.init(256, 256);
@@ -128,6 +136,7 @@ export class ImagePersistence extends FilePersistenceElement {
         return data;
     }
 
+    /// OWN (return): new object; the caller owns it
     public static importRGB(is: InputStream): RGBImageUncompressed {
         try {
             const helpers = ImagePersistence.getHelpers();
@@ -143,6 +152,7 @@ export class ImagePersistence extends FilePersistenceElement {
         return ImagePersistence.createNotAvailableImageRGB();
     }
 
+    /// OWN (return): new object; the caller owns it
     public static importRGBA(is: InputStream): RGBAImageUncompressed {
         try {
             const helpers = ImagePersistence.getHelpers();
@@ -184,20 +194,24 @@ export class ImagePersistence extends FilePersistenceElement {
         }
     }
 
-    public static exportJPG(os: OutputStream, img: Image): void {
-        const helper = ImagePersistence.jpgHelper();
-        if (helper === null) {
+    /// BORROW: `imgRef`: valid during the call
+    public static exportJPG(os: OutputStream, imgRef: Image): void {
+        /// BORROW: result of `ImagePersistence.jpgHelper`; valid in this function
+        const helperRef = ImagePersistence.jpgHelper();
+        if (helperRef === null) {
             ImagePersistence.reportMissingHelper("JPG");
             return;
         }
-        helper.exportJPG(os, img);
+        helperRef.exportJPG(os, imgRef);
     }
 
     /** @return the first helper that writes JPG images, or null if there is none */
+    /// BORROW (return): `helperRef`
     protected static jpgHelper(): ImagePersistenceHelper | null {
-        for (const helper of ImagePersistence.getHelpers()) {
-            if (helper.jpgExportSupported()) {
-                return helper;
+        /// BORROW: element of `ImagePersistence.getHelpers()`; valid in this function
+        for (const helperRef of ImagePersistence.getHelpers()) {
+            if (helperRef.jpgExportSupported()) {
+                return helperRef;
             }
         }
         return null;
@@ -212,12 +226,13 @@ export class ImagePersistence extends FilePersistenceElement {
         );
     }
 
-    public static exportPNG(os: OutputStream, img: Image): void {
+    /// BORROW: `imgRef`: valid during the call
+    public static exportPNG(os: OutputStream, imgRef: Image): void {
         const helpers = ImagePersistence.getHelpers();
         let i: number;
         for (i = 0; i < helpers.length; i++) {
             if (helpers[i]!.pngExportSupported()) {
-                helpers[i]!.exportPNG_24bitRgb(os, img);
+                helpers[i]!.exportPNG_24bitRgb(os, imgRef);
                 return;
             }
         }
@@ -229,12 +244,13 @@ export class ImagePersistence extends FilePersistenceElement {
         );
     }
 
-    public static exportPNG_24bitRgb(os: OutputStream, img: Image): void {
+    /// BORROW: `imgRef`: valid during the call
+    public static exportPNG_24bitRgb(os: OutputStream, imgRef: Image): void {
         const helpers = ImagePersistence.getHelpers();
         let i: number;
         for (i = 0; i < helpers.length; i++) {
             if (helpers[i]!.pngExportSupported()) {
-                helpers[i]!.exportPNG_24bitRgb(os, img);
+                helpers[i]!.exportPNG_24bitRgb(os, imgRef);
                 return;
             }
         }
@@ -251,9 +267,10 @@ export class ImagePersistence extends FilePersistenceElement {
     touching any file system. This is the entry point a web frontend uses to
     ship a computed image to a remote service.
     */
-    public static exportPNGToByteArray(img: Image): Uint8Array {
+    /// BORROW: `imgRef`: valid during the call
+    public static exportPNGToByteArray(imgRef: Image): Uint8Array {
         const os = new ByteArrayOutputStream();
-        ImagePersistence.exportPNG(os, img);
+        ImagePersistence.exportPNG(os, imgRef);
         return os.toByteArray();
     }
 
@@ -264,15 +281,16 @@ export class ImagePersistence extends FilePersistenceElement {
     Indexes beyond the palette take its last color, as in getPixelRgb.
     No helper is needed: this package writes it.
     @param os
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise (also for an
     image without pixels or without colors)
     */
-    public static exportPNG_8bitIndexed(os: OutputStream, img: IndexedColorImageUncompressed | null): boolean {
-        if (img === null) {
+    /// BORROW: `imgRef`: valid during the call
+    public static exportPNG_8bitIndexed(os: OutputStream, imgRef: IndexedColorImageUncompressed | null): boolean {
+        if (imgRef === null) {
             return false;
         }
-        const png = ImagePersistencePng.encodeIndexed8(img);
+        const png = ImagePersistencePng.encodeIndexed8(imgRef);
         if (png === null) {
             return false;
         }
@@ -291,17 +309,18 @@ export class ImagePersistence extends FilePersistenceElement {
     works fine, false if something fails, like a permission access denied
     or if storage device runs out of space.
     @param os
-    @param img
+    @param imgRef
     @return
     */
-    public static exportPPM(os: OutputStream, img: Image | null): boolean {
-        if (img === null) {
+    /// BORROW: `imgRef`: valid during the call
+    public static exportPPM(os: OutputStream, imgRef: Image | null): boolean {
+        if (imgRef === null) {
             return false;
         }
         try {
             const line1 = "P6\n";
             const line2 = "# Image generated by VitralSDK (https://github.com/OscarChavarro/vitral)\n";
-            const line3 = img.getXSize() + " " + img.getYSize() + "\n";
+            const line3 = imgRef.getXSize() + " " + imgRef.getYSize() + "\n";
             const line4 = "255\n";
             let arr: Uint8Array;
             const encoder = new TextEncoder();
@@ -316,17 +335,19 @@ export class ImagePersistence extends FilePersistenceElement {
             os.writeBytes(arr, 0, arr.length);
 
             // One row at a time, without allocating a pixel per sample
-            const xSize = img.getXSize();
+            const xSize = imgRef.getXSize();
+            /// OWN: released at the end of this function
             const row = new Uint8Array(Math.imul(3, xSize));
+            /// OWN: released at the end of this function
             const p = new RGBPixel();
             let x: number;
             let y: number;
-            for (y = 0; y < img.getYSize(); y++) {
+            for (y = 0; y < imgRef.getYSize(); y++) {
                 for (x = 0; x < xSize; x++) {
-                    img.getPixelRgb(x, y, p);
-                    JavaArray.set(row, Math.imul(3, x), p.r & 0xff);
-                    JavaArray.set(row, Math.imul(3, x) + 1, p.g & 0xff);
-                    JavaArray.set(row, Math.imul(3, x) + 2, p.b & 0xff);
+                    imgRef.getPixelRgb(x, y, p);
+                    JavaArray.set(row, Math.imul(3, x), p.getR() & 0xff);
+                    JavaArray.set(row, Math.imul(3, x) + 1, p.getG() & 0xff);
+                    JavaArray.set(row, Math.imul(3, x) + 2, p.getB() & 0xff);
                 }
                 os.writeBytes(row, 0, row.length);
             }
@@ -340,12 +361,13 @@ export class ImagePersistence extends FilePersistenceElement {
     Same as exportRGBE over a file, but writing on the given stream, which is
     not closed. The file flavor is in the `@vitral/fs` subclass.
     @param os
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise
     */
-    public static exportRGBE(os: OutputStream, img: RGBImageFloatUncompressed | null): boolean {
+    /// BORROW: `imgRef`: valid during the call
+    public static exportRGBE(os: OutputStream, imgRef: RGBImageFloatUncompressed | null): boolean {
         try {
-            return ImagePersistenceRgbe.exportRgbe(os, img);
+            return ImagePersistenceRgbe.exportRgbe(os, imgRef);
         } catch {
             return false;
         }
@@ -355,9 +377,10 @@ export class ImagePersistence extends FilePersistenceElement {
     Answers the bytes of the given image encoded as a binary RGB PPM file,
     without touching any file system.
     */
-    public static exportPPMToByteArray(img: Image): Uint8Array {
+    /// BORROW: `imgRef`: valid during the call
+    public static exportPPMToByteArray(imgRef: Image): Uint8Array {
         const os = new ByteArrayOutputStream();
-        ImagePersistence.exportPPM(os, img);
+        ImagePersistence.exportPPM(os, imgRef);
         return os.toByteArray();
     }
 
@@ -395,9 +418,12 @@ export class ImagePersistence extends FilePersistenceElement {
            diagnostics
     @return An IndexedColorImageUncompressed entity with the read image
     */
+    /// OWN (return): new object; the caller owns it
     public static importIndexedColor(fileContent: Uint8Array, sourceName: string): IndexedColorImageUncompressed {
         const type: string = ImagePersistence.extractExtensionFromName(sourceName);
+        /// OWN: returned to the caller
         let retImage: IndexedColorImageUncompressed;
+        /// OWN: released at the end of this function
         let img: Image | null;
 
         if (type === "bw") {
@@ -427,6 +453,7 @@ export class ImagePersistence extends FilePersistenceElement {
         return tokens[tokens.length - 1]!;
     }
 
+    /// OWN (return): new object; the caller owns it
     public static importDDSCompressed(fileData: Uint8Array, sourceName: string | null): RGBAImageCompressed {
         if (fileData.length < 128) {
             throw new ImageNotRecognizedException("DDS file too short", sourceName);
@@ -466,6 +493,7 @@ export class ImagePersistence extends FilePersistenceElement {
         compressedData = new Uint8Array(dataSize);
         compressedData.set(fileData.subarray(dataOffset, dataOffset + dataSize), 0);
 
+        /// OWN: returned to the caller
         let image: RGBAImageCompressed;
         image = new RGBAImageCompressed();
         if (!image.initCompressed(width, height, compressionFormat, compressedData)) {
@@ -487,12 +515,13 @@ export class ImagePersistence extends FilePersistenceElement {
         return RGBAImageCompressed.COMPRESSION_UNKNOWN;
     }
 
-    private static readIntLE(data: Uint8Array, offset: number): number {
+    /// BORROW: `dataRef`: valid during the call
+    private static readIntLE(dataRef: Uint8Array, offset: number): number {
         return (
-            (data[offset]! & 0xff) |
-            ((data[offset + 1]! & 0xff) << 8) |
-            ((data[offset + 2]! & 0xff) << 16) |
-            ((data[offset + 3]! & 0xff) << 24)
+            (dataRef[offset]! & 0xff) |
+            ((dataRef[offset + 1]! & 0xff) << 8) |
+            ((dataRef[offset + 2]! & 0xff) << 16) |
+            ((dataRef[offset + 3]! & 0xff) << 24)
         );
     }
 }

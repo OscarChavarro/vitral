@@ -51,8 +51,9 @@ export class _Reader3dsChunk {
     /** The label type of the chunks: Java's qualified class name. */
     public static readonly TYPE = "vsdk.toolkit.io.geometry._Reader3dsChunk";
 
+    /// BORROW: `dataRef`: data of the caller being read; must outlive this chunk
     private constructor(
-        private readonly data: PersistenceElement,
+        private readonly dataRef: PersistenceElement,
         private readonly id: number,
         /** The position after the chunk, within the chunk that holds it. */
         private readonly end: number,
@@ -63,38 +64,40 @@ export class _Reader3dsChunk {
     @param limit the position where the chunk that holds it ends: a chunk
     longer than its holder ends with it
     */
-    public static read(data: PersistenceElement, limit: number): _Reader3dsChunk {
-        return _Reader3dsChunk.labeled(data, _Reader3dsChunk.TYPE, "header", () => {
-            const start = data.position();
-            const id = data.readUInt16LE();
-            const length = data.readUInt32LE();
+    /// BORROW: `dataRef`: data of the caller; the chunk read keeps it, so it must outlive the chunk
+    public static read(dataRef: PersistenceElement, limit: number): _Reader3dsChunk {
+        return _Reader3dsChunk.labeled(dataRef, _Reader3dsChunk.TYPE, "header", () => {
+            const start = dataRef.position();
+            const id = dataRef.readUInt16LE();
+            const length = dataRef.readUInt32LE();
             const end = Math.max(start + _Reader3dsChunk.HEADER_SIZE, Math.min(start + length, limit));
-            return new _Reader3dsChunk(data, id, end);
+            return new _Reader3dsChunk(dataRef, id, end);
         });
     }
 
     /** The chunk at the start of the data, which ends with them. */
-    public static readMain(data: PersistenceElement): _Reader3dsChunk {
-        const length = data.length();
-        if (data.position() !== 0) {
-            data.seek(0);
+    /// BORROW: `dataRef`: data of the caller; the chunk read keeps it, so it must outlive the chunk
+    public static readMain(dataRef: PersistenceElement): _Reader3dsChunk {
+        const length = dataRef.length();
+        if (dataRef.position() !== 0) {
+            dataRef.seek(0);
         }
-        return _Reader3dsChunk.read(data, length < 0 ? Number.MAX_SAFE_INTEGER : length);
+        return _Reader3dsChunk.read(dataRef, length < 0 ? Number.MAX_SAFE_INTEGER : length);
     }
 
     /** True when the rest of the content holds the header of a sub-chunk. */
     public hasSubChunk(): boolean {
-        return this.data.position() + _Reader3dsChunk.HEADER_SIZE <= this.end;
+        return this.dataRef.position() + _Reader3dsChunk.HEADER_SIZE <= this.end;
     }
 
     /** Reads the header of the next sub-chunk. */
     public nextSubChunk(): _Reader3dsChunk {
-        return _Reader3dsChunk.read(this.data, this.end);
+        return _Reader3dsChunk.read(this.dataRef, this.end);
     }
 
     /** The number of bytes of the chunk that are still to be read. */
     public remaining(): number {
-        return this.end - this.data.position();
+        return this.end - this.dataRef.position();
     }
 
     /**
@@ -103,7 +106,7 @@ export class _Reader3dsChunk {
     */
     public readSubChunks(body: (chunk: _Reader3dsChunk) => void): void {
         while (this.hasSubChunk()) {
-            _Reader3dsChunk.labeled(this.data, _Reader3dsChunk.TYPE, "chunk", () => {
+            _Reader3dsChunk.labeled(this.dataRef, _Reader3dsChunk.TYPE, "chunk", () => {
                 const chunk = this.nextSubChunk();
                 body(chunk);
                 chunk.skipRest();
@@ -115,22 +118,24 @@ export class _Reader3dsChunk {
     public skipRest(): void {
         const rest = this.remaining();
         if (rest > 0) {
-            this.data.skip(rest);
+            this.dataRef.skip(rest);
         }
     }
 
     /** Runs the body inside a label, as Java's try-with-resources over `startLabel`. */
     public static labeled<T>(data: PersistenceElement, type: PersistenceLabelType, name: string, body: () => T): T {
-        const label = data.startLabel(type, name);
+        /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+        const labelRef = data.startLabel(type, name);
         try {
             return body();
         } finally {
-            data.endLabel(label);
+            data.endLabel(labelRef);
         }
     }
 
+    /// BORROW (return): data being read, owned by the caller of the reader
     public getData(): PersistenceElement {
-        return this.data;
+        return this.dataRef;
     }
 
     public getId(): number {

@@ -39,6 +39,7 @@ export class XmlImporter extends FilePersistenceElement {
         let start = 0;
         while (start < bytes.length) {
             let end: number;
+            /// OWN: handed to list `list`
             let node: XmlNode;
             if (XmlImporter.startsWith(bytes, start, XmlImporter.COMMENT_START)) {
                 end = XmlImporter.commentEnd(bytes, start);
@@ -117,6 +118,7 @@ export class XmlImporter extends FilePersistenceElement {
     }
 
     /** @return the node of the tag from start (its `<`) to end */
+    /// OWN (return): new object; the caller owns it
     private static tagNode(arr: Uint8Array, start: number, end: number): XmlNode {
         // The name and the attributes are between the "<" and the ">" or "/>"
         let limit = arr[end] === GREATER ? end : end + 1;
@@ -129,6 +131,7 @@ export class XmlImporter extends FilePersistenceElement {
             limit = last;
         }
 
+        /// OWN: returned to the caller
         let node: XmlNode | null = null;
         let onValue = false;
         let i = start + 1;

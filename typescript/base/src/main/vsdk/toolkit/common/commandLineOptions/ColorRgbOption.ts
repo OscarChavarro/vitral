@@ -51,11 +51,12 @@ export class ColorRgbOption extends CommandLineOption {
         this.maximum = maximumValue;
     }
 
-    protected override parseValues(values: readonly string[], diagnostics: CommandLineDiagnostics): boolean {
+    /// BORROW: `valuesRef`: valid during the call
+    protected override parseValues(valuesRef: readonly string[], diagnostics: CommandLineDiagnostics): boolean {
         const components = [0.0, 0.0, 0.0];
-        const wrong = CommandLineValueParser.parseDoubles(values, 3, components);
+        const wrong = CommandLineValueParser.parseDoubles(valuesRef, 3, components);
         if (wrong >= 0) {
-            this.reportValueError(diagnostics, "'" + (values[wrong] ?? "") + "' is not a number");
+            this.reportValueError(diagnostics, "'" + (valuesRef[wrong] ?? "") + "' is not a number");
             return false;
         }
         for (let i = 0; this.ranged && i < 3; i++) {
@@ -63,7 +64,7 @@ export class ColorRgbOption extends CommandLineOption {
             if (component < this.minimum || component > this.maximum) {
                 this.reportValueError(
                     diagnostics,
-                    (values[i] ?? "") +
+                    (valuesRef[i] ?? "") +
                         " is outside [" +
                         Double.toString(this.minimum) +
                         ", " +

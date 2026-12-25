@@ -298,11 +298,14 @@ export class Cone extends Solid {
     The normal always points out of the solid, also in the hits of the rays
     which start inside it.
     */
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inOutRay: Ray): Ray | null;
-    public override doIntersectionFirstHit(inOutRay: Ray, outHit: RayHit): boolean;
-    public override doIntersectionFirstHit(inOutRay: Ray, outHit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(inOutRay: Ray, outHit?: RayHit | null): Ray | null | boolean {
-        if (outHit === undefined) {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inOutRay: Ray, outHitRef: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inOutRay: Ray, outHitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(inOutRay: Ray, outHitRef?: RayHit | null): Ray | null | boolean {
+        if (outHitRef === undefined) {
             let hit: RayHit = new RayHit();
             if (this.doIntersectionFirstHit(inOutRay, hit)) {
                 return hit.getRay();
@@ -319,40 +322,41 @@ export class Cone extends Solid {
         if (t >= Cone.NO_HIT) {
             return false;
         }
-        if (outHit === null) {
+        if (outHitRef === null) {
             return true;
         }
-        if (!outHit.needsAnySurfaceData() && !outHit.shouldStoreRay()) {
-            outHit.setHitDistance(t);
+        if (!outHitRef.needsAnySurfaceData() && !outHitRef.shouldStoreRay()) {
+            outHitRef.setHitDistance(t);
             return true;
         }
-        outHit.setRay(inOutRay.withT(t));
-        if (outHit.needsAnySurfaceData()) {
-            this.setHitData(inOutRay, t, part[0]!, outHit);
+        outHitRef.setRay(inOutRay.withT(t));
+        if (outHitRef.needsAnySurfaceData()) {
+            this.setHitData(inOutRay, t, part[0]!, outHitRef);
         }
         return true;
     }
 
     /** Data of the point at distance `t` of the ray, which is on `part` */
-    private setHitData(ray: Ray, t: number, part: number, outHit: RayHit): void {
+    /// BORROW: `outHitRef`: valid during the call
+    private setHitData(ray: Ray, t: number, part: number, outHitRef: RayHit): void {
         let x: number = ray.getOrigin().x() + ray.getDirection().x() * t;
         let y: number = ray.getOrigin().y() + ray.getDirection().y() * t;
         let z: number = ray.getOrigin().z() + ray.getDirection().z() * t;
         if (part === Cone.PART_BOTTOM) {
-            outHit.setPoint(new Vector3Dd(x, y, 0));
-            outHit.setNormal(new Vector3Dd(0, 0, -1));
+            outHitRef.setPoint(new Vector3Dd(x, y, 0));
+            outHitRef.setNormal(new Vector3Dd(0, 0, -1));
         } else if (part === Cone.PART_TOP) {
-            outHit.setPoint(new Vector3Dd(x, y, this.height));
-            outHit.setNormal(new Vector3Dd(0, 0, 1));
+            outHitRef.setPoint(new Vector3Dd(x, y, this.height));
+            outHitRef.setNormal(new Vector3Dd(0, 0, 1));
         } else {
             let slope: number = (this.topRadius - this.bottomRadius) / this.height;
-            outHit.setPoint(new Vector3Dd(x, y, z));
-            outHit.setNormal(new Vector3Dd(x, y, -slope * (this.bottomRadius + slope * z)).normalized());
+            outHitRef.setPoint(new Vector3Dd(x, y, z));
+            outHitRef.setNormal(new Vector3Dd(x, y, -slope * (this.bottomRadius + slope * z)).normalized());
         }
-        outHit.setTangent(new Vector3Dd(0, 0, 0));
-        outHit.setU(0);
-        outHit.setV(0);
-        outHit.setMaterialIndex(-1);
+        outHitRef.setTangent(new Vector3Dd(0, 0, 0));
+        outHitRef.setU(0);
+        outHitRef.setV(0);
+        outHitRef.setMaterialIndex(-1);
     }
 
     /**
@@ -411,10 +415,11 @@ export class Cone extends Solid {
     Geometry.doExtraInformation.
     @param inRay
     @param inT
-    @param outData
+    @param outDataRef
     */
-    public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
-        if (outData === null) {
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outDataRef: RayHit): void {
+        if (outDataRef === null) {
             return;
         }
         // The distance may be that of any surface that the ray crosses, not
@@ -427,7 +432,7 @@ export class Cone extends Solid {
         let hit: RayHit = new RayHit();
         hit.setRay(inRay.withT(inT));
         this.setHitData(inRay, inT, part[0]!, hit);
-        outData.clone(hit);
+        outDataRef.clone(hit);
     }
 
     /**
@@ -486,10 +491,11 @@ export class Cone extends Solid {
 
     /**
     Point and normal of the hit at `t` on the given part, marked as
-    available in `hit`.
+    available in `hitRef`.
     */
-    private fillSurfaceData(ray: Ray, t: number, part: number, hit: RayHit): void {
-        hit.beginDetailEvaluation();
+    /// BORROW: `hitRef`: valid during the call
+    private fillSurfaceData(ray: Ray, t: number, part: number, hitRef: RayHit): void {
+        hitRef.beginDetailEvaluation();
         let p: Vector3Dd = ray.getOrigin().add(ray.getDirection().multiply(t));
         let normal: Vector3Dd;
         if (part === Cone.PART_BOTTOM) {
@@ -502,14 +508,14 @@ export class Cone extends Solid {
             let slope: number = (this.topRadius - this.bottomRadius) / this.height;
             normal = new Vector3Dd(p.x(), p.y(), -slope * (this.bottomRadius + slope * p.z()));
         }
-        if (hit.needsPoint()) {
-            hit.setPoint(p);
-            hit.markDetailAvailable(RayHit.DETAIL_POINT);
+        if (hitRef.needsPoint()) {
+            hitRef.setPoint(p);
+            hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         // The apex has no normal
-        if (hit.needsNormal() && normal.length() > 0) {
-            hit.setNormal(normal.normalized());
-            hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+        if (hitRef.needsNormal() && normal.length() > 0) {
+            hitRef.setNormal(normal.normalized());
+            hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }
 
@@ -644,10 +650,11 @@ export class Cone extends Solid {
     /**
     Parameters of the hits of the line of the ray with the parts that are
     present, sorted and without repetitions.
-    @param hits receives them, with room for 4
+    @param hitsRef receives them, with room for 4
     @return how many there are, at most 4
     */
-    private surfaceHits(ray: Ray, hits: Float64Array): number {
+    /// BORROW: `hitsRef`: valid during the call
+    private surfaceHits(ray: Ray, hitsRef: Float64Array): number {
         const infinity: number = Double.POSITIVE_INFINITY;
         let oz: number = ray.getOrigin().z();
         let dz: number = ray.getDirection().z();
@@ -684,7 +691,7 @@ export class Cone extends Solid {
             for (let i: number = 0; i < rootCount; i++) {
                 let z: number = oz + dz * roots[i]!;
                 if (z >= 0 && z <= this.height && roots[i]! > -infinity && roots[i]! < infinity) {
-                    hits[count++] = roots[i]!;
+                    hitsRef[count++] = roots[i]!;
                 }
             }
         }
@@ -700,29 +707,29 @@ export class Cone extends Solid {
             let x: number = ray.getOrigin().x() + ray.getDirection().x() * t;
             let y: number = ray.getOrigin().y() + ray.getDirection().y() * t;
             if (VSDK.square(x) + VSDK.square(y) <= VSDK.square(caps[i]![2]!)) {
-                hits[count++] = t;
+                hitsRef[count++] = t;
             }
         }
 
         // Insertion sort, dropping repeated parameters (a rim hit twice)
         let unique: number = 0;
         for (let i: number = 0; i < count; i++) {
-            let t: number = hits[i]!;
+            let t: number = hitsRef[i]!;
             let j: number = unique;
             let repeated: boolean = false;
             for (let k: number = 0; k < unique; k++) {
-                if (hits[k] === t) {
+                if (hitsRef[k] === t) {
                     repeated = true;
                 }
             }
             if (repeated) {
                 continue;
             }
-            while (j > 0 && hits[j - 1]! > t) {
-                hits[j] = hits[j - 1]!;
+            while (j > 0 && hitsRef[j - 1]! > t) {
+                hitsRef[j] = hitsRef[j - 1]!;
                 j--;
             }
-            hits[j] = t;
+            hitsRef[j] = t;
             unique++;
         }
         return unique;
@@ -779,17 +786,18 @@ export class Cone extends Solid {
         return RayCrossingSupport.Supported;
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call
     public override queryFirstHit(
         ray: Ray,
         query: RayCrossingQuery,
-        result: RayHit | null,
-        boundary: RayBoundary | null = null,
+        resultRef: RayHit | null,
+        boundaryRef: RayBoundary | null = null,
     ): RayFirstHitStatus {
-        if (result !== null) {
-            result.clear();
+        if (resultRef !== null) {
+            resultRef.clear();
         }
-        if (boundary !== null) {
-            boundary.assign(new RayBoundary());
+        if (boundaryRef !== null) {
+            boundaryRef.assign(new RayBoundary());
         }
         let invalid: RayFirstHitStatus | null = this.validateQuery(ray, query);
         if (invalid !== null) {
@@ -803,26 +811,27 @@ export class Cone extends Solid {
         if (t >= Cone.NO_HIT || t > query.getMaxT()) {
             return RayFirstHitStatus.Miss;
         }
-        if (boundary !== null) {
-            boundary.assign(new RayBoundary(t, this));
+        if (boundaryRef !== null) {
+            boundaryRef.assign(new RayBoundary(t, this));
         }
-        if (result !== null) {
-            result.setHitDistance(t);
-            if (result.shouldStoreRay()) {
-                result.setRay(ray.withT(t));
+        if (resultRef !== null) {
+            resultRef.setHitDistance(t);
+            if (resultRef.shouldStoreRay()) {
+                resultRef.setRay(ray.withT(t));
             }
-            if (result.needsAnySurfaceData()) {
-                this.fillSurfaceData(ray, t, part[0]!, result);
+            if (resultRef.needsAnySurfaceData()) {
+                this.fillSurfaceData(ray, t, part[0]!, resultRef);
             }
         }
         return RayFirstHitStatus.Hit;
     }
 
-    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit): RayFirstHitStatus {
-        if (hit !== null) {
-            hit.clear();
+    /// BORROW: `hitRef`: valid during the call
+    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hitRef: RayHit): RayFirstHitStatus {
+        if (hitRef !== null) {
+            hitRef.clear();
         }
-        if (hit === null || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT())) {
+        if (hitRef === null || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT())) {
             return RayFirstHitStatus.InvalidInput;
         }
         if (boundary.getInstanceCount() !== 0) {
@@ -840,17 +849,17 @@ export class Cone extends Solid {
         if (t !== boundary.getT()) {
             return RayFirstHitStatus.Miss;
         }
-        hit.setHitDistance(t);
-        if (hit.shouldStoreRay()) {
-            hit.setRay(ray.withT(t));
+        hitRef.setHitDistance(t);
+        if (hitRef.shouldStoreRay()) {
+            hitRef.setRay(ray.withT(t));
         }
-        this.fillSurfaceData(ray, t, part[0]!, hit);
+        this.fillSurfaceData(ray, t, part[0]!, hitRef);
         if (
             boundary.isNormalReversed() &&
-            hit.needsNormal() &&
-            (hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) !== 0
+            hitRef.needsNormal() &&
+            (hitRef.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) !== 0
         ) {
-            hit.setNormal(hit.getNormal().multiply(-1));
+            hitRef.setNormal(hitRef.getNormal().multiply(-1));
         }
         return RayFirstHitStatus.Hit;
     }
@@ -948,6 +957,7 @@ export class Cone extends Solid {
         result.setFinite(new Vector3Dd(-r, -r, 0), new Vector3Dd(r, r, this.height));
     }
 
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array {
         // TODO!
         let minmax: Float64Array = new Float64Array(6);
@@ -968,6 +978,7 @@ export class Cone extends Solid {
     @return a new boundary representation of the cone with the default
     divisions
     */
+    /// OWN (return): new solid or null; the caller owns it, except a `PolyhedralBoundedSolid`, which returns itself
     public override exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid;
 
     /**
@@ -977,6 +988,7 @@ export class Cone extends Solid {
     @param heightDivisions vertical subdivisions (at least 1)
     @return a new boundary representation of the cone
     */
+    /// OWN (return): new object; the caller owns it
     public override exportToPolyhedralBoundedSolid(
         circumferenceDivisions: number,
         heightDivisions: number,
@@ -1034,6 +1046,7 @@ export class Cone extends Solid {
     @param withCaps true for the parts of the cone, false for its side only
     @return a new boundary representation of the cone
     */
+    /// OWN (return): new object; the caller owns it
     public override exportToPolyhedralBoundedSolid(
         circumferenceDivisions: number,
         heightDivisions: number,
@@ -1071,8 +1084,9 @@ export class Cone extends Solid {
     towards a new vertex at (0, 0, `apexZ`); the face keeps one of the
     triangles.
     */
-    private static closeFaceToApex(solid: PolyhedralBoundedSolid, faceId: number, apexZ: number): void {
-        Tube.splitFaceIntoFan(solid, faceId, new Vector3Dd(0.0, 0.0, apexZ));
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place
+    private static closeFaceToApex(solidRef: PolyhedralBoundedSolid, faceId: number, apexZ: number): void {
+        Tube.splitFaceIntoFan(solidRef, faceId, new Vector3Dd(0.0, 0.0, apexZ));
     }
 
     /**
@@ -1081,6 +1095,7 @@ export class Cone extends Solid {
     cylinder is built upon a circular lamina base and an extrusion
     (translational sweep) operation. The cone case is done manually.
     */
+    /// OWN (return): new solid; the caller owns it
     private buildPolyhedralBoundedSolid(nsides: number, heightDivisions: number): PolyhedralBoundedSolid {
         let apexIsBelow: boolean = this.bottomRadius <= VSDK.EPSILON;
         let apexIsAbove: boolean = this.topRadius <= VSDK.EPSILON;
@@ -1088,6 +1103,7 @@ export class Cone extends Solid {
         // The only disk of a cone with its apex below is the one at the top
         let diskRadius: number = hasApex && apexIsBelow ? this.topRadius : this.bottomRadius;
         let diskZ: number = hasApex && apexIsBelow ? this.height : 0.0;
+        /// OWN: new solid; returned to the caller
         let solid: PolyhedralBoundedSolid;
         let T: Matrix4x4d, S: Matrix4x4d, M: Matrix4x4d;
 
@@ -1144,7 +1160,9 @@ export class Cone extends Solid {
     Open lamina of the lateral surface (see `exportToPolyhedralBoundedSolid`
     with `withCaps` false).
     */
+    /// OWN (return): new object; the caller owns it
     private buildOpenLamina(nsides: number): PolyhedralBoundedSolid {
+        /// OWN: new solid; returned to the caller
         let solid: PolyhedralBoundedSolid;
         let k: number;
 
@@ -1170,10 +1188,12 @@ export class Cone extends Solid {
         solid = Tube.createWasherLamina(0.5 * this.bottomRadius, this.bottomRadius, 0.0, nsides, true);
         let scale: number = this.topRadius / this.bottomRadius;
         for (k = 0; k < nsides; k++) {
-            let bottom: _PolyhedralBoundedSolidVertex | null = solid.findVertex(k + 1);
-            let top: _PolyhedralBoundedSolidVertex | null = solid.findVertex(nsides + 1 + ((nsides - k) % nsides));
-            top!.setPosition(
-                new Vector3Dd(bottom!.getPosition().x() * scale, bottom!.getPosition().y() * scale, this.height),
+            /// BORROW: result of `PolyhedralBoundedSolid.findVertex`; valid in this function
+            let bottomRef: _PolyhedralBoundedSolidVertex | null = solid.findVertex(k + 1);
+            /// BORROW: result of `PolyhedralBoundedSolid.findVertex`; valid in this function
+            let topRef: _PolyhedralBoundedSolidVertex | null = solid.findVertex(nsides + 1 + ((nsides - k) % nsides));
+            topRef!.setPosition(
+                new Vector3Dd(bottomRef!.getPosition().x() * scale, bottomRef!.getPosition().y() * scale, this.height),
             );
         }
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
@@ -1185,10 +1205,12 @@ export class Cone extends Solid {
     whose rim is at the end without disk (see
     `exportToPolyhedralBoundedSolid`).
     */
+    /// OWN (return): new solid; the caller owns it
     private buildCupLamina(nsides: number, bottomDisk: boolean): PolyhedralBoundedSolid {
         let rimRadius: number = bottomDisk ? this.topRadius : this.bottomRadius;
         let rimZ: number = bottomDisk ? this.height : 0.0;
         let diskRadius: number = bottomDisk ? this.bottomRadius : this.topRadius;
+        /// OWN: new solid; returned to the caller
         let solid: PolyhedralBoundedSolid = PolyhedralBoundedSolidEulerConstructions.createCircularLamina(
             0.0,
             0.0,
@@ -1224,10 +1246,12 @@ export class Cone extends Solid {
     Circular laminae of the disks, one shell each, in a new solid (empty
     without disks).
     */
+    /// OWN (return): new solid; the caller owns it
     private buildDiskLaminae(nsides: number, bottomDisk: boolean, topDisk: boolean): PolyhedralBoundedSolid {
         if (!bottomDisk && !topDisk) {
             return new PolyhedralBoundedSolid();
         }
+        /// OWN: new solid; returned to the caller
         let solid: PolyhedralBoundedSolid = PolyhedralBoundedSolidEulerConstructions.createCircularLamina(
             0.0,
             0.0,

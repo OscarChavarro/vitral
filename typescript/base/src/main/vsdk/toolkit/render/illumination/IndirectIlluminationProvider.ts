@@ -25,5 +25,6 @@ export abstract class IndirectIlluminationProvider {
     public abstract includesDirectDiffuse(): boolean;
     /** Name of the scheme, which is also the name of its GLSL module */
     public abstract getName(): string;
+    /// OWN (return): new object; the caller owns it
     public abstract copy(): IndirectIlluminationProvider;
 }

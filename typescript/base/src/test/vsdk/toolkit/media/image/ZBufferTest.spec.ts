@@ -5,7 +5,7 @@ import { ZBuffer } from "vsdk/toolkit/media/image/ZBuffer.js";
 
 function levels(image: Image, x: number, y: number): number[] {
     const pixel = image.getPixelRgb(x, y);
-    return [pixel.r & 0xff, pixel.g & 0xff, pixel.b & 0xff];
+    return [pixel.getR() & 0xff, pixel.getG() & 0xff, pixel.getB() & 0xff];
 }
 
 describe("ZBufferTest", () => {

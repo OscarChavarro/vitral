@@ -144,17 +144,18 @@ export class AxisAlignedBoundingBox {
     /** The eight corners, x varying fastest, then y, then z:
     `(min.x, min.y, min.z)`, `(max.x, min.y, min.z)`, `(min.x, max.y, min.z)`,
     ..., `(max.x, max.y, max.z)`. */
-    public corners(out: Vector3Dd[]): void {
+    /// BORROW: `outRef`: valid during the call
+    public corners(outRef: Vector3Dd[]): void {
         const min = this.min,
             max = this.max;
-        out[0] = new Vector3Dd(min.x(), min.y(), min.z());
-        out[1] = new Vector3Dd(max.x(), min.y(), min.z());
-        out[2] = new Vector3Dd(min.x(), max.y(), min.z());
-        out[3] = new Vector3Dd(max.x(), max.y(), min.z());
-        out[4] = new Vector3Dd(min.x(), min.y(), max.z());
-        out[5] = new Vector3Dd(max.x(), min.y(), max.z());
-        out[6] = new Vector3Dd(min.x(), max.y(), max.z());
-        out[7] = new Vector3Dd(max.x(), max.y(), max.z());
+        outRef[0] = new Vector3Dd(min.x(), min.y(), min.z());
+        outRef[1] = new Vector3Dd(max.x(), min.y(), min.z());
+        outRef[2] = new Vector3Dd(min.x(), max.y(), min.z());
+        outRef[3] = new Vector3Dd(max.x(), max.y(), min.z());
+        outRef[4] = new Vector3Dd(min.x(), min.y(), max.z());
+        outRef[5] = new Vector3Dd(max.x(), min.y(), max.z());
+        outRef[6] = new Vector3Dd(min.x(), max.y(), max.z());
+        outRef[7] = new Vector3Dd(max.x(), max.y(), max.z());
     }
 
     /** True if the boxes share no point; boxes that only touch are not
@@ -305,8 +306,9 @@ export class AxisAlignedBoundingBox {
     /** `intersectsRayBefore` for a row of a table of boxes (minimum x, y, z
     and maximum x, y, z, from `offset`; cpp: a pointer to the row), with the
     reciprocals of the ray direction computed beforehand. */
+    /// BORROW: `boxRef`: valid during the call
     public static intersectsRayBefore(
-        box: ArrayLike<number>,
+        boxRef: ArrayLike<number>,
         offset: number,
         origin: Vector3Dd,
         reciprocals: RaySlabReciprocals,
@@ -318,10 +320,10 @@ export class AxisAlignedBoundingBox {
         let tMax = maxT;
         const x = origin.x();
         if (reciprocals.isDegenerateX()) {
-            if (!(x >= box[offset]! && x <= box[offset + 3]!)) return false;
+            if (!(x >= boxRef[offset]! && x <= boxRef[offset + 3]!)) return false;
         } else {
-            const t0 = (box[offset]! - x) * reciprocals.getInverseX();
-            const t1 = (box[offset + 3]! - x) * reciprocals.getInverseX();
+            const t0 = (boxRef[offset]! - x) * reciprocals.getInverseX();
+            const t1 = (boxRef[offset + 3]! - x) * reciprocals.getInverseX();
             const nearT = t0 > t1 ? t1 : t0;
             const farT = t0 > t1 ? t0 : t1;
             tMin = nearT > tMin ? nearT : tMin;
@@ -330,10 +332,10 @@ export class AxisAlignedBoundingBox {
         }
         const y = origin.y();
         if (reciprocals.isDegenerateY()) {
-            if (!(y >= box[offset + 1]! && y <= box[offset + 4]!)) return false;
+            if (!(y >= boxRef[offset + 1]! && y <= boxRef[offset + 4]!)) return false;
         } else {
-            const t0 = (box[offset + 1]! - y) * reciprocals.getInverseY();
-            const t1 = (box[offset + 4]! - y) * reciprocals.getInverseY();
+            const t0 = (boxRef[offset + 1]! - y) * reciprocals.getInverseY();
+            const t1 = (boxRef[offset + 4]! - y) * reciprocals.getInverseY();
             const nearT = t0 > t1 ? t1 : t0;
             const farT = t0 > t1 ? t0 : t1;
             tMin = nearT > tMin ? nearT : tMin;
@@ -342,10 +344,10 @@ export class AxisAlignedBoundingBox {
         }
         const z = origin.z();
         if (reciprocals.isDegenerateZ()) {
-            if (!(z >= box[offset + 2]! && z <= box[offset + 5]!)) return false;
+            if (!(z >= boxRef[offset + 2]! && z <= boxRef[offset + 5]!)) return false;
         } else {
-            const t0 = (box[offset + 2]! - z) * reciprocals.getInverseZ();
-            const t1 = (box[offset + 5]! - z) * reciprocals.getInverseZ();
+            const t0 = (boxRef[offset + 2]! - z) * reciprocals.getInverseZ();
+            const t1 = (boxRef[offset + 5]! - z) * reciprocals.getInverseZ();
             const nearT = t0 > t1 ? t1 : t0;
             const farT = t0 > t1 ? t0 : t1;
             tMin = nearT > tMin ? nearT : tMin;
@@ -355,16 +357,17 @@ export class AxisAlignedBoundingBox {
         return tMax >= 0.0;
     }
 
-    /** cpp private `clipAxisSlab`; `nearDistance` and `farDistance` are
+    /** cpp private `clipAxisSlab`; `nearDistanceRef` and `farDistanceRef` are
     one-element in/out arrays. */
+    /// BORROW: `nearDistanceRef`, `farDistanceRef`: valid during the call
     private static clipAxisSlab(
         minimumBound: number,
         maximumBound: number,
         origin: number,
         direction: number,
         toleranceScale: number,
-        nearDistance: number[],
-        farDistance: number[],
+        nearDistanceRef: number[],
+        farDistanceRef: number[],
     ): boolean {
         if (direction === 0.0) {
             return !(origin < minimumBound || origin > maximumBound);
@@ -377,16 +380,16 @@ export class AxisAlignedBoundingBox {
             entryDistance = exitDistance;
             exitDistance = tmp;
         }
-        if (exitDistance < nearDistance[0]!) {
+        if (exitDistance < nearDistanceRef[0]!) {
             return false;
         }
-        if (entryDistance > nearDistance[0]!) {
-            nearDistance[0] = entryDistance;
+        if (entryDistance > nearDistanceRef[0]!) {
+            nearDistanceRef[0] = entryDistance;
         }
-        if (exitDistance < farDistance[0]!) {
-            farDistance[0] = exitDistance;
+        if (exitDistance < farDistanceRef[0]!) {
+            farDistanceRef[0] = exitDistance;
         }
-        return nearDistance[0]! <= farDistance[0]! * toleranceScale;
+        return nearDistanceRef[0]! <= farDistanceRef[0]! * toleranceScale;
     }
 
     /** Clips the ray parameter interval `[tMin[0], tMax[0]]` against the
@@ -399,12 +402,13 @@ export class AxisAlignedBoundingBox {
     `tMax[0]`. Otherwise the result is false; a box that contains the whole
     interval gives false too, so callers use it for a segment whose start
     lies outside the box. */
-    public clipRaySegment(ray: Ray, tMin: number[] | null, tMax: number[] | null, epsilon: number): boolean {
-        if (tMin === null || tMax === null) {
+    /// BORROW: `tMinRef`, `tMaxRef`: valid during the call
+    public clipRaySegment(ray: Ray, tMinRef: number[] | null, tMaxRef: number[] | null, epsilon: number): boolean {
+        if (tMinRef === null || tMaxRef === null) {
             return false;
         }
-        const minimumDistance = tMin[0]!;
-        const maximumDistance = tMax[0]!;
+        const minimumDistance = tMinRef[0]!;
+        const maximumDistance = tMaxRef[0]!;
         const nearDistance = [minimumDistance];
         const farDistance = [maximumDistance];
         const toleranceScale = 1.0 + epsilon;
@@ -443,8 +447,8 @@ export class AxisAlignedBoundingBox {
             return false;
         }
 
-        tMin[0] = nearDistance[0]!;
-        tMax[0] = farDistance[0]!;
+        tMinRef[0] = nearDistance[0]!;
+        tMaxRef[0] = farDistance[0]!;
         if (nearDistance[0]! === minimumDistance) {
             return farDistance[0]! < maximumDistance;
         }

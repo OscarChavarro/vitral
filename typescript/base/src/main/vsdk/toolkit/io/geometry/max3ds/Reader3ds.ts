@@ -50,6 +50,7 @@ export class Reader3ds {
     private static readonly SIMPLE_SCENE = "vsdk.toolkit.environment.scene.SimpleScene";
     private static readonly SIMPLE_BODY = "vsdk.toolkit.environment.scene.SimpleBody";
 
+    /// OWN: part of this object; released with it
     private readonly materials: _Reader3dsMaterialLibrary;
 
     private constructor(
@@ -63,27 +64,30 @@ export class Reader3ds {
     Adds to the scene a body for each triangle mesh of the 3DS data, read
     from their start: from the current position of an element that cannot
     seek, which then must be at the start.
-    @param source the 3DS data; the caller closes it
+    @param sourceRef the 3DS data; the caller closes it
     @param sourceName name of the data, for error messages
     @param textures gives the image of a texture map from the name of its
     file, or null; with no function, the meshes have no textures
     @throws IOException when the data are not a 3DS file or a mesh is not
     consistent
     */
+    /// BORROW: `sourceRef`: data of the caller, valid during the read
+    /// BORROW: `inoutSimpleSceneRef`: scene of the caller, which receives the imported elements; valid during the
+    /// import
     public static read(
-        source: PersistenceElement,
+        sourceRef: PersistenceElement,
         sourceName: string,
         textures: ((filename: string) => Image | null) | null,
-        inoutSimpleScene: SimpleScene,
+        inoutSimpleSceneRef: SimpleScene,
     ): void {
-        _Reader3dsChunk.labeled(source, _Reader3dsChunk.TYPE, "chunk", () => {
-            const main = _Reader3dsChunk.readMain(source);
+        _Reader3dsChunk.labeled(sourceRef, _Reader3dsChunk.TYPE, "chunk", () => {
+            const main = _Reader3dsChunk.readMain(sourceRef);
             if (main.getId() !== _Reader3dsChunk.ID_MAIN) {
                 throw new IOException(
                     '"' + sourceName + "\" is not a 3DS format file, doesn't start with 0x4D4D header chunk.",
                 );
             }
-            new Reader3ds(textures, inoutSimpleScene.getSimpleBodies()).readMain(main);
+            new Reader3ds(textures, inoutSimpleSceneRef.getSimpleBodies()).readMain(main);
             main.skipRest();
         });
     }
@@ -112,11 +116,13 @@ export class Reader3ds {
 
     /** An object block is a name followed by the chunks of the object. */
     private readObjectBlock(objectBlock: _Reader3dsChunk): void {
-        const data = objectBlock.getData();
-        _Reader3dsChunk.labeled(data, Reader3ds.SIMPLE_BODY, "object", () => {
-            const name = data.readAsciiString();
+        /// BORROW: result of `_Reader3dsChunk.getData`; valid in this function
+        const dataRef = objectBlock.getData();
+        _Reader3dsChunk.labeled(dataRef, Reader3ds.SIMPLE_BODY, "object", () => {
+            const name = dataRef.readAsciiString();
             objectBlock.readSubChunks((chunk) => {
                 if (chunk.getId() === _Reader3dsChunk.ID_TRIANGLE_MESH) {
+                    /// OWN: handed to list `bodies`
                     const body = _ImportedBody.create(
                         _Reader3dsMeshBuilder.read(chunk, this.materials),
                         _ImportedBody.defaultMaterial(true),

@@ -24,29 +24,34 @@ not be used from outer classes.
 export class _PolyhedralBoundedSolidEdge extends FundamentalEntity implements ArrayLinkable {
     /// Place of this element in the list that holds it, kept up to date by
     /// the list (see `ArrayLinkable`).
-    private listOwner: object | null = null;
+    /// BORROW: the list that holds this node; only compared
+    private listOwnerRef: object | null = null;
     private listIndex = -1;
 
+    /// BORROW (return): list that last recorded this element, or null; only to compare it
     public getListOwner(): object | null {
-        return this.listOwner;
+        return this.listOwnerRef;
     }
 
     public getListIndex(): number {
         return this.listIndex;
     }
 
-    public setListSlot(owner: object | null, index: number): void {
-        this.listOwner = owner;
+    /// BORROW: `ownerRef`: list that holds this element, or null; only compared
+    public setListSlot(ownerRef: object | null, index: number): void {
+        this.listOwnerRef = ownerRef;
         this.listIndex = index;
     }
 
     /// Reference to `right` half edge, as defined in [MANT1988].10.2.2.
     /// Note that half edge in this side is considered positively oriented.
-    private rightHalf!: _PolyhedralBoundedSolidHalfEdge | null;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid
+    private rightHalfRef!: _PolyhedralBoundedSolidHalfEdge | null;
 
     /// Reference to `right` half edge, as defined in [MANT1988].10.2.2.
     /// Note that half edge in this side is considered negatively oriented.
-    private leftHalf!: _PolyhedralBoundedSolidHalfEdge | null;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid
+    private leftHalfRef!: _PolyhedralBoundedSolidHalfEdge | null;
 
     //
     private id!: number;
@@ -54,15 +59,17 @@ export class _PolyhedralBoundedSolidEdge extends FundamentalEntity implements Ar
     private static currentId = 1;
 
     //=================================================================
-    public constructor(parentSolid: PolyhedralBoundedSolid) {
+    /// BORROW: `parentSolidRef`: valid during the call
+    public constructor(parentSolidRef: PolyhedralBoundedSolid) {
         super();
-        this.init(parentSolid);
+        this.init(parentSolidRef);
     }
 
-    private init(parentSolid: PolyhedralBoundedSolid): void {
-        parentSolid.getEdgesList().add(this);
-        this.rightHalf = null;
-        this.leftHalf = null;
+    /// BORROW: `parentSolidRef`: valid during the call
+    private init(parentSolidRef: PolyhedralBoundedSolid): void {
+        parentSolidRef.getEdgesList().add(this);
+        this.rightHalfRef = null;
+        this.leftHalfRef = null;
 
         this.id = _PolyhedralBoundedSolidEdge.currentId;
         _PolyhedralBoundedSolidEdge.currentId++;
@@ -71,53 +78,57 @@ export class _PolyhedralBoundedSolidEdge extends FundamentalEntity implements Ar
     }
 
     public getEndingVertexId(): number {
-        if (this.leftHalf === null) {
+        if (this.leftHalfRef === null) {
             return -1;
         }
-        return this.leftHalf.getStartingVertex().getId();
+        return this.leftHalfRef.getStartingVertex().getId();
     }
 
     public getStartingVertexId(): number {
-        if (this.rightHalf === null) {
+        if (this.rightHalfRef === null) {
             return -1;
         }
-        return this.rightHalf.getStartingVertex().getId();
+        return this.rightHalfRef.getStartingVertex().getId();
     }
 
     public override toString(): string {
         let msg: string;
         msg = "Edge id " + this.id + ". Half1: ";
-        if (this.leftHalf === null) {
+        if (this.leftHalfRef === null) {
             msg = msg + "null. ";
         } else {
-            msg = msg + "vertex " + this.leftHalf.getStartingVertex().getId();
+            msg = msg + "vertex " + this.leftHalfRef.getStartingVertex().getId();
         }
 
         msg = msg + " / Half2: ";
 
-        if (this.rightHalf === null) {
+        if (this.rightHalfRef === null) {
             msg = msg + "null. ";
         } else {
-            msg = msg + "vertex " + this.rightHalf.getStartingVertex().getId();
+            msg = msg + "vertex " + this.rightHalfRef.getStartingVertex().getId();
         }
 
         return msg;
     }
 
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid
     public getRightHalf(): _PolyhedralBoundedSolidHalfEdge | null {
-        return this.rightHalf;
+        return this.rightHalfRef;
     }
 
-    public setRightHalf(value: _PolyhedralBoundedSolidHalfEdge | null): void {
-        this.rightHalf = value;
+    /// ARENA: `valueRef`: half-edge of the `halfEdgesList` of its loop; released with the solid
+    public setRightHalf(valueRef: _PolyhedralBoundedSolidHalfEdge | null): void {
+        this.rightHalfRef = valueRef;
     }
 
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid
     public getLeftHalf(): _PolyhedralBoundedSolidHalfEdge | null {
-        return this.leftHalf;
+        return this.leftHalfRef;
     }
 
-    public setLeftHalf(value: _PolyhedralBoundedSolidHalfEdge | null): void {
-        this.leftHalf = value;
+    /// ARENA: `valueRef`: half-edge of the `halfEdgesList` of its loop; released with the solid
+    public setLeftHalf(valueRef: _PolyhedralBoundedSolidHalfEdge | null): void {
+        this.leftHalfRef = valueRef;
     }
 
     public getId(): number {

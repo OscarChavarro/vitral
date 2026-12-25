@@ -95,8 +95,10 @@ export class GusPatchPersistence {
     /**
     The instrument of a patch. Throws IOException when it can not be read or it is not a patch.
     */
+    /// OWN (return): new object; the caller owns it
     public static importPatch(input: PersistenceElement, length: number): SampledInstrument {
-        let patchLabel = input.startLabel(GusPatchPersistence.INSTRUMENT_TYPE, "patch");
+        /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+        let patchLabelRef = input.startLabel(GusPatchPersistence.INSTRUMENT_TYPE, "patch");
         try {
             if (length < GusPatchPersistence.FILE_HEADER_SIZE) {
                 throw new IOException("GusPatchPersistence: no header");
@@ -104,41 +106,47 @@ export class GusPatchPersistence {
             const end = input.position() + length;
             GusPatchPersistence.importHeader(input);
 
-            let instrumentLabel = input.startLabel(GusPatchPersistence.INSTRUMENT_HEADER_TYPE, "instrument");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            let instrumentLabelRef = input.startLabel(GusPatchPersistence.INSTRUMENT_HEADER_TYPE, "instrument");
             const _instrumentNumber = input.readUInt16LE();
             const name = input.readFixedSizeAsciiString(GusPatchPersistence.INSTRUMENT_NAME_SIZE);
             const _instrumentSize = input.readUInt32LE();
             const layerCount = input.readUInt8();
             input.skip(GusPatchPersistence.INSTRUMENT_RESERVED);
-            input.endLabel(instrumentLabel);
+            input.endLabel(instrumentLabelRef);
 
             const regions = new ArrayList<SampledRegion>();
-            let layersLabel = input.startLabel(GusPatchPersistence.LAYERS_TYPE, "layers");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            let layersLabelRef = input.startLabel(GusPatchPersistence.LAYERS_TYPE, "layers");
             try {
                 for (let i = 0; i < layerCount; i++) {
-                    let layerLabel = input.startLabel(GusPatchPersistence.LAYER_TYPE, "layer");
+                    /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+                    let layerLabelRef = input.startLabel(GusPatchPersistence.LAYER_TYPE, "layer");
                     try {
                         const regionCount = GusPatchPersistence.importLayer(input, end - input.position(), regions);
-                        layerLabel.setText(GusPatchPersistence.describeSounds(regionCount));
+                        layerLabelRef.setText(GusPatchPersistence.describeSounds(regionCount));
                     } finally {
-                        input.endLabel(layerLabel);
+                        input.endLabel(layerLabelRef);
                     }
                 }
             } finally {
-                input.endLabel(layersLabel);
+                input.endLabel(layersLabelRef);
             }
             if (regions.isEmpty()) {
                 throw new IOException("GusPatchPersistence: no sounds");
             }
-            patchLabel.setText(name + (name === "" ? "" : ", ") + GusPatchPersistence.describeSounds(regions.size()));
+            patchLabelRef.setText(
+                name + (name === "" ? "" : ", ") + GusPatchPersistence.describeSounds(regions.size()),
+            );
             return new SampledInstrument(name, regions);
         } finally {
-            input.endLabel(patchLabel);
+            input.endLabel(patchLabelRef);
         }
     }
 
     private static importHeader(input: PersistenceElement): void {
-        let headerLabel = input.startLabel(GusPatchPersistence.HEADER_TYPE, "header");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        let headerLabelRef = input.startLabel(GusPatchPersistence.HEADER_TYPE, "header");
         try {
             const signature = input.readFixedSizeAsciiString(GusPatchPersistence.SIGNATURE_SIZE);
             if (!signature.startsWith("GF1PATCH1")) {
@@ -154,7 +162,7 @@ export class GusPatchPersistence {
             const _dataSize = input.readUInt32LE();
             input.skip(GusPatchPersistence.HEADER_RESERVED);
         } finally {
-            input.endLabel(headerLabel);
+            input.endLabel(headerLabelRef);
         }
     }
 
@@ -169,20 +177,22 @@ export class GusPatchPersistence {
         const regionCount = input.readUInt8();
         input.skip(GusPatchPersistence.LAYER_RESERVED);
 
-        let regionsLabel = input.startLabel(GusPatchPersistence.REGIONS_TYPE, "regions");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        let regionsLabelRef = input.startLabel(GusPatchPersistence.REGIONS_TYPE, "regions");
         try {
             for (let i = 0; i < regionCount; i++) {
-                let regionLabel = input.startLabel(GusPatchPersistence.REGION_TYPE, "region");
+                /// BORROW: label of the persistence element; valid until its `endLabel`
+                let regionLabelRef = input.startLabel(GusPatchPersistence.REGION_TYPE, "region");
                 try {
                     const region = GusPatchPersistence.importRegion(input, end - input.position());
-                    regionLabel.setText(GusPatchPersistence.describeRegion(region));
+                    regionLabelRef.setText(GusPatchPersistence.describeRegion(region));
                     regions.add(region);
                 } finally {
-                    input.endLabel(regionLabel);
+                    input.endLabel(regionLabelRef);
                 }
             }
         } finally {
-            input.endLabel(regionsLabel);
+            input.endLabel(regionsLabelRef);
         }
         return regionCount;
     }
@@ -193,9 +203,10 @@ export class GusPatchPersistence {
         }
         const _regionName = input.readFixedSizeAsciiString(GusPatchPersistence.REGION_NAME_SIZE);
 
-        let fractionsLabel = input.startLabel(GusPatchPersistence.FIELD_TYPE, "loopFractions");
+        /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+        let fractionsLabelRef = input.startLabel(GusPatchPersistence.FIELD_TYPE, "loopFractions");
         const loopFractions = input.readUInt8();
-        fractionsLabel.setText(
+        fractionsLabelRef.setText(
             loopFractions +
                 ": " +
                 (loopFractions & GusPatchPersistence.FRACTION_MASK) +
@@ -203,55 +214,62 @@ export class GusPatchPersistence {
                 (loopFractions >> 4) +
                 "/16 of a frame",
         );
-        input.endLabel(fractionsLabel);
+        input.endLabel(fractionsLabelRef);
 
         const dataSize = input.readUInt32LE();
         const loopStart = input.readUInt32LE();
         const loopEnd = input.readUInt32LE();
         const sampleRate = input.readUInt16LE();
 
-        let lowLabel = input.startLabel(GusPatchPersistence.FIELD_TYPE, "lowFrequency");
+        /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+        let lowLabelRef = input.startLabel(GusPatchPersistence.FIELD_TYPE, "lowFrequency");
         const lowFrequency = input.readUInt32LE();
-        lowLabel.setText(GusPatchPersistence.describeFrequency(lowFrequency));
-        input.endLabel(lowLabel);
+        lowLabelRef.setText(GusPatchPersistence.describeFrequency(lowFrequency));
+        input.endLabel(lowLabelRef);
 
-        let highLabel = input.startLabel(GusPatchPersistence.FIELD_TYPE, "highFrequency");
+        /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+        let highLabelRef = input.startLabel(GusPatchPersistence.FIELD_TYPE, "highFrequency");
         const highFrequency = input.readUInt32LE();
-        highLabel.setText(GusPatchPersistence.describeFrequency(highFrequency));
-        input.endLabel(highLabel);
+        highLabelRef.setText(GusPatchPersistence.describeFrequency(highFrequency));
+        input.endLabel(highLabelRef);
 
-        let rootLabel = input.startLabel(GusPatchPersistence.FIELD_TYPE, "rootFrequency");
+        /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+        let rootLabelRef = input.startLabel(GusPatchPersistence.FIELD_TYPE, "rootFrequency");
         const rootFrequency = input.readUInt32LE();
-        rootLabel.setText(GusPatchPersistence.describeFrequency(rootFrequency));
-        input.endLabel(rootLabel);
+        rootLabelRef.setText(GusPatchPersistence.describeFrequency(rootFrequency));
+        input.endLabel(rootLabelRef);
 
         const _tuning = input.readUInt16LE();
 
-        let balanceLabel = input.startLabel(GusPatchPersistence.FIELD_TYPE, "balance");
+        /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+        let balanceLabelRef = input.startLabel(GusPatchPersistence.FIELD_TYPE, "balance");
         const balance = input.readUInt8();
-        balanceLabel.setText(
+        balanceLabelRef.setText(
             balance + ": " + SampledRegionText.describeBalance(GusPatchPersistence.balanceOf(balance)),
         );
-        input.endLabel(balanceLabel);
+        input.endLabel(balanceLabelRef);
 
         const pointedEnvelope = GusPatchPersistence.importEnvelope(input);
         const tremolo = GusPatchPersistence.importOscillation(input, "tremolo", GusPatchPersistence.WHOLE_TREMOLO);
         const vibrato = GusPatchPersistence.importOscillation(input, "vibrato", GusPatchPersistence.WHOLE_VIBRATO);
 
-        let modesLabel = input.startLabel(GusPatchPersistence.FIELD_TYPE, "modes");
+        /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+        let modesLabelRef = input.startLabel(GusPatchPersistence.FIELD_TYPE, "modes");
         const modes = input.readUInt8();
-        modesLabel.setText(GusPatchPersistence.describeModes(modes));
-        input.endLabel(modesLabel);
+        modesLabelRef.setText(GusPatchPersistence.describeModes(modes));
+        input.endLabel(modesLabelRef);
 
-        let scaleKeyLabel = input.startLabel(GusPatchPersistence.FIELD_TYPE, "scaleKey");
+        /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+        let scaleKeyLabelRef = input.startLabel(GusPatchPersistence.FIELD_TYPE, "scaleKey");
         const scaleKey = input.readUInt16LE();
-        scaleKeyLabel.setText(scaleKey + ": " + GeneralMidi.getNoteName(scaleKey));
-        input.endLabel(scaleKeyLabel);
+        scaleKeyLabelRef.setText(scaleKey + ": " + GeneralMidi.getNoteName(scaleKey));
+        input.endLabel(scaleKeyLabelRef);
 
-        let scaleLabel = input.startLabel(GusPatchPersistence.FIELD_TYPE, "scale");
+        /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+        let scaleLabelRef = input.startLabel(GusPatchPersistence.FIELD_TYPE, "scale");
         const scale = input.readUInt16LE();
-        scaleLabel.setText(scale + ": " + SampledRegionText.describeScale(scale / GusPatchPersistence.SCALE_OF_ONE));
-        input.endLabel(scaleLabel);
+        scaleLabelRef.setText(scale + ": " + SampledRegionText.describeScale(scale / GusPatchPersistence.SCALE_OF_ONE));
+        input.endLabel(scaleLabelRef);
 
         input.skip(GusPatchPersistence.REGION_RESERVED);
         if (dataSize > length - GusPatchPersistence.REGION_HEADER_SIZE) {
@@ -362,14 +380,15 @@ export class GusPatchPersistence {
     */
     private static importSamples(input: PersistenceElement, size: number, modes: number): Int16Array {
         const data = new Uint8Array(size);
-        let samplesLabel = input.startLabel(
+        /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+        let samplesLabelRef = input.startLabel(
             (modes & GusPatchPersistence.OF_16_BITS) !== 0 ? "short[]" : "byte[]",
             "samples",
         );
         try {
             input.readBytes(data, 0, size);
         } finally {
-            input.endLabel(samplesLabel);
+            input.endLabel(samplesLabelRef);
         }
         return GusPatchPersistence.samplesOf(data, modes);
     }
@@ -396,34 +415,39 @@ export class GusPatchPersistence {
     private static importEnvelope(input: PersistenceElement): SampledEnvelope {
         const levels = new Array<number>(SampledEnvelope.LEVELS).fill(0);
         const speeds = new Array<number>(SampledEnvelope.LEVELS).fill(0);
-        let envelopeLabel = input.startLabel(GusPatchPersistence.ENVELOPE_TYPE, "envelope");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        let envelopeLabelRef = input.startLabel(GusPatchPersistence.ENVELOPE_TYPE, "envelope");
         try {
-            let ratesLabel = input.startLabel(GusPatchPersistence.BYTES_TYPE, "rates");
+            /// BORROW: label of the persistence element; valid until its `endLabel`
+            let ratesLabelRef = input.startLabel(GusPatchPersistence.BYTES_TYPE, "rates");
             for (let i = 0; i < SampledEnvelope.LEVELS; i++) {
-                let rateLabel = input.startLabel(GusPatchPersistence.FIELD_TYPE, "rate");
+                /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+                let rateLabelRef = input.startLabel(GusPatchPersistence.FIELD_TYPE, "rate");
                 const rate = input.readUInt8();
                 const steps =
                     ((rate & GusPatchPersistence.SPEED_MASK) * GusPatchPersistence.CHIP_RATE) /
                     (1 << (GusPatchPersistence.BITS_OF_RANGE * (rate >> GusPatchPersistence.RANGE_SHIFT)));
                 speeds[i] = (steps / GusPatchPersistence.STEPS_OF_DOUBLE) * GusPatchPersistence.DECIBELS_OF_DOUBLE;
-                rateLabel.setText(rate + ": " + SampledRegionText.describeNumber(speeds[i]!, 1) + " dB in a second");
-                input.endLabel(rateLabel);
+                rateLabelRef.setText(rate + ": " + SampledRegionText.describeNumber(speeds[i]!, 1) + " dB in a second");
+                input.endLabel(rateLabelRef);
             }
-            input.endLabel(ratesLabel);
+            input.endLabel(ratesLabelRef);
 
-            let offsetsLabel = input.startLabel(GusPatchPersistence.BYTES_TYPE, "offsets");
+            /// BORROW: label of the persistence element; valid until its `endLabel`
+            let offsetsLabelRef = input.startLabel(GusPatchPersistence.BYTES_TYPE, "offsets");
             for (let i = 0; i < SampledEnvelope.LEVELS; i++) {
-                let offsetLabel = input.startLabel(GusPatchPersistence.FIELD_TYPE, "offset");
+                /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+                let offsetLabelRef = input.startLabel(GusPatchPersistence.FIELD_TYPE, "offset");
                 const offset = input.readUInt8();
                 levels[i] =
                     ((GusPatchPersistence.LAST_OFFSET - offset) / GusPatchPersistence.OFFSETS_OF_DOUBLE) *
                     GusPatchPersistence.DECIBELS_OF_DOUBLE;
-                offsetLabel.setText(offset + ": " + SampledRegionText.describeLoss(levels[i]!));
-                input.endLabel(offsetLabel);
+                offsetLabelRef.setText(offset + ": " + SampledRegionText.describeLoss(levels[i]!));
+                input.endLabel(offsetLabelRef);
             }
-            input.endLabel(offsetsLabel);
+            input.endLabel(offsetsLabelRef);
         } finally {
-            input.endLabel(envelopeLabel);
+            input.endLabel(envelopeLabelRef);
         }
         return new SampledEnvelope(levels, speeds, false);
     }
@@ -432,28 +456,32 @@ export class GusPatchPersistence {
     @param wholeDepth the depth of its maximum
     */
     private static importOscillation(input: PersistenceElement, name: string, wholeDepth: number): SampledOscillation {
-        let oscillationLabel = input.startLabel(GusPatchPersistence.OSCILLATION_TYPE, name);
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        let oscillationLabelRef = input.startLabel(GusPatchPersistence.OSCILLATION_TYPE, name);
         try {
-            let sweepLabel = input.startLabel(GusPatchPersistence.FIELD_TYPE, "sweep");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            let sweepLabelRef = input.startLabel(GusPatchPersistence.FIELD_TYPE, "sweep");
             const sweep = input.readUInt8();
-            sweepLabel.setText(
+            sweepLabelRef.setText(
                 sweep + ": whole in " + SampledRegionText.describeTime(sweep / GusPatchPersistence.OSCILLATION_UNITS),
             );
-            input.endLabel(sweepLabel);
+            input.endLabel(sweepLabelRef);
 
-            let rateLabel = input.startLabel(GusPatchPersistence.FIELD_TYPE, "rate");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            let rateLabelRef = input.startLabel(GusPatchPersistence.FIELD_TYPE, "rate");
             const rate = input.readUInt8();
-            rateLabel.setText(
+            rateLabelRef.setText(
                 rate + ": " + SampledRegionText.describeNumber(rate / GusPatchPersistence.OSCILLATION_UNITS, 1) + " Hz",
             );
-            input.endLabel(rateLabel);
+            input.endLabel(rateLabelRef);
 
-            let depthLabel = input.startLabel(GusPatchPersistence.FIELD_TYPE, "depth");
+            /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+            let depthLabelRef = input.startLabel(GusPatchPersistence.FIELD_TYPE, "depth");
             const depth = input.readUInt8();
-            depthLabel.setText(
+            depthLabelRef.setText(
                 depth + ": " + Math.round((100.0 * depth) / GusPatchPersistence.LAST_DEPTH) + " % of the deepest one",
             );
-            input.endLabel(depthLabel);
+            input.endLabel(depthLabelRef);
 
             const oscillation =
                 depth === 0
@@ -463,10 +491,10 @@ export class GusPatchPersistence {
                           (depth / GusPatchPersistence.LAST_DEPTH) * wholeDepth,
                           sweep / GusPatchPersistence.OSCILLATION_UNITS,
                       );
-            oscillationLabel.setText(SampledRegionText.describeOscillation(oscillation, name === "vibrato"));
+            oscillationLabelRef.setText(SampledRegionText.describeOscillation(oscillation, name === "vibrato"));
             return oscillation;
         } finally {
-            input.endLabel(oscillationLabel);
+            input.endLabel(oscillationLabelRef);
         }
     }
 

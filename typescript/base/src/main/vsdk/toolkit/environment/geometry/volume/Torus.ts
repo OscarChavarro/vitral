@@ -82,19 +82,23 @@ export class Torus extends Solid {
         this.minorRadius = rMinor;
     }
 
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inOut_ray: Ray): Ray | null;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit?: RayHit | null): Ray | null | boolean {
-        if (outHit !== undefined) {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef?: RayHit | null): Ray | null | boolean {
+        if (outHitRef !== undefined) {
+            /// OWN: released at the end of this function
             const hit = this.doIntersectionFirstHit(inRay);
             if (hit === null) {
                 return false;
             }
-            if (outHit !== null) {
-                outHit.setRay(hit);
-                this.doExtraInformation(hit, hit.getT(), outHit);
-                outHit.setRay(hit);
+            if (outHitRef !== null) {
+                outHitRef.setRay(hit);
+                this.doExtraInformation(hit, hit.getT(), outHitRef);
+                outHitRef.setRay(hit);
             }
             return true;
         }
@@ -251,10 +255,12 @@ export class Torus extends Solid {
         return Math.abs(distanceToCircle - this.minorRadius) <= tolerance;
     }
 
-    public override doExtraInformation(inRay: Ray, intT: number, outData: RayHit | null): void;
-    public override doExtraInformation(inRay: Ray, intT: number, outData: RayHit): void;
-    public override doExtraInformation(inRay: Ray, intT: number, outData: RayHit | null): void {
-        if (outData === null) {
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, intT: number, outDataRef: RayHit | null): void;
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, intT: number, outDataRef: RayHit): void;
+    public override doExtraInformation(inRay: Ray, intT: number, outDataRef: RayHit | null): void {
+        if (outDataRef === null) {
             return;
         }
         const hitPoint = new Vector3Dd(
@@ -262,12 +268,12 @@ export class Torus extends Solid {
             inRay.getOrigin().y() + intT * inRay.getDirection().y(),
             inRay.getOrigin().z() + intT * inRay.getDirection().z(),
         );
-        outData.setPoint(hitPoint);
+        outDataRef.setPoint(hitPoint);
         const r2 = this.minorRadius * this.minorRadius;
         const R2 = this.majorRadius * this.majorRadius;
         const hitNormSquared = hitPoint.x() * hitPoint.x() + hitPoint.y() * hitPoint.y() + hitPoint.z() * hitPoint.z();
 
-        outData.setNormal(
+        outDataRef.setNormal(
             new Vector3Dd(
                 4 * hitPoint.x() * (hitNormSquared - r2 - R2),
                 4 * hitPoint.y() * (hitNormSquared - r2 - R2),
@@ -285,7 +291,9 @@ export class Torus extends Solid {
     (at least 3)
     @return a new polyhedral approximation of current torus
     */
+    /// OWN (return): new solid or null; the caller owns it, except a `PolyhedralBoundedSolid`, which returns itself
     public override exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid;
+    /// OWN (return): new solid; the caller owns it
     public override exportToPolyhedralBoundedSolid(
         majorDivisions: number,
         minorDivisions: number,
@@ -330,6 +338,7 @@ export class Torus extends Solid {
     of a section and their rotated copies, an isosceles trapezoid symmetric
     about the bisector plane of both sections.
     */
+    /// OWN (return): new solid; the caller owns it
     private buildPolyhedralBoundedSolid(majorDivisions: number, minorDivisions: number): PolyhedralBoundedSolid {
         let T: Matrix4x4d;
         let R: Matrix4x4d;
@@ -337,6 +346,7 @@ export class Torus extends Solid {
         let i: number;
 
         //- Section lamina, from the XY plane to the XZ plane -------------
+        /// OWN: new solid; returned to the caller
         const solid = PolyhedralBoundedSolidEulerConstructions.createCircularLamina(
             0.0,
             0.0,
@@ -364,10 +374,12 @@ export class Torus extends Solid {
         }
 
         //- Close the ring: glue the swept face to the starting one -------
-        const headFace = solid.findFace(2);
-        const tailFace = solid.findFace(1);
-        PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, headFace, tailFace);
-        PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, headFace!.getId());
+        /// BORROW: result of `PolyhedralBoundedSolid.findFace`; valid in this function
+        const headFaceRef = solid.findFace(2);
+        /// BORROW: result of `PolyhedralBoundedSolid.findFace`; valid in this function
+        const tailFaceRef = solid.findFace(1);
+        PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, headFaceRef, tailFaceRef);
+        PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, headFaceRef!.getId());
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
 
         return solid;
@@ -377,6 +389,7 @@ export class Torus extends Solid {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array {
         const minmax = new Float64Array(6);
 

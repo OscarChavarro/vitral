@@ -82,13 +82,14 @@ export class DoomPicture {
     /**
     The bytes of each color of the palette, 256 * 3 (getColorAt gives a copy)
     */
-    private static paletteBytes(palette: RGBColorPalette, rgb: Uint8Array): void {
+    /// BORROW: `rgbRef`: valid during the call
+    private static paletteBytes(palette: RGBColorPalette, rgbRef: Uint8Array): void {
         for (let i = 0; i < palette.size() && i < 256; i++) {
             const color = palette.getColorAt(i);
             if (color !== null) {
-                rgb[i * 3] = Math.trunc(color.r() * 255.0 + 0.5);
-                rgb[i * 3 + 1] = Math.trunc(color.g() * 255.0 + 0.5);
-                rgb[i * 3 + 2] = Math.trunc(color.b() * 255.0 + 0.5);
+                rgbRef[i * 3] = Math.trunc(color.r() * 255.0 + 0.5);
+                rgbRef[i * 3 + 1] = Math.trunc(color.g() * 255.0 + 0.5);
+                rgbRef[i * 3 + 2] = Math.trunc(color.b() * 255.0 + 0.5);
             }
         }
     }
@@ -99,9 +100,11 @@ export class DoomPicture {
     C++ passes each byte as a `char`; the image keeps the same 8 bits from the
     unsigned byte given here.
     */
+    /// OWN (return): new object; the caller owns it
     public exportToRgbImage(palette: RGBColorPalette): RGBImageUncompressed {
         const rgb = new Uint8Array(256 * 3);
         DoomPicture.paletteBytes(palette, rgb);
+        /// OWN: returned to the caller
         const image = new RGBImageUncompressed();
         image.init(this.width, this.height);
         for (let y = 0; y < this.height; y++) {
@@ -120,9 +123,11 @@ export class DoomPicture {
     /**
     The colors of the texels in the palette, with an alpha of 0 where they are transparent and of 255 elsewhere
     */
+    /// OWN (return): new object; the caller owns it
     public exportToRgbaImage(palette: RGBColorPalette): RGBAImageUncompressed {
         const rgb = new Uint8Array(256 * 3);
         DoomPicture.paletteBytes(palette, rgb);
+        /// OWN: returned to the caller
         const image = new RGBAImageUncompressed();
         image.init(this.width, this.height);
         for (let y = 0; y < this.height; y++) {

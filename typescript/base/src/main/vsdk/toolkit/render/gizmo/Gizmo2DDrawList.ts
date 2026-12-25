@@ -267,16 +267,17 @@ export class Gizmo2DDrawList {
 
     /**
     Adds an opaque screen space polygon (overlay), such as the sign of a button.
-    @param x horizontal positions of its vertices, in pixels
-    @param y vertical positions of its vertices, in pixels
+    @param xRef horizontal positions of its vertices, in pixels
+    @param yRef vertical positions of its vertices, in pixels
     @param color color to fill it with
     */
-    public addOverlayPolygon(x: readonly number[], y: readonly number[], color: ColorRgb): void {
+    /// BORROW: `xRef`, `yRef`: valid during the call
+    public addOverlayPolygon(xRef: readonly number[], yRef: readonly number[], color: ColorRgb): void {
         this.primitives.push(
             new Gizmo2DDrawListPrimitive(
                 Gizmo2DDrawListKind.POLYGON,
-                x.slice(),
-                y.slice(),
+                xRef.slice(),
+                yRef.slice(),
                 color,
                 1.0,
                 0,
@@ -339,6 +340,7 @@ export class Gizmo2DDrawList {
             }
         }
         // Stable: equal depths keep the order they were added
+        /// OWN: released at the end of this function
         const farToNear: Comparator<Gizmo2DDrawListPrimitive> = {
             compare: (a, b) => (b.getDepth() < a.getDepth() ? -1 : b.getDepth() > a.getDepth() ? 1 : 0),
         };

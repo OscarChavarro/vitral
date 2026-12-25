@@ -22,6 +22,7 @@ export class _PlanarTriangle {
         return false;
     }
 
+    /// BORROW (return): attribute `corners`
     public getCorners(): readonly [Vector2Dd, Vector2Dd, Vector2Dd] {
         return this.corners;
     }

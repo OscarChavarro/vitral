@@ -9,14 +9,22 @@ Axis aligned box of the build. The default box is the "negative box"
 unchanged, so bins and partitions grow without emptiness checks.
 */
 export class _BinnedSahBox {
-    public readonly minimum: number[] = [0, 0, 0];
-    public readonly maximum: number[] = [0, 0, 0];
+    private readonly minimum: number[] = [0, 0, 0];
+    private readonly maximum: number[] = [0, 0, 0];
 
     public constructor() {
         for (let a = 0; a < 3; a++) {
             this.minimum[a] = 1e30;
             this.maximum[a] = -1e30;
         }
+    }
+
+    public getMinimum(): number[] {
+        return this.minimum;
+    }
+
+    public getMaximum(): number[] {
+        return this.maximum;
     }
 
     public isEmpty(): boolean {
@@ -34,10 +42,11 @@ export class _BinnedSahBox {
         }
     }
 
-    public enclosePoint(point: number[]): void {
+    /// BORROW: `pointRef`: valid during the call
+    public enclosePoint(pointRef: number[]): void {
         for (let a = 0; a < 3; a++) {
-            this.minimum[a] = point[a]! < this.minimum[a]! ? point[a]! : this.minimum[a]!;
-            this.maximum[a] = point[a]! > this.maximum[a]! ? point[a]! : this.maximum[a]!;
+            this.minimum[a] = pointRef[a]! < this.minimum[a]! ? pointRef[a]! : this.minimum[a]!;
+            this.maximum[a] = pointRef[a]! > this.maximum[a]! ? pointRef[a]! : this.maximum[a]!;
         }
     }
 

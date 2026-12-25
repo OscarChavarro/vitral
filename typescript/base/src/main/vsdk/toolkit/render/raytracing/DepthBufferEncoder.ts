@@ -26,26 +26,30 @@ export class DepthBufferEncoder {
 
     /**
     @param mode kind of depth buffer to produce
-    @param camera camera that generates the primary rays
+    @param cameraRef camera that generates the primary rays
     @param depthRangeNear near value of `depthRange` (0 by default)
     @param depthRangeFar far value of `depthRange` (1 by default)
     */
+    /// BORROW: `cameraRef`: valid during the call
     public constructor(
         private readonly mode: DepthBufferMode,
-        camera: CameraSnapshot,
+        cameraRef: CameraSnapshot,
         private readonly depthRangeNear: number = 0.0,
         private readonly depthRangeFar: number = 1.0,
     ) {
-        if (mode === DepthBufferMode.OPENGL_DEPTH && !(camera.getNearPlaneDistance() < camera.getFarPlaneDistance())) {
+        if (
+            mode === DepthBufferMode.OPENGL_DEPTH &&
+            !(cameraRef.getNearPlaneDistance() < cameraRef.getFarPlaneDistance())
+        ) {
             throw new IllegalArgumentException(
                 "OPENGL_DEPTH needs a camera with near plane distance < far plane distance",
             );
         }
-        this.projectionMode = camera.getProjectionMode();
-        this.nearPlaneDistance = camera.getNearPlaneDistance();
-        this.farPlaneDistance = camera.getFarPlaneDistance();
-        this.eyePosition = camera.getEyePosition();
-        this.front = camera.getFront();
+        this.projectionMode = cameraRef.getProjectionMode();
+        this.nearPlaneDistance = cameraRef.getNearPlaneDistance();
+        this.farPlaneDistance = cameraRef.getFarPlaneDistance();
+        this.eyePosition = cameraRef.getEyePosition();
+        this.front = cameraRef.getFront();
     }
 
     /** @return kind of depth buffer produced */

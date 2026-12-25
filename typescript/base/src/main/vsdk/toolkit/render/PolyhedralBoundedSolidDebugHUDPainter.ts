@@ -18,23 +18,36 @@ import { Gizmo2DDrawList } from "./gizmo/Gizmo2DDrawList.js";
 
 /** Java's private nested `VertexLabelGroup`. */
 class VertexLabelGroup {
-    public readonly vertices: _PolyhedralBoundedSolidVertex[] = [];
+    /// ARENA: vertex of the solid's `verticesList`; released with the solid
+    private readonly vertices: _PolyhedralBoundedSolidVertex[] = [];
     private readonly projectedPositions: Vector3Dd[] = [];
 
+    /// ARENA: `vertexRef`: vertex of the solid's `verticesList`; released with the solid
     public constructor(
-        vertex: _PolyhedralBoundedSolidVertex,
-        public readonly projectedPosition: Vector3Dd,
+        vertexRef: _PolyhedralBoundedSolidVertex,
+        private readonly projectedPosition: Vector3Dd,
     ) {
-        this.add(vertex, projectedPosition);
+        this.add(vertexRef, projectedPosition);
     }
 
-    public add(vertex: _PolyhedralBoundedSolidVertex, projectedPosition: Vector3Dd): void {
-        this.vertices.push(vertex);
+    /// ARENA (return): elements are vertices of the solid painted; released with that solid
+    public getVertices(): _PolyhedralBoundedSolidVertex[] {
+        return this.vertices;
+    }
+
+    public getProjectedPosition(): Vector3Dd {
+        return this.projectedPosition;
+    }
+
+    /// ARENA: `vertexRef`: vertex of the solid's `verticesList`; released with the solid
+    public add(vertexRef: _PolyhedralBoundedSolidVertex, projectedPosition: Vector3Dd): void {
+        this.vertices.push(vertexRef);
         this.projectedPositions.push(projectedPosition);
     }
 
+    /// BORROW: `vertexRef`: valid during the call
     public containsCloseVertex(
-        vertex: _PolyhedralBoundedSolidVertex,
+        vertexRef: _PolyhedralBoundedSolidVertex,
         projectedPosition: Vector3Dd,
         spatialTolerance: number,
     ): boolean {
@@ -47,7 +60,7 @@ class VertexLabelGroup {
             if (
                 PolyhedralBoundedSolidDebugHUDPainter.distanceSquared3D(
                     this.vertices[i]!.getPosition(),
-                    vertex.getPosition(),
+                    vertexRef.getPosition(),
                 ) <= spatialToleranceSquared
             ) {
                 return true;
@@ -94,38 +107,40 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
     of the projections of its vertices inside the view volume. Nothing is
     added for an index out of the faces of the solid, or a face with no
     vertex inside the view volume.
-    @param out list receiving the label, in pixels of the viewport from its
+    @param outRef list receiving the label, in pixels of the viewport from its
     upper left corner
-    @param solid solid the face belongs to
+    @param solidRef solid the face belongs to
     @param faceIndex index of the face in the list of faces of the solid
-    @param camera camera that views the solid
+    @param cameraRef camera that views the solid
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
     @param fontSize size of the font of the label, in pixels
     */
+    /// BORROW: `outRef`, `solidRef`, `cameraRef`: valid during the call
     public static paintSelectedFaceLabel(
-        out: Gizmo2DDrawList | null,
-        solid: PolyhedralBoundedSolid | null,
+        outRef: Gizmo2DDrawList | null,
+        solidRef: PolyhedralBoundedSolid | null,
         faceIndex: number,
-        camera: Camera | null,
+        cameraRef: Camera | null,
         viewportWidth: number,
         viewportHeight: number,
         fontSize: number,
     ): void {
         if (
-            out === null ||
-            solid === null ||
-            solid.getPolygonsList() === null ||
+            outRef === null ||
+            solidRef === null ||
+            solidRef.getPolygonsList() === null ||
             faceIndex < 0 ||
-            faceIndex >= solid.getPolygonsList().size()
+            faceIndex >= solidRef.getPolygonsList().size()
         ) {
             return;
         }
 
-        const face: _PolyhedralBoundedSolidFace = solid.getPolygonsList().get(faceIndex)!;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        const faceRef: _PolyhedralBoundedSolidFace = solidRef.getPolygonsList().get(faceIndex)!;
         const projectedVertices: Vector3Dd[] = PolyhedralBoundedSolidDebugHUDPainter.collectProjectedFaceVertices(
-            face,
-            camera,
+            faceRef,
+            cameraRef,
             viewportWidth,
             viewportHeight,
         );
@@ -135,10 +150,10 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
 
         const projectedMidpoint: Vector3Dd =
             PolyhedralBoundedSolidDebugHUDPainter.averageProjectedPosition(projectedVertices);
-        out.addOverlayLabel(
+        outRef.addOverlayLabel(
             PolyhedralBoundedSolidDebugHUDPainter.javaRound(projectedMidpoint.x()),
             PolyhedralBoundedSolidDebugHUDPainter.javaRound(projectedMidpoint.y()),
-            String(face.getId()),
+            String(faceRef.getId()),
             PolyhedralBoundedSolidDebugHUDPainter.FACE_LABEL_COLOR,
             fontSize,
             Gizmo2DDrawList.Alignment.LOWER_LEFT,
@@ -151,29 +166,30 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
     share one label with their ids, `VERTEX_LABEL_OFFSET` pixels to the right
     and below the projection of the first one of them, and only the vertices
     not hidden by the solid are listed.
-    @param out list receiving the labels, in pixels of the viewport from its
+    @param outRef list receiving the labels, in pixels of the viewport from its
     upper left corner
-    @param solid the solid
-    @param camera camera that views the solid
+    @param solidRef the solid
+    @param cameraRef camera that views the solid
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
     @param fontSize size of the font of the labels, in pixels
     */
+    /// BORROW: `outRef`, `solidRef`, `cameraRef`: valid during the call
     public static paintDebugVertexLabels(
-        out: Gizmo2DDrawList | null,
-        solid: PolyhedralBoundedSolid | null,
-        camera: Camera | null,
+        outRef: Gizmo2DDrawList | null,
+        solidRef: PolyhedralBoundedSolid | null,
+        cameraRef: Camera | null,
         viewportWidth: number,
         viewportHeight: number,
         fontSize: number,
     ): void {
-        if (out === null || solid === null || solid.getVerticesList() === null) {
+        if (outRef === null || solidRef === null || solidRef.getVerticesList() === null) {
             return;
         }
 
         const vertexGroups: VertexLabelGroup[] = PolyhedralBoundedSolidDebugHUDPainter.buildVertexGroups(
-            solid,
-            camera,
+            solidRef,
+            cameraRef,
             viewportWidth,
             viewportHeight,
         );
@@ -181,13 +197,13 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
         for (let i = 0; i < vertexGroups.length; i++) {
             const group: VertexLabelGroup = vertexGroups[i]!;
             const visibleVertices: _PolyhedralBoundedSolidVertex[] =
-                PolyhedralBoundedSolidDebugHUDPainter.filterVisibleVertices(group.vertices, solid, camera);
+                PolyhedralBoundedSolidDebugHUDPainter.filterVisibleVertices(group.getVertices(), solidRef, cameraRef);
 
             if (visibleVertices.length !== 0) {
-                out.addOverlayLabel(
-                    PolyhedralBoundedSolidDebugHUDPainter.javaRound(group.projectedPosition.x()) +
+                outRef.addOverlayLabel(
+                    PolyhedralBoundedSolidDebugHUDPainter.javaRound(group.getProjectedPosition().x()) +
                         PolyhedralBoundedSolidDebugHUDPainter.VERTEX_LABEL_OFFSET,
-                    PolyhedralBoundedSolidDebugHUDPainter.javaRound(group.projectedPosition.y()) +
+                    PolyhedralBoundedSolidDebugHUDPainter.javaRound(group.getProjectedPosition().y()) +
                         PolyhedralBoundedSolidDebugHUDPainter.VERTEX_LABEL_OFFSET,
                     PolyhedralBoundedSolidDebugHUDPainter.buildVertexIdsLabel(visibleVertices),
                     PolyhedralBoundedSolidDebugHUDPainter.VERTEX_LABEL_COLOR,
@@ -198,22 +214,24 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
         }
     }
 
+    /// BORROW: `solidRef`, `cameraRef`: valid during the call
     private static buildVertexGroups(
-        solid: PolyhedralBoundedSolid,
-        camera: Camera | null,
+        solidRef: PolyhedralBoundedSolid,
+        cameraRef: Camera | null,
         viewportWidth: number,
         viewportHeight: number,
     ): VertexLabelGroup[] {
         const vertexGroups: VertexLabelGroup[] = [];
-        const numericContext: ToleranceContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
+        const numericContext: ToleranceContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef);
         const spatialTolerance: number =
             numericContext.bigEpsilon() * PolyhedralBoundedSolidDebugHUDPainter.SCREEN_DISTANCE_DELTA;
 
-        for (let i = 0; i < solid.getVerticesList().size(); i++) {
-            const vertex: _PolyhedralBoundedSolidVertex = solid.getVerticesList().get(i)!;
+        for (let i = 0; i < solidRef.getVerticesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const vertexRef: _PolyhedralBoundedSolidVertex = solidRef.getVerticesList().get(i)!;
             const projectedPosition: Vector3Dd | null = PolyhedralBoundedSolidDebugHUDPainter.projectVertexToViewport(
-                vertex.getPosition(),
-                camera,
+                vertexRef.getPosition(),
+                cameraRef,
                 viewportWidth,
                 viewportHeight,
             );
@@ -221,39 +239,44 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
             if (projectedPosition === null) {
                 continue;
             }
-            const group: VertexLabelGroup | null = PolyhedralBoundedSolidDebugHUDPainter.findVertexGroup(
+            /// BORROW: result of `PolyhedralBoundedSolidDebugHUDPainter.findVertexGroup`; valid in this function
+            const groupRef: VertexLabelGroup | null = PolyhedralBoundedSolidDebugHUDPainter.findVertexGroup(
                 vertexGroups,
-                vertex,
+                vertexRef,
                 projectedPosition,
                 spatialTolerance,
             );
-            if (group === null) {
-                vertexGroups.push(new VertexLabelGroup(vertex, projectedPosition));
+            if (groupRef === null) {
+                vertexGroups.push(new VertexLabelGroup(vertexRef, projectedPosition));
             } else {
-                group.add(vertex, projectedPosition);
+                groupRef.add(vertexRef, projectedPosition);
             }
         }
         return vertexGroups;
     }
 
+    /// BORROW: `vertexRef`: valid during the call
+    /// BORROW (return): `groupRef`
     private static findVertexGroup(
         vertexGroups: VertexLabelGroup[],
-        vertex: _PolyhedralBoundedSolidVertex,
+        vertexRef: _PolyhedralBoundedSolidVertex,
         projectedPosition: Vector3Dd,
         spatialTolerance: number,
     ): VertexLabelGroup | null {
         for (let i = 0; i < vertexGroups.length; i++) {
-            const group: VertexLabelGroup = vertexGroups[i]!;
-            if (group.containsCloseVertex(vertex, projectedPosition, spatialTolerance)) {
-                return group;
+            /// BORROW: element of `vertexGroups`; valid in this function
+            const groupRef: VertexLabelGroup = vertexGroups[i]!;
+            if (groupRef.containsCloseVertex(vertexRef, projectedPosition, spatialTolerance)) {
+                return groupRef;
             }
         }
         return null;
     }
 
+    /// BORROW: `faceRef`, `cameraRef`: valid during the call
     private static collectProjectedFaceVertices(
-        face: _PolyhedralBoundedSolidFace,
-        camera: Camera | null,
+        faceRef: _PolyhedralBoundedSolidFace,
+        cameraRef: Camera | null,
         viewportWidth: number,
         viewportHeight: number,
     ): Vector3Dd[] {
@@ -261,23 +284,27 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
         // Java's LinkedHashSet<Integer>: only membership is observed.
         const visitedVertexIds = new Set<number>();
 
-        for (let i = 0; i < face.getBoundariesList().size(); i++) {
-            const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(i);
-            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
+        for (let i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef: _PolyhedralBoundedSolidLoop | null = faceRef.getBoundariesList().get(i);
+            if (loopRef === null || loopRef.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
 
-            const start: _PolyhedralBoundedSolidHalfEdge = loop.getBoundaryStartHalfEdge()!;
-            let he: _PolyhedralBoundedSolidHalfEdge | null = start;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            const startRef: _PolyhedralBoundedSolidHalfEdge = loopRef.getBoundaryStartHalfEdge()!;
+            /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let heRef: _PolyhedralBoundedSolidHalfEdge | null = startRef;
             do {
-                const vertex: _PolyhedralBoundedSolidVertex | null = he!.getStartingVertex();
-                if (vertex !== null && !visitedVertexIds.has(vertex.getId())) {
-                    visitedVertexIds.add(vertex.getId());
-                    if (vertex.getPosition() !== null) {
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+                const vertexRef: _PolyhedralBoundedSolidVertex | null = heRef!.getStartingVertex();
+                if (vertexRef !== null && !visitedVertexIds.has(vertexRef.getId())) {
+                    visitedVertexIds.add(vertexRef.getId());
+                    if (vertexRef.getPosition() !== null) {
                         const projectedVertex: Vector3Dd | null =
                             PolyhedralBoundedSolidDebugHUDPainter.projectVertexToViewport(
-                                vertex.getPosition(),
-                                camera,
+                                vertexRef.getPosition(),
+                                cameraRef,
                                 viewportWidth,
                                 viewportHeight,
                             );
@@ -286,23 +313,24 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
                         }
                     }
                 }
-                he = he!.next();
-            } while (he !== start);
+                heRef = heRef!.next();
+            } while (heRef !== startRef);
         }
         return projected;
     }
 
+    /// BORROW: `cameraRef`: valid during the call
     private static projectVertexToViewport(
         worldPosition: Vector3Dd | null,
-        camera: Camera | null,
+        cameraRef: Camera | null,
         viewportWidth: number,
         viewportHeight: number,
     ): Vector3Dd | null {
-        if (worldPosition === null || camera === null) {
+        if (worldPosition === null || cameraRef === null) {
             return null;
         }
 
-        const projection: Matrix4x4d = camera.calculateProjectionMatrix();
+        const projection: Matrix4x4d = cameraRef.calculateProjectionMatrix();
         const clip: Vector4Dd = projection.multiply(
             new Vector4Dd(worldPosition.x(), worldPosition.y(), worldPosition.z(), 1.0),
         );
@@ -325,38 +353,44 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
         return new Vector3Dd(x, y, z);
     }
 
+    /// BORROW: `solidRef`, `cameraRef`: valid during the call
     private static filterVisibleVertices(
         vertices: _PolyhedralBoundedSolidVertex[],
-        solid: PolyhedralBoundedSolid,
-        camera: Camera | null,
+        solidRef: PolyhedralBoundedSolid,
+        cameraRef: Camera | null,
     ): _PolyhedralBoundedSolidVertex[] {
         const visibleVertices: _PolyhedralBoundedSolidVertex[] = [];
 
         for (let i = 0; i < vertices.length; i++) {
-            const vertex: _PolyhedralBoundedSolidVertex = vertices[i]!;
+            /// BORROW: element of `vertices`; valid in this function
+            const vertexRef: _PolyhedralBoundedSolidVertex = vertices[i]!;
             const isVisible: boolean = PolyhedralBoundedSolidDebugHUDPainter.isVertexLabelVisible(
-                vertex,
-                solid,
-                camera,
+                vertexRef,
+                solidRef,
+                cameraRef,
             );
             if (isVisible) {
-                visibleVertices.push(vertex);
+                visibleVertices.push(vertexRef);
             }
         }
         return visibleVertices;
     }
 
+    /// BORROW: `vertexRef`, `solidRef`, `cameraRef`: valid during the call
     private static isVertexLabelVisible(
-        vertex: _PolyhedralBoundedSolidVertex | null,
-        solid: PolyhedralBoundedSolid,
-        camera: Camera | null,
+        vertexRef: _PolyhedralBoundedSolidVertex | null,
+        solidRef: PolyhedralBoundedSolid,
+        cameraRef: Camera | null,
     ): boolean {
-        if (vertex === null || vertex.getPosition() === null || camera === null) {
+        if (vertexRef === null || vertexRef.getPosition() === null || cameraRef === null) {
             return true;
         }
 
-        const visibilityRay = new Ray(camera.getPosition(), vertex.getPosition().subtract(camera.getPosition()));
-        const vertexRayT: number = vertex
+        const visibilityRay = new Ray(
+            cameraRef.getPosition(),
+            vertexRef.getPosition().subtract(cameraRef.getPosition()),
+        );
+        const vertexRayT: number = vertexRef
             .getPosition()
             .subtract(visibilityRay.getOrigin())
             .dotProduct(visibilityRay.getDirection());
@@ -364,15 +398,16 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
             return true;
         }
 
-        const numericContext: ToleranceContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
+        const numericContext: ToleranceContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef);
         const closestPointOnRay: Vector3Dd = visibilityRay
             .getOrigin()
             .add(visibilityRay.getDirection().multiply(vertexRayT));
-        if (closestPointOnRay.subtract(vertex.getPosition()).length() >= numericContext.bigEpsilon()) {
+        if (closestPointOnRay.subtract(vertexRef.getPosition()).length() >= numericContext.bigEpsilon()) {
             return true;
         }
 
-        const hit: Ray | null = solid.doIntersectionFirstHit(visibilityRay);
+        /// OWN: released at the end of this function
+        const hit: Ray | null = solidRef.doIntersectionFirstHit(visibilityRay);
         if (hit === null) {
             return true;
         }

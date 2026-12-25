@@ -18,25 +18,29 @@ Java's `%` on doubles is a remainder that keeps the sign of the dividend, and
 so is TypeScript's, so `onion` and `brick` need no adjustment.
 */
 export class ColorTextureFixture {
+    /// BORROW: `proceduralNoiseRef`: noise of the caller; must outlive this object
+    /// BORROW: `textureUtilsRef`: object of the caller; must outlive this one
     public constructor(
-        private readonly proceduralNoise: ProceduralNoise,
-        private readonly textureUtils: TextureUtils,
+        private readonly proceduralNoiseRef: ProceduralNoise,
+        private readonly textureUtilsRef: TextureUtils,
     ) {}
 
+    /// BORROW: `colorMapRef`: valid during the call
     public agate(
         x: number,
         y: number,
         z: number,
         octaves: number,
-        colorMap: RGBAColorPalette | null,
+        colorMapRef: RGBAColorPalette | null,
         color: ColorRgba,
     ): void {
         let noise: number =
-            this.proceduralNoise.cycloidal(1.3 * this.proceduralNoise.turbulence(x, y, z, octaves) + 1.1 * z) + 1.0;
+            this.proceduralNoiseRef.cycloidal(1.3 * this.proceduralNoiseRef.turbulence(x, y, z, octaves) + 1.1 * z) +
+            1.0;
         noise *= 0.5;
         noise = Math.pow(noise, 0.77);
 
-        if (ColorTextureFixture.addMappedColor(color, colorMap, noise)) {
+        if (ColorTextureFixture.addMappedColor(color, colorMapRef, noise)) {
             return;
         }
 
@@ -50,24 +54,25 @@ export class ColorTextureFixture {
         }
     }
 
+    /// BORROW: `colorMapRef`: valid during the call
     public bozo(
         x: number,
         y: number,
         z: number,
         turbulence: number,
         octaves: number,
-        colorMap: RGBAColorPalette | null,
+        colorMapRef: RGBAColorPalette | null,
         color: ColorRgba,
     ): void {
         if (turbulence !== 0.0) {
-            const t: Vector3Dd = this.proceduralNoise.differentialTurbulence(x, y, z, octaves);
+            const t: Vector3Dd = this.proceduralNoiseRef.differentialTurbulence(x, y, z, octaves);
             x += t.x() * turbulence;
             y += t.y() * turbulence;
             z += t.z() * turbulence;
         }
 
-        const noise: number = this.proceduralNoise.noise(x, y, z);
-        if (ColorTextureFixture.addMappedColor(color, colorMap, noise)) {
+        const noise: number = this.proceduralNoiseRef.noise(x, y, z);
+        if (ColorTextureFixture.addMappedColor(color, colorMapRef, noise)) {
             return;
         }
         if (noise < 0.4) {
@@ -125,23 +130,24 @@ export class ColorTextureFixture {
         ColorTextureFixture.addColor(color, (index & 1) !== 0 ? color1 : color2);
     }
 
+    /// BORROW: `colorMapRef`: valid during the call
     public gradient(
         x: number,
         y: number,
         z: number,
         turbulence: number,
-        colorMap: RGBAColorPalette | null,
+        colorMapRef: RGBAColorPalette | null,
         textureGradient: Vector3Dd,
         octaves: number,
         color: ColorRgba,
     ): void {
         if (turbulence !== 0.0) {
-            const t: Vector3Dd = this.proceduralNoise.differentialTurbulence(x, y, z, octaves);
+            const t: Vector3Dd = this.proceduralNoiseRef.differentialTurbulence(x, y, z, octaves);
             x += t.x() * turbulence;
             y += t.y() * turbulence;
             z += t.z() * turbulence;
         }
-        if (colorMap === null) {
+        if (colorMapRef === null) {
             return;
         }
 
@@ -159,34 +165,36 @@ export class ColorTextureFixture {
             value += z - TextureUtils.floorInline(z);
         }
         value = value > 1.0 ? value % 1.0 : value;
-        ColorTextureFixture.addMappedColor(color, colorMap, value);
+        ColorTextureFixture.addMappedColor(color, colorMapRef, value);
     }
 
-    public granite(x: number, y: number, z: number, colorMap: RGBAColorPalette | null, color: ColorRgba): void {
+    /// BORROW: `colorMapRef`: valid during the call
+    public granite(x: number, y: number, z: number, colorMapRef: RGBAColorPalette | null, color: ColorRgba): void {
         let noise = 0.0;
         let freq = 1.0;
         for (let i = 0; i < 6; freq *= 2.0, i++) {
-            const temp: number = 0.5 - this.proceduralNoise.noise(x * 4.0 * freq, y * 4.0 * freq, z * 4.0 * freq);
+            const temp: number = 0.5 - this.proceduralNoiseRef.noise(x * 4.0 * freq, y * 4.0 * freq, z * 4.0 * freq);
             noise += TextureUtils.fabsInline(temp) / freq;
         }
-        if (!ColorTextureFixture.addMappedColor(color, colorMap, noise)) {
+        if (!ColorTextureFixture.addMappedColor(color, colorMapRef, noise)) {
             ColorTextureFixture.add(color, noise, noise, noise, 0.0);
         }
     }
 
+    /// BORROW: `colorMapRef`: valid during the call
     public marble(
         x: number,
         y: number,
         z: number,
         turbulence: number,
         octaves: number,
-        colorMap: RGBAColorPalette | null,
+        colorMapRef: RGBAColorPalette | null,
         color: ColorRgba,
     ): void {
-        const noise: number = this.proceduralNoise.triangleWave(
-            x + this.proceduralNoise.turbulence(x, y, z, octaves) * turbulence,
+        const noise: number = this.proceduralNoiseRef.triangleWave(
+            x + this.proceduralNoiseRef.turbulence(x, y, z, octaves) * turbulence,
         );
-        if (ColorTextureFixture.addMappedColor(color, colorMap, noise)) {
+        if (ColorTextureFixture.addMappedColor(color, colorMapRef, noise)) {
             return;
         }
         if (noise < 0.0) {
@@ -197,28 +205,30 @@ export class ColorTextureFixture {
         }
     }
 
-    public spotted(x: number, y: number, z: number, colorMap: RGBAColorPalette | null, color: ColorRgba): void {
-        const noise: number = this.proceduralNoise.noise(x, y, z);
-        if (!ColorTextureFixture.addMappedColor(color, colorMap, noise)) {
+    /// BORROW: `colorMapRef`: valid during the call
+    public spotted(x: number, y: number, z: number, colorMapRef: RGBAColorPalette | null, color: ColorRgba): void {
+        const noise: number = this.proceduralNoiseRef.noise(x, y, z);
+        if (!ColorTextureFixture.addMappedColor(color, colorMapRef, noise)) {
             ColorTextureFixture.add(color, noise, noise, noise, 0.0);
         }
     }
 
+    /// BORROW: `colorMapRef`: valid during the call
     public wood(
         x: number,
         y: number,
         z: number,
         turbulence: number,
         octaves: number,
-        colorMap: RGBAColorPalette | null,
+        colorMapRef: RGBAColorPalette | null,
         color: ColorRgba,
     ): void {
-        const t: Vector3Dd = this.proceduralNoise.differentialTurbulence(x, y, z, octaves);
-        const pointX: number = this.proceduralNoise.cycloidal((x + t.x()) * turbulence) + x;
-        const pointY: number = this.proceduralNoise.cycloidal((y + t.y()) * turbulence) + y;
-        const noise: number = this.proceduralNoise.triangleWave(new Vector3Dd(pointX, pointY, 0.0).length());
+        const t: Vector3Dd = this.proceduralNoiseRef.differentialTurbulence(x, y, z, octaves);
+        const pointX: number = this.proceduralNoiseRef.cycloidal((x + t.x()) * turbulence) + x;
+        const pointY: number = this.proceduralNoiseRef.cycloidal((y + t.y()) * turbulence) + y;
+        const noise: number = this.proceduralNoiseRef.triangleWave(new Vector3Dd(pointX, pointY, 0.0).length());
 
-        if (ColorTextureFixture.addMappedColor(color, colorMap, noise)) {
+        if (ColorTextureFixture.addMappedColor(color, colorMapRef, noise)) {
             return;
         }
         if (noise > 0.6) {
@@ -228,55 +238,58 @@ export class ColorTextureFixture {
         }
     }
 
+    /// BORROW: `colorMapRef`: valid during the call
     public leopard(
         x: number,
         y: number,
         z: number,
         turbulence: number,
         octaves: number,
-        colorMap: RGBAColorPalette | null,
+        colorMapRef: RGBAColorPalette | null,
         color: ColorRgba,
     ): void {
         if (turbulence !== 0.0) {
-            const t: Vector3Dd = this.proceduralNoise.differentialTurbulence(x, y, z, octaves);
+            const t: Vector3Dd = this.proceduralNoiseRef.differentialTurbulence(x, y, z, octaves);
             x += t.x() * turbulence;
             y += t.y() * turbulence;
             z += t.z() * turbulence;
         }
         const temp: number = (Math.sin(x) + Math.sin(y) + Math.sin(z)) / 3.0;
         const noise: number = temp * temp;
-        if (!ColorTextureFixture.addMappedColor(color, colorMap, noise)) {
+        if (!ColorTextureFixture.addMappedColor(color, colorMapRef, noise)) {
             ColorTextureFixture.add(color, noise, noise, noise, 0.0);
         }
     }
 
+    /// BORROW: `colorMapRef`: valid during the call
     public onion(
         x: number,
         y: number,
         z: number,
         turbulence: number,
         octaves: number,
-        colorMap: RGBAColorPalette | null,
+        colorMapRef: RGBAColorPalette | null,
         color: ColorRgba,
     ): void {
         if (turbulence !== 0.0) {
-            const t: Vector3Dd = this.proceduralNoise.differentialTurbulence(x, y, z, octaves);
+            const t: Vector3Dd = this.proceduralNoiseRef.differentialTurbulence(x, y, z, octaves);
             x += t.x() * turbulence;
             y += t.y() * turbulence;
             z += t.z() * turbulence;
         }
         const noise: number = Math.sqrt(x * x + y * y + z * z) % 1.0;
-        if (!ColorTextureFixture.addMappedColor(color, colorMap, noise)) {
+        if (!ColorTextureFixture.addMappedColor(color, colorMapRef, noise)) {
             ColorTextureFixture.add(color, noise, noise, noise, 0.0);
         }
     }
 
-    private static addMappedColor(color: ColorRgba, colorMap: RGBAColorPalette | null, value: number): boolean {
-        if (colorMap === null) {
+    /// BORROW: `colorMapRef`: valid during the call
+    private static addMappedColor(color: ColorRgba, colorMapRef: RGBAColorPalette | null, value: number): boolean {
+        if (colorMapRef === null) {
             return false;
         }
         const newColor = new ColorRgba();
-        TextureUtils.computeColor(newColor, colorMap, value);
+        TextureUtils.computeColor(newColor, colorMapRef, value);
         ColorTextureFixture.addColor(color, newColor);
         return true;
     }

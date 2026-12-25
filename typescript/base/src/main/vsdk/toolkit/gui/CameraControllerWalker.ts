@@ -41,8 +41,10 @@ export class CameraControllerWalker extends CameraController {
     public static readonly WALK = 0;
     public static readonly RUN = 1;
 
-    private camera: Camera;
-    private readonly walker: SceneWalker;
+    /// BORROW: controlled camera, of the caller; must outlive this controller
+    private cameraRef: Camera;
+    /// BORROW: walker of the caller; must outlive this controller
+    private readonly walkerRef: SceneWalker;
     // The camera while the one who walks has no ground
     private readonly flying: CameraControllerAquynza;
     private forward: boolean;
@@ -62,16 +64,19 @@ export class CameraControllerWalker extends CameraController {
     private started: boolean;
     private startTime: number;
     private ticsDone: number;
-    private commandSource: WalkCommandSource | null;
+    /// BORROW: command source of the caller, null for the keys and the mouse; must outlive its use here
+    private commandSourceRef: WalkCommandSource | null;
 
     /**
     The controller of the camera of the one who walks, which must outlive it
     */
-    public constructor(inCamera: Camera, inWalker: SceneWalker) {
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef`, `cameraRef`
+    /// BORROW: `inWalkerRef`: kept in attribute `walkerRef`
+    public constructor(inCameraRef: Camera, inWalkerRef: SceneWalker) {
         super();
-        this.camera = inCamera;
-        this.walker = inWalker;
-        this.flying = new CameraControllerAquynza(inCamera);
+        this.cameraRef = inCameraRef;
+        this.walkerRef = inWalkerRef;
+        this.flying = new CameraControllerAquynza(inCameraRef);
         this.forward = false;
         this.backward = false;
         this.turnLeft = false;
@@ -89,16 +94,17 @@ export class CameraControllerWalker extends CameraController {
         this.started = false;
         this.startTime = 0.0;
         this.ticsDone = 0;
-        this.commandSource = null;
+        this.commandSourceRef = null;
         this.updateCamera();
     }
 
     /**
-    @param source where the commands of the next tics come from, or null for
+    @param sourceRef where the commands of the next tics come from, or null for
     the keys and the mouse
     */
-    public setCommandSource(source: WalkCommandSource | null): void {
-        this.commandSource = source;
+    /// BORROW: `sourceRef`: kept in attribute `commandSourceRef`
+    public setCommandSource(sourceRef: WalkCommandSource | null): void {
+        this.commandSourceRef = sourceRef;
     }
 
     private static clampMove(move: number): number {
@@ -112,16 +118,18 @@ export class CameraControllerWalker extends CameraController {
     }
 
     private isFlying(): boolean {
-        return this.walker.getStatus() === SceneWalker.NO_GROUND;
+        return this.walkerRef.getStatus() === SceneWalker.NO_GROUND;
     }
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller
     public getCamera(): Camera {
-        return this.camera;
+        return this.cameraRef;
     }
 
-    public setCamera(inCamera: Camera): void {
-        this.camera = inCamera;
-        this.flying.setCamera(inCamera);
+    /// BORROW: `inCameraRef`: camera of the caller, kept by the controller; must outlive it or be replaced before
+    public setCamera(inCameraRef: Camera): void {
+        this.cameraRef = inCameraRef;
+        this.flying.setCamera(inCameraRef);
         this.updateCamera();
     }
 
@@ -304,7 +312,7 @@ export class CameraControllerWalker extends CameraController {
             this.ticsDone = 0;
             return;
         }
-        const due = Math.trunc((inCurrentTime - this.startTime) * this.walker.getTicsPerSecond());
+        const due = Math.trunc((inCurrentTime - this.startTime) * this.walkerRef.getTicsPerSecond());
         if (due - this.ticsDone > CameraControllerWalker.MAXIMUM_TICS_PER_TICK) {
             this.ticsDone = due - CameraControllerWalker.MAXIMUM_TICS_PER_TICK;
         }
@@ -312,12 +320,14 @@ export class CameraControllerWalker extends CameraController {
             return;
         }
         // The tics stop at the one that stops the one who walks (the player leaves the map)
-        for (; this.ticsDone < due && this.walker.getStatus() === SceneWalker.WALKING; this.ticsDone++) {
-            const command = this.commandSource === null ? this.buildCommand() : this.commandSource.nextCommand();
-            if (command === null) {
+        for (; this.ticsDone < due && this.walkerRef.getStatus() === SceneWalker.WALKING; this.ticsDone++) {
+            /// BORROW: result of `WalkCommandSource.nextCommand`; valid in this function
+            const commandRef =
+                this.commandSourceRef === null ? this.buildCommand() : this.commandSourceRef.nextCommand();
+            if (commandRef === null) {
                 break;
             }
-            this.walker.tic(command);
+            this.walkerRef.tic(commandRef);
         }
         this.updateCamera();
     }
@@ -329,11 +339,11 @@ export class CameraControllerWalker extends CameraController {
         if (this.isFlying()) {
             return;
         }
-        const eye = this.walker.getEyePosition();
-        const yaw = this.walker.getYaw();
-        this.camera.setUpDirect(new Vector3Dd(0, 0, 1));
-        this.camera.setPosition(eye);
-        this.camera.setFocusedPositionMaintainingOrthogonality(
+        const eye = this.walkerRef.getEyePosition();
+        const yaw = this.walkerRef.getYaw();
+        this.cameraRef.setUpDirect(new Vector3Dd(0, 0, 1));
+        this.cameraRef.setPosition(eye);
+        this.cameraRef.setFocusedPositionMaintainingOrthogonality(
             eye.add(new Vector3Dd(Math.cos(yaw), Math.sin(yaw), 0.0)),
         );
     }

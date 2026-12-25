@@ -71,7 +71,9 @@ export class WeilerAthertonPolygonClipper {
     // Nodes in square cells as large as the contact distance, by column and
     // row
     private readonly nodeCells = new Map<number, Map<number, number[]>>();
+    /// OWN: part of this object until `WeilerAthertonPolygonClipper.buildPolygonsWA`
     private clipPolyWA: _Polygon2DWA | null = null;
+    /// OWN: part of this object until `WeilerAthertonPolygonClipper.buildPolygonsWA`
     private subjectPolyWA: _Polygon2DWA | null = null;
     private lastClipAbandoned = false;
 
@@ -112,31 +114,38 @@ export class WeilerAthertonPolygonClipper {
     private readonly groupInputEdge: number[] = [];
 
     /**
-     * @param unionPolyOut receives the points inside `polygonA` or `polygonB`;
+     * @param unionPolyOutRef receives the points inside `polygonARef` or `polygonBRef`;
      * its contours have the vertices of the operands and the nodes where they
      * go from an edge to another one
      */
-    public unionPolygons(polygonA: Polygon2D | null, polygonB: Polygon2D | null, unionPolyOut: Polygon2D | null): void {
-        if (polygonA === null || polygonB === null || unionPolyOut === null) return;
-        this.buildArrangement(polygonB, polygonA);
-        this.walkContours(WeilerAthertonPolygonClipper.UNION, unionPolyOut, true);
+    /// BORROW: `polygonARef`, `polygonBRef`, `unionPolyOutRef`: valid during the call
+    public unionPolygons(
+        polygonARef: Polygon2D | null,
+        polygonBRef: Polygon2D | null,
+        unionPolyOutRef: Polygon2D | null,
+    ): void {
+        if (polygonARef === null || polygonBRef === null || unionPolyOutRef === null) return;
+        this.buildArrangement(polygonBRef, polygonARef);
+        this.walkContours(WeilerAthertonPolygonClipper.UNION, unionPolyOutRef, true);
     }
 
     /**
-     * @param innerPolyOut receives the points inside both polygons
-     * @param outerPolyOut receives the points of `subjectPoly` outside
-     * `clipPoly`
+     * @param innerPolyOutRef receives the points inside both polygons
+     * @param outerPolyOutRef receives the points of `subjectPolyRef` outside
+     * `clipPolyRef`
      */
+    /// BORROW: `clipPolyRef`, `subjectPolyRef`, `innerPolyOutRef`, `outerPolyOutRef`: valid during the call
     public clipPolygons(
-        clipPoly: Polygon2D | null,
-        subjectPoly: Polygon2D | null,
-        innerPolyOut: Polygon2D | null,
-        outerPolyOut: Polygon2D | null,
+        clipPolyRef: Polygon2D | null,
+        subjectPolyRef: Polygon2D | null,
+        innerPolyOutRef: Polygon2D | null,
+        outerPolyOutRef: Polygon2D | null,
     ): void {
-        if (innerPolyOut === null || outerPolyOut === null || clipPoly === null || subjectPoly === null) return;
-        this.buildArrangement(clipPoly, subjectPoly);
-        this.walkContours(WeilerAthertonPolygonClipper.INTERSECTION, innerPolyOut, false);
-        this.walkContours(WeilerAthertonPolygonClipper.DIFFERENCE, outerPolyOut, false);
+        if (innerPolyOutRef === null || outerPolyOutRef === null || clipPolyRef === null || subjectPolyRef === null)
+            return;
+        this.buildArrangement(clipPolyRef, subjectPolyRef);
+        this.walkContours(WeilerAthertonPolygonClipper.INTERSECTION, innerPolyOutRef, false);
+        this.walkContours(WeilerAthertonPolygonClipper.DIFFERENCE, outerPolyOutRef, false);
     }
 
     /**
@@ -152,9 +161,11 @@ export class WeilerAthertonPolygonClipper {
      * nodes of the arrangement: the ones shared with the other operand have
      * their `pairNode`, and the inserted ones the flag 0x04
      */
+    /// BORROW (return): attribute `clipPolyWA`
     public getClipPolyWA(): _Polygon2DWA | null {
         return this.clipPolyWA;
     }
+    /// BORROW (return): attribute `subjectPolyWA`
     public getSubjectPolyWA(): _Polygon2DWA | null {
         return this.subjectPolyWA;
     }
@@ -169,12 +180,14 @@ export class WeilerAthertonPolygonClipper {
         let minY = 0;
         let maxX = 0;
         let maxY = 0;
-        const polygons = [a, b];
+        /// BORROW: the two polygons of the caller; valid during the call
+        const polygonsRef = [a, b];
         for (let p = 0; p < 2; ++p) {
-            for (let i = 0; i < polygons[p]!.getLoops().length; ++i) {
-                const loop = polygons[p]!.getLoops()[i]!;
-                for (let j = 0; j < loop.getVertices().length; ++j) {
-                    const v = loop.getVertices()[j]!;
+            for (let i = 0; i < polygonsRef[p]!.getLoops().length; ++i) {
+                /// BORROW: element of `polygonsRef[p].getLoops()`; valid in this function
+                const loopRef = polygonsRef[p]!.getLoops()[i]!;
+                for (let j = 0; j < loopRef.getVertices().length; ++j) {
+                    const v = loopRef.getVertices()[j]!;
                     if (!found) {
                         minX = maxX = v.getX();
                         minY = maxY = v.getY();
@@ -222,14 +235,16 @@ export class WeilerAthertonPolygonClipper {
         }
     }
 
-    private static resetOutputPolygon(polygon: Polygon2D): void {
-        polygon.getLoops().length = 0;
-        polygon.nextLoop();
+    /// BORROW: `polygonRef`: valid during the call
+    private static resetOutputPolygon(polygonRef: Polygon2D): void {
+        polygonRef.getLoops().length = 0;
+        polygonRef.nextLoop();
     }
 
     //= Arrangement ===============================================================
 
-    private buildArrangement(clipPoly: Polygon2D, subjectPoly: Polygon2D): void {
+    /// BORROW: `clipPolyRef`, `subjectPolyRef`: valid during the call
+    private buildArrangement(clipPolyRef: Polygon2D, subjectPolyRef: Polygon2D): void {
         this.lastClipAbandoned = false;
         this.nodeX.length = 0;
         this.nodeY.length = 0;
@@ -246,10 +261,10 @@ export class WeilerAthertonPolygonClipper {
         this.crossedEdges.clear();
 
         this.nodeCells.clear();
-        this.computeBounds(clipPoly, subjectPoly);
+        this.computeBounds(clipPolyRef, subjectPolyRef);
         this.contactDistance = WeilerAthertonPolygonClipper.CONTACT_FRACTION * this.scale;
-        this.addOperand(subjectPoly, WeilerAthertonPolygonClipper.SUBJECT);
-        this.addOperand(clipPoly, WeilerAthertonPolygonClipper.CLIP);
+        this.addOperand(subjectPolyRef, WeilerAthertonPolygonClipper.SUBJECT);
+        this.addOperand(clipPolyRef, WeilerAthertonPolygonClipper.CLIP);
         while (this.splitEdges()) {
             // Until nothing changes
         }
@@ -263,12 +278,14 @@ export class WeilerAthertonPolygonClipper {
      * nodes is not added; any other one without area gives parts over the same
      * nodes an even number of times, which are not in the result.
      */
-    private addOperand(polygon: Polygon2D, operand: number): void {
-        for (let i = 0; i < polygon.getLoops().length; i++) {
-            const contour = polygon.getLoops()[i]!;
+    /// BORROW: `polygonRef`: valid during the call
+    private addOperand(polygonRef: Polygon2D, operand: number): void {
+        for (let i = 0; i < polygonRef.getLoops().length; i++) {
+            /// BORROW: element of `polygonRef.getLoops()`; valid in this function
+            const contourRef = polygonRef.getLoops()[i]!;
             const nodes: number[] = [];
-            for (let j = 0; j < contour.getVertices().length; j++) {
-                const v = contour.getVertices()[j]!;
+            for (let j = 0; j < contourRef.getVertices().length; j++) {
+                const v = contourRef.getVertices()[j]!;
                 let node = this.nodeAt(v.getX(), v.getY(), -1);
                 if (node < 0) {
                     node = this.addNode(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b(), 0);
@@ -319,10 +336,11 @@ export class WeilerAthertonPolygonClipper {
             const cellColumn = this.nodeCells.get(i);
             if (cellColumn === undefined) continue;
             for (let j = row - 1; j <= row + 1; j++) {
-                const cell = cellColumn.get(j);
-                if (cell === undefined) continue;
-                for (let k = 0; k < cell.length; k++) {
-                    const node = cell[k]!;
+                /// BORROW: element of `cellColumn`; valid in this function
+                const cellRef = cellColumn.get(j);
+                if (cellRef === undefined) continue;
+                for (let k = 0; k < cellRef.length; k++) {
+                    const node = cellRef[k]!;
                     const dx = this.nodeX[node]! - x;
                     const dy = this.nodeY[node]! - y;
                     if (node !== excluded && dx * dx + dy * dy < limit && (found < 0 || node < found)) {
@@ -367,8 +385,9 @@ export class WeilerAthertonPolygonClipper {
         if (this.contactDistance <= 0) {
             return;
         }
-        const cell = this.cellOf(node);
-        cell.splice(cell.indexOf(node), 1);
+        /// BORROW: result of `WeilerAthertonPolygonClipper.cellOf`; valid in this function
+        const cellRef = this.cellOf(node);
+        cellRef.splice(cellRef.indexOf(node), 1);
     }
 
     private addNode(x: number, y: number, r: number, g: number, b: number, vertexOf: number): number {
@@ -973,31 +992,36 @@ export class WeilerAthertonPolygonClipper {
         this.subjectPolyWA = this.buildPolygonWA(WeilerAthertonPolygonClipper.SUBJECT, usedBy, subjectNodes);
         this.clipPolyWA = this.buildPolygonWA(WeilerAthertonPolygonClipper.CLIP, usedBy, clipNodes);
         for (let i = 0; i < this.nodeX.length; i++) {
-            const subjectNode = subjectNodes[i] ?? null;
-            const clipNode = clipNodes[i] ?? null;
-            if (subjectNode !== null && clipNode !== null) {
-                subjectNode.getData()!.setPairNode(clipNode);
-                clipNode.getData()!.setPairNode(subjectNode);
+            /// BORROW: element of `subjectNodes`; valid in this function
+            const subjectNodeRef = subjectNodes[i] ?? null;
+            /// BORROW: element of `clipNodes`; valid in this function
+            const clipNodeRef = clipNodes[i] ?? null;
+            if (subjectNodeRef !== null && clipNodeRef !== null) {
+                subjectNodeRef.getData()!.setPairNode(clipNodeRef);
+                clipNodeRef.getData()!.setPairNode(subjectNodeRef);
             }
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     private buildPolygonWA(
         operand: number,
         usedBy: number[],
         firstNodes: (_DoubleLinkedListNode<_VertexNode2D> | null)[],
     ): _Polygon2DWA {
+        /// OWN: returned to the caller
         const polygon = new _Polygon2DWA();
         let first = true;
         for (let i = 0; i < this.loopNodes.length; i++) {
             if (this.loopOperand[i] !== operand) continue;
             if (!first) polygon.nextLoop();
             first = false;
-            const contour = polygon.getLoops()[polygon.getLoops().length - 1]!;
+            /// BORROW: element of `polygon.getLoops()`; valid in this function
+            const contourRef = polygon.getLoops()[polygon.getLoops().length - 1]!;
             const nodes = this.loopNodes[i]!;
             for (let j = 0; j < nodes.length; j++) {
                 const node = nodes[j]!;
-                contour.addVertex(
+                contourRef.addVertex(
                     this.nodeX[node]!,
                     this.nodeY[node]!,
                     this.nodeR[node]!,
@@ -1005,20 +1029,22 @@ export class WeilerAthertonPolygonClipper {
                     this.nodeB[node]!,
                 );
             }
-            contour.setHole(this.loopArea(nodes) < 0);
-            let listNode = contour.getVertices().getHead()!;
+            contourRef.setHole(this.loopArea(nodes) < 0);
+            /// BORROW: result of `_CircularDoubleLinkedList.getHead`, result of `_DoubleLinkedListNode.getNext`; valid
+            /// in this function
+            let listNodeRef = contourRef.getVertices().getHead()!;
             for (let j = 0; j < nodes.length; j++) {
                 const node = nodes[j]!;
                 if ((this.nodeVertexOf[node]! & (1 << operand)) === 0) {
-                    listNode.getData()!.setFlags(WeilerAthertonPolygonClipper.INSERTED_CUT);
+                    listNodeRef.getData()!.setFlags(WeilerAthertonPolygonClipper.INSERTED_CUT);
                 }
                 if (usedBy[node] === 3) {
-                    contour.setClipped(true);
+                    contourRef.setClipped(true);
                 }
                 if (firstNodes[node] === null) {
-                    firstNodes[node] = listNode;
+                    firstNodes[node] = listNodeRef;
                 }
-                listNode = listNode.getNext();
+                listNodeRef = listNodeRef.getNext();
             }
         }
         return polygon;
@@ -1027,10 +1053,11 @@ export class WeilerAthertonPolygonClipper {
     //= Walk ======================================================================
 
     /**
-     * Walks the parts of the result of an operation into the contours of `output`.
+     * Walks the parts of the result of an operation into the contours of `outputRef`.
      * @param simplify true to remove the nodes between two collinear parts
      */
-    private walkContours(operation: number, output: Polygon2D, simplify: boolean): void {
+    /// BORROW: `outputRef`: valid during the call
+    private walkContours(operation: number, outputRef: Polygon2D, simplify: boolean): void {
         // The groups with the result at one side, with the result at their left
         const from: number[] = [];
         const to: number[] = [];
@@ -1048,7 +1075,7 @@ export class WeilerAthertonPolygonClipper {
                 inputEdge.push(this.groupInputEdge[g]!);
             }
         }
-        WeilerAthertonPolygonClipper.resetOutputPolygon(output);
+        WeilerAthertonPolygonClipper.resetOutputPolygon(outputRef);
 
         // Outgoing parts of each node, in their order
         const firstOut: number[] = [];
@@ -1106,11 +1133,11 @@ export class WeilerAthertonPolygonClipper {
                 this.removeInsertedNodes(contour, contourEdges, outDegree);
             }
             if (contour.length < 3) continue;
-            if (!emptyOutput) output.nextLoop();
+            if (!emptyOutput) outputRef.nextLoop();
             emptyOutput = false;
             for (let i = 0; i < contour.length; i++) {
                 const node = contour[i]!;
-                output.addVertex(
+                outputRef.addVertex(
                     this.nodeX[node]!,
                     this.nodeY[node]!,
                     this.nodeR[node]!,

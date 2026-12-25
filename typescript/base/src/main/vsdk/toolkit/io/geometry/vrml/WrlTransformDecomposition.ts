@@ -40,68 +40,76 @@ export class WrlTransformDecomposition {
     Cyclic Jacobi method (Golub and Van Loan, 8.5): the eigenvalues of a
     symmetric matrix, and its eigenvectors as the columns of a rotation
     */
-    private static symmetricEigen(matrix: Float64Array[], values: Float64Array, vectors: Float64Array[]): void {
+    /// BORROW: `matrixRef`, `valuesRef`, `vectorsRef`: valid during the call
+    private static symmetricEigen(
+        matrixRef: Float64Array[],
+        valuesRef: Float64Array,
+        vectorsRef: Float64Array[],
+    ): void {
         for (let i: number = 0; i < 3; i++) {
             for (let j: number = 0; j < 3; j++) {
-                vectors[i]![j]! = i === j ? 1.0 : 0.0;
+                vectorsRef[i]![j]! = i === j ? 1.0 : 0.0;
             }
         }
         for (let sweep: number = 0; sweep < WrlTransformDecomposition.MAXIMUM_SWEEPS; sweep++) {
             let off: number =
-                matrix[0]![1]! * matrix[0]![1]! + matrix[0]![2]! * matrix[0]![2]! + matrix[1]![2]! * matrix[1]![2]!;
+                matrixRef[0]![1]! * matrixRef[0]![1]! +
+                matrixRef[0]![2]! * matrixRef[0]![2]! +
+                matrixRef[1]![2]! * matrixRef[1]![2]!;
             if (off === 0.0) {
                 break;
             }
             for (let p: number = 0; p < 2; p++) {
                 for (let q: number = p + 1; q < 3; q++) {
-                    if (matrix[p]![q]! === 0.0) {
+                    if (matrixRef[p]![q]! === 0.0) {
                         continue;
                     }
-                    let theta: number = (matrix[q]![q]! - matrix[p]![p]!) / (2.0 * matrix[p]![q]!);
+                    let theta: number = (matrixRef[q]![q]! - matrixRef[p]![p]!) / (2.0 * matrixRef[p]![q]!);
                     let t: number =
                         (theta >= 0.0 ? 1.0 : -1.0) / (JavaMath.abs(theta) + JavaMath.sqrt(theta * theta + 1.0));
                     let c: number = 1.0 / JavaMath.sqrt(t * t + 1.0);
                     let s: number = t * c;
                     for (let k: number = 0; k < 3; k++) {
-                        let kp: number = matrix[k]![p]!;
-                        let kq: number = matrix[k]![q]!;
-                        matrix[k]![p]! = c * kp - s * kq;
-                        matrix[k]![q]! = s * kp + c * kq;
+                        let kp: number = matrixRef[k]![p]!;
+                        let kq: number = matrixRef[k]![q]!;
+                        matrixRef[k]![p]! = c * kp - s * kq;
+                        matrixRef[k]![q]! = s * kp + c * kq;
                     }
                     for (let k: number = 0; k < 3; k++) {
-                        let pk: number = matrix[p]![k]!;
-                        let qk: number = matrix[q]![k]!;
-                        matrix[p]![k]! = c * pk - s * qk;
-                        matrix[q]![k]! = s * pk + c * qk;
+                        let pk: number = matrixRef[p]![k]!;
+                        let qk: number = matrixRef[q]![k]!;
+                        matrixRef[p]![k]! = c * pk - s * qk;
+                        matrixRef[q]![k]! = s * pk + c * qk;
                     }
                     for (let k: number = 0; k < 3; k++) {
-                        let kp: number = vectors[k]![p]!;
-                        let kq: number = vectors[k]![q]!;
-                        vectors[k]![p]! = c * kp - s * kq;
-                        vectors[k]![q]! = s * kp + c * kq;
+                        let kp: number = vectorsRef[k]![p]!;
+                        let kq: number = vectorsRef[k]![q]!;
+                        vectorsRef[k]![p]! = c * kp - s * kq;
+                        vectorsRef[k]![q]! = s * kp + c * kq;
                     }
                 }
             }
         }
         for (let i: number = 0; i < 3; i++) {
-            values[i] = matrix[i]![i]!;
+            valuesRef[i] = matrixRef[i]![i]!;
         }
         let determinant: number =
-            vectors[0]![0]! * (vectors[1]![1]! * vectors[2]![2]! - vectors[1]![2]! * vectors[2]![1]!) -
-            vectors[0]![1]! * (vectors[1]![0]! * vectors[2]![2]! - vectors[1]![2]! * vectors[2]![0]!) +
-            vectors[0]![2]! * (vectors[1]![0]! * vectors[2]![1]! - vectors[1]![1]! * vectors[2]![0]!);
+            vectorsRef[0]![0]! * (vectorsRef[1]![1]! * vectorsRef[2]![2]! - vectorsRef[1]![2]! * vectorsRef[2]![1]!) -
+            vectorsRef[0]![1]! * (vectorsRef[1]![0]! * vectorsRef[2]![2]! - vectorsRef[1]![2]! * vectorsRef[2]![0]!) +
+            vectorsRef[0]![2]! * (vectorsRef[1]![0]! * vectorsRef[2]![1]! - vectorsRef[1]![1]! * vectorsRef[2]![0]!);
         if (determinant < 0.0) {
             for (let k: number = 0; k < 3; k++) {
-                vectors[k]![2]! = -vectors[k]![2]!;
+                vectorsRef[k]![2]! = -vectorsRef[k]![2]!;
             }
         }
     }
 
-    private static matrixOf(values: Float64Array[]): Matrix4x4d {
+    /// BORROW: `valuesRef`: valid during the call
+    private static matrixOf(valuesRef: Float64Array[]): Matrix4x4d {
         let full: Float64Array[] = Array.from({ length: 4 }, () => new Float64Array(4));
         for (let i: number = 0; i < 4; i++) {
             for (let j: number = 0; j < 4; j++) {
-                full[i]![j]! = i < 3 && j < 3 ? values[i]![j]! : i === j ? 1.0 : 0.0;
+                full[i]![j]! = i < 3 && j < 3 ? valuesRef[i]![j]! : i === j ? 1.0 : 0.0;
             }
         }
         return new Matrix4x4d(full.map((row) => Array.from(row)));
@@ -233,10 +241,11 @@ export class WrlTransformDecomposition {
 
     /**
     Axis and angle of a rotation matrix (its upper left 3 x 3 part).
-    @param axis a unit axis; (0, 0, 1) for no rotation
-    @param angle in [0, pi]
+    @param axisRef a unit axis; (0, 0, 1) for no rotation
+    @param angleRef in [0, pi]
     */
-    public static axisAngleOf(rotation: Matrix4x4d, axis: Vector3Dd[], angle: Float64Array): void {
+    /// BORROW: `axisRef`, `angleRef`: valid during the call
+    public static axisAngleOf(rotation: Matrix4x4d, axisRef: Vector3Dd[], angleRef: Float64Array): void {
         let q: Quaterniond = rotation.withoutTranslation().exportToQuaternion();
         let vector: Vector3Dd = q.direction();
         let scalar: number = q.magnitude();
@@ -246,11 +255,11 @@ export class WrlTransformDecomposition {
         }
         let sine: number = vector.length();
         if (sine < VSDK.EPSILON) {
-            axis[0] = new Vector3Dd(0, 0, 1);
-            angle[0] = 0.0;
+            axisRef[0] = new Vector3Dd(0, 0, 1);
+            angleRef[0] = 0.0;
         } else {
-            axis[0] = vector.multiply(1.0 / sine);
-            angle[0] = 2.0 * Math.atan2(sine, scalar);
+            axisRef[0] = vector.multiply(1.0 / sine);
+            angleRef[0] = 2.0 * Math.atan2(sine, scalar);
         }
     }
 }

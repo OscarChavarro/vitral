@@ -26,8 +26,10 @@ const isInverseStrategy = (strategy: unknown): strategy is InverseStrategy =>
 Java's package-private nested class `LinearAlgebraEngine.DefaultBackend`.
 */
 export class DefaultBackend implements LinearAlgebraBackend {
-    private readonly determinant: DeterminantStrategy;
-    private readonly inverse: InverseStrategy;
+    /// BORROW: strategy of the caller; must live until it is replaced
+    private readonly determinantRef: DeterminantStrategy;
+    /// BORROW: strategy of the caller; must live until it is replaced
+    private readonly inverseRef: InverseStrategy;
 
     public constructor(strategy: unknown) {
         if (!isDeterminantStrategy(strategy)) {
@@ -36,20 +38,22 @@ export class DefaultBackend implements LinearAlgebraBackend {
         if (!isInverseStrategy(strategy)) {
             throw new IllegalArgumentException("strategy must implement InverseStrategy");
         }
-        this.determinant = strategy;
-        this.inverse = strategy;
+        this.determinantRef = strategy;
+        this.inverseRef = strategy;
     }
 
     public id(): string {
-        return this.determinant.id();
+        return this.determinantRef.id();
     }
 
+    /// BORROW (return): attribute `determinantRef`
     public determinantStrategy(): DeterminantStrategy {
-        return this.determinant;
+        return this.determinantRef;
     }
 
+    /// BORROW (return): attribute `inverseRef`
     public inverseStrategy(): InverseStrategy {
-        return this.inverse;
+        return this.inverseRef;
     }
 }
 
@@ -61,13 +65,14 @@ export class LinearAlgebraEngine {
     */
     private static DEFAULT_ENGINE: LinearAlgebraEngine | null = null;
 
-    private readonly backendInstance: LinearAlgebraBackend;
+    /// BORROW: backend of the caller; must live until it is replaced
+    private readonly backendInstanceRef: LinearAlgebraBackend;
 
     public constructor(backend: LinearAlgebraBackend | null) {
         if (backend === null || backend === undefined) {
             throw new IllegalArgumentException("backend cannot be null");
         }
-        this.backendInstance = backend;
+        this.backendInstanceRef = backend;
     }
 
     public static defaultEngine(): LinearAlgebraEngine {
@@ -78,19 +83,21 @@ export class LinearAlgebraEngine {
     }
 
     public static fromStrategy(strategy: ComputeStrategy | null): LinearAlgebraEngine {
+        /// OWN: released at the end of this function
         const selector: StrategySelector = new StrategySelector();
         return new LinearAlgebraEngine(selector.select(strategy));
     }
 
     public determinant(matrix: MatrixNxM | null): number {
-        return this.backendInstance.determinantStrategy().determinant(matrix as MatrixNxM);
+        return this.backendInstanceRef.determinantStrategy().determinant(matrix as MatrixNxM);
     }
 
     public inverse(matrix: MatrixNxM | null): MatrixNxM {
-        return this.backendInstance.inverseStrategy().inverse(matrix as MatrixNxM);
+        return this.backendInstanceRef.inverseStrategy().inverse(matrix as MatrixNxM);
     }
 
+    /// BORROW (return): attribute `backendInstanceRef`
     public backend(): LinearAlgebraBackend {
-        return this.backendInstance;
+        return this.backendInstanceRef;
     }
 }

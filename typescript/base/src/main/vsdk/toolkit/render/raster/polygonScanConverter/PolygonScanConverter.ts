@@ -65,23 +65,24 @@ export class PolygonScanConverter {
     /**
     Output scanline by sampling polygon at Y = y + 0.5
     */
+    /// BORROW: `samplesRef`, `winRef`: valid during the call
     private static scanlineFlat<Sample>(
-        samples: Sample[],
+        samplesRef: Sample[],
         stride: number,
         value: Sample,
         y: number,
         lSx: number,
         rSx: number,
-        win: RasterRectangle2D,
+        winRef: RasterRectangle2D,
     ): void {
         let lx = Math.ceil(lSx - 0.5);
-        if (lx < win.getMinX()) {
-            lx = win.getMinX();
+        if (lx < winRef.getMinX()) {
+            lx = winRef.getMinX();
         }
 
         let rx = Math.floor(rSx - 0.5);
-        if (rx > win.getMaxX()) {
-            rx = win.getMaxX();
+        if (rx > winRef.getMaxX()) {
+            rx = winRef.getMaxX();
         }
         if (lx > rx) {
             return;
@@ -90,7 +91,7 @@ export class PolygonScanConverter {
         const rowStart = y * stride;
         for (let x = lx; x <= rx; x++) {
             // Scan in x, generating pixels
-            samples[rowStart + x] = value;
+            samplesRef[rowStart + x] = value;
         }
     }
 
@@ -117,12 +118,15 @@ export class PolygonScanConverter {
     p: polygon
     win: 2-D screen space clipping window
     */
+    /// BORROW: `samplesRef`: array of the visibility buffer of the caller; written during the call
+    /// BORROW: `pRef`: valid during the call
+    /// BORROW: `winRef`: window of the caller; read during the call
     public static scanFlat<Sample>(
-        samples: Sample[],
+        samplesRef: Sample[],
         stride: number,
         value: Sample,
-        p: ScreenPolygon,
-        win: RasterRectangle2D,
+        pRef: ScreenPolygon,
+        winRef: RasterRectangle2D,
     ): void {
         let i: number;
         let ri: number;
@@ -134,16 +138,16 @@ export class PolygonScanConverter {
 
         let yMin = Double.MAX_VALUE;
         let top = -1;
-        for (i = 0; i < p.getNumberOfVertices(); i++) {
+        for (i = 0; i < pRef.getNumberOfVertices(); i++) {
             // Find top vertex (y positions down)
-            if (p.getVertex(i).getSy() < yMin) {
-                yMin = p.getVertex(i).getSy();
+            if (pRef.getVertex(i).getSy() < yMin) {
+                yMin = pRef.getVertex(i).getSy();
                 top = i;
             }
         }
 
         let li = (ri = top); // Left and right vertex indices
-        let rem = p.getNumberOfVertices(); // Number of vertices remaining
+        let rem = pRef.getNumberOfVertices(); // Number of vertices remaining
         let y = Math.ceil(yMin - 0.5); // Current scan line
         let ly = (ry = y - 1); // Lower end of left & right edges
 
@@ -156,31 +160,31 @@ export class PolygonScanConverter {
                 rem--;
                 i = li - 1; // Step ccw down left side
                 if (i < 0) {
-                    i = p.getNumberOfVertices() - 1;
+                    i = pRef.getNumberOfVertices() - 1;
                 }
-                PolygonScanConverter.incrementalizeYFlat(p.getVertex(li), p.getVertex(i), y, lSx, dlSx);
-                ly = Math.floor(p.getVertex(i).getSy() + 0.5);
+                PolygonScanConverter.incrementalizeYFlat(pRef.getVertex(li), pRef.getVertex(i), y, lSx, dlSx);
+                ly = Math.floor(pRef.getVertex(i).getSy() + 0.5);
                 li = i;
             }
             while (ry <= y && rem > 0) {
                 // Advance right edge?
                 rem--;
                 i = ri + 1; // Step cw down right edge
-                if (i >= p.getNumberOfVertices()) {
+                if (i >= pRef.getNumberOfVertices()) {
                     i = 0;
                 }
-                PolygonScanConverter.incrementalizeYFlat(p.getVertex(ri), p.getVertex(i), y, rSx, drSx);
-                ry = Math.floor(p.getVertex(i).getSy() + 0.5);
+                PolygonScanConverter.incrementalizeYFlat(pRef.getVertex(ri), pRef.getVertex(i), y, rSx, drSx);
+                ry = Math.floor(pRef.getVertex(i).getSy() + 0.5);
                 ri = i;
             }
 
             while (y < ly && y < ry) {
                 // Do scan lines till end of l or r edge
-                if (y >= win.getMinY() && y <= win.getMaxY()) {
+                if (y >= winRef.getMinY() && y <= winRef.getMaxY()) {
                     if (lSx[0]! <= rSx[0]!) {
-                        PolygonScanConverter.scanlineFlat(samples, stride, value, y, lSx[0]!, rSx[0]!, win);
+                        PolygonScanConverter.scanlineFlat(samplesRef, stride, value, y, lSx[0]!, rSx[0]!, winRef);
                     } else {
-                        PolygonScanConverter.scanlineFlat(samples, stride, value, y, rSx[0]!, lSx[0]!, win);
+                        PolygonScanConverter.scanlineFlat(samplesRef, stride, value, y, rSx[0]!, lSx[0]!, winRef);
                     }
                 }
                 y++;
@@ -249,9 +253,10 @@ export class PolygonScanConverter {
     /**
     Output scanline by sampling polygon at Y = y + 0.5
     */
+    /// BORROW: `samplesRef`, `depthRef`, `winRef`: valid during the call
     private static scanlineZ<Sample>(
-        samples: Sample[],
-        depth: Float64Array,
+        samplesRef: Sample[],
+        depthRef: Float64Array,
         stride: number,
         value: Sample,
         y: number,
@@ -259,16 +264,16 @@ export class PolygonScanConverter {
         lSz: number,
         rSx: number,
         rSz: number,
-        win: RasterRectangle2D,
+        winRef: RasterRectangle2D,
     ): void {
         let lx = Math.ceil(lSx - 0.5);
-        if (lx < win.getMinX()) {
-            lx = win.getMinX();
+        if (lx < winRef.getMinX()) {
+            lx = winRef.getMinX();
         }
 
         let rx = Math.floor(rSx - 0.5);
-        if (rx > win.getMaxX()) {
-            rx = win.getMaxX();
+        if (rx > winRef.getMaxX()) {
+            rx = winRef.getMaxX();
         }
         if (lx > rx) {
             return;
@@ -294,9 +299,9 @@ export class PolygonScanConverter {
         for (let x = lx; x <= rx; x++) {
             // Scan in x, generating pixels
             const z = PolygonScanConverter.depthValue(zf);
-            if (z <= depth[pixelIndex]!) {
-                samples[pixelIndex] = value;
-                depth[pixelIndex] = z;
+            if (z <= depthRef[pixelIndex]!) {
+                samplesRef[pixelIndex] = value;
+                depthRef[pixelIndex] = z;
             }
             pixelIndex++;
             zf += dzf;
@@ -323,29 +328,33 @@ export class PolygonScanConverter {
     except sx and sy. If they were computed, they would have values
     sx = x + 0.5 and sy = y + 0.5, since sampling is done at pixel centers.
     */
+    /// BORROW: `samplesRef`: array of the visibility buffer of the caller; written during the call
+    /// BORROW: `depthRef`: depth array of the raster context of the caller; written during the call
+    /// BORROW: `pRef`: valid during the call
+    /// BORROW: `windowRef`: window of the caller; read during the call
     public static scanZ<Sample>(
-        samples: Sample[],
-        depth: Float64Array,
+        samplesRef: Sample[],
+        depthRef: Float64Array,
         stride: number,
         value: Sample,
-        p: ScreenPolygon,
-        window: RasterRectangle2D,
+        pRef: ScreenPolygon,
+        windowRef: RasterRectangle2D,
     ): void {
         let i: number;
 
         let yMin = Double.MAX_VALUE;
         let top = -1;
-        for (i = 0; i < p.getNumberOfVertices(); i++) {
+        for (i = 0; i < pRef.getNumberOfVertices(); i++) {
             // Find top vertex (y positions down)
-            if (p.getVertex(i).getSy() < yMin) {
-                yMin = p.getVertex(i).getSy();
+            if (pRef.getVertex(i).getSy() < yMin) {
+                yMin = pRef.getVertex(i).getSy();
                 top = i;
             }
         }
 
         let li = top; // Left and right vertex indices
         let ri = top;
-        let rem = p.getNumberOfVertices(); // Number of vertices remaining
+        let rem = pRef.getNumberOfVertices(); // Number of vertices remaining
         let y = Math.ceil(yMin - 0.5); // Current scan line
         let ly = y - 1; // Lower end of left & right edges
         let ry = y - 1;
@@ -367,31 +376,31 @@ export class PolygonScanConverter {
                 rem--;
                 i = li - 1; // Step ccw down left side
                 if (i < 0) {
-                    i = p.getNumberOfVertices() - 1;
+                    i = pRef.getNumberOfVertices() - 1;
                 }
-                PolygonScanConverter.incrementalizeYZ(p.getVertex(li), p.getVertex(i), y, lSx, dlSx, lSz, dlSz);
-                ly = Math.floor(p.getVertex(i).getSy() + 0.5);
+                PolygonScanConverter.incrementalizeYZ(pRef.getVertex(li), pRef.getVertex(i), y, lSx, dlSx, lSz, dlSz);
+                ly = Math.floor(pRef.getVertex(i).getSy() + 0.5);
                 li = i;
             }
             while (ry <= y && rem > 0) {
                 // Advance right edge?
                 rem--;
                 i = ri + 1; // Step cw down right edge
-                if (i >= p.getNumberOfVertices()) {
+                if (i >= pRef.getNumberOfVertices()) {
                     i = 0;
                 }
-                PolygonScanConverter.incrementalizeYZ(p.getVertex(ri), p.getVertex(i), y, rSx, drSx, rSz, drSz);
-                ry = Math.floor(p.getVertex(i).getSy() + 0.5);
+                PolygonScanConverter.incrementalizeYZ(pRef.getVertex(ri), pRef.getVertex(i), y, rSx, drSx, rSz, drSz);
+                ry = Math.floor(pRef.getVertex(i).getSy() + 0.5);
                 ri = i;
             }
 
             while (y < ly && y < ry) {
                 // Do scan lines till end of l or r edge
-                if (y >= window.getMinY() && y <= window.getMaxY()) {
+                if (y >= windowRef.getMinY() && y <= windowRef.getMaxY()) {
                     if (lSx[0]! <= rSx[0]!) {
                         PolygonScanConverter.scanlineZ(
-                            samples,
-                            depth,
+                            samplesRef,
+                            depthRef,
                             stride,
                             value,
                             y,
@@ -399,12 +408,12 @@ export class PolygonScanConverter {
                             lSz[0]!,
                             rSx[0]!,
                             rSz[0]!,
-                            window,
+                            windowRef,
                         );
                     } else {
                         PolygonScanConverter.scanlineZ(
-                            samples,
-                            depth,
+                            samplesRef,
+                            depthRef,
                             stride,
                             value,
                             y,
@@ -412,7 +421,7 @@ export class PolygonScanConverter {
                             rSz[0]!,
                             lSx[0]!,
                             lSz[0]!,
-                            window,
+                            windowRef,
                         );
                     }
                 }

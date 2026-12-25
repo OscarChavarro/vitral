@@ -39,10 +39,10 @@ C++ private nested class `Prism::Interval` (a value type: copies are made
 with `copy()` where C++ copies by value).
 */
 class PrismInterval {
-    public start: number;
-    public end: number;
-    public startSurface: number;
-    public endSurface: number;
+    private start: number;
+    private end: number;
+    private startSurface: number;
+    private endSurface: number;
 
     public constructor(start = 0, startSurface = -1, end = 0, endSurface = -1) {
         this.start = start;
@@ -51,6 +51,39 @@ class PrismInterval {
         this.endSurface = endSurface;
     }
 
+    public getStart(): number {
+        return this.start;
+    }
+
+    public setStart(value: number): void {
+        this.start = value;
+    }
+
+    public getEnd(): number {
+        return this.end;
+    }
+
+    public setEnd(value: number): void {
+        this.end = value;
+    }
+
+    public getStartSurface(): number {
+        return this.startSurface;
+    }
+
+    public setStartSurface(value: number): void {
+        this.startSurface = value;
+    }
+
+    public getEndSurface(): number {
+        return this.endSurface;
+    }
+
+    public setEndSurface(value: number): void {
+        this.endSurface = value;
+    }
+
+    /// OWN (return): new object; the caller owns it
     public copy(): PrismInterval {
         return new PrismInterval(this.start, this.startSurface, this.end, this.endSurface);
     }
@@ -62,12 +95,20 @@ A crossing of a line with an edge of the base, on the plane z = 0.
 C++ private nested class `Prism::EdgeCrossing`.
 */
 class PrismEdgeCrossing {
-    public lineParameter: number;
-    public edge: number;
+    private lineParameter: number;
+    private edge: number;
 
     public constructor(t = 0, edge = 0) {
         this.lineParameter = t;
         this.edge = edge;
+    }
+
+    public getLineParameter(): number {
+        return this.lineParameter;
+    }
+
+    public getEdge(): number {
+        return this.edge;
     }
 }
 
@@ -149,6 +190,7 @@ export class Prism extends Solid {
         this.getControlSpecifications().push("double;height;(0, INFINITE)");
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copyGeometry(): Geometry | null {
         return new Prism(this.base, this.height);
     }
@@ -578,25 +620,26 @@ export class Prism extends Solid {
                 // Insertion in increasing order of t
                 let position = crossings.size();
                 crossings.add(new PrismEdgeCrossing(t, i));
-                while (position > 0 && crossings.get(position - 1).lineParameter > t) {
+                while (position > 0 && crossings.get(position - 1).getLineParameter() > t) {
                     crossings.set(position, crossings.get(position - 1));
                     position--;
                 }
                 crossings.set(position, new PrismEdgeCrossing(t, i));
             }
             for (let i = 0; i + 1 < crossings.size(); i += 2) {
-                const start = crossings.get(i).lineParameter;
-                const end = crossings.get(i + 1).lineParameter;
+                const start = crossings.get(i).getLineParameter();
+                const end = crossings.get(i + 1).getLineParameter();
                 if (!(start < end)) {
                     // The line only touches a vertex
                     continue;
                 }
-                const startSurface = Prism.SURFACE_FIRST_WALL + crossings.get(i).edge;
-                const endSurface = Prism.SURFACE_FIRST_WALL + crossings.get(i + 1).edge;
-                if (planar.size() > 0 && planar.get(planar.size() - 1).end === start) {
+                const startSurface = Prism.SURFACE_FIRST_WALL + crossings.get(i).getEdge();
+                const endSurface = Prism.SURFACE_FIRST_WALL + crossings.get(i + 1).getEdge();
+                if (planar.size() > 0 && planar.get(planar.size() - 1).getEnd() === start) {
                     // The line goes through a reflex vertex: no boundary there
-                    planar.get(planar.size() - 1).end = end;
-                    planar.get(planar.size() - 1).endSurface = endSurface;
+                    // The line goes through a reflex vertex: no boundary there
+                    planar.get(planar.size() - 1).setEnd(end);
+                    planar.get(planar.size() - 1).setEndSurface(endSurface);
                 } else {
                     planar.add(new PrismInterval(start, startSurface, end, endSurface));
                 }
@@ -606,15 +649,15 @@ export class Prism extends Solid {
         //- Slab intersected with the planar intervals ---------------------
         for (let i = 0; i < planar.size(); i++) {
             const body = planar.get(i).copy();
-            if (slab.start > body.start) {
-                body.start = slab.start;
-                body.startSurface = slab.startSurface;
+            if (slab.getStart() > body.getStart()) {
+                body.setStart(slab.getStart());
+                body.setStartSurface(slab.getStartSurface());
             }
-            if (slab.end < body.end) {
-                body.end = slab.end;
-                body.endSurface = slab.endSurface;
+            if (slab.getEnd() < body.getEnd()) {
+                body.setEnd(slab.getEnd());
+                body.setEndSurface(slab.getEndSurface());
             }
-            if (body.start < body.end) {
+            if (body.getStart() < body.getEnd()) {
                 if (slabOnCap) {
                     // The line lies on the plane of a cap, over the base
                     welldefined = false;
@@ -640,14 +683,15 @@ export class Prism extends Solid {
         const intervals = new ArrayList<PrismInterval>();
         overlap[0] = !this.computeInteriorIntervals(ray.getOrigin(), ray.getDirection(), intervals);
         for (let i = 0; i < intervals.size(); i++) {
-            const interval = intervals.get(i);
-            if (interval.start > minT) {
-                surface[0] = interval.startSurface;
-                return interval.start;
+            /// BORROW: element of `intervals`; valid in this function
+            const intervalRef = intervals.get(i);
+            if (intervalRef.getStart() > minT) {
+                surface[0] = intervalRef.getStartSurface();
+                return intervalRef.getStart();
             }
-            if (interval.end > minT) {
-                surface[0] = interval.endSurface;
-                return interval.end;
+            if (intervalRef.getEnd() > minT) {
+                surface[0] = intervalRef.getEndSurface();
+                return intervalRef.getEnd();
             }
         }
         return Double.NaN;
@@ -661,11 +705,14 @@ export class Prism extends Solid {
     not hit current Prism) and
     `bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)`.
     */
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inOutRay: Ray): Ray | null;
-    public override doIntersectionFirstHit(inOutRay: Ray, outHit: RayHit): boolean;
-    public override doIntersectionFirstHit(inOutRay: Ray, outHit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(inOutRay: Ray, outHit?: RayHit | null): Ray | null | boolean {
-        if (outHit === undefined) {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inOutRay: Ray, outHitRef: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inOutRay: Ray, outHitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(inOutRay: Ray, outHitRef?: RayHit | null): Ray | null | boolean {
+        if (outHitRef === undefined) {
             const hit = new RayHit();
             if (this.doIntersectionFirstHit(inOutRay, hit) && hit.getRay() !== null) {
                 return hit.getRay();
@@ -683,25 +730,26 @@ export class Prism extends Solid {
         if (Double.isNaN(t)) {
             return false;
         }
-        if (outHit !== null) {
-            if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
-                outHit.setRay(inOutRay.withT(t));
+        if (outHitRef !== null) {
+            if (outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData()) {
+                outHitRef.setRay(inOutRay.withT(t));
             } else {
-                outHit.setHitDistance(t);
+                outHitRef.setHitDistance(t);
             }
-            if (outHit.needsAnySurfaceData()) {
-                this.fillSurfaceData(inOutRay, t, surface[0]!, outHit);
+            if (outHitRef.needsAnySurfaceData()) {
+                this.fillSurfaceData(inOutRay, t, surface[0]!, outHitRef);
             }
         }
         return true;
     }
 
-    public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
-        if (outData === null) {
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outDataRef: RayHit): void {
+        if (outDataRef === null) {
             return;
         }
         const p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
-        this.fillSurfaceData(inRay, inT, this.surfaceAt(p), outData);
+        this.fillSurfaceData(inRay, inT, this.surfaceAt(p), outDataRef);
     }
 
     /**
@@ -725,8 +773,9 @@ export class Prism extends Solid {
         return surface;
     }
 
-    private fillSurfaceData(ray: Ray, t: number, surface: number, outData: RayHit): void {
-        outData.beginDetailEvaluation();
+    /// BORROW: `outDataRef`: valid during the call
+    private fillSurfaceData(ray: Ray, t: number, surface: number, outDataRef: RayHit): void {
+        outDataRef.beginDetailEvaluation();
         const p = ray.getOrigin().add(ray.getDirection().multiply(t));
         let normal: Vector3Dd;
         let tangent: Vector3Dd;
@@ -759,22 +808,22 @@ export class Prism extends Solid {
             v = this.height > 0 ? p.z() / this.height : 0;
         }
 
-        if (outData.needsPoint()) {
-            outData.setPoint(p);
-            outData.markDetailAvailable(RayHit.DETAIL_POINT);
+        if (outDataRef.needsPoint()) {
+            outDataRef.setPoint(p);
+            outDataRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
-        if (outData.needsNormal()) {
-            outData.setNormal(normal);
-            outData.markDetailAvailable(RayHit.DETAIL_NORMAL);
+        if (outDataRef.needsNormal()) {
+            outDataRef.setNormal(normal);
+            outDataRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
-        if (outData.needsTangent()) {
-            outData.setTangent(tangent);
-            outData.markDetailAvailable(RayHit.DETAIL_TANGENT);
+        if (outDataRef.needsTangent()) {
+            outDataRef.setTangent(tangent);
+            outDataRef.markDetailAvailable(RayHit.DETAIL_TANGENT);
         }
-        if (outData.needsTextureCoordinates()) {
-            outData.setU(u);
-            outData.setV(v);
-            outData.markDetailAvailable(RayHit.DETAIL_UV);
+        if (outDataRef.needsTextureCoordinates()) {
+            outDataRef.setU(u);
+            outDataRef.setV(v);
+            outDataRef.markDetailAvailable(RayHit.DETAIL_UV);
         }
     }
 
@@ -832,38 +881,39 @@ export class Prism extends Solid {
             return RayCrossingSupport.Indeterminate;
         }
         for (let i = 0; i < intervals.size(); i++) {
-            if (!Double.isFinite(intervals.get(i).start) || !Double.isFinite(intervals.get(i).end)) {
+            if (!Double.isFinite(intervals.get(i).getStart()) || !Double.isFinite(intervals.get(i).getEnd())) {
                 return RayCrossingSupport.Indeterminate;
             }
         }
         for (let i = 0; i < intervals.size(); i++) {
-            const entry = intervals.get(i).start;
-            const exit = intervals.get(i).end;
+            const entry = intervals.get(i).getStart();
+            const exit = intervals.get(i).getEnd();
             if (entry >= query.getMinT() && entry <= query.getMaxT()) {
                 const crossing = new RayCrossing(entry, this, RayCrossingKind.Entering);
-                crossing.setSurfaceIndex(intervals.get(i).startSurface);
+                crossing.setSurfaceIndex(intervals.get(i).getStartSurface());
                 sink.crossing(crossing);
             }
             if (exit >= query.getMinT() && exit <= query.getMaxT()) {
                 const crossing = new RayCrossing(exit, this, RayCrossingKind.Leaving);
-                crossing.setSurfaceIndex(intervals.get(i).endSurface);
+                crossing.setSurfaceIndex(intervals.get(i).getEndSurface());
                 sink.crossing(crossing);
             }
         }
         return RayCrossingSupport.Supported;
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call
     public override queryFirstHit(
         ray: Ray,
         query: RayCrossingQuery,
-        result: RayHit | null,
-        boundary: RayBoundary | null = null,
+        resultRef: RayHit | null,
+        boundaryRef: RayBoundary | null = null,
     ): RayFirstHitStatus {
-        if (result !== null) {
-            result.clear();
+        if (resultRef !== null) {
+            resultRef.clear();
         }
-        if (boundary !== null) {
-            boundary.assign(new RayBoundary());
+        if (boundaryRef !== null) {
+            boundaryRef.assign(new RayBoundary());
         }
         const invalid = this.validateQuery(ray, query);
         if (invalid !== null) {
@@ -887,26 +937,27 @@ export class Prism extends Solid {
         if (Double.isNaN(t) || t > query.getMaxT()) {
             return RayFirstHitStatus.Miss;
         }
-        if (boundary !== null) {
-            boundary.assign(new RayBoundary(t, this, false, surface[0]!));
+        if (boundaryRef !== null) {
+            boundaryRef.assign(new RayBoundary(t, this, false, surface[0]!));
         }
-        if (result !== null) {
-            result.setHitDistance(t);
-            if (result.shouldStoreRay()) {
-                result.setRay(ray.withT(t));
+        if (resultRef !== null) {
+            resultRef.setHitDistance(t);
+            if (resultRef.shouldStoreRay()) {
+                resultRef.setRay(ray.withT(t));
             }
-            if (result.needsAnySurfaceData()) {
-                this.fillSurfaceData(ray, t, surface[0]!, result);
+            if (resultRef.needsAnySurfaceData()) {
+                this.fillSurfaceData(ray, t, surface[0]!, resultRef);
             }
         }
         return RayFirstHitStatus.Hit;
     }
 
-    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit | null): RayFirstHitStatus {
-        if (hit !== null) {
-            hit.clear();
+    /// BORROW: `hitRef`: valid during the call
+    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hitRef: RayHit | null): RayFirstHitStatus {
+        if (hitRef !== null) {
+            hitRef.clear();
         }
-        if (hit === null || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT())) {
+        if (hitRef === null || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT())) {
             return RayFirstHitStatus.InvalidInput;
         }
         if (boundary.getInstanceCount() !== 0) {
@@ -917,22 +968,22 @@ export class Prism extends Solid {
         if (status !== RayFirstHitStatus.Hit) {
             return status;
         }
-        hit.setHitDistance(boundary.getT());
-        if (hit.shouldStoreRay()) {
-            hit.setRay(ray.withT(boundary.getT()));
+        hitRef.setHitDistance(boundary.getT());
+        if (hitRef.shouldStoreRay()) {
+            hitRef.setRay(ray.withT(boundary.getT()));
         }
         const surface =
             boundary.getSurfaceIndex() >= Prism.SURFACE_BOTTOM &&
             boundary.getSurfaceIndex() < Prism.SURFACE_FIRST_WALL + this.base.size()
                 ? boundary.getSurfaceIndex()
                 : found.getSurfaceIndex();
-        this.fillSurfaceData(ray, boundary.getT(), surface, hit);
+        this.fillSurfaceData(ray, boundary.getT(), surface, hitRef);
         if (
             boundary.isNormalReversed() &&
-            hit.needsNormal() &&
-            (hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) !== 0
+            hitRef.needsNormal() &&
+            (hitRef.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) !== 0
         ) {
-            hit.setNormal(hit.getNormal().multiply(-1));
+            hitRef.setNormal(hitRef.getNormal().multiply(-1));
         }
         return RayFirstHitStatus.Hit;
     }
@@ -967,7 +1018,7 @@ export class Prism extends Solid {
         let startsInside = false;
 
         for (let i = 0; i < intervals.size(); i++) {
-            if (query.getMinT() > intervals.get(i).start && query.getMinT() <= intervals.get(i).end) {
+            if (query.getMinT() > intervals.get(i).getStart() && query.getMinT() <= intervals.get(i).getEnd()) {
                 startsInside = true;
             }
         }
@@ -975,13 +1026,13 @@ export class Prism extends Solid {
             return RaySolidQueryStatus.Indeterminate;
         }
         for (let i = 0; i < intervals.size(); i++) {
-            const entry = intervals.get(i).start;
-            const exit = intervals.get(i).end;
+            const entry = intervals.get(i).getStart();
+            const exit = intervals.get(i).getEnd();
             if (entry >= query.getMinT() && entry <= query.getMaxT()) {
                 if (
                     !result
                         .getBoundaries()
-                        .add(new RaySolidBoundary(entry, this, false, intervals.get(i).startSurface)) ||
+                        .add(new RaySolidBoundary(entry, this, false, intervals.get(i).getStartSurface())) ||
                     !result.getInsideSegments().add(true)
                 ) {
                     result.clear();
@@ -990,7 +1041,9 @@ export class Prism extends Solid {
             }
             if (exit >= query.getMinT() && exit <= query.getMaxT()) {
                 if (
-                    !result.getBoundaries().add(new RaySolidBoundary(exit, this, false, intervals.get(i).endSurface)) ||
+                    !result
+                        .getBoundaries()
+                        .add(new RaySolidBoundary(exit, this, false, intervals.get(i).getEndSurface())) ||
                     !result.getInsideSegments().add(false)
                 ) {
                     result.clear();
@@ -1063,7 +1116,9 @@ export class Prism extends Solid {
         result.setFinite(new Vector3Dd(this.minX, this.minY, 0), new Vector3Dd(this.maxX, this.maxY, this.height));
     }
 
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array {
+        /// OWN: returned to the caller
         const minmax = new Float64Array(6);
 
         minmax[0] = this.minX;
@@ -1083,11 +1138,14 @@ export class Prism extends Solid {
     whose face 1 (looking to +Z) is swept `height` units along +Z.
     @return a new boundary representation of the prism
     */
+    /// OWN (return): new solid or null; the caller owns it, except a `PolyhedralBoundedSolid`, which returns itself
     public override exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid {
         return this.buildPolyhedralBoundedSolid();
     }
 
+    /// OWN (return): new solid; the caller owns it
     private buildPolyhedralBoundedSolid(): PolyhedralBoundedSolid {
+        /// OWN: returned to the caller
         const solid = new PolyhedralBoundedSolid();
         const n = this.base.size();
         let i: number;

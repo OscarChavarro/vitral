@@ -134,25 +134,29 @@ export class PolyhedralBoundedSolidTopologySummary {
     private readonly invalidEdgeAdjacencyCount: number;
     private readonly shells: readonly Shell[];
 
-    private constructor(solid: PolyhedralBoundedSolid) {
-        this.faceCount = solid.getPolygonsList().size();
-        this.edgeCount = solid.getEdgesList().size();
-        this.vertexCount = solid.getVerticesList().size();
+    /// BORROW: `solidRef`: valid during the call
+    private constructor(solidRef: PolyhedralBoundedSolid) {
+        this.faceCount = solidRef.getPolygonsList().size();
+        this.edgeCount = solidRef.getEdgesList().size();
+        this.vertexCount = solidRef.getVerticesList().size();
 
         const faceIndexes = new Map<_PolyhedralBoundedSolidFace, number>();
         let i: number;
         for (i = 0; i < this.faceCount; i++) {
-            faceIndexes.set(solid.getPolygonsList().get(i)!, i);
+            faceIndexes.set(solidRef.getPolygonsList().get(i)!, i);
         }
 
         const components = new DisjointSet(this.faceCount);
         let invalidAdjacencies = 0;
         for (i = 0; i < this.edgeCount; i++) {
-            const edge = solid.getEdgesList().get(i)!;
-            const leftFace = PolyhedralBoundedSolidTopologySummary.faceOf(edge.getLeftHalf());
-            const rightFace = PolyhedralBoundedSolidTopologySummary.faceOf(edge.getRightHalf());
-            const leftIndex = leftFace === null ? undefined : faceIndexes.get(leftFace);
-            const rightIndex = rightFace === null ? undefined : faceIndexes.get(rightFace);
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const edgeRef = solidRef.getEdgesList().get(i)!;
+            /// BORROW: result of `PolyhedralBoundedSolidTopologySummary.faceOf`; valid in this function
+            const leftFaceRef = PolyhedralBoundedSolidTopologySummary.faceOf(edgeRef.getLeftHalf());
+            /// BORROW: result of `PolyhedralBoundedSolidTopologySummary.faceOf`; valid in this function
+            const rightFaceRef = PolyhedralBoundedSolidTopologySummary.faceOf(edgeRef.getRightHalf());
+            const leftIndex = leftFaceRef === null ? undefined : faceIndexes.get(leftFaceRef);
+            const rightIndex = rightFaceRef === null ? undefined : faceIndexes.get(rightFaceRef);
             if (leftIndex === undefined || rightIndex === undefined) {
                 invalidAdjacencies++;
                 continue;
@@ -172,7 +176,7 @@ export class PolyhedralBoundedSolidTopologySummary {
                 faces = [];
                 componentFaces.set(root, faces);
             }
-            faces.push(solid.getPolygonsList().get(i)!);
+            faces.push(solidRef.getPolygonsList().get(i)!);
             reachedFaces++;
         }
         const orderedRoots = Array.from(componentFaces.keys()).sort((a, b) => a - b);
@@ -190,35 +194,46 @@ export class PolyhedralBoundedSolidTopologySummary {
         for (const root of orderedRoots) {
             const faces = componentFaces.get(root)!;
             const faceSet = new Set<_PolyhedralBoundedSolidFace>();
-            for (const face of faces) {
-                faceSet.add(face);
+            /// BORROW: element of `faces`; valid in this function
+            for (const faceRef of faces) {
+                faceSet.add(faceRef);
             }
             const shellEdges = new Set<_PolyhedralBoundedSolidEdge>();
             const shellVertices = new Set<_PolyhedralBoundedSolidVertex>();
             let adjustedFaceTerm = 0;
             let closed = true;
 
-            for (const face of faces) {
-                adjustedFaceTerm += 2 - face.getBoundariesList().size();
-                PolyhedralBoundedSolidTopologySummary.collectFaceVertices(face, shellVertices);
+            /// BORROW: element of `faces`; valid in this function
+            for (const faceRef of faces) {
+                adjustedFaceTerm += 2 - faceRef.getBoundariesList().size();
+                PolyhedralBoundedSolidTopologySummary.collectFaceVertices(faceRef, shellVertices);
             }
             totalAdjustedFaceTerm += adjustedFaceTerm;
 
-            for (i = 0; i < solid.getEdgesList().size(); i++) {
-                const edge = solid.getEdgesList().get(i)!;
-                const leftFace = PolyhedralBoundedSolidTopologySummary.faceOf(edge.getLeftHalf());
-                const rightFace = PolyhedralBoundedSolidTopologySummary.faceOf(edge.getRightHalf());
+            for (i = 0; i < solidRef.getEdgesList().size(); i++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const edgeRef = solidRef.getEdgesList().get(i)!;
+                /// BORROW: result of `PolyhedralBoundedSolidTopologySummary.faceOf`; valid in this function
+                const leftFaceRef = PolyhedralBoundedSolidTopologySummary.faceOf(edgeRef.getLeftHalf());
+                /// BORROW: result of `PolyhedralBoundedSolidTopologySummary.faceOf`; valid in this function
+                const rightFaceRef = PolyhedralBoundedSolidTopologySummary.faceOf(edgeRef.getRightHalf());
                 const touchesShell =
-                    (leftFace !== null && faceSet.has(leftFace)) || (rightFace !== null && faceSet.has(rightFace));
+                    (leftFaceRef !== null && faceSet.has(leftFaceRef)) ||
+                    (rightFaceRef !== null && faceSet.has(rightFaceRef));
                 if (!touchesShell) {
                     continue;
                 }
-                shellEdges.add(edge);
-                if (leftFace === null || rightFace === null || !faceSet.has(leftFace) || !faceSet.has(rightFace)) {
+                shellEdges.add(edgeRef);
+                if (
+                    leftFaceRef === null ||
+                    rightFaceRef === null ||
+                    !faceSet.has(leftFaceRef) ||
+                    !faceSet.has(rightFaceRef)
+                ) {
                     closed = false;
                 }
-                PolyhedralBoundedSolidTopologySummary.collectVertex(edge.getLeftHalf(), shellVertices);
-                PolyhedralBoundedSolidTopologySummary.collectVertex(edge.getRightHalf(), shellVertices);
+                PolyhedralBoundedSolidTopologySummary.collectVertex(edgeRef.getLeftHalf(), shellVertices);
+                PolyhedralBoundedSolidTopologySummary.collectVertex(edgeRef.getRightHalf(), shellVertices);
             }
 
             const chi = shellVertices.size - shellEdges.size + adjustedFaceTerm;
@@ -228,11 +243,12 @@ export class PolyhedralBoundedSolidTopologySummary {
         this.adjustedEulerCharacteristic = this.vertexCount - this.edgeCount + totalAdjustedFaceTerm;
     }
 
-    public static from(solid: PolyhedralBoundedSolid | null): PolyhedralBoundedSolidTopologySummary {
-        if (solid === null) {
+    /// BORROW: `solidRef`: valid during the call
+    public static from(solidRef: PolyhedralBoundedSolid | null): PolyhedralBoundedSolidTopologySummary {
+        if (solidRef === null) {
             throw new IllegalArgumentException("solid must not be null");
         }
-        return new PolyhedralBoundedSolidTopologySummary(solid);
+        return new PolyhedralBoundedSolidTopologySummary(solidRef);
     }
 
     public getFaceCount(): number {
@@ -271,8 +287,9 @@ export class PolyhedralBoundedSolidTopologySummary {
         if (!this.everyFaceReachedExactlyOnce || this.invalidEdgeAdjacencyCount > 0) {
             return true;
         }
-        for (const shell of this.shells) {
-            if (!shell.isClosedOrientableEulerCompatible()) {
+        /// BORROW: element of `shells`; valid in this function
+        for (const shellRef of this.shells) {
+            if (!shellRef.isClosedOrientableEulerCompatible()) {
                 return true;
             }
         }
@@ -301,32 +318,36 @@ export class PolyhedralBoundedSolidTopologySummary {
         );
     }
 
-    private static faceOf(halfEdge: _PolyhedralBoundedSolidHalfEdge | null): _PolyhedralBoundedSolidFace | null {
-        if (halfEdge === null || halfEdge.getParentLoop() === null) {
+    /// BORROW: `halfEdgeRef`: valid during the call
+    /// ARENA (return): face of the solid's `polygonsList`; released with the solid
+    private static faceOf(halfEdgeRef: _PolyhedralBoundedSolidHalfEdge | null): _PolyhedralBoundedSolidFace | null {
+        if (halfEdgeRef === null || halfEdgeRef.getParentLoop() === null) {
             return null;
         }
-        return halfEdge.getParentLoop().getParentFace();
+        return halfEdgeRef.getParentLoop().getParentFace();
     }
 
+    /// BORROW: `halfEdgeRef`: valid during the call
     private static collectVertex(
-        halfEdge: _PolyhedralBoundedSolidHalfEdge | null,
+        halfEdgeRef: _PolyhedralBoundedSolidHalfEdge | null,
         vertices: Set<_PolyhedralBoundedSolidVertex>,
     ): void {
-        if (halfEdge !== null && halfEdge.getStartingVertex() !== null) {
-            vertices.add(halfEdge.getStartingVertex());
+        if (halfEdgeRef !== null && halfEdgeRef.getStartingVertex() !== null) {
+            vertices.add(halfEdgeRef.getStartingVertex());
         }
     }
 
+    /// BORROW: `faceRef`: valid during the call
     private static collectFaceVertices(
-        face: _PolyhedralBoundedSolidFace,
+        faceRef: _PolyhedralBoundedSolidFace,
         vertices: Set<_PolyhedralBoundedSolidVertex>,
     ): void {
         let i: number;
         let j: number;
-        for (i = 0; i < face.getBoundariesList().size(); i++) {
-            for (j = 0; j < face.getBoundariesList().get(i)!.getHalfEdgesList().size(); j++) {
+        for (i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            for (j = 0; j < faceRef.getBoundariesList().get(i)!.getHalfEdgesList().size(); j++) {
                 PolyhedralBoundedSolidTopologySummary.collectVertex(
-                    face.getBoundariesList().get(i)!.getHalfEdgesList().get(j),
+                    faceRef.getBoundariesList().get(i)!.getHalfEdgesList().get(j),
                     vertices,
                 );
             }

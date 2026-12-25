@@ -28,8 +28,9 @@ export class SourcePolygonBuilder {
 
     private constructor() {}
 
-    private static toleranceOf(a: PatchMesh, b: PatchMesh): number {
-        const size = Math.sqrt(a.getFace().getArea() + b.getFace().getArea());
+    /// BORROW: `aRef`, `bRef`: valid during the call
+    private static toleranceOf(aRef: PatchMesh, bRef: PatchMesh): number {
+        const size = Math.sqrt(aRef.getFace().getArea() + bRef.getFace().getArea());
         return SourcePolygonBuilder.RELATIVE_TOLERANCE * size;
     }
 
@@ -37,27 +38,30 @@ export class SourcePolygonBuilder {
         return a.distance(b) <= tolerance;
     }
 
-    private static mergeable(a: PatchMesh, b: PatchMesh): boolean {
-        const p = a.getFace();
-        const q = b.getFace();
-        if (a.getMaterialId() !== b.getMaterialId()) {
+    /// BORROW: `aRef`, `bRef`: valid during the call
+    private static mergeable(aRef: PatchMesh, bRef: PatchMesh): boolean {
+        /// BORROW: result of `PatchMesh.getFace`; valid in this function
+        const pRef = aRef.getFace();
+        /// BORROW: result of `PatchMesh.getFace`; valid in this function
+        const qRef = bRef.getFace();
+        if (aRef.getMaterialId() !== bRef.getMaterialId()) {
             return false;
         }
-        const tolerance = SourcePolygonBuilder.toleranceOf(a, b);
-        if (p.getNormal().dotProduct(q.getNormal()) < 1.0 - SourcePolygonBuilder.COLLINEAR_SINE) {
+        const tolerance = SourcePolygonBuilder.toleranceOf(aRef, bRef);
+        if (pRef.getNormal().dotProduct(qRef.getNormal()) < 1.0 - SourcePolygonBuilder.COLLINEAR_SINE) {
             return false;
         }
-        for (let i = 0; i < q.getNumberOfVertices(); i++) {
-            const distance = p.getNormal().dotProduct(q.getPosition(i)) + p.getPlaneConstant();
+        for (let i = 0; i < qRef.getNumberOfVertices(); i++) {
+            const distance = pRef.getNormal().dotProduct(qRef.getPosition(i)) + pRef.getPlaneConstant();
             if (Math.abs(distance) > tolerance) {
                 return false;
             }
         }
         // A shared edge: two consecutive vertices of p on two vertices of q
         let shared = 0;
-        for (let i = 0; i < p.getNumberOfVertices(); i++) {
-            for (let j = 0; j < q.getNumberOfVertices(); j++) {
-                if (SourcePolygonBuilder.samePoint(p.getPosition(i), q.getPosition(j), tolerance)) {
+        for (let i = 0; i < pRef.getNumberOfVertices(); i++) {
+            for (let j = 0; j < qRef.getNumberOfVertices(); j++) {
+                if (SourcePolygonBuilder.samePoint(pRef.getPosition(i), qRef.getPosition(j), tolerance)) {
                     shared++;
                 }
             }
@@ -68,16 +72,19 @@ export class SourcePolygonBuilder {
     /**
     Same material and a shared vertex
     */
-    private static touching(a: PatchMesh, b: PatchMesh): boolean {
-        const p = a.getFace();
-        const q = b.getFace();
-        if (a.getMaterialId() !== b.getMaterialId()) {
+    /// BORROW: `aRef`, `bRef`: valid during the call
+    private static touching(aRef: PatchMesh, bRef: PatchMesh): boolean {
+        /// BORROW: result of `PatchMesh.getFace`; valid in this function
+        const pRef = aRef.getFace();
+        /// BORROW: result of `PatchMesh.getFace`; valid in this function
+        const qRef = bRef.getFace();
+        if (aRef.getMaterialId() !== bRef.getMaterialId()) {
             return false;
         }
-        const tolerance = SourcePolygonBuilder.toleranceOf(a, b);
-        for (let i = 0; i < p.getNumberOfVertices(); i++) {
-            for (let j = 0; j < q.getNumberOfVertices(); j++) {
-                if (SourcePolygonBuilder.samePoint(p.getPosition(i), q.getPosition(j), tolerance)) {
+        const tolerance = SourcePolygonBuilder.toleranceOf(aRef, bRef);
+        for (let i = 0; i < pRef.getNumberOfVertices(); i++) {
+            for (let j = 0; j < qRef.getNumberOfVertices(); j++) {
+                if (SourcePolygonBuilder.samePoint(pRef.getPosition(i), qRef.getPosition(j), tolerance)) {
                     return true;
                 }
             }
@@ -85,24 +92,31 @@ export class SourcePolygonBuilder {
         return false;
     }
 
-    private static findRoot(parent: number[], i: number): number {
-        while (parent[i] !== i) {
-            parent[i] = parent[parent[i]!]!;
-            i = parent[i]!;
+    /// BORROW: `parentRef`: valid during the call
+    private static findRoot(parentRef: number[], i: number): number {
+        while (parentRef[i] !== i) {
+            parentRef[i] = parentRef[parentRef[i]!]!;
+            i = parentRef[i]!;
         }
         return i;
     }
 
-    private static buildBoundary(members: readonly PatchMesh[], vertices: Vector3Dd[], loopStarts: number[]): boolean {
+    /// BORROW: `verticesRef`, `loopStartsRef`: valid during the call
+    private static buildBoundary(
+        members: readonly PatchMesh[],
+        verticesRef: Vector3Dd[],
+        loopStartsRef: number[],
+    ): boolean {
         const tolerance = SourcePolygonBuilder.toleranceOf(members[0]!, members[0]!);
         const edgeStart: Vector3Dd[] = [];
         const edgeEnd: Vector3Dd[] = [];
         for (let m = 0; m < members.length; m++) {
-            const patch = members[m]!.getFace();
-            const n = patch.getNumberOfVertices();
+            /// BORROW: result of `PatchMesh.getFace`; valid in this function
+            const patchRef = members[m]!.getFace();
+            const n = patchRef.getNumberOfVertices();
             for (let i = 0; i < n; i++) {
-                edgeStart.push(patch.getPosition(i));
-                edgeEnd.push(patch.getPosition((i + 1) % n));
+                edgeStart.push(patchRef.getPosition(i));
+                edgeEnd.push(patchRef.getPosition((i + 1) % n));
             }
         }
         const numberOfEdges = edgeStart.length;
@@ -150,7 +164,7 @@ export class SourcePolygonBuilder {
             }
             // Without the collinear vertices
             const n = loop.length;
-            const start = vertices.length;
+            const start = verticesRef.length;
             for (let i = 0; i < n; i++) {
                 const previous = loop[(i + n - 1) % n]!;
                 const vertex = loop[i]!;
@@ -161,29 +175,31 @@ export class SourcePolygonBuilder {
                     inward.crossProduct(outward).length() >
                     SourcePolygonBuilder.COLLINEAR_SINE * inward.length() * outward.length()
                 ) {
-                    vertices.push(vertex);
+                    verticesRef.push(vertex);
                 }
             }
-            if (vertices.length - start < 3) {
+            if (verticesRef.length - start < 3) {
                 return false;
             }
-            loopStarts.push(start);
+            loopStartsRef.push(start);
         }
-        return loopStarts.length > 0;
+        return loopStartsRef.length > 0;
     }
 
-    private static addPolygon(members: readonly PatchMesh[], level: number, sources: SourcePolygon[]): void {
+    /// BORROW: `sourcesRef`: valid during the call
+    private static addPolygon(members: readonly PatchMesh[], level: number, sourcesRef: SourcePolygon[]): void {
         const vertices: Vector3Dd[] = [];
         const loopStarts: number[] = [];
         const memberIndices: number[] = [];
         for (let m = 0; m < members.length; m++) {
             memberIndices.push(members[m]!.getIndex());
         }
-        const first = members[0]!.getFace();
+        /// BORROW: result of `PatchMesh.getFace`; valid in this function
+        const firstRef = members[0]!.getFace();
         if (!SourcePolygonBuilder.buildBoundary(members, vertices, loopStarts)) {
             if (members.length > 1) {
                 for (let m = 0; m < members.length; m++) {
-                    SourcePolygonBuilder.addPolygon([members[m]!], level, sources);
+                    SourcePolygonBuilder.addPolygon([members[m]!], level, sourcesRef);
                 }
                 return;
             }
@@ -191,17 +207,17 @@ export class SourcePolygonBuilder {
             vertices.length = 0;
             loopStarts.length = 0;
             loopStarts.push(0);
-            for (let i = 0; i < first.getNumberOfVertices(); i++) {
-                vertices.push(first.getPosition(i));
+            for (let i = 0; i < firstRef.getNumberOfVertices(); i++) {
+                vertices.push(firstRef.getPosition(i));
             }
         }
-        const index = sources.length;
-        sources.push(
+        const index = sourcesRef.length;
+        sourcesRef.push(
             new SourcePolygon(
                 index,
                 level,
-                first.getNormal(),
-                first.getPlaneConstant(),
+                firstRef.getNormal(),
+                firstRef.getPlaneConstant(),
                 vertices,
                 loopStarts,
                 memberIndices,
@@ -216,13 +232,14 @@ export class SourcePolygonBuilder {
     Builds the source polygons of levels 1 to maximumLevel from the source
     level of every mesh, and gives every member mesh the index of its polygon
     */
-    public static build(meshes: readonly PatchMesh[], maximumLevel: number, sources: SourcePolygon[]): void {
+    /// BORROW: `meshesRef`, `sourcesRef`: valid during the call
+    public static build(meshesRef: readonly PatchMesh[], maximumLevel: number, sourcesRef: SourcePolygon[]): void {
         const findRoot = SourcePolygonBuilder.findRoot;
         for (let level = 1; level <= maximumLevel; level++) {
             const candidates: PatchMesh[] = [];
-            for (let i = 0; i < meshes.length; i++) {
-                if (meshes[i]!.getSourceLevel() === level) {
-                    candidates.push(meshes[i]!);
+            for (let i = 0; i < meshesRef.length; i++) {
+                if (meshesRef[i]!.getSourceLevel() === level) {
+                    candidates.push(meshesRef[i]!);
                 }
             }
             const n = candidates.length;
@@ -279,7 +296,7 @@ export class SourcePolygonBuilder {
                         members.push(candidates[j]!);
                     }
                 }
-                SourcePolygonBuilder.addPolygon(members, level, sources);
+                SourcePolygonBuilder.addPolygon(members, level, sourcesRef);
             }
         }
     }

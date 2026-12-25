@@ -45,6 +45,7 @@ export class GalerkinState {
     private ambientRadiance: ColorRgbMutable;
     private shaftCullMode: GalerkinShaftCullMode;
 
+    /// OWN: root of the cluster tree; released with this object or by `GalerkinSolver.destroyClusters`
     private topCluster: GalerkinElement | null;
 
     private errorNorm: GalerkinErrorNorm;
@@ -63,6 +64,7 @@ export class GalerkinState {
 
     // Scratch offscreen renderer of the serial solver for the Z-visibility
     // clustering strategy (parallel Jacobi workers have their own)
+    /// OWN: made by `ScratchVisibilityStrategy.scratchInit`; released with this object or by `scratchTerminate`
     private scratchVisibilityWorkspace: ScratchVisibilityWorkspace | null;
     private scratchFrameBufferSize: number;
 
@@ -72,29 +74,38 @@ export class GalerkinState {
     private shaftCullStrategy: ShaftCullStrategy;
 
     // The faces of the scene, the input of the solve (not owned)
-    private faces: GalerkinFaceTable | null = null;
+    /// BORROW: table of the host; must outlive the solve
+    private facesRef: GalerkinFaceTable | null = null;
     // The geometry hierarchies over the faces, the input of the solve (not owned)
-    private geometries: GalerkinGeometryTable | null = null;
+    /// BORROW: table of the host; must outlive the solve
+    private geometriesRef: GalerkinGeometryTable | null = null;
     // The occluder candidates of a visibility test against the whole scene:
     // the top-level nodes of the cluster hierarchy and of the scene hierarchy
     // (not owned)
-    private clusterWorld: GalerkinCandidateList | null = null;
-    private sceneWorld: GalerkinCandidateList | null = null;
+    /// BORROW: candidate list of the `GalerkinSolver` that owns this state
+    private clusterWorldRef: GalerkinCandidateList | null = null;
+    /// BORROW: candidate list of the `GalerkinSolver` that owns this state
+    private sceneWorldRef: GalerkinCandidateList | null = null;
     // The host's visibility query, and the workspace of the serial solver
     // with it (not owned)
-    private visibility: GalerkinVisibilityQuery | null = null;
-    private visibilityWorkspace: GalerkinVisibilityWorkspace | null = null;
+    /// BORROW: visibility query of the host; must outlive the solve
+    private visibilityRef: GalerkinVisibilityQuery | null = null;
+    /// BORROW: owned by the `GalerkinSolver`; held until `GalerkinSolver.deleteVisibilityWorkspace`
+    private visibilityWorkspaceRef: GalerkinVisibilityWorkspace | null = null;
     // The top-level (surface) element of each face, by face index (null for a
     // face without element), grown by setTopLevelElement. TypeScript: its
     // length is C++'s numberOfTopLevelElements
+    /// OWN: elements released with this object or by `GalerkinSolver.destroyTopLevelElement`
     private topLevelElements: Array<GalerkinElement | null> = [];
     // The cluster element of each node of the cluster hierarchy, by node index
     // (null for the nodes of the scene hierarchy)
+    /// ARENA: cluster of the tree of the top cluster; held until `ClusterCreationStrategy.destroyClusterHierarchy`
     private readonly clusterElements: Array<GalerkinElement | null> = [];
     // The radiometric summary of the faces, an input of the solve
     private radiometry: GalerkinRadiometry = new GalerkinRadiometry();
     // The direct potentials of the faces, an input of the solve (not owned)
-    private directPotentials: GalerkinDirectPotentials | null = null;
+    /// BORROW: table of the host, or `noDirectPotentials` of the solver
+    private directPotentialsRef: GalerkinDirectPotentials | null = null;
     // The output of the solve: set by an iteration that changed the radiance
     // of the faces, cleared by the host once it has read the new radiance
     private radianceChanged = false;
@@ -102,6 +113,7 @@ export class GalerkinState {
     private readonly shadowStatistics = new RenderRayStatistics();
 
     // Form factor scratch owned by the solver
+    /// OWN: part of this object; released with it
     private readonly formFactorWorkspace = new FormFactorWorkspace(this.shadowStatistics);
 
     private static readonly MINIMUM_TOP_LEVEL_CAPACITY = 64;
@@ -136,18 +148,23 @@ export class GalerkinState {
     private readonly sourceQuadCubatureRule: QuadrilateralCubatureRule;
     private readonly clusterRule: BoxCubatureRule;
 
+    /// OWN: part of this object until `GalerkinState.prepareElements`
     private elements: GalerkinElementTable | null = null;
+    /// OWN: part of this object until `GalerkinState.prepareElements` or `GalerkinState.prepareLinks`
     private links: GalerkinLinkTable | null = null;
+    /// OWN: part of this object until `GalerkinState.prepareElements`
     private linkLists: GalerkinLinkListTable | null = null;
     // Where the tables are allocated: null for the heap (HeapArrayAllocator);
     // a SharedArrayAllocator for parallel Jacobi (RefinementWorkers)
-    private arrayAllocator: ArrayAllocator | null = null;
+    /// BORROW: allocator of the caller, null for ordinary arrays; must outlive this state
+    private arrayAllocatorRef: ArrayAllocator | null = null;
 
     /**
     Sets where the tables of the solve are allocated (null: the heap); only
     before they exist (the first element)
     */
-    public setArrayAllocator(allocator: ArrayAllocator | null): void {
+    /// BORROW: `allocatorRef`: kept in attribute `arrayAllocatorRef`
+    public setArrayAllocator(allocatorRef: ArrayAllocator | null): void {
         if (this.elements !== null) {
             VsdkLogger.reportMessage(
                 null,
@@ -156,7 +173,7 @@ export class GalerkinState {
                 "The Galerkin tables already exist",
             );
         }
-        this.arrayAllocator = allocator;
+        this.arrayAllocatorRef = allocatorRef;
     }
 
     /** True once the element table of the solve exists (prepareElements) */
@@ -164,14 +181,18 @@ export class GalerkinState {
         return this.elements !== null;
     }
 
+    /// BORROW (return): attribute `arrayAllocatorRef`, result of `HeapArrayAllocator.getInstance`
     public getArrayAllocator(): ArrayAllocator {
-        return this.arrayAllocator ?? HeapArrayAllocator.getInstance();
+        return this.arrayAllocatorRef ?? HeapArrayAllocator.getInstance();
     }
 
     /**
     TypeScript, parallel Jacobi worker (RefinementWorkers): the tables of the
     solve become the attached views of the owner's shared tables
     */
+    /// OWN: `inElements`: ownership passes to `elements`
+    /// OWN: `inLinks`: ownership passes to `links`
+    /// OWN: `inLinkLists`: ownership passes to `linkLists`
     public setAttachedTables(
         inElements: GalerkinElementTable,
         inLinks: GalerkinLinkTable,
@@ -191,6 +212,7 @@ export class GalerkinState {
     allocated through getArrayAllocator (the heap, or shared memory for
     parallel Jacobi, step 11.2 of the shared memory plan)
     */
+    /// BORROW (return): attribute `elements`
     public prepareElements(): GalerkinElementTable {
         const coefficients = GalerkinState.basisSizeOf(this.basisType);
         if (this.elements !== null && this.elements.getCoefficientsPerElement() === coefficients) {
@@ -214,6 +236,7 @@ export class GalerkinState {
     }
 
     /** The element table of the solve (see prepareElements) */
+    /// BORROW (return): attribute `elements`
     public getElements(): GalerkinElementTable {
         return this.elements!;
     }
@@ -225,24 +248,27 @@ export class GalerkinState {
     over the same element table is kept)
     */
     public prepareLinks(): void {
-        const elementTable = this.prepareElements();
+        /// BORROW: result of `GalerkinState.prepareElements`; valid in this function
+        const elementTableRef = this.prepareElements();
         const coefficients = GalerkinState.coefficientsPerLink(this.basisType);
         if (
             this.links !== null &&
             this.links.getCoefficientsPerLink() === coefficients &&
-            this.links.getElements() === elementTable
+            this.links.getElements() === elementTableRef
         ) {
             return;
         }
-        this.links = new GalerkinLinkTable(coefficients, elementTable, this.getArrayAllocator());
+        this.links = new GalerkinLinkTable(coefficients, elementTableRef, this.getArrayAllocator());
     }
 
     /** The link list table of the solve, created with the element table (prepareElements) */
+    /// BORROW (return): attribute `linkLists`
     public getLinkLists(): GalerkinLinkListTable {
         return this.linkLists!;
     }
 
     /** The link table of the solve (see prepareLinks) */
+    /// BORROW (return): attribute `links`
     public getLinks(): GalerkinLinkTable {
         return this.links!;
     }
@@ -267,22 +293,27 @@ export class GalerkinState {
         return basisSize * basisSize;
     }
 
+    /// BORROW (return): attribute `receiverTriangleCubatureRule`
     public getReceiverTriangleCubatureRule(): CubatureRule {
         return this.receiverTriangleCubatureRule;
     }
 
+    /// BORROW (return): attribute `receiverQuadCubatureRule`
     public getReceiverQuadCubatureRule(): CubatureRule {
         return this.receiverQuadCubatureRule;
     }
 
+    /// BORROW (return): attribute `sourceTriangleCubatureRule`
     public getSourceTriangleCubatureRule(): CubatureRule {
         return this.sourceTriangleCubatureRule;
     }
 
+    /// BORROW (return): attribute `sourceQuadCubatureRule`
     public getSourceQuadCubatureRule(): CubatureRule {
         return this.sourceQuadCubatureRule;
     }
 
+    /// BORROW (return): attribute `clusterRule`
     public getClusterRule(): CubatureRule {
         return this.clusterRule;
     }
@@ -296,62 +327,79 @@ export class GalerkinState {
     }
 
     /** The faces of the solve, bound before any surface element is created */
+    /// BORROW (return): attribute `facesRef`
     public getFaces(): GalerkinFaceTable | null {
-        return this.faces;
+        return this.facesRef;
     }
 
-    public setFaces(inFaces: GalerkinFaceTable | null): void {
-        this.faces = inFaces;
+    /// BORROW: `inFacesRef`: kept in attribute `facesRef`
+    public setFaces(inFacesRef: GalerkinFaceTable | null): void {
+        this.facesRef = inFacesRef;
     }
 
     /** The geometry hierarchies of the solve, bound before the clusters are created */
+    /// BORROW (return): attribute `geometriesRef`
     public getGeometries(): GalerkinGeometryTable | null {
-        return this.geometries;
+        return this.geometriesRef;
     }
 
-    public setGeometries(inGeometries: GalerkinGeometryTable | null): void {
-        this.geometries = inGeometries;
+    /// BORROW: `inGeometriesRef`: kept in attribute `geometriesRef`
+    public setGeometries(inGeometriesRef: GalerkinGeometryTable | null): void {
+        this.geometriesRef = inGeometriesRef;
     }
 
     /** The top-level nodes of the cluster hierarchy, as occluder candidates */
+    /// BORROW (return): attribute `clusterWorldRef`
     public getClusterWorld(): GalerkinCandidateList | null {
-        return this.clusterWorld;
+        return this.clusterWorldRef;
     }
 
     /** The top-level nodes of the scene hierarchy, as occluder candidates */
+    /// BORROW (return): attribute `sceneWorldRef`
     public getSceneWorld(): GalerkinCandidateList | null {
-        return this.sceneWorld;
+        return this.sceneWorldRef;
     }
 
-    public setWorlds(inClusterWorld: GalerkinCandidateList | null, inSceneWorld: GalerkinCandidateList | null): void {
-        this.clusterWorld = inClusterWorld;
-        this.sceneWorld = inSceneWorld;
+    /// BORROW: `inClusterWorldRef`: kept in attribute `clusterWorldRef`
+    /// BORROW: `inSceneWorldRef`: kept in attribute `sceneWorldRef`
+    public setWorlds(
+        inClusterWorldRef: GalerkinCandidateList | null,
+        inSceneWorldRef: GalerkinCandidateList | null,
+    ): void {
+        this.clusterWorldRef = inClusterWorldRef;
+        this.sceneWorldRef = inSceneWorldRef;
     }
 
     /** The host's visibility query, bound before the first iteration */
+    /// BORROW (return): attribute `visibilityRef`
     public getVisibility(): GalerkinVisibilityQuery | null {
-        return this.visibility;
+        return this.visibilityRef;
     }
 
     /** The workspace of the visibility query for the serial solver */
+    /// BORROW (return): attribute `visibilityWorkspaceRef`
     public getVisibilityWorkspace(): GalerkinVisibilityWorkspace | null {
-        return this.visibilityWorkspace;
+        return this.visibilityWorkspaceRef;
     }
 
+    /// BORROW: `inVisibilityRef`: kept in attribute `visibilityRef`
+    /// BORROW: `inVisibilityWorkspaceRef`: kept in attribute `visibilityWorkspaceRef`
     public setVisibility(
-        inVisibility: GalerkinVisibilityQuery | null,
-        inVisibilityWorkspace: GalerkinVisibilityWorkspace | null,
+        inVisibilityRef: GalerkinVisibilityQuery | null,
+        inVisibilityWorkspaceRef: GalerkinVisibilityWorkspace | null,
     ): void {
-        this.visibility = inVisibility;
-        this.visibilityWorkspace = inVisibilityWorkspace;
+        this.visibilityRef = inVisibilityRef;
+        this.visibilityWorkspaceRef = inVisibilityWorkspaceRef;
     }
 
     /** Top-level element of a face, without checks (hot path) */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree by the solver
     public topLevelElement(faceIndex: number): GalerkinElement {
         return this.topLevelElements[faceIndex]!;
     }
 
     /** Top-level element of a face, or null when the face has none */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree by the solver
     public topLevelElementOrNull(faceIndex: number): GalerkinElement | null {
         if (faceIndex < 0 || faceIndex >= this.topLevelElements.length) {
             return null;
@@ -363,6 +411,7 @@ export class GalerkinState {
     Binds the top-level element of a face; the table grows to the face index,
     with null for the faces without element
     */
+    /// OWN: `element`: ownership passes to `topLevelElements`; released with this object
     public setTopLevelElement(faceIndex: number, element: GalerkinElement | null): void {
         const numberOfTopLevelElements = this.topLevelElements.length;
         if (faceIndex >= numberOfTopLevelElements) {
@@ -384,6 +433,7 @@ export class GalerkinState {
     }
 
     /** Cluster element of a node of the cluster hierarchy, or null */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree by the solver
     public clusterElement(node: number): GalerkinElement | null {
         if (node < 0 || node >= this.clusterElements.length) {
             return null;
@@ -395,11 +445,13 @@ export class GalerkinState {
     Binds the cluster element of a node; the table grows to the node index, with
     null for the nodes without cluster
     */
-    public setClusterElement(node: number, element: GalerkinElement | null): void {
+    /// ARENA: `elementRef`: cluster of the tree of the top cluster; held until
+    /// `ClusterCreationStrategy.destroyClusterHierarchy`
+    public setClusterElement(node: number, elementRef: GalerkinElement | null): void {
         while (this.clusterElements.length <= node) {
             this.clusterElements.push(null);
         }
-        this.clusterElements[node] = element;
+        this.clusterElements[node] = elementRef;
     }
 
     /** Forgets the cluster elements (it does not delete them) */
@@ -420,12 +472,14 @@ export class GalerkinState {
         this.radiometry = inRadiometry;
     }
 
+    /// BORROW (return): attribute `directPotentialsRef`
     public getDirectPotentials(): GalerkinDirectPotentials | null {
-        return this.directPotentials;
+        return this.directPotentialsRef;
     }
 
-    public setDirectPotentials(inDirectPotentials: GalerkinDirectPotentials | null): void {
-        this.directPotentials = inDirectPotentials;
+    /// BORROW: `inDirectPotentialsRef`: kept in attribute `directPotentialsRef`
+    public setDirectPotentials(inDirectPotentialsRef: GalerkinDirectPotentials | null): void {
+        this.directPotentialsRef = inDirectPotentialsRef;
     }
 
     /** Whether an iteration changed the radiance of the faces since the host last read it */
@@ -438,6 +492,7 @@ export class GalerkinState {
     }
 
     /** Shadow rays of the solve, with the ones the shadow cache answered */
+    /// BORROW (return): attribute `shadowStatistics`
     public getShadowStatistics(): RenderRayStatistics {
         return this.shadowStatistics;
     }
@@ -494,15 +549,17 @@ export class GalerkinState {
 
         // The form factor workspace sizes its per-node arrays for at most
         // MAXIMUM_CUBATURE_NODES nodes per rule
-        const rules: CubatureRule[] = [
+        /// BORROW: a cubature rule of this state; valid in this function
+        const rulesRef: CubatureRule[] = [
             this.receiverTriangleCubatureRule,
             this.receiverQuadCubatureRule,
             this.sourceTriangleCubatureRule,
             this.sourceQuadCubatureRule,
             this.clusterRule,
         ];
-        for (const rule of rules) {
-            if (rule.getNumberOfNodes() > FormFactorWorkspace.MAXIMUM_CUBATURE_NODES) {
+        /// BORROW: a cubature rule of this state; valid in this function
+        for (const ruleRef of rulesRef) {
+            if (ruleRef.getNumberOfNodes() > FormFactorWorkspace.MAXIMUM_CUBATURE_NODES) {
                 VsdkLogger.reportMessage(
                     this,
                     VsdkLogger.FATAL_ERROR,
@@ -651,10 +708,12 @@ export class GalerkinState {
         this.shaftCullMode = value;
     }
 
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree by the solver
     public getTopCluster(): GalerkinElement | null {
         return this.topCluster;
     }
 
+    /// OWN: `value`: ownership passes to this state; released with it
     public setTopCluster(value: GalerkinElement | null): void {
         this.topCluster = value;
     }
@@ -723,10 +782,12 @@ export class GalerkinState {
         this.clusteringStrategy = value;
     }
 
+    /// BORROW (return): attribute `scratchVisibilityWorkspace`
     public getScratchVisibilityWorkspace(): ScratchVisibilityWorkspace | null {
         return this.scratchVisibilityWorkspace;
     }
 
+    /// OWN: `value`: ownership passes to this state; released with it
     public setScratchVisibilityWorkspace(value: ScratchVisibilityWorkspace | null): void {
         this.scratchVisibilityWorkspace = value;
     }
@@ -755,6 +816,7 @@ export class GalerkinState {
         return this.shaftCullStrategy;
     }
 
+    /// BORROW (return): attribute `formFactorWorkspace`
     public getFormFactorWorkspace(): FormFactorWorkspace {
         return this.formFactorWorkspace;
     }

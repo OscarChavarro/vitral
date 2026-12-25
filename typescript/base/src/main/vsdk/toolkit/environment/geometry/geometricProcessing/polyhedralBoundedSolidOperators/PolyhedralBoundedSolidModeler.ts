@@ -52,53 +52,63 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
 
     /**
     Applies a transformation matrix to all vertices in the solid.
-    @param solid target solid instance.
+    @param solidRef target solid instance.
     @param transformation transformation matrix to apply.
     */
-    public static applyTransformation(solid: PolyhedralBoundedSolid, transformation: Matrix4x4d): void {
+    /// BORROW: `solidRef`: valid during the call
+    public static applyTransformation(solidRef: PolyhedralBoundedSolid, transformation: Matrix4x4d): void {
         let i: number;
-        for (i = 0; i < solid.getVerticesList().size(); i++) {
-            const vertex = solid.getVerticesList().get(i)!;
-            vertex.setPosition(transformation.multiply(vertex.getPosition()));
+        for (i = 0; i < solidRef.getVerticesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const vertexRef = solidRef.getVerticesList().get(i)!;
+            vertexRef.setPosition(transformation.multiply(vertexRef.getPosition()));
         }
     }
 
-    private static findWireSweepEnds(solid: PolyhedralBoundedSolid): _PolyhedralBoundedSolidHalfEdge[] {
-        let first: _PolyhedralBoundedSolidHalfEdge;
-        let last: _PolyhedralBoundedSolidHalfEdge;
+    /// BORROW: `solidRef`: valid during the call
+    private static findWireSweepEnds(solidRef: PolyhedralBoundedSolid): _PolyhedralBoundedSolidHalfEdge[] {
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, result of
+        /// `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        let firstRef: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        let lastRef: _PolyhedralBoundedSolidHalfEdge;
 
-        first = solid.getPolygonsList().get(0)!.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
-        while (first.getParentEdge() !== first.next()!.getParentEdge()) {
-            first = first.next()!;
+        firstRef = solidRef.getPolygonsList().get(0)!.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
+        while (firstRef.getParentEdge() !== firstRef.next()!.getParentEdge()) {
+            firstRef = firstRef.next()!;
         }
-        last = first.next()!;
-        while (last.getParentEdge() !== last.next()!.getParentEdge()) {
-            last = last.next()!;
+        lastRef = firstRef.next()!;
+        while (lastRef.getParentEdge() !== lastRef.next()!.getParentEdge()) {
+            lastRef = lastRef.next()!;
         }
-        return [first, last];
+        return [firstRef, lastRef];
     }
 
     private static isOnXAxis(p: Vector3Dd, tolerance: number): boolean {
         return Math.abs(p.y()) <= tolerance && Math.abs(p.z()) <= tolerance;
     }
 
-    private static collapseFaceToAxisVertex(face: _PolyhedralBoundedSolidFace | null, x: number): void {
-        if (face === null) {
+    /// BORROW: `faceRef`: valid during the call
+    private static collapseFaceToAxisVertex(faceRef: _PolyhedralBoundedSolidFace | null, x: number): void {
+        if (faceRef === null) {
             return;
         }
 
         let i: number;
-        for (i = 0; i < face.getBoundariesList().size(); i++) {
-            const loop = face.getBoundariesList().get(i)!;
-            const start = loop.getBoundaryStartHalfEdge();
-            let he = start;
-            if (he === null) {
+        for (i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = faceRef.getBoundariesList().get(i)!;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            const startRef = loopRef.getBoundaryStartHalfEdge();
+            /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let heRef = startRef;
+            if (heRef === null) {
                 continue;
             }
             do {
-                he!.getStartingVertex().setPosition(new Vector3Dd(x, 0.0, 0.0));
-                he = he!.next();
-            } while (he !== null && he !== start);
+                heRef!.getStartingVertex().setPosition(new Vector3Dd(x, 0.0, 0.0));
+                heRef = heRef!.next();
+            } while (heRef !== null && heRef !== startRef);
         }
     }
 
@@ -107,85 +117,94 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
     construction style of [MANT1988] 12.2 and 12.5.
 
     PRE:
-    - `solid` is a wire-like profile (single face, open loop)
+    - `solidRef` is a wire-like profile (single face, open loop)
     - profile lies on `z = 0`
     - `numberOfFaces >= 3`
     */
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place
     public static rotationalSweepExtrudeWireAroundXAxis(
-        solid: PolyhedralBoundedSolid | null,
+        solidRef: PolyhedralBoundedSolid | null,
         numberOfFaces: number,
     ): void {
-        if (solid === null || solid.getPolygonsList().size() < 1 || numberOfFaces < 3) {
+        if (solidRef === null || solidRef.getPolygonsList().size() < 1 || numberOfFaces < 3) {
             return;
         }
 
-        const ends = PolyhedralBoundedSolidModeler.findWireSweepEnds(solid);
-        const first = ends[0]!;
-        let last = ends[1]!;
-        const headf = solid.getPolygonsList().get(0);
+        const ends = PolyhedralBoundedSolidModeler.findWireSweepEnds(solidRef);
+        /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid
+        const firstRef = ends[0]!;
+        /// BORROW: element of `ends`, `scanRef`; valid in this function
+        let lastRef = ends[1]!;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        const headfRef = solidRef.getPolygonsList().get(0);
 
         const axisTolerance = VSDK.EPSILON * 100.0;
-        const firstEndpointPosition = new Vector3Dd(first.next()!.getStartingVertex().getPosition());
-        const lastEndpointPosition = new Vector3Dd(last.next()!.getStartingVertex().getPosition());
+        const firstEndpointPosition = new Vector3Dd(firstRef.next()!.getStartingVertex().getPosition());
+        const lastEndpointPosition = new Vector3Dd(lastRef.next()!.getStartingVertex().getPosition());
         const firstEndpointOnAxis = PolyhedralBoundedSolidModeler.isOnXAxis(firstEndpointPosition, axisTolerance);
         const lastEndpointOnAxis = PolyhedralBoundedSolidModeler.isOnXAxis(lastEndpointPosition, axisTolerance);
 
-        let cfirst: _PolyhedralBoundedSolidHalfEdge;
-        let scan: _PolyhedralBoundedSolidHalfEdge | null = null;
+        /// BORROW: `firstRef`, result of `_PolyhedralBoundedSolidHalfEdge.mirrorHalfEdge`, result of
+        /// `_PolyhedralBoundedSolidHalfEdge.previous`; valid in this function
+        let cfirstRef: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`, result of
+        /// `_PolyhedralBoundedSolidHalfEdge.mirrorHalfEdge`; valid in this function
+        let scanRef: _PolyhedralBoundedSolidHalfEdge | null = null;
         let v: Vector3Dd;
         let rotation: Matrix4x4d;
 
-        cfirst = first;
+        cfirstRef = firstRef;
         rotation = new Matrix4x4d();
         rotation = rotation.axisRotation((2 * Math.PI) / numberOfFaces, 1, 0, 0);
 
         let i: number;
         for (i = 0; i < numberOfFaces - 1; i++) {
-            v = rotation.multiply(cfirst.next()!.getStartingVertex().getPosition());
+            v = rotation.multiply(cfirstRef.next()!.getStartingVertex().getPosition());
             PolyhedralBoundedSolidEulerOperators.lmev(
-                solid,
-                cfirst.next(),
-                cfirst.next(),
-                solid.getMaxVertexId() + 1,
+                solidRef,
+                cfirstRef.next(),
+                cfirstRef.next(),
+                solidRef.getMaxVertexId() + 1,
                 v,
             );
-            scan = cfirst.next();
+            scanRef = cfirstRef.next();
 
-            while (scan !== last.next()) {
-                v = rotation.multiply(scan!.previous()!.getStartingVertex().getPosition());
+            while (scanRef !== lastRef.next()) {
+                v = rotation.multiply(scanRef!.previous()!.getStartingVertex().getPosition());
                 PolyhedralBoundedSolidEulerOperators.lmev(
-                    solid,
-                    scan!.previous(),
-                    scan!.previous(),
-                    solid.getMaxVertexId() + 1,
+                    solidRef,
+                    scanRef!.previous(),
+                    scanRef!.previous(),
+                    solidRef.getMaxVertexId() + 1,
                     v,
                 );
                 PolyhedralBoundedSolidEulerOperators.lmef(
-                    solid,
-                    scan!.previous()!.previous(),
-                    scan!.next(),
-                    solid.getMaxFaceId() + 1,
+                    solidRef,
+                    scanRef!.previous()!.previous(),
+                    scanRef!.next(),
+                    solidRef.getMaxFaceId() + 1,
                 );
-                scan = scan!.next()!.next()!.mirrorHalfEdge();
+                scanRef = scanRef!.next()!.next()!.mirrorHalfEdge();
             }
-            last = scan!;
-            cfirst = cfirst.next()!.next()!.mirrorHalfEdge()!;
+            lastRef = scanRef!;
+            cfirstRef = cfirstRef.next()!.next()!.mirrorHalfEdge()!;
         }
 
-        const tailf = PolyhedralBoundedSolidEulerOperators.lmef(
-            solid,
-            cfirst.next(),
-            first.mirrorHalfEdge(),
-            solid.getMaxFaceId() + 1,
+        /// ARENA: face of the solid's `polygonsList`; released with the solid
+        const tailfRef = PolyhedralBoundedSolidEulerOperators.lmef(
+            solidRef,
+            cfirstRef.next(),
+            firstRef.mirrorHalfEdge(),
+            solidRef.getMaxFaceId() + 1,
         );
-        while (cfirst !== scan) {
+        while (cfirstRef !== scanRef) {
             PolyhedralBoundedSolidEulerOperators.lmef(
-                solid,
-                cfirst,
-                cfirst.next()!.next()!.next(),
-                solid.getMaxFaceId() + 1,
+                solidRef,
+                cfirstRef,
+                cfirstRef.next()!.next()!.next(),
+                solidRef.getMaxFaceId() + 1,
             );
-            cfirst = cfirst.previous()!.mirrorHalfEdge()!.previous()!;
+            cfirstRef = cfirstRef.previous()!.mirrorHalfEdge()!.previous()!;
         }
 
         // [MANT1988] 12.2: if a profile endpoint lies on the rotation axis,
@@ -194,64 +213,66 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
         // the cap of its last endpoint, and the face that closes the sweep
         // the one of the first.
         if (firstEndpointOnAxis) {
-            PolyhedralBoundedSolidModeler.collapseFaceToAxisVertex(tailf, firstEndpointPosition.x());
+            PolyhedralBoundedSolidModeler.collapseFaceToAxisVertex(tailfRef, firstEndpointPosition.x());
         }
         if (lastEndpointOnAxis) {
-            PolyhedralBoundedSolidModeler.collapseFaceToAxisVertex(headf, lastEndpointPosition.x());
+            PolyhedralBoundedSolidModeler.collapseFaceToAxisVertex(headfRef, lastEndpointPosition.x());
         }
         if (firstEndpointOnAxis || lastEndpointOnAxis) {
-            PolyhedralBoundedSolidTopologyEditing.maximizeFaces(solid);
+            PolyhedralBoundedSolidTopologyEditing.maximizeFaces(solidRef);
         }
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solidRef, false);
     }
 
-    private static isBreakMarker(curve: ParametricCurve, segmentIndex: number): boolean {
-        return curve.getTypes()[segmentIndex] === ParametricCurve.BREAK;
+    /// BORROW: `curveRef`: valid during the call
+    private static isBreakMarker(curveRef: ParametricCurve, segmentIndex: number): boolean {
+        return curveRef.getTypes()[segmentIndex] === ParametricCurve.BREAK;
     }
 
-    private static sampleCurveSegment(curve: ParametricCurve, segmentIndex: number): Vector3Dd[] {
+    /// BORROW: `curveRef`: valid during the call
+    private static sampleCurveSegment(curveRef: ParametricCurve, segmentIndex: number): Vector3Dd[] {
         // Approximate one parametric segment as a polyLine.
-        return curve.calculatePoints(segmentIndex, false);
+        return curveRef.calculatePoints(segmentIndex, false);
     }
 
     private static startLoopWithSeedPoint(state: _BoundaryRepresentationFromCurveBuildState, point: Vector3Dd): void {
-        state.beginningOfLoop = false;
-        if (state.firstLoop) {
+        state.setBeginningOfLoop(false);
+        if (state.isFirstLoop()) {
             // [MANT1988] 12.2: first contour starts with MVFS.
             PolyhedralBoundedSolidEulerOperators.mvfs(
-                state.solid,
+                state.getSolid(),
                 new Vector3Dd(point),
-                state.nextVertexId,
-                state.nextFaceId,
+                state.getNextVertexId(),
+                state.getNextFaceId(),
             );
-            state.nextVertexId++;
-            state.nextFaceId++;
+            state.setNextVertexId(state.getNextVertexId() + 1);
+            state.setNextFaceId(state.getNextFaceId() + 1);
         } else {
             // Additional contours are connected and converted into rings.
             PolyhedralBoundedSolidEulerOperators.smev(
-                state.solid,
+                state.getSolid(),
                 1,
-                state.nextVertexId - 1,
-                state.nextVertexId,
+                state.getNextVertexId() - 1,
+                state.getNextVertexId(),
                 new Vector3Dd(point),
             );
-            state.nextVertexId++;
+            state.setNextVertexId(state.getNextVertexId() + 1);
             PolyhedralBoundedSolidEulerOperators.kemr(
-                state.solid,
+                state.getSolid(),
                 1,
                 1,
-                state.nextVertexId - 2,
-                state.nextVertexId - 1,
-                state.nextVertexId - 1,
-                state.nextVertexId - 2,
+                state.getNextVertexId() - 2,
+                state.getNextVertexId() - 1,
+                state.getNextVertexId() - 1,
+                state.getNextVertexId() - 2,
             );
-            state.lastLoopStartVertexId = state.nextVertexId - 1;
+            state.setLastLoopStartVertexId(state.getNextVertexId() - 1);
         }
 
-        state.firstPointInLoop = new Vector3Dd(point);
-        state.lastAcceptedPoint = new Vector3Dd(point);
-        state.verticesInCurrentLoop = 1;
+        state.setFirstPointInLoop(new Vector3Dd(point));
+        state.setLastAcceptedPoint(new Vector3Dd(point));
+        state.setVerticesInCurrentLoop(1);
     }
 
     private static shouldAcceptPolyLinePoint(
@@ -259,22 +280,22 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
         point: Vector3Dd,
     ): boolean {
         return (
-            Vector3Dd.distance(point, state.lastAcceptedPoint!) > state.weldEpsilon &&
-            Vector3Dd.distance(point, state.firstPointInLoop!) > state.weldEpsilon
+            Vector3Dd.distance(point, state.getLastAcceptedPoint()!) > state.getWeldEpsilon() &&
+            Vector3Dd.distance(point, state.getFirstPointInLoop()!) > state.getWeldEpsilon()
         );
     }
 
     private static appendPointToCurrentLoop(state: _BoundaryRepresentationFromCurveBuildState, point: Vector3Dd): void {
         PolyhedralBoundedSolidEulerOperators.smev(
-            state.solid,
+            state.getSolid(),
             1,
-            state.nextVertexId - 1,
-            state.nextVertexId,
+            state.getNextVertexId() - 1,
+            state.getNextVertexId(),
             new Vector3Dd(point),
         );
-        state.nextVertexId++;
-        state.lastAcceptedPoint = new Vector3Dd(point);
-        state.verticesInCurrentLoop++;
+        state.setNextVertexId(state.getNextVertexId() + 1);
+        state.setLastAcceptedPoint(new Vector3Dd(point));
+        state.setVerticesInCurrentLoop(state.getVerticesInCurrentLoop() + 1);
     }
 
     private static processSampledSegment(
@@ -284,7 +305,7 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
         let j: number;
         for (j = 0; j < polyline.length; j++) {
             const point = polyline[j]!;
-            if (state.beginningOfLoop) {
+            if (state.isBeginningOfLoop()) {
                 PolyhedralBoundedSolidModeler.startLoopWithSeedPoint(state, point);
             } else if (PolyhedralBoundedSolidModeler.shouldAcceptPolyLinePoint(state, point)) {
                 PolyhedralBoundedSolidModeler.appendPointToCurrentLoop(state, point);
@@ -293,44 +314,47 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
     }
 
     private static closeLoopWithMef(state: _BoundaryRepresentationFromCurveBuildState): void {
-        if (state.verticesInCurrentLoop < 3) {
+        if (state.getVerticesInCurrentLoop() < 3) {
             Logger.reportMessage(
                 null,
                 VSDK.WARNING,
                 "closeLoopWithMef",
                 "Degenerate glyph loop with " +
-                    state.verticesInCurrentLoop +
+                    state.getVerticesInCurrentLoop() +
                     " distinct vertices after welding; result may be invalid.",
             );
         }
 
         // [MANT1988] 12.2: close current wire by creating the face boundary.
         PolyhedralBoundedSolidEulerOperators.mef(
-            state.solid,
+            state.getSolid(),
             1,
             1,
-            state.lastLoopStartVertexId,
-            state.lastLoopStartVertexId + 1,
-            state.nextVertexId - 1,
-            state.nextVertexId - 2,
-            state.nextFaceId,
+            state.getLastLoopStartVertexId(),
+            state.getLastLoopStartVertexId() + 1,
+            state.getNextVertexId() - 1,
+            state.getNextVertexId() - 2,
+            state.getNextFaceId(),
         );
-        state.nextFaceId++;
+        state.setNextFaceId(state.getNextFaceId() + 1);
 
-        if (!state.firstLoop) {
+        if (!state.isFirstLoop()) {
             // For inner contours, merge ring into the first face.
-            PolyhedralBoundedSolidEulerOperators.kfmrh(state.solid, 2, state.nextFaceId - 1);
+            PolyhedralBoundedSolidEulerOperators.kfmrh(state.getSolid(), 2, state.getNextFaceId() - 1);
         }
-        state.firstLoop = false;
-        state.beginningOfLoop = true;
-        state.lastAcceptedPoint = null;
-        state.verticesInCurrentLoop = 0;
+        state.setFirstLoop(false);
+        state.setBeginningOfLoop(true);
+        state.setLastAcceptedPoint(null);
+        state.setVerticesInCurrentLoop(0);
     }
 
-    public static createBrepFromParametricCurve(curve: ParametricCurve): PolyhedralBoundedSolid {
+    /// BORROW: `curveRef`: valid during the call
+    /// OWN (return): new solid; the caller owns it
+    public static createBrepFromParametricCurve(curveRef: ParametricCurve): PolyhedralBoundedSolid {
         let i: number;
         const state = new _BoundaryRepresentationFromCurveBuildState();
-        const minMax = curve.getMinMax();
+        /// OWN: released at the end of this function
+        const minMax = curveRef.getMinMax();
         let dx: number;
         let dy: number;
         let dz: number;
@@ -349,9 +373,11 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
             dz = minMax[5]! - minMax[2]!;
             bboxDiagonal = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (Number.isFinite(bboxDiagonal) && bboxDiagonal > 0.0) {
-                state.weldEpsilon = Math.max(
-                    PolyhedralBoundedSolidNumericPolicy.BREP_BIG_EPSILON,
-                    PolyhedralBoundedSolidModeler.GLYPH_WELD_RELATIVE_FACTOR * bboxDiagonal,
+                state.setWeldEpsilon(
+                    Math.max(
+                        PolyhedralBoundedSolidNumericPolicy.BREP_BIG_EPSILON,
+                        PolyhedralBoundedSolidModeler.GLYPH_WELD_RELATIVE_FACTOR * bboxDiagonal,
+                    ),
                 );
             } else {
                 Logger.reportMessage(
@@ -363,38 +389,39 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
             }
         }
 
-        for (i = 1; i < curve.getTypes().length; i++) {
-            if (PolyhedralBoundedSolidModeler.isBreakMarker(curve, i)) {
+        for (i = 1; i < curveRef.getTypes().length; i++) {
+            if (PolyhedralBoundedSolidModeler.isBreakMarker(curveRef, i)) {
                 i++;
                 PolyhedralBoundedSolidModeler.closeLoopWithMef(state);
                 continue;
             }
             PolyhedralBoundedSolidModeler.processSampledSegment(
                 state,
-                PolyhedralBoundedSolidModeler.sampleCurveSegment(curve, i),
+                PolyhedralBoundedSolidModeler.sampleCurveSegment(curveRef, i),
             );
         }
 
         PolyhedralBoundedSolidModeler.closeLoopWithMef(state);
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(state.solid, false);
-        return state.solid;
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(state.getSolid(), false);
+        return state.getSolid();
     }
 
     /**
     Convenience wrapper over `_PolyhedralBoundedSolidSplitter.split`.
 
-    Splits `inSolid` by `inSplittingPlane` and appends resulting pieces to
+    Splits `inSolidRef` by `inSplittingPlane` and appends resulting pieces to
     `outSolidsAbove` and `outSolidsBelow`.
     */
+    /// BORROW: `inSolidRef`: valid during the call
     public static split(
-        inSolid: PolyhedralBoundedSolid,
+        inSolidRef: PolyhedralBoundedSolid,
         inSplittingPlane: InfinitePlane,
         outSolidsAbove: PolyhedralBoundedSolid[],
         outSolidsBelow: PolyhedralBoundedSolid[],
     ): void {
         try {
-            _PolyhedralBoundedSolidSplitter.split(inSolid, inSplittingPlane, outSolidsAbove, outSolidsBelow);
+            _PolyhedralBoundedSolidSplitter.split(inSolidRef, inSplittingPlane, outSolidsAbove, outSolidsBelow);
         } catch (e) {
             if (e instanceof VSDKFatalException) {
                 throw new SolidOperationFailedException("Split failed: " + (e.getMessage() ?? "null"), e);
@@ -440,20 +467,23 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
     @throws SolidOperationFailedException when the operation fails or lost
         the solid
     */
+    /// BORROW: `inSolidARef`, `inSolidBRef`: valid during the call
+    /// OWN (return): new solid; the caller owns it
     public static setOp(
-        inSolidA: PolyhedralBoundedSolid,
-        inSolidB: PolyhedralBoundedSolid,
+        inSolidARef: PolyhedralBoundedSolid,
+        inSolidBRef: PolyhedralBoundedSolid,
         op: number,
         withDebug = false,
         maximizeResultFaces = true,
         doStrictValidation = true,
     ): PolyhedralBoundedSolid {
+        /// OWN: new solid; returned to the caller, or released here when it is empty and can not be
         let result: PolyhedralBoundedSolid;
 
         PolyhedralBoundedSolidStatistics.recordSetOpCall(op);
         result = PolyhedralBoundedSolidModeler.runSetOp(
-            PolyhedralBoundedSolidStructuralCopy.copy(inSolidA),
-            PolyhedralBoundedSolidStructuralCopy.copy(inSolidB),
+            PolyhedralBoundedSolidStructuralCopy.copy(inSolidARef),
+            PolyhedralBoundedSolidStructuralCopy.copy(inSolidBRef),
             op,
             withDebug,
             maximizeResultFaces,
@@ -461,7 +491,7 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
         );
         if (
             PolyhedralBoundedSolidModeler.isEmptyResult(result) &&
-            PolyhedralBoundedSolidModeler.resultCannotBeEmpty(inSolidA, inSolidB, op)
+            PolyhedralBoundedSolidModeler.resultCannotBeEmpty(inSolidARef, inSolidBRef, op)
         ) {
             throw new SolidOperationFailedException(
                 "Boolean operation lost the solid: op=" +
@@ -483,9 +513,12 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
     used. The empty-result witness check is not done, since it needs intact
     operands.
     */
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand of the caller, used up: only pieces are left in it; the caller
+    /// still owns it
+    /// OWN (return): new solid; the caller owns it
     public static setOpDestructive(
-        inSolidA: PolyhedralBoundedSolid,
-        inSolidB: PolyhedralBoundedSolid,
+        inSolidARef: PolyhedralBoundedSolid,
+        inSolidBRef: PolyhedralBoundedSolid,
         op: number,
         withDebug: boolean,
         maximizeResultFaces: boolean,
@@ -493,8 +526,8 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
     ): PolyhedralBoundedSolid {
         PolyhedralBoundedSolidStatistics.recordSetOpCall(op);
         return PolyhedralBoundedSolidModeler.runSetOp(
-            inSolidA,
-            inSolidB,
+            inSolidARef,
+            inSolidBRef,
             op,
             withDebug,
             maximizeResultFaces,
@@ -506,13 +539,17 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
     True for the empty solid a set operation or a split returns when the
     regularized result is empty: no faces at all.
     */
-    public static isEmptyResult(result: PolyhedralBoundedSolid | null): boolean {
-        return result !== null && result.getPolygonsList().size() === 0;
+    /// BORROW: `resultRef`: valid during the call
+    public static isEmptyResult(resultRef: PolyhedralBoundedSolid | null): boolean {
+        return resultRef !== null && resultRef.getPolygonsList().size() === 0;
     }
 
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand of the caller, used up: only pieces are left in it; the caller
+    /// still owns it
+    /// OWN (return): new solid; the caller owns it
     private static runSetOp(
-        inSolidA: PolyhedralBoundedSolid,
-        inSolidB: PolyhedralBoundedSolid,
+        inSolidARef: PolyhedralBoundedSolid,
+        inSolidBRef: PolyhedralBoundedSolid,
         op: number,
         withDebug: boolean,
         maximizeResultFaces: boolean,
@@ -520,8 +557,8 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
     ): PolyhedralBoundedSolid {
         try {
             return _PolyhedralBoundedSolidSetOperator.setOp(
-                inSolidA,
-                inSolidB,
+                inSolidARef,
+                inSolidBRef,
                 op,
                 withDebug,
                 maximizeResultFaces,
@@ -548,13 +585,14 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
     is not empty. Only sufficient conditions are used, so false means
     "could be empty", never "is empty".
     */
+    /// BORROW: `inSolidARef`, `inSolidBRef`: valid during the call
     private static resultCannotBeEmpty(
-        inSolidA: PolyhedralBoundedSolid | null,
-        inSolidB: PolyhedralBoundedSolid | null,
+        inSolidARef: PolyhedralBoundedSolid | null,
+        inSolidBRef: PolyhedralBoundedSolid | null,
         op: number,
     ): boolean {
-        const emptyA = inSolidA === null || PolyhedralBoundedSolidModeler.isEmptyResult(inSolidA);
-        const emptyB = inSolidB === null || PolyhedralBoundedSolidModeler.isEmptyResult(inSolidB);
+        const emptyA = inSolidARef === null || PolyhedralBoundedSolidModeler.isEmptyResult(inSolidARef);
+        const emptyB = inSolidBRef === null || PolyhedralBoundedSolidModeler.isEmptyResult(inSolidBRef);
 
         if (op === PolyhedralBoundedSolidModeler.UNION) {
             return !emptyA || !emptyB;
@@ -568,17 +606,17 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
             // the same operands, on copies. Judged on the operands as
             // given, a solid that sticks out of the other by one tolerance
             // "proved" that an empty difference was wrong.
-            inSolidA = PolyhedralBoundedSolidStructuralCopy.copy(inSolidA);
-            inSolidB = PolyhedralBoundedSolidStructuralCopy.copy(inSolidB);
-            _PolyhedralBoundedSolidSetOperandAligner.align(inSolidA!, inSolidB!);
+            inSolidARef = PolyhedralBoundedSolidStructuralCopy.copy(inSolidARef);
+            inSolidBRef = PolyhedralBoundedSolidStructuralCopy.copy(inSolidBRef);
+            _PolyhedralBoundedSolidSetOperandAligner.align(inSolidARef!, inSolidBRef!);
         }
         if (op === PolyhedralBoundedSolidModeler.INTERSECTION) {
-            return _PolyhedralBoundedSolidSetNonIntersectingClassifier.interiorsOverlap(inSolidA!, inSolidB!);
+            return _PolyhedralBoundedSolidSetNonIntersectingClassifier.interiorsOverlap(inSolidARef!, inSolidBRef!);
         }
         if (op === PolyhedralBoundedSolidModeler.SUBTRACT) {
             return (
                 emptyB ||
-                _PolyhedralBoundedSolidSetNonIntersectingClassifier.hasBoundaryPointOutside(inSolidA!, inSolidB!)
+                _PolyhedralBoundedSolidSetNonIntersectingClassifier.hasBoundaryPointOutside(inSolidARef!, inSolidBRef!)
             );
         }
         return false;

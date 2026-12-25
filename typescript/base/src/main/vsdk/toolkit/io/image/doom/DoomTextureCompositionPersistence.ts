@@ -36,6 +36,7 @@ export class DoomTextureCompositionPersistence {
     @param lump the lump of the definition, "TEXTURE1" or "TEXTURE2"
     @param texture the place of the texture in that lump
     */
+    /// OWN (return): new object; the caller owns it
     public static importComposition(
         wad: PersistenceElement,
         directory: WadDirectory,

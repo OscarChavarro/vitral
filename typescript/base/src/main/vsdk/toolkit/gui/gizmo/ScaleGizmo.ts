@@ -147,7 +147,8 @@ export class ScaleGizmo extends Gizmo {
     private static readonly BAND_OUTER_REACH = 0.73;
 
     private transformationMatrix: Matrix4x4d | null;
-    private camera: Camera | null = null;
+    /// BORROW: camera of the caller; must outlive this gizmo or be replaced before
+    private cameraRef: Camera | null = null;
 
     /// Scale factors shown (and edited) by the gizmo; kept apart from `transformationMatrix`,
     /// which only carries the orientation and position of its frame
@@ -164,11 +165,14 @@ export class ScaleGizmo extends Gizmo {
     /// Geometric model based in primitive instancing: primitive concretions.
     /// The two-axis bands and the uniform handle are flat polygons instead
     /// (see `buildBandQuad`, `buildUniformTriangles`)
+    /// OWN: part of this object; released with it
     private readonly shaftModel: Cone;
+    /// OWN: part of this object; released with it
     private readonly tipModel: Box;
 
     /// Geometric model based in primitive instancing: primitive instances,
     /// always of size 6, in the order given by the `*_ELEMENT` constants
+    /// OWN: elements are part of this object; released with it
     private readonly elements: SimpleBody[];
 
     private readonly axisColors: ColorRgb[];
@@ -182,9 +186,10 @@ export class ScaleGizmo extends Gizmo {
     Java's two constructors: with a camera, or with none yet (see
     `setCamera`), in which case its apparent size can not be computed until
     one is set.
-    @param cam camera the gizmo is seen from, or null if it is not known yet
+    @param camRef camera the gizmo is seen from, or null if it is not known yet
     */
-    public constructor(cam: Camera | null = null) {
+    /// BORROW: `camRef`: kept in attribute `cameraRef`
+    public constructor(camRef: Camera | null = null) {
         super();
         this.transformationMatrix = new Matrix4x4d();
         this.scale = new Vector3Dd(1, 1, 1);
@@ -195,6 +200,7 @@ export class ScaleGizmo extends Gizmo {
         this.persistentSelection = ScaleGizmo.NULL_GROUP;
         this.volatileSelection = ScaleGizmo.NULL_GROUP;
 
+        /// OWN: released at the end of this function
         const axisColorSource = new ReferenceFrameGizmo();
 
         this.axisColors = [];
@@ -222,17 +228,19 @@ export class ScaleGizmo extends Gizmo {
             this.elements.push(new SimpleBody());
         }
 
-        this.setCamera(cam);
+        this.setCamera(camRef);
     }
 
     //= Camera and size =====================================================
 
-    public setCamera(cam: Camera | null): void {
-        this.camera = cam;
+    /// BORROW: `camRef`: kept in attribute `cameraRef`
+    public setCamera(camRef: Camera | null): void {
+        this.cameraRef = camRef;
     }
 
+    /// BORROW (return): attribute `cameraRef`
     public getCamera(): Camera | null {
-        return this.camera;
+        return this.cameraRef;
     }
 
     public getApparentSizeInPixels(): number {
@@ -287,14 +295,15 @@ export class ScaleGizmo extends Gizmo {
     scaler. The new size is used the next time the geometry state is updated
     (see `setTransformationMatrix`, `updateGeometryState`).
 
-    @param scaler scaler informed of the resolution of the screen
+    @param scalerRef scaler informed of the resolution of the screen
     */
-    public applyScale(scaler: ViewportElementScaler | null): void {
-        if (scaler === null) {
+    /// BORROW: `scalerRef`: valid during the call
+    public applyScale(scalerRef: ViewportElementScaler | null): void {
+        if (scalerRef === null) {
             return;
         }
-        this.setApparentSizeInPixels(scaler.scaleSize(this.baseApparentSizeInPixels));
-        this.setLineWidth(scaler.scaleLength(ScaleGizmo.DEFAULT_LINE_WIDTH));
+        this.setApparentSizeInPixels(scalerRef.scaleSize(this.baseApparentSizeInPixels));
+        this.setLineWidth(scalerRef.scaleLength(ScaleGizmo.DEFAULT_LINE_WIDTH));
     }
 
     /**
@@ -375,15 +384,15 @@ export class ScaleGizmo extends Gizmo {
     }
 
     private updateScale(): void {
-        if (this.camera === null || this.transformationMatrix === null) {
+        if (this.cameraRef === null || this.transformationMatrix === null) {
             return;
         }
-        this.camera.updateVectors();
+        this.cameraRef.updateVectors();
 
         const p: Vector3Dd = this.getPosition();
-        const right: Vector3Dd = this.camera.getLeft().multiply(-1).normalized();
-        const a: Vector3Dd | null = this.camera.projectPointUsingRayMethod(p);
-        const b: Vector3Dd | null = this.camera.projectPointUsingRayMethod(p.add(right));
+        const right: Vector3Dd = this.cameraRef.getLeft().multiply(-1).normalized();
+        const a: Vector3Dd | null = this.cameraRef.projectPointUsingRayMethod(p);
+        const b: Vector3Dd | null = this.cameraRef.projectPointUsingRayMethod(p.add(right));
 
         if (a !== null && b !== null) {
             const factor: number = Vector3Dd.distance(a, b);
@@ -539,16 +548,17 @@ export class ScaleGizmo extends Gizmo {
     axis `axes[1]`, each one with the color of the axis it ends at (or yellow
     if the handle is highlighted).
     */
+    /// BORROW: `axesRef`: valid during the call
     private addContourEdge(
         segments: ContourSegment[],
         a: Vector3Dd,
         b: Vector3Dd,
-        axes: number[],
+        axesRef: number[],
         highlighted: boolean,
     ): void {
         const middle: Vector3Dd = a.add(b).multiply(0.5);
-        const colorA: ColorRgb = highlighted ? InputGizmo.HIGHLIGHT_COLOR : this.axisColors[axes[0]!]!;
-        const colorB: ColorRgb = highlighted ? InputGizmo.HIGHLIGHT_COLOR : this.axisColors[axes[1]!]!;
+        const colorA: ColorRgb = highlighted ? InputGizmo.HIGHLIGHT_COLOR : this.axisColors[axesRef[0]!]!;
+        const colorB: ColorRgb = highlighted ? InputGizmo.HIGHLIGHT_COLOR : this.axisColors[axesRef[1]!]!;
 
         segments.push(new ContourSegment(a, middle, colorA));
         segments.push(new ContourSegment(middle, b, colorB));
@@ -569,9 +579,13 @@ export class ScaleGizmo extends Gizmo {
         let nearestGroup: number = ScaleGizmo.NULL_GROUP;
         let index = 1;
 
-        for (const element of this.elements) {
+        /// BORROW: element of `elements`; valid in this function
+        for (const elementRef of this.elements) {
+            /// OWN: released at the end of this function
             const hit: Ray | null =
-                element.getGeometry() !== null ? element.doIntersectionFirstHit(ray.withT(Number.MAX_VALUE)) : null;
+                elementRef.getGeometry() !== null
+                    ? elementRef.doIntersectionFirstHit(ray.withT(Number.MAX_VALUE))
+                    : null;
 
             if (hit !== null && hit.getT() < nearestDistance) {
                 nearestDistance = hit.getT();
@@ -779,21 +793,23 @@ export class ScaleGizmo extends Gizmo {
             const eleR: Matrix4x4d = R.multiply(ScaleGizmo.axisTilt(axis));
             const eleRi: Matrix4x4d = new Matrix4x4d(eleR).invert();
 
-            const shaft: SimpleBody = this.elements[2 * axis]!;
+            /// BORROW: element of `elements`; valid in this function
+            const shaftRef: SimpleBody = this.elements[2 * axis]!;
 
-            shaft.setGeometry(this.shaftModel);
-            shaft.setMaterial(material);
-            shaft.setRotation(eleR);
-            shaft.setRotationInverse(eleRi);
-            shaft.setPosition(origin);
+            shaftRef.setGeometry(this.shaftModel);
+            shaftRef.setMaterial(material);
+            shaftRef.setRotation(eleR);
+            shaftRef.setRotationInverse(eleRi);
+            shaftRef.setPosition(origin);
 
-            const tip: SimpleBody = this.elements[2 * axis + 1]!;
+            /// BORROW: element of `elements`; valid in this function
+            const tipRef: SimpleBody = this.elements[2 * axis + 1]!;
 
-            tip.setGeometry(this.tipModel);
-            tip.setMaterial(material);
-            tip.setRotation(eleR);
-            tip.setRotationInverse(eleRi);
-            tip.setPosition(this.getTipPosition(axis));
+            tipRef.setGeometry(this.tipModel);
+            tipRef.setMaterial(material);
+            tipRef.setRotation(eleR);
+            tipRef.setRotationInverse(eleRi);
+            tipRef.setPosition(this.getTipPosition(axis));
         }
     }
 
@@ -906,6 +922,7 @@ export class ScaleGizmo extends Gizmo {
     @return the input gizmo that shows (and lets the user type) the scale
     factors of this gizmo, updated with its current values
     */
+    /// BORROW (return): attribute `inputGizmo`
     public getInputGizmo(): InputGizmo {
         this.inputGizmo.setValue(0, this.scale.x());
         this.inputGizmo.setValue(1, this.scale.y());

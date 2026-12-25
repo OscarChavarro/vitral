@@ -77,10 +77,12 @@ export class PolyhedralBoundedSolidTransfer {
     private constructor() {}
 
     /**
-    @param solid solid to encode (not modified)
+    @param solidRef solid to encode (not modified)
     @return its descriptor
     */
-    public static encode(solid: PolyhedralBoundedSolid): PolyhedralBoundedSolidDescriptor {
+    /// BORROW: `solidRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static encode(solidRef: PolyhedralBoundedSolid): PolyhedralBoundedSolidDescriptor {
         const vertexIndex: Map<_PolyhedralBoundedSolidVertex, number> = new Map();
         const edgeIndex: Map<_PolyhedralBoundedSolidEdge, number> = new Map();
         const halfEdgeIndex: Map<_PolyhedralBoundedSolidHalfEdge, number> = new Map();
@@ -95,51 +97,56 @@ export class PolyhedralBoundedSolidTransfer {
         let j: number;
         let k: number;
 
-        for (i = 0; i < solid.getVerticesList().size(); i++) {
-            const v = solid.getVerticesList().get(i)!;
-            vertexIndex.set(v, vertices.length);
-            vertices.push(v);
+        for (i = 0; i < solidRef.getVerticesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const vRef = solidRef.getVerticesList().get(i)!;
+            vertexIndex.set(vRef, vertices.length);
+            vertices.push(vRef);
         }
         const listedVertices: number = vertices.length;
-        for (i = 0; i < solid.getEdgesList().size(); i++) {
-            const e = solid.getEdgesList().get(i)!;
-            edgeIndex.set(e, edges.length);
-            edges.push(e);
+        for (i = 0; i < solidRef.getEdgesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const eRef = solidRef.getEdgesList().get(i)!;
+            edgeIndex.set(eRef, edges.length);
+            edges.push(eRef);
         }
         const listedEdges: number = edges.length;
         const halfEdgeVertices: number[] = [];
         const halfEdgeEdges: number[] = [];
-        for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            const f = solid.getPolygonsList().get(i)!;
-            faceIds.push(f.getId());
-            faceLoopCounts.push(f.getBoundariesList().size());
-            for (j = 0; j < f.getBoundariesList().size(); j++) {
-                const l = f.getBoundariesList().get(j)!;
-                loops.push(l);
-                loopHalfEdgeCounts.push(l.getHalfEdgesList().size());
-                for (k = 0; k < l.getHalfEdgesList().size(); k++) {
-                    const he = l.getHalfEdgesList().get(k)!;
+        for (i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const fRef = solidRef.getPolygonsList().get(i)!;
+            faceIds.push(fRef.getId());
+            faceLoopCounts.push(fRef.getBoundariesList().size());
+            for (j = 0; j < fRef.getBoundariesList().size(); j++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const lRef = fRef.getBoundariesList().get(j)!;
+                loops.push(lRef);
+                loopHalfEdgeCounts.push(lRef.getHalfEdgesList().size());
+                for (k = 0; k < lRef.getHalfEdgesList().size(); k++) {
+                    /// BORROW: result of `CircularArrayList.get`; valid in this function
+                    const heRef = lRef.getHalfEdgesList().get(k)!;
                     // As `PolyhedralBoundedSolidStructuralCopy.mapVertex` and
                     // `mapEdge`: nodes missing from the lists of the solid
                     // are added after the listed ones, in order of encounter
-                    let v: number | undefined = vertexIndex.get(he.getStartingVertex());
+                    let v: number | undefined = vertexIndex.get(heRef.getStartingVertex());
                     if (v === undefined) {
                         v = vertices.length;
-                        vertexIndex.set(he.getStartingVertex(), v);
-                        vertices.push(he.getStartingVertex());
+                        vertexIndex.set(heRef.getStartingVertex(), v);
+                        vertices.push(heRef.getStartingVertex());
                     }
                     let e = -1;
-                    if (he.getParentEdge() !== null) {
-                        let index: number | undefined = edgeIndex.get(he.getParentEdge()!);
+                    if (heRef.getParentEdge() !== null) {
+                        let index: number | undefined = edgeIndex.get(heRef.getParentEdge()!);
                         if (index === undefined) {
                             index = edges.length;
-                            edgeIndex.set(he.getParentEdge()!, index);
-                            edges.push(he.getParentEdge()!);
+                            edgeIndex.set(heRef.getParentEdge()!, index);
+                            edges.push(heRef.getParentEdge()!);
                         }
                         e = index;
                     }
-                    halfEdgeIndex.set(he, halfEdges.length);
-                    halfEdges.push(he);
+                    halfEdgeIndex.set(heRef, halfEdges.length);
+                    halfEdges.push(heRef);
                     halfEdgeVertices.push(v);
                     halfEdgeEdges.push(e);
                 }
@@ -152,21 +159,23 @@ export class PolyhedralBoundedSolidTransfer {
         const vertexPositions = new Float64Array(3 * vertices.length);
         const vertexEmanatingHalfEdges = new Int32Array(vertices.length);
         for (i = 0; i < vertices.length; i++) {
-            const v = vertices[i]!;
-            vertexIds[i] = v.getId();
-            vertexPositions[3 * i] = v.getPosition().x();
-            vertexPositions[3 * i + 1] = v.getPosition().y();
-            vertexPositions[3 * i + 2] = v.getPosition().z();
-            vertexEmanatingHalfEdges[i] = indexOf(v.getEmanatingHalfEdge());
+            /// BORROW: element of `vertices`; valid in this function
+            const vRef = vertices[i]!;
+            vertexIds[i] = vRef.getId();
+            vertexPositions[3 * i] = vRef.getPosition().x();
+            vertexPositions[3 * i + 1] = vRef.getPosition().y();
+            vertexPositions[3 * i + 2] = vRef.getPosition().z();
+            vertexEmanatingHalfEdges[i] = indexOf(vRef.getEmanatingHalfEdge());
         }
         const edgeIds = new Int32Array(edges.length);
         const edgeLeftHalves = new Int32Array(edges.length);
         const edgeRightHalves = new Int32Array(edges.length);
         for (i = 0; i < edges.length; i++) {
-            const e = edges[i]!;
-            edgeIds[i] = e.getId();
-            edgeLeftHalves[i] = indexOf(e.getLeftHalf());
-            edgeRightHalves[i] = indexOf(e.getRightHalf());
+            /// BORROW: element of `edges`; valid in this function
+            const eRef = edges[i]!;
+            edgeIds[i] = eRef.getId();
+            edgeLeftHalves[i] = indexOf(eRef.getLeftHalf());
+            edgeRightHalves[i] = indexOf(eRef.getRightHalf());
         }
         const loopStartHalfEdges = new Int32Array(loops.length);
         for (i = 0; i < loops.length; i++) {
@@ -180,9 +189,9 @@ export class PolyhedralBoundedSolidTransfer {
         return {
             format: PolyhedralBoundedSolidTransfer.FORMAT,
             version: PolyhedralBoundedSolidTransfer.VERSION,
-            maxVertexId: solid.getMaxVertexId(),
-            maxFaceId: solid.getMaxFaceId(),
-            valid: solid.isValid(),
+            maxVertexId: solidRef.getMaxVertexId(),
+            maxFaceId: solidRef.getMaxFaceId(),
+            valid: solidRef.isValid(),
             listedVertices,
             vertexIds,
             vertexPositions,
@@ -202,19 +211,22 @@ export class PolyhedralBoundedSolidTransfer {
     }
 
     /**
-    @param descriptor what `encode` wrote, possibly in another realm
+    @param descriptorRef what `encode` wrote, possibly in another realm
     @return a new solid with the encoded topology and geometry
     @throws Error if the descriptor is not of this format and version, or
     its tables do not agree with each other
     */
-    public static decode(descriptor: PolyhedralBoundedSolidDescriptor): PolyhedralBoundedSolid {
-        PolyhedralBoundedSolidTransfer.check(descriptor);
+    /// BORROW: `descriptorRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static decode(descriptorRef: PolyhedralBoundedSolidDescriptor): PolyhedralBoundedSolid {
+        PolyhedralBoundedSolidTransfer.check(descriptorRef);
+        /// OWN: returned to the caller
         const target = new PolyhedralBoundedSolid();
         const vertices: _PolyhedralBoundedSolidVertex[] = [];
         const edges: _PolyhedralBoundedSolidEdge[] = [];
         const halfEdges: _PolyhedralBoundedSolidHalfEdge[] = [];
         const loops: _PolyhedralBoundedSolidLoop[] = [];
-        const positions: Float64Array = descriptor.vertexPositions;
+        const positions: Float64Array = descriptorRef.vertexPositions;
         let i: number;
         let j: number;
         let k: number;
@@ -228,7 +240,7 @@ export class PolyhedralBoundedSolidTransfer {
                     new _PolyhedralBoundedSolidVertex(
                         target,
                         new Vector3Dd(positions[3 * n]!, positions[3 * n + 1]!, positions[3 * n + 2]!),
-                        descriptor.vertexIds[n]!,
+                        descriptorRef.vertexIds[n]!,
                     ),
                 );
             }
@@ -236,40 +248,44 @@ export class PolyhedralBoundedSolidTransfer {
         };
         const edgeAt = (index: number): _PolyhedralBoundedSolidEdge => {
             while (edges.length <= index) {
+                /// OWN: handed to list `edges`
                 const c = new _PolyhedralBoundedSolidEdge(target);
-                c.setId(descriptor.edgeIds[edges.length]!);
+                c.setId(descriptorRef.edgeIds[edges.length]!);
                 edges.push(c);
             }
             return edges[index]!;
         };
-        if (descriptor.listedVertices > 0) {
-            vertexAt(descriptor.listedVertices - 1);
+        if (descriptorRef.listedVertices > 0) {
+            vertexAt(descriptorRef.listedVertices - 1);
         }
-        if (descriptor.listedEdges > 0) {
-            edgeAt(descriptor.listedEdges - 1);
+        if (descriptorRef.listedEdges > 0) {
+            edgeAt(descriptorRef.listedEdges - 1);
         }
 
         let loopIndex = 0;
         let halfEdgeIndex = 0;
-        for (i = 0; i < descriptor.faceIds.length; i++) {
-            const cf = new _PolyhedralBoundedSolidFace(target, descriptor.faceIds[i]!);
-            for (j = 0; j < descriptor.faceLoopCounts[i]!; j++) {
+        for (i = 0; i < descriptorRef.faceIds.length; i++) {
+            /// OWN: released at the end of this function
+            const cf = new _PolyhedralBoundedSolidFace(target, descriptorRef.faceIds[i]!);
+            for (j = 0; j < descriptorRef.faceLoopCounts[i]!; j++) {
+                /// OWN: handed to list `loops`
                 const cl = new _PolyhedralBoundedSolidLoop(cf);
                 loops.push(cl);
-                for (k = 0; k < descriptor.loopHalfEdgeCounts[loopIndex]!; k++) {
+                for (k = 0; k < descriptorRef.loopHalfEdgeCounts[loopIndex]!; k++) {
+                    /// OWN: handed to list `halfEdges`
                     const ch = new _PolyhedralBoundedSolidHalfEdge(
-                        vertexAt(descriptor.halfEdgeVertices[halfEdgeIndex]!),
+                        vertexAt(descriptorRef.halfEdgeVertices[halfEdgeIndex]!),
                         cl,
                         target,
                     );
-                    ch.setId(descriptor.halfEdgeIds[halfEdgeIndex]!);
-                    const e: number = descriptor.halfEdgeEdges[halfEdgeIndex]!;
+                    ch.setId(descriptorRef.halfEdgeIds[halfEdgeIndex]!);
+                    const e: number = descriptorRef.halfEdgeEdges[halfEdgeIndex]!;
                     ch.setParentEdge(e < 0 ? null : edgeAt(e));
                     cl.getHalfEdgesList().add(ch);
                     halfEdges.push(ch);
                     halfEdgeIndex++;
                 }
-                const start: number = descriptor.loopStartHalfEdges[loopIndex]!;
+                const start: number = descriptorRef.loopStartHalfEdges[loopIndex]!;
                 cl.setBoundaryStartHalfEdge(start < 0 ? null : halfEdges[start]!);
                 loopIndex++;
             }
@@ -277,15 +293,15 @@ export class PolyhedralBoundedSolidTransfer {
         const halfEdgeAt = (index: number): _PolyhedralBoundedSolidHalfEdge | null =>
             index < 0 ? null : halfEdges[index]!;
         for (i = 0; i < edges.length; i++) {
-            edges[i]!.setRightHalf(halfEdgeAt(descriptor.edgeRightHalves[i]!));
-            edges[i]!.setLeftHalf(halfEdgeAt(descriptor.edgeLeftHalves[i]!));
+            edges[i]!.setRightHalf(halfEdgeAt(descriptorRef.edgeRightHalves[i]!));
+            edges[i]!.setLeftHalf(halfEdgeAt(descriptorRef.edgeLeftHalves[i]!));
         }
         for (i = 0; i < vertices.length; i++) {
-            vertices[i]!.setEmanatingHalfEdge(halfEdgeAt(descriptor.vertexEmanatingHalfEdges[i]!));
+            vertices[i]!.setEmanatingHalfEdge(halfEdgeAt(descriptorRef.vertexEmanatingHalfEdges[i]!));
         }
-        target.setMaxVertexId(descriptor.maxVertexId);
-        target.setMaxFaceId(descriptor.maxFaceId);
-        target.setValidationState(descriptor.valid);
+        target.setMaxVertexId(descriptorRef.maxVertexId);
+        target.setMaxFaceId(descriptorRef.maxFaceId);
+        target.setValidationState(descriptorRef.valid);
         return target;
     }
 
@@ -294,14 +310,18 @@ export class PolyhedralBoundedSolidTransfer {
     references, identifiers and position bits (so a solid encoded again tells
     whether it changed since it was sent)
     */
-    public static sameDescriptor(a: PolyhedralBoundedSolidDescriptor, b: PolyhedralBoundedSolidDescriptor): boolean {
-        const keys: string[] = Object.keys(a);
-        if (keys.length !== Object.keys(b).length) {
+    /// BORROW: `aRef`, `bRef`: valid during the call
+    public static sameDescriptor(
+        aRef: PolyhedralBoundedSolidDescriptor,
+        bRef: PolyhedralBoundedSolidDescriptor,
+    ): boolean {
+        const keys: string[] = Object.keys(aRef);
+        if (keys.length !== Object.keys(bRef).length) {
             return false;
         }
         for (const key of keys) {
-            const x = a[key];
-            const y = b[key];
+            const x = aRef[key];
+            const y = bRef[key];
             if (x instanceof Float64Array || x instanceof Int32Array) {
                 if (!PolyhedralBoundedSolidTransfer.sameBits(x, y)) {
                     return false;
@@ -331,12 +351,13 @@ export class PolyhedralBoundedSolidTransfer {
         return true;
     }
 
-    private static check(descriptor: PolyhedralBoundedSolidDescriptor): void {
+    /// BORROW: `descriptorRef`: valid during the call
+    private static check(descriptorRef: PolyhedralBoundedSolidDescriptor): void {
         if (
-            descriptor === null ||
-            typeof descriptor !== "object" ||
-            descriptor.format !== PolyhedralBoundedSolidTransfer.FORMAT ||
-            descriptor.version !== PolyhedralBoundedSolidTransfer.VERSION
+            descriptorRef === null ||
+            typeof descriptorRef !== "object" ||
+            descriptorRef.format !== PolyhedralBoundedSolidTransfer.FORMAT ||
+            descriptorRef.version !== PolyhedralBoundedSolidTransfer.VERSION
         ) {
             throw new Error(
                 "Not a " +
@@ -345,37 +366,37 @@ export class PolyhedralBoundedSolidTransfer {
                     PolyhedralBoundedSolidTransfer.VERSION,
             );
         }
-        const vertices: number = descriptor.vertexIds.length;
-        const edges: number = descriptor.edgeIds.length;
-        const halfEdges: number = descriptor.halfEdgeIds.length;
+        const vertices: number = descriptorRef.vertexIds.length;
+        const edges: number = descriptorRef.edgeIds.length;
+        const halfEdges: number = descriptorRef.halfEdgeIds.length;
         let loops = 0;
         let counted = 0;
-        for (let i = 0; i < descriptor.faceLoopCounts.length; i++) {
-            loops += descriptor.faceLoopCounts[i]!;
+        for (let i = 0; i < descriptorRef.faceLoopCounts.length; i++) {
+            loops += descriptorRef.faceLoopCounts[i]!;
         }
-        for (let i = 0; i < descriptor.loopHalfEdgeCounts.length; i++) {
-            counted += descriptor.loopHalfEdgeCounts[i]!;
+        for (let i = 0; i < descriptorRef.loopHalfEdgeCounts.length; i++) {
+            counted += descriptorRef.loopHalfEdgeCounts[i]!;
         }
         const inRange = (table: Int32Array, size: number): boolean => table.every((v) => v >= -1 && v < size);
         if (
-            descriptor.faceLoopCounts.length !== descriptor.faceIds.length ||
-            descriptor.loopHalfEdgeCounts.length !== loops ||
-            descriptor.loopStartHalfEdges.length !== loops ||
+            descriptorRef.faceLoopCounts.length !== descriptorRef.faceIds.length ||
+            descriptorRef.loopHalfEdgeCounts.length !== loops ||
+            descriptorRef.loopStartHalfEdges.length !== loops ||
             counted !== halfEdges ||
-            descriptor.halfEdgeVertices.length !== halfEdges ||
-            descriptor.halfEdgeEdges.length !== halfEdges ||
-            descriptor.vertexPositions.length !== 3 * vertices ||
-            descriptor.vertexEmanatingHalfEdges.length !== vertices ||
-            descriptor.edgeLeftHalves.length !== edges ||
-            descriptor.edgeRightHalves.length !== edges ||
-            descriptor.listedVertices > vertices ||
-            descriptor.listedEdges > edges ||
-            !descriptor.halfEdgeVertices.every((v) => v >= 0 && v < vertices) ||
-            !inRange(descriptor.halfEdgeEdges, edges) ||
-            !inRange(descriptor.loopStartHalfEdges, halfEdges) ||
-            !inRange(descriptor.edgeLeftHalves, halfEdges) ||
-            !inRange(descriptor.edgeRightHalves, halfEdges) ||
-            !inRange(descriptor.vertexEmanatingHalfEdges, halfEdges)
+            descriptorRef.halfEdgeVertices.length !== halfEdges ||
+            descriptorRef.halfEdgeEdges.length !== halfEdges ||
+            descriptorRef.vertexPositions.length !== 3 * vertices ||
+            descriptorRef.vertexEmanatingHalfEdges.length !== vertices ||
+            descriptorRef.edgeLeftHalves.length !== edges ||
+            descriptorRef.edgeRightHalves.length !== edges ||
+            descriptorRef.listedVertices > vertices ||
+            descriptorRef.listedEdges > edges ||
+            !descriptorRef.halfEdgeVertices.every((v) => v >= 0 && v < vertices) ||
+            !inRange(descriptorRef.halfEdgeEdges, edges) ||
+            !inRange(descriptorRef.loopStartHalfEdges, halfEdges) ||
+            !inRange(descriptorRef.edgeLeftHalves, halfEdges) ||
+            !inRange(descriptorRef.edgeRightHalves, halfEdges) ||
+            !inRange(descriptorRef.vertexEmanatingHalfEdges, halfEdges)
         ) {
             throw new Error("Inconsistent " + PolyhedralBoundedSolidTransfer.FORMAT + " descriptor");
         }

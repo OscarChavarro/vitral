@@ -16,6 +16,7 @@ export class NaiveCofactorCpuStrategy implements DeterminantStrategy, InverseStr
     }
     public inverse(matrix: MatrixNxM): MatrixNxM {
         MatrixAlgorithmsSupport.requireSquare(matrix);
+        /// OWN: `source`: released at the end of this function
         const source = MatrixAlgorithmsSupport.toArray(matrix),
             determinant = this.determinantArray(source),
             n = source.length;

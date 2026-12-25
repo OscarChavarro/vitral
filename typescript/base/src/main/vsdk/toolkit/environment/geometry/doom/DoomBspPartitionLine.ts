@@ -50,6 +50,7 @@ export class DoomBspPartitionLine {
     @return the part of the line inside the window, or null when the line does not touch the window or the node has
     no direction
     */
+    /// OWN (return): new object; the caller owns it
     public static clip(node: DoomBspNode, window: Bounds2Di): DoomBspPartitionLine | null {
         const origin = node.getPartitionOrigin();
         const direction = node.getPartitionDirection();

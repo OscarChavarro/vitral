@@ -4,8 +4,10 @@ export class _TriangulationSegment {
     private startPoint = new Vector2Dd();
     private endPoint = new Vector2Dd();
     private inserted = false;
-    private startPointQueryNode: _TriangulationTrapezoidQueryNode | null = null;
-    private endPointQueryNode: _TriangulationTrapezoidQueryNode | null = null;
+    /// ARENA: node of `_Construct.queryNodes`; held until `_Construct.resetTrapezoidQueryNodes`
+    private startPointQueryNodeRef: _TriangulationTrapezoidQueryNode | null = null;
+    /// ARENA: node of `_Construct.queryNodes`; held until `_Construct.resetTrapezoidQueryNodes`
+    private endPointQueryNodeRef: _TriangulationTrapezoidQueryNode | null = null;
     private nextSegmentIndex = 0;
     private previousSegmentIndex = 0;
 
@@ -25,20 +27,24 @@ export class _TriangulationSegment {
         this.inserted = value;
     }
 
+    /// ARENA (return): node of `_Construct.queryNodes`; held until `_Construct.resetTrapezoidQueryNodes`
     public getStartPointQueryNode(): _TriangulationTrapezoidQueryNode | null {
-        return this.startPointQueryNode;
+        return this.startPointQueryNodeRef;
     }
 
-    public setStartPointQueryNode(value: _TriangulationTrapezoidQueryNode | null): void {
-        this.startPointQueryNode = value;
+    /// ARENA: `valueRef`: node of `_Construct.queryNodes`; held until `_Construct.resetTrapezoidQueryNodes`
+    public setStartPointQueryNode(valueRef: _TriangulationTrapezoidQueryNode | null): void {
+        this.startPointQueryNodeRef = valueRef;
     }
 
+    /// ARENA (return): node of `_Construct.queryNodes`; held until `_Construct.resetTrapezoidQueryNodes`
     public getEndPointQueryNode(): _TriangulationTrapezoidQueryNode | null {
-        return this.endPointQueryNode;
+        return this.endPointQueryNodeRef;
     }
 
-    public setEndPointQueryNode(value: _TriangulationTrapezoidQueryNode | null): void {
-        this.endPointQueryNode = value;
+    /// ARENA: `valueRef`: node of `_Construct.queryNodes`; held until `_Construct.resetTrapezoidQueryNodes`
+    public setEndPointQueryNode(valueRef: _TriangulationTrapezoidQueryNode | null): void {
+        this.endPointQueryNodeRef = valueRef;
     }
 
     public getNextSegmentIndex(): number {

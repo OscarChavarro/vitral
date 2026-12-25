@@ -12,27 +12,30 @@ export class FormFactorClusteredStrategy {
     // Start of the search of the minimum and maximum of the kernel over the cubature nodes
     private static readonly KERNEL_BOUND_START = 1e30;
 
+    /// BORROW: `linkRef`, `cubatureRuleRcvRef`, `cubatureRuleSrcRef`, `GxyRef`: valid during the call
     public static doConstantAreaToAreaFormFactor(
-        link: Interaction,
-        cubatureRuleRcv: CubatureRule,
-        cubatureRuleSrc: CubatureRule,
-        Gxy: number[][],
+        linkRef: Interaction,
+        cubatureRuleRcvRef: CubatureRule,
+        cubatureRuleSrcRef: CubatureRule,
+        GxyRef: number[][],
     ): void {
-        const receiverElement = link.getReceiverElement();
-        const sourceElement = link.getSourceElement();
+        /// BORROW: result of `Interaction.getReceiverElement`; valid in this function
+        const receiverElementRef = linkRef.getReceiverElement();
+        /// BORROW: result of `Interaction.getSourceElement`; valid in this function
+        const sourceElementRef = linkRef.getSourceElement();
 
         let G = 0.0;
         let gMin = FormFactorClusteredStrategy.KERNEL_BOUND_START;
         let gMax = -FormFactorClusteredStrategy.KERNEL_BOUND_START;
 
-        for (let k = 0; k < cubatureRuleRcv.getNumberOfNodes(); k++) {
+        for (let k = 0; k < cubatureRuleRcvRef.getNumberOfNodes(); k++) {
             let Gx = 0.0;
-            for (let l = 0; l < cubatureRuleSrc.getNumberOfNodes(); l++) {
-                Gx += cubatureRuleSrc.getWeight(l) * Gxy[k]![l]!;
+            for (let l = 0; l < cubatureRuleSrcRef.getNumberOfNodes(); l++) {
+                Gx += cubatureRuleSrcRef.getWeight(l) * GxyRef[k]![l]!;
             }
-            Gx *= sourceElement.getArea();
+            Gx *= sourceElementRef.getArea();
 
-            G += cubatureRuleRcv.getWeight(k) * Gx;
+            G += cubatureRuleRcvRef.getWeight(k) * Gx;
 
             if (Gx > gMax) {
                 gMax = Gx;
@@ -53,13 +56,13 @@ export class FormFactorClusteredStrategy {
             G = 1.0;
         }
 
-        link.getK()[0] = receiverElement.getArea() * G;
+        linkRef.getK()[0] = receiverElementRef.getArea() * G;
 
-        link.setDeltaK(G - gMin);
-        if (gMax - G > link.getDeltaK()) {
-            link.setDeltaK(gMax - G);
+        linkRef.setDeltaK(G - gMin);
+        if (gMax - G > linkRef.getDeltaK()) {
+            linkRef.setDeltaK(gMax - G);
         }
-        link.setNumberOfReceiverCubaturePositions(1);
+        linkRef.setNumberOfReceiverCubaturePositions(1);
     }
 
     /**
@@ -71,30 +74,31 @@ export class FormFactorClusteredStrategy {
     min feature size. If there is a "hard" occlusion, the first patch tested that
     lead to this conclusion is added to the shadow cache
     */
+    /// BORROW: `geometryOccluderListRef`, `shadowCacheRef`, `rayRef`, `galerkinStateRef`: valid during the call
     public static geomListMultiResolutionVisibility(
-        geometryOccluderList: GalerkinCandidateList | null,
-        shadowCache: ShadowCache,
-        ray: Ray,
+        geometryOccluderListRef: GalerkinCandidateList | null,
+        shadowCacheRef: ShadowCache,
+        rayRef: Ray,
         rcvDist: number,
         srcSize: number,
         minimumFeatureSize: number,
-        galerkinState: GalerkinState,
+        galerkinStateRef: GalerkinState,
         exclusions: GalerkinRayExclusions,
         epsilon: number,
     ): number {
         let vis = 1.0;
 
-        for (let i = 0; geometryOccluderList !== null && i < geometryOccluderList.size(); i++) {
+        for (let i = 0; geometryOccluderListRef !== null && i < geometryOccluderListRef.size(); i++) {
             const v = FormFactorClusteredStrategy.occluderMultiResolutionVisibility(
-                shadowCache,
-                geometryOccluderList.getNode(i),
-                geometryOccluderList,
+                shadowCacheRef,
+                geometryOccluderListRef.getNode(i),
+                geometryOccluderListRef,
                 i,
-                ray,
+                rayRef,
                 rcvDist,
                 srcSize,
                 minimumFeatureSize,
-                galerkinState,
+                galerkinStateRef,
                 exclusions,
                 epsilon,
             );
@@ -113,26 +117,28 @@ export class FormFactorClusteredStrategy {
     cluster element, if any) or, when node is -1, the face set of an entry of
     a candidate list (entry of candidates)
     */
+    /// BORROW: `shadowCacheRef`, `candidatesRef`, `rayRef`, `galerkinStateRef`: valid during the call
     private static occluderMultiResolutionVisibility(
-        shadowCache: ShadowCache,
+        shadowCacheRef: ShadowCache,
         node: number,
-        candidates: GalerkinCandidateList | null,
+        candidatesRef: GalerkinCandidateList | null,
         entry: number,
-        ray: Ray,
+        rayRef: Ray,
         rcvDist: number,
         srcSize: number,
         minimumFeatureSize: number,
-        galerkinState: GalerkinState,
+        galerkinStateRef: GalerkinState,
         exclusions: GalerkinRayExclusions,
         epsilon: number,
     ): number {
-        const geometries = galerkinState.getGeometries()!;
+        /// BORROW: result of `GalerkinState.getGeometries`; valid in this function
+        const geometriesRef = galerkinStateRef.getGeometries()!;
         if (exclusions.excludesNode(node)) {
             return 1.0;
         }
 
         // A face set made by shaft culling is bounded and has no cluster element
-        if (node >= 0 && !geometries.isBounded(node)) {
+        if (node >= 0 && !geometriesRef.isBounded(node)) {
             Logger.reportMessage(
                 "FormFactorClusteredStrategy",
                 Logger.FATAL_ERROR,
@@ -144,23 +150,26 @@ export class FormFactorClusteredStrategy {
         let fSize = Number.MAX_VALUE;
         const tMinimum = [rcvDist * epsilon];
         const tMaximum = [rcvDist];
-        const boundingBox = node >= 0 ? geometries.getBounds(node) : candidates!.getBounds(entry);
+        /// BORROW: result of `GalerkinGeometryTable.getBounds`, result of `GalerkinCandidateList.getBounds`; valid in
+        /// this function
+        const boundingBoxRef = node >= 0 ? geometriesRef.getBounds(node) : candidatesRef!.getBounds(entry);
 
         // Check ray/bounding volume intersection and compute feature size of occluder
-        const cluster = galerkinState.clusterElement(node);
+        /// BORROW: result of `GalerkinState.clusterElement`; valid in this function
+        const clusterRef = galerkinStateRef.clusterElement(node);
 
-        const vectorTmp = ray.getOrigin().add(ray.getDirection().multiply(tMinimum[0]!));
-        if (!boundingBox.containsPointWithTolerance(vectorTmp, 0.0)) {
-            if (!boundingBox.clipRaySegment(ray, tMinimum, tMaximum, epsilon)) {
+        const vectorTmp = rayRef.getOrigin().add(rayRef.getDirection().multiply(tMinimum[0]!));
+        if (!boundingBoxRef.containsPointWithTolerance(vectorTmp, 0.0)) {
+            if (!boundingBoxRef.clipRaySegment(rayRef, tMinimum, tMaximum, epsilon)) {
                 // Ray doesn't intersect the bounding box of the occluder within
                 // distance interval tMinimum ... tMaximum
                 return 1.0;
             }
 
-            if (cluster !== null) {
+            if (clusterRef !== null) {
                 // Compute feature size using equivalent blocker size of the occluder
                 const t = (tMinimum[0]! + tMaximum[0]!) / 2.0; // Put the centre of the equivalent blocker halfway tMinimum and tMaximum
-                fSize = srcSize + (rcvDist / t) * (cluster.getBlockerSize() - srcSize);
+                fSize = srcSize + (rcvDist / t) * (clusterRef.getBlockerSize() - srcSize);
             }
         }
 
@@ -168,28 +177,28 @@ export class FormFactorClusteredStrategy {
             let kappa = 0.0;
 
             const vol =
-                (boundingBox.extent(0) + epsilon) *
-                (boundingBox.extent(1) + epsilon) *
-                (boundingBox.extent(2) + epsilon);
+                (boundingBoxRef.extent(0) + epsilon) *
+                (boundingBoxRef.extent(1) + epsilon) *
+                (boundingBoxRef.extent(2) + epsilon);
 
-            if (cluster !== null) {
-                kappa = cluster.getArea() / (4.0 * vol);
+            if (clusterRef !== null) {
+                kappa = clusterRef.getArea() / (4.0 * vol);
             }
             return Math.exp(-kappa * (tMaximum[0]! - tMinimum[0]!));
         } else {
-            if (node >= 0 && geometries.isAggregate(node)) {
+            if (node >= 0 && geometriesRef.isAggregate(node)) {
                 let vis = 1.0;
-                for (let i = 0; i < geometries.getNumberOfItems(node); i++) {
+                for (let i = 0; i < geometriesRef.getNumberOfItems(node); i++) {
                     const v = FormFactorClusteredStrategy.occluderMultiResolutionVisibility(
-                        shadowCache,
-                        geometries.getItem(node, i),
+                        shadowCacheRef,
+                        geometriesRef.getItem(node, i),
                         null,
                         -1,
-                        ray,
+                        rayRef,
                         rcvDist,
                         srcSize,
                         minimumFeatureSize,
-                        galerkinState,
+                        galerkinStateRef,
                         exclusions,
                         epsilon,
                     );
@@ -201,31 +210,31 @@ export class FormFactorClusteredStrategy {
                 }
                 return vis;
             } else {
-                const faces = galerkinState.getFaces()!;
+                const faces = galerkinStateRef.getFaces()!;
                 const distance = [rcvDist];
                 const hit =
                     node >= 0
                         ? GalerkinOccluderTest.nodeFacesFirstHit(
                               faces,
-                              geometries,
+                              geometriesRef,
                               node,
-                              ray,
+                              rayRef,
                               rcvDist * epsilon,
                               distance,
                               exclusions,
                           )
                         : GalerkinOccluderTest.faceSetFirstHit(
                               faces,
-                              candidates!,
+                              candidatesRef!,
                               entry,
-                              ray,
+                              rayRef,
                               rcvDist * epsilon,
                               distance,
                               exclusions,
                           );
 
                 if (hit >= 0) {
-                    shadowCache.addToShadowCache(hit);
+                    shadowCacheRef.addToShadowCache(hit);
                     return 0.0;
                 } else {
                     return 1.0;

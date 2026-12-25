@@ -8,6 +8,7 @@ in a buffer that grows as needed.
 export class ByteArrayOutputStream extends OutputStream {
     // The protected fields of Java's class: the buffer and the number of
     // bytes written in it.
+    /// OWN: bytes of this stream; replaced when they grow; released with it
     protected buf: Uint8Array;
     protected count = 0;
 
@@ -34,6 +35,7 @@ export class ByteArrayOutputStream extends OutputStream {
     public reset(): void {
         this.count = 0;
     }
+    /// OWN (return): new copy of the bytes; the caller owns it
     public toByteArray(): Uint8Array {
         return this.buf.slice(0, this.count);
     }

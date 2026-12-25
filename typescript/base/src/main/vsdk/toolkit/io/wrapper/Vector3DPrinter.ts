@@ -7,11 +7,12 @@ Prints the coordinates of a vector, separated by spaces, as
 `Double.toString` writes them (the same text in all the ports).
 */
 export class Vector3DPrinter {
-    public static print(vector: Vector3Dd, stream: PrintStream | null): void {
-        if (stream === null) {
+    /// BORROW: `streamRef`: valid during the call
+    public static print(vector: Vector3Dd, streamRef: PrintStream | null): void {
+        if (streamRef === null) {
             return;
         }
-        stream.print(
+        streamRef.print(
             Double.toString(vector.x()) + " " + Double.toString(vector.y()) + " " + Double.toString(vector.z()),
         );
     }

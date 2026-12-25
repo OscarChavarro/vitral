@@ -15,6 +15,7 @@ export class DoomSpriteFramesPersistence {
     /**
     The frames of the sprites of the names (4 letters each: PISG)
     */
+    /// OWN (return): new object; the caller owns it
     public static importSpriteFrames(
         wad: PersistenceElement,
         directory: WadDirectory,

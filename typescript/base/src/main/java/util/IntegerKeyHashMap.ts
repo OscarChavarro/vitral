@@ -50,8 +50,10 @@ export class IntegerKeyHashMap<V> implements Iterable<MapEntry<number, V>> {
     private static readonly UNTREEIFY_THRESHOLD = 6;
     private static readonly MIN_TREEIFY_CAPACITY = 64;
 
+    /// OWN: buckets of this map, each one the first node of its chain or tree; released with it
     private table: (_BinNode<V> | null)[] | null = null;
     private threshold = 0;
+    /// ARENA: nodes of `table`, by key; released with this map
     private readonly lookup = new Map<number, _BinNode<V>>();
 
     public size(): number {
@@ -72,10 +74,11 @@ export class IntegerKeyHashMap<V> implements Iterable<MapEntry<number, V>> {
 
     /** Java `Map.put`: answers the prior value, or undefined when absent. */
     public put(key: number, value: V): V | undefined {
-        const existing = this.lookup.get(key);
-        if (existing !== undefined) {
-            const previous = existing.value;
-            existing.value = value;
+        /// ARENA: element of `lookup`; valid in this function
+        const existingRef = this.lookup.get(key);
+        if (existingRef !== undefined) {
+            const previous = existingRef.value;
+            existingRef.value = value;
             return previous;
         }
 
@@ -86,33 +89,37 @@ export class IntegerKeyHashMap<V> implements Iterable<MapEntry<number, V>> {
         const tab = this.table!;
         const n: number = tab.length;
         const i: number = (n - 1) & hash;
-        const first = tab[i] ?? null;
-        let node: _BinNode<V>;
+        /// BORROW: element of `tab`; valid in this function
+        const firstRef = tab[i] ?? null;
+        /// BORROW: result of `IntegerKeyHashMap.newNode`, result of `putTreeVal`; valid in this function
+        let nodeRef: _BinNode<V>;
 
-        if (first === null) {
-            node = IntegerKeyHashMap.newNode(hash, key, value, null);
-            tab[i] = node;
-        } else if (first.tree) {
-            node = this.putTreeVal(tab, first, hash, key, value);
+        if (firstRef === null) {
+            nodeRef = IntegerKeyHashMap.newNode(hash, key, value, null);
+            tab[i] = nodeRef;
+        } else if (firstRef.tree) {
+            nodeRef = this.putTreeVal(tab, firstRef, hash, key, value);
         } else {
-            let p: _BinNode<V> = first;
+            /// BORROW: `firstRef`, `eRef`; valid in this function
+            let pRef: _BinNode<V> = firstRef;
             let binCount = 0;
             for (;;) {
-                const e = p.next;
-                if (e === null) {
-                    node = IntegerKeyHashMap.newNode(hash, key, value, null);
-                    p.next = node;
+                /// BORROW: attribute `next`; valid in this function
+                const eRef = pRef.next;
+                if (eRef === null) {
+                    nodeRef = IntegerKeyHashMap.newNode(hash, key, value, null);
+                    pRef.next = nodeRef;
                     if (binCount >= IntegerKeyHashMap.TREEIFY_THRESHOLD - 1) {
                         this.treeifyBin(tab, hash);
                     }
                     break;
                 }
-                p = e;
+                pRef = eRef;
                 binCount++;
             }
         }
 
-        this.lookup.set(key, node);
+        this.lookup.set(key, nodeRef);
         if (this.lookup.size > this.threshold) {
             this.resize();
         }
@@ -150,9 +157,11 @@ export class IntegerKeyHashMap<V> implements Iterable<MapEntry<number, V>> {
         if (this.table === null) {
             return;
         }
-        for (const bin of this.table) {
-            for (let e = bin ?? null; e !== null; e = e.next) {
-                visit(e);
+        /// BORROW: element of `table`; valid in this function
+        for (const binRef of this.table) {
+            /// BORROW: `binRef`, attribute `next`; valid in this function
+            for (let eRef = binRef ?? null; eRef !== null; eRef = eRef.next) {
+                visit(eRef);
             }
         }
     }
@@ -163,8 +172,21 @@ export class IntegerKeyHashMap<V> implements Iterable<MapEntry<number, V>> {
         return h ^ (h >>> 16);
     }
 
-    private static newNode<V>(hash: number, key: number, value: V, next: _BinNode<V> | null): _BinNode<V> {
-        return { hash, key, value, next, tree: false, parent: null, left: null, right: null, prev: null, red: false };
+    /// BORROW: `nextRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    private static newNode<V>(hash: number, key: number, value: V, nextRef: _BinNode<V> | null): _BinNode<V> {
+        return {
+            hash,
+            key,
+            value,
+            next: nextRef,
+            tree: false,
+            parent: null,
+            left: null,
+            right: null,
+            prev: null,
+            red: false,
+        };
     }
 
     /**
@@ -172,14 +194,15 @@ export class IntegerKeyHashMap<V> implements Iterable<MapEntry<number, V>> {
     `Integer.compareTo`. Distinct keys never tie, so `tieBreakOrder` is never
     reached.
     */
-    private static compareForTree<V>(h: number, k: number, p: _BinNode<V>): number {
-        if (p.hash > h) {
+    /// BORROW: `pRef`: valid during the call
+    private static compareForTree<V>(h: number, k: number, pRef: _BinNode<V>): number {
+        if (pRef.hash > h) {
             return -1;
         }
-        if (p.hash < h) {
+        if (pRef.hash < h) {
             return 1;
         }
-        return k < p.key ? -1 : k > p.key ? 1 : 0;
+        return k < pRef.key ? -1 : k > pRef.key ? 1 : 0;
     }
 
     private resize(): void {
@@ -194,41 +217,48 @@ export class IntegerKeyHashMap<V> implements Iterable<MapEntry<number, V>> {
         }
 
         for (let j = 0; j < oldCap; j++) {
-            const e = oldTab[j] ?? null;
-            if (e === null) {
+            /// BORROW: element of `oldTab`; valid in this function
+            const eRef = oldTab[j] ?? null;
+            if (eRef === null) {
                 continue;
             }
             oldTab[j] = null;
-            if (e.next === null) {
-                newTab[e.hash & (newCap - 1)] = e;
-            } else if (e.tree) {
-                this.split(newTab, e, j, oldCap);
+            if (eRef.next === null) {
+                newTab[eRef.hash & (newCap - 1)] = eRef;
+            } else if (eRef.tree) {
+                this.split(newTab, eRef, j, oldCap);
             } else {
-                let loHead: _BinNode<V> | null = null;
-                let loTail: _BinNode<V> | null = null;
-                let hiHead: _BinNode<V> | null = null;
-                let hiTail: _BinNode<V> | null = null;
-                let cursor: _BinNode<V> | null = e;
-                while (cursor !== null) {
-                    const next: _BinNode<V> | null = cursor.next;
-                    if ((cursor.hash & oldCap) === 0) {
-                        if (loTail === null) loHead = cursor;
-                        else loTail.next = cursor;
-                        loTail = cursor;
+                /// BORROW: `cursorRef`; valid in this function
+                let loHeadRef: _BinNode<V> | null = null;
+                /// BORROW: `cursorRef`; valid in this function
+                let loTailRef: _BinNode<V> | null = null;
+                /// BORROW: `cursorRef`; valid in this function
+                let hiHeadRef: _BinNode<V> | null = null;
+                /// BORROW: `cursorRef`; valid in this function
+                let hiTailRef: _BinNode<V> | null = null;
+                /// BORROW: `eRef`, `next`; valid in this function
+                let cursorRef: _BinNode<V> | null = eRef;
+                while (cursorRef !== null) {
+                    /// BORROW: attribute `next`; valid in this function
+                    const nextRef: _BinNode<V> | null = cursorRef.next;
+                    if ((cursorRef.hash & oldCap) === 0) {
+                        if (loTailRef === null) loHeadRef = cursorRef;
+                        else loTailRef.next = cursorRef;
+                        loTailRef = cursorRef;
                     } else {
-                        if (hiTail === null) hiHead = cursor;
-                        else hiTail.next = cursor;
-                        hiTail = cursor;
+                        if (hiTailRef === null) hiHeadRef = cursorRef;
+                        else hiTailRef.next = cursorRef;
+                        hiTailRef = cursorRef;
                     }
-                    cursor = next;
+                    cursorRef = nextRef;
                 }
-                if (loTail !== null) {
-                    loTail.next = null;
-                    newTab[j] = loHead;
+                if (loTailRef !== null) {
+                    loTailRef.next = null;
+                    newTab[j] = loHeadRef;
                 }
-                if (hiTail !== null) {
-                    hiTail.next = null;
-                    newTab[j + oldCap] = hiHead;
+                if (hiTailRef !== null) {
+                    hiTailRef.next = null;
+                    newTab[j + oldCap] = hiHeadRef;
                 }
             }
         }
@@ -241,267 +271,318 @@ export class IntegerKeyHashMap<V> implements Iterable<MapEntry<number, V>> {
             return;
         }
         const index: number = (n - 1) & hash;
-        const hd = tab[index] ?? null;
-        let tl: _BinNode<V> | null = null;
-        for (let e = hd; e !== null; e = e.next) {
-            e.tree = true;
-            e.prev = tl;
-            tl = e;
+        /// BORROW: element of `tab`; valid in this function
+        const hdRef = tab[index] ?? null;
+        /// BORROW: `eRef`; valid in this function
+        let tlRef: _BinNode<V> | null = null;
+        /// BORROW: `hdRef`, attribute `next`; valid in this function
+        for (let eRef = hdRef; eRef !== null; eRef = eRef.next) {
+            eRef.tree = true;
+            eRef.prev = tlRef;
+            tlRef = eRef;
         }
-        if (hd !== null) {
-            IntegerKeyHashMap.treeify(tab, hd);
+        if (hdRef !== null) {
+            IntegerKeyHashMap.treeify(tab, hdRef);
         }
     }
 
-    private static treeify<V>(tab: (_BinNode<V> | null)[], head: _BinNode<V>): void {
-        let root: _BinNode<V> | null = null;
-        let next: _BinNode<V> | null;
-        for (let x: _BinNode<V> | null = head; x !== null; x = next) {
-            next = x.next;
-            x.left = null;
-            x.right = null;
-            if (root === null) {
-                x.parent = null;
-                x.red = false;
-                root = x;
+    /// BORROW: `headRef`: valid during the call
+    private static treeify<V>(tab: (_BinNode<V> | null)[], headRef: _BinNode<V>): void {
+        /// BORROW: `xRef`, result of `IntegerKeyHashMap.balanceInsertion`; valid in this function
+        let rootRef: _BinNode<V> | null = null;
+        /// BORROW: attribute `next`; valid in this function
+        let nextRef: _BinNode<V> | null;
+        /// BORROW: parameter `headRef`, `next`; valid in this function
+        for (let xRef: _BinNode<V> | null = headRef; xRef !== null; xRef = nextRef) {
+            nextRef = xRef.next;
+            xRef.left = null;
+            xRef.right = null;
+            if (rootRef === null) {
+                xRef.parent = null;
+                xRef.red = false;
+                rootRef = xRef;
                 continue;
             }
-            for (let p: _BinNode<V> = root; ;) {
-                const dir: number = IntegerKeyHashMap.compareForTree(x.hash, x.key, p);
-                const xp: _BinNode<V> = p;
-                const child = dir <= 0 ? p.left : p.right;
-                if (child === null) {
-                    x.parent = xp;
-                    if (dir <= 0) xp.left = x;
-                    else xp.right = x;
-                    root = IntegerKeyHashMap.balanceInsertion(root, x);
+            /// BORROW: `rootRef`, `childRef`; valid in this function
+            for (let pRef: _BinNode<V> = rootRef; ;) {
+                const dir: number = IntegerKeyHashMap.compareForTree(xRef.hash, xRef.key, pRef);
+                /// BORROW: `pRef`; valid in this function
+                const xpRef: _BinNode<V> = pRef;
+                /// BORROW: attribute `left`, attribute `right`; valid in this function
+                const childRef = dir <= 0 ? pRef.left : pRef.right;
+                if (childRef === null) {
+                    xRef.parent = xpRef;
+                    if (dir <= 0) xpRef.left = xRef;
+                    else xpRef.right = xRef;
+                    rootRef = IntegerKeyHashMap.balanceInsertion(rootRef, xRef);
                     break;
                 }
-                p = child;
+                pRef = childRef;
             }
         }
-        IntegerKeyHashMap.moveRootToFront(tab, root);
+        IntegerKeyHashMap.moveRootToFront(tab, rootRef);
     }
 
-    private static untreeify<V>(head: _BinNode<V>): _BinNode<V> {
-        for (let e: _BinNode<V> | null = head; e !== null; e = e.next) {
-            e.tree = false;
-            e.parent = null;
-            e.left = null;
-            e.right = null;
-            e.prev = null;
-            e.red = false;
+    /// BORROW: `headRef`: valid during the call
+    /// BORROW (return): parameter `headRef`
+    private static untreeify<V>(headRef: _BinNode<V>): _BinNode<V> {
+        /// BORROW: parameter `headRef`, attribute `next`; valid in this function
+        for (let eRef: _BinNode<V> | null = headRef; eRef !== null; eRef = eRef.next) {
+            eRef.tree = false;
+            eRef.parent = null;
+            eRef.left = null;
+            eRef.right = null;
+            eRef.prev = null;
+            eRef.red = false;
         }
-        return head;
+        return headRef;
     }
 
-    private static root<V>(node: _BinNode<V>): _BinNode<V> {
-        let r: _BinNode<V> = node;
-        while (r.parent !== null) {
-            r = r.parent;
+    /// BORROW: `nodeRef`: valid during the call
+    /// BORROW (return): `rRef`
+    private static root<V>(nodeRef: _BinNode<V>): _BinNode<V> {
+        /// BORROW: parameter `nodeRef`, attribute `parent`; valid in this function
+        let rRef: _BinNode<V> = nodeRef;
+        while (rRef.parent !== null) {
+            rRef = rRef.parent;
         }
-        return r;
+        return rRef;
     }
 
-    private putTreeVal(tab: (_BinNode<V> | null)[], first: _BinNode<V>, h: number, k: number, v: V): _BinNode<V> {
-        const root: _BinNode<V> = first.parent !== null ? IntegerKeyHashMap.root(first) : first;
-        for (let p: _BinNode<V> = root; ;) {
-            const dir: number = IntegerKeyHashMap.compareForTree(h, k, p);
-            const xp: _BinNode<V> = p;
-            const child = dir <= 0 ? p.left : p.right;
-            if (child === null) {
-                const xpn: _BinNode<V> | null = xp.next;
-                const x: _BinNode<V> = IntegerKeyHashMap.newNode(h, k, v, xpn);
-                x.tree = true;
-                if (dir <= 0) xp.left = x;
-                else xp.right = x;
-                xp.next = x;
-                x.parent = xp;
-                x.prev = xp;
-                if (xpn !== null) {
-                    xpn.prev = x;
+    /// BORROW: `firstRef`: valid during the call
+    /// BORROW (return): `xRef`
+    private putTreeVal(tab: (_BinNode<V> | null)[], firstRef: _BinNode<V>, h: number, k: number, v: V): _BinNode<V> {
+        /// BORROW: result of `IntegerKeyHashMap.root`, parameter `firstRef`; valid in this function
+        const rootRef: _BinNode<V> = firstRef.parent !== null ? IntegerKeyHashMap.root(firstRef) : firstRef;
+        /// BORROW: `rootRef`, `childRef`; valid in this function
+        for (let pRef: _BinNode<V> = rootRef; ;) {
+            const dir: number = IntegerKeyHashMap.compareForTree(h, k, pRef);
+            /// BORROW: `pRef`; valid in this function
+            const xpRef: _BinNode<V> = pRef;
+            /// BORROW: attribute `left`, attribute `right`; valid in this function
+            const childRef = dir <= 0 ? pRef.left : pRef.right;
+            if (childRef === null) {
+                /// BORROW: attribute `next`; valid in this function
+                const xpnRef: _BinNode<V> | null = xpRef.next;
+                /// BORROW: result of `IntegerKeyHashMap.newNode`; valid in this function
+                const xRef: _BinNode<V> = IntegerKeyHashMap.newNode(h, k, v, xpnRef);
+                xRef.tree = true;
+                if (dir <= 0) xpRef.left = xRef;
+                else xpRef.right = xRef;
+                xpRef.next = xRef;
+                xRef.parent = xpRef;
+                xRef.prev = xpRef;
+                if (xpnRef !== null) {
+                    xpnRef.prev = xRef;
                 }
-                IntegerKeyHashMap.moveRootToFront(tab, IntegerKeyHashMap.balanceInsertion(root, x));
-                return x;
+                IntegerKeyHashMap.moveRootToFront(tab, IntegerKeyHashMap.balanceInsertion(rootRef, xRef));
+                return xRef;
             }
-            p = child;
+            pRef = childRef;
         }
     }
 
-    private split(tab: (_BinNode<V> | null)[], head: _BinNode<V>, index: number, bit: number): void {
-        let loHead: _BinNode<V> | null = null;
-        let loTail: _BinNode<V> | null = null;
-        let hiHead: _BinNode<V> | null = null;
-        let hiTail: _BinNode<V> | null = null;
+    /// BORROW: `headRef`: valid during the call
+    private split(tab: (_BinNode<V> | null)[], headRef: _BinNode<V>, index: number, bit: number): void {
+        /// BORROW: `eRef`; valid in this function
+        let loHeadRef: _BinNode<V> | null = null;
+        /// BORROW: `eRef`; valid in this function
+        let loTailRef: _BinNode<V> | null = null;
+        /// BORROW: `eRef`; valid in this function
+        let hiHeadRef: _BinNode<V> | null = null;
+        /// BORROW: `eRef`; valid in this function
+        let hiTailRef: _BinNode<V> | null = null;
         let lc = 0;
         let hc = 0;
-        let next: _BinNode<V> | null;
-        for (let e: _BinNode<V> | null = head; e !== null; e = next) {
-            next = e.next;
-            e.next = null;
-            if ((e.hash & bit) === 0) {
-                e.prev = loTail;
-                if (loTail === null) loHead = e;
-                else loTail.next = e;
-                loTail = e;
+        /// BORROW: attribute `next`; valid in this function
+        let nextRef: _BinNode<V> | null;
+        /// BORROW: parameter `headRef`, `next`; valid in this function
+        for (let eRef: _BinNode<V> | null = headRef; eRef !== null; eRef = nextRef) {
+            nextRef = eRef.next;
+            eRef.next = null;
+            if ((eRef.hash & bit) === 0) {
+                eRef.prev = loTailRef;
+                if (loTailRef === null) loHeadRef = eRef;
+                else loTailRef.next = eRef;
+                loTailRef = eRef;
                 lc++;
             } else {
-                e.prev = hiTail;
-                if (hiTail === null) hiHead = e;
-                else hiTail.next = e;
-                hiTail = e;
+                eRef.prev = hiTailRef;
+                if (hiTailRef === null) hiHeadRef = eRef;
+                else hiTailRef.next = eRef;
+                hiTailRef = eRef;
                 hc++;
             }
         }
 
-        if (loHead !== null) {
+        if (loHeadRef !== null) {
             if (lc <= IntegerKeyHashMap.UNTREEIFY_THRESHOLD) {
-                tab[index] = IntegerKeyHashMap.untreeify(loHead);
+                tab[index] = IntegerKeyHashMap.untreeify(loHeadRef);
             } else {
-                tab[index] = loHead;
-                if (hiHead !== null) {
-                    IntegerKeyHashMap.treeify(tab, loHead);
+                tab[index] = loHeadRef;
+                if (hiHeadRef !== null) {
+                    IntegerKeyHashMap.treeify(tab, loHeadRef);
                 }
             }
         }
-        if (hiHead !== null) {
+        if (hiHeadRef !== null) {
             if (hc <= IntegerKeyHashMap.UNTREEIFY_THRESHOLD) {
-                tab[index + bit] = IntegerKeyHashMap.untreeify(hiHead);
+                tab[index + bit] = IntegerKeyHashMap.untreeify(hiHeadRef);
             } else {
-                tab[index + bit] = hiHead;
-                if (loHead !== null) {
-                    IntegerKeyHashMap.treeify(tab, hiHead);
+                tab[index + bit] = hiHeadRef;
+                if (loHeadRef !== null) {
+                    IntegerKeyHashMap.treeify(tab, hiHeadRef);
                 }
             }
         }
     }
 
-    private static moveRootToFront<V>(tab: (_BinNode<V> | null)[], root: _BinNode<V> | null): void {
-        if (root === null) {
+    /// BORROW: `rootRef`: valid during the call
+    private static moveRootToFront<V>(tab: (_BinNode<V> | null)[], rootRef: _BinNode<V> | null): void {
+        if (rootRef === null) {
             return;
         }
-        const index: number = (tab.length - 1) & root.hash;
-        const first = tab[index] ?? null;
-        if (root === first) {
+        const index: number = (tab.length - 1) & rootRef.hash;
+        /// BORROW: element of `tab`; valid in this function
+        const firstRef = tab[index] ?? null;
+        if (rootRef === firstRef) {
             return;
         }
-        tab[index] = root;
-        const rn: _BinNode<V> | null = root.next;
-        const rp: _BinNode<V> | null = root.prev;
-        if (rn !== null) {
-            rn.prev = rp;
+        tab[index] = rootRef;
+        /// BORROW: attribute `next`; valid in this function
+        const rnRef: _BinNode<V> | null = rootRef.next;
+        /// BORROW: attribute `prev`; valid in this function
+        const rpRef: _BinNode<V> | null = rootRef.prev;
+        if (rnRef !== null) {
+            rnRef.prev = rpRef;
         }
-        if (rp !== null) {
-            rp.next = rn;
+        if (rpRef !== null) {
+            rpRef.next = rnRef;
         }
-        if (first !== null) {
-            first.prev = root;
+        if (firstRef !== null) {
+            firstRef.prev = rootRef;
         }
-        root.next = first;
-        root.prev = null;
+        rootRef.next = firstRef;
+        rootRef.prev = null;
     }
 
-    private static rotateLeft<V>(root: _BinNode<V>, p: _BinNode<V> | null): _BinNode<V> {
-        let r: _BinNode<V> | null;
-        if (p !== null && (r = p.right) !== null) {
-            const rl: _BinNode<V> | null = r.left;
-            p.right = rl;
-            if (rl !== null) {
-                rl.parent = p;
+    /// BORROW: `rootRef`, `pRef`: valid during the call
+    /// BORROW (return): parameter `rootRef`
+    private static rotateLeft<V>(rootRef: _BinNode<V>, pRef: _BinNode<V> | null): _BinNode<V> {
+        /// BORROW: attribute `right`; valid in this function
+        let rRef: _BinNode<V> | null;
+        if (pRef !== null && (rRef = pRef.right) !== null) {
+            /// BORROW: attribute `left`; valid in this function
+            const rlRef: _BinNode<V> | null = rRef.left;
+            pRef.right = rlRef;
+            if (rlRef !== null) {
+                rlRef.parent = pRef;
             }
-            const pp: _BinNode<V> | null = p.parent;
-            r.parent = pp;
-            if (pp === null) {
-                root = r;
-                r.red = false;
-            } else if (pp.left === p) {
-                pp.left = r;
+            /// BORROW: attribute `parent`; valid in this function
+            const ppRef: _BinNode<V> | null = pRef.parent;
+            rRef.parent = ppRef;
+            if (ppRef === null) {
+                rootRef = rRef;
+                rRef.red = false;
+            } else if (ppRef.left === pRef) {
+                ppRef.left = rRef;
             } else {
-                pp.right = r;
+                ppRef.right = rRef;
             }
-            r.left = p;
-            p.parent = r;
+            rRef.left = pRef;
+            pRef.parent = rRef;
         }
-        return root;
+        return rootRef;
     }
 
-    private static rotateRight<V>(root: _BinNode<V>, p: _BinNode<V> | null): _BinNode<V> {
-        let l: _BinNode<V> | null;
-        if (p !== null && (l = p.left) !== null) {
-            const lr: _BinNode<V> | null = l.right;
-            p.left = lr;
-            if (lr !== null) {
-                lr.parent = p;
+    /// BORROW: `rootRef`, `pRef`: valid during the call
+    /// BORROW (return): parameter `rootRef`
+    private static rotateRight<V>(rootRef: _BinNode<V>, pRef: _BinNode<V> | null): _BinNode<V> {
+        /// BORROW: attribute `left`; valid in this function
+        let lRef: _BinNode<V> | null;
+        if (pRef !== null && (lRef = pRef.left) !== null) {
+            /// BORROW: attribute `right`; valid in this function
+            const lrRef: _BinNode<V> | null = lRef.right;
+            pRef.left = lrRef;
+            if (lrRef !== null) {
+                lrRef.parent = pRef;
             }
-            const pp: _BinNode<V> | null = p.parent;
-            l.parent = pp;
-            if (pp === null) {
-                root = l;
-                l.red = false;
-            } else if (pp.right === p) {
-                pp.right = l;
+            /// BORROW: attribute `parent`; valid in this function
+            const ppRef: _BinNode<V> | null = pRef.parent;
+            lRef.parent = ppRef;
+            if (ppRef === null) {
+                rootRef = lRef;
+                lRef.red = false;
+            } else if (ppRef.right === pRef) {
+                ppRef.right = lRef;
             } else {
-                pp.left = l;
+                ppRef.left = lRef;
             }
-            l.right = p;
-            p.parent = l;
+            lRef.right = pRef;
+            pRef.parent = lRef;
         }
-        return root;
+        return rootRef;
     }
 
-    private static balanceInsertion<V>(root: _BinNode<V>, x: _BinNode<V>): _BinNode<V> {
-        x.red = true;
+    /// BORROW: `rootRef`, `xRef`: valid during the call
+    /// BORROW (return): parameter `xRef`, parameter `rootRef`
+    private static balanceInsertion<V>(rootRef: _BinNode<V>, xRef: _BinNode<V>): _BinNode<V> {
+        xRef.red = true;
         for (;;) {
-            let xp: _BinNode<V> | null = x.parent;
-            let xpp: _BinNode<V> | null;
-            if (xp === null) {
-                x.red = false;
-                return x;
+            /// BORROW: attribute `parent`; valid in this function
+            let xpRef: _BinNode<V> | null = xRef.parent;
+            /// BORROW: attribute `parent`; valid in this function
+            let xppRef: _BinNode<V> | null;
+            if (xpRef === null) {
+                xRef.red = false;
+                return xRef;
             }
-            if (!xp.red || (xpp = xp.parent) === null) {
-                return root;
+            if (!xpRef.red || (xppRef = xpRef.parent) === null) {
+                return rootRef;
             }
-            const xppl: _BinNode<V> | null = xpp.left;
-            if (xp === xppl) {
-                const xppr: _BinNode<V> | null = xpp.right;
-                if (xppr !== null && xppr.red) {
-                    xppr.red = false;
-                    xp.red = false;
-                    xpp.red = true;
-                    x = xpp;
+            /// BORROW: attribute `left`; valid in this function
+            const xpplRef: _BinNode<V> | null = xppRef.left;
+            if (xpRef === xpplRef) {
+                /// BORROW: attribute `right`; valid in this function
+                const xpprRef: _BinNode<V> | null = xppRef.right;
+                if (xpprRef !== null && xpprRef.red) {
+                    xpprRef.red = false;
+                    xpRef.red = false;
+                    xppRef.red = true;
+                    xRef = xppRef;
                 } else {
-                    if (x === xp.right) {
-                        x = xp;
-                        root = IntegerKeyHashMap.rotateLeft(root, x);
-                        xp = x.parent;
-                        xpp = xp === null ? null : xp.parent;
+                    if (xRef === xpRef.right) {
+                        xRef = xpRef;
+                        rootRef = IntegerKeyHashMap.rotateLeft(rootRef, xRef);
+                        xpRef = xRef.parent;
+                        xppRef = xpRef === null ? null : xpRef.parent;
                     }
-                    if (xp !== null) {
-                        xp.red = false;
-                        if (xpp !== null) {
-                            xpp.red = true;
-                            root = IntegerKeyHashMap.rotateRight(root, xpp);
+                    if (xpRef !== null) {
+                        xpRef.red = false;
+                        if (xppRef !== null) {
+                            xppRef.red = true;
+                            rootRef = IntegerKeyHashMap.rotateRight(rootRef, xppRef);
                         }
                     }
                 }
             } else {
-                if (xppl !== null && xppl.red) {
-                    xppl.red = false;
-                    xp.red = false;
-                    xpp.red = true;
-                    x = xpp;
+                if (xpplRef !== null && xpplRef.red) {
+                    xpplRef.red = false;
+                    xpRef.red = false;
+                    xppRef.red = true;
+                    xRef = xppRef;
                 } else {
-                    if (x === xp.left) {
-                        x = xp;
-                        root = IntegerKeyHashMap.rotateRight(root, x);
-                        xp = x.parent;
-                        xpp = xp === null ? null : xp.parent;
+                    if (xRef === xpRef.left) {
+                        xRef = xpRef;
+                        rootRef = IntegerKeyHashMap.rotateRight(rootRef, xRef);
+                        xpRef = xRef.parent;
+                        xppRef = xpRef === null ? null : xpRef.parent;
                     }
-                    if (xp !== null) {
-                        xp.red = false;
-                        if (xpp !== null) {
-                            xpp.red = true;
-                            root = IntegerKeyHashMap.rotateLeft(root, xpp);
+                    if (xpRef !== null) {
+                        xpRef.red = false;
+                        if (xppRef !== null) {
+                            xppRef.red = true;
+                            rootRef = IntegerKeyHashMap.rotateLeft(rootRef, xppRef);
                         }
                     }
                 }

@@ -138,14 +138,15 @@ export class ConvexWindowClipper {
     single-plane routine. The polygon must leave room for one more vertex per
     half-space.
     */
+    /// BORROW: `halfSpacesRef`: valid during the call
     public static clipToHalfSpaces(
         polygon: ScreenPolygon,
-        halfSpaces: readonly HomogeneousHalfSpace[],
+        halfSpacesRef: readonly HomogeneousHalfSpace[],
         numberOfHalfSpaces: number,
     ): ScreenPolygon {
         let clipped = polygon;
         for (let i = 0; i < numberOfHalfSpaces; i++) {
-            clipped = ConvexWindowClipper.clipToHalfSpace(clipped, JavaArray.get(halfSpaces, i));
+            clipped = ConvexWindowClipper.clipToHalfSpace(clipped, JavaArray.get(halfSpacesRef, i));
         }
         return clipped;
     }

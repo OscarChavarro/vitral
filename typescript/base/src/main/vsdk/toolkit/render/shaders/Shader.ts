@@ -12,19 +12,20 @@ export abstract class Shader {
     /**
     Light that leaves a surface point towards the viewer, without the
     reflected and transmitted rays.
-    @param info the point: position, normal, tangent and texture coordinates
+    @param infoRef the point: position, normal, tangent and texture coordinates
     @param scene the bodies that cast shadows
     @param surface material and maps of the point; the material is not null
     */
+    /// BORROW: `infoRef`, `workspaceRef`: valid during the call
     public abstract shadeLocal(
-        info: RayHit,
+        infoRef: RayHit,
         viewX: number,
         viewY: number,
         viewZ: number,
         lights: List<Light>,
         scene: PreparedSimpleScene,
         surface: SurfaceAppearance,
-        workspace: TraceWorkspace,
+        workspaceRef: TraceWorkspace,
     ): Shader.LocalShadingResult;
 }
 

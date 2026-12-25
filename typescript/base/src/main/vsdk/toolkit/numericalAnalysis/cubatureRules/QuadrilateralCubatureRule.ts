@@ -530,15 +530,16 @@ export class QuadrilateralCubatureRule extends CubatureRule {
     the weights divided by the area ratio 4
     */
     public constructor(degree: CubatureDegree, family: CubatureFamily) {
-        const rule = QuadrilateralCubatureRule.selectTable(degree, family);
-        const u = Array.from(rule.nodeU);
-        const v = Array.from(rule.nodeV);
-        const w = Array.from(rule.weights);
-        for (let k = 0; k < rule.numberOfNodes; k++) {
+        /// BORROW: result of `QuadrilateralCubatureRule.selectTable`; valid in this function
+        const ruleRef = QuadrilateralCubatureRule.selectTable(degree, family);
+        const u = Array.from(ruleRef.nodeU);
+        const v = Array.from(ruleRef.nodeV);
+        const w = Array.from(ruleRef.weights);
+        for (let k = 0; k < ruleRef.numberOfNodes; k++) {
             u[k] = (u[k]! + 1.0) / 2.0;
             v[k] = (v[k]! + 1.0) / 2.0;
             w[k] = w[k]! / 4.0;
         }
-        super(rule.description, rule.degree, rule.numberOfNodes, u, v, rule.nodeT, w);
+        super(ruleRef.description, ruleRef.degree, ruleRef.numberOfNodes, u, v, ruleRef.nodeT, w);
     }
 }

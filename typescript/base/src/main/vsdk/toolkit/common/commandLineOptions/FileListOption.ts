@@ -25,8 +25,9 @@ export class FileListOption extends CommandLineOption {
         return this.openEnded;
     }
 
-    protected override parseValues(values: readonly string[], _diagnostics: CommandLineDiagnostics): boolean {
-        this.files.push(values[0] ?? "");
+    /// BORROW: `valuesRef`: valid during the call
+    protected override parseValues(valuesRef: readonly string[], _diagnostics: CommandLineDiagnostics): boolean {
+        this.files.push(valuesRef[0] ?? "");
         return true;
     }
 

@@ -60,24 +60,25 @@ export class SharedRegion {
     /**
     @param chunkBytes size of each chunk (a range larger than it gets a
     chunk of its own size)
-    @param attachedTo used by `attach` only: the buffers of the owner's
+    @param attachedToRef used by `attach` only: the buffers of the owner's
     region, read without allocating
     @throws UnsupportedOperationException when the platform has no shared
     memory (`SharedMemorySupport.isAvailable()` is false); callers check it
     first and keep the heap (`HeapArrayAllocator`) otherwise
     */
+    /// BORROW: `attachedToRef`: valid during the call
     public constructor(
         chunkBytes: number = SharedRegion.DEFAULT_CHUNK_BYTES,
-        attachedTo: SharedRegionDescriptor | null = null,
+        attachedToRef: SharedRegionDescriptor | null = null,
     ) {
-        if (attachedTo !== null) {
-            if (attachedTo.buffers.length !== attachedTo.usedBytes.length) {
+        if (attachedToRef !== null) {
+            if (attachedToRef.buffers.length !== attachedToRef.usedBytes.length) {
                 throw new IllegalArgumentException("SharedRegion.attach: one used size per buffer expected");
             }
             this.chunkBytes = 0;
             this.attached = true;
-            this.buffers = attachedTo.buffers.slice();
-            this.usedBytes = attachedTo.usedBytes.slice();
+            this.buffers = attachedToRef.buffers.slice();
+            this.usedBytes = attachedToRef.usedBytes.slice();
             return;
         }
         if (!SharedMemorySupport.isAvailable()) {
@@ -97,10 +98,12 @@ export class SharedRegion {
     /**
     The region a worker reads: the buffers of the owner's region, as
     `describe` gave them. It can not allocate.
-    @param descriptor what the owner's `describe()` gave
+    @param descriptorRef what the owner's `describe()` gave
     */
-    public static attach(descriptor: SharedRegionDescriptor): SharedRegion {
-        return new SharedRegion(0, descriptor);
+    /// BORROW: `descriptorRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static attach(descriptorRef: SharedRegionDescriptor): SharedRegion {
+        return new SharedRegion(0, descriptorRef);
     }
 
     private static alignUp(value: number): number {
@@ -114,6 +117,7 @@ export class SharedRegion {
     @throws IllegalStateException on an attached region (only the owner
     allocates)
     */
+    /// OWN (return): new object; the caller owns it
     public allocate(byteLength: number): SharedRegionRange {
         if (this.attached) {
             throw new IllegalStateException("SharedRegion: an attached region can not allocate");
@@ -154,6 +158,7 @@ export class SharedRegion {
     }
 
     /** @return what a worker needs to `attach` to this region */
+    /// OWN (return): new object; the caller owns it
     public describe(): SharedRegionDescriptor {
         return { buffers: this.buffers.slice(), usedBytes: this.usedBytes.slice() };
     }

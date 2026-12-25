@@ -4,18 +4,21 @@ import { Collections } from "../../../../../java/util/Collections.js";
 /** A hierarchy row with identity separate from its display label. */
 export class DialogTreeNode {
     private readonly label: string;
-    private readonly identity: unknown;
+    /// BORROW: object of the application that the row stands for, may be null; never used nor released here
+    private readonly identityRef: unknown;
     private readonly children: ArrayList<DialogTreeNode> = new ArrayList<DialogTreeNode>();
 
-    public constructor(label: string, identity: unknown) {
+    /// BORROW: `identityRef`: kept in attribute `identityRef`
+    public constructor(label: string, identityRef: unknown) {
         this.label = label;
-        this.identity = identity;
+        this.identityRef = identityRef;
     }
     public getLabel(): string {
         return this.label;
     }
+    /// BORROW (return): attribute `identityRef`
     public getIdentity(): unknown {
-        return this.identity;
+        return this.identityRef;
     }
     public getChildren(): ArrayList<DialogTreeNode> {
         return Collections.unmodifiableList(this.children);

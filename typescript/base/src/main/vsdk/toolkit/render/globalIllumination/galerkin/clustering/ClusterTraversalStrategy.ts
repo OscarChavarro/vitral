@@ -20,29 +20,32 @@ The scratch workspace, used by the Z-visibility clustering strategy only (it
 may be null for the others), is the one of the calling thread
 */
 export class ClusterTraversalStrategy {
+    /// BORROW: `leafOperationRef`, `parentElementRef`, `galerkinStateRef`: valid during the call
     public static traverseAllLeafElements(
-        leafOperation: ClusterLeafOperation,
-        parentElement: GalerkinElement,
-        galerkinState: GalerkinState,
+        leafOperationRef: ClusterLeafOperation,
+        parentElementRef: GalerkinElement,
+        galerkinStateRef: GalerkinState,
         epsilon: number,
     ): void {
-        if (parentElement === null) {
+        if (parentElementRef === null) {
             return;
         }
-        if (!parentElement.isCluster()) {
-            leafOperation.apply(parentElement, galerkinState, epsilon);
+        if (!parentElementRef.isCluster()) {
+            leafOperationRef.apply(parentElementRef, galerkinStateRef, epsilon);
         } else {
             for (
                 let i = 0;
-                parentElement.getIrregularSubElements() !== null && i < parentElement.getIrregularSubElements()!.length;
+                parentElementRef.getIrregularSubElements() !== null &&
+                i < parentElementRef.getIrregularSubElements()!.length;
                 i++
             ) {
-                if (parentElement.getIrregularSubElements()![i] instanceof GalerkinElement) {
-                    const childCluster = parentElement.getIrregularSubElements()![i] as GalerkinElement;
+                if (parentElementRef.getIrregularSubElements()![i] instanceof GalerkinElement) {
+                    /// BORROW: element of `parentElementRef.getIrregularSubElements()`; valid in this function
+                    const childClusterRef = parentElementRef.getIrregularSubElements()![i] as GalerkinElement;
                     ClusterTraversalStrategy.traverseAllLeafElements(
-                        leafOperation,
-                        childCluster,
-                        galerkinState,
+                        leafOperationRef,
+                        childClusterRef,
+                        galerkinStateRef,
                         epsilon,
                     );
                 }
@@ -50,52 +53,60 @@ export class ClusterTraversalStrategy {
         }
     }
 
+    /// ARENA: `sourceElementRef`: element of the `GalerkinElementTable` of the state; released with its tree by the
+    /// solver
+    /// BORROW: `scratchRef`, `galerkinStateRef`: valid during the call
     public static clusterRadianceToSamplePoint(
-        sourceElement: GalerkinElement,
+        sourceElementRef: GalerkinElement,
         samplePoint: Vector3Dd,
-        scratch: ScratchVisibilityWorkspace | null,
-        galerkinState: GalerkinState,
+        scratchRef: ScratchVisibilityWorkspace | null,
+        galerkinStateRef: GalerkinState,
         epsilon: number,
     ): ColorRgbMutable {
-        if (sourceElement === null || galerkinState === null) {
+        if (sourceElementRef === null || galerkinStateRef === null) {
             return new ColorRgbMutable();
         }
-        switch (galerkinState.getClusteringStrategy()) {
+        switch (galerkinStateRef.getClusteringStrategy()) {
             case GalerkinClusteringStrategy.ISOTROPIC:
-                return new ColorRgbMutable((sourceElement.getRadiance() as ColorRgbMutable[])[0]!); // C++ returns the value
+                return new ColorRgbMutable((sourceElementRef.getRadiance() as ColorRgbMutable[])[0]!); // C++ returns the value
             case GalerkinClusteringStrategy.ORIENTED: {
                 let sourceRadiance = new ColorRgbMutable();
                 sourceRadiance.clear();
                 const leafOperation = new PowerAccumulator(sourceRadiance, samplePoint);
-                ClusterTraversalStrategy.traverseAllLeafElements(leafOperation, sourceElement, galerkinState, epsilon);
+                ClusterTraversalStrategy.traverseAllLeafElements(
+                    leafOperation,
+                    sourceElementRef,
+                    galerkinStateRef,
+                    epsilon,
+                );
                 sourceRadiance = leafOperation.getAccumulatedRadiance();
-                sourceRadiance.scale(4.0 / sourceElement.getArea());
+                sourceRadiance.scale(4.0 / sourceElementRef.getArea());
                 return sourceRadiance;
             }
             case GalerkinClusteringStrategy.Z_VISIBILITY:
                 if (
-                    !sourceElement.isCluster() ||
-                    sourceElement.getClusterBounds().containsPointWithTolerance(samplePoint, 0.0)
+                    !sourceElementRef.isCluster() ||
+                    sourceElementRef.getClusterBounds().containsPointWithTolerance(samplePoint, 0.0)
                 ) {
-                    return new ColorRgbMutable((sourceElement.getRadiance() as ColorRgbMutable[])[0]!); // C++ returns the value
+                    return new ColorRgbMutable((sourceElementRef.getRadiance() as ColorRgbMutable[])[0]!); // C++ returns the value
                 } else {
                     // Render pointers to the elements in the source cluster into the scratch frame
                     // buffer, seen from the samplePoint point
                     const boundingBox = ScratchVisibilityStrategy.scratchRenderElements(
-                        sourceElement,
+                        sourceElementRef,
                         samplePoint,
-                        scratch!,
-                        galerkinState,
+                        scratchRef!,
+                        galerkinStateRef,
                         epsilon,
                     );
 
                     // Compute average radiance on the virtual screen
-                    const sourceRadiance = ScratchVisibilityStrategy.scratchRadiance(scratch!, galerkinState);
+                    const sourceRadiance = ScratchVisibilityStrategy.scratchRadiance(scratchRef!, galerkinStateRef);
 
                     // Area factor = area of virtual screen / source cluster area used for
                     // form factor computation
                     const areaFactor =
-                        (boundingBox.extent(0) * boundingBox.extent(1)) / (0.25 * sourceElement.getArea());
+                        (boundingBox.extent(0) * boundingBox.extent(1)) / (0.25 * sourceElementRef.getArea());
                     sourceRadiance.scale(areaFactor);
                     return sourceRadiance;
                 }
@@ -106,26 +117,29 @@ export class ClusterTraversalStrategy {
                     "clusterRadianceToSamplePoint",
                     JavaString.format(
                         "Invalid clustering strategy %s\n",
-                        galerkinState.getClusteringStrategy(),
+                        galerkinStateRef.getClusteringStrategy(),
                     ).toString(),
                 );
                 return new ColorRgbMutable();
         }
     }
 
+    /// BORROW: `linkRef`, `scratchRef`, `galerkinStateRef`: valid during the call
     public static sourceClusterRadiance(
-        link: Interaction,
-        scratch: ScratchVisibilityWorkspace | null,
-        galerkinState: GalerkinState,
+        linkRef: Interaction,
+        scratchRef: ScratchVisibilityWorkspace | null,
+        galerkinStateRef: GalerkinState,
         epsilon: number,
     ): ColorRgbMutable {
-        const sourceElement = link.getSourceElement();
-        const receiverElement = link.getReceiverElement();
+        /// BORROW: result of `Interaction.getSourceElement`; valid in this function
+        const sourceElementRef = linkRef.getSourceElement();
+        /// BORROW: result of `Interaction.getReceiverElement`; valid in this function
+        const receiverElementRef = linkRef.getReceiverElement();
         if (
-            sourceElement === null ||
-            receiverElement === null ||
-            !sourceElement.isCluster() ||
-            sourceElement === receiverElement
+            sourceElementRef === null ||
+            receiverElementRef === null ||
+            !sourceElementRef.isCluster() ||
+            sourceElementRef === receiverElementRef
         ) {
             VsdkLogger.reportMessage(
                 null,
@@ -135,80 +149,84 @@ export class ClusterTraversalStrategy {
             );
         }
         return ClusterTraversalStrategy.clusterRadianceToSamplePoint(
-            sourceElement,
-            receiverElement.midPoint(),
-            scratch,
-            galerkinState,
+            sourceElementRef,
+            receiverElementRef.midPoint(),
+            scratchRef,
+            galerkinStateRef,
             epsilon,
         );
     }
 
-    public static surfaceProjectedAreaToSamplePoint(receiverElement: GalerkinElement, epsilon: number): number {
+    /// BORROW: `receiverElementRef`: valid during the call
+    public static surfaceProjectedAreaToSamplePoint(receiverElementRef: GalerkinElement, epsilon: number): number {
         let rcvCos: number;
         let dir = new Vector3Dd();
         const samplePoint = new Vector3Dd();
 
-        dir = samplePoint.subtract(receiverElement.getFace().getMidPoint());
+        dir = samplePoint.subtract(receiverElementRef.getFace().getMidPoint());
         const distance = dir.length();
         if (distance < epsilon) {
             rcvCos = 1.0;
         } else {
-            rcvCos = dir.dotProduct(receiverElement.getFace().getNormal()) / distance;
+            rcvCos = dir.dotProduct(receiverElementRef.getFace().getNormal()) / distance;
         }
         if (rcvCos <= 0.0) {
             return 0.0;
         }
-        return rcvCos * receiverElement.getArea();
+        return rcvCos * receiverElementRef.getArea();
     }
 
+    /// BORROW: `linkRef`, `scratchRef`, `galerkinStateRef`: valid during the call
     public static receiverArea(
-        link: Interaction,
-        scratch: ScratchVisibilityWorkspace | null,
-        galerkinState: GalerkinState,
+        linkRef: Interaction,
+        scratchRef: ScratchVisibilityWorkspace | null,
+        galerkinStateRef: GalerkinState,
         epsilon: number,
     ): number {
-        const sourceElement = link.getSourceElement();
-        const receiverElement = link.getReceiverElement();
-        if (receiverElement === null || sourceElement === null) {
+        /// BORROW: result of `Interaction.getSourceElement`; valid in this function
+        const sourceElementRef = linkRef.getSourceElement();
+        /// BORROW: result of `Interaction.getReceiverElement`; valid in this function
+        const receiverElementRef = linkRef.getReceiverElement();
+        if (receiverElementRef === null || sourceElementRef === null) {
             return 0.0;
         }
-        if (!receiverElement.isCluster() || sourceElement === receiverElement) {
-            return receiverElement.getArea();
+        if (!receiverElementRef.isCluster() || sourceElementRef === receiverElementRef) {
+            return receiverElementRef.getArea();
         }
 
-        switch (galerkinState.getClusteringStrategy()) {
+        switch (galerkinStateRef.getClusteringStrategy()) {
             case GalerkinClusteringStrategy.ISOTROPIC:
-                return receiverElement.getArea();
+                return receiverElementRef.getArea();
             case GalerkinClusteringStrategy.ORIENTED: {
                 const leafOperation = new ProjectedAreaAccumulator();
                 ClusterTraversalStrategy.traverseAllLeafElements(
                     leafOperation,
-                    receiverElement,
-                    galerkinState,
+                    receiverElementRef,
+                    galerkinStateRef,
                     epsilon,
                 );
                 return leafOperation.getTotalProjectedArea();
             }
             case GalerkinClusteringStrategy.Z_VISIBILITY: {
-                const samplePoint = sourceElement.midPoint();
-                if (receiverElement.getClusterBounds().containsPointWithTolerance(samplePoint, 0.0)) {
-                    return receiverElement.getArea();
+                const samplePoint = sourceElementRef.midPoint();
+                if (receiverElementRef.getClusterBounds().containsPointWithTolerance(samplePoint, 0.0)) {
+                    return receiverElementRef.getArea();
                 } else {
                     const boundingBox = ScratchVisibilityStrategy.scratchRenderElements(
-                        receiverElement,
+                        receiverElementRef,
                         samplePoint,
-                        scratch!,
-                        galerkinState,
+                        scratchRef!,
+                        galerkinStateRef,
                         epsilon,
                     );
 
                     // Projected area is the number of non-background pixels over
                     // the total number of pixels * area of the virtual screen
                     const projectedArea =
-                        (ScratchVisibilityStrategy.scratchNonBackgroundPixels(scratch!) *
+                        (ScratchVisibilityStrategy.scratchNonBackgroundPixels(scratchRef!) *
                             boundingBox.extent(0) *
                             boundingBox.extent(1)) /
-                        (scratch!.getBuffer().getViewportWidth() * scratch!.getBuffer().getViewportHeight());
+                        (scratchRef!.getBuffer().getViewportWidth() * scratchRef!.getBuffer().getViewportHeight());
                     return projectedArea;
                 }
             }
@@ -219,51 +237,58 @@ export class ClusterTraversalStrategy {
                     "receiverArea",
                     JavaString.format(
                         "Invalid clustering strategy %s",
-                        galerkinState.getClusteringStrategy(),
+                        galerkinStateRef.getClusteringStrategy(),
                     ).toString(),
                 );
-                return receiverElement.getArea();
+                return receiverElementRef.getArea();
         }
     }
 
+    /// BORROW: `rcvRef`, `linkRef`, `sourceRadianceRef`: valid during the call
     public static isotropicGatherRadiance(
-        rcv: GalerkinElement,
+        rcvRef: GalerkinElement,
         areaFactor: number,
-        link: Interaction,
-        sourceRadiance: ColorRgbMutable[],
+        linkRef: Interaction,
+        sourceRadianceRef: ColorRgbMutable[],
     ): void {
-        const rcvRad = rcv.getReceivedRadiance() as ColorRgbMutable[];
+        /// BORROW: result of `GalerkinElement.getReceivedRadiance`; valid in this function
+        const rcvRadRef = rcvRef.getReceivedRadiance() as ColorRgbMutable[];
 
-        if (link.getNumberOfBasisFunctionsOnReceiver() === 1 && link.getNumberOfBasisFunctionsOnSource() === 1) {
-            rcvRad[0]!.addScaled(rcvRad[0]!, areaFactor * link.getK()[0]!, sourceRadiance[0]!);
+        if (linkRef.getNumberOfBasisFunctionsOnReceiver() === 1 && linkRef.getNumberOfBasisFunctionsOnSource() === 1) {
+            rcvRadRef[0]!.addScaled(rcvRadRef[0]!, areaFactor * linkRef.getK()[0]!, sourceRadianceRef[0]!);
         } else {
-            const a = globalThis.Math.min(link.getNumberOfBasisFunctionsOnReceiver(), rcv.getBasisSize());
+            const a = globalThis.Math.min(linkRef.getNumberOfBasisFunctionsOnReceiver(), rcvRef.getBasisSize());
             const b = globalThis.Math.min(
-                link.getNumberOfBasisFunctionsOnSource(),
-                link.getSourceElement().getBasisSize(),
+                linkRef.getNumberOfBasisFunctionsOnSource(),
+                linkRef.getSourceElement().getBasisSize(),
             );
             for (let alpha = 0; alpha < a; alpha++) {
                 for (let beta = 0; beta < b; beta++) {
-                    rcvRad[alpha]!.addScaled(
-                        rcvRad[alpha]!,
-                        areaFactor * link.getK()[alpha * link.getNumberOfBasisFunctionsOnSource() + beta]!,
-                        sourceRadiance[beta]!,
+                    rcvRadRef[alpha]!.addScaled(
+                        rcvRadRef[alpha]!,
+                        areaFactor * linkRef.getK()[alpha * linkRef.getNumberOfBasisFunctionsOnSource() + beta]!,
+                        sourceRadianceRef[beta]!,
                     );
                 }
             }
         }
     }
 
+    /// ARENA: `linkRef`: link of the `GalerkinLinkTable` of the state; its row is given back with `Interaction.release`
+    /// BORROW: `srcRadRef`: kept in attribute `sourceRadianceRef`
+    /// BORROW: `scratchRef`, `galerkinStateRef`: valid during the call
     public static gatherRadiance(
-        link: Interaction,
-        srcRad: ColorRgbMutable[],
-        scratch: ScratchVisibilityWorkspace | null,
-        galerkinState: GalerkinState,
+        linkRef: Interaction,
+        srcRadRef: ColorRgbMutable[],
+        scratchRef: ScratchVisibilityWorkspace | null,
+        galerkinStateRef: GalerkinState,
         epsilon: number,
     ): void {
-        const sourceElement = link.getSourceElement();
-        const receiverElement = link.getReceiverElement();
-        if (!receiverElement.isCluster() || sourceElement === receiverElement) {
+        /// BORROW: result of `Interaction.getSourceElement`; valid in this function
+        const sourceElementRef = linkRef.getSourceElement();
+        /// BORROW: result of `Interaction.getReceiverElement`; valid in this function
+        const receiverElementRef = linkRef.getReceiverElement();
+        if (!receiverElementRef.isCluster() || sourceElementRef === receiverElementRef) {
             VsdkLogger.reportMessage(
                 null,
                 VsdkLogger.FATAL_ERROR,
@@ -272,38 +297,40 @@ export class ClusterTraversalStrategy {
             );
         }
 
-        switch (galerkinState.getClusteringStrategy()) {
+        switch (galerkinStateRef.getClusteringStrategy()) {
             case GalerkinClusteringStrategy.ISOTROPIC:
-                ClusterTraversalStrategy.isotropicGatherRadiance(receiverElement, 1.0, link, srcRad);
+                ClusterTraversalStrategy.isotropicGatherRadiance(receiverElementRef, 1.0, linkRef, srcRadRef);
                 break;
             case GalerkinClusteringStrategy.ORIENTED: {
-                const leafOperation = new OrientedGatherer(link, srcRad);
+                const leafOperation = new OrientedGatherer(linkRef, srcRadRef);
                 ClusterTraversalStrategy.traverseAllLeafElements(
                     leafOperation,
-                    receiverElement,
-                    galerkinState,
+                    receiverElementRef,
+                    galerkinStateRef,
                     epsilon,
                 );
                 break;
             }
             case GalerkinClusteringStrategy.Z_VISIBILITY: {
                 const pixelArea = [0.0];
-                if (ClusterTraversalStrategy.receiverSamples(link, scratch!, galerkinState, pixelArea, epsilon)) {
-                    const visible = scratch!.getVisibleElements();
+                if (
+                    ClusterTraversalStrategy.receiverSamples(linkRef, scratchRef!, galerkinStateRef, pixelArea, epsilon)
+                ) {
+                    const visible = scratchRef!.getVisibleElements();
                     ClusterTraversalStrategy.gatherRadianceFromSamples(
-                        link,
-                        srcRad,
+                        linkRef,
+                        srcRadRef,
                         pixelArea[0]!,
                         visible,
                         0,
                         visible.length,
                     );
                 } else {
-                    const leafOperation = new OrientedGatherer(link, srcRad);
+                    const leafOperation = new OrientedGatherer(linkRef, srcRadRef);
                     ClusterTraversalStrategy.traverseAllLeafElements(
                         leafOperation,
-                        receiverElement,
-                        galerkinState,
+                        receiverElementRef,
+                        galerkinStateRef,
                         epsilon,
                     );
                 }
@@ -316,7 +343,7 @@ export class ClusterTraversalStrategy {
                     "gatherRadiance",
                     JavaString.format(
                         "Invalid clustering strategy %s",
-                        galerkinState.getClusteringStrategy(),
+                        galerkinStateRef.getClusteringStrategy(),
                     ).toString(),
                 );
         }
@@ -327,34 +354,36 @@ export class ClusterTraversalStrategy {
     outside (the midpoint of the source lies outside its bounding box), renders
     its elements seen from that point and counts, in the workspace, how many
     samples each one covers. Returns false, rendering nothing, otherwise.
-    @param pixelArea out: [0] is the area of the virtual screen a sample covers
+    @param pixelAreaRef out: [0] is the area of the virtual screen a sample covers
     */
+    /// BORROW: `linkRef`, `scratchRef`, `galerkinStateRef`, `pixelAreaRef`: valid during the call
     public static receiverSamples(
-        link: Interaction,
-        scratch: ScratchVisibilityWorkspace,
-        galerkinState: GalerkinState,
-        pixelArea: number[],
+        linkRef: Interaction,
+        scratchRef: ScratchVisibilityWorkspace,
+        galerkinStateRef: GalerkinState,
+        pixelAreaRef: number[],
         epsilon: number,
     ): boolean {
-        const receiverElement = link.getReceiverElement();
-        const samplePoint = link.getSourceElement().midPoint();
-        if (receiverElement.getClusterBounds().containsPointWithTolerance(samplePoint, 0.0)) {
+        /// BORROW: result of `Interaction.getReceiverElement`; valid in this function
+        const receiverElementRef = linkRef.getReceiverElement();
+        const samplePoint = linkRef.getSourceElement().midPoint();
+        if (receiverElementRef.getClusterBounds().containsPointWithTolerance(samplePoint, 0.0)) {
             return false;
         }
 
         const boundingBox = ScratchVisibilityStrategy.scratchRenderElements(
-            receiverElement,
+            receiverElementRef,
             samplePoint,
-            scratch,
-            galerkinState,
+            scratchRef,
+            galerkinStateRef,
             epsilon,
         );
 
         // Count how many pixels each element occupies in the scratch frame buffer
-        ScratchVisibilityStrategy.scratchPixelsPerElement(scratch, galerkinState);
+        ScratchVisibilityStrategy.scratchPixelsPerElement(scratchRef, galerkinStateRef);
 
         // Area corresponding to one pixel in the scratch frame buffer (virtual screen)
-        pixelArea[0] = ScratchVisibilityStrategy.scratchPixelArea(boundingBox, scratch);
+        pixelAreaRef[0] = ScratchVisibilityStrategy.scratchPixelArea(boundingBox, scratchRef);
         return true;
     }
 
@@ -368,28 +397,30 @@ export class ClusterTraversalStrategy {
     TypeScript: the elements are numberOfVisibleElements of visibleElements from
     firstVisibleElement on (C++ takes a pointer to the first)
     */
+    /// BORROW: `linkRef`, `srcRadRef`, `visibleElementsRef`: valid during the call
     public static gatherRadianceFromSamples(
-        link: Interaction,
-        srcRad: ColorRgbMutable[],
+        linkRef: Interaction,
+        srcRadRef: ColorRgbMutable[],
         pixelArea: number,
-        visibleElements: readonly ElementSamples[],
+        visibleElementsRef: readonly ElementSamples[],
         firstVisibleElement: number,
         numberOfVisibleElements: number,
     ): void {
         for (let i = 0; i < numberOfVisibleElements; i++) {
-            const visible = visibleElements[firstVisibleElement + i]!;
-            const areaFactor = (pixelArea * visible.getSamples()) / (0.25 * link.getReceiverElement().getArea());
-            ClusterTraversalStrategy.isotropicGatherRadiance(visible.getElement(), areaFactor, link, srcRad);
+            const visible = visibleElementsRef[firstVisibleElement + i]!;
+            const areaFactor = (pixelArea * visible.getSamples()) / (0.25 * linkRef.getReceiverElement().getArea());
+            ClusterTraversalStrategy.isotropicGatherRadiance(visible.getElement(), areaFactor, linkRef, srcRadRef);
         }
     }
 
+    /// BORROW: `clusterRef`, `galerkinStateRef`: valid during the call
     public static maxRadiance(
-        cluster: GalerkinElement,
-        galerkinState: GalerkinState,
+        clusterRef: GalerkinElement,
+        galerkinStateRef: GalerkinState,
         epsilon: number,
     ): ColorRgbMutable {
         const leafOperation = new MaximumRadianceAccumulator();
-        ClusterTraversalStrategy.traverseAllLeafElements(leafOperation, cluster, galerkinState, epsilon);
+        ClusterTraversalStrategy.traverseAllLeafElements(leafOperation, clusterRef, galerkinStateRef, epsilon);
         return leafOperation.getAccumulatedRadiance();
     }
 }

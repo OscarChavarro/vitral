@@ -289,7 +289,8 @@ export class DoomMapCollision {
     P_CheckPosition, adding to touched (when it is not null) the walls that
     the box touches and do not stop it
     */
-    private place(x: number, y: number, radius: number, touched: ArrayList<number> | null): DoomPlacement {
+    /// BORROW: `touchedRef`: valid during the call
+    private place(x: number, y: number, radius: number, touchedRef: ArrayList<number> | null): DoomPlacement {
         const box = new Bounds2Di(
             new Vector2Di((x - radius) | 0, (y - radius) | 0),
             new Vector2Di((x + radius) | 0, (y + radius) | 0),
@@ -303,8 +304,8 @@ export class DoomMapCollision {
                 if (!this.checkWall(this.walls.get(i), box, floorZ, ceilingZ, dropOffZ)) {
                     return new DoomPlacement(false, floorZ[0]!, ceilingZ[0]!, dropOffZ[0]!);
                 }
-                if (touched !== null && DoomMapCollision.touches(this.walls.get(i), box)) {
-                    touched.add(i);
+                if (touchedRef !== null && DoomMapCollision.touches(this.walls.get(i), box)) {
+                    touchedRef.add(i);
                 }
             }
             return new DoomPlacement(true, floorZ[0]!, ceilingZ[0]!, dropOffZ[0]!);
@@ -332,8 +333,8 @@ export class DoomMapCollision {
                     if (!this.checkWall(this.walls.get(wall), box, floorZ, ceilingZ, dropOffZ)) {
                         return new DoomPlacement(false, floorZ[0]!, ceilingZ[0]!, dropOffZ[0]!);
                     }
-                    if (touched !== null && DoomMapCollision.touches(this.walls.get(wall), box)) {
-                        touched.add(wall);
+                    if (touchedRef !== null && DoomMapCollision.touches(this.walls.get(wall), box)) {
+                        touchedRef.add(wall);
                     }
                 }
             }
@@ -345,9 +346,10 @@ export class DoomMapCollision {
     Moves the body to a position when it fits there; false when it stays.
     The crossings, when they are not null, hear of the walls crossed
     */
-    public tryMove(body: DoomBody, x: number, y: number, crossings: DoomWallCrossings | null = null): boolean {
+    /// BORROW: `crossingsRef`: valid during the call
+    public tryMove(body: DoomBody, x: number, y: number, crossingsRef: DoomWallCrossings | null = null): boolean {
         const touched = new ArrayList<number>();
-        const placement = this.place(x, y, body.getRadius(), crossings === null ? null : touched);
+        const placement = this.place(x, y, body.getRadius(), crossingsRef === null ? null : touched);
         if (!placement.isFree()) {
             return false;
         }
@@ -388,7 +390,7 @@ export class DoomMapCollision {
                 line.getDirectionY(),
             );
             if (side !== oldSide) {
-                crossings!.crossWall(touched.get(i), oldSide);
+                crossingsRef!.crossWall(touched.get(i), oldSide);
             }
         }
         return true;
@@ -708,9 +710,10 @@ export class DoomMapCollision {
         moveY[0] = FixedPoint.fixedMul(newLength, LookUpTableTrigonometric.finesine[lineAngle]!);
     }
 
-    private stairStep(body: DoomBody, crossings: DoomWallCrossings | null): void {
-        if (!this.tryMove(body, body.getX(), (body.getY() + body.getMomentumY()) | 0, crossings)) {
-            this.tryMove(body, (body.getX() + body.getMomentumX()) | 0, body.getY(), crossings);
+    /// BORROW: `crossingsRef`: valid during the call
+    private stairStep(body: DoomBody, crossingsRef: DoomWallCrossings | null): void {
+        if (!this.tryMove(body, body.getX(), (body.getY() + body.getMomentumY()) | 0, crossingsRef)) {
+            this.tryMove(body, (body.getX() + body.getMomentumX()) | 0, body.getY(), crossingsRef);
         }
     }
 
@@ -718,7 +721,8 @@ export class DoomMapCollision {
     Moves the body along the walls that stop its momentum, and changes its
     momentum to the one along them
     */
-    public slideMove(body: DoomBody, crossings: DoomWallCrossings | null = null): void {
+    /// BORROW: `crossingsRef`: valid during the call
+    public slideMove(body: DoomBody, crossingsRef: DoomWallCrossings | null = null): void {
         const FRACUNIT = FixedPointDefs.FRACUNIT;
         // Three tries at most, then the moves along the axes
         for (let hitCount = 1; hitCount < 3; hitCount++) {
@@ -760,7 +764,7 @@ export class DoomMapCollision {
                 bestWall,
             );
             if (bestFraction[0] === FRACUNIT + 1) {
-                this.stairStep(body, crossings);
+                this.stairStep(body, crossingsRef);
                 return;
             }
             // Up to the wall, keeping away from it
@@ -768,8 +772,8 @@ export class DoomMapCollision {
             if (fraction > 0) {
                 const newX = FixedPoint.fixedMul(momentumX, fraction);
                 const newY = FixedPoint.fixedMul(momentumY, fraction);
-                if (!this.tryMove(body, (body.getX() + newX) | 0, (body.getY() + newY) | 0, crossings)) {
-                    this.stairStep(body, crossings);
+                if (!this.tryMove(body, (body.getX() + newX) | 0, (body.getY() + newY) | 0, crossingsRef)) {
+                    this.stairStep(body, crossingsRef);
                     return;
                 }
             }
@@ -785,10 +789,10 @@ export class DoomMapCollision {
             const moveY = [FixedPoint.fixedMul(momentumY, fraction)];
             this.slideAlong(body, this.walls.get(bestWall[0]!), moveX, moveY);
             body.setMomentum(moveX[0]!, moveY[0]!);
-            if (this.tryMove(body, (body.getX() + moveX[0]!) | 0, (body.getY() + moveY[0]!) | 0, crossings)) {
+            if (this.tryMove(body, (body.getX() + moveX[0]!) | 0, (body.getY() + moveY[0]!) | 0, crossingsRef)) {
                 return;
             }
         }
-        this.stairStep(body, crossings);
+        this.stairStep(body, crossingsRef);
     }
 }

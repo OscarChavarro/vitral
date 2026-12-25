@@ -49,6 +49,7 @@ export class DoomLineSideElevation {
     /**
     The elevation of a side, by its index in DoomMap.getLineSides(), in the first line that has it; null when none has
     */
+    /// OWN (return): new object; the caller owns it
     public static ofLineSide(map: DoomMap, media: DoomMapMedia, lineSide: number): DoomLineSideElevation | null {
         for (let i = 0; i < map.getLines().size(); i++) {
             const line = map.getLines().get(i);

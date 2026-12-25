@@ -16,30 +16,34 @@ import type { _SequenceIterator } from "./_SequenceIterator.js";
 
 /** Position of an element of a container. */
 export class _CompactContainerIterator<T extends _CompactContainerElement> implements _SequenceIterator<T> {
-    private readonly container: _CompactContainer<T>;
+    /// BORROW: container of the caller; must outlive this iterator
+    private readonly containerRef: _CompactContainer<T>;
     private position: number;
 
-    public constructor(container: _CompactContainer<T>, position: number) {
-        this.container = container;
+    /// BORROW: `containerRef`: kept in attribute `containerRef`
+    public constructor(containerRef: _CompactContainer<T>, position: number) {
+        this.containerRef = containerRef;
         this.position = position;
     }
 
+    /// OWN (return): new object; the caller owns it
     public copy(): _CompactContainerIterator<T> {
-        return new _CompactContainerIterator<T>(this.container, this.position);
+        return new _CompactContainerIterator<T>(this.containerRef, this.position);
     }
 
     /** Moves to the next element, or to the end of the container. */
     public increment(): void {
-        this.position = this.container.nextPosition(this.position);
+        this.position = this.containerRef.nextPosition(this.position);
     }
 
     /** The element, that is also its own handle. */
     public get(): T {
-        return this.container.elementAt(this.position);
+        return this.containerRef.elementAt(this.position);
     }
 
-    public equals(other: _CompactContainerIterator<T>): boolean {
-        return this.position === other.position;
+    /// BORROW: `otherRef`: valid during the call
+    public equals(otherRef: _CompactContainerIterator<T>): boolean {
+        return this.position === otherRef.position;
     }
 
     /**

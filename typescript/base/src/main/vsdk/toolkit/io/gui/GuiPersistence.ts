@@ -94,19 +94,22 @@ export class GuiPersistence extends FilePersistenceElement {
     @param source text of the JSON GUI definition
     @param globalDataPath path the image file names of the definition are
     relative to
-    @param imageReader reads the images of the commands
+    @param imageReaderRef reads the images of the commands
     @return the GUI definition
     */
+    /// BORROW: `imageReaderRef`: valid during the call
+    /// OWN (return): new object; the caller owns it, and with it all its parts
     public static async importAquynzaGui(
         source: string,
         globalDataPath: string,
-        imageReader: GuiPersistenceImageReader,
+        imageReaderRef: GuiPersistenceImageReader,
     ): Promise<Widget> {
         // Jackson reads an empty (or blank) source as a missing node
         const root: JsonNode = source.trim() === "" ? undefined : (JSON.parse(source) as JsonNode);
+        /// OWN: returned to the caller
         const context = new Widget();
 
-        await GuiPersistence.importCommands(path(root, "commands"), context, globalDataPath, imageReader);
+        await GuiPersistence.importCommands(path(root, "commands"), context, globalDataPath, imageReaderRef);
         GuiPersistence.importVariables(path(root, "variables"), context);
         GuiPersistence.importMenubar(path(root, "menubar"), context);
         GuiPersistence.importPopups(path(root, "popups"), context);
@@ -117,31 +120,34 @@ export class GuiPersistence extends FilePersistenceElement {
         return context;
     }
 
+    /// BORROW: `contextRef`, `imageReaderRef`: valid during the call
     private static async importCommands(
         commandNodes: JsonNode,
-        context: Widget,
+        contextRef: Widget,
         globalDataPath: string,
-        imageReader: GuiPersistenceImageReader,
+        imageReaderRef: GuiPersistenceImageReader,
     ): Promise<void> {
         if (!Array.isArray(commandNodes)) {
             return;
         }
 
         for (const commandNode of commandNodes as JsonNode[]) {
+            /// OWN: handed to `Widget.addCommand`
             const command = new WidgetCommand();
             command.setId(GuiPersistence.requiredText(commandNode, "id"));
             command.setName(GuiPersistence.text(commandNode, "name"));
             command.setBrief(GuiPersistence.text(commandNode, "brief"));
 
-            const help: JsonNode = isObject(commandNode) ? commandNode["help"] : undefined;
+            /// BORROW: element of `commandNode`; valid in this function
+            const helpRef: JsonNode = isObject(commandNode) ? commandNode["help"] : undefined;
             // Jackson's get gives a NullNode (whose text is "null") for a JSON null
-            if (help !== undefined) {
-                if (Array.isArray(help)) {
-                    for (const line of help as JsonNode[]) {
+            if (helpRef !== undefined) {
+                if (Array.isArray(helpRef)) {
+                    for (const line of helpRef as JsonNode[]) {
                         command.appendToHelp(asText(line));
                     }
                 } else {
-                    command.setHelp(asText(help));
+                    command.setHelp(asText(helpRef));
                 }
             }
 
@@ -152,7 +158,7 @@ export class GuiPersistence extends FilePersistenceElement {
                 globalDataPath,
                 true,
                 false,
-                imageReader,
+                imageReaderRef,
             );
             await GuiPersistence.loadCommandImage(
                 command,
@@ -161,7 +167,7 @@ export class GuiPersistence extends FilePersistenceElement {
                 globalDataPath,
                 false,
                 false,
-                imageReader,
+                imageReaderRef,
             );
             await GuiPersistence.loadCommandImage(
                 command,
@@ -170,7 +176,7 @@ export class GuiPersistence extends FilePersistenceElement {
                 globalDataPath,
                 true,
                 true,
-                imageReader,
+                imageReaderRef,
             );
             await GuiPersistence.loadCommandImage(
                 command,
@@ -179,23 +185,24 @@ export class GuiPersistence extends FilePersistenceElement {
                 globalDataPath,
                 false,
                 true,
-                imageReader,
+                imageReaderRef,
             );
             command.applyTransparency();
             command.applySecondTransparency();
 
-            context.addCommand(command);
+            contextRef.addCommand(command);
         }
     }
 
+    /// BORROW: `commandRef`, `imageReaderRef`: valid during the call
     private static async loadCommandImage(
-        command: WidgetCommand,
+        commandRef: WidgetCommand,
         commandNode: JsonNode,
         fieldName: string,
         globalDataPath: string,
         primary: boolean,
         transparency: boolean,
-        imageReader: GuiPersistenceImageReader,
+        imageReaderRef: GuiPersistenceImageReader,
     ): Promise<void> {
         const filename: string | null = GuiPersistence.text(commandNode, fieldName);
         if (filename === null) {
@@ -205,18 +212,21 @@ export class GuiPersistence extends FilePersistenceElement {
         try {
             const file: string = globalDataPath + "/" + filename;
             if (transparency) {
-                const mask: RGBImageUncompressed = await imageReader.importRGB(file);
+                /// OWN: handed to `WidgetCommand.setIconTransparency`, handed to
+                /// `WidgetCommand.setSecondaryIconTransparency`
+                const mask: RGBImageUncompressed = await imageReaderRef.importRGB(file);
                 if (primary) {
-                    command.setIconTransparency(mask);
+                    commandRef.setIconTransparency(mask);
                 } else {
-                    command.setSecondaryIconTransparency(mask);
+                    commandRef.setSecondaryIconTransparency(mask);
                 }
             } else {
-                const image: RGBAImageUncompressed = await imageReader.importRGBA(file);
+                /// OWN: handed to `WidgetCommand.setIcon`, handed to `WidgetCommand.setSecondaryIcon`
+                const image: RGBAImageUncompressed = await imageReaderRef.importRGBA(file);
                 if (primary) {
-                    command.setIcon(image);
+                    commandRef.setIcon(image);
                 } else {
-                    command.setSecondaryIcon(image);
+                    commandRef.setSecondaryIcon(image);
                 }
             }
         } catch (e) {
@@ -225,24 +235,28 @@ export class GuiPersistence extends FilePersistenceElement {
         }
     }
 
-    private static importVariables(variableNodes: JsonNode, context: Widget): void {
+    /// BORROW: `contextRef`: valid during the call
+    private static importVariables(variableNodes: JsonNode, contextRef: Widget): void {
         if (!Array.isArray(variableNodes)) {
             return;
         }
 
         for (const variableNode of variableNodes as JsonNode[]) {
+            /// OWN: handed to `Widget.addVariable`
             const variable: WidgetVariable | null = GuiPersistence.buildVariable(variableNode);
             if (variable !== null) {
-                context.addVariable(variable);
+                contextRef.addVariable(variable);
             }
         }
     }
 
+    /// OWN (return): new object, or null for an unknown type; the caller gives it to the context, which owns it
     private static buildVariable(variableNode: JsonNode): WidgetVariable | null {
         const id: string = GuiPersistence.requiredText(variableNode, "id");
         const type: string | null = GuiPersistence.text(variableNode, "type");
         const range: string | null = GuiPersistence.text(variableNode, "range");
         const initialValue: string | null = GuiPersistence.text(variableNode, "initialValue");
+        /// OWN: returned to the caller
         let variable: WidgetVariable | null = null;
         if (type !== null && equalsIgnoreCase(type, "double")) {
             variable = new WidgetDoubleVariable();
@@ -272,25 +286,30 @@ export class GuiPersistence extends FilePersistenceElement {
         return variable;
     }
 
-    private static importMenubar(menubarNode: JsonNode, context: Widget): void {
+    /// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives them
+    private static importMenubar(menubarNode: JsonNode, contextRef: Widget): void {
         if (menubarNode === undefined || menubarNode === null) {
             return;
         }
-        context.setMenubar(GuiPersistence.buildMenu(menubarNode, context, true));
+        contextRef.setMenubar(GuiPersistence.buildMenu(menubarNode, contextRef, true));
     }
 
-    private static importPopups(popupNodes: JsonNode, context: Widget): void {
+    /// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives them
+    private static importPopups(popupNodes: JsonNode, contextRef: Widget): void {
         if (!Array.isArray(popupNodes)) {
             return;
         }
 
         for (const popupNode of popupNodes as JsonNode[]) {
-            context.addPopupMenu(GuiPersistence.buildMenu(popupNode, context, true));
+            contextRef.addPopupMenu(GuiPersistence.buildMenu(popupNode, contextRef, true));
         }
     }
 
-    private static buildMenu(menuNode: JsonNode, context: Widget, registerChildPopups: boolean): WidgetMenu {
-        const menu = new WidgetMenu(context);
+    /// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives them
+    /// OWN (return): new menu; the caller gives it to the context or to a parent menu; released by the `Widget` context
+    private static buildMenu(menuNode: JsonNode, contextRef: Widget, registerChildPopups: boolean): WidgetMenu {
+        /// OWN: returned to the caller
+        const menu = new WidgetMenu(contextRef);
         menu.setName(GuiPersistence.requiredText(menuNode, "name"));
 
         const children: JsonNode = path(menuNode, "children");
@@ -298,13 +317,14 @@ export class GuiPersistence extends FilePersistenceElement {
             for (const child of children as JsonNode[]) {
                 const type: string | null = GuiPersistence.text(child, "type");
                 if (type === "menu") {
-                    const childMenu: WidgetMenu = GuiPersistence.buildMenu(child, context, registerChildPopups);
+                    /// OWN: handed to its parent menu, and maybe to the popups; the `Widget` context owns it once
+                    const childMenu: WidgetMenu = GuiPersistence.buildMenu(child, contextRef, registerChildPopups);
                     if (registerChildPopups) {
-                        context.addPopupMenu(childMenu);
+                        contextRef.addPopupMenu(childMenu);
                     }
                     menu.addChild(childMenu);
                 } else if (type === "item") {
-                    menu.addChild(GuiPersistence.buildMenuItem(child, context));
+                    menu.addChild(GuiPersistence.buildMenuItem(child, contextRef));
                 }
             }
         }
@@ -312,8 +332,11 @@ export class GuiPersistence extends FilePersistenceElement {
         return menu;
     }
 
-    private static buildMenuItem(itemNode: JsonNode, context: Widget): WidgetMenuElement {
-        const item = new WidgetMenuItem(context);
+    /// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives them
+    /// OWN (return): new object; the caller gives it to a menu; released by the `Widget` context
+    private static buildMenuItem(itemNode: JsonNode, contextRef: Widget): WidgetMenuElement {
+        /// OWN: returned to the caller
+        const item = new WidgetMenuItem(contextRef);
         const name: string | null = GuiPersistence.text(itemNode, "name");
         if (name !== null) {
             item.setName(name);
@@ -329,13 +352,15 @@ export class GuiPersistence extends FilePersistenceElement {
         return item;
     }
 
-    private static importButtonGroups(buttonGroupNodes: JsonNode, context: Widget): void {
+    /// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives them
+    private static importButtonGroups(buttonGroupNodes: JsonNode, contextRef: Widget): void {
         if (!Array.isArray(buttonGroupNodes)) {
             return;
         }
 
         for (const buttonGroupNode of buttonGroupNodes as JsonNode[]) {
-            const group = new WidgetButtonGroup(context);
+            /// OWN: handed to `Widget.addButtonGroup`
+            const group = new WidgetButtonGroup(contextRef);
             group.setName(GuiPersistence.requiredText(buttonGroupNode, "name"));
             group.setShowIcons(GuiPersistence.booleanValue(buttonGroupNode, "showIcons", false));
             group.setShowText(GuiPersistence.booleanValue(buttonGroupNode, "showText", false));
@@ -355,21 +380,26 @@ export class GuiPersistence extends FilePersistenceElement {
                 }
             }
 
-            context.addButtonGroup(group);
+            contextRef.addButtonGroup(group);
         }
     }
 
-    private static importDialogs(dialogNodes: JsonNode, context: Widget): void {
+    /// BORROW: `contextRef`: valid during the call
+    private static importDialogs(dialogNodes: JsonNode, contextRef: Widget): void {
         if (!Array.isArray(dialogNodes)) {
             return;
         }
 
         for (const dialogNode of dialogNodes as JsonNode[]) {
-            context.addDialog(GuiPersistence.buildDialog(dialogNode, context));
+            contextRef.addDialog(GuiPersistence.buildDialog(dialogNode, contextRef));
         }
     }
 
-    private static buildDialog(dialogNode: JsonNode, context: Widget): WidgetDialog {
+    /// BORROW: `contextRef`: valid during the call
+    /// OWN (return): new dialog; the caller gives it to the context or to a parent dialog; released by the `Widget`
+    /// context
+    private static buildDialog(dialogNode: JsonNode, contextRef: Widget): WidgetDialog {
+        /// OWN: returned to the caller
         const dialog = new WidgetDialog();
         dialog.setId(GuiPersistence.requiredText(dialogNode, "id"));
         dialog.setName(GuiPersistence.text(dialogNode, "name"));
@@ -389,7 +419,7 @@ export class GuiPersistence extends FilePersistenceElement {
         const children: JsonNode = path(dialogNode, "dialogs");
         if (Array.isArray(children)) {
             for (const child of children as JsonNode[]) {
-                dialog.getChildren().push(GuiPersistence.buildDialog(child, context));
+                dialog.getChildren().push(GuiPersistence.buildDialog(child, contextRef));
             }
         }
 
@@ -405,13 +435,14 @@ export class GuiPersistence extends FilePersistenceElement {
         }
     }
 
-    private static importMessages(messagesNode: JsonNode, context: Widget): void {
+    /// BORROW: `contextRef`: valid during the call
+    private static importMessages(messagesNode: JsonNode, contextRef: Widget): void {
         if (!isObject(messagesNode)) {
             return;
         }
 
         for (const [key, value] of Object.entries(messagesNode)) {
-            context.addMessage(key, asText(value));
+            contextRef.addMessage(key, asText(value));
         }
     }
 
@@ -432,14 +463,15 @@ export class GuiPersistence extends FilePersistenceElement {
     }
 
     private static booleanValue(node: JsonNode, fieldName: string, defaultValue: boolean): boolean {
-        const value: JsonNode = isObject(node) ? node[fieldName] : undefined;
-        if (value === undefined || value === null) {
+        /// BORROW: element of `node`; valid in this function
+        const valueRef: JsonNode = isObject(node) ? node[fieldName] : undefined;
+        if (valueRef === undefined || valueRef === null) {
             return defaultValue;
         }
-        if (typeof value === "boolean") {
-            return value;
+        if (typeof valueRef === "boolean") {
+            return valueRef;
         }
-        const text: string = asText(value).toLowerCase();
+        const text: string = asText(valueRef).toLowerCase();
         return text === "true" || text === "on";
     }
 }

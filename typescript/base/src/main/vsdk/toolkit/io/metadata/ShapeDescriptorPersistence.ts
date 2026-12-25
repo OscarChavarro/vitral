@@ -20,11 +20,12 @@ export class ShapeDescriptorPersistence extends FilePersistenceElement {
     private static readonly TYPE_FOURIER_DESCRIPTOR = 0x03;
     private static readonly TYPE_PRIMITIVECOUNT_DESCRIPTOR = 0x04;
 
-    public static exportGeometryMetadata(writer: OutputStream, m: GeometryMetadata): void {
-        ShapeDescriptorPersistence.writeLongBE(writer, m.getId());
+    /// BORROW: `mRef`: valid during the call
+    public static exportGeometryMetadata(writer: OutputStream, mRef: GeometryMetadata): void {
+        ShapeDescriptorPersistence.writeLongBE(writer, mRef.getId());
         ShapeDescriptorPersistence.writeByte(writer, ShapeDescriptorPersistence.TYPE_STRING);
-        ShapeDescriptorPersistence.writeAsciiString(writer, m.getFilename());
-        ShapeDescriptorPersistence.exportDescriptors(writer, m.getDescriptors());
+        ShapeDescriptorPersistence.writeAsciiString(writer, mRef.getFilename());
+        ShapeDescriptorPersistence.exportDescriptors(writer, mRef.getDescriptors());
         ShapeDescriptorPersistence.writeByte(writer, ShapeDescriptorPersistence.TYPE_ENDING);
     }
 
@@ -32,6 +33,7 @@ export class ShapeDescriptorPersistence extends FilePersistenceElement {
     @return the metadata, or null if the stream does not start one
     @throws EOFException if the stream ends before the metadata
     */
+    /// OWN (return): new object; the caller owns it
     public static importGeometryMetadata(reader: InputStream): GeometryMetadata | null {
         const metadataId = ShapeDescriptorPersistence.readLongBE(reader);
         const chunkId = ShapeDescriptorPersistence.readByteInt(reader);
@@ -40,11 +42,13 @@ export class ShapeDescriptorPersistence extends FilePersistenceElement {
             return null;
         }
 
+        /// OWN: returned to the caller
         const m = new GeometryMetadata();
         m.setId(metadataId);
         m.setFilename(ShapeDescriptorPersistence.readAsciiString(reader));
         let type = ShapeDescriptorPersistence.readByteInt(reader);
         while (type !== ShapeDescriptorPersistence.TYPE_ENDING) {
+            /// OWN: handed to list `m.getDescriptors()`
             let descriptor: ShapeDescriptor | null = null;
             if (type === ShapeDescriptorPersistence.TYPE_FOURIER_DESCRIPTOR) {
                 descriptor = new FourierShapeDescriptor(ShapeDescriptorPersistence.readAsciiString(reader));
@@ -69,16 +73,17 @@ export class ShapeDescriptorPersistence extends FilePersistenceElement {
     }
 
     private static exportDescriptors(writer: OutputStream, descriptors: ShapeDescriptor[]): void {
-        for (const s of descriptors) {
-            if (s instanceof FourierShapeDescriptor) {
+        /// BORROW: element of `descriptors`; valid in this function
+        for (const sRef of descriptors) {
+            if (sRef instanceof FourierShapeDescriptor) {
                 ShapeDescriptorPersistence.writeByte(writer, ShapeDescriptorPersistence.TYPE_FOURIER_DESCRIPTOR);
-            } else if (s instanceof PrimitiveCountShapeDescriptor) {
+            } else if (sRef instanceof PrimitiveCountShapeDescriptor) {
                 ShapeDescriptorPersistence.writeByte(writer, ShapeDescriptorPersistence.TYPE_PRIMITIVECOUNT_DESCRIPTOR);
             } else {
                 continue;
             }
-            ShapeDescriptorPersistence.writeAsciiString(writer, s.getLabel());
-            const featureVector = s.getFeatureVector();
+            ShapeDescriptorPersistence.writeAsciiString(writer, sRef.getLabel());
+            const featureVector = sRef.getFeatureVector();
             ShapeDescriptorPersistence.writeSignedShortBE(writer, featureVector.length * 4);
             for (const value of featureVector) {
                 ShapeDescriptorPersistence.writeFloatBE(writer, Math.fround(value));

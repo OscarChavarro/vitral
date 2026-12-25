@@ -21,15 +21,17 @@ import { MouseEvent } from "./MouseEvent.js";
  * volume.
  */
 export class CameraControllerOrbiter extends CameraController {
-    private camera: Camera;
+    /// BORROW: controlled camera, of the caller; must outlive this controller
+    private cameraRef: Camera;
     private oldMouseX: number;
     private oldMouseY: number;
     private deltaMovement: number;
     private pointOfInterest: Vector3Dd;
 
-    public constructor(camera: Camera) {
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef`
+    public constructor(cameraRef: Camera) {
         super();
-        this.camera = camera;
+        this.cameraRef = cameraRef;
         this.oldMouseX = 0;
         this.oldMouseY = 0;
         this.deltaMovement = 0.25;
@@ -67,14 +69,14 @@ export class CameraControllerOrbiter extends CameraController {
      * interest or would look along its up axis
      */
     private orbitAroundPointOfInterest(yawDelta: number, pitchDelta: number): boolean {
-        const eyePosition = this.camera.getPosition();
+        const eyePosition = this.cameraRef.getPosition();
         let offset = eyePosition.subtract(this.pointOfInterest);
 
         if (offset.length() < 1e-9) {
             return false;
         }
 
-        const R = this.camera.getRotation();
+        const R = this.cameraRef.getRotation();
         const axisLeft = CameraController.axis(R, 1).normalized();
         const axisUp = CameraController.axis(R, 2).normalized();
 
@@ -89,12 +91,12 @@ export class CameraControllerOrbiter extends CameraController {
 
         const newEyePosition = this.pointOfInterest.add(offset);
         const newFrontDirection = this.pointOfInterest.subtract(newEyePosition).normalized();
-        if (Math.abs(newFrontDirection.dotProduct(this.camera.getUp())) > 0.99999) {
+        if (Math.abs(newFrontDirection.dotProduct(this.cameraRef.getUp())) > 0.99999) {
             return false;
         }
 
-        this.camera.setPosition(newEyePosition);
-        this.camera.setFocusedPositionMaintainingOrthogonality(this.pointOfInterest);
+        this.cameraRef.setPosition(newEyePosition);
+        this.cameraRef.setFocusedPositionMaintainingOrthogonality(this.pointOfInterest);
         return true;
     }
 
@@ -103,7 +105,7 @@ export class CameraControllerOrbiter extends CameraController {
      * of interest to its new focused position.
      */
     private translateWithPointOfInterest(dx: number, dy: number, dz: number): void {
-        this.pointOfInterest = CameraController.translate(this.camera, dx, dy, dz);
+        this.pointOfInterest = CameraController.translate(this.cameraRef, dx, dy, dz);
     }
 
     /**
@@ -111,15 +113,15 @@ export class CameraControllerOrbiter extends CameraController {
      */
     private roll(rollChange: number): void {
         CameraController.setPose(
-            this.camera,
-            this.camera.getPosition(),
-            this.camera.getFocusedPosition(),
-            CameraController.turned(this.camera.getRotation(), 0, 0, rollChange),
+            this.cameraRef,
+            this.cameraRef.getPosition(),
+            this.cameraRef.getFocusedPosition(),
+            CameraController.turned(this.cameraRef.getRotation(), 0, 0, rollChange),
         );
     }
 
     public override processKeyPressedEvent(keyEvent: KeyEvent): boolean {
-        const angleStep = CameraController.angleStepForFov(this.camera.getFov());
+        const angleStep = CameraController.angleStepForFov(this.cameraRef.getFov());
         const delta = this.deltaMovement;
 
         switch (keyEvent.getKeycode()) {
@@ -158,11 +160,11 @@ export class CameraControllerOrbiter extends CameraController {
                 return true;
 
             case KeyEvent.KEY_i:
-                console.log(String(this.camera));
+                console.log(String(this.cameraRef));
                 return false;
 
             default:
-                return CameraController.changeViewVolumeWithKey(this.camera, keyEvent.getKeycode());
+                return CameraController.changeViewVolumeWithKey(this.cameraRef, keyEvent.getKeycode());
         }
     }
 
@@ -200,26 +202,33 @@ export class CameraControllerOrbiter extends CameraController {
             return this.orbitAroundPointOfInterest(-0.01 * deltaX, 0.01 * deltaY);
         }
         if ((modifiers & MouseEvent.BUTTON2_DOWN_MASK) !== 0) {
-            this.pointOfInterest = CameraController.moveWithDrag(this.camera, deltaX, deltaY, this.deltaMovement / 5);
+            this.pointOfInterest = CameraController.moveWithDrag(
+                this.cameraRef,
+                deltaX,
+                deltaY,
+                this.deltaMovement / 5,
+            );
             return true;
         }
         if ((modifiers & MouseEvent.BUTTON3_DOWN_MASK) !== 0) {
-            CameraController.advanceWithDrag(this.camera, deltaX, deltaY, this.deltaMovement / 5);
+            CameraController.advanceWithDrag(this.cameraRef, deltaX, deltaY, this.deltaMovement / 5);
             return true;
         }
         return false;
     }
 
     public override processMouseWheelEvent(e: MouseEvent): boolean {
-        CameraController.changeViewVolume(this.camera, e.getClicks());
+        CameraController.changeViewVolume(this.cameraRef, e.getClicks());
         return e.getClicks() !== 0;
     }
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller
     public override getCamera(): Camera {
-        return this.camera;
+        return this.cameraRef;
     }
 
-    public override setCamera(camera: Camera): void {
-        this.camera = camera;
+    /// BORROW: `cameraRef`: camera of the caller, kept by the controller; must outlive it or be replaced before
+    public override setCamera(cameraRef: Camera): void {
+        this.cameraRef = cameraRef;
     }
 }

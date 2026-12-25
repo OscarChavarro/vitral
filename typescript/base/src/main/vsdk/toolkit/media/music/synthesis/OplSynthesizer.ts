@@ -73,15 +73,16 @@ export class OplSynthesizer implements MidiSynthesizer {
         this.notes.setChannelAudible(channel, audible);
     }
 
-    public render(samples: Int16Array, firstFrame: number, frames: number): void {
+    /// BORROW: `samplesRef`: valid during the call
+    public render(samplesRef: Int16Array, firstFrame: number, frames: number): void {
         for (let i = firstFrame; i < firstFrame + frames; i++) {
             this.part += this.step;
             while (this.part >= 1.0) {
                 this.advanceChip();
                 this.part -= 1.0;
             }
-            samples[2 * i] = OplSynthesizer.toSample(OplSynthesizer.interpolate(this.leftSide, this.part));
-            samples[2 * i + 1] = OplSynthesizer.toSample(OplSynthesizer.interpolate(this.rightSide, this.part));
+            samplesRef[2 * i] = OplSynthesizer.toSample(OplSynthesizer.interpolate(this.leftSide, this.part));
+            samplesRef[2 * i + 1] = OplSynthesizer.toSample(OplSynthesizer.interpolate(this.rightSide, this.part));
         }
     }
 
@@ -98,14 +99,15 @@ export class OplSynthesizer implements MidiSynthesizer {
     /**
     The curve of Catmull and Rom between the two points in the middle
     */
-    private static interpolate(points: number[], t: number): number {
-        const slope = 0.5 * (points[2]! - points[0]!);
-        const nextSlope = 0.5 * (points[3]! - points[1]!);
-        const difference = points[1]! - points[2]!;
+    /// BORROW: `pointsRef`: valid during the call
+    private static interpolate(pointsRef: number[], t: number): number {
+        const slope = 0.5 * (pointsRef[2]! - pointsRef[0]!);
+        const nextSlope = 0.5 * (pointsRef[3]! - pointsRef[1]!);
+        const difference = pointsRef[1]! - pointsRef[2]!;
         return (
             (((2.0 * difference + slope + nextSlope) * t - 3.0 * difference - 2.0 * slope - nextSlope) * t + slope) *
                 t +
-            points[1]!
+            pointsRef[1]!
         );
     }
 

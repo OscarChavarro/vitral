@@ -13,14 +13,15 @@ const newIntervalMatrix = (): FloatingInterval[][] => [0, 1, 2].map(() => [0, 1,
 // childHalfWidths, when requested, bounds the same inverse image by an
 // axis-aligned child box, which is tighter under anisotropic placement.
 export class AffineToleranceMap {
+    /// BORROW: `childInnerToleranceRef`, `childHalfWidthsRef`: valid during the call
     public static map(
         forward: Matrix4x4d,
         point: Vector3Dd,
         tolerance: number,
         childPoint: Vector3Dd[],
         childTolerance: number[],
-        childInnerTolerance: number[] | null = null,
-        childHalfWidths: Vector3Dd[] | null = null,
+        childInnerToleranceRef: number[] | null = null,
+        childHalfWidthsRef: Vector3Dd[] | null = null,
     ): AffinePlacementStatus {
         if (
             !Double.isFinite(point.x()) ||
@@ -108,7 +109,7 @@ export class AffineToleranceMap {
         const bound = total.squareRoot();
         if (!bound.isValid()) return AffinePlacementStatus.Indeterminate;
         let inner = -1;
-        if (childInnerTolerance && tolerance > 0) {
+        if (childInnerToleranceRef && tolerance > 0) {
             // A child ball of radius r maps inside the world ball when
             // ||A center + translation - point|| + ||A||_2 r <= tolerance.
             let errorSquared = FloatingInterval.exact(0);
@@ -154,8 +155,8 @@ export class AffineToleranceMap {
         }
         childPoint[0] = new Vector3Dd(center[0]!, center[1]!, center[2]!);
         childTolerance[0] = bound.getUpper();
-        if (childInnerTolerance) childInnerTolerance[0] = inner;
-        if (childHalfWidths) childHalfWidths[0] = new Vector3Dd(halfWidth[0]!, halfWidth[1]!, halfWidth[2]!);
+        if (childInnerToleranceRef) childInnerToleranceRef[0] = inner;
+        if (childHalfWidthsRef) childHalfWidthsRef[0] = new Vector3Dd(halfWidth[0]!, halfWidth[1]!, halfWidth[2]!);
         return AffinePlacementStatus.Valid;
     }
 }

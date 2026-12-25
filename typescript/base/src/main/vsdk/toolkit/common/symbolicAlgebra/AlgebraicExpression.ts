@@ -13,6 +13,7 @@ import { _AlgebraicExpressionUnaryOperatorNode } from "./_AlgebraicExpressionUna
 
 /** Parses algebraic expressions into a tree that evaluates with the current variable bindings. */
 export class AlgebraicExpression extends FundamentalEntity {
+    /// OWN: held until replaced or released with this object
     private root: _AlgebraicExpressionNode | null = null;
     private readonly values = new Map<string, number>();
 
@@ -79,6 +80,7 @@ export class AlgebraicExpression extends FundamentalEntity {
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     private buildExpressionTree(tokens: ArrayList<string>): _AlgebraicExpressionNode {
         if (tokens.isEmpty()) {
             throw new AlgebraicExpressionException("Parse error, missing operand");
@@ -214,6 +216,7 @@ export class AlgebraicExpression extends FundamentalEntity {
     associative). The sign `-` of an operand goes after `^`, so `-2^2` is -4.
     */
     public setExpression(expression: string): void {
+        /// OWN: released at the end of this function
         const stream = new StringReader(expression);
         const parser = new StreamTokenizer(stream);
         const tokens = new ArrayList<string>();

@@ -15,7 +15,8 @@ export interface SoundDevice {
     format. The real format is the one of `getSampleRate`, `getChannels` and
     `getFramesPerPeriod`, known before the source is asked the first time.
     */
-    open(sampleRate: number, channels: number, framesPerPeriod: number, source: SoundSource): boolean;
+    /// BORROW: `sourceRef`: source of the caller; must live until `close`
+    open(sampleRate: number, channels: number, framesPerPeriod: number, sourceRef: SoundSource): boolean;
 
     /** Stops asking the source and closes the device. When it returns, the source is not being asked. */
     close(): void;

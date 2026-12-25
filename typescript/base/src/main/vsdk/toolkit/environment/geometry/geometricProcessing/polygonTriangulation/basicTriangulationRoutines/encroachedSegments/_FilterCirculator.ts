@@ -33,6 +33,7 @@ export class _FilterCirculator<Circulator extends _FilterCirculator.Circulator<C
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     public copy(): _FilterCirculator<Circulator> {
         return new _FilterCirculator<Circulator>(this.position, this.predicate, this.isNull);
     }
@@ -41,8 +42,9 @@ export class _FilterCirculator<Circulator extends _FilterCirculator.Circulator<C
         return this.isNull;
     }
 
-    public equals(other: _FilterCirculator<Circulator>): boolean {
-        return this.isNull === other.isNull && this.position.equals(other.position);
+    /// BORROW: `otherRef`: valid during the call
+    public equals(otherRef: _FilterCirculator<Circulator>): boolean {
+        return this.isNull === otherRef.isNull && this.position.equals(otherRef.position);
     }
 
     public increment(): void {

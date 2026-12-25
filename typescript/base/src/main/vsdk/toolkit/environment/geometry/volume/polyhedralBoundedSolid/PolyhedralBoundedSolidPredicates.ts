@@ -78,18 +78,19 @@ export class PolyhedralBoundedSolidPredicates {
     is degenerate (the hit lies on a face edge/vertex, classified LIMIT) the
     probe direction is grazing and the next generic direction is used.
 
-    @param solid the solid to test against (object-space geometry)
+    @param solidRef the solid to test against (object-space geometry)
     @param point the query point, in the solid's object space
     @return true if the point is strictly inside the solid
     */
-    public static isPointInside(solid: PolyhedralBoundedSolid, point: Vector3Dd): boolean {
-        const context = solid.queryToleranceContext();
+    /// BORROW: `solidRef`: valid during the call
+    public static isPointInside(solidRef: PolyhedralBoundedSolid, point: Vector3Dd): boolean {
+        const context = solidRef.queryToleranceContext();
         const bigEps = context.bigEpsilon();
         const maxT = context.modelScale() * 100.0 + 1.0;
         let lastCrossings = 0;
         for (let i = 0; i < PolyhedralBoundedSolidPredicates.PROBE_DIRECTIONS.length; i++) {
             const crossings = PolyhedralBoundedSolidPredicates.countBoundaryCrossingsToInfinity(
-                solid,
+                solidRef,
                 point,
                 PolyhedralBoundedSolidPredicates.PROBE_DIRECTIONS[i]!,
                 maxT,
@@ -114,33 +115,36 @@ export class PolyhedralBoundedSolidPredicates {
     (Ported from Java commit 402415f4, as a dependency of the free line
     piercing test of `HiddenLineRenderer`.)
 
-    @param solid the solid to test against (object-space geometry)
+    @param solidRef the solid to test against (object-space geometry)
     @param point the query point, in the solid's object space
     @param distanceTolerance distance to the boundary under which the point
     is classified as `LIMIT` (the numeric tolerance of the solid is used if
     it is larger)
     @return Geometry.INSIDE, Geometry.OUTSIDE or Geometry.LIMIT
     */
-    public static classifyPoint(solid: PolyhedralBoundedSolid, point: Vector3Dd, distanceTolerance: number): number {
-        const tolerance = Math.max(distanceTolerance, solid.queryToleranceContext().bigEpsilon());
+    /// BORROW: `solidRef`: valid during the call
+    public static classifyPoint(solidRef: PolyhedralBoundedSolid, point: Vector3Dd, distanceTolerance: number): number {
+        const tolerance = Math.max(distanceTolerance, solidRef.queryToleranceContext().bigEpsilon());
 
-        for (let i = 0; i < solid.getPolygonsList().size(); i++) {
-            if (!solid.queryPointNearFace(point, i, tolerance)) {
+        for (let i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            if (!solidRef.queryPointNearFace(point, i, tolerance)) {
                 continue;
             }
-            const face = solid.getPolygonsList().get(i)!;
-            const plane = solid.cachedFacePlane(i);
-            if (plane === null) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = solidRef.getPolygonsList().get(i)!;
+            /// BORROW: result of `PolyhedralBoundedSolid.cachedFacePlane`; valid in this function
+            const planeRef = solidRef.cachedFacePlane(i);
+            if (planeRef === null) {
                 continue;
             }
             if (
-                Math.abs(plane.pointDistance(point)) <= tolerance &&
-                face.testPointInside(point, tolerance, plane) !== Geometry.OUTSIDE
+                Math.abs(planeRef.pointDistance(point)) <= tolerance &&
+                faceRef.testPointInside(point, tolerance, planeRef) !== Geometry.OUTSIDE
             ) {
                 return Geometry.LIMIT;
             }
         }
-        return PolyhedralBoundedSolidPredicates.isPointInside(solid, point) ? Geometry.INSIDE : Geometry.OUTSIDE;
+        return PolyhedralBoundedSolidPredicates.isPointInside(solidRef, point) ? Geometry.INSIDE : Geometry.OUTSIDE;
     }
 
     // Interval classification of a point on the line of sight.
@@ -171,13 +175,14 @@ export class PolyhedralBoundedSolidPredicates {
     the eye to drop the faces incident to the point (a visible point then ends in
     free space; a truly occluded one stays inside the occluding material).
 
-    @param solid the solid (object-space geometry)
+    @param solidRef the solid (object-space geometry)
     @param eye the observer, in the solid's object space
     @param point the surface point being classified, in object space
     @return the quantitative invisibility (0 = visible)
     */
-    public static quantitativeInvisibility(solid: PolyhedralBoundedSolid, eye: Vector3Dd, point: Vector3Dd): number {
-        const context = solid.queryToleranceContext();
+    /// BORROW: `solidRef`: valid during the call
+    public static quantitativeInvisibility(solidRef: PolyhedralBoundedSolid, eye: Vector3Dd, point: Vector3Dd): number {
+        const context = solidRef.queryToleranceContext();
         const eps = context.epsilon();
         let direction = point.subtract(eye);
         const distance = direction.length();
@@ -188,7 +193,7 @@ export class PolyhedralBoundedSolidPredicates {
         const reach = distance - context.bigEpsilon();
 
         const crossings = PolyhedralBoundedSolidPredicates.collectBoundaryCrossings(
-            solid,
+            solidRef,
             eye,
             direction,
             reach,
@@ -205,7 +210,7 @@ export class PolyhedralBoundedSolidPredicates {
             const upper = i < crossings.length ? crossings[i]! : reach;
             if (upper - previousBound > eps) {
                 const state = PolyhedralBoundedSolidPredicates.classifyOnSegment(
-                    solid,
+                    solidRef,
                     eye.add(direction.multiply(previousBound)),
                     eye.add(direction.multiply(upper)),
                     context,
@@ -234,8 +239,9 @@ export class PolyhedralBoundedSolidPredicates {
     of sight that meets the face of the point at a grazing angle does next to
     the point, is on the side of that face where the midpoint is.
     */
+    /// BORROW: `solidRef`: valid during the call
     private static classifyOnSegment(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         from: Vector3Dd,
         to: Vector3Dd,
         context: ToleranceContext,
@@ -245,23 +251,25 @@ export class PolyhedralBoundedSolidPredicates {
         const direction = to.subtract(from).normalized();
         let nearFaces = 0;
         let nearDistance = 0.0;
-        for (let i = 0; i < solid.getPolygonsList().size(); i++) {
-            if (!solid.queryPointNearFace(point, i, bigEps)) {
+        for (let i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            if (!solidRef.queryPointNearFace(point, i, bigEps)) {
                 continue;
             }
-            const face = solid.getPolygonsList().get(i)!;
-            const plane = solid.cachedFacePlane(i);
-            if (plane === null) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = solidRef.getPolygonsList().get(i)!;
+            /// BORROW: result of `PolyhedralBoundedSolid.cachedFacePlane`; valid in this function
+            const planeRef = solidRef.cachedFacePlane(i);
+            if (planeRef === null) {
                 continue;
             }
-            const distance = plane.pointDistance(point);
-            if (Math.abs(distance) >= bigEps || face.testPointInside(point, bigEps, plane) === Geometry.OUTSIDE) {
+            const distance = planeRef.pointDistance(point);
+            if (Math.abs(distance) >= bigEps || faceRef.testPointInside(point, bigEps, planeRef) === Geometry.OUTSIDE) {
                 continue;
             }
             if (
-                Math.abs(direction.dotProduct(plane.getNormal())) < context.coplanarDotTolerance() &&
-                Math.abs(plane.pointDistance(from)) < bigEps &&
-                Math.abs(plane.pointDistance(to)) < bigEps
+                Math.abs(direction.dotProduct(planeRef.getNormal())) < context.coplanarDotTolerance() &&
+                Math.abs(planeRef.pointDistance(from)) < bigEps &&
+                Math.abs(planeRef.pointDistance(to)) < bigEps
             ) {
                 return PolyhedralBoundedSolidPredicates.ON_SURFACE;
             }
@@ -273,7 +281,7 @@ export class PolyhedralBoundedSolidPredicates {
                 ? PolyhedralBoundedSolidPredicates.INTERIOR
                 : PolyhedralBoundedSolidPredicates.OUTSIDE;
         }
-        return PolyhedralBoundedSolidPredicates.isPointInside(solid, point)
+        return PolyhedralBoundedSolidPredicates.isPointInside(solidRef, point)
             ? PolyhedralBoundedSolidPredicates.INTERIOR
             : PolyhedralBoundedSolidPredicates.OUTSIDE;
     }
@@ -284,8 +292,9 @@ export class PolyhedralBoundedSolidPredicates {
     polygon (INSIDE or, tolerantly, LIMIT on its boundary). These delimit the
     intervals of uniform classification.
     */
+    /// BORROW: `solidRef`: valid during the call
     private static collectBoundaryCrossings(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         eye: Vector3Dd,
         direction: Vector3Dd,
         reach: number,
@@ -294,17 +303,19 @@ export class PolyhedralBoundedSolidPredicates {
         const ray = new Ray(eye, direction);
         const bigEps = context.bigEpsilon();
         const crossings: number[] = [];
-        for (let i = 0; i < solid.getPolygonsList().size(); i++) {
-            if (!solid.queryRayReachesFace(eye, direction.x(), direction.y(), direction.z(), reach, i, bigEps)) {
+        for (let i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            if (!solidRef.queryRayReachesFace(eye, direction.x(), direction.y(), direction.z(), reach, i, bigEps)) {
                 continue;
             }
-            const face = solid.getPolygonsList().get(i)!;
-            const plane = solid.cachedFacePlane(i);
-            if (plane === null) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = solidRef.getPolygonsList().get(i)!;
+            /// BORROW: result of `PolyhedralBoundedSolid.cachedFacePlane`; valid in this function
+            const planeRef = solidRef.cachedFacePlane(i);
+            if (planeRef === null) {
                 continue;
             }
             const planeHit = new RayHit();
-            if (!plane.doIntersectionFirstHit(ray, planeHit)) {
+            if (!planeRef.doIntersectionFirstHit(ray, planeHit)) {
                 continue;
             }
             let hit = planeHit.getRay()!;
@@ -314,7 +325,7 @@ export class PolyhedralBoundedSolidPredicates {
                 continue;
             }
             const pi = hit.getOrigin().add(hit.getDirection().multiply(t));
-            if (face.testPointInside(pi, bigEps, plane) === Geometry.OUTSIDE) {
+            if (faceRef.testPointInside(pi, bigEps, planeRef) === Geometry.OUTSIDE) {
                 continue;
             }
             if (!PolyhedralBoundedSolidPredicates.containsApproxDistance(crossings, t, bigEps)) {
@@ -335,8 +346,9 @@ export class PolyhedralBoundedSolidPredicates {
     encoded as {@code -(count+1)}) when a hit is classified LIMIT — signalling
     that the probe direction grazes a face and a different one should be used.
     */
+    /// BORROW: `solidRef`: valid during the call
     private static countBoundaryCrossingsToInfinity(
-        solid: PolyhedralBoundedSolid,
+        solidRef: PolyhedralBoundedSolid,
         point: Vector3Dd,
         direction: Vector3Dd,
         maxT: number,
@@ -344,17 +356,19 @@ export class PolyhedralBoundedSolidPredicates {
     ): number {
         const ray = new Ray(point, direction);
         const crossings: number[] = [];
-        for (let i = 0; i < solid.getPolygonsList().size(); i++) {
-            if (!solid.queryRayReachesFace(point, direction.x(), direction.y(), direction.z(), maxT, i, bigEps)) {
+        for (let i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            if (!solidRef.queryRayReachesFace(point, direction.x(), direction.y(), direction.z(), maxT, i, bigEps)) {
                 continue;
             }
-            const face = solid.getPolygonsList().get(i)!;
-            const plane = solid.cachedFacePlane(i);
-            if (plane === null) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = solidRef.getPolygonsList().get(i)!;
+            /// BORROW: result of `PolyhedralBoundedSolid.cachedFacePlane`; valid in this function
+            const planeRef = solidRef.cachedFacePlane(i);
+            if (planeRef === null) {
                 continue;
             }
             const planeHit = new RayHit();
-            if (!plane.doIntersectionFirstHit(ray, planeHit)) {
+            if (!planeRef.doIntersectionFirstHit(ray, planeHit)) {
                 continue;
             }
             let hit = planeHit.getRay()!;
@@ -364,7 +378,7 @@ export class PolyhedralBoundedSolidPredicates {
                 continue;
             }
             const pi = hit.getOrigin().add(hit.getDirection().multiply(t));
-            const classification = face.testPointInside(pi, bigEps, plane);
+            const classification = faceRef.testPointInside(pi, bigEps, planeRef);
             if (classification === Geometry.LIMIT) {
                 return -(crossings.length + 1); // grazing: ask for another probe
             }

@@ -33,13 +33,14 @@ export class _MgfVertexContext {
     }
 
     // This context takes the values of another, as the C++ assignment does
-    public assign(other: _MgfVertexContext): void {
-        this.point = other.point;
-        this.normal = other.normal;
-        this.clock = other.clock;
-        this.transformId = other.transformId;
-        this.builderVertex = other.builderVertex;
-        this.builderPoint = other.builderPoint;
+    /// BORROW: `otherRef`: valid during the call
+    public assign(otherRef: _MgfVertexContext): void {
+        this.point = otherRef.point;
+        this.normal = otherRef.normal;
+        this.clock = otherRef.clock;
+        this.transformId = otherRef.transformId;
+        this.builderVertex = otherRef.builderVertex;
+        this.builderPoint = otherRef.builderPoint;
     }
 
     public getPoint(): Vector3Dd {

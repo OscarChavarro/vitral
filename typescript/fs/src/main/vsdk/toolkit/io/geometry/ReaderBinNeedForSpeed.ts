@@ -55,20 +55,20 @@ export class ReaderBinNeedForSpeed extends FilePersistenceElement {
         const max = 0xff;
         const min = 0x00;
 
-        p.r = max;
-        p.g = max;
-        p.b = max;
-        p.a = max;
+        p.setR(max);
+        p.setG(max);
+        p.setB(max);
+        p.setA(max);
         if (id === 0x5dd503ad) {
-            p.r = min;
-            p.b = min;
+            p.setR(min);
+            p.setB(min);
         } else if (id === 0x96d34d66) {
-            p.r = min;
-            p.g = min;
+            p.setR(min);
+            p.setG(min);
         } else if (id === 0x18e440e0 || id === 0xa2bf8e18) {
-            p.b = min;
+            p.setB(min);
         } else if (id === 0x71abc1b9) {
-            p.r = min;
+            p.setR(min);
         }
         return p;
     }

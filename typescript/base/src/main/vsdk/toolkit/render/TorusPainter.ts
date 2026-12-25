@@ -25,16 +25,17 @@ export class TorusPainter {
 
     private constructor() {}
 
+    /// BORROW: `torusRef`: valid during the call
     private static pointAt(
-        torus: Torus,
+        torusRef: Torus,
         i: number,
         j: number,
         majorSegments: number,
         minorSegments: number,
     ): Vector3Dd {
         return GeometryTessellator.torusPoint(
-            torus.getMajorRadius(),
-            torus.getMinorRadius(),
+            torusRef.getMajorRadius(),
+            torusRef.getMinorRadius(),
             (2 * Math.PI * i) / majorSegments,
             (2 * Math.PI * j) / minorSegments,
         );
@@ -44,11 +45,17 @@ export class TorusPainter {
     Adds a point for each point of the grid, row by row along the major
     circle.
     */
-    public static paintPoints(out: Gizmo3DDrawList, torus: Torus, majorSegments: number, minorSegments: number): void {
+    /// BORROW: `outRef`, `torusRef`: valid during the call
+    public static paintPoints(
+        outRef: Gizmo3DDrawList,
+        torusRef: Torus,
+        majorSegments: number,
+        minorSegments: number,
+    ): void {
         for (let i: number = 0; i < majorSegments; i++) {
             for (let j: number = 0; j < minorSegments; j++) {
-                out.addPoint(
-                    TorusPainter.pointAt(torus, i, j, majorSegments, minorSegments),
+                outRef.addPoint(
+                    TorusPainter.pointAt(torusRef, i, j, majorSegments, minorSegments),
                     TorusPainter.POINT_COLOR,
                     TorusPainter.POINT_SIZE,
                     0.0,
@@ -61,25 +68,26 @@ export class TorusPainter {
     Adds, for each point (i, j) of the grid, the segment to (i, j + 1) along
     the minor circle, then the segment to (i + 1, j) along the major circle.
     */
+    /// BORROW: `outRef`, `torusRef`: valid during the call
     public static paintWires(
-        out: GizmoPrimitiveSink,
-        torus: Torus,
+        outRef: GizmoPrimitiveSink,
+        torusRef: Torus,
         majorSegments: number,
         minorSegments: number,
     ): void {
         for (let i: number = 0; i < majorSegments; i++) {
             for (let j: number = 0; j < minorSegments; j++) {
-                const p: Vector3Dd = TorusPainter.pointAt(torus, i, j, majorSegments, minorSegments);
-                out.addSegment(
+                const p: Vector3Dd = TorusPainter.pointAt(torusRef, i, j, majorSegments, minorSegments);
+                outRef.addSegment(
                     p,
-                    TorusPainter.pointAt(torus, i, j + 1, majorSegments, minorSegments),
+                    TorusPainter.pointAt(torusRef, i, j + 1, majorSegments, minorSegments),
                     TorusPainter.WIRE_COLOR,
                     TorusPainter.LINE_WIDTH,
                     0.0,
                 );
-                out.addSegment(
+                outRef.addSegment(
                     p,
-                    TorusPainter.pointAt(torus, i + 1, j, majorSegments, minorSegments),
+                    TorusPainter.pointAt(torusRef, i + 1, j, majorSegments, minorSegments),
                     TorusPainter.WIRE_COLOR,
                     TorusPainter.LINE_WIDTH,
                     0.0,
@@ -92,9 +100,10 @@ export class TorusPainter {
     Adds, for each point of the grid, a segment of `NORMAL_LENGTH` along its
     unit normal.
     */
+    /// BORROW: `outRef`, `torusRef`: valid during the call
     public static paintVertexNormals(
-        out: GizmoPrimitiveSink,
-        torus: Torus,
+        outRef: GizmoPrimitiveSink,
+        torusRef: Torus,
         majorSegments: number,
         minorSegments: number,
     ): void {
@@ -102,9 +111,9 @@ export class TorusPainter {
             const w: number = (2 * Math.PI * i) / majorSegments;
             for (let j: number = 0; j < minorSegments; j++) {
                 const v: number = (2 * Math.PI * j) / minorSegments;
-                const p: Vector3Dd = TorusPainter.pointAt(torus, i, j, majorSegments, minorSegments);
+                const p: Vector3Dd = TorusPainter.pointAt(torusRef, i, j, majorSegments, minorSegments);
                 const n: Vector3Dd = GeometryTessellator.torusNormal(w, v);
-                out.addSegment(
+                outRef.addSegment(
                     p,
                     p.add(n.multiply(TorusPainter.NORMAL_LENGTH)),
                     TorusPainter.NORMAL_COLOR,

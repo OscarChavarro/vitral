@@ -30,9 +30,11 @@ export class _SetOperationNeighborhood {
     private readonly position: Vector3Dd;
 
     /** The face, for a point inside it; null for a vertex. */
-    private readonly face: _PolyhedralBoundedSolidFace | null;
+    /// ARENA: face of the solid's `polygonsList`; released with the solid
+    private readonly faceRef: _PolyhedralBoundedSolidFace | null;
 
     /** Half-edges that start at the vertex, in walking order. */
+    /// ARENA: half-edges of the operand solid; released with that solid
     private readonly spokes: ArrayList<_PolyhedralBoundedSolidHalfEdge> =
         new ArrayList<_PolyhedralBoundedSolidHalfEdge>();
 
@@ -47,10 +49,15 @@ export class _SetOperationNeighborhood {
     private readonly angles: ArrayList<number> = new ArrayList<number>();
 
     /** Neighborhood of a vertex. */
-    public constructor(vertex: _PolyhedralBoundedSolidVertex, faceNormals: Map<_PolyhedralBoundedSolidFace, Vector3Dd>);
-    /** Neighborhood of a point inside a face. */
+    /// BORROW: `vertexRef`: valid during the call
     public constructor(
-        face: _PolyhedralBoundedSolidFace,
+        vertexRef: _PolyhedralBoundedSolidVertex,
+        faceNormals: Map<_PolyhedralBoundedSolidFace, Vector3Dd>,
+    );
+    /** Neighborhood of a point inside a face. */
+    /// ARENA: `faceRef`: face of the solid's `polygonsList`; released with the solid
+    public constructor(
+        faceRef: _PolyhedralBoundedSolidFace,
         faceNormals: Map<_PolyhedralBoundedSolidFace, Vector3Dd>,
         position: Vector3Dd,
     );
@@ -60,18 +67,23 @@ export class _SetOperationNeighborhood {
         position?: Vector3Dd,
     ) {
         if (position === undefined) {
-            const vertex = center as _PolyhedralBoundedSolidVertex;
-            let he: _PolyhedralBoundedSolidHalfEdge = vertex.getEmanatingHalfEdge()!;
+            /// BORROW: parameter `center`; valid in this function
+            const vertexRef = center as _PolyhedralBoundedSolidVertex;
+            /// BORROW: result of `_PolyhedralBoundedSolidVertex.getEmanatingHalfEdge`, result of
+            /// `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let heRef: _PolyhedralBoundedSolidHalfEdge = vertexRef.getEmanatingHalfEdge()!;
             let i: number;
 
-            this.position = vertex.getPosition();
-            this.face = null;
+            this.position = vertexRef.getPosition();
+            this.faceRef = null;
             do {
-                this.spokes.add(he);
-                this.spokeVectors.add(_SetOperationNeighborhood.vectorOf(he));
-                this.normals.add(_SetOperationNeighborhood.unitNormal(he.getParentLoop().getParentFace(), faceNormals));
-                he = he.mirrorHalfEdge()!.next()!;
-            } while (he !== vertex.getEmanatingHalfEdge());
+                this.spokes.add(heRef);
+                this.spokeVectors.add(_SetOperationNeighborhood.vectorOf(heRef));
+                this.normals.add(
+                    _SetOperationNeighborhood.unitNormal(heRef.getParentLoop().getParentFace(), faceNormals),
+                );
+                heRef = heRef.mirrorHalfEdge()!.next()!;
+            } while (heRef !== vertexRef.getEmanatingHalfEdge());
 
             for (i = 0; i < this.spokes.size(); i++) {
                 let own: Vector3Dd = _SetOperationNeighborhood.onPlane(this.spokeVectors.get(i), this.normals.get(i));
@@ -81,12 +93,13 @@ export class _SetOperationNeighborhood {
                 this.angles.add(angle > 0.0 ? angle : 2.0 * Math.PI);
             }
         } else {
-            const face = center as _PolyhedralBoundedSolidFace;
-            let normal: Vector3Dd = _SetOperationNeighborhood.unitNormal(face, faceNormals);
+            /// BORROW: parameter `center`; valid in this function
+            const faceRef = center as _PolyhedralBoundedSolidFace;
+            let normal: Vector3Dd = _SetOperationNeighborhood.unitNormal(faceRef, faceNormals);
             let axis: Vector3Dd = Math.abs(normal.x()) < 0.7 ? new Vector3Dd(1, 0, 0) : new Vector3Dd(0, 1, 0);
 
             this.position = position;
-            this.face = face;
+            this.faceRef = faceRef;
             this.normals.add(normal);
             this.references.add(_SetOperationNeighborhood.onPlane(axis, normal));
             this.angles.add(2.0 * Math.PI);
@@ -94,25 +107,28 @@ export class _SetOperationNeighborhood {
     }
 
     /** From the start of the half-edge to its end. */
-    public static vectorOf(he: _PolyhedralBoundedSolidHalfEdge): Vector3Dd {
-        return he.next()!.getStartingVertex().getPosition().subtract(he.getStartingVertex().getPosition());
+    /// BORROW: `heRef`: valid during the call
+    public static vectorOf(heRef: _PolyhedralBoundedSolidHalfEdge): Vector3Dd {
+        return heRef.next()!.getStartingVertex().getPosition().subtract(heRef.getStartingVertex().getPosition());
     }
 
+    /// ARENA: `faceRef`: face of the solid's `polygonsList`; released with the solid
     private static unitNormal(
-        face: _PolyhedralBoundedSolidFace,
+        faceRef: _PolyhedralBoundedSolidFace,
         faceNormals: Map<_PolyhedralBoundedSolidFace, Vector3Dd>,
     ): Vector3Dd {
-        let normal = faceNormals.get(face) ?? null;
+        let normal = faceNormals.get(faceRef) ?? null;
 
         if (normal === null) {
-            let plane: InfinitePlane = face.getContainingPlane()!;
+            /// OWN: released at the end of this function
+            let plane: InfinitePlane = faceRef.getContainingPlane()!;
             if (plane === null) {
                 throw new SolidOperationFailedException(
-                    "Boolean operation found face " + face.getId() + " without a plane at a contact point",
+                    "Boolean operation found face " + faceRef.getId() + " without a plane at a contact point",
                 );
             }
             normal = new Vector3Dd(plane.getNormal()).normalized();
-            faceNormals.set(face, normal);
+            faceNormals.set(faceRef, normal);
         }
         return normal;
     }
@@ -140,10 +156,12 @@ export class _SetOperationNeighborhood {
         return i === this.normals.size() - 1 ? 0 : i + 1;
     }
 
+    /// ARENA (return): face of the solid's `polygonsList`; released with the solid
     public faceOfSector(i: number): _PolyhedralBoundedSolidFace {
-        return this.face !== null ? this.face : this.spokes.get(i).getParentLoop().getParentFace();
+        return this.faceRef !== null ? this.faceRef : this.spokes.get(i).getParentLoop().getParentFace();
     }
 
+    /// ARENA (return): vertex of the solid's `verticesList`; released with the solid
     public spokeEnd(i: number): _PolyhedralBoundedSolidVertex {
         return this.spokes.get(i).next()!.getStartingVertex();
     }
@@ -164,7 +182,7 @@ export class _SetOperationNeighborhood {
     public sectorContains(sector: number, direction: Vector3Dd): boolean {
         let angle = this.angleInSector(sector, direction);
 
-        return this.face !== null || (angle > 0.0 && angle < this.angles.get(sector));
+        return this.faceRef !== null || (angle > 0.0 && angle < this.angles.get(sector));
     }
 
     /** Unit direction at a fraction of the angle of the sector. */
@@ -186,7 +204,7 @@ export class _SetOperationNeighborhood {
         let i: number;
         let j: number;
 
-        if (this.face !== null) {
+        if (this.faceRef !== null) {
             return direction.dotProduct(this.normals.get(0)) < 0.0;
         }
         let bestMargin = -1.0;
@@ -241,8 +259,9 @@ export class _SetOperationNeighborhood {
         return this.position;
     }
 
+    /// ARENA (return): face of the solid's `polygonsList`; released with the solid
     public getFace(): _PolyhedralBoundedSolidFace | null {
-        return this.face;
+        return this.faceRef;
     }
 
     public getSpokes(): ArrayList<_PolyhedralBoundedSolidHalfEdge> {

@@ -114,9 +114,10 @@ export class FmSynthesizerVoice extends FmPlayedVoice {
     /**
     Adds a block of samples of the note to the ones of both sides
     */
+    /// BORROW: `leftSideRef`, `rightSideRef`: valid during the call
     public addTo(
-        leftSide: number[],
-        rightSide: number[],
+        leftSideRef: number[],
+        rightSideRef: number[],
         samples: number,
         left: number,
         right: number,
@@ -132,8 +133,8 @@ export class FmSynthesizerVoice extends FmPlayedVoice {
             const sample = this.added
                 ? moved + this.carrier.nextSample(0.0, vibrato)
                 : this.carrier.nextSample(moved * FmSynthesizerVoice.MODULATION_DEPTH, vibrato);
-            leftSide[i]! += sample * left;
-            rightSide[i]! += sample * right;
+            leftSideRef[i]! += sample * left;
+            rightSideRef[i]! += sample * right;
         }
         if (this.carrier.isOff() && (!this.added || this.modulator.isOff())) {
             this.active = false;

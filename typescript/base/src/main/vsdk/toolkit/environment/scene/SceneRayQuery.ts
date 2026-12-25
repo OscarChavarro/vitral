@@ -19,10 +19,11 @@ class _RangeOfOne<RANGE_TEST extends BinnedSahSpatialIndex.RangeTest> implements
         this.anyHit = inAnyHit;
     }
 
-    public test(primitive: number, minimumT: number, maximumT: number, hitT: number[]): boolean {
+    /// BORROW: `hitTRef`: valid during the call
+    public test(primitive: number, minimumT: number, maximumT: number, hitTRef: number[]): boolean {
         this.position[0] = 0;
-        hitT[0] = maximumT;
-        return this.rangeTest.testRange(primitive, 1, minimumT, hitT, this.anyHit, this.position);
+        hitTRef[0] = maximumT;
+        return this.rangeTest.testRange(primitive, 1, minimumT, hitTRef, this.anyHit, this.position);
     }
 }
 

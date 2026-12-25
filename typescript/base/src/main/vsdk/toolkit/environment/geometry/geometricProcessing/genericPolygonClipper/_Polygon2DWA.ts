@@ -4,10 +4,12 @@ import { _Polygon2DContourWA } from "./_Polygon2DContourWA.js";
 
 /** Polygon representation consumed by the Weiler--Atherton implementation. */
 export class _Polygon2DWA {
+    /// OWN: elements are part of this object; released with it
     private loops: _Polygon2DContourWA[] = [];
     private static readonly MERGE_FRACTION = 0.0001;
     private static readonly COLLINEARITY_FRACTION = 0.000001;
-    private currentLoop: _Polygon2DContourWA | null = null;
+    /// ARENA: contour of `loops`; released with this polygon
+    private currentLoopRef: _Polygon2DContourWA | null = null;
     private mergeDistance: number;
     private collinearityDistance: number;
 
@@ -23,18 +25,19 @@ export class _Polygon2DWA {
         this.mergeDistance = _Polygon2DWA.MERGE_FRACTION * scale;
         this.collinearityDistance = _Polygon2DWA.COLLINEARITY_FRACTION * scale;
         let oneOrMoreLoops = false;
-        for (const contour of polyToCopy.getLoops()) {
+        /// BORROW: element of `polyToCopy.getLoops()`; valid in this function
+        for (const contourRef of polyToCopy.getLoops()) {
             oneOrMoreLoops = true;
             this.nextLoop();
-            if (contour.getVertices().length === 0) {
+            if (contourRef.getVertices().length === 0) {
                 if (copyClean) {
                     this.loops.splice(this.loops.length - 1, 1);
-                    this.currentLoop = null;
+                    this.currentLoopRef = null;
                 }
                 continue;
             }
-            if (contour.getVertices().length === 1) {
-                const vertex = contour.getVertices()[0]!;
+            if (contourRef.getVertices().length === 1) {
+                const vertex = contourRef.getVertices()[0]!;
                 this.addVertex(
                     vertex.getX(),
                     vertex.getY(),
@@ -43,11 +46,11 @@ export class _Polygon2DWA {
                     vertex.getColor().b(),
                 );
             } else {
-                let previousVertex = contour.getVertices()[contour.getVertices().length - 1]!;
-                let previousPreviousVertex = contour.getVertices()[contour.getVertices().length - 2]!;
+                let previousVertex = contourRef.getVertices()[contourRef.getVertices().length - 1]!;
+                let previousPreviousVertex = contourRef.getVertices()[contourRef.getVertices().length - 2]!;
                 let removeLast = false;
                 let isFirst = true;
-                for (const vertex of contour.getVertices()) {
+                for (const vertex of contourRef.getVertices()) {
                     if (!copyClean) {
                         this.addVertex(
                             vertex.getX(),
@@ -69,19 +72,19 @@ export class _Polygon2DWA {
                         );
                         if (this.areCollinearAndOposite2DVectors(previousPreviousVertex, previousVertex, vertex)) {
                             if (isFirst) removeLast = true;
-                            else if (this.currentLoop!.getVertices().size() >= 2) {
-                                this.currentLoop!.removeVertex(this.currentLoop!.getVertices().size() - 2);
+                            else if (this.currentLoopRef!.getVertices().size() >= 2) {
+                                this.currentLoopRef!.removeVertex(this.currentLoopRef!.getVertices().size() - 2);
                             }
                         } else previousPreviousVertex = previousVertex;
                         previousVertex = vertex;
                     }
                     isFirst = false;
                 }
-                if (removeLast && this.currentLoop!.getVertices().size() > 0) {
-                    this.currentLoop!.removeVertex(this.currentLoop!.getVertices().size() - 1);
+                if (removeLast && this.currentLoopRef!.getVertices().size() > 0) {
+                    this.currentLoopRef!.removeVertex(this.currentLoopRef!.getVertices().size() - 1);
                 }
-                if (!copyClean && this.currentLoop!.getVertices().size() === 0) {
-                    const vertex = contour.getVertices()[0]!;
+                if (!copyClean && this.currentLoopRef!.getVertices().size() === 0) {
+                    const vertex = contourRef.getVertices()[0]!;
                     this.addVertex(
                         vertex.getX(),
                         vertex.getY(),
@@ -93,21 +96,23 @@ export class _Polygon2DWA {
             }
             if (copyClean) {
                 let area = 0.0;
-                const head = this.currentLoop!.getVertices().getHead();
-                if (head !== null) {
-                    let node = head;
+                /// BORROW: result of `_CircularDoubleLinkedList.getHead`; valid in this function
+                const headRef = this.currentLoopRef!.getVertices().getHead();
+                if (headRef !== null) {
+                    /// BORROW: `headRef`, result of `_DoubleLinkedListNode.getNext`; valid in this function
+                    let nodeRef = headRef;
                     do {
                         area +=
-                            (node.getData()!.getX() - head.getData()!.getX()) *
-                                (node.getNext().getData()!.getY() - head.getData()!.getY()) -
-                            (node.getData()!.getY() - head.getData()!.getY()) *
-                                (node.getNext().getData()!.getX() - head.getData()!.getX());
-                        node = node.getNext();
-                    } while (node !== head);
+                            (nodeRef.getData()!.getX() - headRef.getData()!.getX()) *
+                                (nodeRef.getNext().getData()!.getY() - headRef.getData()!.getY()) -
+                            (nodeRef.getData()!.getY() - headRef.getData()!.getY()) *
+                                (nodeRef.getNext().getData()!.getX() - headRef.getData()!.getX());
+                        nodeRef = nodeRef.getNext();
+                    } while (nodeRef !== headRef);
                 }
-                if (this.currentLoop!.getVertices().size() < 3 || area === 0.0) {
+                if (this.currentLoopRef!.getVertices().size() < 3 || area === 0.0) {
                     this.loops.splice(this.loops.length - 1, 1);
-                    this.currentLoop = null;
+                    this.currentLoopRef = null;
                 }
             }
         }
@@ -115,11 +120,11 @@ export class _Polygon2DWA {
     }
 
     public addVertex(x: number, y: number, r?: number, g?: number, b?: number): void {
-        this.currentLoop!.addVertex(x, y, r, g, b);
+        this.currentLoopRef!.addVertex(x, y, r, g, b);
     }
     public nextLoop(): void {
-        this.currentLoop = new _Polygon2DContourWA();
-        this.loops.push(this.currentLoop);
+        this.currentLoopRef = new _Polygon2DContourWA();
+        this.loops.push(this.currentLoopRef);
     }
 
     /**

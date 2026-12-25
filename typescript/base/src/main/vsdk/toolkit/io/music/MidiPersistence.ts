@@ -42,15 +42,18 @@ export class MidiPersistence {
     The music of a file of length bytes. Throws IOException when it is not a Standard
     MIDI File, when a chunk goes past its end, or when it can not be read.
     */
+    /// OWN (return): new object; the caller owns it
     public static importMidi(input: PersistenceElement, length: number): MidiSequence {
-        const label = input.startLabel(MidiPersistence.SEQUENCE_TYPE, "sequence");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const labelRef = input.startLabel(MidiPersistence.SEQUENCE_TYPE, "sequence");
         try {
             return MidiPersistence.importChunks(input, length);
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     private static importChunks(input: PersistenceElement, length: number): MidiSequence {
         if (length < MidiPersistence.CHUNK_HEADER_SIZE + MidiPersistence.HEADER_SIZE) {
             throw new IOException("MidiPersistence: not a Standard MIDI File");
@@ -78,7 +81,7 @@ export class MidiPersistence {
             if (chunkType === "MTrk") {
                 const chunk = new _MidiPersistenceChunk(input, size, remaining);
                 tracks.add(MidiPersistence.importTrack(chunk));
-                remaining = chunk.beyond;
+                remaining = chunk.getBeyond();
                 continue;
             }
             if (size > remaining) {
@@ -94,68 +97,70 @@ export class MidiPersistence {
 
     private static importTrack(chunk: _MidiPersistenceChunk): MidiTrack {
         const track = new MidiTrack();
-        const input = chunk.source;
+        const input = chunk.getSource();
         let ended = false;
-        const trackLabel = input.startLabel(MidiPersistence.TRACK_TYPE, "track");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const trackLabelRef = input.startLabel(MidiPersistence.TRACK_TYPE, "track");
         try {
             while (chunk.hasMore() && !ended) {
-                const label = input.startLabel(MidiPersistence.EVENT_TYPE, "event");
+                /// BORROW: result of `PersistenceElement.startLabel`; valid in this function
+                const labelRef = input.startLabel(MidiPersistence.EVENT_TYPE, "event");
                 try {
                     const event = MidiPersistence.importEvent(chunk);
                     track.addEvent(event);
                     ended = event.getMetaType() === MidiEventMetaType.END_OF_TRACK;
-                    if (label !== PersistenceLabel.NONE) {
-                        label.setText(event.describe());
+                    if (labelRef !== PersistenceLabel.NONE) {
+                        labelRef.setText(event.describe());
                     }
                 } finally {
-                    input.endLabel(label);
+                    input.endLabel(labelRef);
                 }
             }
-            if (chunk.remaining > 0) {
-                input.skip(chunk.remaining);
-                chunk.remaining = 0;
+            if (chunk.getRemaining() > 0) {
+                input.skip(chunk.getRemaining());
+                chunk.setRemaining(0);
             }
         } finally {
-            input.endLabel(trackLabel);
+            input.endLabel(trackLabelRef);
         }
         return track;
     }
 
     private static importEvent(chunk: _MidiPersistenceChunk): MidiEvent {
-        chunk.tick += MidiPersistence.importNumber(chunk);
+        chunk.setTick(chunk.getTick() + MidiPersistence.importNumber(chunk));
         const status = chunk.readByte();
         const statusCommand = MidiEventCommand.ofStatus(status);
         if (statusCommand === MidiEventCommand.META) {
             const metaType = chunk.readByte();
-            return MidiEvent.ofMetaNumber(chunk.tick, metaType, MidiPersistence.importBytes(chunk));
+            return MidiEvent.ofMetaNumber(chunk.getTick(), metaType, MidiPersistence.importBytes(chunk));
         }
         if (
             statusCommand === MidiEventCommand.SYSTEM_EXCLUSIVE ||
             statusCommand === MidiEventCommand.SYSTEM_EXCLUSIVE_REST
         ) {
-            chunk.runningStatus = 0;
-            return MidiEvent.ofSystemExclusive(chunk.tick, statusCommand, MidiPersistence.importBytes(chunk));
+            chunk.setRunningStatus(0);
+            return MidiEvent.ofSystemExclusive(chunk.getTick(), statusCommand, MidiPersistence.importBytes(chunk));
         }
         if (status >= MidiEventCommand.SYSTEM_EXCLUSIVE.getStatus()) {
             throw new IOException("MidiPersistence: an event that a file does not have");
         }
         const repeated = status < MidiPersistence.STATUS_BIT;
-        if (repeated && chunk.runningStatus === 0) {
+        if (repeated && chunk.getRunningStatus() === 0) {
             throw new IOException("MidiPersistence: a track with data without an event");
         }
         if (!repeated) {
-            chunk.runningStatus = status;
+            chunk.setRunningStatus(status);
         }
         // Without a status of its own, the byte read is already the first number
-        const command = MidiEventCommand.ofStatus(chunk.runningStatus);
-        const channel = chunk.runningStatus & 0x0f;
+        const command = MidiEventCommand.ofStatus(chunk.getRunningStatus());
+        const channel = chunk.getRunningStatus() & 0x0f;
         const first = repeated ? status : chunk.readByte();
         let second = 0;
         if (command.getNumberCount() > 1) {
             second = chunk.readByte();
         }
         return MidiEvent.ofChannel(
-            chunk.tick,
+            chunk.getTick(),
             command,
             channel,
             first & GeneralMidi.LAST_VALUE,
@@ -179,12 +184,13 @@ export class MidiPersistence {
 
     private static importBytes(chunk: _MidiPersistenceChunk): number[] {
         const size = MidiPersistence.importNumber(chunk);
-        if (size < 0 || size > chunk.remaining + chunk.beyond) {
+        if (size < 0 || size > chunk.getRemaining() + chunk.getBeyond()) {
             throw new IOException("MidiPersistence: an event goes past the end of its track");
         }
+        /// OWN: released at the end of this function
         const bytes: Uint8Array = new Uint8Array(size);
         if (size > 0) {
-            chunk.source.readBytes(bytes, 0, size);
+            chunk.getSource().readBytes(bytes, 0, size);
         }
         chunk.consume(size);
         const values: number[] = new Array<number>(size).fill(0);
@@ -198,7 +204,8 @@ export class MidiPersistence {
     Writes the header and one MTrk chunk for each track. Throws IOException when it can not write.
     */
     public static exportMidi(sequence: MidiSequence, out: PersistenceElement): void {
-        const label = out.startLabel(MidiPersistence.SEQUENCE_TYPE, "sequence");
+        /// BORROW: label owned by the persistence element `out`; valid until its `endLabel`
+        const labelRef = out.startLabel(MidiPersistence.SEQUENCE_TYPE, "sequence");
         try {
             MidiPersistence.writeChunk(out, "MThd", MidiPersistence.headerOf(sequence));
             for (let i = 0; i < sequence.getTrackCount(); i++) {
@@ -210,7 +217,7 @@ export class MidiPersistence {
             }
             throw e;
         } finally {
-            out.endLabel(label);
+            out.endLabel(labelRef);
         }
     }
 
@@ -228,6 +235,7 @@ export class MidiPersistence {
     }
 
     private static writeChunk(out: PersistenceElement, type: string, bytes: ArrayList<number>): void {
+        /// OWN: released at the end of this function
         const chunk: Uint8Array = new Uint8Array(MidiPersistence.CHUNK_TYPE_SIZE + bytes.size());
         for (let i = 0; i < MidiPersistence.CHUNK_TYPE_SIZE; i++) {
             chunk[i] = type.charCodeAt(i);

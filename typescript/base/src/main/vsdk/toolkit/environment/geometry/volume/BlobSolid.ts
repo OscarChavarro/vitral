@@ -32,14 +32,16 @@ export class BlobSolid extends ImplicitSolid {
 
     public constructor(threshold: number, useSturmSequences: boolean);
     /** cpp implicit copy constructor; BlobComponent values are immutable and shared. */
-    public constructor(other: BlobSolid);
+    /// BORROW: `otherRef`: valid during the call
+    public constructor(otherRef: BlobSolid);
     public constructor(thresholdOrOther: number | BlobSolid, useSturmSequences?: boolean) {
         super();
         if (thresholdOrOther instanceof BlobSolid) {
-            const other = thresholdOrOther;
-            for (let i = 0; i < other.components.size(); i++) this.components.add(other.components.get(i));
-            this.threshold = other.threshold;
-            this.sturm = other.sturm;
+            /// BORROW: parameter `thresholdOrOther`; valid in this function
+            const otherRef = thresholdOrOther;
+            for (let i = 0; i < otherRef.components.size(); i++) this.components.add(otherRef.components.get(i));
+            this.threshold = otherRef.threshold;
+            this.sturm = otherRef.sturm;
             this.addControlSpecifications();
             return;
         }
@@ -58,6 +60,7 @@ export class BlobSolid extends ImplicitSolid {
         this.getControlSpecifications().push("double;threshold;(0, INFINITE)");
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copyGeometry(): Geometry {
         return new BlobSolid(this);
     }

@@ -19,21 +19,22 @@ export class ReferenceFrameGizmo3DPainter {
     private constructor() {}
 
     /**
-    @param out receiver of the primitives
-    @param gizmo gizmo to present
+    @param outRef receiver of the primitives
+    @param gizmoRef gizmo to present
     @param cameraRotation rotation of the camera that views the gizmo, as
     given by `Camera.getRotation()`
     */
+    /// BORROW: `outRef`, `gizmoRef`: valid during the call
     public static paint(
-        out: GizmoPrimitiveSink | null,
-        gizmo: ReferenceFrameGizmo | null,
+        outRef: GizmoPrimitiveSink | null,
+        gizmoRef: ReferenceFrameGizmo | null,
         cameraRotation: Matrix4x4d | null,
     ): void {
-        if (out === null || gizmo === null || cameraRotation === null || !gizmo.isVisible()) {
+        if (outRef === null || gizmoRef === null || cameraRotation === null || !gizmoRef.isVisible()) {
             return;
         }
         for (let axis = 0; axis < ReferenceFrameGizmo.NUMBER_OF_AXES; axis++) {
-            out.addStrip(gizmo.buildAxisStrip(axis, cameraRotation), gizmo.getAxisColor(axis), 1.0);
+            outRef.addStrip(gizmoRef.buildAxisStrip(axis, cameraRotation), gizmoRef.getAxisColor(axis), 1.0);
         }
     }
 }

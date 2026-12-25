@@ -1,4 +1,5 @@
 // Java basic classes
+import type { Geometry } from "../geometry/Geometry.js";
 import { ArrayList } from "../../../../java/util/ArrayList.js";
 
 // VSDK Classes
@@ -13,12 +14,20 @@ import type { SimpleBody } from "./SimpleBody.js";
 import { SimpleSceneSnapshot } from "./SimpleSceneSnapshot.js";
 
 export class SimpleScene extends Entity {
+    /// OWN: elements are part of this object until `SimpleScene.clearOwnedElements` or `SimpleScene.setSimpleBodies`
     private simpleBodies: ArrayList<SimpleBody>;
+    /// OWN: elements are part of this object until `SimpleScene.clearOwnedElements` or `SimpleScene.setLights`
     private lights: ArrayList<Light>;
+    /// OWN: elements are part of this object until `SimpleScene.clearOwnedElements` or `SimpleScene.setBackgrounds`
     private backgrounds: ArrayList<Background>;
+    /// OWN: elements are part of this object until `SimpleScene.clearOwnedElements` or `SimpleScene.setCameras`
     private cameras: ArrayList<Camera>;
     // Resources shared by reference among bodies and backgrounds.
+    /// OWN: elements are part of this object until `SimpleScene.clearOwnedElements`
+    private geometries: ArrayList<Geometry>;
+    /// OWN: elements are part of this object until `SimpleScene.clearOwnedElements`
     private images: ArrayList<Image>;
+    /// OWN: elements are part of this object until `SimpleScene.clearOwnedElements`
     private normalMaps: ArrayList<NormalMap>;
     private activeCameraIndex = 0;
     private activeBackgroundIndex = 0;
@@ -29,12 +38,13 @@ export class SimpleScene extends Entity {
         this.lights = new ArrayList<Light>();
         this.backgrounds = new ArrayList<Background>();
         this.cameras = new ArrayList<Camera>();
+        this.geometries = new ArrayList<Geometry>();
         this.images = new ArrayList<Image>();
         this.normalMaps = new ArrayList<NormalMap>();
     }
 
     /**
-    Removes the bodies, lights, backgrounds, cameras, images and normal maps of
+    Removes the bodies, lights, backgrounds, cameras, geometries, images and normal maps of
     the scene and resets the active indices (cpp `clearOwnedElements`, which
     also releases them).
     */
@@ -43,6 +53,7 @@ export class SimpleScene extends Entity {
         this.lights.clear();
         this.backgrounds.clear();
         this.cameras.clear();
+        this.geometries.clear();
         this.images.clear();
         this.normalMaps.clear();
 
@@ -52,23 +63,26 @@ export class SimpleScene extends Entity {
 
     /**
     Gives every element this scene owns (bodies, lights, backgrounds,
-    cameras, and the images and normal maps they reference) to `target`,
+    cameras, and the geometries, images and normal maps they reference) to `targetRef`,
     after the ones it has; this scene is left empty, as
     `clearOwnedElements` leaves it. The active camera and background
-    indexes of `target` are not changed.
+    indexes of `targetRef` are not changed.
     */
-    public transferOwnedElementsTo(target: SimpleScene): void {
-        target.simpleBodies.addAll(this.simpleBodies);
-        target.lights.addAll(this.lights);
-        target.backgrounds.addAll(this.backgrounds);
-        target.cameras.addAll(this.cameras);
-        target.images.addAll(this.images);
-        target.normalMaps.addAll(this.normalMaps);
+    /// BORROW: `targetRef`: valid during the call
+    public transferOwnedElementsTo(targetRef: SimpleScene): void {
+        targetRef.simpleBodies.addAll(this.simpleBodies);
+        targetRef.lights.addAll(this.lights);
+        targetRef.backgrounds.addAll(this.backgrounds);
+        targetRef.cameras.addAll(this.cameras);
+        targetRef.geometries.addAll(this.geometries);
+        targetRef.images.addAll(this.images);
+        targetRef.normalMaps.addAll(this.normalMaps);
 
         this.simpleBodies.clear();
         this.lights.clear();
         this.backgrounds.clear();
         this.cameras.clear();
+        this.geometries.clear();
         this.images.clear();
         this.normalMaps.clear();
 
@@ -92,18 +106,31 @@ export class SimpleScene extends Entity {
         this.activeBackgroundIndex = i;
     }
 
+    /// OWN: `b`: ownership passes to `simpleBodies`; held until `SimpleScene.clearOwnedElements`
     public addBody(b: SimpleBody): void {
         this.simpleBodies.add(b);
     }
 
+    /// OWN: `c`: ownership passes to `cameras`; held until `SimpleScene.clearOwnedElements`
     public addCamera(c: Camera): void {
         this.cameras.add(c);
+    }
+
+    /**
+    Takes ownership of a geometry that several bodies can reference
+    (`SimpleBody.setGeometryReference`); it is held with the scene's other
+    elements.
+    */
+    /// OWN: `geometry`: ownership passes to `geometries`; held until `SimpleScene.clearOwnedElements`
+    public addGeometry(geometry: Geometry): void {
+        this.geometries.add(geometry);
     }
 
     /**
     Takes ownership of an image that bodies (`SimpleBody.setTextureReference`)
     or backgrounds reference.
     */
+    /// OWN: `image`: ownership passes to `images`; held until `SimpleScene.clearOwnedElements`
     public addImage(image: Image): void {
         this.images.add(image);
     }
@@ -112,8 +139,13 @@ export class SimpleScene extends Entity {
     Takes ownership of a normal map that bodies reference
     (`SimpleBody.setNormalMapReference`).
     */
+    /// OWN: `normalMap`: ownership passes to `normalMaps`; held until `SimpleScene.clearOwnedElements`
     public addNormalMap(normalMap: NormalMap): void {
         this.normalMaps.add(normalMap);
+    }
+
+    public getGeometries(): ArrayList<Geometry> {
+        return this.geometries;
     }
 
     public getImages(): ArrayList<Image> {
@@ -124,10 +156,12 @@ export class SimpleScene extends Entity {
         return this.normalMaps;
     }
 
+    /// OWN: `b`: ownership passes to `backgrounds`; held until `SimpleScene.clearOwnedElements`
     public addBackground(b: Background): void {
         this.backgrounds.add(b);
     }
 
+    /// OWN: `l`: ownership passes to `lights`; held until `SimpleScene.clearOwnedElements`
     public addLight(l: Light): void {
         l.setId(this.lights.size());
         this.lights.add(l);
@@ -164,10 +198,12 @@ export class SimpleScene extends Entity {
         this.backgrounds = backgrounds;
     }
 
+    /// BORROW (return): element of `backgrounds`
     public getActiveBackground(): Background {
         return this.backgrounds.get(this.activeBackgroundIndex);
     }
 
+    /// BORROW (return): element of `cameras`
     public getActiveCamera(): Camera {
         return this.cameras.get(this.activeCameraIndex);
     }
@@ -176,9 +212,14 @@ export class SimpleScene extends Entity {
         this.cameras = cameras;
     }
 
+    /// OWN (return): new object; the caller owns it
     public exportToSimpleSceneSnapshot(): SimpleSceneSnapshot;
+    /// OWN (return): new object; the caller owns it
     public exportToSimpleSceneSnapshot(viewportXSize: number, viewportYSize: number): SimpleSceneSnapshot;
-    public exportToSimpleSceneSnapshot(cameraSnapshot: CameraSnapshot, background: Background): SimpleSceneSnapshot;
+    /// OWN: `cameraSnapshot`: ownership passes to the new snapshot; released with this object
+    /// BORROW: `backgroundRef`: kept in attribute `backgroundRef`
+    /// OWN (return): new object; the caller owns it
+    public exportToSimpleSceneSnapshot(cameraSnapshot: CameraSnapshot, backgroundRef: Background): SimpleSceneSnapshot;
     public exportToSimpleSceneSnapshot(a?: number | CameraSnapshot, b?: number | Background): SimpleSceneSnapshot {
         if (a === undefined) {
             return this.exportToSimpleSceneSnapshot(

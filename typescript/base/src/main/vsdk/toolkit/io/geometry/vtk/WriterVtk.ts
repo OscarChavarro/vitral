@@ -14,10 +14,11 @@ of a scene (or the internal mesh of a functional explicit surface) as a
 Kitware VTK legacy binary file (positions scaled by 1000, big endian).
 */
 export class WriterVtk extends FilePersistenceElement {
-    private static exportMesh(inOutputStream: OutputStream, mesh: TriangleMesh): void {
-        const v: Float64Array = mesh.getVertexPositions()!;
-        const n: Float64Array | null = mesh.getVertexNormals();
-        const t: Int32Array = mesh.getTriangleIndexes()!;
+    /// BORROW: `meshRef`: valid during the call
+    private static exportMesh(inOutputStream: OutputStream, meshRef: TriangleMesh): void {
+        const v: Float64Array = meshRef.getVertexPositions()!;
+        const n: Float64Array | null = meshRef.getVertexNormals();
+        const t: Int32Array = meshRef.getTriangleIndexes()!;
 
         let line: string;
         FilePersistenceElement.writeAsciiLine(inOutputStream, "DATASET POLYDATA");
@@ -66,7 +67,8 @@ export class WriterVtk extends FilePersistenceElement {
         inOutputStream.close();
     }
 
-    public static exportEnvironment(inOutputStream: OutputStream, inScene: SimpleScene): void {
+    /// BORROW: `inSceneRef`: valid during the call
+    public static exportEnvironment(inOutputStream: OutputStream, inSceneRef: SimpleScene): void {
         let bos: OutputStream;
         if (inOutputStream instanceof BufferedOutputStream) {
             bos = inOutputStream;
@@ -81,16 +83,18 @@ export class WriterVtk extends FilePersistenceElement {
 
         //-----------------------------------------------------------------
         let exported: boolean = false;
-        const objs = inScene.getSimpleBodies();
+        const objs = inSceneRef.getSimpleBodies();
 
         for (let i: number = 0; i < objs.size(); i++) {
             //-----------------------------------------------------------------
-            const g: Geometry | null = objs.get(i).getGeometry();
-            let mesh: TriangleMesh | null = null;
-            if (g instanceof FunctionalExplicitSurface) {
-                mesh = g.getInternalTriangleMesh();
-            } else if (g instanceof TriangleMesh) {
-                mesh = g;
+            /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+            const gRef: Geometry | null = objs.get(i).getGeometry();
+            /// BORROW: result of `FunctionalExplicitSurface.getInternalTriangleMesh`, `gRef`; valid in this function
+            let meshRef: TriangleMesh | null = null;
+            if (gRef instanceof FunctionalExplicitSurface) {
+                meshRef = gRef.getInternalTriangleMesh();
+            } else if (gRef instanceof TriangleMesh) {
+                meshRef = gRef;
             } else {
                 Logger.reportMessage(
                     null,
@@ -101,9 +105,9 @@ export class WriterVtk extends FilePersistenceElement {
             }
 
             //-----------------------------------------------------------------
-            if (mesh !== null) {
+            if (meshRef !== null) {
                 if (!exported) {
-                    WriterVtk.exportMesh(bos, mesh);
+                    WriterVtk.exportMesh(bos, meshRef);
                     exported = true;
                 } else {
                     Logger.reportMessage(

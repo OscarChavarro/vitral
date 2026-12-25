@@ -601,20 +601,21 @@ export class MgfColor {
     "cmix" step: this color becomes w1 of c1 and w2 of c2, computing the
     representations they need (c1 may be this color)
     */
-    public mix(w1: number, c1: MgfColor, w2: number, c2: MgfColor): void {
+    /// BORROW: `c1Ref`, `c2Ref`: valid during the call
+    public mix(w1: number, c1Ref: MgfColor, w2: number, c2Ref: MgfColor): void {
         let scale: number;
         const cMix = new Float64Array(MgfColor.NUMBER_OF_SPECTRAL_SAMPLES);
 
-        if (((c1.flags | c2.flags) & MgfColor.DEFINED_WITH_SPECTRUM) !== 0) {
+        if (((c1Ref.flags | c2Ref.flags) & MgfColor.DEFINED_WITH_SPECTRUM) !== 0) {
             let i: number;
             // Spectral mixing
-            c1.fixColorRepresentation(MgfColor.SPECTRUM_IS_SET | MgfColor.EFFICACY_IS_SET);
-            c2.fixColorRepresentation(MgfColor.SPECTRUM_IS_SET | MgfColor.EFFICACY_IS_SET);
-            w1 /= c1.efficacyInLumensPerWatt * c1.sampleSum;
-            w2 /= c2.efficacyInLumensPerWatt * c2.sampleSum;
+            c1Ref.fixColorRepresentation(MgfColor.SPECTRUM_IS_SET | MgfColor.EFFICACY_IS_SET);
+            c2Ref.fixColorRepresentation(MgfColor.SPECTRUM_IS_SET | MgfColor.EFFICACY_IS_SET);
+            w1 /= c1Ref.efficacyInLumensPerWatt * c1Ref.sampleSum;
+            w2 /= c2Ref.efficacyInLumensPerWatt * c2Ref.sampleSum;
             scale = 0.0;
             for (i = 0; i < MgfColor.NUMBER_OF_SPECTRAL_SAMPLES; i++) {
-                cMix[i] = w1 * c1.samples[i]! + w2 * c2.samples[i]!;
+                cMix[i] = w1 * c1Ref.samples[i]! + w2 * c2Ref.samples[i]!;
                 if (cMix[i]! > scale) {
                     scale = cMix[i]!;
                 }
@@ -628,15 +629,16 @@ export class MgfColor {
             this.flags = MgfColor.DEFINED_WITH_SPECTRUM | MgfColor.SPECTRUM_IS_SET;
         } else {
             // CIE xy mixing
-            c1.fixColorRepresentation(MgfColor.XY_IS_SET);
-            c2.fixColorRepresentation(MgfColor.XY_IS_SET);
-            scale = w1 / c1.chromaticityY + w2 / c2.chromaticityY;
+            c1Ref.fixColorRepresentation(MgfColor.XY_IS_SET);
+            c2Ref.fixColorRepresentation(MgfColor.XY_IS_SET);
+            scale = w1 / c1Ref.chromaticityY + w2 / c2Ref.chromaticityY;
             if (scale === 0.0) {
                 return;
             }
             scale = 1.0 / scale;
             this.chromaticityX =
-                ((c1.chromaticityX * w1) / c1.chromaticityY + (c2.chromaticityX * w2) / c2.chromaticityY) * scale;
+                ((c1Ref.chromaticityX * w1) / c1Ref.chromaticityY + (c2Ref.chromaticityX * w2) / c2Ref.chromaticityY) *
+                scale;
             this.chromaticityY = (w1 + w2) * scale;
             this.flags = MgfColor.DEFINED_WITH_XY | MgfColor.XY_IS_SET;
         }

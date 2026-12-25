@@ -49,9 +49,11 @@ export class StringBuilder implements Appendable {
     `length` characters from `offset`.
     @throws IndexOutOfBoundsException when the characters are not in the text
     */
-    public append(text: String | string | null): StringBuilder;
+    /// BORROW: `textRef`: valid during the call
+    public append(textRef: String | string | null): StringBuilder;
     public append(text: String | string | null, start: number, end: number): StringBuilder;
-    public append(characters: string[], offset: number, length: number): StringBuilder;
+    /// BORROW: `charactersRef`: valid during the call
+    public append(charactersRef: string[], offset: number, length: number): StringBuilder;
     public append(text: String | string | string[] | null, from?: number, to?: number): StringBuilder {
         if (Array.isArray(text)) {
             const end = from! + to!;

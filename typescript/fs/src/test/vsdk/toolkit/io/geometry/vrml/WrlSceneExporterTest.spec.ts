@@ -625,9 +625,9 @@ class WrlSceneExporterTest {
         expect(a.getTexture()).not.toBeNull();
         let pixel: RGBPixel = new RGBPixel();
         a.getTexture()!.getPixelRgb(1, 0, pixel);
-        expect(pixel.g & 0xff).toEqual(200);
+        expect(pixel.getG() & 0xff).toEqual(200);
         a.getTexture()!.getPixelRgb(1, 1, pixel);
-        expect(pixel.b & 0xff).toEqual(30);
+        expect(pixel.getB() & 0xff).toEqual(30);
         WrlSceneExporterTest.expectMatrixNear(b.getAffinePlacement(), WrlSceneExporterTest.placementOf(2));
     }
 

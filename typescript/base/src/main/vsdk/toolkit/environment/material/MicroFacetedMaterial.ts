@@ -22,26 +22,102 @@ API.
 */
 export class MicrofacetConfig {
     public constructor(
-        public readonly name: string,
-        public readonly ambient: ColorRgb,
-        public readonly diffuse: ColorRgb,
-        public readonly specular: ColorRgb,
-        public readonly doubleSided: boolean,
-        public readonly reflectionCoefficient: number,
-        public readonly refractionCoefficient: number,
-        public readonly opacity: number,
-        public readonly phongExponent: number,
-        public readonly roughness: number,
-        public readonly alpha: number,
-        public readonly fresnelF0: ColorRgb,
-        public readonly eta: ColorRgb,
-        public readonly kappa: ColorRgb,
-        public readonly kd: number,
-        public readonly ks: number,
-        public readonly fresnelModel: number,
-        public readonly ndfModel: number,
-        public readonly geometryModel: number,
+        private readonly name: string,
+        private readonly ambient: ColorRgb,
+        private readonly diffuse: ColorRgb,
+        private readonly specular: ColorRgb,
+        private readonly doubleSided: boolean,
+        private readonly reflectionCoefficient: number,
+        private readonly refractionCoefficient: number,
+        private readonly opacity: number,
+        private readonly phongExponent: number,
+        private readonly roughness: number,
+        private readonly alpha: number,
+        private readonly fresnelF0: ColorRgb,
+        private readonly eta: ColorRgb,
+        private readonly kappa: ColorRgb,
+        private readonly kd: number,
+        private readonly ks: number,
+        private readonly fresnelModel: number,
+        private readonly ndfModel: number,
+        private readonly geometryModel: number,
     ) {}
+
+    public getName(): string {
+        return this.name;
+    }
+
+    public getAmbient(): ColorRgb {
+        return this.ambient;
+    }
+
+    public getDiffuse(): ColorRgb {
+        return this.diffuse;
+    }
+
+    public getSpecular(): ColorRgb {
+        return this.specular;
+    }
+
+    public isDoubleSided(): boolean {
+        return this.doubleSided;
+    }
+
+    public getReflectionCoefficient(): number {
+        return this.reflectionCoefficient;
+    }
+
+    public getRefractionCoefficient(): number {
+        return this.refractionCoefficient;
+    }
+
+    public getOpacity(): number {
+        return this.opacity;
+    }
+
+    public getPhongExponent(): number {
+        return this.phongExponent;
+    }
+
+    public getRoughness(): number {
+        return this.roughness;
+    }
+
+    public getAlpha(): number {
+        return this.alpha;
+    }
+
+    public getFresnelF0(): ColorRgb {
+        return this.fresnelF0;
+    }
+
+    public getEta(): ColorRgb {
+        return this.eta;
+    }
+
+    public getKappa(): ColorRgb {
+        return this.kappa;
+    }
+
+    public getKd(): number {
+        return this.kd;
+    }
+
+    public getKs(): number {
+        return this.ks;
+    }
+
+    public getFresnelModel(): number {
+        return this.fresnelModel;
+    }
+
+    public getNdfModel(): number {
+        return this.ndfModel;
+    }
+
+    public getGeometryModel(): number {
+        return this.geometryModel;
+    }
 }
 
 /**
@@ -105,54 +181,56 @@ export class MicroFacetedMaterial extends SimpleMaterial {
     public constructor(config: MicrofacetConfig);
     public constructor(value?: MicroFacetedMaterial | MicrofacetConfig) {
         if (value instanceof MicroFacetedMaterial) {
-            const other: MicroFacetedMaterial = value;
+            /// BORROW: parameter `value`; valid in this function
+            const otherRef: MicroFacetedMaterial = value;
             super(
-                other.getName(),
-                other.getAmbientReference(),
-                other.getDiffuseReference(),
-                other.getSpecularReference(),
-                other.isDoubleSided(),
-                other.getReflectionCoefficient(),
-                other.getRefractionCoefficient(),
-                other.getOpacity(),
-                other.getPhongExponent(),
+                otherRef.getName(),
+                otherRef.getAmbientReference(),
+                otherRef.getDiffuseReference(),
+                otherRef.getSpecularReference(),
+                otherRef.isDoubleSided(),
+                otherRef.getReflectionCoefficient(),
+                otherRef.getRefractionCoefficient(),
+                otherRef.getOpacity(),
+                otherRef.getPhongExponent(),
             );
-            this.roughness = other.roughness;
-            this.alpha = other.alpha;
-            this.fresnelF0 = new ColorRgb(other.fresnelF0);
-            this.eta = new ColorRgb(other.eta);
-            this.kappa = new ColorRgb(other.kappa);
-            this.kd = other.kd;
-            this.ks = other.ks;
-            this.fresnelModel = other.fresnelModel;
-            this.ndfModel = other.ndfModel;
-            this.geometryModel = other.geometryModel;
+            this.roughness = otherRef.roughness;
+            this.alpha = otherRef.alpha;
+            this.fresnelF0 = new ColorRgb(otherRef.fresnelF0);
+            this.eta = new ColorRgb(otherRef.eta);
+            this.kappa = new ColorRgb(otherRef.kappa);
+            this.kd = otherRef.kd;
+            this.ks = otherRef.ks;
+            this.fresnelModel = otherRef.fresnelModel;
+            this.ndfModel = otherRef.ndfModel;
+            this.geometryModel = otherRef.geometryModel;
             return;
         }
         const config: MicrofacetConfig = value === undefined ? MicroFacetedMaterial.defaultConfig() : value;
         super(
-            config.name,
-            config.ambient,
-            config.diffuse,
-            config.specular,
-            config.doubleSided,
-            config.reflectionCoefficient,
-            config.refractionCoefficient,
-            config.opacity,
-            config.phongExponent,
+            config.getName(),
+            config.getAmbient(),
+            config.getDiffuse(),
+            config.getSpecular(),
+            config.isDoubleSided(),
+            config.getReflectionCoefficient(),
+            config.getRefractionCoefficient(),
+            config.getOpacity(),
+            config.getPhongExponent(),
         );
-        this.roughness = config.roughness;
-        this.alpha = config.alpha;
-        this.fresnelF0 = new ColorRgb(config.fresnelF0);
-        this.eta = new ColorRgb(config.eta);
-        this.kappa = new ColorRgb(config.kappa);
-        this.kd = config.kd;
-        this.ks = config.ks;
-        this.fresnelModel = config.fresnelModel;
-        this.ndfModel = config.ndfModel;
-        this.geometryModel = config.geometryModel;
+        this.roughness = config.getRoughness();
+        this.alpha = config.getAlpha();
+        this.fresnelF0 = new ColorRgb(config.getFresnelF0());
+        this.eta = new ColorRgb(config.getEta());
+        this.kappa = new ColorRgb(config.getKappa());
+        this.kd = config.getKd();
+        this.ks = config.getKs();
+        this.fresnelModel = config.getFresnelModel();
+        this.ndfModel = config.getNdfModel();
+        this.geometryModel = config.getGeometryModel();
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copy(): Material {
         return new MicroFacetedMaterial(this);
     }
@@ -216,6 +294,7 @@ export class MicroFacetedMaterial extends SimpleMaterial {
     @param materialName The `material_name` to look for, matched ignoring case
     @param sourceName Java's `csvFile.getAbsolutePath()`, for the messages
     */
+    /// OWN (return): new object; the caller owns it
     public static fromCsvText(
         csvText: string | null,
         materialName: string | null,
@@ -263,7 +342,7 @@ export class MicroFacetedMaterial extends SimpleMaterial {
                 }
 
                 const roughness: number = MicroFacetedMaterial.clampToUnitInterval(
-                    MicroFacetedMaterial.doubleField(row, headerIndex, "roughness", defaultConfig.roughness),
+                    MicroFacetedMaterial.doubleField(row, headerIndex, "roughness", defaultConfig.getRoughness()),
                 );
                 const alpha: number = MicroFacetedMaterial.clampToUnitInterval(
                     MicroFacetedMaterial.doubleField(row, headerIndex, "alpha", roughness * roughness),
@@ -274,7 +353,7 @@ export class MicroFacetedMaterial extends SimpleMaterial {
                     "diffuse_r",
                     "diffuse_g",
                     "diffuse_b",
-                    defaultConfig.diffuse,
+                    defaultConfig.getDiffuse(),
                 );
                 const f0: ColorRgb = MicroFacetedMaterial.rgbField(
                     row,
@@ -282,7 +361,7 @@ export class MicroFacetedMaterial extends SimpleMaterial {
                     "f0_r",
                     "f0_g",
                     "f0_b",
-                    defaultConfig.fresnelF0,
+                    defaultConfig.getFresnelF0(),
                 );
                 const eta: ColorRgb = MicroFacetedMaterial.rgbField(
                     row,
@@ -290,7 +369,7 @@ export class MicroFacetedMaterial extends SimpleMaterial {
                     "eta_r",
                     "eta_g",
                     "eta_b",
-                    defaultConfig.eta,
+                    defaultConfig.getEta(),
                 );
                 const kappa: ColorRgb = MicroFacetedMaterial.rgbField(
                     row,
@@ -298,28 +377,28 @@ export class MicroFacetedMaterial extends SimpleMaterial {
                     "kappa_r",
                     "kappa_g",
                     "kappa_b",
-                    defaultConfig.kappa,
+                    defaultConfig.getKappa(),
                 );
                 return new MicrofacetConfig(
                     MicroFacetedMaterial.trim(rowName),
-                    defaultConfig.ambient,
+                    defaultConfig.getAmbient(),
                     diffuseColor,
                     f0,
-                    defaultConfig.doubleSided,
-                    defaultConfig.reflectionCoefficient,
-                    defaultConfig.refractionCoefficient,
-                    defaultConfig.opacity,
-                    defaultConfig.phongExponent,
+                    defaultConfig.isDoubleSided(),
+                    defaultConfig.getReflectionCoefficient(),
+                    defaultConfig.getRefractionCoefficient(),
+                    defaultConfig.getOpacity(),
+                    defaultConfig.getPhongExponent(),
                     roughness,
                     alpha,
                     f0,
                     eta,
                     kappa,
                     MicroFacetedMaterial.clampToUnitInterval(
-                        MicroFacetedMaterial.doubleField(row, headerIndex, "kd", defaultConfig.kd),
+                        MicroFacetedMaterial.doubleField(row, headerIndex, "kd", defaultConfig.getKd()),
                     ),
                     MicroFacetedMaterial.clampToUnitInterval(
-                        MicroFacetedMaterial.doubleField(row, headerIndex, "ks", defaultConfig.ks),
+                        MicroFacetedMaterial.doubleField(row, headerIndex, "ks", defaultConfig.getKs()),
                     ),
                     MicroFacetedMaterial.intField(
                         row,

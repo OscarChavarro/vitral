@@ -24,6 +24,7 @@ export abstract class GalerkinVisibilityQuery {
     protected constructor() {}
 
     /** A new workspace for one thread; the caller owns it */
+    /// OWN (return): new workspace; the caller owns it
     public abstract newWorkspace(): GalerkinVisibilityWorkspace;
 
     /**
@@ -33,12 +34,13 @@ export abstract class GalerkinVisibilityQuery {
     maximumDistance[0] unchanged when there is none. Which blocker is returned
     when several are hit is up to the host; the visibility answer is the same
     */
+    /// BORROW: `rayRef`, `maximumDistanceRef`, `workspaceRef`: valid during the call
     public abstract anyFrontFaceHit(
-        ray: Ray,
+        rayRef: Ray,
         minimumDistance: number,
-        maximumDistance: number[],
+        maximumDistanceRef: number[],
         exclusions: GalerkinRayExclusions,
-        workspace: GalerkinVisibilityWorkspace,
+        workspaceRef: GalerkinVisibilityWorkspace,
     ): number;
 
     /**

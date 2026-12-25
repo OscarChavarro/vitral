@@ -39,15 +39,16 @@ export class WireframeRenderer extends RenderingElement {
         return bits;
     }
 
+    /// BORROW: `cRef`: valid during the call
     private static clipLineCanonicVolume(
         point0: Vector3Dd,
         point1: Vector3Dd,
-        c: Camera,
+        cRef: Camera,
     ): [Vector3Dd, Vector3Dd] | null {
-        const nt: Matrix4x4d = c.getNormalizingTransformation();
+        const nt: Matrix4x4d = cRef.getNormalizingTransformation();
         let clippedPoint0: Vector3Dd = nt.multiply(point0);
         let clippedPoint1: Vector3Dd = nt.multiply(point1);
-        const fpd: number = (c.getFarPlaneDistance() - c.getNearPlaneDistance()) / c.getNearPlaneDistance();
+        const fpd: number = (cRef.getFarPlaneDistance() - cRef.getNearPlaneDistance()) / cRef.getNearPlaneDistance();
 
         let outcode0: number = WireframeRenderer.calculateCanonicalOutcode(clippedPoint0, fpd);
         let outcode1: number = WireframeRenderer.calculateCanonicalOutcode(clippedPoint1, fpd);
@@ -118,14 +119,15 @@ export class WireframeRenderer extends RenderingElement {
     against the current view volume, this method projects the line in to the
     projection plane by applying a projection transformation specified by
     `Proj`, and adds the resulting 2D line to the Calligraphic2DBuffer
-    `lineSet`.
+    `lineSetRef`.
     */
+    /// BORROW: `lineSetRef`, `_cRef`: valid during the call
     private static addLine(
-        lineSet: Calligraphic2DBuffer,
+        lineSetRef: Calligraphic2DBuffer,
         cp0: Vector3Dd,
         cp1: Vector3Dd,
         Proj: Matrix4x4d,
-        _c: Camera,
+        _cRef: Camera,
     ): void {
         //-----------------------------------------------------------------
         let hp0: Vector4Dd, hp1: Vector4Dd; // Clipped points in homogeneous space
@@ -138,23 +140,30 @@ export class WireframeRenderer extends RenderingElement {
         hp1 = new Vector4Dd(cp1);
         pp0 = Proj.multiply(hp0).dividedByW();
         pp1 = Proj.multiply(hp1).dividedByW();
-        lineSet.add2DLine(pp0.x() * f, pp0.y() * f, pp1.x() * f, pp1.y() * f);
+        lineSetRef.add2DLine(pp0.x() * f, pp0.y() * f, pp1.x() * f, pp1.y() * f);
     }
 
+    /// BORROW: `bodyRef`, `outLineSetRef`, `inCameraRef`: valid during the call
     private static processBrep(
-        body: SimpleBody,
+        bodyRef: SimpleBody,
         P: Matrix4x4d,
-        outLineSet: Calligraphic2DBuffer,
-        inCamera: Camera,
+        outLineSetRef: Calligraphic2DBuffer,
+        inCameraRef: Camera,
     ): void {
         //-----------------------------------------------------------------
-        let brep: PolyhedralBoundedSolid | null;
+        /// BORROW: geometry of the body, or the solid converted from it; valid in this function
+        let brepRef: PolyhedralBoundedSolid | null;
 
-        if (!(body.getGeometry() instanceof Volume)) {
+        if (!(bodyRef.getGeometry() instanceof Volume)) {
             return;
         }
-        brep = (body.getGeometry() as Volume).exportToPolyhedralBoundedSolid() as PolyhedralBoundedSolid | null;
-        if (brep === null) return;
+        /// BORROW: result of `SimpleBody.getGeometry`; valid in this function
+        const volumeRef = bodyRef.getGeometry() as Volume;
+        brepRef =
+            volumeRef instanceof PolyhedralBoundedSolid
+                ? volumeRef
+                : (volumeRef.exportToPolyhedralBoundedSolid() as PolyhedralBoundedSolid | null);
+        if (brepRef === null) return;
 
         //-----------------------------------------------------------------
         let i: number;
@@ -162,37 +171,41 @@ export class WireframeRenderer extends RenderingElement {
         let clippedSegment: [Vector3Dd, Vector3Dd] | null; // Clipped points
         let M: Matrix4x4d;
 
-        M = body.getTransformationMatrix();
-        for (i = 0; i < brep.getEdgesList().size(); i++) {
-            const e: _PolyhedralBoundedSolidEdge = brep.getEdgesList().get(i) as _PolyhedralBoundedSolidEdge;
+        M = bodyRef.getTransformationMatrix();
+        for (i = 0; i < brepRef.getEdgesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const eRef: _PolyhedralBoundedSolidEdge = brepRef.getEdgesList().get(i) as _PolyhedralBoundedSolidEdge;
             let start: number, end: number;
-            start = e.getStartingVertexId();
-            end = e.getEndingVertexId();
+            start = eRef.getStartingVertexId();
+            end = eRef.getEndingVertexId();
             if (start >= 0 && end >= 0) {
-                mp0 = e.getRightHalf() === null ? null : e.getRightHalf()!.getStartingVertex().getPosition();
-                mp1 = e.getLeftHalf() === null ? null : e.getLeftHalf()!.getStartingVertex().getPosition();
+                mp0 = eRef.getRightHalf() === null ? null : eRef.getRightHalf()!.getStartingVertex().getPosition();
+                mp1 = eRef.getLeftHalf() === null ? null : eRef.getLeftHalf()!.getStartingVertex().getPosition();
                 if (mp0 !== null && mp1 !== null) {
                     mp0 = M.multiply(mp0);
                     mp1 = M.multiply(mp1);
-                    clippedSegment = WireframeRenderer.clipLineCanonicVolume(mp0, mp1, inCamera);
+                    clippedSegment = WireframeRenderer.clipLineCanonicVolume(mp0, mp1, inCameraRef);
                     if (clippedSegment !== null) {
-                        WireframeRenderer.addLine(outLineSet, clippedSegment[0], clippedSegment[1], P, inCamera);
+                        WireframeRenderer.addLine(outLineSetRef, clippedSegment[0], clippedSegment[1], P, inCameraRef);
                     }
                 }
             }
         }
     }
 
+    /// BORROW: `bodyRef`, `outLineSetRef`, `inCameraRef`: valid during the call
     private static processMesh(
-        body: SimpleBody,
+        bodyRef: SimpleBody,
         P: Matrix4x4d,
-        outLineSet: Calligraphic2DBuffer,
-        inCamera: Camera,
+        outLineSetRef: Calligraphic2DBuffer,
+        inCameraRef: Camera,
     ): void {
         let j: number; // subobject index
         let t: number; // triangle index
-        let mg: TriangleMeshGroup | null;
-        let mesh: TriangleMesh;
+        /// BORROW: result of `GeometryTriangulator.exportToTriangleMeshGroup`; valid in this function
+        let mgRef: TriangleMeshGroup | null;
+        /// BORROW: element of `mgRef.getMeshes()`; valid in this function
+        let meshRef: TriangleMesh;
         let nt: number;
         let v: Float64Array;
         let tr: Int32Array;
@@ -201,17 +214,17 @@ export class WireframeRenderer extends RenderingElement {
         let mp0: Vector3Dd, mp1: Vector3Dd; // Mesh points
         let clippedSegment: [Vector3Dd, Vector3Dd] | null; // Clipped points
 
-        mg = GeometryTriangulator.exportToTriangleMeshGroup(body.getGeometry());
-        if (mg === null) return;
+        mgRef = GeometryTriangulator.exportToTriangleMeshGroup(bodyRef.getGeometry());
+        if (mgRef === null) return;
 
         mp0 = new Vector3Dd();
         mp1 = new Vector3Dd();
-        M = body.getTransformationMatrix();
-        for (j = 0; j < mg.getMeshes().length; j++) {
-            mesh = mg.getMeshes()[j] as TriangleMesh;
-            nt = mesh.getNumTriangles();
-            v = mesh.getVertexPositions() as Float64Array;
-            tr = mesh.getTriangleIndexes() as Int32Array;
+        M = bodyRef.getTransformationMatrix();
+        for (j = 0; j < mgRef.getMeshes().length; j++) {
+            meshRef = mgRef.getMeshes()[j] as TriangleMesh;
+            nt = meshRef.getNumTriangles();
+            v = meshRef.getVertexPositions() as Float64Array;
+            tr = meshRef.getTriangleIndexes() as Int32Array;
             for (t = 0; t < nt; t++) {
                 p0 = tr[3 * t] as number;
                 p1 = tr[3 * t + 1] as number;
@@ -221,51 +234,53 @@ export class WireframeRenderer extends RenderingElement {
                 mp1 = new Vector3Dd(v[3 * p1] as number, v[3 * p1 + 1] as number, v[3 * p1 + 2] as number);
                 mp0 = M.multiply(mp0);
                 mp1 = M.multiply(mp1);
-                clippedSegment = WireframeRenderer.clipLineCanonicVolume(mp0, mp1, inCamera);
+                clippedSegment = WireframeRenderer.clipLineCanonicVolume(mp0, mp1, inCameraRef);
                 if (clippedSegment !== null) {
-                    WireframeRenderer.addLine(outLineSet, clippedSegment[0], clippedSegment[1], P, inCamera);
+                    WireframeRenderer.addLine(outLineSetRef, clippedSegment[0], clippedSegment[1], P, inCameraRef);
                 }
 
                 mp0 = new Vector3Dd(v[3 * p1] as number, v[3 * p1 + 1] as number, v[3 * p1 + 2] as number);
                 mp1 = new Vector3Dd(v[3 * p2] as number, v[3 * p2 + 1] as number, v[3 * p2 + 2] as number);
                 mp0 = M.multiply(mp0);
                 mp1 = M.multiply(mp1);
-                clippedSegment = WireframeRenderer.clipLineCanonicVolume(mp0, mp1, inCamera);
+                clippedSegment = WireframeRenderer.clipLineCanonicVolume(mp0, mp1, inCameraRef);
                 if (clippedSegment !== null) {
-                    WireframeRenderer.addLine(outLineSet, clippedSegment[0], clippedSegment[1], P, inCamera);
+                    WireframeRenderer.addLine(outLineSetRef, clippedSegment[0], clippedSegment[1], P, inCameraRef);
                 }
 
                 mp0 = new Vector3Dd(v[3 * p2] as number, v[3 * p2 + 1] as number, v[3 * p2 + 2] as number);
                 mp1 = new Vector3Dd(v[3 * p0] as number, v[3 * p0 + 1] as number, v[3 * p0 + 2] as number);
                 mp0 = M.multiply(mp0);
                 mp1 = M.multiply(mp1);
-                clippedSegment = WireframeRenderer.clipLineCanonicVolume(mp0, mp1, inCamera);
+                clippedSegment = WireframeRenderer.clipLineCanonicVolume(mp0, mp1, inCameraRef);
                 if (clippedSegment !== null) {
-                    WireframeRenderer.addLine(outLineSet, clippedSegment[0], clippedSegment[1], P, inCamera);
+                    WireframeRenderer.addLine(outLineSetRef, clippedSegment[0], clippedSegment[1], P, inCameraRef);
                 }
             }
         }
     }
 
+    /// BORROW: `outLineSetRef`, `inCameraRef`: valid during the call
     public static execute(
-        outLineSet: Calligraphic2DBuffer,
+        outLineSetRef: Calligraphic2DBuffer,
         inSimpleBodyArray: ArrayList<SimpleBody>,
-        inCamera: Camera,
+        inCameraRef: Camera,
     ): void {
         //- Calligraphic rendering of lines in to 2D line buffer ----------
         let i: number; // Index inside objects list
         let P: Matrix4x4d; // Projection matrix
-        let g: Geometry | null;
+        /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+        let gRef: Geometry | null;
 
         P = new Matrix4x4d();
         P = P.canonicalPerspectiveProjection();
 
         for (i = 0; i < inSimpleBodyArray.size(); i++) {
-            g = (inSimpleBodyArray.get(i) as SimpleBody).getGeometry();
-            if (g instanceof Surface) {
-                WireframeRenderer.processMesh(inSimpleBodyArray.get(i) as SimpleBody, P, outLineSet, inCamera);
-            } else if (g instanceof Solid) {
-                WireframeRenderer.processBrep(inSimpleBodyArray.get(i) as SimpleBody, P, outLineSet, inCamera);
+            gRef = (inSimpleBodyArray.get(i) as SimpleBody).getGeometry();
+            if (gRef instanceof Surface) {
+                WireframeRenderer.processMesh(inSimpleBodyArray.get(i) as SimpleBody, P, outLineSetRef, inCameraRef);
+            } else if (gRef instanceof Solid) {
+                WireframeRenderer.processBrep(inSimpleBodyArray.get(i) as SimpleBody, P, outLineSetRef, inCameraRef);
             }
         }
     }

@@ -39,22 +39,23 @@ export class ParametricCurvePainter {
     private constructor() {}
 
     /**
-    @param curve a curve
+    @param curveRef a curve
     @return the polylines of its segments, in order (none if it has less
     than two points)
     */
-    public static calculatePolylines(curve: ParametricCurve | null): Vector3Dd[][] {
+    /// BORROW: `curveRef`: valid during the call
+    public static calculatePolylines(curveRef: ParametricCurve | null): Vector3Dd[][] {
         const polylines: Vector3Dd[][] = [];
 
-        if (curve === null || curve.getTypes() === null) {
+        if (curveRef === null || curveRef.getTypes() === null) {
             return polylines;
         }
-        for (let i: number = 1; i < curve.getTypes().length; i++) {
-            if (curve.getTypes()[i] === ParametricCurve.BREAK) {
+        for (let i: number = 1; i < curveRef.getTypes().length; i++) {
+            if (curveRef.getTypes()[i] === ParametricCurve.BREAK) {
                 i++;
                 continue;
             }
-            polylines.push(curve.calculatePoints(i, false));
+            polylines.push(curveRef.calculatePoints(i, false));
         }
         return polylines;
     }
@@ -62,10 +63,11 @@ export class ParametricCurvePainter {
     /**
     Adds the segments of the polylines of the curve.
     */
-    public static paintPolylines(out: GizmoPrimitiveSink, curve: ParametricCurve | null, color: ColorRgb): void {
-        for (const polyline of ParametricCurvePainter.calculatePolylines(curve)) {
+    /// BORROW: `outRef`, `curveRef`: valid during the call
+    public static paintPolylines(outRef: GizmoPrimitiveSink, curveRef: ParametricCurve | null, color: ColorRgb): void {
+        for (const polyline of ParametricCurvePainter.calculatePolylines(curveRef)) {
             for (let j: number = 0; j + 1 < polyline.length; j++) {
-                out.addSegment(polyline[j]!, polyline[j + 1]!, color, ParametricCurvePainter.LINE_WIDTH, 0.0);
+                outRef.addSegment(polyline[j]!, polyline[j + 1]!, color, ParametricCurvePainter.LINE_WIDTH, 0.0);
             }
         }
     }
@@ -75,9 +77,10 @@ export class ParametricCurvePainter {
     centered at it, of half size `VERTEX_CROSS_SIZE_FACTOR` times the largest
     side of the bounding box of the vertices.
     */
-    public static paintVertexCrosses(out: GizmoPrimitiveSink, curve: ParametricCurve | null): void {
+    /// BORROW: `outRef`, `curveRef`: valid during the call
+    public static paintVertexCrosses(outRef: GizmoPrimitiveSink, curveRef: ParametricCurve | null): void {
         const vertices: Vector3Dd[] = [];
-        for (const polyline of ParametricCurvePainter.calculatePolylines(curve)) {
+        for (const polyline of ParametricCurvePainter.calculatePolylines(curveRef)) {
             vertices.push(...polyline);
         }
         if (vertices.length === 0) {
@@ -108,7 +111,7 @@ export class ParametricCurvePainter {
 
         for (const v of vertices) {
             for (const a of axes) {
-                out.addSegment(
+                outRef.addSegment(
                     v.subtract(a),
                     v.add(a),
                     ParametricCurvePainter.VERTEX_CROSS_COLOR,
@@ -124,16 +127,17 @@ export class ParametricCurvePainter {
     `CONTROL_POINT_HALF_SIZE`, centered at p: the segment from (+h, -h) to
     (-h, +h), then the one from (+h, +h) to (-h, -h).
     */
-    public static paintCross(out: GizmoPrimitiveSink, p: Vector3Dd, color: ColorRgb): void {
+    /// BORROW: `outRef`: valid during the call
+    public static paintCross(outRef: GizmoPrimitiveSink, p: Vector3Dd, color: ColorRgb): void {
         const h: number = ParametricCurvePainter.CONTROL_POINT_HALF_SIZE;
-        out.addSegment(
+        outRef.addSegment(
             new Vector3Dd(p.x() + h, p.y() - h, p.z()),
             new Vector3Dd(p.x() - h, p.y() + h, p.z()),
             color,
             ParametricCurvePainter.LINE_WIDTH,
             0.0,
         );
-        out.addSegment(
+        outRef.addSegment(
             new Vector3Dd(p.x() + h, p.y() + h, p.z()),
             new Vector3Dd(p.x() - h, p.y() - h, p.z()),
             color,
@@ -146,7 +150,8 @@ export class ParametricCurvePainter {
     Adds the mark of the first control point: the closed line through
     (-h, -h), (+h, -h), (-h, +h), (+h, +h) around p (an hourglass).
     */
-    public static paintFirstPointMark(out: GizmoPrimitiveSink, p: Vector3Dd, color: ColorRgb): void {
+    /// BORROW: `outRef`: valid during the call
+    public static paintFirstPointMark(outRef: GizmoPrimitiveSink, p: Vector3Dd, color: ColorRgb): void {
         const h: number = ParametricCurvePainter.CONTROL_POINT_HALF_SIZE;
         const strip: Vector3Dd[] = [
             new Vector3Dd(p.x() - h, p.y() - h, p.z()),
@@ -156,16 +161,21 @@ export class ParametricCurvePainter {
             new Vector3Dd(p.x() - h, p.y() - h, p.z()),
         ];
         for (let i: number = 0; i + 1 < strip.length; i++) {
-            out.addSegment(strip[i]!, strip[i + 1]!, color, ParametricCurvePainter.LINE_WIDTH, 0.0);
+            outRef.addSegment(strip[i]!, strip[i + 1]!, color, ParametricCurvePainter.LINE_WIDTH, 0.0);
         }
     }
 
     /**
     Adds a cross at the first point of each element of the list.
     */
-    public static paintPointCrosses(out: GizmoPrimitiveSink, points: readonly (readonly Vector3Dd[])[]): void {
+    /// BORROW: `outRef`: valid during the call
+    public static paintPointCrosses(outRef: GizmoPrimitiveSink, points: readonly (readonly Vector3Dd[])[]): void {
         for (let i: number = 0; i < points.length; i++) {
-            ParametricCurvePainter.paintCross(out, points[i]![0]!, ParametricCurvePainter.CONTROL_CENTER_POINT_COLOR);
+            ParametricCurvePainter.paintCross(
+                outRef,
+                points[i]![0]!,
+                ParametricCurvePainter.CONTROL_CENTER_POINT_COLOR,
+            );
         }
     }
 
@@ -173,18 +183,19 @@ export class ParametricCurvePainter {
     Adds a cross at the center point of an element and, for each tangent
     point given, a cross at it and the line from the center point to it.
     */
+    /// BORROW: `outRef`, `tangentPointsRef`: valid during the call
     private static paintElement(
-        out: GizmoPrimitiveSink,
+        outRef: GizmoPrimitiveSink,
         element: readonly Vector3Dd[],
-        tangentPoints: readonly number[],
+        tangentPointsRef: readonly number[],
         lineColor: ColorRgb,
         centerPointColor: ColorRgb,
         tangentPointColor: ColorRgb,
     ): void {
-        ParametricCurvePainter.paintCross(out, element[0]!, centerPointColor);
-        for (const t of tangentPoints) {
-            ParametricCurvePainter.paintCross(out, element[t]!, tangentPointColor);
-            out.addSegment(element[0]!, element[t]!, lineColor, ParametricCurvePainter.LINE_WIDTH, 0.0);
+        ParametricCurvePainter.paintCross(outRef, element[0]!, centerPointColor);
+        for (const t of tangentPointsRef) {
+            ParametricCurvePainter.paintCross(outRef, element[t]!, tangentPointColor);
+            outRef.addSegment(element[0]!, element[t]!, lineColor, ParametricCurvePainter.LINE_WIDTH, 0.0);
         }
     }
 
@@ -195,21 +206,22 @@ export class ParametricCurvePainter {
     both otherwise) and lines from the point to them; then the mark of the
     first point (see `paintFirstPointMark`).
     */
+    /// BORROW: `outRef`, `curveRef`: valid during the call
     public static paintControlPoints(
-        out: GizmoPrimitiveSink,
-        curve: ParametricCurve | null,
+        outRef: GizmoPrimitiveSink,
+        curveRef: ParametricCurve | null,
         lineColor: ColorRgb,
         centerPointColor: ColorRgb,
         tangentPointColor: ColorRgb,
     ): void {
-        if (curve === null || curve.getTypes() === null || curve.getTypes().length === 0) {
+        if (curveRef === null || curveRef.getTypes() === null || curveRef.getTypes().length === 0) {
             return;
         }
-        const last: number = curve.getTypes().length - 1;
+        const last: number = curveRef.getTypes().length - 1;
 
         for (let i: number = 0; i <= last; i++) {
-            const type: number = curve.getTypes()[i]!;
-            const element: Vector3Dd[] = curve.getPoints()[i]!;
+            const type: number = curveRef.getTypes()[i]!;
+            const element: Vector3Dd[] = curveRef.getPoints()[i]!;
 
             if (type === ParametricCurve.BEZIER || type === ParametricCurve.HERMITE) {
                 let tangents: number[];
@@ -221,7 +233,7 @@ export class ParametricCurvePainter {
                     tangents = [1, 2];
                 }
                 ParametricCurvePainter.paintElement(
-                    out,
+                    outRef,
                     element,
                     tangents,
                     lineColor,
@@ -229,30 +241,31 @@ export class ParametricCurvePainter {
                     tangentPointColor,
                 );
             } else {
-                ParametricCurvePainter.paintCross(out, element[0]!, centerPointColor);
+                ParametricCurvePainter.paintCross(outRef, element[0]!, centerPointColor);
             }
             if (i === 0) {
-                ParametricCurvePainter.paintFirstPointMark(out, element[0]!, centerPointColor);
+                ParametricCurvePainter.paintFirstPointMark(outRef, element[0]!, centerPointColor);
             }
         }
     }
 
     /**
-    @param curve a planar curve
+    @param curveRef a planar curve
     @return the contours of its interior: the vertices of its polylines, a
     new contour after each `BREAK`, skipping each vertex closer than
     `VSDK.EPSILON` to the previous one or to the first one of its contour
     (empty contours are not given)
     */
-    public static calculateInteriorContours(curve: ParametricCurve | null): Vector3Dd[][] {
+    /// BORROW: `curveRef`: valid during the call
+    public static calculateInteriorContours(curveRef: ParametricCurve | null): Vector3Dd[][] {
         const contours: Vector3Dd[][] = [];
         let contour: Vector3Dd[] = [];
 
-        if (curve === null || curve.getTypes() === null) {
+        if (curveRef === null || curveRef.getTypes() === null) {
             return contours;
         }
-        for (let i: number = 1; i < curve.getTypes().length; i++) {
-            if (curve.getTypes()[i] === ParametricCurve.BREAK) {
+        for (let i: number = 1; i < curveRef.getTypes().length; i++) {
+            if (curveRef.getTypes()[i] === ParametricCurve.BREAK) {
                 i++;
                 if (contour.length > 0) {
                     contours.push(contour);
@@ -260,7 +273,7 @@ export class ParametricCurvePainter {
                 contour = [];
                 continue;
             }
-            const polyline: Vector3Dd[] = curve.calculatePoints(i, false);
+            const polyline: Vector3Dd[] = curveRef.calculatePoints(i, false);
 
             for (const v of polyline) {
                 if (contour.length === 0) {

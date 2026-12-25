@@ -25,12 +25,13 @@ export class DoomSectorReachPairPainter {
 
     private constructor() {}
 
-    public static paintHud(out: Gizmo2DDrawList, pair: DoomSectorReachPair): void {
+    /// BORROW: `outRef`: valid during the call
+    public static paintHud(outRef: Gizmo2DDrawList, pair: DoomSectorReachPair): void {
         const self = DoomSectorReachPairPainter;
         const rows = self.getHudRows(pair);
         const bitColor = !pair.isCovered() ? self.GRAY : pair.isRejected() ? self.RED : self.GREEN;
         for (let i = 0; i < rows.size(); i++) {
-            out.addOverlayLabel(
+            outRef.addOverlayLabel(
                 DoomBspLeafPainter.HUD_MARGIN,
                 DoomBspLeafPainter.HUD_TOP + (i + 1) * DoomBspLeafPainter.HUD_ROW_HEIGHT,
                 rows.get(i),

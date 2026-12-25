@@ -9,7 +9,8 @@ export class BufferedReader extends Reader {
     /** A line ended by "\r": a "\n" following it is not a new line. */
     private skipLF = false;
 
-    public constructor(private readonly reader: Reader) {
+    /// BORROW: `readerRef`: reader of the caller; must outlive this one, which closes it but does not own it
+    public constructor(private readonly readerRef: Reader) {
         super();
     }
 
@@ -21,7 +22,7 @@ export class BufferedReader extends Reader {
     private fill(): boolean {
         for (;;) {
             if (this.position >= this.count) {
-                this.count = this.reader.readChars(this.buffer, 0, this.buffer.length);
+                this.count = this.readerRef.readChars(this.buffer, 0, this.buffer.length);
                 this.position = 0;
                 if (this.count <= 0) {
                     this.count = 0;
@@ -84,6 +85,6 @@ export class BufferedReader extends Reader {
 
     /** Closes the wrapped reader. */
     public override close(): void {
-        this.reader.close();
+        this.readerRef.close();
     }
 }

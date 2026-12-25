@@ -44,8 +44,8 @@ describe("RawImageAccessTest", () => {
         // Assert
         expect(image.getXSize()).toBe(1);
         expect(image.getYSize()).toBe(2);
-        expect(image.getPixel(0, 0).r).toBe(5);
-        expect(image.getPixel(0, 1).r).toBe(1);
+        expect(image.getPixel(0, 0).getR()).toBe(5);
+        expect(image.getPixel(0, 1).getR()).toBe(1);
         expect(image.getRawImageDirectBuffer()).toBeInstanceOf(Uint8Array);
     });
 
@@ -72,8 +72,8 @@ describe("RawImageAccessTest", () => {
         image.setRawImage(1, 2, TWO_ROWS_RGB);
 
         // Assert
-        expect(image.getPixel(0, 0).r).toBe(5);
-        expect(image.getPixel(0, 1).r).toBe(1);
+        expect(image.getPixel(0, 0).getR()).toBe(5);
+        expect(image.getPixel(0, 1).getR()).toBe(1);
         expect(image.getRawImage()).toEqual(TWO_ROWS_RGB);
         expect(image.getRawImageSizeInBytes()).toBe(6);
     });

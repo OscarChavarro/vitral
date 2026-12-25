@@ -28,9 +28,10 @@ export class WorkerPool {
     }
 
     /** Runs the task on every worker and waits for all of them */
-    public run(task: WorkerPool.Task): void {
+    /// BORROW: `taskRef`: valid during the call
+    public run(taskRef: WorkerPool.Task): void {
         for (let worker = 0; worker < this.numberOfWorkers; worker++) {
-            task.work(worker);
+            taskRef.work(worker);
         }
     }
 }

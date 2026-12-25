@@ -15,10 +15,11 @@ export interface PrimitiveRayTest {
     @param minimumT smallest accepted ray parameter (inclusive)
     @param maximumT largest accepted ray parameter: the query interval end,
     or the parameter of the hit accepted so far in a closest-hit query
-    @param hitT one-element holder (C++ `double *`): receives the parameter
+    @param hitTRef one-element holder (C++ `double *`): receives the parameter
     of the hit when it is accepted
     @return true when the ray hits the primitive within the interval and the
     hit is accepted
     */
-    test(primitive: number, minimumT: number, maximumT: number, hitT: number[]): boolean;
+    /// BORROW: `hitTRef`: valid during the call
+    test(primitive: number, minimumT: number, maximumT: number, hitTRef: number[]): boolean;
 }

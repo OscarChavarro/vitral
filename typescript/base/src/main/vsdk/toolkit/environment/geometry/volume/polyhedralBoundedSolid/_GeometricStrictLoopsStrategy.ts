@@ -19,7 +19,12 @@ export class _GeometricStrictLoopsStrategy implements _PolyhedralBoundedSolidVal
     sense required by [MANT1988].10.2.1 for faces and by chapter [MANT1988].13
     for geometric point-in-polygon style tests.
     */
-    public validate(solid: PolyhedralBoundedSolid, numericContext: ToleranceContext, msg: StringBuilder): boolean {
-        return PolyhedralBoundedSolidGeometricValidator.validateLoopsStrict(solid, numericContext, msg);
+    /// BORROW: `solidRef`, `msgRef`: valid during the call
+    public validate(
+        solidRef: PolyhedralBoundedSolid,
+        numericContext: ToleranceContext,
+        msgRef: StringBuilder,
+    ): boolean {
+        return PolyhedralBoundedSolidGeometricValidator.validateLoopsStrict(solidRef, numericContext, msgRef);
     }
 }

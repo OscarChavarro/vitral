@@ -20,6 +20,7 @@ The C++ copy constructor is `new IndirectIlluminationComposition(other)`,
 and its `operator=` is `assign`.
 */
 export class IndirectIlluminationComposition {
+    /// OWN: elements are part of this object until `IndirectIlluminationComposition.deleteProviders`
     private readonly providers: ArrayList<IndirectIlluminationProvider>;
 
     public constructor(other?: IndirectIlluminationComposition) {
@@ -49,6 +50,7 @@ export class IndirectIlluminationComposition {
     }
 
     /** Adds `provider` at the end, and takes its ownership */
+    /// OWN: `provider`: ownership passes to this composition; released with it
     public add(provider: IndirectIlluminationProvider | null): void {
         if (provider !== null) {
             this.providers.add(provider);
@@ -59,6 +61,7 @@ export class IndirectIlluminationComposition {
         return this.providers.size();
     }
 
+    /// BORROW (return): element of `providers`
     public get(index: number): IndirectIlluminationProvider {
         return this.providers.get(index);
     }
@@ -82,10 +85,11 @@ export class IndirectIlluminationComposition {
         let g = 0.0;
         let b = 0.0;
         for (let i = 0; i < this.providers.size(); i++) {
-            const provider: IndirectIlluminationProvider = this.providers.get(i);
-            const irradiance: ColorRgb = provider.evaluateIrradiance(query);
+            /// BORROW: element of `providers`; valid in this function
+            const providerRef: IndirectIlluminationProvider = this.providers.get(i);
+            const irradiance: ColorRgb = providerRef.evaluateIrradiance(query);
             const reflectance: ColorRgb = IndirectIlluminationComposition.reflectanceOf(
-                provider.getReflectance(),
+                providerRef.getReflectance(),
                 query,
             );
             r += reflectance.r() * irradiance.r();
@@ -102,19 +106,22 @@ export class IndirectIlluminationComposition {
         reflectance: IndirectIlluminationReflectance,
         query: IndirectIlluminationQuery,
     ): ColorRgb {
-        const material: SimpleMaterial | null = query.getMaterial();
-        if (material === null) {
+        /// BORROW: result of `IndirectIlluminationQuery.getMaterial`; valid in this function
+        const materialRef: SimpleMaterial | null = query.getMaterial();
+        if (materialRef === null) {
             return new ColorRgb(0.0, 0.0, 0.0);
         }
         if (reflectance === IndirectIlluminationReflectance.AMBIENT_COEFFICIENT) {
-            return material.getAmbientReference();
+            return materialRef.getAmbientReference();
         }
-        let diffuse: ColorRgb = material.getDiffuseReference();
-        const hit: RayHit | null = query.getHit();
-        const texture: Image | null = query.getTexture();
-        if (hit !== null && texture !== null) {
+        let diffuse: ColorRgb = materialRef.getDiffuseReference();
+        /// BORROW: result of `IndirectIlluminationQuery.getHit`; valid in this function
+        const hitRef: RayHit | null = query.getHit();
+        /// BORROW: result of `IndirectIlluminationQuery.getTexture`; valid in this function
+        const textureRef: Image | null = query.getTexture();
+        if (hitRef !== null && textureRef !== null) {
             // The same texel the direct diffuse term of the shaders reads
-            diffuse = diffuse.multiply(CpuTextureSamplingConfig.sample(texture, hit.getU(), 1 - hit.getV())!);
+            diffuse = diffuse.multiply(CpuTextureSamplingConfig.sample(textureRef, hitRef.getU(), 1 - hitRef.getV())!);
         }
         return diffuse;
     }

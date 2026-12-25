@@ -31,7 +31,8 @@ export interface _RayPickVolumes {
     Interval of the line of the ray inside volume `index`.
     @return false when the line misses it
     */
-    pickInterval(index: number, ray: Ray, start: Float64Array, end: Float64Array): boolean;
+    /// BORROW: `startRef`, `endRef`: valid during the call
+    pickInterval(index: number, ray: Ray, startRef: Float64Array, endRef: Float64Array): boolean;
 
     /** Outward normal of volume `index` at point `p` of its border. */
     pickNormal(index: number, p: Vector3Dd): Vector3Dd;
@@ -42,32 +43,34 @@ export interface _RayPickVolumes {
 
 /**
 The default methods of the Java interface `_RayPickVolumes`, which a TypeScript
-interface cannot hold: each takes the geometry as `self`.
+interface cannot hold: each takes the geometry as `selfRef`.
 */
 export class _RayPickVolumesDefaults {
+    /// BORROW: `ownerRef`: kept in attribute `geometryRef`
+    /// BORROW: `resultRef`, `boundaryRef`, `selfRef`: valid during the call
     public static queryPickFirstHit(
-        self: _RayPickVolumes,
-        owner: Geometry,
+        selfRef: _RayPickVolumes,
+        ownerRef: Geometry,
         ray: Ray,
         query: RayCrossingQuery,
-        result: RayHit,
-        boundary: RayBoundary,
+        resultRef: RayHit,
+        boundaryRef: RayBoundary,
     ): RayFirstHitStatus {
-        if (result !== null) {
-            result.clear();
+        if (resultRef !== null) {
+            resultRef.clear();
         }
-        if (boundary !== null) {
-            boundary.assign(new RayBoundary());
+        if (boundaryRef !== null) {
+            boundaryRef.assign(new RayBoundary());
         }
         let status: RayFirstHitStatus = _RayPickIntervals.validate(ray, query);
         if (status !== RayFirstHitStatus.Hit) {
             return status;
         }
-        if (!self.isPickable()) {
+        if (!selfRef.isPickable()) {
             return RayFirstHitStatus.InvalidInput;
         }
         let intervals: _RayPickIntervals = new _RayPickIntervals();
-        _RayPickVolumesDefaults.collect(ray, self.getPickVolumeCount(), self, intervals);
+        _RayPickVolumesDefaults.collect(ray, selfRef.getPickVolumeCount(), selfRef, intervals);
         for (let k: number = 0; k < intervals.getBoundaryCount(); k++) {
             let t: number = intervals.getBoundary(k);
             if (t < query.getMinT()) {
@@ -80,36 +83,37 @@ export class _RayPickVolumesDefaults {
                 return RayFirstHitStatus.Indeterminate;
             }
             let index: number = intervals.getBoundaryOwner(k);
-            if (boundary !== null) {
-                boundary.assign(new RayBoundary(t, owner, false, index));
+            if (boundaryRef !== null) {
+                boundaryRef.assign(new RayBoundary(t, ownerRef, false, index));
             }
-            if (result !== null) {
-                result.setHitDistance(t);
-                if (result.shouldStoreRay()) {
-                    result.setRay(ray.withT(t));
+            if (resultRef !== null) {
+                resultRef.setHitDistance(t);
+                if (resultRef.shouldStoreRay()) {
+                    resultRef.setRay(ray.withT(t));
                 }
-                _RayPickVolumesDefaults.fillDetail(self, index, ray, t, false, result);
+                _RayPickVolumesDefaults.fillDetail(selfRef, index, ray, t, false, resultRef);
             }
             return RayFirstHitStatus.Hit;
         }
         return RayFirstHitStatus.Miss;
     }
 
+    /// BORROW: `ownerRef`, `hitRef`, `selfRef`: valid during the call
     public static queryPickSurfaceDetail(
-        self: _RayPickVolumes,
-        owner: Geometry,
+        selfRef: _RayPickVolumes,
+        ownerRef: Geometry,
         ray: Ray,
         boundary: RayBoundary,
-        hit: RayHit,
+        hitRef: RayHit,
     ): RayFirstHitStatus {
-        if (hit !== null) {
-            hit.clear();
+        if (hitRef !== null) {
+            hitRef.clear();
         }
         if (
-            hit === null ||
-            boundary.getGeometry() !== owner ||
+            hitRef === null ||
+            boundary.getGeometry() !== ownerRef ||
             boundary.getSurfaceIndex() < 0 ||
-            boundary.getSurfaceIndex() >= self.getPickVolumeCount() ||
+            boundary.getSurfaceIndex() >= selfRef.getPickVolumeCount() ||
             !Double.isFinite(boundary.getT())
         ) {
             return RayFirstHitStatus.InvalidInput;
@@ -117,24 +121,26 @@ export class _RayPickVolumesDefaults {
         if (boundary.getInstanceCount() !== 0) {
             return RayFirstHitStatus.Unsupported;
         }
-        hit.setHitDistance(boundary.getT());
-        if (hit.shouldStoreRay()) {
-            hit.setRay(ray.withT(boundary.getT()));
+        hitRef.setHitDistance(boundary.getT());
+        if (hitRef.shouldStoreRay()) {
+            hitRef.setRay(ray.withT(boundary.getT()));
         }
         _RayPickVolumesDefaults.fillDetail(
-            self,
+            selfRef,
             Math.trunc(boundary.getSurfaceIndex()),
             ray,
             boundary.getT(),
             boundary.isNormalReversed(),
-            hit,
+            hitRef,
         );
         return RayFirstHitStatus.Hit;
     }
 
+    /// BORROW: `ownerRef`: kept in attribute `geometryRef`
+    /// BORROW: `selfRef`: valid during the call
     public static emitPickCrossings(
-        self: _RayPickVolumes,
-        owner: Geometry,
+        selfRef: _RayPickVolumes,
+        ownerRef: Geometry,
         ray: Ray,
         query: RayCrossingQuery,
         sink: RayCrossingSink,
@@ -143,11 +149,11 @@ export class _RayPickVolumesDefaults {
         if (status === RayFirstHitStatus.Unsupported) {
             return RayCrossingSupport.Unsupported;
         }
-        if (status !== RayFirstHitStatus.Hit || !self.isPickable()) {
+        if (status !== RayFirstHitStatus.Hit || !selfRef.isPickable()) {
             return RayCrossingSupport.InvalidInput;
         }
         let intervals: _RayPickIntervals = new _RayPickIntervals();
-        _RayPickVolumesDefaults.collect(ray, self.getPickVolumeCount(), self, intervals);
+        _RayPickVolumesDefaults.collect(ray, selfRef.getPickVolumeCount(), selfRef, intervals);
         for (let k: number = 0; k < intervals.getBoundaryCount(); k++) {
             if (!Double.isFinite(intervals.getBoundary(k))) {
                 return RayCrossingSupport.Indeterminate;
@@ -156,7 +162,7 @@ export class _RayPickVolumesDefaults {
         for (let k: number = 0; k < intervals.getBoundaryCount(); k++) {
             let t: number = intervals.getBoundary(k);
             if (t >= query.getMinT() && t <= query.getMaxT()) {
-                let event: RayCrossing = new RayCrossing(t, owner, RayCrossingKind.Unclassified);
+                let event: RayCrossing = new RayCrossing(t, ownerRef, RayCrossingKind.Unclassified);
                 event.setSurfaceIndex(intervals.getBoundaryOwner(k));
                 sink.crossing(event);
             }
@@ -165,28 +171,29 @@ export class _RayPickVolumesDefaults {
     }
 
     /** Point and normal of the hit at `t` on volume `index`. */
+    /// BORROW: `hitRef`, `selfRef`: valid during the call
     private static fillDetail(
-        self: _RayPickVolumes,
+        selfRef: _RayPickVolumes,
         index: number,
         ray: Ray,
         t: number,
         normalReversed: boolean,
-        hit: RayHit,
+        hitRef: RayHit,
     ): void {
-        if (hit === null || !hit.needsAnySurfaceData()) {
+        if (hitRef === null || !hitRef.needsAnySurfaceData()) {
             return;
         }
-        hit.beginDetailEvaluation();
+        hitRef.beginDetailEvaluation();
         let p: Vector3Dd = ray.getOrigin().add(ray.getDirection().multiply(t));
-        if (hit.needsPoint()) {
-            hit.setPoint(p);
-            hit.markDetailAvailable(RayHit.DETAIL_POINT);
+        if (hitRef.needsPoint()) {
+            hitRef.setPoint(p);
+            hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
-        let normal: Vector3Dd = self.pickNormal(index, p);
-        if (hit.needsNormal() && normal.length() > 0) {
+        let normal: Vector3Dd = selfRef.pickNormal(index, p);
+        if (hitRef.needsNormal() && normal.length() > 0) {
             normal = normal.normalized();
-            hit.setNormal(normalReversed ? normal.multiply(-1) : normal);
-            hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+            hitRef.setNormal(normalReversed ? normal.multiply(-1) : normal);
+            hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }
 

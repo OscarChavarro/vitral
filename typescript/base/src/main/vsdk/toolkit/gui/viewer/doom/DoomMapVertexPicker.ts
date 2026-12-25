@@ -60,21 +60,22 @@ export class DoomMapVertexPicker {
     }
 
     /**
-    @param camera the camera that shows the map
+    @param cameraRef the camera that shows the map
     @param x the pointer in the viewport of the camera, in pixels from its left
     @param y the pointer in the viewport of the camera, in pixels from its top
     @return the nearest vertex to the pointer, or null when none is near
     */
-    public pick(camera: Camera, x: number, y: number): DoomMapVertexPick | null {
+    /// BORROW: `cameraRef`: valid during the call
+    public pick(cameraRef: Camera, x: number, y: number): DoomMapVertexPick | null {
         let picked: DoomMapVertexPick | null = null;
         let nearest = DoomMapVertexPicker.GRAVITY * DoomMapVertexPicker.GRAVITY;
 
-        camera.updateVectors();
+        cameraRef.updateVectors();
         for (let i = 0; i < this.columns.size(); i++) {
             const column = this.columns.get(i);
             for (let j = column.getHeightCount() - 1; j >= 0; j--) {
                 const position = new Vector3Dd(column.getPosition().x(), column.getPosition().y(), column.getHeight(j));
-                const distance = DoomMapVertexPicker.squaredDistance(camera, position, x, y);
+                const distance = DoomMapVertexPicker.squaredDistance(cameraRef, position, x, y);
                 if (distance < nearest) {
                     nearest = distance;
                     picked = new DoomMapVertexPick(DoomMapVertexPick.MAP_VERTEX, column.getIndex(), position);
@@ -82,7 +83,12 @@ export class DoomMapVertexPicker {
             }
         }
         for (let i = 0; i < this.modelVertices.size(); i++) {
-            const distance = DoomMapVertexPicker.squaredDistance(camera, this.modelVertices.get(i).getPosition(), x, y);
+            const distance = DoomMapVertexPicker.squaredDistance(
+                cameraRef,
+                this.modelVertices.get(i).getPosition(),
+                x,
+                y,
+            );
             if (distance < nearest) {
                 nearest = distance;
                 picked = this.modelVertices.get(i);
@@ -91,8 +97,9 @@ export class DoomMapVertexPicker {
         return picked;
     }
 
-    private static squaredDistance(camera: Camera, position: Vector3Dd, x: number, y: number): number {
-        const pixel = camera.projectPoint(position);
+    /// BORROW: `cameraRef`: valid during the call
+    private static squaredDistance(cameraRef: Camera, position: Vector3Dd, x: number, y: number): number {
+        const pixel = cameraRef.projectPoint(position);
         if (pixel === null) {
             return Number.MAX_VALUE;
         }

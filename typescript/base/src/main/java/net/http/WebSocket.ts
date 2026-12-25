@@ -1,8 +1,12 @@
 export interface Listener {
-    onOpen(socket: WebSocket): void;
-    onText(socket: WebSocket, data: string): void;
-    onClose(socket: WebSocket, code: number, reason: string): void;
-    onError(socket: WebSocket, event: Event): void;
+    /// BORROW: `socketRef`: valid during the call
+    onOpen(socketRef: WebSocket): void;
+    /// BORROW: `socketRef`: valid during the call
+    onText(socketRef: WebSocket, data: string): void;
+    /// BORROW: `socketRef`: valid during the call
+    onClose(socketRef: WebSocket, code: number, reason: string): void;
+    /// BORROW: `socketRef`: valid during the call
+    onError(socketRef: WebSocket, event: Event): void;
 }
 
 export class WebSocket {

@@ -11,14 +11,12 @@ import { TriangleRasterizer } from "./TriangleRasterizer.js";
 export class TriangulationImageRenderer {
     /** Draws the polygon in the left zone of the image and its triangles in the right one. */
     public static render(model: PolygonModel, triangulation: PolygonTriangulation, image: RGBImageUncompressed): void {
-        const borderColor: RGBPixel = new RGBPixel();
-        borderColor.r = VSDK.unsigned8BitInteger2signedByte(255);
-        borderColor.g = VSDK.unsigned8BitInteger2signedByte(255);
-        borderColor.b = 0;
-        const constraintColor: RGBPixel = new RGBPixel();
-        constraintColor.r = 0;
-        constraintColor.g = 0;
-        constraintColor.b = 0;
+        const borderColor: RGBPixel = new RGBPixel(
+            VSDK.unsigned8BitInteger2signedByte(255),
+            VSDK.unsigned8BitInteger2signedByte(255),
+            0,
+        );
+        const constraintColor: RGBPixel = new RGBPixel(0, 0, 0);
         const leftZone: RenderTransform = RenderTransform.compute(model.getPolygon2D(), model);
         const rightZone: RenderTransform = leftZone.movedRight(model.getZoneWidth());
 

@@ -48,23 +48,25 @@ export class TangibleInterfaceEvent2RayGizmoMapper {
     */
     private static readonly GIZMO_DEPTH_OFFSET = 14;
 
-    public constructor(private readonly camera: Camera) {}
+    /// BORROW: `cameraRef`: camera of the caller; must outlive this mapper
+    public constructor(private readonly cameraRef: Camera) {}
 
-    public map(event: TangibleInterfaceEvent, gizmo: RayGizmo): void {
-        this.camera.updateVectors();
+    /// BORROW: `gizmoRef`: valid during the call
+    public map(event: TangibleInterfaceEvent, gizmoRef: RayGizmo): void {
+        this.cameraRef.updateVectors();
 
         const netPosition: Vector3Dd = event.getPosition();
         const netDirection: Vector3Dd = event
             .getRotation()
             .rotate(TangibleInterfaceEvent2RayGizmoMapper.MARKER_INTO_SCENE);
 
-        const camPos: Vector3Dd = this.camera.getPosition();
-        const nearPlane: number = this.camera.getNearPlaneDistance();
-        const farPlane: number = this.camera.getFarPlaneDistance();
+        const camPos: Vector3Dd = this.cameraRef.getPosition();
+        const nearPlane: number = this.cameraRef.getNearPlaneDistance();
+        const farPlane: number = this.cameraRef.getFarPlaneDistance();
 
-        const camRight: Vector3Dd = this.camera.getLeft().multiply(-1.0);
-        const camUp: Vector3Dd = this.camera.getUp();
-        const camFront: Vector3Dd = this.camera.getFront();
+        const camRight: Vector3Dd = this.cameraRef.getLeft().multiply(-1.0);
+        const camUp: Vector3Dd = this.cameraRef.getUp();
+        const camFront: Vector3Dd = this.cameraRef.getFront();
 
         const midDepth: number = (nearPlane + farPlane) * 0.5;
         const netZRef = 0.5;
@@ -99,7 +101,7 @@ export class TangibleInterfaceEvent2RayGizmoMapper {
             camFront,
         );
 
-        gizmo.setRay(new Ray(worldPosition, worldDirection), rollAngle);
+        gizmoRef.setRay(new Ray(worldPosition, worldDirection), rollAngle);
     }
 
     private static computeRollAngle(

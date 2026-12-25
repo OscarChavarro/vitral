@@ -27,7 +27,7 @@ describe("ImageProcessingTest", () => {
         for (let y = 0; y < newHeight; y++) {
             for (let x = 0; x < newWidth; x++) {
                 const pixel = output.getPixelRgb(x, y);
-                expect([pixel.r & 0xff, pixel.g & 0xff, pixel.b & 0xff]).toEqual([100, 37, 255]);
+                expect([pixel.getR() & 0xff, pixel.getG() & 0xff, pixel.getB() & 0xff]).toEqual([100, 37, 255]);
             }
         }
     });

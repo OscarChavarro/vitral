@@ -37,24 +37,30 @@ export class BinnedSahTraversalWorkspace {
 
     private readonly nodeStacks: (Int32Array | null)[];
     private readonly distanceStacks: (Float64Array | null)[];
+    /// OWN: slabs made on demand, one per level; released with this workspace
     private readonly slabs: (BinnedSahHierarchy.RaySlab | null)[];
     // Java and TypeScript only: holders and adapters of the traversal (cpp: locals)
     private readonly nodeVisits: (number[] | null)[];
     private readonly entryTests: (number[] | null)[];
+    /// OWN: adapters made on demand, one per level; released with this workspace
     private readonly neverStoppingVisitors: (_BinnedSahNeverStoppingVisitor | null)[];
+    /// OWN: adapters made on demand, one per level; released with this workspace
     private readonly stoppingVisitors: (_BinnedSahStoppingVisitor | null)[];
+    /// OWN: adapters made on demand, one per level; released with this workspace
     private readonly instanceAdapters: (_BinnedSahInstanceAdapter | null)[];
-    private readonly statistics: RaytraceCounters | null;
+    /// BORROW: counters of the `RayQueryWorkspace` that holds this object, may be null
+    private readonly statisticsRef: RaytraceCounters | null;
 
     /**
     Java has two constructors; the one without counters gives a workspace
     whose traversals report to `RaytraceStatistics` (a temporary one, or one
     kept by a `SpatialIndexWorkspace`).
-    @param inStatistics counters the traversals report to (those of the
+    @param inStatisticsRef counters the traversals report to (those of the
     owning `RayQueryWorkspace`), or null for `RaytraceStatistics`
     */
-    public constructor(inStatistics: RaytraceCounters | null = null) {
-        this.statistics = inStatistics;
+    /// BORROW: `inStatisticsRef`: kept in attribute `statisticsRef`
+    public constructor(inStatisticsRef: RaytraceCounters | null = null) {
+        this.statisticsRef = inStatisticsRef;
         const levels = BinnedSahTraversalWorkspace.LEVELS;
         this.nodeStacks = new Array<Int32Array | null>(levels).fill(null);
         this.distanceStacks = new Array<Float64Array | null>(levels).fill(null);
@@ -67,11 +73,13 @@ export class BinnedSahTraversalWorkspace {
     }
 
     /** @return counters of the traversals, or null for `RaytraceStatistics` */
+    /// BORROW (return): attribute `statisticsRef`
     public getStatistics(): RaytraceCounters | null {
-        return this.statistics;
+        return this.statisticsRef;
     }
 
     /** @return the node stack of a level (`STACK_SIZE` entries) */
+    /// BORROW (return): `stack`
     public getNodeStack(level: number): Int32Array {
         let stack = this.nodeStacks[level] ?? null;
         if (stack === null) {
@@ -82,6 +90,7 @@ export class BinnedSahTraversalWorkspace {
     }
 
     /** @return the distance stack of a level (`STACK_SIZE` entries) */
+    /// BORROW (return): `stack`
     public getDistanceStack(level: number): Float64Array {
         let stack = this.distanceStacks[level] ?? null;
         if (stack === null) {
@@ -128,26 +137,30 @@ export class BinnedSahTraversalWorkspace {
 
     /** The adapter of a closest hit visitor of a level, set to it (Java
     package private) */
+    /// ARENA (return): `adapterRef`
     public neverStoppingVisitor(level: number, visitor: BinnedSahLeafVisitor): _BinnedSahNeverStoppingVisitor {
-        let adapter = this.neverStoppingVisitors[level] ?? null;
-        if (adapter === null) {
-            adapter = new _BinnedSahNeverStoppingVisitor();
-            this.neverStoppingVisitors[level] = adapter;
+        /// ARENA: element of `neverStoppingVisitors`, made here when it is missing; released with this workspace
+        let adapterRef = this.neverStoppingVisitors[level] ?? null;
+        if (adapterRef === null) {
+            adapterRef = new _BinnedSahNeverStoppingVisitor();
+            this.neverStoppingVisitors[level] = adapterRef;
         }
-        adapter.setVisitor(visitor);
-        return adapter;
+        adapterRef.setVisitor(visitor);
+        return adapterRef;
     }
 
     /** The adapter of a visitor of a level that may stop the traversal, set to
     it (Java package private) */
+    /// ARENA (return): `adapterRef`
     public stoppingVisitor(level: number, visitor: BinnedSahStoppingLeafVisitor): _BinnedSahStoppingVisitor {
-        let adapter = this.stoppingVisitors[level] ?? null;
-        if (adapter === null) {
-            adapter = new _BinnedSahStoppingVisitor();
-            this.stoppingVisitors[level] = adapter;
+        /// ARENA: element of `stoppingVisitors`, made here when it is missing; released with this workspace
+        let adapterRef = this.stoppingVisitors[level] ?? null;
+        if (adapterRef === null) {
+            adapterRef = new _BinnedSahStoppingVisitor();
+            this.stoppingVisitors[level] = adapterRef;
         }
-        adapter.setVisitor(visitor);
-        return adapter;
+        adapterRef.setVisitor(visitor);
+        return adapterRef;
     }
 
     /** The instance adapter of a level, set to a query (Java package

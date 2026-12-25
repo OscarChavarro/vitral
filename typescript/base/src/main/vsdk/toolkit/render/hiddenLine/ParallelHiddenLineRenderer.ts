@@ -160,6 +160,7 @@ export class ParallelHiddenLineRenderer {
     private pendingCalls: Promise<void> = Promise.resolve();
 
     /** Descriptors of the solids of the current geometry version */
+    /// OWN: descriptors of the last geometry version; released when a new version replaces them
     private versionDescriptors: PolyhedralBoundedSolidDescriptor[] = [];
     private geometryVersion = 0;
     private frameVersion = 0;
@@ -246,8 +247,9 @@ export class ParallelHiddenLineRenderer {
         this.workerGeometryVersions = [];
         this.workerFrameVersions = [];
         if (workers !== null) {
-            for (const worker of workers) {
-                worker.terminate();
+            /// BORROW: element of `workers`; valid in this function
+            for (const workerRef of workers) {
+                workerRef.terminate();
             }
         }
     }
@@ -258,12 +260,16 @@ export class ParallelHiddenLineRenderer {
     buffers, resolving when they are complete.
     @param signal aborts the call (TypeScript: Java interrupts the thread)
     */
+    /// BORROW: `inCameraRef`: kept in attribute `inCameraRef`
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef`
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef`
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef`
     public executeAppelAlgorithm(
         inSimpleBodyArray: ArrayList<SimpleBody> | readonly SimpleBody[],
-        inCamera: Camera,
-        outVisibleContourLineSet: Calligraphic2DBuffer,
-        outVisibleNonContourLineSet: Calligraphic2DBuffer,
-        outHiddenLineSet: Calligraphic2DBuffer,
+        inCameraRef: Camera,
+        outVisibleContourLineSetRef: Calligraphic2DBuffer,
+        outVisibleNonContourLineSetRef: Calligraphic2DBuffer,
+        outHiddenLineSetRef: Calligraphic2DBuffer,
         signal?: AbortSignal | null,
     ): Promise<void>;
     /**
@@ -271,12 +277,16 @@ export class ParallelHiddenLineRenderer {
     are not edges of the solids, hidden by them.
     @param signal aborts the call (TypeScript: Java interrupts the thread)
     */
+    /// BORROW: `inCameraRef`: kept in attribute `inCameraRef`
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef`
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef`
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef`
     public executeAppelAlgorithm(
         inSimpleBodyArray: ArrayList<SimpleBody> | readonly SimpleBody[],
-        inCamera: Camera,
-        outVisibleContourLineSet: Calligraphic2DBuffer,
-        outVisibleNonContourLineSet: Calligraphic2DBuffer,
-        outHiddenLineSet: Calligraphic2DBuffer,
+        inCameraRef: Camera,
+        outVisibleContourLineSetRef: Calligraphic2DBuffer,
+        outVisibleNonContourLineSetRef: Calligraphic2DBuffer,
+        outHiddenLineSetRef: Calligraphic2DBuffer,
         inFreeLineSets: List<Calligraphic3DBuffer>,
         outVisibleFreeLineSets: List<Calligraphic2DBuffer>,
         outHiddenFreeLineSets: List<Calligraphic2DBuffer>,
@@ -284,10 +294,10 @@ export class ParallelHiddenLineRenderer {
     ): Promise<void>;
     public async executeAppelAlgorithm(
         inSimpleBodyArray: ArrayList<SimpleBody> | readonly SimpleBody[],
-        inCamera: Camera,
-        outVisibleContourLineSet: Calligraphic2DBuffer,
-        outVisibleNonContourLineSet: Calligraphic2DBuffer,
-        outHiddenLineSet: Calligraphic2DBuffer,
+        inCameraRef: Camera,
+        outVisibleContourLineSetRef: Calligraphic2DBuffer,
+        outVisibleNonContourLineSetRef: Calligraphic2DBuffer,
+        outHiddenLineSetRef: Calligraphic2DBuffer,
         freeLinesOrSignal?: List<Calligraphic3DBuffer> | AbortSignal | null,
         outVisibleFreeLineSets?: List<Calligraphic2DBuffer>,
         outHiddenFreeLineSets?: List<Calligraphic2DBuffer>,
@@ -296,10 +306,10 @@ export class ParallelHiddenLineRenderer {
         const withFreeLines: boolean = outVisibleFreeLineSets !== undefined;
         await this.execute(
             inSimpleBodyArray,
-            inCamera,
-            outVisibleContourLineSet,
-            outVisibleNonContourLineSet,
-            outHiddenLineSet,
+            inCameraRef,
+            outVisibleContourLineSetRef,
+            outVisibleNonContourLineSetRef,
+            outHiddenLineSetRef,
             false,
             new HiddenLineRenderer.AppelAlgorithmDump(),
             withFreeLines ? (freeLinesOrSignal as List<Calligraphic3DBuffer>) : null,
@@ -314,21 +324,25 @@ export class ParallelHiddenLineRenderer {
     @param signal aborts the call (TypeScript: Java interrupts the thread)
     @return the diagnostics of every edge, in the order of the serial renderer
     */
+    /// BORROW: `inCameraRef`: kept in attribute `inCameraRef`
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef`
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef`
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef`
     public async executeAppelAlgorithmWithDiagnostics(
         inSimpleBodyArray: ArrayList<SimpleBody> | readonly SimpleBody[],
-        inCamera: Camera,
-        outVisibleContourLineSet: Calligraphic2DBuffer,
-        outVisibleNonContourLineSet: Calligraphic2DBuffer,
-        outHiddenLineSet: Calligraphic2DBuffer,
+        inCameraRef: Camera,
+        outVisibleContourLineSetRef: Calligraphic2DBuffer,
+        outVisibleNonContourLineSetRef: Calligraphic2DBuffer,
+        outHiddenLineSetRef: Calligraphic2DBuffer,
         signal?: AbortSignal | null,
     ): Promise<HiddenLineRenderer.AppelAlgorithmDump> {
         const dump = new HiddenLineRenderer.AppelAlgorithmDump();
         await this.execute(
             inSimpleBodyArray,
-            inCamera,
-            outVisibleContourLineSet,
-            outVisibleNonContourLineSet,
-            outHiddenLineSet,
+            inCameraRef,
+            outVisibleContourLineSetRef,
+            outVisibleNonContourLineSetRef,
+            outHiddenLineSetRef,
             true,
             dump,
             null,
@@ -340,31 +354,36 @@ export class ParallelHiddenLineRenderer {
     }
 
     /** Runs a call after the previous ones */
+    /// BORROW: `inCameraRef`: kept in attribute `inCameraRef`
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef`
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef`
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef`
+    /// BORROW: `inFreeLineSetsRef`, `outVisibleFreeLineSetsRef`, `outHiddenFreeLineSetsRef`: valid during the call
     private execute(
         inSimpleBodyArray: ArrayList<SimpleBody> | readonly SimpleBody[],
-        inCamera: Camera,
-        outVisibleContourLineSet: Calligraphic2DBuffer,
-        outVisibleNonContourLineSet: Calligraphic2DBuffer,
-        outHiddenLineSet: Calligraphic2DBuffer,
+        inCameraRef: Camera,
+        outVisibleContourLineSetRef: Calligraphic2DBuffer,
+        outVisibleNonContourLineSetRef: Calligraphic2DBuffer,
+        outHiddenLineSetRef: Calligraphic2DBuffer,
         collectDiagnostics: boolean,
         outDump: HiddenLineRenderer.AppelAlgorithmDump,
-        inFreeLineSets: List<Calligraphic3DBuffer> | null,
-        outVisibleFreeLineSets: List<Calligraphic2DBuffer> | null,
-        outHiddenFreeLineSets: List<Calligraphic2DBuffer> | null,
+        inFreeLineSetsRef: List<Calligraphic3DBuffer> | null,
+        outVisibleFreeLineSetsRef: List<Calligraphic2DBuffer> | null,
+        outHiddenFreeLineSetsRef: List<Calligraphic2DBuffer> | null,
         signal: AbortSignal | null,
     ): Promise<void> {
         const run = (): Promise<void> =>
             this.executeNow(
                 inSimpleBodyArray,
-                inCamera,
-                outVisibleContourLineSet,
-                outVisibleNonContourLineSet,
-                outHiddenLineSet,
+                inCameraRef,
+                outVisibleContourLineSetRef,
+                outVisibleNonContourLineSetRef,
+                outHiddenLineSetRef,
                 collectDiagnostics,
                 outDump,
-                inFreeLineSets,
-                outVisibleFreeLineSets,
-                outHiddenFreeLineSets,
+                inFreeLineSetsRef,
+                outVisibleFreeLineSetsRef,
+                outHiddenFreeLineSetsRef,
                 signal,
             );
         const call: Promise<void> = this.pendingCalls.then(run, run);
@@ -375,12 +394,14 @@ export class ParallelHiddenLineRenderer {
         return call;
     }
 
+    /// BORROW: `inCameraRef`, `outVisibleContourLineSetRef`, `outVisibleNonContourLineSetRef`, `outHiddenLineSetRef`:
+    /// valid during the call
     private async executeNow(
         inSimpleBodyArray: ArrayList<SimpleBody> | readonly SimpleBody[],
-        inCamera: Camera,
-        outVisibleContourLineSet: Calligraphic2DBuffer,
-        outVisibleNonContourLineSet: Calligraphic2DBuffer,
-        outHiddenLineSet: Calligraphic2DBuffer,
+        inCameraRef: Camera,
+        outVisibleContourLineSetRef: Calligraphic2DBuffer,
+        outVisibleNonContourLineSetRef: Calligraphic2DBuffer,
+        outHiddenLineSetRef: Calligraphic2DBuffer,
         collectDiagnostics: boolean,
         outDump: HiddenLineRenderer.AppelAlgorithmDump,
         inFreeLineSets: List<Calligraphic3DBuffer> | null,
@@ -391,10 +412,10 @@ export class ParallelHiddenLineRenderer {
         //- 1. Validate input -------------------------------------------------
         if (
             inSimpleBodyArray === null ||
-            inCamera === null ||
-            outVisibleContourLineSet === null ||
-            outVisibleNonContourLineSet === null ||
-            outHiddenLineSet === null
+            inCameraRef === null ||
+            outVisibleContourLineSetRef === null ||
+            outVisibleNonContourLineSetRef === null ||
+            outHiddenLineSetRef === null
         ) {
             throw new IllegalArgumentException("Null bodies, camera or output buffers");
         }
@@ -409,7 +430,7 @@ export class ParallelHiddenLineRenderer {
             //     it is frozen until the call returns) -------------------------
             const generation: _AppelRenderGeneration = HiddenLineRenderer.prepareGeneration(
                 inSimpleBodyArray,
-                inCamera,
+                inCameraRef,
                 collectDiagnostics,
             );
             const numberOfEdges: number = generation.getCache().size();
@@ -430,9 +451,9 @@ export class ParallelHiddenLineRenderer {
                 // Mixed geometry, a small scene or no workers: here
                 this.processInline(
                     generation,
-                    outVisibleContourLineSet,
-                    outVisibleNonContourLineSet,
-                    outHiddenLineSet,
+                    outVisibleContourLineSetRef,
+                    outVisibleNonContourLineSetRef,
+                    outHiddenLineSetRef,
                     outDump,
                     inFreeLineSets,
                     outVisibleFreeLineSets,
@@ -446,9 +467,9 @@ export class ParallelHiddenLineRenderer {
                     generation,
                     blockSize,
                     numberOfBlocks,
-                    outVisibleContourLineSet,
-                    outVisibleNonContourLineSet,
-                    outHiddenLineSet,
+                    outVisibleContourLineSetRef,
+                    outVisibleNonContourLineSetRef,
+                    outHiddenLineSetRef,
                     outDump,
                     inFreeLineSets,
                     outVisibleFreeLineSets,
@@ -464,11 +485,13 @@ export class ParallelHiddenLineRenderer {
     }
 
     /** As Java does for mixed geometry and small scenes: the serial steps, here */
+    /// BORROW: `outVisibleContourLineSetRef`, `outVisibleNonContourLineSetRef`, `outHiddenLineSetRef`: valid during the
+    /// call
     private processInline(
         generation: _AppelRenderGeneration,
-        outVisibleContourLineSet: Calligraphic2DBuffer,
-        outVisibleNonContourLineSet: Calligraphic2DBuffer,
-        outHiddenLineSet: Calligraphic2DBuffer,
+        outVisibleContourLineSetRef: Calligraphic2DBuffer,
+        outVisibleNonContourLineSetRef: Calligraphic2DBuffer,
+        outHiddenLineSetRef: Calligraphic2DBuffer,
         outDump: HiddenLineRenderer.AppelAlgorithmDump,
         inFreeLineSets: List<Calligraphic3DBuffer> | null,
         outVisibleFreeLineSets: List<Calligraphic2DBuffer> | null,
@@ -484,9 +507,9 @@ export class ParallelHiddenLineRenderer {
             const preparedTime: number = System.nanoTime();
             callTimings.setPreparationNanoseconds(preparedTime - startTime);
             const output = new _AppelEdgeOutput(
-                outVisibleContourLineSet,
-                outVisibleNonContourLineSet,
-                outHiddenLineSet,
+                outVisibleContourLineSetRef,
+                outVisibleNonContourLineSetRef,
+                outHiddenLineSetRef,
             );
             output.setEdgeDumps(generation.isCollectDiagnostics() ? outDump.getEdges() : null);
             HiddenLineRenderer.processEdgeRange(generation, 0, generation.getCache().size(), output);
@@ -531,12 +554,13 @@ export class ParallelHiddenLineRenderer {
         const solidIndexes = new Int32Array(generation.getSolids().size());
 
         for (let i = 0; i < generation.getBreps().size(); i++) {
-            const solid: PolyhedralBoundedSolid = generation.getBreps().get(i);
-            let index: number | undefined = indexOfSolid.get(solid);
+            /// BORROW: element of `generation.getBreps()`; valid in this function
+            const solidRef: PolyhedralBoundedSolid = generation.getBreps().get(i);
+            let index: number | undefined = indexOfSolid.get(solidRef);
             if (index === undefined) {
                 index = solids.length;
-                indexOfSolid.set(solid, index);
-                solids.push(solid);
+                indexOfSolid.set(solidRef, index);
+                solids.push(solidRef);
             }
             solidIndexes[i] = index;
         }
@@ -554,13 +578,15 @@ export class ParallelHiddenLineRenderer {
         return solidIndexes;
     }
 
+    /// BORROW: `outVisibleContourLineSetRef`, `outVisibleNonContourLineSetRef`, `outHiddenLineSetRef`: valid during the
+    /// call
     private async processBlocks(
         generation: _AppelRenderGeneration,
         blockSize: number,
         numberOfBlocks: number,
-        outVisibleContourLineSet: Calligraphic2DBuffer,
-        outVisibleNonContourLineSet: Calligraphic2DBuffer,
-        outHiddenLineSet: Calligraphic2DBuffer,
+        outVisibleContourLineSetRef: Calligraphic2DBuffer,
+        outVisibleNonContourLineSetRef: Calligraphic2DBuffer,
+        outHiddenLineSetRef: Calligraphic2DBuffer,
         outDump: HiddenLineRenderer.AppelAlgorithmDump,
         inFreeLineSets: List<Calligraphic3DBuffer> | null,
         outVisibleFreeLineSets: List<Calligraphic2DBuffer> | null,
@@ -575,6 +601,7 @@ export class ParallelHiddenLineRenderer {
         for (let i = 0; i < generation.getSolids().size(); i++) {
             bodies.push(generation.getSolids().get(i));
         }
+        /// OWN: handed to a new record
         const frame: ParallelHiddenLineFrame = {
             bodies: encodeHiddenLineBodies(bodies),
             solidIndexes,
@@ -609,6 +636,7 @@ export class ParallelHiddenLineRenderer {
             // First, so that it runs along with the blocks
             order.unshift(FREE_LINES_TASK);
         }
+        /// OWN: released at the end of this function
         const pendingTasks = new ConcurrentLinkedQueue<number>(order);
         const results: (ParallelHiddenLineResult | null)[] = new Array<ParallelHiddenLineResult | null>(
             numberOfBlocks,
@@ -624,7 +652,8 @@ export class ParallelHiddenLineRenderer {
         const edgesStart: number = System.nanoTime();
 
         const drain = async (workerIndex: number): Promise<void> => {
-            const worker: HiddenLineWorker = workers[workerIndex]!;
+            /// BORROW: element of `workers`; valid in this function
+            const workerRef: HiddenLineWorker = workers[workerIndex]!;
             let task: number | undefined;
             while (!state.failed && (task = pendingTasks.poll()) !== undefined) {
                 const sendGeometry: boolean = this.workerGeometryVersions[workerIndex] !== geometryVersion;
@@ -633,7 +662,8 @@ export class ParallelHiddenLineRenderer {
                 const endEdge: number =
                     task === FREE_LINES_TASK ? 0 : Math.min(firstEdge + blockSize, generation.getCache().size());
                 try {
-                    const result: ParallelHiddenLineResult = await worker.execute(
+                    /// BORROW: result of `WorkerExecutor.execute`; valid in this function
+                    const resultRef: ParallelHiddenLineResult = await workerRef.execute(
                         {
                             geometryVersion,
                             geometry: sendGeometry ? geometry : null,
@@ -650,9 +680,9 @@ export class ParallelHiddenLineRenderer {
                         this.workerFrameVersions[workerIndex] = frameVersion;
                     }
                     if (task === FREE_LINES_TASK) {
-                        state.freeLines = result;
+                        state.freeLines = resultRef;
                     } else {
-                        results[task] = result;
+                        results[task] = resultRef;
                     }
                 } catch (error: unknown) {
                     // The worker may hold anything now: send it all again
@@ -695,27 +725,29 @@ export class ParallelHiddenLineRenderer {
         //- 6. Merge the blocks in their order --------------------------------
         const mergeStart: number = System.nanoTime();
         for (let i = 0; i < numberOfBlocks; i++) {
-            const block: ParallelHiddenLineResult = results[i]!;
-            appendHiddenLineLines(outVisibleContourLineSet, block.visibleContourLines);
-            appendHiddenLineLines(outVisibleNonContourLineSet, block.visibleNonContourLines);
-            appendHiddenLineLines(outHiddenLineSet, block.hiddenLines);
-            if (generation.isCollectDiagnostics() && block.edgeDumps !== null) {
-                const dumps: ArrayList<HiddenLineRenderer.AppelEdgeDump> = decodeHiddenLineDumps(block.edgeDumps);
+            /// BORROW: element of `results`; valid in this function
+            const blockRef: ParallelHiddenLineResult = results[i]!;
+            appendHiddenLineLines(outVisibleContourLineSetRef, blockRef.visibleContourLines);
+            appendHiddenLineLines(outVisibleNonContourLineSetRef, blockRef.visibleNonContourLines);
+            appendHiddenLineLines(outHiddenLineSetRef, blockRef.hiddenLines);
+            if (generation.isCollectDiagnostics() && blockRef.edgeDumps !== null) {
+                const dumps: ArrayList<HiddenLineRenderer.AppelEdgeDump> = decodeHiddenLineDumps(blockRef.edgeDumps);
                 for (let j = 0; j < dumps.size(); j++) {
                     outDump.getEdges().add(dumps.get(j));
                 }
             }
-            for (const message of block.debugMessages) {
+            for (const message of blockRef.debugMessages) {
                 console.log(message);
             }
         }
         if (state.freeLines !== null) {
-            const free: ParallelHiddenLineResult = state.freeLines;
-            for (let i = 0; i < free.visibleFreeLines!.length; i++) {
-                appendHiddenLineLines(outVisibleFreeLineSets!.get(i), free.visibleFreeLines![i]!);
-                appendHiddenLineLines(outHiddenFreeLineSets!.get(i), free.hiddenFreeLines![i]!);
+            /// BORROW: attribute `freeLines`; valid in this function
+            const freeRef: ParallelHiddenLineResult = state.freeLines;
+            for (let i = 0; i < freeRef.visibleFreeLines!.length; i++) {
+                appendHiddenLineLines(outVisibleFreeLineSets!.get(i), freeRef.visibleFreeLines![i]!);
+                appendHiddenLineLines(outHiddenFreeLineSets!.get(i), freeRef.hiddenFreeLines![i]!);
             }
-            callTimings.setFreeLinesNanoseconds(free.nanoseconds);
+            callTimings.setFreeLinesNanoseconds(freeRef.nanoseconds);
         }
         callTimings.setMergeNanoseconds(System.nanoTime() - mergeStart);
     }
@@ -724,10 +756,11 @@ export class ParallelHiddenLineRenderer {
     private static packFreeLines(inFreeLineSets: List<Calligraphic3DBuffer>): Float64Array[] {
         const packed: Float64Array[] = [];
         for (let i = 0; i < inFreeLineSets.size(); i++) {
-            const lines: Calligraphic3DBuffer = inFreeLineSets.get(i);
-            const values = new Float64Array(6 * lines.getNumLines());
-            for (let j = 0; j < lines.getNumLines(); j++) {
-                const ends: Vector3Dd[] = lines.get3DLine(j);
+            /// BORROW: element of `inFreeLineSets`; valid in this function
+            const linesRef: Calligraphic3DBuffer = inFreeLineSets.get(i);
+            const values = new Float64Array(6 * linesRef.getNumLines());
+            for (let j = 0; j < linesRef.getNumLines(); j++) {
+                const ends: Vector3Dd[] = linesRef.get3DLine(j);
                 values[6 * j] = ends[0]!.x();
                 values[6 * j + 1] = ends[0]!.y();
                 values[6 * j + 2] = ends[0]!.z();

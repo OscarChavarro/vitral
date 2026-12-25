@@ -89,74 +89,85 @@ export class PolyhedralBoundedSolidDebugPainter {
     Adds the overlays asked for by a configuration, in this order: edges
     (wires), vertices (points), normals, bounding volume (in its configured
     color), selection corners, and the degenerate faces (always).
-    @param out list receiving the primitives
-    @param solid the solid
-    @param quality the configuration
+    @param outRef list receiving the primitives
+    @param solidRef the solid
+    @param qualityRef the configuration
     */
+    /// BORROW: `outRef`, `solidRef`, `qualityRef`: valid during the call
     public static paint(
-        out: Gizmo3DDrawList | null,
-        solid: PolyhedralBoundedSolid | null,
-        quality: RendererConfiguration | null,
+        outRef: Gizmo3DDrawList | null,
+        solidRef: PolyhedralBoundedSolid | null,
+        qualityRef: RendererConfiguration | null,
     ): void {
-        if (out === null || solid === null || quality === null) {
+        if (outRef === null || solidRef === null || qualityRef === null) {
             return;
         }
         const P = PolyhedralBoundedSolidDebugPainter;
-        if (quality.isWiresSet()) {
-            P.paintEdges(out, solid);
+        if (qualityRef.isWiresSet()) {
+            P.paintEdges(outRef, solidRef);
         }
-        if (quality.isPointsSet()) {
-            P.paintVertices(out, solid);
+        if (qualityRef.isPointsSet()) {
+            P.paintVertices(outRef, solidRef);
         }
-        if (quality.isNormalsSet()) {
-            P.paintVertexNormals(out, solid);
+        if (qualityRef.isNormalsSet()) {
+            P.paintVertexNormals(outRef, solidRef);
         }
-        if (quality.isBoundingVolumeSet()) {
+        if (qualityRef.isBoundingVolumeSet()) {
             BoundingBoxPainter.paintEdges(
-                out,
-                solid.getMinMax(),
-                quality.getBoundingVolumeColor(),
+                outRef,
+                solidRef.getMinMax(),
+                qualityRef.getBoundingVolumeColor(),
                 P.HIGHLIGHT_DEPTH_BIAS,
             );
         }
-        if (quality.isSelectionCornersSet()) {
-            BoundingBoxPainter.paintSelectionCorners(out, solid.getMinMax(), P.HIGHLIGHT_DEPTH_BIAS);
+        if (qualityRef.isSelectionCornersSet()) {
+            BoundingBoxPainter.paintSelectionCorners(outRef, solidRef.getMinMax(), P.HIGHLIGHT_DEPTH_BIAS);
         }
-        P.paintDegenerateFaces(out, solid);
+        P.paintDegenerateFaces(outRef, solidRef);
     }
 
     /**
     Adds the edges of the solid with both half edges, in their debug color.
     */
-    public static paintEdges(out: Gizmo3DDrawList, solid: PolyhedralBoundedSolid): void {
+    /// BORROW: `outRef`, `solidRef`: valid during the call
+    public static paintEdges(outRef: Gizmo3DDrawList, solidRef: PolyhedralBoundedSolid): void {
         const P = PolyhedralBoundedSolidDebugPainter;
-        for (let i = 0; i < solid.getEdgesList().size(); i++) {
-            const edge = solid.getEdgesList().get(i)!;
-            if (edge.getRightHalf() === null || edge.getLeftHalf() === null) {
+        for (let i = 0; i < solidRef.getEdgesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const edgeRef = solidRef.getEdgesList().get(i)!;
+            if (edgeRef.getRightHalf() === null || edgeRef.getLeftHalf() === null) {
                 continue;
             }
-            const start: Vector3Dd | null = edge.getRightHalf()!.getStartingVertex().getPosition();
-            const end: Vector3Dd | null = edge.getLeftHalf()!.getStartingVertex().getPosition();
+            const start: Vector3Dd | null = edgeRef.getRightHalf()!.getStartingVertex().getPosition();
+            const end: Vector3Dd | null = edgeRef.getLeftHalf()!.getStartingVertex().getPosition();
             if (start === null || end === null) {
                 continue;
             }
-            const c = edge.getDebugColor();
+            const c = edgeRef.getDebugColor();
             const white = c.r() >= 1 - VSDK.EPSILON && c.g() >= 1 - VSDK.EPSILON && c.b() >= 1 - VSDK.EPSILON;
-            out.addSegment(start, end, c, white ? P.EDGE_LINE_WIDTH : P.MARKED_EDGE_LINE_WIDTH, P.WIREFRAME_DEPTH_BIAS);
+            outRef.addSegment(
+                start,
+                end,
+                c,
+                white ? P.EDGE_LINE_WIDTH : P.MARKED_EDGE_LINE_WIDTH,
+                P.WIREFRAME_DEPTH_BIAS,
+            );
         }
     }
 
     /**
     Adds the vertices of the solid, in their debug color.
     */
-    public static paintVertices(out: Gizmo3DDrawList, solid: PolyhedralBoundedSolid): void {
+    /// BORROW: `outRef`, `solidRef`: valid during the call
+    public static paintVertices(outRef: Gizmo3DDrawList, solidRef: PolyhedralBoundedSolid): void {
         const P = PolyhedralBoundedSolidDebugPainter;
-        for (let i = 0; i < solid.getVerticesList().size(); i++) {
-            const vertex = solid.getVerticesList().get(i)!;
-            const c = vertex.getDebugColor();
+        for (let i = 0; i < solidRef.getVerticesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const vertexRef = solidRef.getVerticesList().get(i)!;
+            const c = vertexRef.getDebugColor();
             const red = c.r() >= 1 - VSDK.EPSILON && c.g() <= VSDK.EPSILON && c.b() <= VSDK.EPSILON;
-            out.addPoint(
-                vertex.getPosition(),
+            outRef.addPoint(
+                vertexRef.getPosition(),
                 c,
                 red ? P.VERTEX_POINT_SIZE : P.MARKED_VERTEX_POINT_SIZE,
                 P.POINTS_DEPTH_BIAS,
@@ -168,60 +179,70 @@ export class PolyhedralBoundedSolidDebugPainter {
     Adds, for each vertex of each face with a containing plane, the normal
     of the face.
     */
-    public static paintVertexNormals(out: Gizmo3DDrawList, solid: PolyhedralBoundedSolid): void {
+    /// BORROW: `outRef`, `solidRef`: valid during the call
+    public static paintVertexNormals(outRef: Gizmo3DDrawList, solidRef: PolyhedralBoundedSolid): void {
         const P = PolyhedralBoundedSolidDebugPainter;
-        for (let i = 0; i < solid.getPolygonsList().size(); i++) {
-            const face = solid.getPolygonsList().get(i)!;
-            const plane = face.getContainingPlane();
+        for (let i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = solidRef.getPolygonsList().get(i)!;
+            /// OWN: released at the end of this function
+            const plane = faceRef.getContainingPlane();
             if (plane === null) {
                 continue;
             }
             const normal = plane.getNormal().normalized();
 
-            for (let j = 0; j < face.getBoundariesList().size(); j++) {
-                const loop = face.getBoundariesList().get(j);
-                if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
+            for (let j = 0; j < faceRef.getBoundariesList().size(); j++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const loopRef = faceRef.getBoundariesList().get(j);
+                if (loopRef === null || loopRef.getBoundaryStartHalfEdge() === null) {
                     continue;
                 }
-                let he: _PolyhedralBoundedSolidHalfEdge | null = loop.getBoundaryStartHalfEdge()!;
-                const start = he;
+                /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, result of
+                /// `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                let heRef: _PolyhedralBoundedSolidHalfEdge | null = loopRef.getBoundaryStartHalfEdge()!;
+                /// BORROW: `heRef`; valid in this function
+                const startRef = heRef;
                 do {
-                    he = he.next();
-                    if (he === null) {
+                    heRef = heRef.next();
+                    if (heRef === null) {
                         break;
                     }
-                    const p = he.getStartingVertex().getPosition();
-                    out.addSegment(
+                    const p = heRef.getStartingVertex().getPosition();
+                    outRef.addSegment(
                         p.add(normal.multiply(P.NORMAL_LINE_LENGTH / 100.0)),
                         p.add(normal.multiply(P.NORMAL_LINE_LENGTH)),
                         P.NORMAL_COLOR,
                         1.0,
                         P.HIGHLIGHT_DEPTH_BIAS,
                     );
-                } while (he !== start);
+                } while (heRef !== startRef);
             }
         }
     }
 
     /**
-    @param face a face
+    @param faceRef a face
     @return true if the face is drawn as its boundary instead of its surface
     (see `_PolyhedralBoundedSolidFaceValidator.isSurfaceDegenerate`)
     */
-    public static isDrawnAsBoundaryOnly(face: _PolyhedralBoundedSolidFace): boolean {
-        return _PolyhedralBoundedSolidFaceValidator.isSurfaceDegenerate(face);
+    /// BORROW: `faceRef`: valid during the call
+    public static isDrawnAsBoundaryOnly(faceRef: _PolyhedralBoundedSolidFace): boolean {
+        return _PolyhedralBoundedSolidFaceValidator.isSurfaceDegenerate(faceRef);
     }
 
     /**
     Adds the boundary of the faces drawn as boundary only (see
     `isDrawnAsBoundaryOnly`).
     */
-    public static paintDegenerateFaces(out: Gizmo3DDrawList, solid: PolyhedralBoundedSolid): void {
+    /// BORROW: `outRef`, `solidRef`: valid during the call
+    public static paintDegenerateFaces(outRef: Gizmo3DDrawList, solidRef: PolyhedralBoundedSolid): void {
         const P = PolyhedralBoundedSolidDebugPainter;
-        for (let i = 0; i < solid.getPolygonsList().size(); i++) {
-            const face = solid.getPolygonsList().get(i)!;
-            if (P.isDrawnAsBoundaryOnly(face)) {
-                P.paintFaceBoundary(out, face);
+        for (let i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = solidRef.getPolygonsList().get(i)!;
+            if (P.isDrawnAsBoundaryOnly(faceRef)) {
+                P.paintFaceBoundary(outRef, faceRef);
             }
         }
     }
@@ -230,32 +251,38 @@ export class PolyhedralBoundedSolidDebugPainter {
     Adds the segments of the loops of a face, as the boundary of a face
     drawn as boundary only.
     */
-    public static paintFaceBoundary(out: Gizmo3DDrawList, face: _PolyhedralBoundedSolidFace | null): void {
-        if (face === null) {
+    /// BORROW: `outRef`, `faceRef`: valid during the call
+    public static paintFaceBoundary(outRef: Gizmo3DDrawList, faceRef: _PolyhedralBoundedSolidFace | null): void {
+        if (faceRef === null) {
             return;
         }
         const P = PolyhedralBoundedSolidDebugPainter;
-        for (let j = 0; j < face.getBoundariesList().size(); j++) {
-            const loop = face.getBoundariesList().get(j);
-            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
+        for (let j = 0; j < faceRef.getBoundariesList().size(); j++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = faceRef.getBoundariesList().get(j);
+            if (loopRef === null || loopRef.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
-            let he: _PolyhedralBoundedSolidHalfEdge = loop.getBoundaryStartHalfEdge()!;
-            const start = he;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, `nextRef`; valid in this
+            /// function
+            let heRef: _PolyhedralBoundedSolidHalfEdge = loopRef.getBoundaryStartHalfEdge()!;
+            /// BORROW: `heRef`; valid in this function
+            const startRef = heRef;
             do {
-                const next = he.next();
-                if (next === null) {
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                const nextRef = heRef.next();
+                if (nextRef === null) {
                     break;
                 }
-                out.addSegment(
-                    he.getStartingVertex().getPosition(),
-                    next.getStartingVertex().getPosition(),
+                outRef.addSegment(
+                    heRef.getStartingVertex().getPosition(),
+                    nextRef.getStartingVertex().getPosition(),
                     P.DEGENERATE_FACE_COLOR,
                     P.DEGENERATE_FACE_LINE_WIDTH,
                     P.HIGHLIGHT_DEPTH_BIAS,
                 );
-                he = next;
-            } while (he !== start);
+                heRef = nextRef;
+            } while (heRef !== startRef);
         }
     }
 
@@ -286,44 +313,51 @@ export class PolyhedralBoundedSolidDebugPainter {
 
     /**
     Adds the half edges of the faces as curved arrows.
-    @param out list receiving the segments
-    @param solid the solid
+    @param outRef list receiving the segments
+    @param solidRef the solid
     @param faceIndex index of the only face to add (`SELECTED_FACE_LINE_WIDTH`
     pixels wide), or -1 for all of them (`FACE_LINE_WIDTH` pixels wide);
     nothing is added for less than -1
     */
+    /// BORROW: `outRef`, `solidRef`: valid during the call
     public static paintFaceBoundaries(
-        out: Gizmo3DDrawList,
-        solid: PolyhedralBoundedSolid | null,
+        outRef: Gizmo3DDrawList,
+        solidRef: PolyhedralBoundedSolid | null,
         faceIndex: number,
     ): void {
-        if (solid === null || solid.getPolygonsList() === null || faceIndex < -1) {
+        if (solidRef === null || solidRef.getPolygonsList() === null || faceIndex < -1) {
             return;
         }
         const P = PolyhedralBoundedSolidDebugPainter;
-        for (let i = 0; i < solid.getPolygonsList().size(); i++) {
+        for (let i = 0; i < solidRef.getPolygonsList().size(); i++) {
             if (faceIndex > -1 && i !== faceIndex) {
                 continue;
             }
-            const face = solid.getPolygonsList().get(i)!;
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = solidRef.getPolygonsList().get(i)!;
             const width = i === faceIndex ? P.SELECTED_FACE_LINE_WIDTH : P.FACE_LINE_WIDTH;
             const color = P.colorForFaceIndex(i);
 
-            for (let j = 0; j < face.getBoundariesList().size(); j++) {
-                const loop = face.getBoundariesList().get(j);
-                if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
+            for (let j = 0; j < faceRef.getBoundariesList().size(); j++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const loopRef = faceRef.getBoundariesList().get(j);
+                if (loopRef === null || loopRef.getBoundaryStartHalfEdge() === null) {
                     continue;
                 }
-                let he: _PolyhedralBoundedSolidHalfEdge = loop.getBoundaryStartHalfEdge()!;
-                const start = he;
+                /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, `nextRef`; valid in this
+                /// function
+                let heRef: _PolyhedralBoundedSolidHalfEdge = loopRef.getBoundaryStartHalfEdge()!;
+                /// BORROW: `heRef`; valid in this function
+                const startRef = heRef;
                 do {
-                    const next = he.next();
-                    if (next === null) {
+                    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                    const nextRef = heRef.next();
+                    if (nextRef === null) {
                         break;
                     }
-                    P.addHalfEdgeArrow(out, he, next, j === 0 ? 1.0 : -1.0, color, width);
-                    he = next;
-                } while (he !== start);
+                    P.addHalfEdgeArrow(outRef, heRef, nextRef, j === 0 ? 1.0 : -1.0, color, width);
+                    heRef = nextRef;
+                } while (heRef !== startRef);
             }
         }
     }
@@ -334,42 +368,45 @@ export class PolyhedralBoundedSolidDebugPainter {
     (or of the face, when those are aligned); a straight segment when there
     is no such plane.
     */
+    /// BORROW: `outRef`, `heRef`, `nextRef`: valid during the call
     private static addHalfEdgeArrow(
-        out: Gizmo3DDrawList,
-        he: _PolyhedralBoundedSolidHalfEdge,
-        next: _PolyhedralBoundedSolidHalfEdge,
+        outRef: Gizmo3DDrawList,
+        heRef: _PolyhedralBoundedSolidHalfEdge,
+        nextRef: _PolyhedralBoundedSolidHalfEdge,
         invert: number,
         color: ColorRgb,
         width: number,
     ): void {
         const P = PolyhedralBoundedSolidDebugPainter;
-        if (he.getStartingVertex() === null || next.getStartingVertex() === null) {
+        if (heRef.getStartingVertex() === null || nextRef.getStartingVertex() === null) {
             return;
         }
-        const startPoint = he.getStartingVertex().getPosition();
-        const endPoint = next.getStartingVertex().getPosition();
-        const nextNext = next.next();
+        const startPoint = heRef.getStartingVertex().getPosition();
+        const endPoint = nextRef.getStartingVertex().getPosition();
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        const nextNextRef = nextRef.next();
 
-        if (nextNext === null || nextNext.getStartingVertex() === null) {
-            out.addSegment(startPoint, endPoint, color, width, P.HIGHLIGHT_DEPTH_BIAS);
+        if (nextNextRef === null || nextNextRef.getStartingVertex() === null) {
+            outRef.addSegment(startPoint, endPoint, color, width, P.HIGHLIGHT_DEPTH_BIAS);
             return;
         }
-        const thirdPoint = nextNext.getStartingVertex().getPosition();
+        const thirdPoint = nextNextRef.getStartingVertex().getPosition();
         const a = endPoint.subtract(startPoint);
         const b = thirdPoint.subtract(startPoint);
         if (a.length() <= VSDK.EPSILON || b.length() <= VSDK.EPSILON) {
-            out.addSegment(startPoint, endPoint, color, width, P.HIGHLIGHT_DEPTH_BIAS);
+            outRef.addSegment(startPoint, endPoint, color, width, P.HIGHLIGHT_DEPTH_BIAS);
             return;
         }
 
         let planeNormal = a.normalized().crossProduct(b.normalized());
         if (planeNormal.length() <= VSDK.EPSILON) {
+            /// OWN: released at the end of this function
             const containingPlane: InfinitePlane | null =
-                he.getParentLoop() !== null && he.getParentLoop().getParentFace() !== null
-                    ? he.getParentLoop().getParentFace().getContainingPlane()
+                heRef.getParentLoop() !== null && heRef.getParentLoop().getParentFace() !== null
+                    ? heRef.getParentLoop().getParentFace().getContainingPlane()
                     : null;
             if (containingPlane === null || containingPlane.getNormal().length() <= VSDK.EPSILON) {
-                out.addSegment(startPoint, endPoint, color, width, P.HIGHLIGHT_DEPTH_BIAS);
+                outRef.addSegment(startPoint, endPoint, color, width, P.HIGHLIGHT_DEPTH_BIAS);
                 return;
             }
             planeNormal = containingPlane.getNormal();
@@ -385,7 +422,7 @@ export class PolyhedralBoundedSolidDebugPainter {
         );
 
         for (let i = 0; i + 1 < segments.length; i += 2) {
-            out.addSegment(segments[i]!, segments[i + 1]!, color, width, P.HIGHLIGHT_DEPTH_BIAS);
+            outRef.addSegment(segments[i]!, segments[i + 1]!, color, width, P.HIGHLIGHT_DEPTH_BIAS);
         }
     }
 
@@ -397,42 +434,46 @@ export class PolyhedralBoundedSolidDebugPainter {
     its two faces at its middle and, if it is not hidden, `EDGE_SAMPLES`
     samples along it, `VISIBLE_SAMPLE_COLOR` where its quantitative
     invisibility is 0 and `HIDDEN_SAMPLE_COLOR` elsewhere.
-    @param out list receiving the primitives
-    @param solid the solid
-    @param camera the camera, or null
+    @param outRef list receiving the primitives
+    @param solidRef the solid
+    @param cameraRef the camera, or null
     @param edgeIndex index of the only edge to add, or -1 for all of them;
     nothing is added for less than -1
     */
+    /// BORROW: `outRef`, `solidRef`, `cameraRef`: valid during the call
     public static paintEdgeVisibility(
-        out: Gizmo3DDrawList,
-        solid: PolyhedralBoundedSolid,
-        camera: Camera | null,
+        outRef: Gizmo3DDrawList,
+        solidRef: PolyhedralBoundedSolid,
+        cameraRef: Camera | null,
         edgeIndex: number,
     ): void {
         const P = PolyhedralBoundedSolidDebugPainter;
-        for (let i = 0; edgeIndex >= -1 && i < solid.getEdgesList().size(); i++) {
+        for (let i = 0; edgeIndex >= -1 && i < solidRef.getEdgesList().size(); i++) {
             if (i !== edgeIndex && edgeIndex > -1) {
                 continue;
             }
 
-            const edge = solid.getEdgesList().get(i)!;
-            if (edge.getLeftHalf() === null || edge.getRightHalf() === null) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const edgeRef = solidRef.getEdgesList().get(i)!;
+            if (edgeRef.getLeftHalf() === null || edgeRef.getRightHalf() === null) {
                 continue;
             }
-            const start: Vector3Dd | null = edge.getRightHalf()!.getStartingVertex().getPosition();
-            const end: Vector3Dd | null = edge.getLeftHalf()!.getStartingVertex().getPosition();
+            const start: Vector3Dd | null = edgeRef.getRightHalf()!.getStartingVertex().getPosition();
+            const end: Vector3Dd | null = edgeRef.getLeftHalf()!.getStartingVertex().getPosition();
             if (start === null || end === null) {
                 continue;
             }
-            const face1 = edge.getLeftHalf()!.getParentLoop().getParentFace();
-            const face2 = edge.getRightHalf()!.getParentLoop().getParentFace();
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getParentFace`; valid in this function
+            const face1Ref = edgeRef.getLeftHalf()!.getParentLoop().getParentFace();
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getParentFace`; valid in this function
+            const face2Ref = edgeRef.getRightHalf()!.getParentLoop().getParentFace();
 
             let color = P.VISIBLE_EDGE_COLOR;
             let width = P.VISIBLE_EDGE_LINE_WIDTH;
             let visible = true;
-            if (camera !== null) {
-                const f1 = HiddenLineRenderer.isFaceVisibleFromCamera(face1, camera) >= 0;
-                const f2 = HiddenLineRenderer.isFaceVisibleFromCamera(face2, camera) >= 0;
+            if (cameraRef !== null) {
+                const f1 = HiddenLineRenderer.isFaceVisibleFromCamera(face1Ref, cameraRef) >= 0;
+                const f2 = HiddenLineRenderer.isFaceVisibleFromCamera(face2Ref, cameraRef) >= 0;
                 if (!f1 && !f2) {
                     color = P.HIDDEN_EDGE_COLOR;
                     width = P.HIDDEN_EDGE_LINE_WIDTH;
@@ -442,20 +483,20 @@ export class PolyhedralBoundedSolidDebugPainter {
                     width = P.CONTOUR_EDGE_LINE_WIDTH;
                 }
             }
-            out.addSegment(start, end, color, width, P.HIGHLIGHT_DEPTH_BIAS);
+            outRef.addSegment(start, end, color, width, P.HIGHLIGHT_DEPTH_BIAS);
 
-            if (edgeIndex > -1 && camera !== null) {
+            if (edgeIndex > -1 && cameraRef !== null) {
                 const middle = start.add(end).multiply(0.5);
-                const n1 = face1.getContainingPlane()!.getNormal();
-                const n2 = face2.getContainingPlane()!.getNormal();
-                out.addSegment(
+                const n1 = face1Ref.getContainingPlane()!.getNormal();
+                const n2 = face2Ref.getContainingPlane()!.getNormal();
+                outRef.addSegment(
                     middle,
                     middle.add(n1.multiply(P.EDGE_FACE_NORMAL_LENGTH)),
                     P.EDGE_FACE1_NORMAL_COLOR,
                     1.0,
                     P.HIGHLIGHT_DEPTH_BIAS,
                 );
-                out.addSegment(
+                outRef.addSegment(
                     middle,
                     middle.add(n2.multiply(P.EDGE_FACE_NORMAL_LENGTH)),
                     P.EDGE_FACE2_NORMAL_COLOR,
@@ -469,11 +510,11 @@ export class PolyhedralBoundedSolidDebugPainter {
                     d = d.normalized();
                     for (let t = VSDK.EPSILON; t < length; t += length / P.EDGE_SAMPLES) {
                         const p = start.add(d.multiply(t));
-                        const qi = solid.computeQuantitativeInvisibility(camera.getPosition(), p);
+                        const qi = solidRef.computeQuantitativeInvisibility(cameraRef.getPosition(), p);
                         if (qi === 0) {
-                            out.addPoint(p, P.VISIBLE_SAMPLE_COLOR, P.VISIBLE_SAMPLE_SIZE, P.HIGHLIGHT_DEPTH_BIAS);
+                            outRef.addPoint(p, P.VISIBLE_SAMPLE_COLOR, P.VISIBLE_SAMPLE_SIZE, P.HIGHLIGHT_DEPTH_BIAS);
                         } else {
-                            out.addPoint(p, P.HIDDEN_SAMPLE_COLOR, P.HIDDEN_SAMPLE_SIZE, P.HIGHLIGHT_DEPTH_BIAS);
+                            outRef.addPoint(p, P.HIDDEN_SAMPLE_COLOR, P.HIDDEN_SAMPLE_SIZE, P.HIGHLIGHT_DEPTH_BIAS);
                         }
                     }
                 }

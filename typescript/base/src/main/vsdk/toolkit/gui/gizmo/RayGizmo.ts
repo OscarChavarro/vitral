@@ -25,6 +25,7 @@ lists.
 */
 export class RaySnapshot {
     private readonly rays: readonly Ray[];
+    /// OWN: elements are part of this object; released with it
     private readonly intersections: readonly (Intersection | null)[];
 
     public constructor(
@@ -74,14 +75,17 @@ export class RollIndicatorMesh {
         private readonly uvs: Float32Array,
     ) {}
 
+    /// BORROW (return): attribute `positions`
     public getPositions(): Float32Array {
         return this.positions;
     }
 
+    /// BORROW (return): attribute `normals`
     public getNormals(): Float32Array {
         return this.normals;
     }
 
+    /// BORROW (return): attribute `uvs`
     public getUvs(): Float32Array {
         return this.uvs;
     }
@@ -140,17 +144,23 @@ export class RayGizmo extends Gizmo {
         new ColorRgb(0, 1, 1),
     ];
 
+    /// OWN: part of this object; released with it
     private readonly arrow: Arrow;
+    /// OWN: part of this object; released with it
     private readonly dotSphere: Sphere;
+    /// OWN: part of this object; released with it
     private readonly body: SimpleBody;
+    /// OWN: each call gives a new intersection or null; `RayGizmo.setRay` releases it
     private readonly intersectionCallback: ((ray: Ray) => Intersection | null) | null;
     private readonly inputGizmo: InputGizmo;
     private maxNumOfReflections: number;
+    /// OWN: part of this object until `RayGizmo.acquireSnapshot` or `RayGizmo.setRay`
     private pendingSnapshot: RaySnapshot | null = null;
 
     private currentPosition: Vector3Dd;
     private currentDirection: Vector3Dd;
     private currentRotationAngleInRadians: number;
+    /// OWN: part of this object until `RayGizmo.acquireSnapshot`
     private currentSnapshot: RaySnapshot | null = null;
 
     private lastDataTime: JavaDate;
@@ -181,6 +191,7 @@ export class RayGizmo extends Gizmo {
         this.body = new SimpleBody();
         this.body.setGeometry(this.arrow);
 
+        /// OWN: handed to `SimpleBody.setMaterial`
         let mat = new SimpleMaterial();
         mat = mat.withAmbient(new ColorRgb(0.1, 0.0, 0.0));
         mat = mat.withDiffuse(new ColorRgb(0.9, 0.2, 0.1));
@@ -229,27 +240,31 @@ export class RayGizmo extends Gizmo {
         const rays: Ray[] = [];
         const intersections: (Intersection | null)[] = [];
 
-        const primaryIntersection: Intersection | null =
+        /// BORROW: object of another owner; valid in this function
+        const primaryIntersectionRef: Intersection | null =
             this.intersectionCallback !== null ? this.intersectionCallback(ray) : null;
         rays.push(ray);
-        intersections.push(primaryIntersection);
+        intersections.push(primaryIntersectionRef);
 
-        if (this.intersectionCallback !== null && primaryIntersection !== null) {
+        if (this.intersectionCallback !== null && primaryIntersectionRef !== null) {
             let currentRay: Ray = ray;
-            let currentIntersection: Intersection = primaryIntersection;
+            /// BORROW: `primaryIntersectionRef`, `reflectedIntersectionRef`; valid in this function
+            let currentIntersectionRef: Intersection = primaryIntersectionRef;
             for (let i = 0; i < this.maxNumOfReflections; i++) {
-                const reflectedRay: Ray | null = RayGizmo.computeReflectedRay(currentRay, currentIntersection);
+                /// OWN: handed to list `rays`
+                const reflectedRay: Ray | null = RayGizmo.computeReflectedRay(currentRay, currentIntersectionRef);
                 if (reflectedRay === null) {
                     break;
                 }
-                const reflectedIntersection: Intersection | null = this.intersectionCallback(reflectedRay);
+                /// BORROW: object of another owner; valid in this function
+                const reflectedIntersectionRef: Intersection | null = this.intersectionCallback(reflectedRay);
                 rays.push(reflectedRay);
-                intersections.push(reflectedIntersection);
-                if (reflectedIntersection === null) {
+                intersections.push(reflectedIntersectionRef);
+                if (reflectedIntersectionRef === null) {
                     break;
                 }
                 currentRay = reflectedRay;
-                currentIntersection = reflectedIntersection;
+                currentIntersectionRef = reflectedIntersectionRef;
             }
         }
 
@@ -267,6 +282,7 @@ export class RayGizmo extends Gizmo {
         this.maxNumOfReflections = Math.max(0, maxNumOfReflections);
     }
 
+    /// BORROW (return): attribute `inputGizmo`
     public getInputGizmo(): InputGizmo {
         return this.inputGizmo;
     }
@@ -309,7 +325,9 @@ export class RayGizmo extends Gizmo {
         return this.previousDataTime;
     }
 
+    /// BORROW (return): new current snapshot, or null; owned by this gizmo; valid until the next `acquireSnapshot`
     public acquireSnapshot(): RaySnapshot | null {
+        /// OWN: taken from `pendingSnapshot`; released at the end of this function
         const snap: RaySnapshot | null = this.pendingSnapshot;
         this.pendingSnapshot = null;
         if (snap === null) {
@@ -325,6 +343,7 @@ export class RayGizmo extends Gizmo {
         return snap;
     }
 
+    /// BORROW (return): attribute `currentSnapshot`
     public getCurrentSnapshot(): RaySnapshot | null {
         return this.currentSnapshot;
     }
@@ -333,10 +352,12 @@ export class RayGizmo extends Gizmo {
         return this.currentRotationAngleInRadians;
     }
 
+    /// BORROW (return): attribute `body`
     public getBody(): SimpleBody {
         return this.body;
     }
 
+    /// BORROW (return): attribute `arrow`
     public getArrow(): Arrow {
         return this.arrow;
     }
@@ -355,10 +376,14 @@ export class RayGizmo extends Gizmo {
 
     @return a new scene; empty only if the gizmo has no snapshot yet
     */
-    public buildScene(camera: Camera | null = null): SimpleScene {
+    /// BORROW: `cameraRef`: valid during the call
+    /// OWN (return): new scene; the caller owns it. Its ray bodies own their arrows; normals and dots refer to geometry of
+    /// this gizmo, which must outlive the scene
+    public buildScene(cameraRef: Camera | null = null): SimpleScene {
+        /// OWN: returned to the caller
         const scene = new SimpleScene();
         const arrowTotalLength: number = RayGizmo.ARROW_BASE_LENGTH + RayGizmo.ARROW_HEAD_LENGTH;
-        const thicknessScale = RayGizmo.calculateViewThicknessScale(camera);
+        const thicknessScale = RayGizmo.calculateViewThicknessScale(cameraRef);
 
         if (this.currentSnapshot === null || this.currentSnapshot.getRays().length === 0) {
             scene.addBody(
@@ -367,7 +392,7 @@ export class RayGizmo extends Gizmo {
                     null,
                     this.sourceRayColor,
                     arrowTotalLength,
-                    RayGizmo.calculateMissingRayLength(camera, this.currentPosition),
+                    RayGizmo.calculateMissingRayLength(cameraRef, this.currentPosition),
                     thicknessScale,
                 ),
             );
@@ -378,15 +403,16 @@ export class RayGizmo extends Gizmo {
 
         // Source ray (index 0)
         const sourceRay: Ray = this.currentSnapshot.getRays()[0]!;
-        const sourceIntersection: Intersection | null = this.currentSnapshot.getIntersections()[0]!;
+        /// BORROW: element of `currentSnapshot.getIntersections()`; valid in this function
+        const sourceIntersectionRef: Intersection | null = this.currentSnapshot.getIntersections()[0]!;
         const sourceLength =
-            sourceIntersection === null
-                ? RayGizmo.calculateMissingRayLength(camera, sourceRay.getOrigin())
+            sourceIntersectionRef === null
+                ? RayGizmo.calculateMissingRayLength(cameraRef, sourceRay.getOrigin())
                 : arrowTotalLength;
         scene.addBody(
             this.buildRayBody(
                 sourceRay,
-                sourceIntersection,
+                sourceIntersectionRef,
                 this.sourceRayColor,
                 arrowTotalLength,
                 sourceLength,
@@ -394,21 +420,21 @@ export class RayGizmo extends Gizmo {
             ),
         );
 
-        if (sourceIntersection === null) {
+        if (sourceIntersectionRef === null) {
             this.addDotBodies(
                 scene,
                 sourceRay,
-                camera,
+                cameraRef,
                 sourceLength,
-                RayGizmo.calculateVisibleNormalLength(camera, sourceRay.getOrigin()),
+                RayGizmo.calculateVisibleNormalLength(cameraRef, sourceRay.getOrigin()),
                 this.sourceRayColor,
             );
         } else {
             this.addNormalBody(
                 scene,
-                sourceIntersection,
+                sourceIntersectionRef,
                 normalColors[0 % normalColors.length]!,
-                camera,
+                cameraRef,
                 thicknessScale,
             );
         }
@@ -416,16 +442,17 @@ export class RayGizmo extends Gizmo {
         // Reflection bounces (index 1+)
         for (let i = 1; i < this.currentSnapshot.getRays().length; i++) {
             const reflRay: Ray = this.currentSnapshot.getRays()[i]!;
-            const reflIntersection: Intersection | null = this.currentSnapshot.getIntersections()[i]!;
+            /// BORROW: element of `currentSnapshot.getIntersections()`; valid in this function
+            const reflIntersectionRef: Intersection | null = this.currentSnapshot.getIntersections()[i]!;
             const reflColor: ColorRgb = this.reflectedRayColors[(i - 1) % this.reflectedRayColors.length]!;
             const reflectedLength =
-                reflIntersection === null
-                    ? RayGizmo.calculateMissingRayLength(camera, reflRay.getOrigin())
+                reflIntersectionRef === null
+                    ? RayGizmo.calculateMissingRayLength(cameraRef, reflRay.getOrigin())
                     : arrowTotalLength;
             scene.addBody(
                 this.buildRayBody(
                     reflRay,
-                    reflIntersection,
+                    reflIntersectionRef,
                     reflColor,
                     arrowTotalLength,
                     reflectedLength,
@@ -433,21 +460,21 @@ export class RayGizmo extends Gizmo {
                 ),
             );
 
-            if (reflIntersection === null) {
+            if (reflIntersectionRef === null) {
                 this.addDotBodies(
                     scene,
                     reflRay,
-                    camera,
+                    cameraRef,
                     reflectedLength,
-                    RayGizmo.calculateVisibleNormalLength(camera, reflRay.getOrigin()),
+                    RayGizmo.calculateVisibleNormalLength(cameraRef, reflRay.getOrigin()),
                     reflColor,
                 );
             } else {
                 this.addNormalBody(
                     scene,
-                    reflIntersection,
+                    reflIntersectionRef,
                     normalColors[i % normalColors.length]!,
-                    camera,
+                    cameraRef,
                     thicknessScale,
                 );
             }
@@ -456,21 +483,24 @@ export class RayGizmo extends Gizmo {
         return scene;
     }
 
+    /// BORROW: `intersectionRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
     private buildRayBody(
         ray: Ray,
-        intersection: Intersection | null,
+        intersectionRef: Intersection | null,
         color: ColorRgb,
         arrowTotalLength: number,
         displayedLength: number,
         thicknessScale: number,
     ): SimpleBody {
         let rayLength = displayedLength;
-        if (intersection !== null) {
-            const hitT: number = intersection.getT();
+        if (intersectionRef !== null) {
+            const hitT: number = intersectionRef.getT();
             if (hitT > 1e-6 && arrowTotalLength > 1e-6) {
                 rayLength = hitT;
             }
         }
+        /// OWN: returned to the caller
         const b = new SimpleBody();
         b.setGeometry(RayGizmo.buildRayArrow(rayLength));
         b.setPosition(ray.getOrigin());
@@ -480,6 +510,7 @@ export class RayGizmo extends Gizmo {
         return b;
     }
 
+    /// OWN (return): new object; the caller owns it
     private static buildRayArrow(requestedLength: number): Arrow {
         const totalLength = Math.max(requestedLength, RayGizmo.ARROW_HEAD_LENGTH);
         return new Arrow(
@@ -490,18 +521,20 @@ export class RayGizmo extends Gizmo {
         );
     }
 
+    /// BORROW: `sceneRef`, `intersectionRef`, `cameraRef`: valid during the call
     private addNormalBody(
-        scene: SimpleScene,
-        intersection: Intersection,
+        sceneRef: SimpleScene,
+        intersectionRef: Intersection,
         color: ColorRgb,
-        camera: Camera | null,
+        cameraRef: Camera | null,
         thicknessScale: number,
     ): void {
         // Java returns early when either accessor answers null. `Intersection`
         // declares both non-nullable in TypeScript, so that guard is
         // unreachable here and is left out rather than written as dead code.
-        const hitPoint: Vector3Dd = intersection.getPoint();
-        const normal: Vector3Dd = intersection.getNormal();
+        const hitPoint: Vector3Dd = intersectionRef.getPoint();
+        const normal: Vector3Dd = intersectionRef.getNormal();
+        /// OWN: handed to `SimpleScene.addBody`
         const b = new SimpleBody();
         b.setGeometry(this.arrow);
         b.setPosition(hitPoint);
@@ -510,18 +543,19 @@ export class RayGizmo extends Gizmo {
             new Vector3Dd(
                 0.5 * thicknessScale,
                 0.5 * thicknessScale,
-                RayGizmo.calculateVisibleNormalLength(camera, hitPoint) /
+                RayGizmo.calculateVisibleNormalLength(cameraRef, hitPoint) /
                     (RayGizmo.ARROW_BASE_LENGTH + RayGizmo.ARROW_HEAD_LENGTH),
             ),
         );
         b.setMaterial(RayGizmo.materialFromColor(color));
-        scene.addBody(b);
+        sceneRef.addBody(b);
     }
 
+    /// BORROW: `sceneRef`, `cameraRef`: valid during the call
     private addDotBodies(
-        scene: SimpleScene,
+        sceneRef: SimpleScene,
         ray: Ray,
-        camera: Camera | null,
+        cameraRef: Camera | null,
         rayLength: number,
         normalLength: number,
         rayColor: ColorRgb,
@@ -533,56 +567,61 @@ export class RayGizmo extends Gizmo {
         const dir: Vector3Dd = ray.getDirection().multiply(1.0 / len);
         const origin: Vector3Dd = ray.getOrigin();
         const dotMat: SimpleMaterial = RayGizmo.materialFromColor(rayColor);
-        const radius = (camera === null ? RayGizmo.ARROW_BASE_RADIUS : normalLength * 0.05) / 3.0;
+        const radius = (cameraRef === null ? RayGizmo.ARROW_BASE_RADIUS : normalLength * 0.05) / 3.0;
         const sphereScale = radius / RayGizmo.ARROW_BASE_RADIUS;
-        const firstOffset = camera === null ? rayLength * 0.25 : 2.5 * radius;
-        const spacing = camera === null ? rayLength * 0.25 : 3.0 * radius;
+        const firstOffset = cameraRef === null ? rayLength * 0.25 : 2.5 * radius;
+        const spacing = cameraRef === null ? rayLength * 0.25 : 3.0 * radius;
         for (let i = 0; i < 3; i++) {
             const dotPos: Vector3Dd = origin.add(dir.multiply(rayLength + firstOffset + i * spacing));
+            /// OWN: handed to `SimpleScene.addBody`
             const b = new SimpleBody();
             b.setGeometry(this.dotSphere);
             b.setPosition(dotPos);
             b.setScale(new Vector3Dd(sphereScale, sphereScale, sphereScale));
             b.setMaterial(dotMat);
-            scene.addBody(b);
+            sceneRef.addBody(b);
         }
     }
 
-    public static calculateViewThicknessScale(camera: Camera | null): number {
-        if (camera === null) return 1.0;
-        if (camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL)
-            return 1.0 / Math.max(camera.getOrthogonalZoom(), VSDK.EPSILON);
+    /// BORROW: `cameraRef`: valid during the call
+    public static calculateViewThicknessScale(cameraRef: Camera | null): number {
+        if (cameraRef === null) return 1.0;
+        if (cameraRef.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL)
+            return 1.0 / Math.max(cameraRef.getOrthogonalZoom(), VSDK.EPSILON);
         return (
-            Math.max(Math.tan(JavaMath.toRadians(camera.getFov()) / 2.0), VSDK.EPSILON) /
+            Math.max(Math.tan(JavaMath.toRadians(cameraRef.getFov()) / 2.0), VSDK.EPSILON) /
             Math.tan(JavaMath.toRadians(RayGizmo.REFERENCE_VERTICAL_FOV_DEGREES) / 2.0)
         );
     }
 
-    public static calculateVisibleNormalLength(camera: Camera | null, position: Vector3Dd | null): number {
+    /// BORROW: `cameraRef`: valid during the call
+    public static calculateVisibleNormalLength(cameraRef: Camera | null, position: Vector3Dd | null): number {
         const legacy = RayGizmo.ARROW_BASE_LENGTH + RayGizmo.ARROW_HEAD_LENGTH;
-        if (camera === null || position === null) return legacy;
-        const viewportHeight = Math.max(camera.getViewportYSize(), 1.0);
+        if (cameraRef === null || position === null) return legacy;
+        const viewportHeight = Math.max(cameraRef.getViewportYSize(), 1.0);
         let worldPerPixel: number;
-        if (camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
-            worldPerPixel = 2.0 / Math.max(Math.abs(camera.getOrthogonalZoom()), VSDK.EPSILON) / viewportHeight;
+        if (cameraRef.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
+            worldPerPixel = 2.0 / Math.max(Math.abs(cameraRef.getOrthogonalZoom()), VSDK.EPSILON) / viewportHeight;
         } else {
             const depth = Math.max(
-                Math.abs(position.subtract(camera.getPosition()).dotProduct(camera.getFront())),
-                camera.getNearPlaneDistance(),
+                Math.abs(position.subtract(cameraRef.getPosition()).dotProduct(cameraRef.getFront())),
+                cameraRef.getNearPlaneDistance(),
             );
             worldPerPixel =
-                (2.0 * depth * Math.max(Math.tan(JavaMath.toRadians(camera.getFov()) / 2.0), VSDK.EPSILON)) /
+                (2.0 * depth * Math.max(Math.tan(JavaMath.toRadians(cameraRef.getFov()) / 2.0), VSDK.EPSILON)) /
                 viewportHeight;
         }
         return RayGizmo.NORMAL_VIEWPORT_HEIGHT_FRACTION * viewportHeight * worldPerPixel;
     }
 
-    public static calculateMissingRayLength(camera: Camera | null, origin: Vector3Dd): number {
-        return 2.0 * RayGizmo.calculateVisibleNormalLength(camera, origin);
+    /// BORROW: `cameraRef`: valid during the call
+    public static calculateMissingRayLength(cameraRef: Camera | null, origin: Vector3Dd): number {
+        return 2.0 * RayGizmo.calculateVisibleNormalLength(cameraRef, origin);
     }
 
-    public getRollIndicatorModelMatrix(camera: Camera | null): Matrix4x4d {
-        const scale = RayGizmo.calculateViewThicknessScale(camera);
+    /// BORROW: `cameraRef`: valid during the call
+    public getRollIndicatorModelMatrix(cameraRef: Camera | null): Matrix4x4d {
+        const scale = RayGizmo.calculateViewThicknessScale(cameraRef);
         return this.body.getTransformationMatrix().multiply(new Matrix4x4d().scale(scale, scale, 1.0));
     }
 
@@ -591,8 +630,9 @@ export class RayGizmo extends Gizmo {
     the one of the arrow (see `getRollIndicatorModelMatrix`), turned by the
     roll angle of the gizmo around the ray direction.
     */
-    public getRollIndicatorTransformation(camera: Camera | null): Matrix4x4d {
-        return this.getRollIndicatorModelMatrix(camera).multiply(
+    /// BORROW: `cameraRef`: valid during the call
+    public getRollIndicatorTransformation(cameraRef: Camera | null): Matrix4x4d {
+        return this.getRollIndicatorModelMatrix(cameraRef).multiply(
             new Matrix4x4d().axisRotation(this.getRotationAngleInRadians(), 0, 0, 1),
         );
     }
@@ -625,18 +665,21 @@ export class RayGizmo extends Gizmo {
 
     /**
     @param lights lights of the scene, or null
-    @param camera camera that views the gizmo
+    @param cameraRef camera that views the gizmo
     @return the lights the gizmo is lit with: the ones of the scene, or a
     white light at the camera if there are none
     */
-    public static selectLights(lights: readonly (Light | null)[] | null, camera: Camera): readonly (Light | null)[] {
+    /// BORROW: `cameraRef`: valid during the call
+    public static selectLights(lights: readonly (Light | null)[] | null, cameraRef: Camera): readonly (Light | null)[] {
         if (lights === null || lights.length === 0) {
-            return [new PointLight(camera.getPosition(), new ColorRgb(1, 1, 1))];
+            return [new PointLight(cameraRef.getPosition(), new ColorRgb(1, 1, 1))];
         }
         return lights;
     }
 
+    /// OWN (return): new object; the caller owns it
     private static materialFromColor(color: ColorRgb): SimpleMaterial {
+        /// OWN: returned to the caller
         let m = new SimpleMaterial();
         m = m.withAmbient(new ColorRgb(color.r() * 0.1, color.g() * 0.1, color.b() * 0.1));
         m = m.withDiffuse(color);
@@ -754,14 +797,16 @@ export class RayGizmo extends Gizmo {
         this.inputGizmo.setValue(4, JavaMath.toDegrees(pitch));
     }
 
-    private static computeReflectedRay(incomingRay: Ray, intersection: Intersection | null): Ray | null {
-        if (intersection === null) {
+    /// BORROW: `intersectionRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    private static computeReflectedRay(incomingRay: Ray, intersectionRef: Intersection | null): Ray | null {
+        if (intersectionRef === null) {
             return null;
         }
         // As in `addNormalBody`, Java's null guard on these two accessors is
         // unreachable under the TypeScript declarations.
-        const hitPoint: Vector3Dd = intersection.getPoint();
-        const normal: Vector3Dd = intersection.getNormal();
+        const hitPoint: Vector3Dd = intersectionRef.getPoint();
+        const normal: Vector3Dd = intersectionRef.getNormal();
         const normalLen: number = normal.length();
         if (normalLen < VSDK.EPSILON) {
             return null;

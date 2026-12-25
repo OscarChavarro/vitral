@@ -26,24 +26,25 @@ export class PlanarFaceParametrization {
     /**
     Barycentric (u, v) of a point in the triangle. Didier Badouel, Graphics
     Gems I, p390
-    @param vertices the two projected coordinates of each vertex, from offset
+    @param verticesRef the two projected coordinates of each vertex, from offset
     */
+    /// BORROW: `verticesRef`, `uvRef`: valid during the call
     public static triangle(
         pointA: number,
         pointB: number,
-        vertices: Float64Array,
+        verticesRef: Float64Array,
         offset: number,
-        uv: Float64Array,
+        uvRef: Float64Array,
     ): boolean {
         const EPSILON = PlanarFaceParametrization.EPSILON;
-        const u0 = vertices[offset]!;
-        const v0 = vertices[offset + 1]!;
+        const u0 = verticesRef[offset]!;
+        const v0 = verticesRef[offset + 1]!;
         const p0x = pointA - u0;
         const p0y = pointB - v0;
-        const p1x = vertices[offset + 2]! - u0;
-        const p1y = vertices[offset + 3]! - v0;
-        const p2x = vertices[offset + 4]! - u0;
-        const p2y = vertices[offset + 5]! - v0;
+        const p1x = verticesRef[offset + 2]! - u0;
+        const p1y = verticesRef[offset + 3]! - v0;
+        const p2x = verticesRef[offset + 4]! - u0;
+        const p2y = verticesRef[offset + 5]! - v0;
 
         let alpha: number;
         let beta: number;
@@ -62,8 +63,8 @@ export class PlanarFaceParametrization {
                 return false;
             }
         }
-        uv[0] = alpha;
-        uv[1] = beta;
+        uvRef[0] = alpha;
+        uvRef[1] = beta;
         return !(alpha < 0.0 || alpha + beta > 1.0);
     }
 
@@ -71,24 +72,25 @@ export class PlanarFaceParametrization {
     Bi-linear (u, v) of a point in the quadrilateral. Christophe Schlick and
     Gilles Subrenat, "Ray Intersection of Tessellated Surfaces: Quadrangles versus
     Triangles", Graphics Gems V, pages 232-241
-    @param vertices the two projected coordinates of each vertex, from offset
+    @param verticesRef the two projected coordinates of each vertex, from offset
     */
+    /// BORROW: `verticesRef`, `uvRef`: valid during the call
     public static quadrilateral(
         pointA: number,
         pointB: number,
-        vertices: Float64Array,
+        verticesRef: Float64Array,
         offset: number,
-        uv: Float64Array,
+        uvRef: Float64Array,
     ): boolean {
         const EPSILON = PlanarFaceParametrization.EPSILON;
-        const Ax = vertices[offset]!;
-        const Ay = vertices[offset + 1]!;
-        const Bx = vertices[offset + 2]!;
-        const By = vertices[offset + 3]!;
-        const Cx = vertices[offset + 4]!;
-        const Cy = vertices[offset + 5]!;
-        const Dx = vertices[offset + 6]!;
-        const Dy = vertices[offset + 7]!;
+        const Ax = verticesRef[offset]!;
+        const Ay = verticesRef[offset + 1]!;
+        const Bx = verticesRef[offset + 2]!;
+        const By = verticesRef[offset + 3]!;
+        const Cx = verticesRef[offset + 4]!;
+        const Cy = verticesRef[offset + 5]!;
+        const Dx = verticesRef[offset + 6]!;
+        const Dy = verticesRef[offset + 7]!;
 
         const ABx = Bx - Ax;
         const ABy = By - Ay;
@@ -172,8 +174,8 @@ export class PlanarFaceParametrization {
             }
         }
 
-        uv[0] = PlanarFaceParametrization.clipToUnitInterval(u);
-        uv[1] = PlanarFaceParametrization.clipToUnitInterval(v);
+        uvRef[0] = PlanarFaceParametrization.clipToUnitInterval(u);
+        uvRef[1] = PlanarFaceParametrization.clipToUnitInterval(v);
         return isInside;
     }
 }

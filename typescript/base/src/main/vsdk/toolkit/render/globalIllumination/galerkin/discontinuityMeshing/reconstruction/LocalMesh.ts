@@ -30,7 +30,9 @@ export class LocalMesh {
     // A node off a D0 edge is looked up this fraction of the way to the centroid of its triangle
     private static readonly SIDE_OFFSET = 1.0e-3;
 
-    private readonly mesh: PatchMesh;
+    /// BORROW: patch mesh that owns this local mesh; outlives it
+    private readonly meshRef: PatchMesh;
+    /// OWN: elements are part of this object; released with it
     private readonly triangles: QuadraticTriangle[];
     private minimumX: number;
     private minimumY: number;
@@ -42,6 +44,7 @@ export class LocalMesh {
     private readonly cellTriangles: number[];
     // Between the constructor and finish
     private nodePoint: Vector2Dd[];
+    /// ARENA: leaves of the element trees of the patch mesh; released with it
     private nodeLeaf: TriangleElement[];
     private nodeShared: boolean[];
     private nodeValue: ColorRgb[];
@@ -49,21 +52,23 @@ export class LocalMesh {
     private triangleCorners: Vector2Dd[]; // 3 per triangle
 
     /** The corners of the leaves of an element tree, in tree order */
-    private static collectCorners(element: TriangleElement, corners: Vector2Dd[]): void {
-        if (element.isLeaf()) {
+    /// BORROW: `elementRef`, `cornersRef`: valid during the call
+    private static collectCorners(elementRef: TriangleElement, cornersRef: Vector2Dd[]): void {
+        if (elementRef.isLeaf()) {
             for (let k = 0; k < 3; k++) {
-                corners.push(element.getPlaneVertex(k));
+                cornersRef.push(elementRef.getPlaneVertex(k));
             }
             return;
         }
-        for (let i = 0; i < element.getNumberOfChildren(); i++) {
-            LocalMesh.collectCorners(element.getChild(i), corners);
+        for (let i = 0; i < elementRef.getNumberOfChildren(); i++) {
+            LocalMesh.collectCorners(elementRef.getChild(i), cornersRef);
         }
     }
 
     /** Triangulates the patch and places the nodes, without values yet */
-    public constructor(inMesh: PatchMesh, triangulator: PolygonTriangulator) {
-        this.mesh = inMesh;
+    /// BORROW: `inMeshRef`: kept in attribute `meshRef`
+    public constructor(inMeshRef: PatchMesh, triangulator: PolygonTriangulator) {
+        this.meshRef = inMeshRef;
         this.triangles = [];
         this.minimumX = 0.0;
         this.minimumY = 0.0;
@@ -80,11 +85,12 @@ export class LocalMesh {
         this.triangleNodes = [];
         this.triangleCorners = [];
 
-        const mesh = this.mesh;
+        /// BORROW: attribute `meshRef`; valid in this function
+        const meshRef = this.meshRef;
         const polygon = new Polygon2D();
-        PlanarClipping.setPolygon(mesh.getOutline(), polygon);
+        PlanarClipping.setPolygon(meshRef.getOutline(), polygon);
         const constraints = new TriangulationConstraints();
-        const table = mesh.getDiscontinuities();
+        const table = meshRef.getDiscontinuities();
         for (let i = 0; i < table.getNumberOfSegments(); i++) {
             const segment = table.getSegment(i);
             constraints.addSegment(
@@ -95,8 +101,8 @@ export class LocalMesh {
             );
         }
         const corners: Vector2Dd[] = [];
-        for (let i = 0; i < mesh.getNumberOfRoots(); i++) {
-            LocalMesh.collectCorners(mesh.getRoot(i), corners);
+        for (let i = 0; i < meshRef.getNumberOfRoots(); i++) {
+            LocalMesh.collectCorners(meshRef.getRoot(i), corners);
         }
         for (let i = 0; i < corners.length; i++) {
             constraints.addPoint(corners[i]!.x(), corners[i]!.y());
@@ -126,7 +132,7 @@ export class LocalMesh {
                 }
             }
         }
-        const tolerance = mesh.getLengthTolerance();
+        const tolerance = meshRef.getLengthTolerance();
         for (let t = 0; t < numberOfTriangles; t++) {
             let centroid = new Vector2Dd(0.0, 0.0);
             for (let k = 0; k < 3; k++) {
@@ -164,14 +170,15 @@ export class LocalMesh {
                     this.nodePoint.push(point);
                     this.nodeShared.push(shared);
                     const lookup = shared ? point : point.add(centroid.subtract(point).multiply(LocalMesh.SIDE_OFFSET));
-                    let leaf: TriangleElement | null = null;
-                    for (let r = 0; r < mesh.getNumberOfRoots() && leaf === null; r++) {
-                        leaf = mesh.getRoot(r).leafAt(lookup, tolerance);
+                    /// BORROW: result of `TriangleElement.leafAt`, result of `PatchMesh.leafAt`; valid in this function
+                    let leafRef: TriangleElement | null = null;
+                    for (let r = 0; r < meshRef.getNumberOfRoots() && leafRef === null; r++) {
+                        leafRef = meshRef.getRoot(r).leafAt(lookup, tolerance);
                     }
-                    if (leaf === null) {
-                        leaf = mesh.leafAt(lookup);
+                    if (leafRef === null) {
+                        leafRef = meshRef.leafAt(lookup);
                     }
-                    this.nodeLeaf.push(leaf);
+                    this.nodeLeaf.push(leafRef);
                     if (shared) {
                         if (k < 3) {
                             vertexNode[a] = found;
@@ -198,13 +205,14 @@ export class LocalMesh {
     Computes the values of the nodes first to last - 1
     @param recomputeVisibility for shading method D, see LinkShader
     */
+    /// BORROW: `visibilityQueryRef`, `scratchRef`: valid during the call
     public shadeNodes(
         first: number,
         last: number,
         method: LinkShader.Method,
         recomputeVisibility: boolean,
-        visibilityQuery: GalerkinVisibilityQuery,
-        scratch: WorkerScratch,
+        visibilityQueryRef: GalerkinVisibilityQuery,
+        scratchRef: WorkerScratch,
         epsilon: number,
     ): void {
         for (let n = first; n < last; n++) {
@@ -213,12 +221,12 @@ export class LocalMesh {
             } else {
                 this.nodeValue[n] = LinkShader.radianceAt(
                     method,
-                    this.mesh,
+                    this.meshRef,
                     this.nodeLeaf[n]!,
                     this.nodePoint[n]!,
                     recomputeVisibility,
-                    visibilityQuery,
-                    scratch,
+                    visibilityQueryRef,
+                    scratchRef,
                     epsilon,
                 );
             }
@@ -309,13 +317,14 @@ export class LocalMesh {
         // Two passes: count, then fill
         for (let pass = 0; pass < 2; pass++) {
             for (let t = 0; t < this.triangles.length; t++) {
-                const triangle = this.triangles[t]!;
-                let x0 = triangle.getVertex(0).x();
+                /// BORROW: element of `triangles`; valid in this function
+                const triangleRef = this.triangles[t]!;
+                let x0 = triangleRef.getVertex(0).x();
                 let x1 = x0;
-                let y0 = triangle.getVertex(0).y();
+                let y0 = triangleRef.getVertex(0).y();
                 let y1 = y0;
                 for (let k = 1; k < 3; k++) {
-                    const p = triangle.getVertex(k);
+                    const p = triangleRef.getVertex(k);
                     x0 = p.x() < x0 ? p.x() : x0;
                     x1 = p.x() > x1 ? p.x() : x1;
                     y0 = p.y() < y0 ? p.y() : y0;
@@ -352,7 +361,7 @@ export class LocalMesh {
     /** The interpolated radiance at a point of the patch, in its frame */
     public radianceAt(point: Vector2Dd): ColorRgb {
         if (this.triangles.length === 0) {
-            return this.mesh.leafAt(point).getRadiance();
+            return this.meshRef.leafAt(point).getRadiance();
         }
         const range = [0, 0, 0, 0];
         this.cellRange(point.x(), point.x(), point.y(), point.y(), range);
@@ -371,7 +380,7 @@ export class LocalMesh {
             }
         }
         if (best < 0) {
-            return this.mesh.leafAt(point).getRadiance();
+            return this.meshRef.leafAt(point).getRadiance();
         }
         this.triangles[best]!.barycentric(point, lambda);
         // A point just outside, by round off: the nearest point of the triangle

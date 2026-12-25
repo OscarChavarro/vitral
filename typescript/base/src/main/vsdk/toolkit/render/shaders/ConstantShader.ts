@@ -11,17 +11,18 @@ import { Shader } from "./Shader.js";
 
 // GLSL analogue: constantPixelShader.glsl
 export class ConstantShader extends Shader {
+    /// BORROW: `infoRef`, `_workspaceRef`: valid during the call
     public shadeLocal(
-        info: RayHit,
+        infoRef: RayHit,
         _viewX: number,
         _viewY: number,
         _viewZ: number,
         _lights: List<Light>,
         _scene: PreparedSimpleScene,
         surface: SurfaceAppearance,
-        _workspace: TraceWorkspace,
+        _workspaceRef: TraceWorkspace,
     ): Shader.LocalShadingResult {
         const diffuse: ColorRgb = surface.getMaterial()!.getDiffuseReference();
-        return new Shader.LocalShadingResult(info.getNormal(), new ColorRgb(diffuse));
+        return new Shader.LocalShadingResult(infoRef.getNormal(), new ColorRgb(diffuse));
     }
 }

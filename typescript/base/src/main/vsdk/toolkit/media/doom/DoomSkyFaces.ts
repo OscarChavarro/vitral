@@ -27,6 +27,7 @@ export class DoomSkyFaces {
     public static readonly HORIZON_ROW = 100;
     public static readonly FOCAL_LENGTH = 160;
 
+    /// OWN: each face released with this object
     private readonly faces: RGBAImageUncompressed[];
 
     /**
@@ -34,9 +35,11 @@ export class DoomSkyFaces {
     */
     public constructor(sky: DoomPicture, palette: RGBColorPalette, size: number) {
         this.faces = [];
+        /// OWN: released at the end of this function
         const image: RGBImageUncompressed | null = sky.isEmpty() ? null : sky.exportToRgbImage(palette);
         const pi = Math.acos(-1.0);
         for (let face = 0; face < DoomSkyFaces.FACES; face++) {
+            /// OWN: handed to list `faces`
             const target = new RGBAImageUncompressed();
             this.faces.push(target);
             target.init(size, size);
@@ -61,7 +64,7 @@ export class DoomSkyFaces {
                     r = r < 0 ? 0 : r >= sky.getHeight() ? sky.getHeight() - 1 : r;
                     const texel = new RGBPixel();
                     image.getPixelRgb(column, r, texel);
-                    target.putPixel(x, y, texel.r & 0xff, texel.g & 0xff, texel.b & 0xff, 255);
+                    target.putPixel(x, y, texel.getR() & 0xff, texel.getG() & 0xff, texel.getB() & 0xff, 255);
                 }
             }
         }
@@ -70,6 +73,7 @@ export class DoomSkyFaces {
     /**
     The face, owned by this object
     */
+    /// BORROW (return): face owned by this object; valid while it lives
     public getFace(face: number): RGBAImageUncompressed {
         return this.faces[face]!;
     }

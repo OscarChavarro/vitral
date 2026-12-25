@@ -12,11 +12,14 @@ Planar polygon made of contours. Java's `List<_Polygon2DContour> loops` (an
 `ArrayList`) is an array here.
 */
 export class Polygon2D extends Surface<Ray, RayHit> {
+    /// OWN: elements are part of this object until `Polygon2D.eraseLastLoop`
     private loops: _Polygon2DContour[];
-    private currentLoop!: _Polygon2DContour;
+    /// ARENA: contour of `loops`, null when there is none; released with this polygon
+    private currentLoopRef!: _Polygon2DContour;
 
     // headNode is the head node of the n-ary tree codified in a binary tree
     // in left child-right sibling way.
+    /// OWN: root of the tree; held until `Polygon2D.setHeadNode`
     private headNode: BinaryTreeNode<_Polygon2DContour | null> | null = null;
 
     public constructor() {
@@ -29,37 +32,38 @@ export class Polygon2D extends Surface<Ray, RayHit> {
     public addVertex(x: number, y: number, r: number, g: number, b: number): void;
     public addVertex(x: number, y: number, r?: number, g?: number, b?: number): void {
         if (r === undefined) {
-            this.currentLoop.addVertex(x, y);
+            this.currentLoopRef.addVertex(x, y);
             return;
         }
-        this.currentLoop.addVertex(x, y, r, g!, b!);
+        this.currentLoopRef.addVertex(x, y, r, g!, b!);
     }
 
     public pushVertex(x: number, y: number): void {
-        this.currentLoop.pushVertex(x, y);
+        this.currentLoopRef.pushVertex(x, y);
     }
 
     public nextLoop(): void {
-        this.currentLoop = new _Polygon2DContour();
-        this.loops.push(this.currentLoop);
+        this.currentLoopRef = new _Polygon2DContour();
+        this.loops.push(this.currentLoopRef);
     }
 
     public eraseLastLoop(): void {
         let i: number;
-        let loop: _Polygon2DContour;
+        /// BORROW: element of `loops`; valid in this function
+        let loopRef: _Polygon2DContour;
 
         if (this.loops.length > 1) {
             // Remove also the holes of that loop. LRR.
             for (i = 0; i < this.loops.length; ++i) {
-                loop = this.loops[i]!;
-                if (loop.getExteriorContour() === this.loops[this.loops.length - 1]) {
+                loopRef = this.loops[i]!;
+                if (loopRef.getExteriorContour() === this.loops[this.loops.length - 1]) {
                     this.loops.splice(i, 1);
                     --i;
                 }
             }
             if (this.loops.length > 1) {
                 this.loops.splice(this.loops.length - 1, 1);
-                this.currentLoop = this.loops[this.loops.length - 1]!;
+                this.currentLoopRef = this.loops[this.loops.length - 1]!;
             }
             // Rebuild the n-ary tree codified in a binary tree.
             this.classifyContourHoles();
@@ -67,8 +71,9 @@ export class Polygon2D extends Surface<Ray, RayHit> {
     }
 
     public invert(): void {
-        for (const p2DContour of this.loops) {
-            Collections.reverse(p2DContour.getVertices());
+        /// BORROW: element of `loops`; valid in this function
+        for (const p2DContourRef of this.loops) {
+            Collections.reverse(p2DContourRef.getVertices());
         }
     }
 
@@ -76,11 +81,13 @@ export class Polygon2D extends Surface<Ray, RayHit> {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): number[] {
         let v: Vertex2D;
         let i: number;
         let j: number;
 
+        /// OWN: returned to the caller
         const minMax: number[] = [0, 0, 0, 0, 0, 0];
         let minX = Double.MAX_VALUE;
         let minY = Double.MAX_VALUE;
@@ -114,21 +121,26 @@ export class Polygon2D extends Surface<Ray, RayHit> {
     }
 
     /** Java overload `doIntersectionFirstHit(Ray)` returns null; the other false. */
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inOutRay: Ray): Ray | null;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(_inRay: Ray, outHit?: RayHit | null): Ray | null | boolean {
-        if (outHit === undefined) {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(_inRay: Ray, outHitRef?: RayHit | null): Ray | null | boolean {
+        if (outHitRef === undefined) {
             return null;
         }
         return false;
     }
 
-    public override doExtraInformation(_inRay: Ray, _intT: number, _outData: RayHit): void {}
+    /// BORROW: `_outDataRef`: valid during the call
+    public override doExtraInformation(_inRay: Ray, _intT: number, _outDataRef: RayHit): void {}
 
     /**
      * @return the headNode
      */
+    /// ARENA (return): node of the tree of contours; released with the tree
     public getHeadNode(): BinaryTreeNode<_Polygon2DContour | null> | null {
         return this.headNode;
     }
@@ -136,6 +148,7 @@ export class Polygon2D extends Surface<Ray, RayHit> {
     /**
      * @param headNode the headNode to set
      */
+    /// OWN: `headNode`: ownership passes to this object; the previous tree is released here
     public setHeadNode(headNode: BinaryTreeNode<_Polygon2DContour | null> | null): void {
         this.headNode = headNode;
     }
@@ -147,95 +160,107 @@ export class Polygon2D extends Surface<Ray, RayHit> {
     private static readonly EPSILON = 1e-18;
 
     public classifyContourHoles(): void {
-        const polygon: Polygon2D = this;
+        /// BORROW: this object; valid in this function
+        const polygonRef: Polygon2D = this;
         let i: number;
         let j: number;
-        let p2DContour: _Polygon2DContour;
-        let p2DContourTest: _Polygon2DContour;
+        /// BORROW: element of `polygonRef.loops`; valid in this function
+        let p2DContourRef: _Polygon2DContour;
+        /// BORROW: element of `polygonRef.loops`; valid in this function
+        let p2DContourTestRef: _Polygon2DContour;
 
         // Clear temporary tree flags.
-        for (i = 0; i < polygon.loops.length; ++i) {
-            p2DContour = polygon.loops[i]!;
+        for (i = 0; i < polygonRef.loops.length; ++i) {
+            p2DContourRef = polygonRef.loops[i]!;
             // Indicates that the contour is in the binary tree.
-            p2DContour.setFleetingFlag(false);
+            p2DContourRef.setFleetingFlag(false);
             // The contour could be a hole in a previous classification.
-            p2DContour.setExteriorContour(null);
+            p2DContourRef.setExteriorContour(null);
         }
 
         // Head node contains no data.
-        polygon.setHeadNode(new BinaryTreeNode<_Polygon2DContour | null>(null));
+        polygonRef.setHeadNode(new BinaryTreeNode<_Polygon2DContour | null>(null));
 
         const tempList: _Polygon2DContour[] = [];
         // Fill tempList and create the binary tree.
-        for (i = 0; i < polygon.loops.length; ++i) {
-            p2DContour = polygon.loops[i]!;
-            if (p2DContour.isFleetingFlag()) {
+        for (i = 0; i < polygonRef.loops.length; ++i) {
+            p2DContourRef = polygonRef.loops[i]!;
+            if (p2DContourRef.isFleetingFlag()) {
                 // Already in the tree, with one of the contours it contains.
                 continue;
             }
             tempList.length = 0;
-            tempList.push(p2DContour);
-            for (j = i + 1; j < polygon.loops.length; ++j) {
-                p2DContourTest = polygon.loops[j]!;
-                if (!p2DContourTest.isFleetingFlag()) {
+            tempList.push(p2DContourRef);
+            for (j = i + 1; j < polygonRef.loops.length; ++j) {
+                p2DContourTestRef = polygonRef.loops[j]!;
+                if (!p2DContourTestRef.isFleetingFlag()) {
                     // If p2DContourTest is not in the binary tree:
-                    if (Polygon2D.isContourInsideContour(p2DContour.getVertices(), p2DContourTest.getVertices())) {
-                        tempList.push(p2DContourTest);
+                    if (
+                        Polygon2D.isContourInsideContour(p2DContourRef.getVertices(), p2DContourTestRef.getVertices())
+                    ) {
+                        tempList.push(p2DContourTestRef);
                     }
                 }
             }
             // Sorts in descending order (Collections.reverseOrder()).
             Collections.sort(tempList, { compare: (a: _Polygon2DContour, b: _Polygon2DContour) => b.compareTo(a) });
-            Polygon2D.insertListInBinaryTree(tempList, polygon.getHeadNode()!);
+            Polygon2D.insertListInBinaryTree(tempList, polygonRef.getHeadNode()!);
         }
     }
 
+    /// BORROW: `headNodeRef`: valid during the call
     private static insertListInBinaryTree(
         list: _Polygon2DContour[],
-        headNode: BinaryTreeNode<_Polygon2DContour | null>, // Head node is in the 0 level.
+        headNodeRef: BinaryTreeNode<_Polygon2DContour | null>, // Head node is in the 0 level.
     ): void {
         const levelOfContainingContourNode: number[] = [0];
 
         if (list.length === 0) return;
 
-        const p2DContour = list[0]!;
-        const containingContourNode = Polygon2D.findContainingContourNode(
-            p2DContour,
-            headNode,
+        /// BORROW: element of `list`; valid in this function
+        const p2DContourRef = list[0]!;
+        /// BORROW: result of `Polygon2D.findContainingContourNode`; valid in this function
+        const containingContourNodeRef = Polygon2D.findContainingContourNode(
+            p2DContourRef,
+            headNodeRef,
             levelOfContainingContourNode,
         );
-        Polygon2D.insertListInBinaryTreeNode(list, containingContourNode!, levelOfContainingContourNode[0]!);
+        Polygon2D.insertListInBinaryTreeNode(list, containingContourNodeRef!, levelOfContainingContourNode[0]!);
     }
 
+    /// BORROW: `containingListNodeRef`: valid during the call
     private static insertListInBinaryTreeNode(
         list: _Polygon2DContour[],
-        containingListNode: BinaryTreeNode<_Polygon2DContour | null>,
+        containingListNodeRef: BinaryTreeNode<_Polygon2DContour | null>,
         levelOfContainingContourNode: number,
     ): void {
         let i: number;
-        let child: BinaryTreeNode<_Polygon2DContour | null> | null;
-        let lastChild: BinaryTreeNode<_Polygon2DContour | null> | null = null;
-        let p2DContour: _Polygon2DContour;
+        /// ARENA: node of the tree of contours, made here when it is missing; released with the tree
+        let childRef: BinaryTreeNode<_Polygon2DContour | null> | null;
+        /// ARENA: node of the tree of contours; released with the tree
+        let lastChildRef: BinaryTreeNode<_Polygon2DContour | null> | null = null;
+        /// BORROW: element of `list`; valid in this function
+        let p2DContourRef: _Polygon2DContour;
         let levelOfNode: number;
 
         levelOfNode = levelOfContainingContourNode + 1;
-        if (levelOfNode % 2 === 0) list[0]!.setExteriorContour(containingListNode.getData());
+        if (levelOfNode % 2 === 0) list[0]!.setExteriorContour(containingListNodeRef.getData());
 
         // Find the last child of the node and add a new one.
-        child = containingListNode.getChild();
-        if (child === null) {
-            lastChild = new BinaryTreeNode<_Polygon2DContour | null>(list[0]!);
-            containingListNode.setChild(lastChild);
+        childRef = containingListNodeRef.getChild();
+        if (childRef === null) {
+            lastChildRef = new BinaryTreeNode<_Polygon2DContour | null>(list[0]!);
+            containingListNodeRef.setChild(lastChildRef);
         } else {
-            while (child !== null) {
-                lastChild = child;
-                child = child.getSibling();
+            while (childRef !== null) {
+                lastChildRef = childRef;
+                childRef = childRef.getSibling();
             }
-            child = new BinaryTreeNode<_Polygon2DContour | null>(list[0]!);
-            if (lastChild !== null) {
-                lastChild.setSibling(child);
+            childRef = new BinaryTreeNode<_Polygon2DContour | null>(list[0]!);
+            if (lastChildRef !== null) {
+                lastChildRef.setSibling(childRef);
             }
-            lastChild = child;
+            lastChildRef = childRef;
         }
         // Indicates that the contour is in the binary tree.
         list[0]!.setFleetingFlag(true);
@@ -243,15 +268,15 @@ export class Polygon2D extends Surface<Ray, RayHit> {
         // Fill the binary tree with the rest of elements of list.
         for (i = 1; i < list.length; ++i) {
             ++levelOfNode;
-            p2DContour = list[i]!;
+            p2DContourRef = list[i]!;
             if (levelOfNode % 2 === 0) {
                 // Is a hole.
-                p2DContour.setExteriorContour(lastChild.getData());
+                p2DContourRef.setExteriorContour(lastChildRef.getData());
             }
-            child = new BinaryTreeNode<_Polygon2DContour | null>(p2DContour);
-            lastChild.setChild(child);
-            child.getData()!.setFleetingFlag(true);
-            lastChild = child;
+            childRef = new BinaryTreeNode<_Polygon2DContour | null>(p2DContourRef);
+            lastChildRef.setChild(childRef);
+            childRef.getData()!.setFleetingFlag(true);
+            lastChildRef = childRef;
         }
     }
 
@@ -260,31 +285,33 @@ export class Polygon2D extends Surface<Ray, RayHit> {
      * represented by headNode.
      * @param levelOfContainingContourNode is zero based. This array contains one element.
      */
+    /// BORROW: `p2DContourRef`, `headNodeRef`: valid during the call
     private static findContainingContourNode(
-        p2DContour: _Polygon2DContour,
-        headNode: BinaryTreeNode<_Polygon2DContour | null> | null,
+        p2DContourRef: _Polygon2DContour,
+        headNodeRef: BinaryTreeNode<_Polygon2DContour | null> | null,
         levelOfContainingContourNode: number[],
     ): BinaryTreeNode<_Polygon2DContour | null> | null {
         let isTheContainingContourNode: boolean;
-        let child: BinaryTreeNode<_Polygon2DContour | null> | null;
+        /// BORROW: result of `BinaryTreeNode.getChild`, result of `BinaryTreeNode.getSibling`; valid in this function
+        let childRef: BinaryTreeNode<_Polygon2DContour | null> | null;
         levelOfContainingContourNode[0] = 0;
 
-        while (headNode !== null) {
-            child = headNode.getChild();
+        while (headNodeRef !== null) {
+            childRef = headNodeRef.getChild();
             isTheContainingContourNode = true;
-            while (child !== null) {
-                if (Polygon2D.isContourInsideContour(p2DContour.getVertices(), child.getData()!.getVertices())) {
+            while (childRef !== null) {
+                if (Polygon2D.isContourInsideContour(p2DContourRef.getVertices(), childRef.getData()!.getVertices())) {
                     isTheContainingContourNode = false;
-                    headNode = child;
+                    headNodeRef = childRef;
                     ++levelOfContainingContourNode[0]!;
                     break;
                 }
-                child = child.getSibling();
+                childRef = childRef.getSibling();
             }
-            if (isTheContainingContourNode) return headNode;
+            if (isTheContainingContourNode) return headNodeRef;
         }
         // Reaches here only if headNode == null.
-        return headNode;
+        return headNodeRef;
     }
 
     /**

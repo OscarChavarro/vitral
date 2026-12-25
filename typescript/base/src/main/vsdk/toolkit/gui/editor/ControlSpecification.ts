@@ -32,6 +32,7 @@ export class ControlSpecification {
     @param specification string in "type;name;valid interval" format
     @return the parsed specification, or null if the string is malformed
     */
+    /// OWN (return): new object; the caller owns it
     public static parse(specification: string | null): ControlSpecification | null {
         if (specification === null) {
             ControlSpecification.reportMalformed(specification, "null specification");

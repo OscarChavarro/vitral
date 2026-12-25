@@ -27,7 +27,8 @@ export class CubicSolver {
      * they are obtained from the quadratic equation which remains after dividing by
      * the large one. The lowest root goes first, as in the general case.
      */
-    private static solveWithDominantRoot(a: number, b: number, c: number, roots: number[]): number {
+    /// BORROW: `rootsRef`: valid during the call
+    private static solveWithDominantRoot(a: number, b: number, c: number, rootsRef: number[]): number {
         // The large root is a * u, so there are no powers of a which can overflow
         const linear = b / a / a;
         const constant = c / a / a / a;
@@ -44,21 +45,23 @@ export class CubicSolver {
         const smallRootCount = QuadraticSolver.solve(quadratic, smallRoots);
         let rootCount = 0;
         if (dominantRoot < 0.0) {
-            roots[rootCount++] = dominantRoot;
+            rootsRef[rootCount++] = dominantRoot;
         }
         for (let i = smallRootCount - 1; i >= 0; i--) {
-            roots[rootCount++] = smallRoots[i]!;
+            rootsRef[rootCount++] = smallRoots[i]!;
         }
         if (dominantRoot >= 0.0) {
-            roots[rootCount++] = dominantRoot;
+            rootsRef[rootCount++] = dominantRoot;
         }
         return rootCount;
     }
 
-    public static solve(coefficients: ArrayLike<number>, roots: number[]): number;
-    public static solve(coefficients: ArrayLike<number>, offset: number, roots: number[]): number;
+    /// BORROW: `coefficientsRef`, `rootsRef`: valid during the call
+    public static solve(coefficientsRef: ArrayLike<number>, rootsRef: number[]): number;
+    /// BORROW: `coefficientsRef`, `rootsRef`: valid during the call
+    public static solve(coefficientsRef: ArrayLike<number>, offset: number, rootsRef: number[]): number;
     public static solve(
-        coefficients: ArrayLike<number>,
+        coefficientsRef: ArrayLike<number>,
         offsetOrRoots: number | number[],
         maybeRoots?: number[],
     ): number {
@@ -75,18 +78,18 @@ export class CubicSolver {
         let firstNormalizedCoefficient: number;
         let secondNormalizedCoefficient: number;
         let thirdNormalizedCoefficient: number;
-        const leadingCoefficient = coefficients[offset]!;
+        const leadingCoefficient = coefficientsRef[offset]!;
         if (leadingCoefficient === 0.0) {
-            return QuadraticSolver.solve(coefficients, offset + 1, roots);
+            return QuadraticSolver.solve(coefficientsRef, offset + 1, roots);
         }
         if (leadingCoefficient !== 1.0) {
-            firstNormalizedCoefficient = coefficients[offset + 1]! / leadingCoefficient;
-            secondNormalizedCoefficient = coefficients[offset + 2]! / leadingCoefficient;
-            thirdNormalizedCoefficient = coefficients[offset + 3]! / leadingCoefficient;
+            firstNormalizedCoefficient = coefficientsRef[offset + 1]! / leadingCoefficient;
+            secondNormalizedCoefficient = coefficientsRef[offset + 2]! / leadingCoefficient;
+            thirdNormalizedCoefficient = coefficientsRef[offset + 3]! / leadingCoefficient;
         } else {
-            firstNormalizedCoefficient = coefficients[offset + 1]!;
-            secondNormalizedCoefficient = coefficients[offset + 2]!;
-            thirdNormalizedCoefficient = coefficients[offset + 3]!;
+            firstNormalizedCoefficient = coefficientsRef[offset + 1]!;
+            secondNormalizedCoefficient = coefficientsRef[offset + 2]!;
+            thirdNormalizedCoefficient = coefficientsRef[offset + 3]!;
         }
         const magnitude = CubicSolver.absoluteValue(firstNormalizedCoefficient);
         if (

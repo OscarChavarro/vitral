@@ -104,9 +104,12 @@ export class RefinementWorkerInput {
     private constructor() {}
 
     /** Main thread, first parallel Jacobi iteration: the input of the workers */
-    public static capture(galerkinState: GalerkinState, epsilon: number): RefinementWorkerInputData {
-        const visibility = galerkinState.getVisibility();
-        const visibilityDescription = visibility === null ? null : visibility.describeForWorkers(epsilon);
+    /// BORROW: `galerkinStateRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static capture(galerkinStateRef: GalerkinState, epsilon: number): RefinementWorkerInputData {
+        /// BORROW: result of `GalerkinState.getVisibility`; valid in this function
+        const visibilityRef = galerkinStateRef.getVisibility();
+        const visibilityDescription = visibilityRef === null ? null : visibilityRef.describeForWorkers(epsilon);
         if (visibilityDescription === null) {
             VsdkLogger.reportMessage(
                 null,
@@ -115,12 +118,14 @@ export class RefinementWorkerInput {
                 "The visibility query of the host can not be described for the workers",
             );
         }
+        /// OWN: released at the end of this function
         const allocator = new SharedArrayAllocator(new SharedRegion());
         const maximumVertices = RefinementWorkerInput.MAXIMUM_FACE_VERTICES;
 
         // The face table
-        const faces = galerkinState.getFaces()!;
-        const numberOfFaces = faces.getNumberOfFaces();
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this function
+        const facesRef = galerkinStateRef.getFaces()!;
+        const numberOfFaces = facesRef.getNumberOfFaces();
         const faceVertices = allocator.allocateInt32(numberOfFaces);
         const facePositions = allocator.allocateFloat64(3 * maximumVertices * numberOfFaces);
         const faceRd = allocator.allocateFloat64(3 * numberOfFaces);
@@ -128,28 +133,30 @@ export class RefinementWorkerInput {
         const faceLightSource = allocator.allocateInt32(numberOfFaces);
         const faceTwin = allocator.allocateInt32(numberOfFaces);
         for (let f = 0; f < numberOfFaces; f++) {
-            const face = faces.getFace(f);
-            faceVertices[f] = face.getNumberOfVertices();
-            for (let i = 0; i < face.getNumberOfVertices(); i++) {
-                const position = face.getPosition(i);
+            /// BORROW: result of `GalerkinFaceTable.getFace`; valid in this function
+            const faceRef = facesRef.getFace(f);
+            faceVertices[f] = faceRef.getNumberOfVertices();
+            for (let i = 0; i < faceRef.getNumberOfVertices(); i++) {
+                const position = faceRef.getPosition(i);
                 const k = 3 * (maximumVertices * f + i);
                 facePositions[k] = position.x();
                 facePositions[k + 1] = position.y();
                 facePositions[k + 2] = position.z();
             }
-            RefinementWorkerInput.putColor(faceRd, f, faces.getRd(f));
-            RefinementWorkerInput.putColor(faceEd, f, faces.getEd(f));
-            faceLightSource[f] = faces.isLightSource(f) ? 1 : 0;
-            faceTwin[f] = faces.getTwin(f);
+            RefinementWorkerInput.putColor(faceRd, f, facesRef.getRd(f));
+            RefinementWorkerInput.putColor(faceEd, f, facesRef.getEd(f));
+            faceLightSource[f] = facesRef.isLightSource(f) ? 1 : 0;
+            faceTwin[f] = facesRef.getTwin(f);
         }
-        const faceOrder = allocator.allocateInt32(faces.getNumberOfOrderedFaces());
-        for (let k = 0; k < faces.getNumberOfOrderedFaces(); k++) {
-            faceOrder[k] = faces.getFaceInOrder(k);
+        const faceOrder = allocator.allocateInt32(facesRef.getNumberOfOrderedFaces());
+        for (let k = 0; k < facesRef.getNumberOfOrderedFaces(); k++) {
+            faceOrder[k] = facesRef.getFaceInOrder(k);
         }
 
         // The geometry table
-        const geometries = galerkinState.getGeometries()!;
-        const numberOfNodes = geometries.getNumberOfNodes();
+        /// BORROW: result of `GalerkinState.getGeometries`; valid in this function
+        const geometriesRef = galerkinStateRef.getGeometries()!;
+        const numberOfNodes = geometriesRef.getNumberOfNodes();
         const nodeKind = allocator.allocateInt32(numberOfNodes);
         const nodeBounded = allocator.allocateInt32(numberOfNodes);
         const nodeBounds = allocator.allocateFloat64(6 * numberOfNodes);
@@ -159,34 +166,34 @@ export class RefinementWorkerInput {
         const nodeNumberOfItems = allocator.allocateInt32(numberOfNodes);
         let numberOfItems = 0;
         for (let n = 0; n < numberOfNodes; n++) {
-            numberOfItems += geometries.getNumberOfItems(n);
+            numberOfItems += geometriesRef.getNumberOfItems(n);
         }
         const nodeItems = allocator.allocateInt32(numberOfItems);
         let item = 0;
         for (let n = 0; n < numberOfNodes; n++) {
-            nodeKind[n] = geometries.getKind(n);
-            nodeBounded[n] = geometries.isBounded(n) ? 1 : 0;
-            const bounds = geometries.getBounds(n);
+            nodeKind[n] = geometriesRef.getKind(n);
+            nodeBounded[n] = geometriesRef.isBounded(n) ? 1 : 0;
+            const bounds = geometriesRef.getBounds(n);
             for (let axis = 0; axis < 3; axis++) {
                 nodeBounds[6 * n + axis] = bounds.getMin().component(axis);
                 nodeBounds[6 * n + 3 + axis] = bounds.getMax().component(axis);
             }
-            nodeFirstFace[n] = geometries.getFirstFace(n);
-            nodeLastFace[n] = geometries.getLastFace(n);
+            nodeFirstFace[n] = geometriesRef.getFirstFace(n);
+            nodeLastFace[n] = geometriesRef.getLastFace(n);
             nodeFirstItem[n] = item;
-            nodeNumberOfItems[n] = geometries.getNumberOfItems(n);
-            for (let i = 0; i < geometries.getNumberOfItems(n); i++) {
-                nodeItems[item++] = geometries.getItem(n, i);
+            nodeNumberOfItems[n] = geometriesRef.getNumberOfItems(n);
+            for (let i = 0; i < geometriesRef.getNumberOfItems(n); i++) {
+                nodeItems[item++] = geometriesRef.getItem(n, i);
             }
         }
-        const sceneWorldNodes = geometries.getSceneWorld();
+        const sceneWorldNodes = geometriesRef.getSceneWorld();
         const sceneWorld = allocator.allocateInt32(sceneWorldNodes.length);
         for (let i = 0; i < sceneWorldNodes.length; i++) {
             sceneWorld[i] = sceneWorldNodes[i]!;
         }
 
         // The radiometry
-        const summary = galerkinState.getRadiometry();
+        const summary = galerkinStateRef.getRadiometry();
         const radiometry = allocator.allocateFloat64(10);
         radiometry[0] = summary.getTotalArea();
         RefinementWorkerInput.putColorAt(radiometry, 1, summary.getMaxSelfEmittedRadiance());
@@ -197,9 +204,10 @@ export class RefinementWorkerInput {
         const faceElements = allocator.allocateInt32(numberOfFaces);
         const faceElementIds = allocator.allocateInt32(numberOfFaces);
         for (let f = 0; f < numberOfFaces; f++) {
-            const element = galerkinState.topLevelElementOrNull(f);
-            faceElements[f] = element === null ? -1 : element.getNumber();
-            faceElementIds[f] = element === null ? 0 : element.getId();
+            /// ARENA: result of `GalerkinState.topLevelElementOrNull`; valid in this function
+            const elementRef = galerkinStateRef.topLevelElementOrNull(f);
+            faceElements[f] = elementRef === null ? -1 : elementRef.getNumber();
+            faceElementIds[f] = elementRef === null ? 0 : elementRef.getId();
         }
 
         // The clusters, from the top cluster down, children first
@@ -207,16 +215,18 @@ export class RefinementWorkerInput {
         const visit = (cluster: GalerkinElement): void => {
             const children = cluster.getIrregularSubElements();
             for (let i = 0; children !== null && i < children.length; i++) {
-                const child = children[i]!;
-                if (child.isCluster()) {
-                    visit(child);
+                /// BORROW: element of `children`; valid in this function
+                const childRef = children[i]!;
+                if (childRef.isCluster()) {
+                    visit(childRef);
                 }
             }
             clusters.push(cluster);
         };
-        const topCluster = galerkinState.getTopCluster();
-        if (topCluster !== null && topCluster.isCluster()) {
-            visit(topCluster);
+        /// ARENA: result of `GalerkinState.getTopCluster`; valid in this function
+        const topClusterRef = galerkinStateRef.getTopCluster();
+        if (topClusterRef !== null && topClusterRef.isCluster()) {
+            visit(topClusterRef);
         }
         const numberOfClusters = clusters.length;
         let numberOfChildren = 0;
@@ -232,11 +242,12 @@ export class RefinementWorkerInput {
         const clusterChildren = allocator.allocateInt32(numberOfChildren);
         let k = 0;
         for (let c = 0; c < numberOfClusters; c++) {
-            const cluster = clusters[c]!;
-            clusterElements[c] = cluster.getNumber();
-            clusterElementIds[c] = cluster.getId();
-            clusterNodes[c] = cluster.getNode();
-            const children = cluster.getIrregularSubElements();
+            /// BORROW: element of `clusters`; valid in this function
+            const clusterRef = clusters[c]!;
+            clusterElements[c] = clusterRef.getNumber();
+            clusterElementIds[c] = clusterRef.getId();
+            clusterNodes[c] = clusterRef.getNode();
+            const children = clusterRef.getIrregularSubElements();
             clusterFirstChildren[c] = k;
             clusterChildCounts[c] = children === null ? -1 : children.length;
             for (let i = 0; children !== null && i < children.length; i++) {
@@ -247,7 +258,7 @@ export class RefinementWorkerInput {
         return {
             visibility: visibilityDescription,
             epsilon,
-            options: galerkinState.describeOptions(),
+            options: galerkinStateRef.describeOptions(),
             faceVertices,
             facePositions,
             faceRd,
@@ -263,7 +274,7 @@ export class RefinementWorkerInput {
             nodeFirstItem,
             nodeNumberOfItems,
             nodeItems,
-            clusterRoot: geometries.getClusterRoot(),
+            clusterRoot: geometriesRef.getClusterRoot(),
             sceneWorld,
             radiometry,
             faceElements,
@@ -274,7 +285,7 @@ export class RefinementWorkerInput {
             clusterFirstChildren,
             clusterChildCounts,
             clusterChildren,
-            topCluster: topCluster === null ? -1 : topCluster.getNumber(),
+            topCluster: topClusterRef === null ? -1 : topClusterRef.getNumber(),
         };
     }
 
@@ -293,62 +304,72 @@ export class RefinementWorkerInput {
     }
 
     /** Worker: the face table of the main thread's state, rebuilt from the input */
-    private static restoreFaces(data: RefinementWorkerInputData): GalerkinFaceTable {
+    /// BORROW: `dataRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    private static restoreFaces(dataRef: RefinementWorkerInputData): GalerkinFaceTable {
+        /// OWN: returned to the caller
         const faces = new GalerkinFaceTable();
         const maximumVertices = RefinementWorkerInput.MAXIMUM_FACE_VERTICES;
-        for (let k = 0; k < data.faceOrder.length; k++) {
-            const f = data.faceOrder[k]!;
-            const numberOfVertices = data.faceVertices[f]!;
+        for (let k = 0; k < dataRef.faceOrder.length; k++) {
+            const f = dataRef.faceOrder[k]!;
+            const numberOfVertices = dataRef.faceVertices[f]!;
             const positions: Vector3Dd[] = [];
             for (let i = 0; i < numberOfVertices; i++) {
                 const p = 3 * (maximumVertices * f + i);
                 positions.push(
-                    new Vector3Dd(data.facePositions[p]!, data.facePositions[p + 1]!, data.facePositions[p + 2]!),
+                    new Vector3Dd(
+                        dataRef.facePositions[p]!,
+                        dataRef.facePositions[p + 1]!,
+                        dataRef.facePositions[p + 2]!,
+                    ),
                 );
             }
             faces.addFace(
                 f,
                 new PlanarFace(numberOfVertices, positions),
-                RefinementWorkerInput.colorAt(data.faceRd, 3 * f),
-                RefinementWorkerInput.colorAt(data.faceEd, 3 * f),
-                data.faceLightSource[f]! !== 0,
-                data.faceTwin[f]!,
+                RefinementWorkerInput.colorAt(dataRef.faceRd, 3 * f),
+                RefinementWorkerInput.colorAt(dataRef.faceEd, 3 * f),
+                dataRef.faceLightSource[f]! !== 0,
+                dataRef.faceTwin[f]!,
             );
         }
         return faces;
     }
 
     /** Worker: the geometry table of the main thread's state, rebuilt from the input */
-    private static restoreGeometries(data: RefinementWorkerInputData): GalerkinGeometryTable {
+    /// BORROW: `dataRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    private static restoreGeometries(dataRef: RefinementWorkerInputData): GalerkinGeometryTable {
+        /// OWN: returned to the caller
         const geometries = new GalerkinGeometryTable();
-        const numberOfNodes = data.nodeKind.length;
+        const numberOfNodes = dataRef.nodeKind.length;
         for (let n = 0; n < numberOfNodes; n++) {
             const b = 6 * n;
             const bounds = new AxisAlignedBoundingBox(
-                new Vector3Dd(data.nodeBounds[b]!, data.nodeBounds[b + 1]!, data.nodeBounds[b + 2]!),
-                new Vector3Dd(data.nodeBounds[b + 3]!, data.nodeBounds[b + 4]!, data.nodeBounds[b + 5]!),
+                new Vector3Dd(dataRef.nodeBounds[b]!, dataRef.nodeBounds[b + 1]!, dataRef.nodeBounds[b + 2]!),
+                new Vector3Dd(dataRef.nodeBounds[b + 3]!, dataRef.nodeBounds[b + 4]!, dataRef.nodeBounds[b + 5]!),
             );
             geometries.addNode(
-                data.nodeKind[n]! as GalerkinGeometryNodeKind,
-                data.nodeBounded[n]! !== 0,
+                dataRef.nodeKind[n]! as GalerkinGeometryNodeKind,
+                dataRef.nodeBounded[n]! !== 0,
                 bounds,
-                data.nodeFirstFace[n]!,
-                data.nodeLastFace[n]!,
+                dataRef.nodeFirstFace[n]!,
+                dataRef.nodeLastFace[n]!,
             );
         }
         for (let n = 0; n < numberOfNodes; n++) {
             const items: number[] = [];
-            const first = data.nodeFirstItem[n]!;
-            for (let i = 0; i < data.nodeNumberOfItems[n]!; i++) {
-                items.push(data.nodeItems[first + i]!);
+            const first = dataRef.nodeFirstItem[n]!;
+            for (let i = 0; i < dataRef.nodeNumberOfItems[n]!; i++) {
+                items.push(dataRef.nodeItems[first + i]!);
             }
             if (items.length > 0) {
                 geometries.setItems(n, items);
             }
         }
-        geometries.setClusterRoot(data.clusterRoot);
-        for (let i = 0; i < data.sceneWorld.length; i++) {
-            geometries.addToSceneWorld(data.sceneWorld[i]!);
+        geometries.setClusterRoot(dataRef.clusterRoot);
+        for (let i = 0; i < dataRef.sceneWorld.length; i++) {
+            geometries.addToSceneWorld(dataRef.sceneWorld[i]!);
         }
         return geometries;
     }
@@ -358,19 +379,26 @@ export class RefinementWorkerInput {
     of the main thread's state, with the visibility query the restorer makes
     from the description of the host's one
     */
+    /// BORROW: `dataRef`, `elementsRef`, `linksRef`, `listsRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
     public static restore(
-        data: RefinementWorkerInputData,
-        elements: GalerkinElementTable,
-        links: GalerkinLinkTable,
-        lists: GalerkinLinkListTable,
+        dataRef: RefinementWorkerInputData,
+        elementsRef: GalerkinElementTable,
+        linksRef: GalerkinLinkTable,
+        listsRef: GalerkinLinkListTable,
         visibilityRestorer: GalerkinVisibilityRestorer,
     ): RefinementWorkerSetup {
-        const faces = RefinementWorkerInput.restoreFaces(data);
-        const geometries = RefinementWorkerInput.restoreGeometries(data);
-        const visibility = visibilityRestorer(data.visibility, data.epsilon);
+        /// OWN: handed to a new record
+        const faces = RefinementWorkerInput.restoreFaces(dataRef);
+        /// OWN: handed to a new record
+        const geometries = RefinementWorkerInput.restoreGeometries(dataRef);
+        /// BORROW: object of another owner; valid in this function
+        const visibilityRef = visibilityRestorer(dataRef.visibility, dataRef.epsilon);
 
         // The occluder candidate lists, as GalerkinSolver builds them
+        /// OWN: handed to a new record
         const clusterWorld = new GalerkinCandidateList();
+        /// OWN: handed to a new record
         const sceneWorld = new GalerkinCandidateList();
         for (let i = 0; i < geometries.getClusterWorld().length; i++) {
             clusterWorld.addNode(geometries.getClusterWorld()[i]!);
@@ -381,17 +409,19 @@ export class RefinementWorkerInput {
 
         // Only the maxima of the direct potentials are read by the refinement:
         // they come with every iteration (RefinementWorkers)
+        /// OWN: handed to a new record
         const directPotentials = new GalerkinDirectPotentials();
         directPotentials.setNumberOfFaces(faces.getNumberOfFaces());
 
-        const r = data.radiometry;
+        const r = dataRef.radiometry;
+        /// OWN: handed to a new record
         const galerkinState = new GalerkinState();
-        galerkinState.restoreOptions(data.options);
-        galerkinState.setAttachedTables(elements, links, lists);
+        galerkinState.restoreOptions(dataRef.options);
+        galerkinState.setAttachedTables(elementsRef, linksRef, listsRef);
         galerkinState.setFaces(faces);
         galerkinState.setGeometries(geometries);
         galerkinState.setWorlds(clusterWorld, sceneWorld);
-        galerkinState.setVisibility(visibility, visibility.newWorkspace());
+        galerkinState.setVisibility(visibilityRef, visibilityRef.newWorkspace());
         galerkinState.setRadiometry(
             new GalerkinRadiometry(
                 r[0]!,
@@ -405,32 +435,34 @@ export class RefinementWorkerInput {
 
         // The handles of the elements of the initialization
         const made: GalerkinElement[] = [];
-        const numberOfFaces = data.faceElements.length;
+        const numberOfFaces = dataRef.faceElements.length;
         for (let f = 0; f < numberOfFaces; f++) {
-            if (data.faceElements[f]! < 0) {
+            if (dataRef.faceElements[f]! < 0) {
                 continue;
             }
+            /// OWN: handed to `GalerkinState.setTopLevelElement`, handed to list `made`
             const element = new GalerkinElement(
                 galerkinState,
-                data.faceElements[f]!,
-                elements,
+                dataRef.faceElements[f]!,
+                elementsRef,
                 GalerkinElement.ATTACHED_TOP_OR_CLUSTER,
             );
-            element.attachTopLevel(data.faceElementIds[f]!, f);
+            element.attachTopLevel(dataRef.faceElementIds[f]!, f);
             galerkinState.setTopLevelElement(f, element);
             made.push(element);
         }
-        const numberOfClusters = data.clusterElements.length;
+        const numberOfClusters = dataRef.clusterElements.length;
         const clusters: GalerkinElement[] = [];
         for (let c = 0; c < numberOfClusters; c++) {
-            const node = data.clusterNodes[c]!;
+            const node = dataRef.clusterNodes[c]!;
+            /// OWN: handed to list `clusters`, handed to list `made`
             const element = new GalerkinElement(
                 galerkinState,
-                data.clusterElements[c]!,
-                elements,
+                dataRef.clusterElements[c]!,
+                elementsRef,
                 GalerkinElement.ATTACHED_TOP_OR_CLUSTER,
             );
-            element.attachCluster(data.clusterElementIds[c]!, node);
+            element.attachCluster(dataRef.clusterElementIds[c]!, node);
             galerkinState.setClusterElement(node, element);
             clusters.push(element);
             made.push(element);
@@ -439,26 +471,26 @@ export class RefinementWorkerInput {
             made[i]!.attachParentFromColumn();
         }
         for (let c = 0; c < numberOfClusters; c++) {
-            const count = data.clusterChildCounts[c]!;
+            const count = dataRef.clusterChildCounts[c]!;
             if (count < 0) {
                 continue;
             }
-            const first = data.clusterFirstChildren[c]!;
+            const first = dataRef.clusterFirstChildren[c]!;
             const children: GalerkinElement[] = [];
             for (let i = 0; i < count; i++) {
-                children.push(elements.getElement(data.clusterChildren[first + i]!)!);
+                children.push(elementsRef.getElement(dataRef.clusterChildren[first + i]!)!);
             }
             clusters[c]!.setIrregularSubElements(children);
         }
-        galerkinState.setTopCluster(data.topCluster < 0 ? null : elements.getElement(data.topCluster));
+        galerkinState.setTopCluster(dataRef.topCluster < 0 ? null : elementsRef.getElement(dataRef.topCluster));
         return {
             galerkinState,
-            epsilon: data.epsilon,
+            epsilon: dataRef.epsilon,
             faces,
             geometries,
             clusterWorld,
             sceneWorld,
-            visibility,
+            visibility: visibilityRef,
             directPotentials,
         };
     }

@@ -223,10 +223,11 @@ export class MidiPortSynthesizer implements MidiSynthesizer {
     /**
     Silence: what is heard comes from the port
     */
-    public render(samples: Int16Array, firstFrame: number, inFrames: number): void {
+    /// BORROW: `samplesRef`: valid during the call
+    public render(samplesRef: Int16Array, firstFrame: number, inFrames: number): void {
         this.timeOfTheNextFrame();
         for (let i = 2 * firstFrame; i < 2 * (firstFrame + inFrames); i++) {
-            samples[i] = 0;
+            samplesRef[i] = 0;
         }
         this.frames += inFrames;
     }

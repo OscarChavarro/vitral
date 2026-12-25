@@ -1,52 +1,58 @@
 import { CircularListLink } from "./CircularListLink.js";
 
 export class CircularListBase {
-    private last: CircularListLink | null;
+    /// ARENA: last link of the ring, or null; whoever adds the links owns them
+    private lastRef: CircularListLink | null;
 
     public constructor() {
-        this.last = null;
+        this.lastRef = null;
     }
 
-    public addLink(data: CircularListLink): void {
-        if (this.last !== null) {
-            data.setNextLink(this.last.getNextLink());
+    /// ARENA: `dataRef`: kept in attribute `lastRef`
+    public addLink(dataRef: CircularListLink): void {
+        if (this.lastRef !== null) {
+            dataRef.setNextLink(this.lastRef.getNextLink());
         } else {
-            this.last = data;
+            this.lastRef = dataRef;
         }
-        this.last.setNextLink(data);
+        this.lastRef.setNextLink(dataRef);
     }
 
-    public appendLink(data: CircularListLink): void {
-        if (this.last !== null) {
-            data.setNextLink(this.last.getNextLink());
-            this.last.setNextLink(data);
-            this.last = data;
+    /// ARENA: `dataRef`: kept in attribute `lastRef`
+    public appendLink(dataRef: CircularListLink): void {
+        if (this.lastRef !== null) {
+            dataRef.setNextLink(this.lastRef.getNextLink());
+            this.lastRef.setNextLink(dataRef);
+            this.lastRef = dataRef;
         } else {
-            this.last = data;
-            data.setNextLink(data);
+            this.lastRef = dataRef;
+            dataRef.setNextLink(dataRef);
         }
     }
 
+    /// ARENA (return): `firstRef`
     public remove(): CircularListLink | null {
-        if (this.last === null) {
+        if (this.lastRef === null) {
             return null;
         }
 
-        const first = this.last.getNextLink() as CircularListLink;
-        if (first === this.last) {
-            this.last = null;
+        /// ARENA: result of `CircularListLink.getNextLink`; valid in this function
+        const firstRef = this.lastRef.getNextLink() as CircularListLink;
+        if (firstRef === this.lastRef) {
+            this.lastRef = null;
         } else {
-            this.last.setNextLink(first.getNextLink());
+            this.lastRef.setNextLink(firstRef.getNextLink());
         }
 
-        return first;
+        return firstRef;
     }
 
     public clear(): void {
-        this.last = null;
+        this.lastRef = null;
     }
 
+    /// ARENA (return): attribute `lastRef`
     public lastLink(): CircularListLink | null {
-        return this.last;
+        return this.lastRef;
     }
 }

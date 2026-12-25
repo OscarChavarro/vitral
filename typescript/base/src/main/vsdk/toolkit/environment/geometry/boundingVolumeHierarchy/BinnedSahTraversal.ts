@@ -11,16 +11,17 @@ engine).
 */
 export class BinnedSahTraversal {
     /** The `visitLeaf` of the visitors with `visit(primitive, inOutBestT)` */
+    /// BORROW: `orderRef`: valid during the call
     public static visitPrimitives<Visitor extends BinnedSahStoppingLeafVisitor>(
         visitor: Visitor,
-        order: Int32Array,
+        orderRef: Int32Array,
         first: number,
         count: number,
         inOutBestT: number[],
         entryTests: number[],
     ): boolean {
         for (let i = first; i < first + count; i++) {
-            if (visitor.visit(order[i]!, inOutBestT)) {
+            if (visitor.visit(orderRef[i]!, inOutBestT)) {
                 entryTests[0] = entryTests[0]! + i - first + 1;
                 return true;
             }
@@ -37,10 +38,12 @@ export class BinnedSahTraversal {
     @param visitor its `visitLeaf` ends the traversal by returning true
     @param inOutBestT, nodeVisits, entryTests one-element input/output holders
     */
+    /// BORROW: `boundsRef`, `linksRef`: valid during the call
+    /// BORROW: `orderRef`: primitive order array of the hierarchy; valid during the traversal
     public static traverseNodes<Visitor extends BinnedSahTraversal.LeafVisitor>(
-        bounds: Float64Array,
-        links: Int32Array,
-        order: Int32Array,
+        boundsRef: Float64Array,
+        linksRef: Int32Array,
+        orderRef: Int32Array,
         ray: Ray,
         visitor: Visitor,
         inOutBestT: number[],
@@ -70,8 +73,8 @@ export class BinnedSahTraversal {
             const b = 6 * n;
             let tNear = 0.0;
             let tFar = tMax;
-            let lo = bounds[b]!;
-            let hi = bounds[b + 3]!;
+            let lo = boundsRef[b]!;
+            let hi = boundsRef[b + 3]!;
             if (lo > hi) {
                 return -1.0;
             }
@@ -93,8 +96,8 @@ export class BinnedSahTraversal {
                     return -1.0;
                 }
             }
-            lo = bounds[b + 1]!;
-            hi = bounds[b + 4]!;
+            lo = boundsRef[b + 1]!;
+            hi = boundsRef[b + 4]!;
             if (lo > hi) {
                 return -1.0;
             }
@@ -116,8 +119,8 @@ export class BinnedSahTraversal {
                     return -1.0;
                 }
             }
-            lo = bounds[b + 2]!;
-            hi = bounds[b + 5]!;
+            lo = boundsRef[b + 2]!;
+            hi = boundsRef[b + 5]!;
             if (lo > hi) {
                 return -1.0;
             }
@@ -160,10 +163,10 @@ export class BinnedSahTraversal {
             }
             const node = nodeStack[sp]!;
             visits++;
-            const first = links[2 * node]!;
-            const count = links[2 * node + 1]!;
+            const first = linksRef[2 * node]!;
+            const count = linksRef[2 * node + 1]!;
             if (count > 0) {
-                if (visitor.visitLeaf(order, first, count, inOutBestT, entryTests)) {
+                if (visitor.visitLeaf(orderRef, first, count, inOutBestT, entryTests)) {
                     nodeVisits[0] = nodeVisits[0]! + visits;
                     return true;
                 }

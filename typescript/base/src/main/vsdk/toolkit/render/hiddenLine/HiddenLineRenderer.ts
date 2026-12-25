@@ -40,16 +40,33 @@ symbol stays traceable, and not re-exported by the package barrel.
 */
 export class _AppelEdgeSegment extends RenderingElement {
     /// Distance from start to end with respect to line parameter
-    public lineParameter = 0.0;
+    private lineParameter = 0.0;
     /// Change in quantitative invisibility when the edge crosses this boundary,
     /// computed at detection from Appel's image-space side rule. Coincident
     /// crossings are merged by SUMMING their deltaQI so none is lost. 0 for the
     /// synthetic t=0 / t=1 bounds.
-    public deltaQI = 0;
+    private deltaQI = 0;
 
-    public compareTo(other: _AppelEdgeSegment): number {
-        if (this.lineParameter < other.lineParameter - VSDK.EPSILON) return -1;
-        else if (this.lineParameter > other.lineParameter + VSDK.EPSILON) return 1;
+    public getLineParameter(): number {
+        return this.lineParameter;
+    }
+
+    public setLineParameter(value: number): void {
+        this.lineParameter = value;
+    }
+
+    public getDeltaQI(): number {
+        return this.deltaQI;
+    }
+
+    public setDeltaQI(value: number): void {
+        this.deltaQI = value;
+    }
+
+    /// BORROW: `otherRef`: valid during the call
+    public compareTo(otherRef: _AppelEdgeSegment): number {
+        if (this.lineParameter < otherRef.lineParameter - VSDK.EPSILON) return -1;
+        else if (this.lineParameter > otherRef.lineParameter + VSDK.EPSILON) return 1;
         return 0;
     }
 }
@@ -73,13 +90,18 @@ export class _AppelEdgeCache extends RenderingElement {
     private end: Vector3Dd = null as unknown as Vector3Dd;
     /// direction = end - start
     private direction: Vector3Dd = null as unknown as Vector3Dd;
-    private ownerBody: SimpleBody | null = null;
-    /// `visibleEdgeForContourLine` contains an explicit reference to the
+    /// BORROW: body of the scene of the caller; must outlive the rendering
+    private ownerBodyRef: SimpleBody | null = null;
+    /// `visibleEdgeForContourLineRef` contains an explicit reference to the
     /// planar surface marked as "S" on figure [APPE1967].5.
-    private visibleEdgeForContourLine: _PolyhedralBoundedSolidFace | null = null;
-    private visibleEdgeBody: SimpleBody | null = null;
-    private leftFace: _PolyhedralBoundedSolidFace | null = null;
-    private rightFace: _PolyhedralBoundedSolidFace | null = null;
+    /// ARENA: face of the B-rep solid of its body; released with the solid
+    private visibleEdgeForContourLineRef: _PolyhedralBoundedSolidFace | null = null;
+    /// BORROW: body of the scene of the caller; must outlive the rendering
+    private visibleEdgeBodyRef: SimpleBody | null = null;
+    /// ARENA: face of the B-rep solid of its body; released with the solid
+    private leftFaceRef: _PolyhedralBoundedSolidFace | null = null;
+    /// ARENA: face of the B-rep solid of its body; released with the solid
+    private rightFaceRef: _PolyhedralBoundedSolidFace | null = null;
     private edgeIndex = 0;
     /// Position of the edge in the edge cache of its rendering: unlike
     /// `edgeIndex`, which counts the edges of one body, it is unique in the
@@ -127,44 +149,54 @@ export class _AppelEdgeCache extends RenderingElement {
         this.direction = value;
     }
 
+    /// BORROW (return): attribute `ownerBodyRef`
     public getOwnerBody(): SimpleBody | null {
-        return this.ownerBody;
+        return this.ownerBodyRef;
     }
 
-    public setOwnerBody(value: SimpleBody | null): void {
-        this.ownerBody = value;
+    /// BORROW: `valueRef`: kept in attribute `ownerBodyRef`
+    public setOwnerBody(valueRef: SimpleBody | null): void {
+        this.ownerBodyRef = valueRef;
     }
 
+    /// ARENA (return): face of the B-rep solid of its body; released with the solid
     public getVisibleEdgeForContourLine(): _PolyhedralBoundedSolidFace | null {
-        return this.visibleEdgeForContourLine;
+        return this.visibleEdgeForContourLineRef;
     }
 
-    public setVisibleEdgeForContourLine(value: _PolyhedralBoundedSolidFace | null): void {
-        this.visibleEdgeForContourLine = value;
+    /// ARENA: `valueRef`: face of the B-rep solid of its body; released with the solid
+    public setVisibleEdgeForContourLine(valueRef: _PolyhedralBoundedSolidFace | null): void {
+        this.visibleEdgeForContourLineRef = valueRef;
     }
 
+    /// BORROW (return): attribute `visibleEdgeBodyRef`
     public getVisibleEdgeBody(): SimpleBody | null {
-        return this.visibleEdgeBody;
+        return this.visibleEdgeBodyRef;
     }
 
-    public setVisibleEdgeBody(value: SimpleBody | null): void {
-        this.visibleEdgeBody = value;
+    /// BORROW: `valueRef`: kept in attribute `visibleEdgeBodyRef`
+    public setVisibleEdgeBody(valueRef: SimpleBody | null): void {
+        this.visibleEdgeBodyRef = valueRef;
     }
 
+    /// ARENA (return): face of the B-rep solid of its body; released with the solid
     public getLeftFace(): _PolyhedralBoundedSolidFace | null {
-        return this.leftFace;
+        return this.leftFaceRef;
     }
 
-    public setLeftFace(value: _PolyhedralBoundedSolidFace | null): void {
-        this.leftFace = value;
+    /// ARENA: `valueRef`: face of the B-rep solid of its body; released with the solid
+    public setLeftFace(valueRef: _PolyhedralBoundedSolidFace | null): void {
+        this.leftFaceRef = valueRef;
     }
 
+    /// ARENA (return): face of the B-rep solid of its body; released with the solid
     public getRightFace(): _PolyhedralBoundedSolidFace | null {
-        return this.rightFace;
+        return this.rightFaceRef;
     }
 
-    public setRightFace(value: _PolyhedralBoundedSolidFace | null): void {
-        this.rightFace = value;
+    /// ARENA: `valueRef`: face of the B-rep solid of its body; released with the solid
+    public setRightFace(valueRef: _PolyhedralBoundedSolidFace | null): void {
+        this.rightFaceRef = valueRef;
     }
 
     public getEdgeIndex(): number {
@@ -196,12 +228,17 @@ renderer and its workers, and not re-exported by the package barrel.
 */
 export class _AppelRenderGeneration extends RenderingElement {
     private readonly solids: ArrayList<SimpleBody> = new ArrayList<SimpleBody>();
+    /// BORROW: solids of the bodies of the scene of the caller; valid while this generation is used
     private readonly breps: ArrayList<PolyhedralBoundedSolid> = new ArrayList<PolyhedralBoundedSolid>();
     /// The edges, in the order of their `ordinal`
+    /// OWN: elements are part of this object; released with it
     private readonly cache: ArrayList<_AppelEdgeCache> = new ArrayList<_AppelEdgeCache>();
+    /// ARENA: edges of `cache` that are contours; released with `cache`
     private readonly contourCache: ArrayList<_AppelEdgeCache> = new ArrayList<_AppelEdgeCache>();
-    private camera: Camera = null as unknown as Camera;
-    /// Projection of `camera`, computed once for every segment
+    /// BORROW: camera of the caller; must stay unchanged while this generation is used
+    private cameraRef: Camera = null as unknown as Camera;
+    /// Projection of `cameraRef`, computed once for every segment
+    /// OWN: part of this object; released with it
     private projector: ClipSpaceLineProjector = null as unknown as ClipSpaceLineProjector;
     private collectDiagnostics = false;
     /// `HiddenLineRenderer.debugEdgeIndex` when the generation was prepared
@@ -227,18 +264,22 @@ export class _AppelRenderGeneration extends RenderingElement {
         return this.contourCache;
     }
 
+    /// BORROW (return): attribute `cameraRef`
     public getCamera(): Camera {
-        return this.camera;
+        return this.cameraRef;
     }
 
-    public setCamera(value: Camera): void {
-        this.camera = value;
+    /// BORROW: `valueRef`: kept in attribute `cameraRef`
+    public setCamera(valueRef: Camera): void {
+        this.cameraRef = valueRef;
     }
 
+    /// BORROW (return): attribute `projector`
     public getProjector(): ClipSpaceLineProjector {
         return this.projector;
     }
 
+    /// OWN: `value`: ownership passes to `projector`; released with it
     public setProjector(value: ClipSpaceLineProjector): void {
         this.projector = value;
     }
@@ -279,45 +320,56 @@ renderer and its workers.
 export class _AppelEdgeOutput extends RenderingElement {
     /// Diagnostics of each processed edge, in order, or null to not collect
     /// them
-    private edgeDumps: ArrayList<HiddenLineRenderer.AppelEdgeDump> | null = null;
+    /// BORROW: list of the caller or of a block, or null; must outlive this output
+    private edgeDumpsRef: ArrayList<HiddenLineRenderer.AppelEdgeDump> | null = null;
     /// Messages of the edge `debugEdgeIndex`, in order, or null to print
     /// them right away
-    private debugMessages: ArrayList<string> | null = null;
+    /// BORROW: list of the caller or of a block, or null; must outlive this output
+    private debugMessagesRef: ArrayList<string> | null = null;
 
+    /// BORROW: `visibleContourLinesRef`, `visibleNonContourLinesRef`, `hiddenLinesRef`: line set of the caller or of a
+    /// block; must outlive this output
     public constructor(
-        private visibleContourLines: Calligraphic2DBuffer,
-        private visibleNonContourLines: Calligraphic2DBuffer,
-        private hiddenLines: Calligraphic2DBuffer,
+        private visibleContourLinesRef: Calligraphic2DBuffer,
+        private visibleNonContourLinesRef: Calligraphic2DBuffer,
+        private hiddenLinesRef: Calligraphic2DBuffer,
     ) {
         super();
     }
 
+    /// BORROW (return): attribute `edgeDumpsRef`
     public getEdgeDumps(): ArrayList<HiddenLineRenderer.AppelEdgeDump> | null {
-        return this.edgeDumps;
+        return this.edgeDumpsRef;
     }
 
-    public setEdgeDumps(value: ArrayList<HiddenLineRenderer.AppelEdgeDump> | null): void {
-        this.edgeDumps = value;
+    /// BORROW: `valueRef`: kept in attribute `edgeDumpsRef`
+    public setEdgeDumps(valueRef: ArrayList<HiddenLineRenderer.AppelEdgeDump> | null): void {
+        this.edgeDumpsRef = valueRef;
     }
 
+    /// BORROW (return): attribute `debugMessagesRef`
     public getDebugMessages(): ArrayList<string> | null {
-        return this.debugMessages;
+        return this.debugMessagesRef;
     }
 
-    public setDebugMessages(value: ArrayList<string> | null): void {
-        this.debugMessages = value;
+    /// BORROW: `valueRef`: kept in attribute `debugMessagesRef`
+    public setDebugMessages(valueRef: ArrayList<string> | null): void {
+        this.debugMessagesRef = valueRef;
     }
 
+    /// BORROW (return): attribute `visibleContourLinesRef`
     public getVisibleContourLines(): Calligraphic2DBuffer {
-        return this.visibleContourLines;
+        return this.visibleContourLinesRef;
     }
 
+    /// BORROW (return): attribute `visibleNonContourLinesRef`
     public getVisibleNonContourLines(): Calligraphic2DBuffer {
-        return this.visibleNonContourLines;
+        return this.visibleNonContourLinesRef;
     }
 
+    /// BORROW (return): attribute `hiddenLinesRef`
     public getHiddenLines(): Calligraphic2DBuffer {
-        return this.hiddenLines;
+        return this.hiddenLinesRef;
     }
 }
 
@@ -339,22 +391,24 @@ class _AppelQueryCacheOwners {
 
     private constructor() {}
 
-    /** Takes the given solids for `owner`. */
-    public static acquire(solids: ArrayList<PolyhedralBoundedSolid>, owner: object): void {
+    /** Takes the given solids for `ownerRef`. */
+    /// BORROW: `ownerRef`: kept in attribute `ownerRef`
+    public static acquire(solids: ArrayList<PolyhedralBoundedSolid>, ownerRef: object): void {
         for (let i = 0; i < solids.size(); i++) {
             const current: object | undefined = _AppelQueryCacheOwners.OWNERS.get(solids.get(i));
-            if (current !== undefined && current !== owner) {
+            if (current !== undefined && current !== ownerRef) {
                 throw new Error("A rendering is already querying a solid of this rendering");
             }
         }
         for (let i = 0; i < solids.size(); i++) {
-            _AppelQueryCacheOwners.OWNERS.set(solids.get(i), owner);
+            _AppelQueryCacheOwners.OWNERS.set(solids.get(i), ownerRef);
         }
     }
 
-    public static release(solids: ArrayList<PolyhedralBoundedSolid>, owner: object): void {
+    /// BORROW: `ownerRef`: valid during the call
+    public static release(solids: ArrayList<PolyhedralBoundedSolid>, ownerRef: object): void {
         for (let i = 0; i < solids.size(); i++) {
-            if (_AppelQueryCacheOwners.OWNERS.get(solids.get(i)) === owner) {
+            if (_AppelQueryCacheOwners.OWNERS.get(solids.get(i)) === ownerRef) {
                 _AppelQueryCacheOwners.OWNERS.delete(solids.get(i));
             }
         }
@@ -364,8 +418,9 @@ class _AppelQueryCacheOwners {
     @return true if a rendering is querying the given solid (its
     visibility-query caches are in use): it must not be edited until then
     */
-    public static isTaken(solid: PolyhedralBoundedSolid): boolean {
-        return _AppelQueryCacheOwners.OWNERS.has(solid);
+    /// BORROW: `solidRef`: valid during the call
+    public static isTaken(solidRef: PolyhedralBoundedSolid): boolean {
+        return _AppelQueryCacheOwners.OWNERS.has(solidRef);
     }
 }
 
@@ -391,33 +446,43 @@ only the `debugEdgeIndex` trace prints.
 export class HiddenLineRenderer extends RenderingElement {
     /// Diagnostic: when >= 0, processLineToBeDrawn logs the contour-crossing /
     /// segment-splitting decisions for the cached edge with this edgeIndex.
-    public static debugEdgeIndex = -1;
+    private static debugEdgeIndex = -1;
     /// `edgeIndex` of the free lines, which are not edges of any solid
     private static readonly FREE_LINE_EDGE_INDEX = -2;
 
+    public static getDebugEdgeIndex(): number {
+        return HiddenLineRenderer.debugEdgeIndex;
+    }
+
+    public static setDebugEdgeIndex(value: number): void {
+        HiddenLineRenderer.debugEdgeIndex = value;
+    }
+
+    /// BORROW: `outputRef`: valid during the call
     private static debugSplit(
-        output: _AppelEdgeOutput | null,
+        outputRef: _AppelEdgeOutput | null,
         debugEdge: number,
         edgeIndex: number,
         message: string,
     ): void {
         if (edgeIndex === debugEdge) {
             const line: string = "[AppelSplit e" + edgeIndex + "] " + message;
-            if (output !== null && output.getDebugMessages() !== null) {
-                output.getDebugMessages()!.add(line);
+            if (outputRef !== null && outputRef.getDebugMessages() !== null) {
+                outputRef.getDebugMessages()!.add(line);
             } else {
                 console.log(line);
             }
         }
     }
 
-    public static isFaceVisibleFromCamera(face: _PolyhedralBoundedSolidFace, camera: Camera): number {
+    /// BORROW: `faceRef`, `cameraRef`: valid during the call
+    public static isFaceVisibleFromCamera(faceRef: _PolyhedralBoundedSolidFace, cameraRef: Camera): number {
         const iv: Vector3Dd = new Vector3Dd(1, 0, 0);
-        let viewingVector: Vector3Dd = camera.getRotation().multiply(iv);
-        const n: Vector3Dd = face.getContainingPlane()!.getNormal().normalized();
+        let viewingVector: Vector3Dd = cameraRef.getRotation().multiply(iv);
+        const n: Vector3Dd = faceRef.getContainingPlane()!.getNormal().normalized();
         let dot: number;
 
-        if (camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
+        if (cameraRef.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
             viewingVector = viewingVector.normalized();
             dot = n.dotProduct(viewingVector);
             if (dot > VSDK.EPSILON) {
@@ -429,50 +494,56 @@ export class HiddenLineRenderer extends RenderingElement {
             }
         }
 
-        const cameraPosition: Vector3Dd = camera.getPosition();
-        for (let i = 0; i < face.getBoundariesList().size(); i++) {
-            const loop: _PolyhedralBoundedSolidLoop = face.getBoundariesList().get(i)!;
-            let he: _PolyhedralBoundedSolidHalfEdge | null = loop.getBoundaryStartHalfEdge();
-            const heStart: _PolyhedralBoundedSolidHalfEdge | null = he;
+        const cameraPosition: Vector3Dd = cameraRef.getPosition();
+        for (let i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef: _PolyhedralBoundedSolidLoop = faceRef.getBoundariesList().get(i)!;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, result of
+            /// `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let heRef: _PolyhedralBoundedSolidHalfEdge | null = loopRef.getBoundaryStartHalfEdge();
+            /// BORROW: `heRef`; valid in this function
+            const heStartRef: _PolyhedralBoundedSolidHalfEdge | null = heRef;
 
             do {
-                he = he!.next();
-                if (he === null) {
+                heRef = heRef!.next();
+                if (heRef === null) {
                     // Loop is not closed.
                     break;
                 }
-                const p: Vector3Dd = he.getStartingVertex().getPosition();
+                const p: Vector3Dd = heRef.getStartingVertex().getPosition();
                 const t: Vector3Dd = p.subtract(cameraPosition).multiply(-1).normalized();
                 if (t.dotProduct(n) > 0.0) {
                     return 1;
                 }
-            } while (he !== heStart);
+            } while (heRef !== heStartRef);
         }
         return -1;
     }
 
-    private static transformToWorld(body: SimpleBody | null, localPoint: Vector3Dd): Vector3Dd {
-        if (body === null) {
+    /// BORROW: `bodyRef`: valid during the call
+    private static transformToWorld(bodyRef: SimpleBody | null, localPoint: Vector3Dd): Vector3Dd {
+        if (bodyRef === null) {
             return localPoint;
         }
-        return body.getTransformationMatrix().multiply(localPoint);
+        return bodyRef.getTransformationMatrix().multiply(localPoint);
     }
 
-    private static transformToLocal(body: SimpleBody | null, worldPoint: Vector3Dd): Vector3Dd {
-        if (body === null) {
+    /// BORROW: `bodyRef`: valid during the call
+    private static transformToLocal(bodyRef: SimpleBody | null, worldPoint: Vector3Dd): Vector3Dd {
+        if (bodyRef === null) {
             return worldPoint;
         }
-        if (!body.supportsDecomposedPlacement()) {
+        if (!bodyRef.supportsDecomposedPlacement()) {
             // An affine placement with a shear: it has no rotation nor scale
             const forward: Matrix4x4d[] = [new Matrix4x4d()];
             const inverse: Matrix4x4d[] = [new Matrix4x4d()];
-            body.queryAffinePlacement(forward, inverse);
+            bodyRef.queryAffinePlacement(forward, inverse);
             return inverse[0]!.multiply(worldPoint);
         }
 
-        const translatedPoint: Vector3Dd = worldPoint.subtract(body.getPosition());
-        const rotatedPoint: Vector3Dd = body.getRotationInverse().multiply(translatedPoint);
-        const scale: Vector3Dd = body.getScale();
+        const translatedPoint: Vector3Dd = worldPoint.subtract(bodyRef.getPosition());
+        const rotatedPoint: Vector3Dd = bodyRef.getRotationInverse().multiply(translatedPoint);
+        const scale: Vector3Dd = bodyRef.getScale();
 
         return new Vector3Dd(
             Math.abs(scale.x()) > VSDK.EPSILON ? rotatedPoint.x() / scale.x() : 0.0,
@@ -492,62 +563,70 @@ export class HiddenLineRenderer extends RenderingElement {
     is mapped to world space with the body's normal transform (orientation
     preserving), and an arbitrary loop vertex provides the in-plane point.
 
-    @param face face whose world plane is requested
-    @param body body the face belongs to (null = identity transform)
+    @param faceRef face whose world plane is requested
+    @param bodyRef body the face belongs to (null = identity transform)
     @return the world-space plane with an outward normal, or null if undefined
     */
+    /// BORROW: `faceRef`, `bodyRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
     private static getWorldContainingPlane(
-        face: _PolyhedralBoundedSolidFace | null,
-        body: SimpleBody | null,
+        faceRef: _PolyhedralBoundedSolidFace | null,
+        bodyRef: SimpleBody | null,
     ): InfinitePlane | null {
-        if (face === null) {
+        if (faceRef === null) {
             return null;
         }
 
-        const localPlane: InfinitePlane | null = face.getContainingPlane();
+        /// OWN: released at the end of this function
+        const localPlane: InfinitePlane | null = faceRef.getContainingPlane();
         if (localPlane === null) {
             return null;
         }
 
         let pointOnFace: Vector3Dd | null = null;
-        for (let i = 0; i < face.getBoundariesList().size() && pointOnFace === null; i++) {
-            const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(i);
-            const he: _PolyhedralBoundedSolidHalfEdge | null = loop !== null ? loop.getBoundaryStartHalfEdge() : null;
-            if (he !== null && he.getStartingVertex() !== null) {
-                pointOnFace = he.getStartingVertex().getPosition();
+        for (let i = 0; i < faceRef.getBoundariesList().size() && pointOnFace === null; i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef: _PolyhedralBoundedSolidLoop | null = faceRef.getBoundariesList().get(i);
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            const heRef: _PolyhedralBoundedSolidHalfEdge | null =
+                loopRef !== null ? loopRef.getBoundaryStartHalfEdge() : null;
+            if (heRef !== null && heRef.getStartingVertex() !== null) {
+                pointOnFace = heRef.getStartingVertex().getPosition();
             }
         }
         if (pointOnFace === null) {
             return null;
         }
 
-        const worldPoint: Vector3Dd = HiddenLineRenderer.transformToWorld(body, pointOnFace);
+        const worldPoint: Vector3Dd = HiddenLineRenderer.transformToWorld(bodyRef, pointOnFace);
         const worldNormal: Vector3Dd =
-            body === null ? localPlane.getNormal() : body.transformNormalToWorld(localPlane.getNormal());
+            bodyRef === null ? localPlane.getNormal() : bodyRef.transformNormalToWorld(localPlane.getNormal());
         if (worldNormal.length() <= VSDK.EPSILON) {
             return null;
         }
         return new InfinitePlane(worldNormal.normalized(), worldPoint);
     }
 
+    /// BORROW: `faceRef`, `bodyRef`, `cameraRef`: valid during the call
     private static isFaceVisibleFromCameraTransformed(
-        face: _PolyhedralBoundedSolidFace | null,
-        body: SimpleBody | null,
-        camera: Camera | null,
+        faceRef: _PolyhedralBoundedSolidFace | null,
+        bodyRef: SimpleBody | null,
+        cameraRef: Camera | null,
     ): number {
-        if (face === null || camera === null) {
+        if (faceRef === null || cameraRef === null) {
             return 0;
         }
 
         const iv: Vector3Dd = new Vector3Dd(1, 0, 0);
-        let viewingVector: Vector3Dd = camera.getRotation().multiply(iv);
-        const plane: InfinitePlane | null = HiddenLineRenderer.getWorldContainingPlane(face, body);
+        let viewingVector: Vector3Dd = cameraRef.getRotation().multiply(iv);
+        /// OWN: released at the end of this function
+        const plane: InfinitePlane | null = HiddenLineRenderer.getWorldContainingPlane(faceRef, bodyRef);
         if (plane === null) {
             return 0;
         }
         const n: Vector3Dd = plane.getNormal().normalized();
 
-        if (camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
+        if (cameraRef.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
             viewingVector = viewingVector.normalized();
             const dot: number = n.dotProduct(viewingVector);
             if (dot > VSDK.EPSILON) {
@@ -558,25 +637,32 @@ export class HiddenLineRenderer extends RenderingElement {
             return 0;
         }
 
-        const cameraPosition: Vector3Dd = camera.getPosition();
-        for (let i = 0; i < face.getBoundariesList().size(); i++) {
-            const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(i);
-            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
+        const cameraPosition: Vector3Dd = cameraRef.getPosition();
+        for (let i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef: _PolyhedralBoundedSolidLoop | null = faceRef.getBoundariesList().get(i);
+            if (loopRef === null || loopRef.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
-            let he: _PolyhedralBoundedSolidHalfEdge | null = loop.getBoundaryStartHalfEdge()!;
-            const heStart: _PolyhedralBoundedSolidHalfEdge = he;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, result of
+            /// `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let heRef: _PolyhedralBoundedSolidHalfEdge | null = loopRef.getBoundaryStartHalfEdge()!;
+            /// BORROW: `heRef`; valid in this function
+            const heStartRef: _PolyhedralBoundedSolidHalfEdge = heRef;
             do {
-                he = he.next();
-                if (he === null || he.getStartingVertex() === null) {
+                heRef = heRef.next();
+                if (heRef === null || heRef.getStartingVertex() === null) {
                     break;
                 }
-                const p: Vector3Dd = HiddenLineRenderer.transformToWorld(body, he.getStartingVertex().getPosition());
+                const p: Vector3Dd = HiddenLineRenderer.transformToWorld(
+                    bodyRef,
+                    heRef.getStartingVertex().getPosition(),
+                );
                 const t: Vector3Dd = p.subtract(cameraPosition).multiply(-1).normalized();
                 if (t.dotProduct(n) > 0.0) {
                     return 1;
                 }
-            } while (he !== heStart);
+            } while (heRef !== heStartRef);
         }
         return -1;
     }
@@ -599,65 +685,74 @@ export class HiddenLineRenderer extends RenderingElement {
     restrictive that the one of the original paper, but it is expected to me
     also more robust.
     */
+    /// BORROW: `bodyRef`: kept in attribute `bodyRef`, `ownerBodyRef`, `visibleEdgeBodyRef`
+    /// BORROW: `cameraRef`: valid during the call
     private static buildCache(
         solids: ArrayList<SimpleBody>,
         breps: ArrayList<PolyhedralBoundedSolid>,
-        body: SimpleBody,
+        bodyRef: SimpleBody,
         cache: ArrayList<_AppelEdgeCache>,
         contourCache: ArrayList<_AppelEdgeCache>,
-        camera: Camera,
+        cameraRef: Camera,
     ): void {
-        let g: Geometry | object | null = body.getGeometry();
+        /// BORROW: geometry of a body, or the solid converted from it; valid in this function
+        let gRef: Geometry | object | null = bodyRef.getGeometry();
 
-        if (g === null) {
+        if (gRef === null) {
             return;
         }
 
-        if (!(g instanceof Volume)) {
+        if (!(gRef instanceof Volume)) {
             return;
         }
-        g = g.exportToPolyhedralBoundedSolid();
-        if (g === null) {
+        if (!(gRef instanceof PolyhedralBoundedSolid)) {
+            gRef = gRef.exportToPolyhedralBoundedSolid();
+        }
+        if (gRef === null) {
             return;
         }
 
-        solids.add(body);
-        const solid: PolyhedralBoundedSolid = g as PolyhedralBoundedSolid;
-        breps.add(solid);
+        solids.add(bodyRef);
+        /// BORROW: `gRef`; valid in this function
+        const solidRef: PolyhedralBoundedSolid = gRef as PolyhedralBoundedSolid;
+        breps.add(solidRef);
 
         let i: number;
         let l = 0;
 
-        let face1: _PolyhedralBoundedSolidFace;
-        let face2: _PolyhedralBoundedSolidFace;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getParentFace`; valid in this function
+        let face1Ref: _PolyhedralBoundedSolidFace;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getParentFace`; valid in this function
+        let face2Ref: _PolyhedralBoundedSolidFace;
         let f1: boolean;
         let f2: boolean;
         let materialLine: _AppelEdgeCache;
         let prevEnd: Vector3Dd = new Vector3Dd();
 
-        for (i = 0; i < solid.getEdgesList().size(); i++) {
-            const e: _PolyhedralBoundedSolidEdge = solid.getEdgesList().get(i)!;
+        for (i = 0; i < solidRef.getEdgesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const eRef: _PolyhedralBoundedSolidEdge = solidRef.getEdgesList().get(i)!;
 
-            const start: number = e.getStartingVertexId();
-            const end: number = e.getEndingVertexId();
+            const start: number = eRef.getStartingVertexId();
+            const end: number = eRef.getEndingVertexId();
             if (start >= 0 && end >= 0) {
-                const startPosition: Vector3Dd | null = e.getLeftHalf()!.getStartingVertex().getPosition();
-                const endPosition: Vector3Dd | null = e.getRightHalf()!.getStartingVertex().getPosition();
+                const startPosition: Vector3Dd | null = eRef.getLeftHalf()!.getStartingVertex().getPosition();
+                const endPosition: Vector3Dd | null = eRef.getRightHalf()!.getStartingVertex().getPosition();
                 if (startPosition !== null && endPosition !== null) {
                     //--------------------------------------------------------
-                    face1 = e.getLeftHalf()!.getParentLoop().getParentFace();
-                    face2 = e.getRightHalf()!.getParentLoop().getParentFace();
-                    f1 = HiddenLineRenderer.isFaceVisibleFromCameraTransformed(face1, body, camera) >= 0;
-                    f2 = HiddenLineRenderer.isFaceVisibleFromCameraTransformed(face2, body, camera) >= 0;
+                    face1Ref = eRef.getLeftHalf()!.getParentLoop().getParentFace();
+                    face2Ref = eRef.getRightHalf()!.getParentLoop().getParentFace();
+                    f1 = HiddenLineRenderer.isFaceVisibleFromCameraTransformed(face1Ref, bodyRef, cameraRef) >= 0;
+                    f2 = HiddenLineRenderer.isFaceVisibleFromCameraTransformed(face2Ref, bodyRef, cameraRef) >= 0;
 
                     //--------------------------------------------------------
                     materialLine = new _AppelEdgeCache();
-                    materialLine.setStart(HiddenLineRenderer.transformToWorld(body, startPosition));
-                    materialLine.setEnd(HiddenLineRenderer.transformToWorld(body, endPosition));
+                    materialLine.setStart(HiddenLineRenderer.transformToWorld(bodyRef, startPosition));
+                    materialLine.setEnd(HiddenLineRenderer.transformToWorld(bodyRef, endPosition));
                     materialLine.setDirection(materialLine.getEnd().subtract(materialLine.getStart()));
-                    materialLine.setOwnerBody(body);
-                    materialLine.setLeftFace(face1);
-                    materialLine.setRightFace(face2);
+                    materialLine.setOwnerBody(bodyRef);
+                    materialLine.setLeftFace(face1Ref);
+                    materialLine.setRightFace(face2Ref);
                     materialLine.setEdgeIndex(i);
                     materialLine.setOrdinal(cache.size());
                     if (l > 0 && Vector3Dd.distance(prevEnd, materialLine.getStart()) < VSDK.EPSILON) {
@@ -672,11 +767,11 @@ export class HiddenLineRenderer extends RenderingElement {
                         // Contour lines
                         materialLine.setEdgeType(_AppelEdgeCache.CONTOUR_LINE);
                         if (f1) {
-                            materialLine.setVisibleEdgeForContourLine(face1);
+                            materialLine.setVisibleEdgeForContourLine(face1Ref);
                         } else {
-                            materialLine.setVisibleEdgeForContourLine(face2);
+                            materialLine.setVisibleEdgeForContourLine(face2Ref);
                         }
-                        materialLine.setVisibleEdgeBody(body);
+                        materialLine.setVisibleEdgeBody(bodyRef);
                         contourCache.add(materialLine);
                     } else {
                         // Visible non contour lines
@@ -691,9 +786,10 @@ export class HiddenLineRenderer extends RenderingElement {
         }
     }
 
+    /// BORROW: `cameraRef`: valid during the call
     private static computeMidpointQuantitativeInvisibility(
         solids: ArrayList<SimpleBody>,
-        camera: Camera,
+        cameraRef: Camera,
         midpoint: Vector3Dd,
     ): number {
         // Single source of truth: delegate to the per-body kernel QI
@@ -704,7 +800,7 @@ export class HiddenLineRenderer extends RenderingElement {
         // the visibility decision and the diagnostics share one computation.
         let qi = 0;
         for (let i = 0; i < solids.size(); i++) {
-            qi += solids.get(i).computeQuantitativeInvisibility(camera.getPosition(), midpoint);
+            qi += solids.get(i).computeQuantitativeInvisibility(cameraRef.getPosition(), midpoint);
         }
         return qi;
     }
@@ -726,7 +822,9 @@ export class HiddenLineRenderer extends RenderingElement {
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     private static createEdgeDump(edge: _AppelEdgeCache): HiddenLineRenderer.AppelEdgeDump {
+        /// OWN: returned to the caller
         const dump = new HiddenLineRenderer.AppelEdgeDump();
         dump.setEdgeIndex(edge.getEdgeIndex());
         dump.setEdgeType(edge.getEdgeType());
@@ -741,15 +839,16 @@ export class HiddenLineRenderer extends RenderingElement {
     /**
     Projects a segment to the normalized device coordinates of the camera
     and adds the part of it inside the view volume to a line set.
-    @param projector projection of the camera, computed once per rendering
+    @param projectorRef projection of the camera, computed once per rendering
     */
+    /// BORROW: `lineSetRef`, `projectorRef`: valid during the call
     private static addProjectedLine(
-        lineSet: Calligraphic2DBuffer,
+        lineSetRef: Calligraphic2DBuffer,
         point0: Vector3Dd,
         point1: Vector3Dd,
-        projector: ClipSpaceLineProjector,
+        projectorRef: ClipSpaceLineProjector,
     ): void {
-        projector.addSegment(lineSet, point0, point1);
+        projectorRef.addSegment(lineSetRef, point0, point1);
     }
 
     /**
@@ -761,16 +860,17 @@ export class HiddenLineRenderer extends RenderingElement {
     `sp1c`). The quantitative invisibility of a line of a solid can only
     change at those points.
     */
+    /// BORROW: `inCameraRef`, `outputRef`: valid during the call
     private static addContourCrossings(
         inEdge: _AppelEdgeCache,
         sp1a: Vector3Dd,
         sp1b: Vector3Dd,
         sp1c: Vector3Dd,
-        inCamera: Camera,
+        inCameraRef: Camera,
         contourCache: ArrayList<_AppelEdgeCache>,
         segments: _AppelEdgeSegment[],
         debugEdge: number,
-        output: _AppelEdgeOutput | null,
+        outputRef: _AppelEdgeOutput | null,
     ): void {
         // Defines plane "SP2" on figure [APPE1967].5.
         let sp2a: Vector3Dd;
@@ -778,15 +878,16 @@ export class HiddenLineRenderer extends RenderingElement {
         let ray: Ray = new Ray(new Vector3Dd(), new Vector3Dd());
         let t0: number;
         let i: number;
-        let cl: _AppelEdgeCache; // Line "CL" on figure 5 of [APPE1967]
+        /// BORROW: element of `contourCache`; valid in this function
+        let clRef: _AppelEdgeCache; // Line "CL" on figure 5 of [APPE1967]
         let segment: _AppelEdgeSegment;
         let plane: InfinitePlane;
 
-        const sp2c: Vector3Dd = inCamera.getPosition();
+        const sp2c: Vector3Dd = inCameraRef.getPosition();
 
         for (i = 0; i < contourCache.size(); i++) {
-            cl = contourCache.get(i);
-            if (cl === inEdge) {
+            clRef = contourCache.get(i);
+            if (clRef === inEdge) {
                 // Do not break an edge with itself.
                 continue;
             }
@@ -796,18 +897,19 @@ export class HiddenLineRenderer extends RenderingElement {
             // and neither of the two contours would if they were shortened.
             // A split at an end of the edge, as from a contour that shares a
             // vertex with it, is dropped by isUnitInterval.
-            ray = ray.withOrigin(cl.getStart().subtract(cl.getDirection().multiply(3 * VSDK.EPSILON)));
-            ray = ray.withDirection(cl.getDirection());
+            ray = ray.withOrigin(clRef.getStart().subtract(clRef.getDirection().multiply(3 * VSDK.EPSILON)));
+            ray = ray.withDirection(clRef.getDirection());
             t0 = ray.getDirection().length() + 6 * VSDK.EPSILON;
             ray = ray.withDirection(ray.getDirection().normalized());
+            /// OWN: released at the end of this function
             const hit: Intersection | null = Triangle.doIntersectionWithTriangle(ray, sp1a, sp1b, sp1c);
             if (inEdge.getEdgeIndex() === debugEdge && hit !== null) {
                 HiddenLineRenderer.debugSplit(
-                    output,
+                    outputRef,
                     debugEdge,
                     inEdge.getEdgeIndex(),
                     "contour cl.edgeIndex=" +
-                        cl.getEdgeIndex() +
+                        clRef.getEdgeIndex() +
                         " sweepHit t=" +
                         hit.getT().toFixed(5) +
                         " t0=" +
@@ -820,18 +922,19 @@ export class HiddenLineRenderer extends RenderingElement {
                 // The breaking point in the current testing edge corresponding
                 // to the passing contour is the piercing point where the
                 // edge intersects with the contour's sweeping plane.
-                sp2a = cl.getStart();
-                sp2b = cl.getEnd();
+                sp2a = clRef.getStart();
+                sp2b = clRef.getEnd();
                 plane = new InfinitePlane(sp2a, sp2b, sp2c);
                 ray = ray.withOrigin(inEdge.getStart());
                 ray = ray.withDirection(inEdge.getDirection().normalized());
+                /// OWN: released at the end of this function
                 const planeHit: Ray | null = plane.doIntersectionFirstHit(ray);
                 if (planeHit === null) {
                     HiddenLineRenderer.debugSplit(
-                        output,
+                        outputRef,
                         debugEdge,
                         inEdge.getEdgeIndex(),
-                        "  cl=" + cl.getEdgeIndex() + " DISCARDED: edge/SP2 plane intersection null",
+                        "  cl=" + clRef.getEdgeIndex() + " DISCARDED: edge/SP2 plane intersection null",
                     );
                     continue;
                 }
@@ -839,16 +942,19 @@ export class HiddenLineRenderer extends RenderingElement {
                 // Point PP2 lies on the current edge, so its parameter must
                 // come from the edge/plane intersection rather than from the
                 // contour line piercing the sweep triangle.
-                segment.lineParameter = planeHit.getT() / inEdge.getDirection().length();
-                if (!HiddenLineRenderer.isUnitInterval(segment.lineParameter)) {
+                // Point PP2 lies on the current edge, so its parameter must
+                // come from the edge/plane intersection rather than from the
+                // contour line piercing the sweep triangle.
+                segment.setLineParameter(planeHit.getT() / inEdge.getDirection().length());
+                if (!HiddenLineRenderer.isUnitInterval(segment.getLineParameter())) {
                     HiddenLineRenderer.debugSplit(
-                        output,
+                        outputRef,
                         debugEdge,
                         inEdge.getEdgeIndex(),
                         "  cl=" +
-                            cl.getEdgeIndex() +
+                            clRef.getEdgeIndex() +
                             " DISCARDED: split t=" +
-                            segment.lineParameter.toFixed(5) +
+                            segment.getLineParameter().toFixed(5) +
                             " outside unit interval",
                     );
                     continue;
@@ -860,10 +966,10 @@ export class HiddenLineRenderer extends RenderingElement {
                 // Each resulting sub-segment is classified independently in
                 // step 4 by its midpoint Q.I.
                 HiddenLineRenderer.debugSplit(
-                    output,
+                    outputRef,
                     debugEdge,
                     inEdge.getEdgeIndex(),
-                    "  cl=" + cl.getEdgeIndex() + " ADDED split t=" + segment.lineParameter.toFixed(5),
+                    "  cl=" + clRef.getEdgeIndex() + " ADDED split t=" + segment.getLineParameter().toFixed(5),
                 );
                 segments.push(segment);
             }
@@ -885,7 +991,7 @@ export class HiddenLineRenderer extends RenderingElement {
         // boundary so step 4 accounts for every crossing.
         for (i = 0; i < segments.length - 1; i++) {
             if (segments[i]!.compareTo(segments[i + 1]!) === 0) {
-                segments[i + 1]!.deltaQI += segments[i]!.deltaQI;
+                segments[i + 1]!.setDeltaQI(segments[i + 1]!.getDeltaQI() + segments[i]!.getDeltaQI());
                 segments.splice(i, 1);
                 i--;
             }
@@ -914,16 +1020,19 @@ export class HiddenLineRenderer extends RenderingElement {
         let j: number;
 
         for (i = 0; i < solids.size(); i++) {
-            const body: SimpleBody = solids.get(i);
-            const brep: PolyhedralBoundedSolid = breps.get(i);
-            const a: Vector3Dd = HiddenLineRenderer.transformToLocal(body, inLine.getStart());
-            const b: Vector3Dd = HiddenLineRenderer.transformToLocal(body, inLine.getEnd());
+            /// BORROW: element of `solids`; valid in this function
+            const bodyRef: SimpleBody = solids.get(i);
+            /// BORROW: element of `breps`; valid in this function
+            const brepRef: PolyhedralBoundedSolid = breps.get(i);
+            const a: Vector3Dd = HiddenLineRenderer.transformToLocal(bodyRef, inLine.getStart());
+            const b: Vector3Dd = HiddenLineRenderer.transformToLocal(bodyRef, inLine.getEnd());
 
-            if (!HiddenLineRenderer.segmentOverlapsMinMax(a, b, brep.getMinMax())) {
+            if (!HiddenLineRenderer.segmentOverlapsMinMax(a, b, brepRef.getMinMax())) {
                 continue;
             }
-            for (j = 0; j < brep.getPolygonsList().size(); j++) {
-                const plane: InfinitePlane | null = brep.getPolygonsList().get(j)!.getContainingPlane();
+            for (j = 0; j < brepRef.getPolygonsList().size(); j++) {
+                /// OWN: released at the end of this function
+                const plane: InfinitePlane | null = brepRef.getPolygonsList().get(j)!.getContainingPlane();
                 if (plane === null) {
                     continue;
                 }
@@ -939,29 +1048,30 @@ export class HiddenLineRenderer extends RenderingElement {
                     continue;
                 }
                 const p: Vector3Dd = a.add(b.subtract(a).multiply(t));
-                if (brep.doContainmentTest(p, 10 * VSDK.EPSILON) !== PolyhedralBoundedSolid.LIMIT) {
+                if (brepRef.doContainmentTest(p, 10 * VSDK.EPSILON) !== PolyhedralBoundedSolid.LIMIT) {
                     continue;
                 }
                 const segment = new _AppelEdgeSegment();
-                segment.lineParameter = t;
+                segment.setLineParameter(t);
                 segments.push(segment);
             }
         }
     }
 
-    private static segmentOverlapsMinMax(a: Vector3Dd, b: Vector3Dd, minmax: Float64Array | null): boolean {
+    /// BORROW: `minmaxRef`: valid during the call
+    private static segmentOverlapsMinMax(a: Vector3Dd, b: Vector3Dd, minmaxRef: Float64Array | null): boolean {
         const tolerance: number = 10 * VSDK.EPSILON;
 
-        if (minmax === null || minmax.length < 6) {
+        if (minmaxRef === null || minmaxRef.length < 6) {
             return true;
         }
         return (
-            Math.max(a.x(), b.x()) >= minmax[0]! - tolerance &&
-            Math.min(a.x(), b.x()) <= minmax[3]! + tolerance &&
-            Math.max(a.y(), b.y()) >= minmax[1]! - tolerance &&
-            Math.min(a.y(), b.y()) <= minmax[4]! + tolerance &&
-            Math.max(a.z(), b.z()) >= minmax[2]! - tolerance &&
-            Math.min(a.z(), b.z()) <= minmax[5]! + tolerance
+            Math.max(a.x(), b.x()) >= minmaxRef[0]! - tolerance &&
+            Math.min(a.x(), b.x()) <= minmaxRef[3]! + tolerance &&
+            Math.max(a.y(), b.y()) >= minmaxRef[1]! - tolerance &&
+            Math.min(a.y(), b.y()) <= minmaxRef[4]! + tolerance &&
+            Math.max(a.z(), b.z()) >= minmaxRef[2]! - tolerance &&
+            Math.min(a.z(), b.z()) <= minmaxRef[5]! + tolerance
         );
     }
 
@@ -973,17 +1083,19 @@ export class HiddenLineRenderer extends RenderingElement {
     it in the image, and where it pierces a solid), and each sub-segment is
     classified by the quantitative invisibility of its midpoint.
     */
+    /// BORROW: `inCameraRef`, `projectorRef`, `outVisibleLineSetRef`, `outHiddenLineSetRef`: valid during the call
     private static processFreeLineToBeDrawn(
         solids: ArrayList<SimpleBody>,
         breps: ArrayList<PolyhedralBoundedSolid>,
         inLine: _AppelEdgeCache,
-        inCamera: Camera,
-        projector: ClipSpaceLineProjector,
-        outVisibleLineSet: Calligraphic2DBuffer,
-        outHiddenLineSet: Calligraphic2DBuffer,
+        inCameraRef: Camera,
+        projectorRef: ClipSpaceLineProjector,
+        outVisibleLineSetRef: Calligraphic2DBuffer,
+        outHiddenLineSetRef: Calligraphic2DBuffer,
         contourCache: ArrayList<_AppelEdgeCache>,
         debugEdge: number,
     ): void {
+        /// OWN: handed to list `segments`
         let segment: _AppelEdgeSegment;
         let i: number;
 
@@ -993,14 +1105,14 @@ export class HiddenLineRenderer extends RenderingElement {
 
         const segments: _AppelEdgeSegment[] = [];
         segment = new _AppelEdgeSegment();
-        segment.lineParameter = 0;
+        segment.setLineParameter(0);
         segments.push(segment);
         HiddenLineRenderer.addContourCrossings(
             inLine,
             inLine.getStart(),
             inLine.getEnd(),
-            inCamera.getPosition(),
-            inCamera,
+            inCameraRef.getPosition(),
+            inCameraRef,
             contourCache,
             segments,
             debugEdge,
@@ -1008,21 +1120,21 @@ export class HiddenLineRenderer extends RenderingElement {
         );
         HiddenLineRenderer.addSolidPiercings(solids, breps, inLine, segments);
         segment = new _AppelEdgeSegment();
-        segment.lineParameter = 1;
+        segment.setLineParameter(1);
         segments.push(segment);
         HiddenLineRenderer.sortAndMergeSegments(segments);
 
         for (i = 0; i < segments.length - 1; i++) {
-            const val1: number = segments[i]!.lineParameter;
-            const val2: number = segments[i + 1]!.lineParameter;
+            const val1: number = segments[i]!.getLineParameter();
+            const val2: number = segments[i + 1]!.getLineParameter();
             const pos1: Vector3Dd = inLine.getStart().add(inLine.getDirection().multiply(val1));
             const pos2: Vector3Dd = inLine.getStart().add(inLine.getDirection().multiply(val2));
             const posx: Vector3Dd = inLine.getStart().add(inLine.getDirection().multiply((val1 + val2) / 2));
 
-            if (HiddenLineRenderer.computeMidpointQuantitativeInvisibility(solids, inCamera, posx) === 0) {
-                HiddenLineRenderer.addProjectedLine(outVisibleLineSet, pos1, pos2, projector);
+            if (HiddenLineRenderer.computeMidpointQuantitativeInvisibility(solids, inCameraRef, posx) === 0) {
+                HiddenLineRenderer.addProjectedLine(outVisibleLineSetRef, pos1, pos2, projectorRef);
             } else {
-                HiddenLineRenderer.addProjectedLine(outHiddenLineSet, pos1, pos2, projector);
+                HiddenLineRenderer.addProjectedLine(outHiddenLineSetRef, pos1, pos2, projectorRef);
             }
         }
     }
@@ -1030,55 +1142,58 @@ export class HiddenLineRenderer extends RenderingElement {
     /**
     This method takes an edge that is candidate to be visible, breaks it into
     segments and for each segment determines visibility. Visible segments
-    are reported in `outVisibleContourLineSet` and
-    `outVisibleNonContourLineSet`, and hidden segments are reported on
-    `outHiddenLineSet`.
+    are reported in `outVisibleContourLineSetRef` and
+    `outVisibleNonContourLineSetRef`, and hidden segments are reported on
+    `outHiddenLineSetRef`.
     PRE:
       - Current edge is known to correspond to a material line (normal or
         contour)
       - `contourCache` contains the list of contour lines
     */
+    /// BORROW: `inCameraRef`, `projectorRef`, `outVisibleContourLineSetRef`, `outVisibleNonContourLineSetRef`,
+    /// `outHiddenLineSetRef`, `edgeDumpRef`, `outputRef`: valid during the call
     private static processLineToBeDrawn(
         solids: ArrayList<SimpleBody>,
         inEdge: _AppelEdgeCache,
-        inCamera: Camera,
-        projector: ClipSpaceLineProjector,
-        outVisibleContourLineSet: Calligraphic2DBuffer,
-        outVisibleNonContourLineSet: Calligraphic2DBuffer,
-        outHiddenLineSet: Calligraphic2DBuffer,
+        inCameraRef: Camera,
+        projectorRef: ClipSpaceLineProjector,
+        outVisibleContourLineSetRef: Calligraphic2DBuffer,
+        outVisibleNonContourLineSetRef: Calligraphic2DBuffer,
+        outHiddenLineSetRef: Calligraphic2DBuffer,
         contourCache: ArrayList<_AppelEdgeCache>,
-        edgeDump: HiddenLineRenderer.AppelEdgeDump | null,
+        edgeDumpRef: HiddenLineRenderer.AppelEdgeDump | null,
         debugEdge: number,
-        output: _AppelEdgeOutput | null,
+        outputRef: _AppelEdgeOutput | null,
     ): void {
         //- 1. Compute the sweep plane triangle ---------------------------
         // Defines plane "SP1" on figure [APPE1967].5.
         const sp1a: Vector3Dd = inEdge.getStart();
         const sp1b: Vector3Dd = inEdge.getEnd();
-        const sp1c: Vector3Dd = inCamera.getPosition();
+        const sp1c: Vector3Dd = inCameraRef.getPosition();
 
         //- 2. Break current edge into segments ---------------------------
+        /// OWN: handed to list `segments`
         let segment: _AppelEdgeSegment;
         let i: number;
 
         const segments: _AppelEdgeSegment[] = [];
         segment = new _AppelEdgeSegment();
-        segment.lineParameter = 0;
-        segment.deltaQI = 0;
+        segment.setLineParameter(0);
+        segment.setDeltaQI(0);
         segments.push(segment);
         HiddenLineRenderer.addContourCrossings(
             inEdge,
             sp1a,
             sp1b,
             sp1c,
-            inCamera,
+            inCameraRef,
             contourCache,
             segments,
             debugEdge,
-            output,
+            outputRef,
         );
         segment = new _AppelEdgeSegment();
-        segment.lineParameter = 1;
+        segment.setLineParameter(1);
         segments.push(segment);
 
         //- 3. Sort segment set -------------------------------------------
@@ -1099,29 +1214,29 @@ export class HiddenLineRenderer extends RenderingElement {
         let pos2: Vector3Dd;
 
         for (i = 0; i < segments.length - 1; i++) {
-            const val1: number = segments[i]!.lineParameter;
-            const val2: number = segments[i + 1]!.lineParameter;
+            const val1: number = segments[i]!.getLineParameter();
+            const val2: number = segments[i + 1]!.getLineParameter();
             pos1 = inEdge.getStart().add(inEdge.getDirection().multiply(val1));
             pos2 = inEdge.getStart().add(inEdge.getDirection().multiply(val2));
             const posx: Vector3Dd = inEdge.getStart().add(inEdge.getDirection().multiply((val1 + val2) / 2));
 
             const midpointQi: number = HiddenLineRenderer.computeMidpointQuantitativeInvisibility(
                 solids,
-                inCamera,
+                inCameraRef,
                 posx,
             );
 
             if (midpointQi === 0) {
                 if (inEdge.getEdgeType() === _AppelEdgeCache.CONTOUR_LINE) {
-                    HiddenLineRenderer.addProjectedLine(outVisibleContourLineSet, pos1, pos2, projector);
+                    HiddenLineRenderer.addProjectedLine(outVisibleContourLineSetRef, pos1, pos2, projectorRef);
                 } else {
-                    HiddenLineRenderer.addProjectedLine(outVisibleNonContourLineSet, pos1, pos2, projector);
+                    HiddenLineRenderer.addProjectedLine(outVisibleNonContourLineSetRef, pos1, pos2, projectorRef);
                 }
             } else {
-                HiddenLineRenderer.addProjectedLine(outHiddenLineSet, pos1, pos2, projector);
+                HiddenLineRenderer.addProjectedLine(outHiddenLineSetRef, pos1, pos2, projectorRef);
             }
 
-            if (edgeDump !== null) {
+            if (edgeDumpRef !== null) {
                 const segmentDump = new HiddenLineRenderer.AppelSegmentDump();
                 segmentDump.setTStart(val1);
                 segmentDump.setTEnd(val2);
@@ -1130,7 +1245,7 @@ export class HiddenLineRenderer extends RenderingElement {
                 segmentDump.setMidpoint(new Vector3Dd(posx));
                 segmentDump.setMidpointQuantitativeInvisibility(midpointQi);
                 segmentDump.setClassification(midpointQi === 0 ? "visible" : "hidden");
-                edgeDump.getSegments().add(segmentDump);
+                edgeDumpRef.getSegments().add(segmentDump);
             }
         }
 
@@ -1144,12 +1259,16 @@ export class HiddenLineRenderer extends RenderingElement {
     are projected to 2D calligraphic buffers and separated into visible
     contour, visible non-contour and hidden segments.
     */
+    /// BORROW: `inCameraRef`: kept in attribute `inCameraRef`
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef`
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef`
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef`
     public static executeAppelAlgorithm(
         inSimpleBodyArray: ArrayList<SimpleBody> | readonly SimpleBody[],
-        inCamera: Camera,
-        outVisibleContourLineSet: Calligraphic2DBuffer,
-        outVisibleNonContourLineSet: Calligraphic2DBuffer,
-        outHiddenLineSet: Calligraphic2DBuffer,
+        inCameraRef: Camera,
+        outVisibleContourLineSetRef: Calligraphic2DBuffer,
+        outVisibleNonContourLineSetRef: Calligraphic2DBuffer,
+        outHiddenLineSetRef: Calligraphic2DBuffer,
     ): void;
     /**
     As `executeAppelAlgorithm`, also presenting sets of free lines: lines
@@ -1160,22 +1279,26 @@ export class HiddenLineRenderer extends RenderingElement {
     `outHiddenFreeLineSets.get(i)`, so each set can be drawn with its own
     style.
     */
+    /// BORROW: `inCameraRef`: kept in attribute `inCameraRef`
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef`
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef`
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef`
     public static executeAppelAlgorithm(
         inSimpleBodyArray: ArrayList<SimpleBody> | readonly SimpleBody[],
-        inCamera: Camera,
-        outVisibleContourLineSet: Calligraphic2DBuffer,
-        outVisibleNonContourLineSet: Calligraphic2DBuffer,
-        outHiddenLineSet: Calligraphic2DBuffer,
+        inCameraRef: Camera,
+        outVisibleContourLineSetRef: Calligraphic2DBuffer,
+        outVisibleNonContourLineSetRef: Calligraphic2DBuffer,
+        outHiddenLineSetRef: Calligraphic2DBuffer,
         inFreeLineSets: List<Calligraphic3DBuffer>,
         outVisibleFreeLineSets: List<Calligraphic2DBuffer>,
         outHiddenFreeLineSets: List<Calligraphic2DBuffer>,
     ): void;
     public static executeAppelAlgorithm(
         inSimpleBodyArray: ArrayList<SimpleBody> | readonly SimpleBody[],
-        inCamera: Camera,
-        outVisibleContourLineSet: Calligraphic2DBuffer,
-        outVisibleNonContourLineSet: Calligraphic2DBuffer,
-        outHiddenLineSet: Calligraphic2DBuffer,
+        inCameraRef: Camera,
+        outVisibleContourLineSetRef: Calligraphic2DBuffer,
+        outVisibleNonContourLineSetRef: Calligraphic2DBuffer,
+        outHiddenLineSetRef: Calligraphic2DBuffer,
         inFreeLineSets?: List<Calligraphic3DBuffer>,
         outVisibleFreeLineSets?: List<Calligraphic2DBuffer>,
         outHiddenFreeLineSets?: List<Calligraphic2DBuffer>,
@@ -1183,10 +1306,10 @@ export class HiddenLineRenderer extends RenderingElement {
         if (inFreeLineSets !== undefined) {
             HiddenLineRenderer.runAppelAlgorithm(
                 inSimpleBodyArray,
-                inCamera,
-                outVisibleContourLineSet,
-                outVisibleNonContourLineSet,
-                outHiddenLineSet,
+                inCameraRef,
+                outVisibleContourLineSetRef,
+                outVisibleNonContourLineSetRef,
+                outHiddenLineSetRef,
                 false,
                 inFreeLineSets,
                 outVisibleFreeLineSets!,
@@ -1199,10 +1322,10 @@ export class HiddenLineRenderer extends RenderingElement {
         // image-space deltaQI projection.
         HiddenLineRenderer.runAppelAlgorithm(
             inSimpleBodyArray,
-            inCamera,
-            outVisibleContourLineSet,
-            outVisibleNonContourLineSet,
-            outHiddenLineSet,
+            inCameraRef,
+            outVisibleContourLineSetRef,
+            outVisibleNonContourLineSetRef,
+            outHiddenLineSetRef,
             false,
             null,
             null,
@@ -1210,19 +1333,23 @@ export class HiddenLineRenderer extends RenderingElement {
         );
     }
 
+    /// BORROW: `inCameraRef`: kept in attribute `inCameraRef`
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef`
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef`
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef`
     public static executeAppelAlgorithmWithDiagnostics(
         inSimpleBodyArray: ArrayList<SimpleBody> | readonly SimpleBody[],
-        inCamera: Camera,
-        outVisibleContourLineSet: Calligraphic2DBuffer,
-        outVisibleNonContourLineSet: Calligraphic2DBuffer,
-        outHiddenLineSet: Calligraphic2DBuffer,
+        inCameraRef: Camera,
+        outVisibleContourLineSetRef: Calligraphic2DBuffer,
+        outVisibleNonContourLineSetRef: Calligraphic2DBuffer,
+        outHiddenLineSetRef: Calligraphic2DBuffer,
     ): HiddenLineRenderer.AppelAlgorithmDump {
         return HiddenLineRenderer.runAppelAlgorithm(
             inSimpleBodyArray,
-            inCamera,
-            outVisibleContourLineSet,
-            outVisibleNonContourLineSet,
-            outHiddenLineSet,
+            inCameraRef,
+            outVisibleContourLineSetRef,
+            outVisibleNonContourLineSetRef,
+            outHiddenLineSetRef,
             true,
             null,
             null,
@@ -1245,9 +1372,10 @@ export class HiddenLineRenderer extends RenderingElement {
         let j: number;
 
         for (i = 0; i < inFreeLineSets.size(); i++) {
-            const lines: Calligraphic3DBuffer = inFreeLineSets.get(i);
-            for (j = 0; j < lines.getNumLines(); j++) {
-                const ends: Vector3Dd[] = lines.get3DLine(j);
+            /// BORROW: element of `inFreeLineSets`; valid in this function
+            const linesRef: Calligraphic3DBuffer = inFreeLineSets.get(i);
+            for (j = 0; j < linesRef.getNumLines(); j++) {
+                const ends: Vector3Dd[] = linesRef.get3DLine(j);
                 const freeLine = new _AppelEdgeCache();
                 freeLine.setStart(ends[0]!);
                 freeLine.setEnd(ends[1]!);
@@ -1270,25 +1398,34 @@ export class HiddenLineRenderer extends RenderingElement {
         }
     }
 
+    /// BORROW: `inCameraRef`: kept in attribute `inCameraRef`
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef`
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef`
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef`
+    /// BORROW: `inFreeLineSetsRef`, `outVisibleFreeLineSetsRef`, `outHiddenFreeLineSetsRef`: valid during the call
     private static runAppelAlgorithm(
         inSimpleBodyArray: ArrayList<SimpleBody> | readonly SimpleBody[],
-        inCamera: Camera,
-        outVisibleContourLineSet: Calligraphic2DBuffer,
-        outVisibleNonContourLineSet: Calligraphic2DBuffer,
-        outHiddenLineSet: Calligraphic2DBuffer,
+        inCameraRef: Camera,
+        outVisibleContourLineSetRef: Calligraphic2DBuffer,
+        outVisibleNonContourLineSetRef: Calligraphic2DBuffer,
+        outHiddenLineSetRef: Calligraphic2DBuffer,
         collectDiagnostics: boolean,
-        inFreeLineSets: List<Calligraphic3DBuffer> | null,
-        outVisibleFreeLineSets: List<Calligraphic2DBuffer> | null,
-        outHiddenFreeLineSets: List<Calligraphic2DBuffer> | null,
+        inFreeLineSetsRef: List<Calligraphic3DBuffer> | null,
+        outVisibleFreeLineSetsRef: List<Calligraphic2DBuffer> | null,
+        outHiddenFreeLineSetsRef: List<Calligraphic2DBuffer> | null,
     ): HiddenLineRenderer.AppelAlgorithmDump {
         //-----------------------------------------------------------------
         const generation: _AppelRenderGeneration = HiddenLineRenderer.prepareGeneration(
             inSimpleBodyArray,
-            inCamera,
+            inCameraRef,
             collectDiagnostics,
         );
         const dump = new HiddenLineRenderer.AppelAlgorithmDump();
-        const output = new _AppelEdgeOutput(outVisibleContourLineSet, outVisibleNonContourLineSet, outHiddenLineSet);
+        const output = new _AppelEdgeOutput(
+            outVisibleContourLineSetRef,
+            outVisibleNonContourLineSetRef,
+            outHiddenLineSetRef,
+        );
         output.setEdgeDumps(collectDiagnostics ? dump.getEdges() : null);
 
         //-----------------------------------------------------------------
@@ -1298,12 +1435,12 @@ export class HiddenLineRenderer extends RenderingElement {
         );
         try {
             HiddenLineRenderer.processEdgeRange(generation, 0, generation.getCache().size(), output);
-            if (inFreeLineSets !== null) {
+            if (inFreeLineSetsRef !== null) {
                 HiddenLineRenderer.processFreeLineSets(
                     generation,
-                    inFreeLineSets,
-                    outVisibleFreeLineSets!,
-                    outHiddenFreeLineSets!,
+                    inFreeLineSetsRef,
+                    outVisibleFreeLineSetsRef!,
+                    outHiddenFreeLineSetsRef!,
                 );
             }
         } finally {
@@ -1320,20 +1457,21 @@ export class HiddenLineRenderer extends RenderingElement {
     Package method in Java.
     @param inSimpleBodyArray bodies to draw; those whose geometry is not a
     volume exported to a boundary representation are left out
-    @param inCamera camera of the view; the generation keeps it (callers
+    @param inCameraRef camera of the view; the generation keeps it (callers
     that need it frozen give a copy)
     @param collectDiagnostics true to collect the dump of each edge
     @return the prepared generation
     */
+    /// BORROW: `inCameraRef`: kept in attribute `inCameraRef`
     public static prepareGeneration(
         inSimpleBodyArray: ArrayList<SimpleBody> | readonly SimpleBody[],
-        inCamera: Camera,
+        inCameraRef: Camera,
         collectDiagnostics: boolean,
     ): _AppelRenderGeneration {
         const generation = new _AppelRenderGeneration();
         let i: number;
 
-        generation.setCamera(inCamera);
+        generation.setCamera(inCameraRef);
         generation.setCollectDiagnostics(collectDiagnostics);
         generation.setDebugEdgeIndex(HiddenLineRenderer.debugEdgeIndex);
         generation.setOnlyPolyhedralBoundedSolids(true);
@@ -1346,7 +1484,7 @@ export class HiddenLineRenderer extends RenderingElement {
                 bodies.get(i),
                 generation.getCache(),
                 generation.getContourCache(),
-                inCamera,
+                inCameraRef,
             );
         }
         for (i = 0; i < generation.getSolids().size(); i++) {
@@ -1354,7 +1492,7 @@ export class HiddenLineRenderer extends RenderingElement {
                 generation.setOnlyPolyhedralBoundedSolids(false);
             }
         }
-        generation.setProjector(new ClipSpaceLineProjector(inCamera));
+        generation.setProjector(new ClipSpaceLineProjector(inCameraRef));
         return generation;
     }
 
@@ -1366,31 +1504,33 @@ export class HiddenLineRenderer extends RenderingElement {
     by several bodies is prepared once.
     Package method in Java.
     @param generation prepared rendering
-    @param owner the rendering that takes the caches
+    @param ownerRef the rendering that takes the caches
     @return the solids whose caches were begun, for `endVisibilityQueries`
     */
+    /// BORROW: `ownerRef`: kept in attribute `ownerRef`
     public static beginVisibilityQueries(
         generation: _AppelRenderGeneration,
-        owner: object,
+        ownerRef: object,
     ): ArrayList<PolyhedralBoundedSolid> {
         const querySolids: ArrayList<PolyhedralBoundedSolid> = new ArrayList<PolyhedralBoundedSolid>();
         const seen: Set<PolyhedralBoundedSolid> = new Set<PolyhedralBoundedSolid>();
         let i: number;
 
         for (i = 0; i < generation.getSolids().size(); i++) {
-            const geometry: Geometry | null = generation.getSolids().get(i).getGeometry();
-            if (geometry instanceof PolyhedralBoundedSolid && !seen.has(geometry)) {
-                seen.add(geometry);
-                querySolids.add(geometry);
+            /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+            const geometryRef: Geometry | null = generation.getSolids().get(i).getGeometry();
+            if (geometryRef instanceof PolyhedralBoundedSolid && !seen.has(geometryRef)) {
+                seen.add(geometryRef);
+                querySolids.add(geometryRef);
             }
         }
-        _AppelQueryCacheOwners.acquire(querySolids, owner);
+        _AppelQueryCacheOwners.acquire(querySolids, ownerRef);
         try {
             for (i = 0; i < querySolids.size(); i++) {
                 querySolids.get(i).beginVisibilityQueries();
             }
         } catch (e) {
-            HiddenLineRenderer.endVisibilityQueries(querySolids, owner);
+            HiddenLineRenderer.endVisibilityQueries(querySolids, ownerRef);
             throw e;
         }
         return querySolids;
@@ -1401,24 +1541,26 @@ export class HiddenLineRenderer extends RenderingElement {
     querying the solids any more.
     Package method in Java.
     */
-    public static endVisibilityQueries(querySolids: ArrayList<PolyhedralBoundedSolid>, owner: object): void {
+    /// BORROW: `ownerRef`: valid during the call
+    public static endVisibilityQueries(querySolids: ArrayList<PolyhedralBoundedSolid>, ownerRef: object): void {
         try {
             for (let i = 0; i < querySolids.size(); i++) {
                 querySolids.get(i).endVisibilityQueries();
             }
         } finally {
-            _AppelQueryCacheOwners.release(querySolids, owner);
+            _AppelQueryCacheOwners.release(querySolids, ownerRef);
         }
     }
 
     /**
-    @param solid a boundary representation
+    @param solidRef a boundary representation
     @return true while a rendering (serial or parallel) is querying the
     solid, whose visibility-query caches are then in use: the solid must not
     be edited until it ends
     */
-    public static isQueryingSolid(solid: PolyhedralBoundedSolid): boolean {
-        return _AppelQueryCacheOwners.isTaken(solid);
+    /// BORROW: `solidRef`: valid during the call
+    public static isQueryingSolid(solidRef: PolyhedralBoundedSolid): boolean {
+        return _AppelQueryCacheOwners.isTaken(solidRef);
     }
 
     /**
@@ -1440,6 +1582,7 @@ export class HiddenLineRenderer extends RenderingElement {
 
         for (i = firstEdge; i < endEdge; i++) {
             edge = generation.getCache().get(i);
+            /// OWN: handed to list `output.getEdgeDumps()`
             const edgeDump: HiddenLineRenderer.AppelEdgeDump | null = generation.isCollectDiagnostics()
                 ? HiddenLineRenderer.createEdgeDump(edge)
                 : null;

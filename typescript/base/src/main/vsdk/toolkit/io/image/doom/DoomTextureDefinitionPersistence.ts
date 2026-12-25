@@ -97,19 +97,21 @@ export class DoomTextureDefinitionPersistence {
         }
         const patchNames = new DoomPatchNames();
         let valid = false;
-        const label = input.startLabel(DoomTextureDefinitionPersistence.PATCH_NAMES_TYPE, "patchNames");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const labelRef = input.startLabel(DoomTextureDefinitionPersistence.PATCH_NAMES_TYPE, "patchNames");
         try {
             const patchCount = input.readUInt32LE();
             valid =
                 patchCount <=
                 Math.trunc((length - DoomTextureDefinitionPersistence.COUNT_SIZE) / DoomPatchNames.NAME_SIZE);
             if (valid) {
-                const namesLabel = input.startLabel(DoomTextureDefinitionPersistence.NAMES_TYPE, "names");
+                /// BORROW: label of the persistence element; valid until its `endLabel`
+                const namesLabelRef = input.startLabel(DoomTextureDefinitionPersistence.NAMES_TYPE, "names");
                 for (let i = 0; i < patchCount; i++) {
                     const patchName = input.readFixedSizeAsciiString(DoomPatchNames.NAME_SIZE);
                     patchNames.add(patchName);
                 }
-                input.endLabel(namesLabel);
+                input.endLabel(namesLabelRef);
             }
         } catch (e) {
             if (!(e instanceof IOException)) {
@@ -117,7 +119,7 @@ export class DoomTextureDefinitionPersistence {
             }
             throw new IOException("DoomTextureDefinitionPersistence: can not read the lump", e);
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
         if (!valid) {
             throw new IOException("DoomTextureDefinitionPersistence: the count of patch names is not valid");
@@ -139,25 +141,27 @@ export class DoomTextureDefinitionPersistence {
             self.fail("the lump has no count of textures");
         }
         const start = input.position();
-        const label = input.startLabel(self.TEXTURES_TYPE, "textureDefinitions");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const labelRef = input.startLabel(self.TEXTURES_TYPE, "textureDefinitions");
         try {
             const textureCount = input.readInt32LE();
             if (textureCount < 0 || textureCount > Math.trunc((length - self.COUNT_SIZE) / self.OFFSET_SIZE)) {
                 self.fail("the count of textures is not valid");
             }
             const offsets = new ArrayList<number>();
-            const offsetsLabel = input.startLabel(self.OFFSETS_TYPE, "offsets");
+            /// BORROW: label of the persistence element; valid until its `endLabel`
+            const offsetsLabelRef = input.startLabel(self.OFFSETS_TYPE, "offsets");
             try {
                 for (let i = 0; i < textureCount; i++) {
                     const offset = input.readInt32LE();
                     offsets.add(offset);
                 }
             } finally {
-                input.endLabel(offsetsLabel);
+                input.endLabel(offsetsLabelRef);
             }
             return self.importTextures(input, start, length, offsets, patchNames);
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
     }
 
@@ -176,7 +180,8 @@ export class DoomTextureDefinitionPersistence {
         const strife = self.isStrife(offsets, length);
         const textureSize = strife ? self.STRIFE_TEXTURE_SIZE : self.DOOM_TEXTURE_SIZE;
         const textures = new ArrayList<DoomTextureDefinition>();
-        const texturesLabel = input.startLabel(self.TEXTURES_TYPE, "textures");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const texturesLabelRef = input.startLabel(self.TEXTURES_TYPE, "textures");
         try {
             for (let i = 0; i < offsets.size(); i++) {
                 const offset = offsets.get(i);
@@ -186,15 +191,16 @@ export class DoomTextureDefinitionPersistence {
                 if (input.position() !== start + offset) {
                     input.seek(start + offset);
                 }
-                const textureLabel = input.startLabel(self.TEXTURE_TYPE, "texture");
+                /// BORROW: label of the persistence element; valid until its `endLabel`
+                const textureLabelRef = input.startLabel(self.TEXTURE_TYPE, "texture");
                 try {
                     textures.add(self.importTexture(input, length - offset - textureSize, strife, patchNames));
                 } finally {
-                    input.endLabel(textureLabel);
+                    input.endLabel(textureLabelRef);
                 }
             }
         } finally {
-            input.endLabel(texturesLabel);
+            input.endLabel(texturesLabelRef);
         }
         return textures;
     }
@@ -237,34 +243,37 @@ export class DoomTextureDefinitionPersistence {
     ): ArrayList<DoomPatchPlacement> {
         const self = DoomTextureDefinitionPersistence;
         const patches = new ArrayList<DoomPatchPlacement>();
-        const patchesLabel = input.startLabel(self.PLACEMENTS_TYPE, "patches");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const patchesLabelRef = input.startLabel(self.PLACEMENTS_TYPE, "patches");
         try {
             for (let i = 0; i < patchCount; i++) {
-                const patchLabel = input.startLabel(self.PLACEMENT_TYPE, "patch");
+                /// BORROW: label of the persistence element; valid until its `endLabel`
+                const patchLabelRef = input.startLabel(self.PLACEMENT_TYPE, "patch");
                 try {
                     const originX = input.readInt16LE();
                     const originY = input.readInt16LE();
-                    const indexLabel = input.startLabel(self.PATCH_INDEX_TYPE, "patchIndex");
+                    /// BORROW: label of the persistence element; valid until its `endLabel`
+                    const indexLabelRef = input.startLabel(self.PATCH_INDEX_TYPE, "patchIndex");
                     const patchIndex = input.readInt16LE();
                     if (patchIndex < 0 || patchIndex >= patchNames.getCount()) {
                         self.fail("a texture refers to a patch that PNAMES has not");
                     }
                     const name = patchNames.getName(patchIndex);
-                    indexLabel.setText(String(patchIndex) + ": " + name);
-                    input.endLabel(indexLabel);
+                    indexLabelRef.setText(String(patchIndex) + ": " + name);
+                    input.endLabel(indexLabelRef);
                     if (!strife) {
                         // The step direction and the color map, which are not used
                         input.readInt16LE();
                         input.readInt16LE();
                     }
-                    patchLabel.setText(name + " at (" + String(originX) + ", " + String(originY) + ")");
+                    patchLabelRef.setText(name + " at (" + String(originX) + ", " + String(originY) + ")");
                     patches.add(new DoomPatchPlacement(name, originX, originY, patchIndex));
                 } finally {
-                    input.endLabel(patchLabel);
+                    input.endLabel(patchLabelRef);
                 }
             }
         } finally {
-            input.endLabel(patchesLabel);
+            input.endLabel(patchesLabelRef);
         }
         return patches;
     }

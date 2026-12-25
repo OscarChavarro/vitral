@@ -47,34 +47,35 @@ export class InputGizmo2DPainter {
     private constructor() {}
 
     /**
-    @param out list receiving the primitives
-    @param gizmo gizmo to present
+    @param outRef list receiving the primitives
+    @param gizmoRef gizmo to present
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
-    @param scaler sizes of the elements for the resolution of the screen
+    @param scalerRef sizes of the elements for the resolution of the screen
     @param measurer measures the texts as the backend draws them
     */
+    /// BORROW: `outRef`, `gizmoRef`, `scalerRef`: valid during the call
     public static paint(
-        out: Gizmo2DDrawList | null,
-        gizmo: InputGizmo | null,
+        outRef: Gizmo2DDrawList | null,
+        gizmoRef: InputGizmo | null,
         viewportWidth: number,
         viewportHeight: number,
-        scaler: ViewportElementScaler,
+        scalerRef: ViewportElementScaler,
         measurer: InputGizmo2DPainterTextMeasurer,
     ): void {
-        if (out === null || gizmo === null || gizmo.getNumberOfFields() <= 0) {
+        if (outRef === null || gizmoRef === null || gizmoRef.getNumberOfFields() <= 0) {
             return;
         }
-        const count = gizmo.getNumberOfFields();
-        const fontSize = scaler.scaleSize(InputGizmo2DPainter.BASE_FONT_SIZE);
-        const margin = scaler.scaleSize(InputGizmo2DPainter.BASE_MARGIN);
-        const gap = scaler.scaleSize(InputGizmo2DPainter.BASE_GAP);
-        const paddingX = scaler.scaleSize(InputGizmo2DPainter.BASE_PADDING_X);
-        const paddingY = scaler.scaleSize(InputGizmo2DPainter.BASE_PADDING_Y);
-        const frameThickness = Math.max(1, scaler.scaleSize(InputGizmo2DPainter.BASE_FRAME_THICKNESS));
-        const underlineDistance = scaler.scaleSize(InputGizmo2DPainter.BASE_UNDERLINE_DISTANCE);
-        const underlineThickness = Math.max(1, scaler.scaleSize(InputGizmo2DPainter.BASE_UNDERLINE_THICKNESS));
-        const referenceWidth = measurer.getTextWidth(gizmo.getReferenceText(), fontSize);
+        const count = gizmoRef.getNumberOfFields();
+        const fontSize = scalerRef.scaleSize(InputGizmo2DPainter.BASE_FONT_SIZE);
+        const margin = scalerRef.scaleSize(InputGizmo2DPainter.BASE_MARGIN);
+        const gap = scalerRef.scaleSize(InputGizmo2DPainter.BASE_GAP);
+        const paddingX = scalerRef.scaleSize(InputGizmo2DPainter.BASE_PADDING_X);
+        const paddingY = scalerRef.scaleSize(InputGizmo2DPainter.BASE_PADDING_Y);
+        const frameThickness = Math.max(1, scalerRef.scaleSize(InputGizmo2DPainter.BASE_FRAME_THICKNESS));
+        const underlineDistance = scalerRef.scaleSize(InputGizmo2DPainter.BASE_UNDERLINE_DISTANCE);
+        const underlineThickness = Math.max(1, scalerRef.scaleSize(InputGizmo2DPainter.BASE_UNDERLINE_THICKNESS));
+        const referenceWidth = measurer.getTextWidth(gizmoRef.getReferenceText(), fontSize);
         const textHeight = measurer.getTextHeight(fontSize);
 
         //-----------------------------------------------------------------
@@ -85,9 +86,9 @@ export class InputGizmo2DPainter {
         let totalWidth = (count - 1) * gap;
 
         for (let i = 0; i < count; i++) {
-            colors[i] = gizmo.getFieldDisplayColor(i);
+            colors[i] = gizmoRef.getFieldDisplayColor(i);
             // An empty text (i.e. all its characters deleted) is a blank box
-            texts[i] = gizmo.getDisplayText(i).length === 0 ? " " : gizmo.getDisplayText(i);
+            texts[i] = gizmoRef.getDisplayText(i).length === 0 ? " " : gizmoRef.getDisplayText(i);
             textWidths[i] = measurer.getTextWidth(texts[i]!, fontSize);
             frameWidths[i] = Math.max(referenceWidth, textWidths[i]!) + 2 * (paddingX + frameThickness);
             totalWidth += frameWidths[i]!;
@@ -98,9 +99,9 @@ export class InputGizmo2DPainter {
         const top = viewportHeight - margin - frameHeight;
 
         for (let i = 0; i < count; i++) {
-            InputGizmo2DPainter.addFrame(out, x, top, frameWidths[i]!, frameHeight, frameThickness, colors[i]!);
-            if (i === gizmo.getSelectedField()) {
-                out.addOverlayRectangle(
+            InputGizmo2DPainter.addFrame(outRef, x, top, frameWidths[i]!, frameHeight, frameThickness, colors[i]!);
+            if (i === gizmoRef.getSelectedField()) {
+                outRef.addOverlayRectangle(
                     x,
                     top + frameHeight + underlineDistance,
                     frameWidths[i]!,
@@ -108,7 +109,7 @@ export class InputGizmo2DPainter {
                     colors[i]!,
                 );
             }
-            out.addOverlayLabel(
+            outRef.addOverlayLabel(
                 x + Math.trunc((frameWidths[i]! - textWidths[i]!) / 2),
                 top + frameHeight - frameThickness - paddingY,
                 texts[i]!,
@@ -120,8 +121,9 @@ export class InputGizmo2DPainter {
         }
     }
 
+    /// BORROW: `outRef`: valid during the call
     private static addFrame(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         x: number,
         y: number,
         width: number,
@@ -129,10 +131,10 @@ export class InputGizmo2DPainter {
         thickness: number,
         c: ColorRgb,
     ): void {
-        out.addOverlayRectangle(x, y, width, thickness, c);
-        out.addOverlayRectangle(x, y + height - thickness, width, thickness, c);
-        out.addOverlayRectangle(x, y + thickness, thickness, height - 2 * thickness, c);
-        out.addOverlayRectangle(x + width - thickness, y + thickness, thickness, height - 2 * thickness, c);
+        outRef.addOverlayRectangle(x, y, width, thickness, c);
+        outRef.addOverlayRectangle(x, y + height - thickness, width, thickness, c);
+        outRef.addOverlayRectangle(x, y + thickness, thickness, height - 2 * thickness, c);
+        outRef.addOverlayRectangle(x + width - thickness, y + thickness, thickness, height - 2 * thickness, c);
     }
 }
 

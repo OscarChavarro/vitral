@@ -68,10 +68,12 @@ export class CsgPointAttribution {
         return true;
     }
 
-    public prepend(operand: CsgOperandView | null): boolean {
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in the paths of `owners`; the expression
+    /// must outlive them
+    public prepend(operandRef: CsgOperandView | null): boolean {
         if (!this.complete) return false;
         for (let i = 0; i < this.owners.size(); ++i)
-            if (!this.owners.get(i).prepend(operand)) {
+            if (!this.owners.get(i).prepend(operandRef)) {
                 this.clear();
                 return false;
             }
@@ -90,6 +92,7 @@ export class CsgPointAttribution {
         return this.isComplete() ? this.owners.size() : 0;
     }
 
+    /// BORROW (return): element of `owners`
     public getOwner(index: number): CsgPointWitness | null {
         return this.isComplete() && index >= 0 && index < this.owners.size() ? this.owners.get(index) : null;
     }

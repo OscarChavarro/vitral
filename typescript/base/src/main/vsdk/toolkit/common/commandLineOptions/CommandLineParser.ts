@@ -49,6 +49,7 @@ export class CommandLineParser {
     private readonly operandsUsage: string;
     private description = "";
     private readonly standardOptions = new CommandLineStandardOptions();
+    /// BORROW: elements are `standardOptions` and the groups of the caller; they must outlive this parser
     private readonly groups: CommandLineOptionGroup[] = [];
     private minimumOperands = 0;
     private maximumOperands = 0;
@@ -164,10 +165,12 @@ export class CommandLineParser {
         return b.getShortName() !== "" && a.getSpelling() === "-" + b.getShortName();
     }
 
+    /// BORROW (return): option of one of the groups, or null; valid while its group lives
     private findLongOption(name: string): CommandLineOption | null {
-        for (const group of this.groups) {
-            for (let i = 0; i < group.getOptionCount(); i++) {
-                const option = group.getOption(i);
+        /// BORROW: element of `groups`; valid in this function
+        for (const groupRef of this.groups) {
+            for (let i = 0; i < groupRef.getOptionCount(); i++) {
+                const option = groupRef.getOption(i);
                 if (!option.isToolkitNative() && this.haveSameName(option.getName(), name)) {
                     return option;
                 }
@@ -176,10 +179,12 @@ export class CommandLineParser {
         return null;
     }
 
+    /// BORROW (return): option of one of the groups, or null; valid while its group lives
     private findNativeOption(name: string): CommandLineOption | null {
-        for (const group of this.groups) {
-            for (let i = 0; i < group.getOptionCount(); i++) {
-                const option = group.getOption(i);
+        /// BORROW: element of `groups`; valid in this function
+        for (const groupRef of this.groups) {
+            for (let i = 0; i < groupRef.getOptionCount(); i++) {
+                const option = groupRef.getOption(i);
                 if (option.isToolkitNative() && this.haveSameName(option.getName(), name)) {
                     return option;
                 }
@@ -188,10 +193,12 @@ export class CommandLineParser {
         return null;
     }
 
+    /// BORROW (return): option of one of the groups, or null; valid while its group lives
     private findShortOption(letter: string): CommandLineOption | null {
-        for (const group of this.groups) {
-            for (let i = 0; i < group.getOptionCount(); i++) {
-                const option = group.getOption(i);
+        /// BORROW: element of `groups`; valid in this function
+        for (const groupRef of this.groups) {
+            for (let i = 0; i < groupRef.getOptionCount(); i++) {
+                const option = groupRef.getOption(i);
                 if (option.getShortName() !== "" && option.getShortName() === letter) {
                     return option;
                 }
@@ -204,9 +211,11 @@ export class CommandLineParser {
     The option of an argument with a single dash: a letter (`-o`), or the
     name of a native option (`-geometry`, `-2`)
     */
+    /// BORROW (return): option of one of the groups, or null; valid while its group lives
     private findSingleDashOption(argument: string): CommandLineOption | null {
-        const option = argument.length === 2 ? this.findShortOption(argument.charAt(1)) : null;
-        return option ?? this.findNativeOption(argument.substring(1));
+        /// BORROW: result of `CommandLineParser.findShortOption`; valid in this function
+        const optionRef = argument.length === 2 ? this.findShortOption(argument.charAt(1)) : null;
+        return optionRef ?? this.findNativeOption(argument.substring(1));
     }
 
     private checkOptionDeclaration(option: CommandLineOption): void {
@@ -236,9 +245,10 @@ export class CommandLineParser {
             );
         }
         let duplicated = false;
-        for (const group of this.groups) {
-            for (let i = 0; i < group.getOptionCount() && !duplicated; i++) {
-                duplicated = this.clash(option, group.getOption(i));
+        /// BORROW: element of `groups`; valid in this function
+        for (const groupRef of this.groups) {
+            for (let i = 0; i < groupRef.getOptionCount() && !duplicated; i++) {
+                duplicated = this.clash(option, groupRef.getOption(i));
             }
         }
         if (duplicated) {
@@ -291,7 +301,9 @@ export class CommandLineParser {
     private static editDistance(a: string, b: string): number {
         const n = a.length;
         const m = b.length;
+        /// OWN: released at the end of this function
         let previous: number[] = new Array<number>(m + 1).fill(0);
+        /// OWN: released at the end of this function
         let current: number[] = new Array<number>(m + 1).fill(0);
         for (let j = 0; j <= m; j++) {
             previous[j] = j;
@@ -308,6 +320,7 @@ export class CommandLineParser {
                 }
                 current[j] = best;
             }
+            /// OWN: released at the end of this function
             const swap = previous;
             previous = current;
             current = swap;
@@ -326,9 +339,10 @@ export class CommandLineParser {
             bestDistance = 2;
         }
         bestDistance++;
-        for (const group of this.groups) {
-            for (let i = 0; i < group.getOptionCount(); i++) {
-                const candidate = group.getOption(i).getSpelling();
+        /// BORROW: element of `groups`; valid in this function
+        for (const groupRef of this.groups) {
+            for (let i = 0; i < groupRef.getOptionCount(); i++) {
+                const candidate = groupRef.getOption(i).getSpelling();
                 const distance = CommandLineParser.editDistance(spelling, candidate);
                 if (distance < bestDistance) {
                     bestDistance = distance;
@@ -530,32 +544,34 @@ export class CommandLineParser {
                 const body = argument.substring(2);
                 const equals = body.indexOf("=");
                 const name = equals < 0 ? body : body.substring(0, equals);
-                const option = this.findLongOption(name);
-                if (option === null && name.length > 3 && this.haveSameName(name.substring(0, 3), "no-")) {
-                    const negatable = this.findLongOption(name.substring(3));
-                    if (negatable !== null && negatable.isNegatable()) {
+                /// BORROW: result of `CommandLineParser.findLongOption`; valid in this function
+                const optionRef = this.findLongOption(name);
+                if (optionRef === null && name.length > 3 && this.haveSameName(name.substring(0, 3), "no-")) {
+                    /// BORROW: result of `CommandLineParser.findLongOption`; valid in this function
+                    const negatableRef = this.findLongOption(name.substring(3));
+                    if (negatableRef !== null && negatableRef.isNegatable()) {
                         if (equals >= 0) {
                             result.getDiagnostics().addError("option '--" + name + "' takes no value");
-                        } else if (!this.isIgnoredRepetition(negatable, taken, result)) {
-                            negatable.negate();
+                        } else if (!this.isIgnoredRepetition(negatableRef, taken, result)) {
+                            negatableRef.negate();
                         }
                         continue;
                     }
                 }
-                if (option === null) {
+                if (optionRef === null) {
                     this.keepOrReject(argument, argumentIndex, result);
                     continue;
                 }
                 if (equals >= 0) {
-                    if (!this.isIgnoredRepetition(option, taken, result)) {
-                        this.takeAttachedValues(option, body.substring(equals + 1), result);
+                    if (!this.isIgnoredRepetition(optionRef, taken, result)) {
+                        this.takeAttachedValues(optionRef, body.substring(equals + 1), result);
                     }
-                } else if (option.getValueCount() === 0) {
-                    if (!this.isIgnoredRepetition(option, taken, result)) {
-                        option.parse([], 0, result.getDiagnostics());
+                } else if (optionRef.getValueCount() === 0) {
+                    if (!this.isIgnoredRepetition(optionRef, taken, result)) {
+                        optionRef.parse([], 0, result.getDiagnostics());
                     }
                 } else {
-                    i += this.takeValues(option, args, argumentIndices, i, taken, result);
+                    i += this.takeValues(optionRef, args, argumentIndices, i, taken, result);
                 }
                 continue;
             }
@@ -570,20 +586,21 @@ export class CommandLineParser {
                     }
                     continue;
                 }
-                const option = this.findSingleDashOption(argument);
-                if (option === null) {
+                /// BORROW: result of `CommandLineParser.findSingleDashOption`; valid in this function
+                const optionRef = this.findSingleDashOption(argument);
+                if (optionRef === null) {
                     this.keepOrReject(argument, argumentIndex, result);
                     continue;
                 }
-                if (option.getValueCount() === 0) {
-                    if (!this.isIgnoredRepetition(option, taken, result)) {
-                        option.parse([], 0, result.getDiagnostics());
+                if (optionRef.getValueCount() === 0) {
+                    if (!this.isIgnoredRepetition(optionRef, taken, result)) {
+                        optionRef.parse([], 0, result.getDiagnostics());
                     }
-                    if (option.isPassedToToolkit()) {
+                    if (optionRef.isPassedToToolkit()) {
                         result.addKeptArgument(argument, argumentIndex);
                     }
                 } else {
-                    i += this.takeValues(option, args, argumentIndices, i, taken, result);
+                    i += this.takeValues(optionRef, args, argumentIndices, i, taken, result);
                 }
                 continue;
             }
@@ -597,23 +614,25 @@ export class CommandLineParser {
     one given
     */
     private checkRequirements(result: CommandLineParseResult): void {
-        for (const group of this.groups) {
-            if (group.isApplicable()) {
-                for (let i = 0; i < group.getOptionCount(); i++) {
-                    const option = group.getOption(i);
+        /// BORROW: element of `groups`; valid in this function
+        for (const groupRef of this.groups) {
+            if (groupRef.isApplicable()) {
+                for (let i = 0; i < groupRef.getOptionCount(); i++) {
+                    const option = groupRef.getOption(i);
                     if (option.isRequired() && !option.isPresent()) {
                         result.getDiagnostics().addError("missing required option '" + option.getSpelling() + "'");
                     }
                 }
                 continue;
             }
-            const selector = group.getRequirementSelector();
-            if (selector === null) {
+            /// BORROW: result of `CommandLineOptionGroup.getRequirementSelector`; valid in this function
+            const selectorRef = groupRef.getRequirementSelector();
+            if (selectorRef === null) {
                 continue;
             }
-            const required = selector.getChoiceName(group.getRequirementValue());
-            for (let i = 0; i < group.getOptionCount(); i++) {
-                const option = group.getOption(i);
+            const required = selectorRef.getChoiceName(groupRef.getRequirementValue());
+            for (let i = 0; i < groupRef.getOptionCount(); i++) {
+                const option = groupRef.getOption(i);
                 if (option.isGiven()) {
                     result
                         .getDiagnostics()
@@ -621,7 +640,7 @@ export class CommandLineParser {
                             "option '" +
                                 option.getSpelling() +
                                 "' has no effect: it applies only with " +
-                                selector.getSpelling() +
+                                selectorRef.getSpelling() +
                                 " " +
                                 (required ?? ""),
                         );

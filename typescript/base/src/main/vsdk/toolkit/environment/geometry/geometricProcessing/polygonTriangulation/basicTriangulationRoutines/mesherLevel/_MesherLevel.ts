@@ -213,6 +213,7 @@ export abstract class _MesherLevel<
     split before any skinny triangle.
     */
     public refine(visitor: _MeshVisitor<Element>): void {
+        /// OWN: released at the end of this function
         const ownVisitor = visitor.copy();
         while (!this.areListsEmpty()) {
             this.previousLevel.refine(ownVisitor.previousLevel());

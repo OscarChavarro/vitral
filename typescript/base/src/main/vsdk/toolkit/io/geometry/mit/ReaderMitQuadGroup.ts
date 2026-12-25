@@ -38,20 +38,24 @@ export class ReaderMitQuadGroup {
     }
 
     /** Adds the pending faces as one body and returns it, or null when none are pending. */
-    public flush(scene: SimpleScene, material: SimpleMaterial): SimpleBody | null {
+    /// BORROW: `sceneRef`, `materialRef`: valid during the call
+    /// BORROW (return): new body already owned by the scene, or null without quads
+    public flush(sceneRef: SimpleScene, materialRef: SimpleMaterial): SimpleBody | null {
         if (this.quadIndices.isEmpty()) return null;
         const meshVertices = new ArrayList<Vertex>();
         for (let i = 0; i < this.vertices.size(); ++i) meshVertices.add(new Vertex(this.vertices.get(i)));
+        /// OWN: handed to `SceneSolid.setGeometry`
         const mesh = new QuadMesh();
         mesh.setVertexes(meshVertices.toArray());
         const quadCount = Math.trunc(this.quadIndices.size() / 4);
         mesh.initQuadArrays(quadCount);
         const target = mesh.getQuadIndices()!;
         for (let i = 0; i < this.quadIndices.size(); ++i) target[i] = this.quadIndices.get(i);
+        /// OWN: handed to `SimpleScene.addBody`, returned to the caller
         const body = new SimpleBody();
         body.setGeometry(mesh);
-        body.setMaterial(new SimpleMaterial(material));
-        scene.addBody(body);
+        body.setMaterial(new SimpleMaterial(materialRef));
+        sceneRef.addBody(body);
         this.quadIndices.clear();
         return body;
     }

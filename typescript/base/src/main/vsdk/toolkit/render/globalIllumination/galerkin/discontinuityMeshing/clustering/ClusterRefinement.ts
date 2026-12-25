@@ -8,16 +8,18 @@ export class ClusterRefinement {
     private constructor() {}
 
     private static areaOf(e: ClusterEndpoint): number {
-        const cluster = e.getCluster();
-        return cluster !== null ? cluster.getArea() : e.getTriangle()!.getArea();
+        /// ARENA: result of `ClusterEndpoint.getCluster`; valid in this function
+        const clusterRef = e.getCluster();
+        return clusterRef !== null ? clusterRef.getArea() : e.getTriangle()!.getArea();
     }
 
     private static canSplit(e: ClusterEndpoint, minimumArea: number): boolean {
         if (e.getCluster() !== null) {
             return e.getNumberOfChildren() > 0;
         }
-        const triangle = e.getTriangle()!;
-        return !triangle.isLeaf() || triangle.getArea() > minimumArea;
+        /// ARENA: result of `ClusterEndpoint.getTriangle`; valid in this function
+        const triangleRef = e.getTriangle()!;
+        return !triangleRef.isLeaf() || triangleRef.getArea() > minimumArea;
     }
 
     /**
@@ -27,47 +29,52 @@ export class ClusterRefinement {
     segments of it (or contact lines)
     */
     private static relevantDiscontinuities(receiver: ClusterEndpoint, source: ClusterEndpoint): boolean {
-        const receiverCluster = receiver.getCluster();
-        const sourceCluster = source.getCluster();
-        if (sourceCluster !== null) {
-            if (!sourceCluster.containsSourcePolygon()) {
+        /// ARENA: result of `ClusterEndpoint.getCluster`; valid in this function
+        const receiverClusterRef = receiver.getCluster();
+        /// ARENA: result of `ClusterEndpoint.getCluster`; valid in this function
+        const sourceClusterRef = source.getCluster();
+        if (sourceClusterRef !== null) {
+            if (!sourceClusterRef.containsSourcePolygon()) {
                 return false;
             }
-            return receiverCluster !== null
-                ? receiverCluster.hasDiscontinuities()
+            return receiverClusterRef !== null
+                ? receiverClusterRef.hasDiscontinuities()
                 : receiver.getTriangle()!.getNumberOfSegments() > 0;
         }
         const sourcePolygon = source.getTriangle()!.getMesh().getSourcePolygonIndex();
         if (sourcePolygon < 0) {
             return false;
         }
-        return receiverCluster !== null
-            ? receiverCluster.hasDiscontinuities()
+        return receiverClusterRef !== null
+            ? receiverClusterRef.hasDiscontinuities()
             : receiver.getTriangle()!.hasRelevantSegments(sourcePolygon);
     }
 
     private static boxesOverlap(a: ClusterEndpoint, b: ClusterEndpoint): boolean {
-        const endpoints = [a, b];
+        /// BORROW: references to the parameters; valid in this function
+        const endpointsRef = [a, b];
         const mins: Vector3Dd[] = [new Vector3Dd(), new Vector3Dd()];
         const maxs: Vector3Dd[] = [new Vector3Dd(), new Vector3Dd()];
         for (let e = 0; e < 2; e++) {
-            const node = endpoints[e]!.getCluster();
-            if (node !== null) {
-                if (!node.hasBoundingBox()) {
+            /// BORROW: result of `ClusterEndpoint.getCluster`; valid in this function
+            const nodeRef = endpointsRef[e]!.getCluster();
+            if (nodeRef !== null) {
+                if (!nodeRef.hasBoundingBox()) {
                     return false;
                 }
-                mins[e] = node.getMinimum();
-                maxs[e] = node.getMaximum();
+                mins[e] = nodeRef.getMinimum();
+                maxs[e] = nodeRef.getMaximum();
             } else {
-                const t = endpoints[e]!.getTriangle()!;
+                /// BORROW: result of `ClusterEndpoint.getTriangle`; valid in this function
+                const tRef = endpointsRef[e]!.getTriangle()!;
                 const lo = [0.0, 0.0, 0.0];
                 const hi = [0.0, 0.0, 0.0];
                 for (let k = 0; k < 3; k++) {
-                    lo[k] = hi[k] = t.getSpaceVertex(0).component(k);
+                    lo[k] = hi[k] = tRef.getSpaceVertex(0).component(k);
                 }
                 for (let v = 1; v < 3; v++) {
                     for (let k = 0; k < 3; k++) {
-                        const x = t.getSpaceVertex(v).component(k);
+                        const x = tRef.getSpaceVertex(v).component(k);
                         if (x < lo[k]!) {
                             lo[k] = x;
                         }

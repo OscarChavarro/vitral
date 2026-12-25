@@ -12,6 +12,7 @@ export class DiscontinuityTable {
     private static readonly NUMBER_OF_UNCLASSIFIED_CAUSES = 3;
 
     private readonly segments: DiscontinuitySegment[];
+    /// OWN: elements are part of this object until `DiscontinuityTable.setRegions`
     private readonly regions: (ShadowRegions | null)[];
     private unclassifiedPairs: number;
     private readonly unclassifiedByCause: number[];
@@ -46,11 +47,13 @@ export class DiscontinuityTable {
     }
 
     /** The regions of a source polygon, null when none */
+    /// BORROW (return): element of `regions`
     public getRegions(source: number): ShadowRegions | null {
         return source >= 0 && source < this.regions.length ? this.regions[source]! : null;
     }
 
     /** Takes the regions of a source polygon, given in ascending source order */
+    /// OWN: `newRegions`: ownership passes to `regions`; held until it is replaced or released with it
     public setRegions(source: number, newRegions: ShadowRegions | null): void {
         while (this.regions.length <= source) {
             this.regions.push(null);

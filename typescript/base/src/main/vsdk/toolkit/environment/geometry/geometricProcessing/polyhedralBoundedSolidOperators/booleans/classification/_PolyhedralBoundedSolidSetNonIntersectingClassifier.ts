@@ -42,40 +42,49 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
     _GeometricCollapsedLaminaStrategy).
 
     <p>The laminae are an addition to the regularised answer, so they are
-    given only when they are a valid solid. `outRes` stays empty when a
+    given only when they are a valid solid. `outResRef` stays empty when a
     shared part is not the intersection of two convex faces, or when two
     laminae touch each other.</p>
 
     <p>This is part of the "no intersections found" resolution of the
     pipeline ([MANT1988] 15.4).</p>
     */
+    /// BORROW: `inSolidARef`, `inSolidBRef`, `outResRef`: valid during the call
     public static appendContactLaminae(
-        inSolidA: PolyhedralBoundedSolid,
-        inSolidB: PolyhedralBoundedSolid,
-        outRes: PolyhedralBoundedSolid,
+        inSolidARef: PolyhedralBoundedSolid,
+        inSolidBRef: PolyhedralBoundedSolid,
+        outResRef: PolyhedralBoundedSolid,
     ): void {
         let laminae: PolyhedralBoundedSolid = new PolyhedralBoundedSolid();
         let i: number;
         let j: number;
 
-        for (i = 0; i < inSolidA.getPolygonsList().size(); i++) {
-            let faceA: _PolyhedralBoundedSolidFace = inSolidA.getPolygonsList().get(i)!;
-            for (j = 0; j < inSolidB.getPolygonsList().size(); j++) {
-                let faceB: _PolyhedralBoundedSolidFace = inSolidB.getPolygonsList().get(j)!;
+        for (i = 0; i < inSolidARef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            let faceARef: _PolyhedralBoundedSolidFace = inSolidARef.getPolygonsList().get(i)!;
+            for (j = 0; j < inSolidBRef.getPolygonsList().size(); j++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                let faceBRef: _PolyhedralBoundedSolidFace = inSolidBRef.getPolygonsList().get(j)!;
                 if (
-                    !_PolyhedralBoundedSolidSetNonIntersectingClassifier.coplanarFaces(faceA, faceB) ||
-                    !_PolyhedralBoundedSolidSetNonIntersectingClassifier.partialCoplanarFaceAreaOverlap(faceA, faceB)
+                    !_PolyhedralBoundedSolidSetNonIntersectingClassifier.coplanarFaces(faceARef, faceBRef) ||
+                    !_PolyhedralBoundedSolidSetNonIntersectingClassifier.partialCoplanarFaceAreaOverlap(
+                        faceARef,
+                        faceBRef,
+                    )
                 ) {
                     continue;
                 }
                 if (
-                    !_PolyhedralBoundedSolidSetNonIntersectingClassifier.isConvex(faceA) ||
-                    !_PolyhedralBoundedSolidSetNonIntersectingClassifier.isConvex(faceB)
+                    !_PolyhedralBoundedSolidSetNonIntersectingClassifier.isConvex(faceARef) ||
+                    !_PolyhedralBoundedSolidSetNonIntersectingClassifier.isConvex(faceBRef)
                 ) {
                     return;
                 }
                 let polygon: ArrayList<Vector3Dd> =
-                    _PolyhedralBoundedSolidSetNonIntersectingClassifier.coplanarFaceIntersectionPolygon(faceA, faceB);
+                    _PolyhedralBoundedSolidSetNonIntersectingClassifier.coplanarFaceIntersectionPolygon(
+                        faceARef,
+                        faceBRef,
+                    );
                 if (
                     _PolyhedralBoundedSolidSetNonIntersectingClassifier.polygonArea(polygon) >=
                     PolyhedralBoundedSolidGeometricValidator.collapsedFaceAreaThreshold(
@@ -91,24 +100,27 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
             _PolyhedralBoundedSolidSetOperator.findNonManifoldContact(laminae) === null &&
             PolyhedralBoundedSolidGeometricValidator.validateFaceIntersectionsStrict(laminae, new StringBuilder())
         ) {
-            outRes.merge(laminae);
+            outResRef.merge(laminae);
         }
     }
 
     /** True for a face with one loop that turns only to the left. */
-    private static isConvex(face: _PolyhedralBoundedSolidFace): boolean {
-        let loop: _PolyhedralBoundedSolidLoop = face.getBoundariesList().get(0)!;
-        let normal: Vector3Dd = face.getContainingPlane()!.getNormal();
+    /// BORROW: `faceRef`: valid during the call
+    private static isConvex(faceRef: _PolyhedralBoundedSolidFace): boolean {
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let loopRef: _PolyhedralBoundedSolidLoop = faceRef.getBoundariesList().get(0)!;
+        let normal: Vector3Dd = faceRef.getContainingPlane()!.getNormal();
         let i: number;
 
-        if (face.getBoundariesList().size() !== 1) {
+        if (faceRef.getBoundariesList().size() !== 1) {
             return false;
         }
-        for (i = 0; i < loop.getHalfEdgesList().size(); i++) {
-            let he: _PolyhedralBoundedSolidHalfEdge = loop.getHalfEdgesList().get(i)!;
-            let p: Vector3Dd = he.getStartingVertex().getPosition();
-            let previous: Vector3Dd = he.previous()!.getStartingVertex().getPosition();
-            let next: Vector3Dd = he.next()!.getStartingVertex().getPosition();
+        for (i = 0; i < loopRef.getHalfEdgesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            let heRef: _PolyhedralBoundedSolidHalfEdge = loopRef.getHalfEdgesList().get(i)!;
+            let p: Vector3Dd = heRef.getStartingVertex().getPosition();
+            let previous: Vector3Dd = heRef.previous()!.getStartingVertex().getPosition();
+            let next: Vector3Dd = heRef.next()!.getStartingVertex().getPosition();
             let incoming: Vector3Dd = p.subtract(previous);
             if (
                 incoming.crossProduct(next.subtract(p)).dotProduct(normal) <
@@ -122,51 +134,55 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
 
     /**
     Precomputes the containing plane and the bounding box of every face of
-    `solid`, indexed by face position. Point classification tests many
+    `solidRef`, indexed by face position. Point classification tests many
     points against the same unmutated solid, so computing each plane once
     (instead of once per point per face) removes the dominant
     Newell/tolerance-context recompute from the hot path, and the box skips
     the point-in-face test for points far from the face (Stage G). The
-    returned array is only valid while `solid` is not mutated.
+    returned array is only valid while `solidRef` is not mutated.
     */
-    private static precomputeFacePlanes(solid: PolyhedralBoundedSolid | null): PolyhedralBoundedSolidFaceGeometry[] {
-        if (solid === null) {
+    /// BORROW: `solidRef`: valid during the call
+    private static precomputeFacePlanes(solidRef: PolyhedralBoundedSolid | null): PolyhedralBoundedSolidFaceGeometry[] {
+        if (solidRef === null) {
             return [];
         }
-        return PolyhedralBoundedSolidFaceGeometry.of(solid);
+        return PolyhedralBoundedSolidFaceGeometry.of(solidRef);
     }
 
     /**
     @param surfaceTolerance distance to the surface of the solid up to which
            the answer is LIMIT
     */
+    /// BORROW: `solidRef`: valid during the call
     public static classifyPointAgainstSolid(
-        solid: PolyhedralBoundedSolid | null,
+        solidRef: PolyhedralBoundedSolid | null,
         facePlanes: PolyhedralBoundedSolidFaceGeometry[],
         point: Vector3Dd,
         surfaceTolerance = _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon(),
     ): number {
         let i: number;
         let j: number;
-        let face: _PolyhedralBoundedSolidFace;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let faceRef: _PolyhedralBoundedSolidFace;
         let eps = _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon();
         let insideVotes = 0;
         let outsideVotes = 0;
 
-        if (solid === null || solid.getPolygonsList().size() < 1) {
+        if (solidRef === null || solidRef.getPolygonsList().size() < 1) {
             return Geometry.OUTSIDE;
         }
 
-        for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            face = solid.getPolygonsList().get(i)!;
-            let facePlane: InfinitePlane = facePlanes[i]!.getPlane()!;
-            if (facePlane === null) {
+        for (i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            faceRef = solidRef.getPolygonsList().get(i)!;
+            /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry.getPlane`; valid in this function
+            let facePlaneRef: InfinitePlane = facePlanes[i]!.getPlane()!;
+            if (facePlaneRef === null) {
                 continue;
             }
             if (
-                Math.abs(facePlane.pointDistance(point)) <= surfaceTolerance &&
+                Math.abs(facePlaneRef.pointDistance(point)) <= surfaceTolerance &&
                 !facePlanes[i]!.projectionExcludes(point, surfaceTolerance) &&
-                face.testPointInside(point, surfaceTolerance, facePlane) !== Geometry.OUTSIDE
+                faceRef.testPointInside(point, surfaceTolerance, facePlaneRef) !== Geometry.OUTSIDE
             ) {
                 return Geometry.LIMIT;
             }
@@ -184,15 +200,17 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
             let distances: ArrayList<number> = new ArrayList<number>();
             let ray: Ray = new Ray(point, dirs[j]!);
 
-            for (i = 0; i < solid.getPolygonsList().size(); i++) {
-                face = solid.getPolygonsList().get(i)!;
-                let facePlane: InfinitePlane = facePlanes[i]!.getPlane()!;
-                if (facePlane === null) {
+            for (i = 0; i < solidRef.getPolygonsList().size(); i++) {
+                faceRef = solidRef.getPolygonsList().get(i)!;
+                /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry.getPlane`; valid in this function
+                let facePlaneRef: InfinitePlane = facePlanes[i]!.getPlane()!;
+                if (facePlaneRef === null) {
                     ambiguous = true;
                     break;
                 }
                 let rayHit: Ray = new Ray(ray);
-                let hit: Ray = facePlane.doIntersectionFirstHit(rayHit)!;
+                /// OWN: released at the end of this function
+                let hit: Ray = facePlaneRef.doIntersectionFirstHit(rayHit)!;
                 if (hit === null) {
                     continue;
                 }
@@ -204,7 +222,7 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
                 if (facePlanes[i]!.projectionExcludes(pi, eps)) {
                     continue;
                 }
-                let status = face.testPointInside(pi, eps, facePlane);
+                let status = faceRef.testPointInside(pi, eps, facePlaneRef);
                 if (status === Geometry.LIMIT) {
                     ambiguous = true;
                     break;
@@ -250,40 +268,49 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
     must be intact (not consumed by a set operation).
     @internal Java package-private.
     */
-    public static interiorsOverlap(solidA: PolyhedralBoundedSolid, solidB: PolyhedralBoundedSolid): boolean {
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call
+    public static interiorsOverlap(solidARef: PolyhedralBoundedSolid, solidBRef: PolyhedralBoundedSolid): boolean {
         _PolyhedralBoundedSolidOperator.setNumericContext(
-            PolyhedralBoundedSolidNumericPolicy.forSolids(solidA, solidB),
+            PolyhedralBoundedSolidNumericPolicy.forSolids(solidARef, solidBRef),
         );
-        return _PolyhedralBoundedSolidSetNonIntersectingClassifier.hasConfirmedInteriorOverlap(solidA, solidB);
+        return _PolyhedralBoundedSolidSetNonIntersectingClassifier.hasConfirmedInteriorOverlap(solidARef, solidBRef);
     }
 
     /**
     Witness test for A \ B: true when a vertex or a face interior witness
-    of `solidA` lies strictly outside `solidB`. A boundary point of A
+    of `solidARef` lies strictly outside `solidBRef`. A boundary point of A
     outside B has interior points of A around it that are outside B, so
     A \ B cannot be empty. (The converse does not hold, so a false answer
     proves nothing.)
     @internal Java package-private.
     */
-    public static hasBoundaryPointOutside(solidA: PolyhedralBoundedSolid, solidB: PolyhedralBoundedSolid): boolean {
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call
+    public static hasBoundaryPointOutside(
+        solidARef: PolyhedralBoundedSolid,
+        solidBRef: PolyhedralBoundedSolid,
+    ): boolean {
         let i: number;
 
         _PolyhedralBoundedSolidOperator.setNumericContext(
-            PolyhedralBoundedSolidNumericPolicy.forSolids(solidA, solidB),
+            PolyhedralBoundedSolidNumericPolicy.forSolids(solidARef, solidBRef),
         );
-        const planesB = _PolyhedralBoundedSolidSetNonIntersectingClassifier.precomputeFacePlanes(solidB);
-        for (i = 0; i < solidA.getVerticesList().size(); i++) {
+        const planesB = _PolyhedralBoundedSolidSetNonIntersectingClassifier.precomputeFacePlanes(solidBRef);
+        for (i = 0; i < solidARef.getVerticesList().size(); i++) {
             if (
                 _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyPointAgainstSolid(
-                    solidB,
+                    solidBRef,
                     planesB,
-                    solidA.getVerticesList().get(i)!.getPosition(),
+                    solidARef.getVerticesList().get(i)!.getPosition(),
                 ) === Geometry.OUTSIDE
             ) {
                 return true;
             }
         }
-        return _PolyhedralBoundedSolidSetNonIntersectingClassifier.someFaceWitnessIsOutside(solidA, solidB, planesB);
+        return _PolyhedralBoundedSolidSetNonIntersectingClassifier.someFaceWitnessIsOutside(
+            solidARef,
+            solidBRef,
+            planesB,
+        );
     }
 
     /**
@@ -291,28 +318,30 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
     boundaries by `_PolyhedralBoundedSolidInteriorOverlap`, without
     sampling.
     */
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call
     private static hasConfirmedInteriorOverlap(
-        solidA: PolyhedralBoundedSolid,
-        solidB: PolyhedralBoundedSolid,
+        solidARef: PolyhedralBoundedSolid,
+        solidBRef: PolyhedralBoundedSolid,
     ): boolean {
-        return _PolyhedralBoundedSolidInteriorOverlap.interiorsOverlap(solidA, solidB);
+        return _PolyhedralBoundedSolidInteriorOverlap.interiorsOverlap(solidARef, solidBRef);
     }
 
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call
     private static someFaceWitnessIsOutside(
-        solidA: PolyhedralBoundedSolid,
-        solidB: PolyhedralBoundedSolid,
+        solidARef: PolyhedralBoundedSolid,
+        solidBRef: PolyhedralBoundedSolid,
         planesB: PolyhedralBoundedSolidFaceGeometry[],
     ): boolean {
         let i: number;
 
-        for (i = 0; i < solidA.getPolygonsList().size(); i++) {
+        for (i = 0; i < solidARef.getPolygonsList().size(); i++) {
             const witness = _PolyhedralBoundedSolidSetNonIntersectingClassifier.faceInteriorWitness(
-                solidA.getPolygonsList().get(i)!,
+                solidARef.getPolygonsList().get(i)!,
             );
             if (
                 witness !== null &&
                 _PolyhedralBoundedSolidSetNonIntersectingClassifier.classifyPointAgainstSolid(
-                    solidB,
+                    solidBRef,
                     planesB,
                     witness,
                 ) === Geometry.OUTSIDE
@@ -330,49 +359,57 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
     @return the witness, or null when no such triangle exists
     @internal Java package-private.
     */
-    public static faceInteriorWitness(face: _PolyhedralBoundedSolidFace | null): Vector3Dd | null {
-        let loop: _PolyhedralBoundedSolidLoop | null;
-        let he: _PolyhedralBoundedSolidHalfEdge;
+    /// BORROW: `faceRef`: valid during the call
+    public static faceInteriorWitness(faceRef: _PolyhedralBoundedSolidFace | null): Vector3Dd | null {
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let loopRef: _PolyhedralBoundedSolidLoop | null;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, `n1Ref`; valid in this function
+        let heRef: _PolyhedralBoundedSolidHalfEdge;
+        /// OWN: released at the end of this function
         let plane: InfinitePlane | null;
         const eps = _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon();
 
-        if (face === null || face.getBoundariesList().size() < 1) {
+        if (faceRef === null || faceRef.getBoundariesList().size() < 1) {
             return null;
         }
-        plane = face.getContainingPlane();
-        loop = face.getBoundariesList().get(0);
-        if (plane === null || loop === null || loop.getBoundaryStartHalfEdge() === null) {
+        plane = faceRef.getContainingPlane();
+        loopRef = faceRef.getBoundariesList().get(0);
+        if (plane === null || loopRef === null || loopRef.getBoundaryStartHalfEdge() === null) {
             return null;
         }
-        he = loop.getBoundaryStartHalfEdge()!;
+        heRef = loopRef.getBoundaryStartHalfEdge()!;
         do {
-            const n1 = he.next();
-            if (n1 === null || n1.next() === null) {
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            const n1Ref = heRef.next();
+            if (n1Ref === null || n1Ref.next() === null) {
                 return null;
             }
-            const c = he
+            const c = heRef
                 .getStartingVertex()
                 .getPosition()
-                .add(n1.getStartingVertex().getPosition())
-                .add(n1.next()!.getStartingVertex().getPosition())
+                .add(n1Ref.getStartingVertex().getPosition())
+                .add(n1Ref.next()!.getStartingVertex().getPosition())
                 .multiply(1.0 / 3.0);
-            if (face.testPointInside(c, eps, plane) === Geometry.INSIDE) {
+            if (faceRef.testPointInside(c, eps, plane) === Geometry.INSIDE) {
                 return c;
             }
-            he = n1;
-        } while (he !== loop.getBoundaryStartHalfEdge());
+            heRef = n1Ref;
+        } while (heRef !== loopRef.getBoundaryStartHalfEdge());
         return null;
     }
 
+    /// BORROW: `faceARef`, `faceBRef`: valid during the call
     private static coplanarFaces(
-        faceA: _PolyhedralBoundedSolidFace | null,
-        faceB: _PolyhedralBoundedSolidFace | null,
+        faceARef: _PolyhedralBoundedSolidFace | null,
+        faceBRef: _PolyhedralBoundedSolidFace | null,
     ): boolean {
-        if (faceA === null || faceB === null) {
+        if (faceARef === null || faceBRef === null) {
             return false;
         }
-        const planeA = faceA.getContainingPlane();
-        const planeB = faceB.getContainingPlane();
+        /// OWN: released at the end of this function
+        const planeA = faceARef.getContainingPlane();
+        /// OWN: released at the end of this function
+        const planeB = faceBRef.getContainingPlane();
         if (planeA === null || planeB === null) {
             return false;
         }
@@ -386,8 +423,8 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
             return false;
         }
         if (
-            faceB.getBoundariesList().size() < 1 ||
-            faceB.getBoundariesList().get(0)!.getBoundaryStartHalfEdge() === null
+            faceBRef.getBoundariesList().size() < 1 ||
+            faceBRef.getBoundariesList().get(0)!.getBoundaryStartHalfEdge() === null
         ) {
             return false;
         }
@@ -395,35 +432,40 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
         return (
             Math.abs(
                 planeA.pointDistance(
-                    faceB.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition(),
+                    faceBRef.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition(),
                 ),
             ) <= _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon()
         );
     }
 
+    /// BORROW: `faceARef`, `faceBRef`: valid during the call
     private static partialCoplanarFaceAreaOverlap(
-        faceA: _PolyhedralBoundedSolidFace,
-        faceB: _PolyhedralBoundedSolidFace,
+        faceARef: _PolyhedralBoundedSolidFace,
+        faceBRef: _PolyhedralBoundedSolidFace,
     ): boolean {
         if (
-            _PolyhedralBoundedSolidSetNonIntersectingClassifier.faceHasInteriorVertexOrEdgeMidpoint(faceA, faceB) ||
-            _PolyhedralBoundedSolidSetNonIntersectingClassifier.faceHasInteriorVertexOrEdgeMidpoint(faceB, faceA)
+            _PolyhedralBoundedSolidSetNonIntersectingClassifier.faceHasInteriorVertexOrEdgeMidpoint(
+                faceARef,
+                faceBRef,
+            ) ||
+            _PolyhedralBoundedSolidSetNonIntersectingClassifier.faceHasInteriorVertexOrEdgeMidpoint(faceBRef, faceARef)
         ) {
             return true;
         }
 
-        return _PolyhedralBoundedSolidSetNonIntersectingClassifier.faceBoundariesCrossProperly(faceA, faceB);
+        return _PolyhedralBoundedSolidSetNonIntersectingClassifier.faceBoundariesCrossProperly(faceARef, faceBRef);
     }
 
+    /// BORROW: `faceARef`, `faceBRef`: valid during the call
     private static coplanarFaceIntersectionPolygon(
-        faceA: _PolyhedralBoundedSolidFace,
-        faceB: _PolyhedralBoundedSolidFace,
+        faceARef: _PolyhedralBoundedSolidFace,
+        faceBRef: _PolyhedralBoundedSolidFace,
     ): ArrayList<Vector3Dd> {
         const points = new ArrayList<Vector3Dd>();
-        _PolyhedralBoundedSolidSetNonIntersectingClassifier.appendFaceVerticesInsideOther(points, faceA, faceB);
-        _PolyhedralBoundedSolidSetNonIntersectingClassifier.appendFaceVerticesInsideOther(points, faceB, faceA);
-        _PolyhedralBoundedSolidSetNonIntersectingClassifier.appendBoundaryIntersections(points, faceA, faceB);
-        const planeNormalA = faceA.getContainingPlane()!.getNormal();
+        _PolyhedralBoundedSolidSetNonIntersectingClassifier.appendFaceVerticesInsideOther(points, faceARef, faceBRef);
+        _PolyhedralBoundedSolidSetNonIntersectingClassifier.appendFaceVerticesInsideOther(points, faceBRef, faceARef);
+        _PolyhedralBoundedSolidSetNonIntersectingClassifier.appendBoundaryIntersections(points, faceARef, faceBRef);
+        const planeNormalA = faceARef.getContainingPlane()!.getNormal();
         _PolyhedralBoundedSolidSetNonIntersectingClassifier.sortCoplanarPolygon(points, planeNormalA);
 
         if (
@@ -437,61 +479,69 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
         return points;
     }
 
+    /// BORROW: `sourceRef`, `targetRef`: valid during the call
     private static appendFaceVerticesInsideOther(
         points: ArrayList<Vector3Dd>,
-        source: _PolyhedralBoundedSolidFace,
-        target: _PolyhedralBoundedSolidFace,
+        sourceRef: _PolyhedralBoundedSolidFace,
+        targetRef: _PolyhedralBoundedSolidFace,
     ): void {
         let i: number;
 
-        for (i = 0; i < source.getBoundariesList().size(); i++) {
-            const loop = source.getBoundariesList().get(i);
-            let start: _PolyhedralBoundedSolidHalfEdge;
-            let he: _PolyhedralBoundedSolidHalfEdge | null;
+        for (i = 0; i < sourceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = sourceRef.getBoundariesList().get(i);
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            let startRef: _PolyhedralBoundedSolidHalfEdge;
+            /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let heRef: _PolyhedralBoundedSolidHalfEdge | null;
 
-            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
+            if (loopRef === null || loopRef.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
-            start = loop.getBoundaryStartHalfEdge()!;
-            he = start;
+            startRef = loopRef.getBoundaryStartHalfEdge()!;
+            heRef = startRef;
             do {
                 if (
-                    target.testPointInside(
-                        he!.getStartingVertex().getPosition(),
+                    targetRef.testPointInside(
+                        heRef!.getStartingVertex().getPosition(),
                         _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon(),
                     ) !== Geometry.OUTSIDE
                 ) {
                     _PolyhedralBoundedSolidSetNonIntersectingClassifier.appendUniquePoint(
                         points,
-                        he!.getStartingVertex().getPosition(),
+                        heRef!.getStartingVertex().getPosition(),
                     );
                 }
-                he = he!.next();
-            } while (he !== null && he !== start);
+                heRef = heRef!.next();
+            } while (heRef !== null && heRef !== startRef);
         }
     }
 
+    /// BORROW: `faceARef`, `faceBRef`: valid during the call
     private static appendBoundaryIntersections(
         points: ArrayList<Vector3Dd>,
-        faceA: _PolyhedralBoundedSolidFace,
-        faceB: _PolyhedralBoundedSolidFace,
+        faceARef: _PolyhedralBoundedSolidFace,
+        faceBRef: _PolyhedralBoundedSolidFace,
     ): void {
         let i: number;
         let j: number;
-        const dominantCoordinate = _PolyhedralBoundedSolidSetNonIntersectingClassifier.dominantCoordinateForFace(faceA);
+        const dominantCoordinate =
+            _PolyhedralBoundedSolidSetNonIntersectingClassifier.dominantCoordinateForFace(faceARef);
 
-        for (i = 0; i < faceA.getBoundariesList().size(); i++) {
-            const loopA = faceA.getBoundariesList().get(i);
-            if (loopA === null) {
+        for (i = 0; i < faceARef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopARef = faceARef.getBoundariesList().get(i);
+            if (loopARef === null) {
                 continue;
             }
-            for (j = 0; j < faceB.getBoundariesList().size(); j++) {
-                const loopB = faceB.getBoundariesList().get(j);
-                if (loopB !== null) {
+            for (j = 0; j < faceBRef.getBoundariesList().size(); j++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const loopBRef = faceBRef.getBoundariesList().get(j);
+                if (loopBRef !== null) {
                     _PolyhedralBoundedSolidSetNonIntersectingClassifier.appendLoopIntersections(
                         points,
-                        loopA,
-                        loopB,
+                        loopARef,
+                        loopBRef,
                         dominantCoordinate,
                     );
                 }
@@ -499,55 +549,59 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
         }
     }
 
+    /// BORROW: `loopARef`, `loopBRef`: valid during the call
     private static appendLoopIntersections(
         points: ArrayList<Vector3Dd>,
-        loopA: _PolyhedralBoundedSolidLoop,
-        loopB: _PolyhedralBoundedSolidLoop,
+        loopARef: _PolyhedralBoundedSolidLoop,
+        loopBRef: _PolyhedralBoundedSolidLoop,
         dominantCoordinate: number,
     ): void {
         let i: number;
         let j: number;
 
-        for (i = 0; i < loopA.getHalfEdgesList().size(); i++) {
-            const heA = loopA.getHalfEdgesList().get(i);
-            if (heA === null || heA.next() === null) {
+        for (i = 0; i < loopARef.getHalfEdgesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const heARef = loopARef.getHalfEdgesList().get(i);
+            if (heARef === null || heARef.next() === null) {
                 continue;
             }
-            for (j = 0; j < loopB.getHalfEdgesList().size(); j++) {
-                const heB = loopB.getHalfEdgesList().get(j);
-                if (heB === null || heB.next() === null) {
+            for (j = 0; j < loopBRef.getHalfEdgesList().size(); j++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const heBRef = loopBRef.getHalfEdgesList().get(j);
+                if (heBRef === null || heBRef.next() === null) {
                     continue;
                 }
                 _PolyhedralBoundedSolidSetNonIntersectingClassifier.appendSegmentIntersection(
                     points,
-                    heA,
-                    heB,
+                    heARef,
+                    heBRef,
                     dominantCoordinate,
                 );
             }
         }
     }
 
+    /// BORROW: `heARef`, `heBRef`: valid during the call
     private static appendSegmentIntersection(
         points: ArrayList<Vector3Dd>,
-        heA: _PolyhedralBoundedSolidHalfEdge,
-        heB: _PolyhedralBoundedSolidHalfEdge,
+        heARef: _PolyhedralBoundedSolidHalfEdge,
+        heBRef: _PolyhedralBoundedSolidHalfEdge,
         dominantCoordinate: number,
     ): void {
         const a1 = _PolyhedralBoundedSolidSetNonIntersectingClassifier.projectPointTo2D(
-            heA.getStartingVertex().getPosition(),
+            heARef.getStartingVertex().getPosition(),
             dominantCoordinate,
         );
         const a2 = _PolyhedralBoundedSolidSetNonIntersectingClassifier.projectPointTo2D(
-            heA.next()!.getStartingVertex().getPosition(),
+            heARef.next()!.getStartingVertex().getPosition(),
             dominantCoordinate,
         );
         const b1 = _PolyhedralBoundedSolidSetNonIntersectingClassifier.projectPointTo2D(
-            heB.getStartingVertex().getPosition(),
+            heBRef.getStartingVertex().getPosition(),
             dominantCoordinate,
         );
         const b2 = _PolyhedralBoundedSolidSetNonIntersectingClassifier.projectPointTo2D(
-            heB.next()!.getStartingVertex().getPosition(),
+            heBRef.next()!.getStartingVertex().getPosition(),
             dominantCoordinate,
         );
         let den: number;
@@ -571,15 +625,15 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
         t = _PolyhedralBoundedSolidSetNonIntersectingClassifier.cross2D(ba, db) / den;
         _PolyhedralBoundedSolidSetNonIntersectingClassifier.appendUniquePoint(
             points,
-            heA
+            heARef
                 .getStartingVertex()
                 .getPosition()
                 .add(
-                    heA
+                    heARef
                         .next()!
                         .getStartingVertex()
                         .getPosition()
-                        .subtract(heA.getStartingVertex().getPosition())
+                        .subtract(heARef.getStartingVertex().getPosition())
                         .multiply(t),
                 ),
         );
@@ -679,7 +733,9 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
         return 0.5 * Math.sqrt(nx * nx + ny * ny + nz * nz);
     }
 
+    /// OWN (return): new solid; the caller owns it
     private static createLaminaFromPolygon(points: ArrayList<Vector3Dd>): PolyhedralBoundedSolid {
+        /// OWN: returned to the caller
         let solid: PolyhedralBoundedSolid;
         let i: number;
 
@@ -696,45 +752,49 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
         return solid;
     }
 
+    /// BORROW: `sourceRef`, `targetRef`: valid during the call
     private static faceHasInteriorVertexOrEdgeMidpoint(
-        source: _PolyhedralBoundedSolidFace,
-        target: _PolyhedralBoundedSolidFace,
+        sourceRef: _PolyhedralBoundedSolidFace,
+        targetRef: _PolyhedralBoundedSolidFace,
     ): boolean {
         let i: number;
 
-        for (i = 0; i < source.getBoundariesList().size(); i++) {
-            const loop = source.getBoundariesList().get(i);
-            let start: _PolyhedralBoundedSolidHalfEdge;
-            let he: _PolyhedralBoundedSolidHalfEdge | null;
+        for (i = 0; i < sourceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = sourceRef.getBoundariesList().get(i);
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            let startRef: _PolyhedralBoundedSolidHalfEdge;
+            /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let heRef: _PolyhedralBoundedSolidHalfEdge | null;
 
-            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
+            if (loopRef === null || loopRef.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
-            start = loop.getBoundaryStartHalfEdge()!;
-            he = start;
+            startRef = loopRef.getBoundaryStartHalfEdge()!;
+            heRef = startRef;
             do {
                 if (
-                    target.testPointInside(
-                        he!.getStartingVertex().getPosition(),
+                    targetRef.testPointInside(
+                        heRef!.getStartingVertex().getPosition(),
                         _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon(),
                     ) === Geometry.INSIDE
                 ) {
                     return true;
                 }
-                if (he!.next() !== null) {
-                    const midpoint = he!
+                if (heRef!.next() !== null) {
+                    const midpoint = heRef!
                         .getStartingVertex()
                         .getPosition()
                         .add(
-                            he!
+                            heRef!
                                 .next()!
                                 .getStartingVertex()
                                 .getPosition()
-                                .subtract(he!.getStartingVertex().getPosition())
+                                .subtract(heRef!.getStartingVertex().getPosition())
                                 .multiply(0.5),
                         );
                     if (
-                        target.testPointInside(
+                        targetRef.testPointInside(
                             midpoint,
                             _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon(),
                         ) === Geometry.INSIDE
@@ -742,33 +802,37 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
                         return true;
                     }
                 }
-                he = he!.next();
-            } while (he !== null && he !== start);
+                heRef = heRef!.next();
+            } while (heRef !== null && heRef !== startRef);
         }
 
         return false;
     }
 
+    /// BORROW: `faceARef`, `faceBRef`: valid during the call
     private static faceBoundariesCrossProperly(
-        faceA: _PolyhedralBoundedSolidFace,
-        faceB: _PolyhedralBoundedSolidFace,
+        faceARef: _PolyhedralBoundedSolidFace,
+        faceBRef: _PolyhedralBoundedSolidFace,
     ): boolean {
         let i: number;
         let j: number;
-        const dominantCoordinate = _PolyhedralBoundedSolidSetNonIntersectingClassifier.dominantCoordinateForFace(faceA);
+        const dominantCoordinate =
+            _PolyhedralBoundedSolidSetNonIntersectingClassifier.dominantCoordinateForFace(faceARef);
 
-        for (i = 0; i < faceA.getBoundariesList().size(); i++) {
-            const loopA = faceA.getBoundariesList().get(i);
-            if (loopA === null) {
+        for (i = 0; i < faceARef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopARef = faceARef.getBoundariesList().get(i);
+            if (loopARef === null) {
                 continue;
             }
-            for (j = 0; j < faceB.getBoundariesList().size(); j++) {
-                const loopB = faceB.getBoundariesList().get(j);
+            for (j = 0; j < faceBRef.getBoundariesList().size(); j++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const loopBRef = faceBRef.getBoundariesList().get(j);
                 if (
-                    loopB !== null &&
+                    loopBRef !== null &&
                     _PolyhedralBoundedSolidSetNonIntersectingClassifier.loopsCrossProperly(
-                        loopA,
-                        loopB,
+                        loopARef,
+                        loopBRef,
                         dominantCoordinate,
                     )
                 ) {
@@ -780,39 +844,42 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
         return false;
     }
 
+    /// BORROW: `loopARef`, `loopBRef`: valid during the call
     private static loopsCrossProperly(
-        loopA: _PolyhedralBoundedSolidLoop,
-        loopB: _PolyhedralBoundedSolidLoop,
+        loopARef: _PolyhedralBoundedSolidLoop,
+        loopBRef: _PolyhedralBoundedSolidLoop,
         dominantCoordinate: number,
     ): boolean {
         let i: number;
         let j: number;
 
-        for (i = 0; i < loopA.getHalfEdgesList().size(); i++) {
-            const heA = loopA.getHalfEdgesList().get(i);
-            if (heA === null || heA.next() === null) {
+        for (i = 0; i < loopARef.getHalfEdgesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const heARef = loopARef.getHalfEdgesList().get(i);
+            if (heARef === null || heARef.next() === null) {
                 continue;
             }
             const a1 = _PolyhedralBoundedSolidSetNonIntersectingClassifier.projectPointTo2D(
-                heA.getStartingVertex().getPosition(),
+                heARef.getStartingVertex().getPosition(),
                 dominantCoordinate,
             );
             const a2 = _PolyhedralBoundedSolidSetNonIntersectingClassifier.projectPointTo2D(
-                heA.next()!.getStartingVertex().getPosition(),
+                heARef.next()!.getStartingVertex().getPosition(),
                 dominantCoordinate,
             );
 
-            for (j = 0; j < loopB.getHalfEdgesList().size(); j++) {
-                const heB = loopB.getHalfEdgesList().get(j);
-                if (heB === null || heB.next() === null) {
+            for (j = 0; j < loopBRef.getHalfEdgesList().size(); j++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const heBRef = loopBRef.getHalfEdgesList().get(j);
+                if (heBRef === null || heBRef.next() === null) {
                     continue;
                 }
                 const b1 = _PolyhedralBoundedSolidSetNonIntersectingClassifier.projectPointTo2D(
-                    heB.getStartingVertex().getPosition(),
+                    heBRef.getStartingVertex().getPosition(),
                     dominantCoordinate,
                 );
                 const b2 = _PolyhedralBoundedSolidSetNonIntersectingClassifier.projectPointTo2D(
-                    heB.next()!.getStartingVertex().getPosition(),
+                    heBRef.next()!.getStartingVertex().getPosition(),
                     dominantCoordinate,
                 );
                 if (_PolyhedralBoundedSolidSetNonIntersectingClassifier.segmentsCrossProperly2D(a1, a2, b1, b2)) {
@@ -824,8 +891,9 @@ export class _PolyhedralBoundedSolidSetNonIntersectingClassifier extends _Polyhe
         return false;
     }
 
-    private static dominantCoordinateForFace(face: _PolyhedralBoundedSolidFace): number {
-        const n = face.getContainingPlane()!.getNormal();
+    /// BORROW: `faceRef`: valid during the call
+    private static dominantCoordinateForFace(faceRef: _PolyhedralBoundedSolidFace): number {
+        const n = faceRef.getContainingPlane()!.getNormal();
 
         if (Math.abs(n.x()) >= Math.abs(n.y()) && Math.abs(n.x()) >= Math.abs(n.z())) {
             return 1;

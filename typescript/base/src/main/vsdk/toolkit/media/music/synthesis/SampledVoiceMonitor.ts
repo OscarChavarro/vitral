@@ -11,7 +11,8 @@ export class SampledVoiceMonitor {
     private static readonly KEYS_OF_OCTAVE = 12.0;
     private static readonly LONGEST_ADVANCE = 0.25;
 
-    private region: SampledRegion | null;
+    /// BORROW: region of an instrument of the caller, or null; must live while the note is followed
+    private regionRef: SampledRegion | null;
     private readonly state: SampledEnvelopeState;
     private keyEndsIt: boolean;
     private active: boolean;
@@ -25,7 +26,7 @@ export class SampledVoiceMonitor {
     private releasedSeconds: number;
 
     public constructor() {
-        this.region = null;
+        this.regionRef = null;
         this.state = new SampledEnvelopeState();
         this.keyEndsIt = true;
         this.active = false;
@@ -54,7 +55,7 @@ export class SampledVoiceMonitor {
     }
 
     public start(inRegion: SampledRegion, key: number, percussion: boolean): void {
-        this.region = inRegion;
+        this.regionRef = inRegion;
         this.state.start(inRegion.getEnvelope());
         this.keyEndsIt = SampledVoiceMonitor.endsWithKey(inRegion, percussion);
         this.active = true;
@@ -92,7 +93,7 @@ export class SampledVoiceMonitor {
         this.state.advance(advanced);
         this.position += this.speed * advanced;
         this.active =
-            !this.state.isEnded() && (this.region!.hasLoop() || this.position < this.region!.getSamples().length);
+            !this.state.isEnded() && (this.regionRef!.hasLoop() || this.position < this.regionRef!.getSamples().length);
     }
 
     /**

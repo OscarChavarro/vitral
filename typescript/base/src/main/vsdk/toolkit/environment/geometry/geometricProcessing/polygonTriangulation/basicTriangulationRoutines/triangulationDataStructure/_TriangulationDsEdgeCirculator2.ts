@@ -46,7 +46,9 @@ export class _TriangulationDsEdgeCirculator2 extends _TriangulationCwCcw2 {
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     public copy(): _TriangulationDsEdgeCirculator2 {
+        /// OWN: returned to the caller
         const result = new _TriangulationDsEdgeCirculator2();
         result.edgeIndex = this.edgeIndex;
         result.center = this.center;
@@ -66,8 +68,9 @@ export class _TriangulationDsEdgeCirculator2 extends _TriangulationCwCcw2 {
         }
     }
 
-    public equals(other: _TriangulationDsEdgeCirculator2): boolean {
-        return this.center === other.center && this.edgeIndex === other.edgeIndex && this.pos === other.pos;
+    /// BORROW: `otherRef`: valid during the call
+    public equals(otherRef: _TriangulationDsEdgeCirculator2): boolean {
+        return this.center === otherRef.center && this.edgeIndex === otherRef.edgeIndex && this.pos === otherRef.pos;
     }
 
     public isEmpty(): boolean {

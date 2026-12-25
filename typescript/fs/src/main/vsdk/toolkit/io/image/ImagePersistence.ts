@@ -337,9 +337,9 @@ export class ImagePersistence extends ImagePersistenceBase {
                 for (let y = img.getYSize() - 1; y >= 0; y--) {
                     for (let x = 0; x < img.getXSize(); x++) {
                         img.getPixelRgb(x, y, pixel);
-                        writer.write(pixel.b);
-                        writer.write(pixel.g);
-                        writer.write(pixel.r);
+                        writer.write(pixel.getB());
+                        writer.write(pixel.getG());
+                        writer.write(pixel.getR());
                     }
                     for (let i = 0; i < padding; i++) {
                         writer.write(0);

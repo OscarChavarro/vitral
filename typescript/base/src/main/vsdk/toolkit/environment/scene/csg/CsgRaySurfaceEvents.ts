@@ -51,35 +51,39 @@ export class CsgRaySurfaceEvents {
         return this.events.size();
     }
 
+    /// BORROW (return): element of `events`
     public get(index: number): CsgRayEventReference | null {
         return index >= 0 && index < this.events.size() ? this.events.get(index) : null;
     }
 
     // Parameter of event index, or NaN when out of range.
     public getT(index: number): number {
-        const reference = this.get(index);
-        if (reference === null) return Double.NaN;
-        const leaf = this.leaves.get(reference.getLeafIndex());
+        /// BORROW: result of `CsgRaySurfaceEvents.get`; valid in this function
+        const referenceRef = this.get(index);
+        if (referenceRef === null) return Double.NaN;
+        /// BORROW: result of `CsgRayLeafBatch.get`; valid in this function
+        const leafRef = this.leaves.get(referenceRef.getLeafIndex());
         if (
-            leaf === null ||
-            reference.getBoundaryIndex() < 0 ||
-            reference.getBoundaryIndex() >= leaf.getClassification().getBoundaries().size()
+            leafRef === null ||
+            referenceRef.getBoundaryIndex() < 0 ||
+            referenceRef.getBoundaryIndex() >= leafRef.getClassification().getBoundaries().size()
         )
             return Double.NaN;
-        return leaf.getClassification().getBoundaries().get(reference.getBoundaryIndex()).getT();
+        return leafRef.getClassification().getBoundaries().get(referenceRef.getBoundaryIndex()).getT();
     }
 
     // Inserts keeping the (t, leaf, boundary) order.
     public add(value: CsgRayEventReference): boolean {
-        const leaf = this.leaves.get(value.getLeafIndex());
+        /// BORROW: result of `CsgRayLeafBatch.get`; valid in this function
+        const leafRef = this.leaves.get(value.getLeafIndex());
         if (
-            leaf === null ||
+            leafRef === null ||
             value.getBoundaryIndex() < 0 ||
-            value.getBoundaryIndex() >= leaf.getClassification().getBoundaries().size()
+            value.getBoundaryIndex() >= leafRef.getClassification().getBoundaries().size()
         )
             return false;
         const reference = new CsgRayEventReference(value);
-        const t = leaf.getClassification().getBoundaries().get(reference.getBoundaryIndex()).getT();
+        const t = leafRef.getClassification().getBoundaries().get(reference.getBoundaryIndex()).getT();
         let position = this.events.size();
         while (position > 0) {
             const before = this.events.get(position - 1);

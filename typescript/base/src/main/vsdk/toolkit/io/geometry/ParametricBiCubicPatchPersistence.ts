@@ -27,33 +27,41 @@ export class ParametricBiCubicPatchPersistence extends FilePersistenceElement {
     private static readonly APPROXIMATION_STEPS = "approximationSteps";
 
     /**
-    @param nodeRoot a `ParametricBiCubicPatch` element
+    @param nodeRootRef a `ParametricBiCubicPatch` element
     @return a new patch with the type, the approximation steps and the
     contour curve of the element
     @throws XmlException if the node is not a patch, it has no type or no
     contour curve, the contour of a Ferguson patch has not its 4 points, or
     something in it is malformed
     */
-    public static nodeToParametricBiCubicPatch(nodeRoot: Node | null): ParametricBiCubicPatch {
-        if (!ParametricCurvePersistence.isElement(nodeRoot, ParametricBiCubicPatchPersistence.rootName)) {
+    /// BORROW: `nodeRootRef`: valid during the call
+    /// OWN (return): new patch; the caller owns it, and its contour curve, which stays with its owner
+    public static nodeToParametricBiCubicPatch(nodeRootRef: Node | null): ParametricBiCubicPatch {
+        if (!ParametricCurvePersistence.isElement(nodeRootRef, ParametricBiCubicPatchPersistence.rootName)) {
             throw new XmlException("The node is not a patch");
         }
-        const patchElement = nodeRoot as Element;
-        if (!patchElement.hasAttribute(ParametricBiCubicPatchPersistence.TYPE)) {
+        /// BORROW: parameter `nodeRootRef`; valid in this function
+        const patchElementRef = nodeRootRef as Element;
+        if (!patchElementRef.hasAttribute(ParametricBiCubicPatchPersistence.TYPE)) {
             throw new XmlException("The patch has no type");
         }
-        const type = ParametricCurvePersistence.integerAttribute(patchElement, ParametricBiCubicPatchPersistence.TYPE);
-        const curves = ParametricCurvePersistence.childElements(patchElement, ParametricCurvePersistence.rootName);
+        const type = ParametricCurvePersistence.integerAttribute(
+            patchElementRef,
+            ParametricBiCubicPatchPersistence.TYPE,
+        );
+        const curves = ParametricCurvePersistence.childElements(patchElementRef, ParametricCurvePersistence.rootName);
         if (curves.length === 0) {
             throw new XmlException("The patch has no contour curve");
         }
+        /// OWN: handed to `patch`, which owns it from then on
         const contour = ParametricCurvePersistence.nodeToParametricCurve(curves[0]!);
 
+        /// OWN: returned to the caller
         const patch = new ParametricBiCubicPatch();
         let approximationSteps = patch.getApproximationSteps();
-        if (patchElement.hasAttribute(ParametricBiCubicPatchPersistence.APPROXIMATION_STEPS)) {
+        if (patchElementRef.hasAttribute(ParametricBiCubicPatchPersistence.APPROXIMATION_STEPS)) {
             approximationSteps = ParametricCurvePersistence.integerAttribute(
-                patchElement,
+                patchElementRef,
                 ParametricBiCubicPatchPersistence.APPROXIMATION_STEPS,
             );
         }
@@ -73,12 +81,13 @@ export class ParametricBiCubicPatchPersistence extends FilePersistenceElement {
     four points of its contour.
     @throws XmlException if the contour has not them
     */
-    private static checkFergusonContour(contour: ParametricCurve): void {
-        if (contour.getPointSize() < 4) {
+    /// BORROW: `contourRef`: valid during the call
+    private static checkFergusonContour(contourRef: ParametricCurve): void {
+        if (contourRef.getPointSize() < 4) {
             throw new XmlException("The contour of a Ferguson patch has less than 4 points");
         }
         for (let i = 0; i < 4; i++) {
-            const point = contour.getPoint(i);
+            const point = contourRef.getPoint(i);
             if (point === null || point.length < 3) {
                 throw new XmlException("The point " + i + " of the contour of a Ferguson patch has not 3 vectors");
             }
@@ -86,22 +95,25 @@ export class ParametricBiCubicPatchPersistence extends FilePersistenceElement {
     }
 
     /**
-    @param patch patch to write
-    @param document document that creates the nodes
+    @param patchRef patch to write
+    @param documentRef document that creates the nodes
     @return a new `ParametricBiCubicPatch` element, not yet in the document
     @throws XmlException if the patch has no contour curve
     */
-    public static toElement(patch: ParametricBiCubicPatch, document: Document): Element {
-        if (patch.getContourCurve() === null) {
+    /// BORROW: `patchRef`, `documentRef`: valid during the call
+    /// OWN (return): new element without parent; the caller owns it, or appends it to a node
+    public static toElement(patchRef: ParametricBiCubicPatch, documentRef: Document): Element {
+        if (patchRef.getContourCurve() === null) {
             throw new XmlException("The patch has no contour curve");
         }
-        const patchElement = document.createElement(ParametricBiCubicPatchPersistence.rootName);
+        /// OWN: returned to the caller
+        const patchElement = documentRef.createElement(ParametricBiCubicPatchPersistence.rootName);
         patchElement.setAttribute(
             ParametricBiCubicPatchPersistence.APPROXIMATION_STEPS,
-            "" + patch.getApproximationSteps(),
+            "" + patchRef.getApproximationSteps(),
         );
-        patchElement.setAttribute(ParametricBiCubicPatchPersistence.TYPE, "" + patch.getType());
-        patchElement.appendChild(ParametricCurvePersistence.toElement(patch.getContourCurve()!, document));
+        patchElement.setAttribute(ParametricBiCubicPatchPersistence.TYPE, "" + patchRef.getType());
+        patchElement.appendChild(ParametricCurvePersistence.toElement(patchRef.getContourCurve()!, documentRef));
         return patchElement;
     }
 }

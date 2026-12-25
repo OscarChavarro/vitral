@@ -18,8 +18,9 @@ export class StringOption extends CommandLineOption {
         this.value = defaultValue ?? "";
     }
 
-    protected override parseValues(values: readonly string[], _diagnostics: CommandLineDiagnostics): boolean {
-        this.value = values[0] ?? "";
+    /// BORROW: `valuesRef`: valid during the call
+    protected override parseValues(valuesRef: readonly string[], _diagnostics: CommandLineDiagnostics): boolean {
+        this.value = valuesRef[0] ?? "";
         return true;
     }
 

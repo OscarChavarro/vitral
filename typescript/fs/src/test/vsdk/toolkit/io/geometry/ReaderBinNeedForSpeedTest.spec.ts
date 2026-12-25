@@ -223,7 +223,7 @@ describe("ReaderBinNeedForSpeedTest", () => {
         expect(mesh.getTextureRanges()).toEqual([[2, 1]]);
         expect(mesh.getMaterialRanges()).toEqual([[2, 0]]);
         const yellow = pixel(body, 0);
-        expect([yellow.r, yellow.g, yellow.b]).toEqual([-1, -1, 0]);
+        expect([yellow.getR(), yellow.getG(), yellow.getB()]).toEqual([-1, -1, 0]);
 
         const headlight = scene.getSimpleBodies().get(1);
         const lights = headlight.getGeometry() as TriangleMesh;
@@ -236,8 +236,8 @@ describe("ReaderBinNeedForSpeedTest", () => {
             [285, 3],
         ]);
         expect(lights.getTextures()![1]).toBe(given);
-        expect(pixel(headlight, 2).g).toBe(-1);
-        expect(pixel(headlight, 2).r).toBe(0);
+        expect(pixel(headlight, 2).getG()).toBe(-1);
+        expect(pixel(headlight, 2).getR()).toBe(0);
     });
 
     it("given_missingTextureIds_when_classifyingTheirColor_then_choosesKnownColors", () => {
@@ -257,7 +257,10 @@ describe("ReaderBinNeedForSpeedTest", () => {
             const p = ReaderBinNeedForSpeed.classifyTextureColor(id);
 
             // Assert
-            expect([p.r & 0xff, p.g & 0xff, p.b & 0xff, p.a & 0xff], "id " + i).toEqual([...colors[i]!, 255]);
+            expect([p.getR() & 0xff, p.getG() & 0xff, p.getB() & 0xff, p.getA() & 0xff], "id " + i).toEqual([
+                ...colors[i]!,
+                255,
+            ]);
         });
     });
 

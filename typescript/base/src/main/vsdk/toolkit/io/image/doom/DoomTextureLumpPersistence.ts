@@ -66,6 +66,7 @@ export class DoomTextureLumpPersistence {
     @param directory its directory
     @param lump the index of the lump in the directory
     */
+    /// OWN (return): new object; the caller owns it
     public static importTextureLump(wad: PersistenceElement, directory: WadDirectory, lump: number): DoomTextureLump {
         const kinds = DoomLumpKinds.classify(directory);
         const kind = lump >= 0 && lump < kinds.size() ? kinds.get(lump) : DoomLumpKinds.MARKER;
@@ -98,6 +99,7 @@ export class DoomTextureLumpPersistence {
     A texture without an animation: its only frame is the picture of the lump
     @param kind the kind of the DoomTextureLump
     */
+    /// OWN (return): new object; the caller owns it
     private static importStillTexture(
         wad: PersistenceElement,
         directory: WadDirectory,
@@ -122,6 +124,7 @@ export class DoomTextureLumpPersistence {
         );
     }
 
+    /// OWN (return): new object; the caller owns it
     private static importFlat(
         wad: PersistenceElement,
         directory: WadDirectory,
@@ -132,9 +135,10 @@ export class DoomTextureLumpPersistence {
         const flatIndex = DoomMapMediaPersistence.indexFlats(directory);
         const names = new ArrayList<string>();
         const frames = new ArrayList<DoomPicture>();
-        const ranges = DoomPictureAnimationRange.values();
-        for (let r = 0; r < ranges.length; r++) {
-            const range = ranges[r]!;
+        /// BORROW: result of `DoomPictureAnimationRange.values`; valid in this function
+        const rangesRef = DoomPictureAnimationRange.values();
+        for (let r = 0; r < rangesRef.length; r++) {
+            const range = rangesRef[r]!;
             const first = flatIndex.getOrDefault(range.getFirstName(), -1);
             const last = flatIndex.getOrDefault(range.getLastName(), -1);
             if (!range.isFlat() || first < 0 || last <= first || lump < first || lump > last) {
@@ -165,6 +169,7 @@ export class DoomTextureLumpPersistence {
         return DoomTextureLumpPersistence.importStillTexture(wad, directory, lump, DoomTextureLump.FLAT);
     }
 
+    /// OWN (return): new object; the caller owns it
     private static importWallPatch(wad: PersistenceElement, directory: WadDirectory, lump: number): DoomTextureLump {
         const name = directory.getLump(lump).getName();
         const definitions = DoomMapMediaPersistence.importDefinitions(wad, directory);
@@ -175,9 +180,10 @@ export class DoomTextureLumpPersistence {
                 places.put(definitionName, i);
             }
         }
-        const ranges = DoomPictureAnimationRange.values();
-        for (let r = 0; r < ranges.length; r++) {
-            const range = ranges[r]!;
+        /// BORROW: result of `DoomPictureAnimationRange.values`; valid in this function
+        const rangesRef = DoomPictureAnimationRange.values();
+        for (let r = 0; r < rangesRef.length; r++) {
+            const range = rangesRef[r]!;
             const first = places.getOrDefault(range.getFirstName(), -1);
             const last = places.getOrDefault(range.getLastName(), -1);
             if (range.isFlat() || first < 0 || last <= first) {
@@ -210,6 +216,7 @@ export class DoomTextureLumpPersistence {
     @param own the frame of the texture that has the patch
     @param place the place of the patch among the patches of that texture
     */
+    /// OWN (return): new object; the caller owns it
     private static importWallAnimation(
         wad: PersistenceElement,
         directory: WadDirectory,
@@ -255,6 +262,7 @@ export class DoomTextureLumpPersistence {
         return digit >= 0 && digit <= 8 ? digit : -1;
     }
 
+    /// OWN (return): new object; the caller owns it
     private static importSprite(
         wad: PersistenceElement,
         directory: WadDirectory,

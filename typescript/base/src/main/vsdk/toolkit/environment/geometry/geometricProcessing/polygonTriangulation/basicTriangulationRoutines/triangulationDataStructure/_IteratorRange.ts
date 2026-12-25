@@ -29,6 +29,7 @@ export class _IteratorRange<E> implements Iterable<E> {
     }
 
     public *[Symbol.iterator](): IterableIterator<E> {
+        /// OWN: released at the end of this function
         for (const position = this.first.copy(); !position.equals(this.pastTheEnd); position.increment()) {
             yield position.get();
         }

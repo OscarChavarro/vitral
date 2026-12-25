@@ -13,6 +13,7 @@ export class TextVisualConfiguration extends PresentationElement {
     private foregroundColor: ColorRgb;
     private backgroundColor: ColorRgb;
     private borderSize: number;
+    /// BORROW: images of whoever puts them in the map, who owns them
     private readonly characterSprites: HashMap<string, RGBAImageUncompressed>;
 
     public constructor() {

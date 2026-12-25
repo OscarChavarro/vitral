@@ -27,25 +27,31 @@ export class JavaArray {
     }
 
     /** Java `a[index]` (read). */
-    public static get<T>(array: JavaArrayLike<T> | null, index: number): T {
-        const a = JavaArray.check(array, index);
-        return a[index]!;
+    /// BORROW: `arrayRef`: valid during the call
+    public static get<T>(arrayRef: JavaArrayLike<T> | null, index: number): T {
+        /// BORROW: result of `JavaArray.check`; valid in this function
+        const aRef = JavaArray.check(arrayRef, index);
+        return aRef[index]!;
     }
 
     /** Java `a[index] = value`. */
-    public static set<T>(array: JavaArrayLike<T> | null, index: number, value: T): void {
-        const a = JavaArray.check(array, index);
-        a[index] = value;
+    /// BORROW: `arrayRef`: valid during the call
+    public static set<T>(arrayRef: JavaArrayLike<T> | null, index: number, value: T): void {
+        /// BORROW: result of `JavaArray.check`; valid in this function
+        const aRef = JavaArray.check(arrayRef, index);
+        aRef[index] = value;
     }
 
     /** Throws as a Java access `array[index]` would; returns the array. */
-    public static check<T>(array: JavaArrayLike<T> | null, index: number): JavaArrayLike<T> {
-        if (array === null) {
+    /// BORROW: `arrayRef`: valid during the call
+    /// BORROW (return): parameter `arrayRef`
+    public static check<T>(arrayRef: JavaArrayLike<T> | null, index: number): JavaArrayLike<T> {
+        if (arrayRef === null) {
             throw new NullPointerException();
         }
-        if (index < 0 || index >= array.length) {
-            throw new ArrayIndexOutOfBoundsException("Index " + index + " out of bounds for length " + array.length);
+        if (index < 0 || index >= arrayRef.length) {
+            throw new ArrayIndexOutOfBoundsException("Index " + index + " out of bounds for length " + arrayRef.length);
         }
-        return array;
+        return arrayRef;
     }
 }

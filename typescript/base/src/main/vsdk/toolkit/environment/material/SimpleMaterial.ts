@@ -345,18 +345,22 @@ export class SimpleMaterial extends Entity implements Material {
         return this.doubleSided;
     }
 
+    /// OWN (return): new object; the caller owns it
     public copy(): Material {
         return new SimpleMaterial(this);
     }
 
+    /// BORROW (return): this object
     public translate(_vector: Vector3Dd): Material {
         return this;
     }
 
+    /// BORROW (return): this object
     public rotate(_vector: Vector3Dd): Material {
         return this;
     }
 
+    /// BORROW (return): this object
     public scale(_vector: Vector3Dd): Material {
         return this;
     }

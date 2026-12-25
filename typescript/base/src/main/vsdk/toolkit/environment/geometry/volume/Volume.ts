@@ -6,6 +6,7 @@ export abstract class Volume<
     TRay extends GeometryRay = GeometryRay,
     THit extends GeometryRayHit = GeometryRayHit,
 > extends Geometry<TRay, THit> {
+    /// OWN (return): new solid or null; the caller owns it, except a `PolyhedralBoundedSolid`, which returns itself
     public exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid | null {
         return null;
     }

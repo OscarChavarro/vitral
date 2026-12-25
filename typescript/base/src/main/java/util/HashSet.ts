@@ -2,7 +2,7 @@ import { Objects } from "./Objects.js";
 
 /** Insertion-preserving set with Java equality dispatch for common primitive values. */
 export class HashSet<T> implements Iterable<T> {
-    protected readonly values: T[] = [];
+    private readonly values: T[] = [];
     public constructor(source?: Iterable<T>) {
         if (source !== undefined) for (const value of source) this.add(value);
     }

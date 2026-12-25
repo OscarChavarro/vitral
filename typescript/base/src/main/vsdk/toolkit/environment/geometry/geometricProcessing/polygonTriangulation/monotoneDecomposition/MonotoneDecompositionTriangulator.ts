@@ -24,11 +24,12 @@ the theorem 3 of [SEID1991].3. The order of the vertices and the decisions on po
 and segments are exact.
 */
 export class MonotoneDecompositionTriangulator implements PolygonTriangulator {
-    private triangulatePolygon(input: Polygon2D): PolygonTriangulation {
+    /// BORROW: `inputRef`: valid during the call
+    private triangulatePolygon(inputRef: Polygon2D): PolygonTriangulation {
         const triangles: MonotoneDecompositionTriangulator.Triangle[] = [];
-        const triangleCount = this.triangulate(input, triangles);
+        const triangleCount = this.triangulate(inputRef, triangles);
 
-        const triangulation = new PolygonTriangulation(input);
+        const triangulation = new PolygonTriangulation(inputRef);
         for (let i = 0; i < triangleCount; ++i) {
             const triangle = triangles[i]!;
             triangulation.addTriangle(triangle.getPoint0(), triangle.getPoint1(), triangle.getPoint2());

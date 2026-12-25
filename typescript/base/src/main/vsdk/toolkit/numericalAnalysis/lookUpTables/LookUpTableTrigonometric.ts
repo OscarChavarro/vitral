@@ -688,6 +688,7 @@ export class LookUpTableTrigonometric {
     ]);
 
     // Re-use data, is just PI/2 phase shift.
+    /// BORROW: place inside the static table `finesine`
     private static readonly finecosine: Int32Array = LookUpTableTrigonometric.finesine.subarray(
         LookUpTableTrigonometricDefs.FINEANGLES / 4,
     );
@@ -1223,6 +1224,7 @@ export class LookUpTableTrigonometric {
         }
     }
 
+    /// BORROW (return): place inside a static table
     public static getFinecosine(): Int32Array {
         return LookUpTableTrigonometric.finecosine;
     }

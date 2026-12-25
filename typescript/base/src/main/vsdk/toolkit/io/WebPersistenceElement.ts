@@ -36,7 +36,8 @@ export class WebPersistenceElement implements PersistenceElement {
     private readonly scalar = new Uint8Array(8);
     private readonly scalarView = new DataView(this.scalar.buffer);
 
-    private constructor(private readonly source: RandomAccessByteSource) {}
+    /// BORROW: `sourceRef`: byte source of the caller; must outlive this element
+    private constructor(private readonly sourceRef: RandomAccessByteSource) {}
 
     /**
     The element of a source, once the source knows its size and, by default,
@@ -44,24 +45,26 @@ export class WebPersistenceElement implements PersistenceElement {
     @throws IOException when the source can not be reached, or is larger
     than `MAXIMUM_PRELOAD` and has to be loaded whole
     */
+    /// BORROW: `optionsRef`: valid during the call
+    /// BORROW: `sourceRef`: kept by the new element; must outlive it
     public static async open(
-        source: RandomAccessByteSource,
-        options: WebPersistenceElementOptions = {},
+        sourceRef: RandomAccessByteSource,
+        optionsRef: WebPersistenceElementOptions = {},
     ): Promise<WebPersistenceElement> {
-        await source.prepare();
-        if ((options.preload ?? "all") === "all") {
-            if (source.length > WebPersistenceElement.MAXIMUM_PRELOAD) {
+        await sourceRef.prepare();
+        if ((optionsRef.preload ?? "all") === "all") {
+            if (sourceRef.length > WebPersistenceElement.MAXIMUM_PRELOAD) {
                 throw new IOException(
                     "The source has " +
-                        String(source.length) +
+                        String(sourceRef.length) +
                         " bytes, more than the " +
                         String(WebPersistenceElement.MAXIMUM_PRELOAD) +
                         " that can be loaded whole",
                 );
             }
-            await source.load(0, source.length);
+            await sourceRef.load(0, sourceRef.length);
         }
-        return new WebPersistenceElement(source);
+        return new WebPersistenceElement(sourceRef);
     }
 
     public isSeekable(): boolean {
@@ -77,9 +80,13 @@ export class WebPersistenceElement implements PersistenceElement {
         if (position < 0) {
             throw new IOException("Negative position " + String(position));
         }
-        if (position > this.source.length) {
+        if (position > this.sourceRef.length) {
             throw new EOFException(
-                "Position " + String(position) + " is after the end of the data (" + String(this.source.length) + ")",
+                "Position " +
+                    String(position) +
+                    " is after the end of the data (" +
+                    String(this.sourceRef.length) +
+                    ")",
             );
         }
         this.currentPosition = position;
@@ -89,15 +96,15 @@ export class WebPersistenceElement implements PersistenceElement {
         if (count < 0) {
             throw new IOException("Negative count " + String(count));
         }
-        if (this.currentPosition + count > this.source.length) {
-            this.seek(this.source.length);
+        if (this.currentPosition + count > this.sourceRef.length) {
+            this.seek(this.sourceRef.length);
             throw new EOFException("The data end before skipping " + String(count) + " bytes");
         }
         this.seek(this.currentPosition + count);
     }
 
     public length(): number {
-        return this.source.length;
+        return this.sourceRef.length;
     }
 
     private requireOpen(): void {
@@ -110,12 +117,12 @@ export class WebPersistenceElement implements PersistenceElement {
     private readFully(target: Uint8Array, offset: number, length: number): void {
         this.requireOpen();
         InputStream.requireRange(target, offset, length);
-        const available = Math.min(length, this.source.length - this.currentPosition);
+        const available = Math.min(length, this.sourceRef.length - this.currentPosition);
         const end = this.currentPosition + available;
-        if (!this.source.isLoaded(this.currentPosition, end)) {
+        if (!this.sourceRef.isLoaded(this.currentPosition, end)) {
             throw new PersistenceDataNotLoadedException(this.currentPosition, end);
         }
-        this.source.read(this.currentPosition, target, offset, available);
+        this.sourceRef.read(this.currentPosition, target, offset, available);
         this.currentPosition = end;
         if (available < length) {
             throw new EOFException(
@@ -125,7 +132,7 @@ export class WebPersistenceElement implements PersistenceElement {
     }
 
     private readByteOrEnd(): number {
-        if (this.currentPosition >= this.source.length) {
+        if (this.currentPosition >= this.sourceRef.length) {
             return -1;
         }
         this.readFully(this.scalar, 0, 1);
@@ -329,11 +336,13 @@ export class WebPersistenceElement implements PersistenceElement {
 
     public flush(): void {}
 
+    /// BORROW (return): attribute `NONE`
     public startLabel(_type: PersistenceLabelType, _name: string): PersistenceLabel {
         return PersistenceLabel.NONE;
     }
 
-    public endLabel(_label: PersistenceLabel): void {}
+    /// BORROW: `_labelRef`: valid during the call
+    public endLabel(_labelRef: PersistenceLabel): void {}
 
     public close(): void {
         this.closed = true;

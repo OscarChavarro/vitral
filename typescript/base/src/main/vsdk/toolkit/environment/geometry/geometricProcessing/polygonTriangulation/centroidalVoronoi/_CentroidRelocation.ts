@@ -52,7 +52,12 @@ export class _CentroidRelocation {
     (10 to 100 in the article), and the density is evaluated once for each triangle, at its
     centroid, instead of at the midpoints of its three edges.
     */
-    public computeMove(v: _DelaunayMeshVertexBase2, cdt: _ConstrainedMesh, sizingField: _MeshSizingField): Vector2Dd {
+    /// BORROW: `sizingFieldRef`: valid during the call
+    public computeMove(
+        v: _DelaunayMeshVertexBase2,
+        cdt: _ConstrainedMesh,
+        sizingFieldRef: _MeshSizingField,
+    ): Vector2Dd {
         if (cdt.areThereIncidentConstraints(v)) {
             return new Vector2Dd();
         }
@@ -73,7 +78,7 @@ export class _CentroidRelocation {
             // Quadrature with one point, y, for the triangle x source target
             const y = _PlanarConstructions.centroid(x, source, target);
             const area = Math.abs(_PlanarConstructions.signedArea(x, source, target));
-            const mass = area * this.rho(y, sizingField);
+            const mass = area * this.rho(y, sizingFieldRef);
 
             integralOfYRho = integralOfYRho.add(y.subtract(x).multiply(mass));
             integralOfRho += mass;

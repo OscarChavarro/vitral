@@ -7,14 +7,54 @@ import type { SimpleScene } from "../../../environment/scene/SimpleScene.js";
 import { FilePersistenceElement } from "../../FilePersistenceElement.js";
 
 class _WriterGtsEdge extends FilePersistenceElement {
-    public from: number = 0;
-    public to: number = 0;
+    private from: number = 0;
+    private to: number = 0;
+
+    public getFrom(): number {
+        return this.from;
+    }
+
+    public setFrom(value: number): void {
+        this.from = value;
+    }
+
+    public getTo(): number {
+        return this.to;
+    }
+
+    public setTo(value: number): void {
+        this.to = value;
+    }
 }
 
 class _WriterGtsTriangle extends FilePersistenceElement {
-    public point0: number = 0;
-    public point1: number = 0;
-    public point2: number = 0;
+    private point0: number = 0;
+    private point1: number = 0;
+    private point2: number = 0;
+
+    public getPoint0(): number {
+        return this.point0;
+    }
+
+    public setPoint0(value: number): void {
+        this.point0 = value;
+    }
+
+    public getPoint1(): number {
+        return this.point1;
+    }
+
+    public setPoint1(value: number): void {
+        this.point1 = value;
+    }
+
+    public getPoint2(): number {
+        return this.point2;
+    }
+
+    public setPoint2(value: number): void {
+        this.point2 = value;
+    }
 }
 
 /**
@@ -26,32 +66,33 @@ export class WriterGts extends FilePersistenceElement {
     private static addEdge(edges: _WriterGtsEdge[], from: number, to: number): number {
         for (let i: number = 0; i < edges.length; i++) {
             const e: _WriterGtsEdge = edges[i]!;
-            if ((e.from === from && e.to === to) || (e.from === to && e.to === from)) {
+            if ((e.getFrom() === from && e.getTo() === to) || (e.getFrom() === to && e.getTo() === from)) {
                 return i;
             }
         }
 
         const i: number = edges.length;
         const e: _WriterGtsEdge = new _WriterGtsEdge();
-        e.from = from;
-        e.to = to;
+        e.setFrom(from);
+        e.setTo(to);
         edges.push(e);
         return i;
     }
 
-    private static exportMesh(inOutputStream: OutputStream, mesh: TriangleMesh, offset: number): number {
-        const nv: number = mesh.getNumVertices();
-        const nt: number = mesh.getNumTriangles();
+    /// BORROW: `meshRef`: valid during the call
+    private static exportMesh(inOutputStream: OutputStream, meshRef: TriangleMesh, offset: number): number {
+        const nv: number = meshRef.getNumVertices();
+        const nt: number = meshRef.getNumTriangles();
         const edges: _WriterGtsEdge[] = [];
         const triangles: _WriterGtsTriangle[] = [];
 
         //- Compute edges -------------------------------------------------
-        const t: Int32Array = mesh.getTriangleIndexes()!;
+        const t: Int32Array = meshRef.getTriangleIndexes()!;
         for (let i: number = 0; i < nt; i++) {
             const tt: _WriterGtsTriangle = new _WriterGtsTriangle();
-            tt.point0 = WriterGts.addEdge(edges, t[3 * i]!, t[3 * i + 1]!);
-            tt.point1 = WriterGts.addEdge(edges, t[3 * i + 1]!, t[3 * i + 2]!);
-            tt.point2 = WriterGts.addEdge(edges, t[3 * i + 2]!, t[3 * i]!);
+            tt.setPoint0(WriterGts.addEdge(edges, t[3 * i]!, t[3 * i + 1]!));
+            tt.setPoint1(WriterGts.addEdge(edges, t[3 * i + 1]!, t[3 * i + 2]!));
+            tt.setPoint2(WriterGts.addEdge(edges, t[3 * i + 2]!, t[3 * i]!));
             triangles.push(tt);
         }
 
@@ -62,7 +103,7 @@ export class WriterGts extends FilePersistenceElement {
         );
 
         //- Write vertices ------------------------------------------------
-        const v: Float64Array = mesh.getVertexPositions()!;
+        const v: Float64Array = meshRef.getVertexPositions()!;
         for (let i: number = 0; i < nv; i++) {
             FilePersistenceElement.writeAsciiLine(
                 inOutputStream,
@@ -76,37 +117,40 @@ export class WriterGts extends FilePersistenceElement {
 
         //- Write edges ---------------------------------------------------
         for (const e of edges) {
-            FilePersistenceElement.writeAsciiLine(inOutputStream, "" + (e.from + 1) + " " + (e.to + 1));
+            FilePersistenceElement.writeAsciiLine(inOutputStream, "" + (e.getFrom() + 1) + " " + (e.getTo() + 1));
         }
 
         //- Write triangles -----------------------------------------------
         for (const tt of triangles) {
             FilePersistenceElement.writeAsciiLine(
                 inOutputStream,
-                "" + (tt.point0 + 1) + " " + (tt.point1 + 1) + " " + (tt.point2 + 1),
+                "" + (tt.getPoint0() + 1) + " " + (tt.getPoint1() + 1) + " " + (tt.getPoint2() + 1),
             );
         }
 
         return offset + nv;
     }
 
-    public static exportEnvironment(inOutputStream: OutputStream, inScene: SimpleScene): void {
-        const objs = inScene.getSimpleBodies();
+    /// BORROW: `inSceneRef`: valid during the call
+    public static exportEnvironment(inOutputStream: OutputStream, inSceneRef: SimpleScene): void {
+        const objs = inSceneRef.getSimpleBodies();
         let baseVertexStart: number = 0;
 
         for (let i: number = 0; i < objs.size(); i++) {
             //-----------------------------------------------------------------
-            const g: Geometry | null = objs.get(i).getGeometry();
-            let mesh: TriangleMesh | null = null;
-            if (g instanceof FunctionalExplicitSurface) {
-                mesh = g.getInternalTriangleMesh();
-            } else if (g instanceof TriangleMesh) {
-                mesh = g;
+            /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+            const gRef: Geometry | null = objs.get(i).getGeometry();
+            /// BORROW: result of `FunctionalExplicitSurface.getInternalTriangleMesh`, `gRef`; valid in this function
+            let meshRef: TriangleMesh | null = null;
+            if (gRef instanceof FunctionalExplicitSurface) {
+                meshRef = gRef.getInternalTriangleMesh();
+            } else if (gRef instanceof TriangleMesh) {
+                meshRef = gRef;
             }
 
             //-----------------------------------------------------------------
-            if (mesh !== null) {
-                baseVertexStart += WriterGts.exportMesh(inOutputStream, mesh, baseVertexStart);
+            if (meshRef !== null) {
+                baseVertexStart += WriterGts.exportMesh(inOutputStream, meshRef, baseVertexStart);
             }
         }
     }

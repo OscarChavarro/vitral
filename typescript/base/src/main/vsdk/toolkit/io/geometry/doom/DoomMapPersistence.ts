@@ -136,12 +136,13 @@ export class DoomMapPersistence {
     A box as the NODES lump writes it: top, bottom, left and right, labeled with a name
     */
     private static readBox(input: PersistenceElement, name: string): Bounds2Di {
-        const label = input.startLabel(DoomMapPersistence.BOUNDS_TYPE, name);
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const labelRef = input.startLabel(DoomMapPersistence.BOUNDS_TYPE, name);
         const top = DoomMapPersistence.readShort(input);
         const bottom = DoomMapPersistence.readShort(input);
         const left = DoomMapPersistence.readShort(input);
         const right = DoomMapPersistence.readShort(input);
-        input.endLabel(label);
+        input.endLabel(labelRef);
         return new Bounds2Di(new Vector2Di(left, bottom), new Vector2Di(right, top));
     }
 
@@ -149,10 +150,11 @@ export class DoomMapPersistence {
     A point or a vector of two shorts, labeled with a name
     */
     private static readPoint(input: PersistenceElement, name: string): Vector2Di {
-        const label = input.startLabel(DoomMapPersistence.POINT_TYPE, name);
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const labelRef = input.startLabel(DoomMapPersistence.POINT_TYPE, name);
         const x = DoomMapPersistence.readShort(input);
         const y = DoomMapPersistence.readShort(input);
-        input.endLabel(label);
+        input.endLabel(labelRef);
         return new Vector2Di(x, y);
     }
 
@@ -392,42 +394,48 @@ export class DoomMapPersistence {
     public static importThings(input: PersistenceElement, length: number): ArrayList<DoomMapThing> {
         const count = Math.trunc(length / DoomMapPersistence.THING_SIZE);
         const things = new ArrayList<DoomMapThing>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.THINGS_TYPE, "things");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const lumpLabelRef = input.startLabel(DoomMapPersistence.THINGS_TYPE, "things");
         for (let i = 0; i < count; i++) {
-            const label = input.startLabel(DoomMapPersistence.THING_TYPE, "thing");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+            const labelRef = input.startLabel(DoomMapPersistence.THING_TYPE, "thing");
             const x = DoomMapPersistence.readShort(input);
             const y = DoomMapPersistence.readShort(input);
             const angle = DoomMapPersistence.readShort(input);
             const type = DoomMapPersistence.readShort(input);
             const flags = DoomMapPersistence.readShort(input);
             things.add(new DoomMapThing(new Vector2Di(x, y), angle, type, flags));
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
-        input.endLabel(lumpLabel);
+        input.endLabel(lumpLabelRef);
         return things;
     }
 
     public static importVertices(input: PersistenceElement, length: number): ArrayList<Vector2Di> {
         const count = Math.trunc(length / DoomMapPersistence.VERTEX_SIZE);
         const vertices = new ArrayList<Vector2Di>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.VERTICES_TYPE, "vertices");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const lumpLabelRef = input.startLabel(DoomMapPersistence.VERTICES_TYPE, "vertices");
         for (let i = 0; i < count; i++) {
-            const label = input.startLabel(DoomMapPersistence.VERTEX_TYPE, "vertex");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+            const labelRef = input.startLabel(DoomMapPersistence.VERTEX_TYPE, "vertex");
             const x = DoomMapPersistence.readShort(input);
             const y = DoomMapPersistence.readShort(input);
             vertices.add(new Vector2Di(x, y));
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
-        input.endLabel(lumpLabel);
+        input.endLabel(lumpLabelRef);
         return vertices;
     }
 
     public static importSectors(input: PersistenceElement, length: number): ArrayList<DoomSector> {
         const count = Math.trunc(length / DoomMapPersistence.SECTOR_SIZE);
         const sectors = new ArrayList<DoomSector>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.SECTORS_TYPE, "sectors");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const lumpLabelRef = input.startLabel(DoomMapPersistence.SECTORS_TYPE, "sectors");
         for (let i = 0; i < count; i++) {
-            const label = input.startLabel(DoomMapPersistence.SECTOR_TYPE, "sector");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+            const labelRef = input.startLabel(DoomMapPersistence.SECTOR_TYPE, "sector");
             const floorHeight = DoomMapPersistence.readShort(input);
             const ceilingHeight = DoomMapPersistence.readShort(input);
             const floorFlat = DoomMapPersistence.readName(input);
@@ -436,18 +444,20 @@ export class DoomMapPersistence {
             const special = DoomMapPersistence.readShort(input);
             const tag = DoomMapPersistence.readShort(input);
             sectors.add(new DoomSector(floorHeight, ceilingHeight, floorFlat, ceilingFlat, lightLevel, special, tag));
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
-        input.endLabel(lumpLabel);
+        input.endLabel(lumpLabelRef);
         return sectors;
     }
 
     public static importSideDefs(input: PersistenceElement, length: number): ArrayList<DoomLineSide> {
         const count = Math.trunc(length / DoomMapPersistence.SIDE_DEF_SIZE);
         const sides = new ArrayList<DoomLineSide>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.SIDE_DEFS_TYPE, "sideDefs");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const lumpLabelRef = input.startLabel(DoomMapPersistence.SIDE_DEFS_TYPE, "sideDefs");
         for (let i = 0; i < count; i++) {
-            const label = input.startLabel(DoomMapPersistence.SIDE_DEF_TYPE, "sideDef");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+            const labelRef = input.startLabel(DoomMapPersistence.SIDE_DEF_TYPE, "sideDef");
             const x = DoomMapPersistence.readShort(input);
             const y = DoomMapPersistence.readShort(input);
             const upper = DoomMapPersistence.readName(input);
@@ -455,18 +465,20 @@ export class DoomMapPersistence {
             const middle = DoomMapPersistence.readName(input);
             const sector = DoomMapPersistence.readShort(input);
             sides.add(new DoomLineSide(new Vector2Di(x, y), upper, lower, middle, sector));
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
-        input.endLabel(lumpLabel);
+        input.endLabel(lumpLabelRef);
         return sides;
     }
 
     public static importLineDefs(input: PersistenceElement, length: number): ArrayList<DoomLine> {
         const count = Math.trunc(length / DoomMapPersistence.LINE_DEF_SIZE);
         const lines = new ArrayList<DoomLine>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.LINE_DEFS_TYPE, "lineDefs");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const lumpLabelRef = input.startLabel(DoomMapPersistence.LINE_DEFS_TYPE, "lineDefs");
         for (let i = 0; i < count; i++) {
-            const label = input.startLabel(DoomMapPersistence.LINE_DEF_TYPE, "lineDef");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+            const labelRef = input.startLabel(DoomMapPersistence.LINE_DEF_TYPE, "lineDef");
             const startVertex = DoomMapPersistence.readShort(input);
             const endVertex = DoomMapPersistence.readShort(input);
             const flags = DoomMapPersistence.readShort(input);
@@ -475,18 +487,20 @@ export class DoomMapPersistence {
             const frontSide = DoomMapPersistence.readShort(input);
             const backSide = DoomMapPersistence.readShort(input);
             lines.add(new DoomLine(startVertex, endVertex, flags, special, tag, frontSide, backSide));
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
-        input.endLabel(lumpLabel);
+        input.endLabel(lumpLabelRef);
         return lines;
     }
 
     public static importSegs(input: PersistenceElement, length: number): ArrayList<DoomBspLineSegment> {
         const count = Math.trunc(length / DoomMapPersistence.SEG_SIZE);
         const segs = new ArrayList<DoomBspLineSegment>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.SEGS_TYPE, "segs");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const lumpLabelRef = input.startLabel(DoomMapPersistence.SEGS_TYPE, "segs");
         for (let i = 0; i < count; i++) {
-            const label = input.startLabel(DoomMapPersistence.SEG_TYPE, "seg");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+            const labelRef = input.startLabel(DoomMapPersistence.SEG_TYPE, "seg");
             const startVertex = DoomMapPersistence.readShort(input);
             const endVertex = DoomMapPersistence.readShort(input);
             const angle = DoomMapPersistence.readShort(input);
@@ -494,33 +508,37 @@ export class DoomMapPersistence {
             const side = DoomMapPersistence.readShort(input);
             const offset = DoomMapPersistence.readShort(input);
             segs.add(new DoomBspLineSegment(startVertex, endVertex, angle, lineDef, side, offset));
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
-        input.endLabel(lumpLabel);
+        input.endLabel(lumpLabelRef);
         return segs;
     }
 
     public static importSubSectors(input: PersistenceElement, length: number): ArrayList<DoomBspLeaf> {
         const count = Math.trunc(length / DoomMapPersistence.SUB_SECTOR_SIZE);
         const subSectors = new ArrayList<DoomBspLeaf>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.SUB_SECTORS_TYPE, "subSectors");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const lumpLabelRef = input.startLabel(DoomMapPersistence.SUB_SECTORS_TYPE, "subSectors");
         for (let i = 0; i < count; i++) {
-            const label = input.startLabel(DoomMapPersistence.SUB_SECTOR_TYPE, "subSector");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+            const labelRef = input.startLabel(DoomMapPersistence.SUB_SECTOR_TYPE, "subSector");
             const segCount = DoomMapPersistence.readShort(input);
             const firstSeg = DoomMapPersistence.readShort(input);
             subSectors.add(new DoomBspLeaf(segCount, firstSeg));
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
-        input.endLabel(lumpLabel);
+        input.endLabel(lumpLabelRef);
         return subSectors;
     }
 
     public static importNodes(input: PersistenceElement, length: number): ArrayList<DoomBspNode> {
         const count = Math.trunc(length / DoomMapPersistence.NODE_SIZE);
         const nodes = new ArrayList<DoomBspNode>(count);
-        const lumpLabel = input.startLabel(DoomMapPersistence.NODES_TYPE, "nodes");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const lumpLabelRef = input.startLabel(DoomMapPersistence.NODES_TYPE, "nodes");
         for (let i = 0; i < count; i++) {
-            const label = input.startLabel(DoomMapPersistence.NODE_TYPE, "node");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+            const labelRef = input.startLabel(DoomMapPersistence.NODE_TYPE, "node");
             const partitionOrigin = DoomMapPersistence.readPoint(input, "partitionOrigin");
             const partitionDirection = DoomMapPersistence.readPoint(input, "partitionDirection");
             const rightBounds = DoomMapPersistence.readBox(input, "rightBounds");
@@ -530,9 +548,9 @@ export class DoomMapPersistence {
             nodes.add(
                 new DoomBspNode(partitionOrigin, partitionDirection, rightBounds, leftBounds, rightChild, leftChild),
             );
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
-        input.endLabel(lumpLabel);
+        input.endLabel(lumpLabelRef);
         return nodes;
     }
 
@@ -546,47 +564,52 @@ export class DoomMapPersistence {
         const self = DoomMapPersistence;
         const count = Math.trunc(length / 2);
         const words = new ArrayList<number>(count);
-        const label = input.startLabel(self.BLOCK_MAP_TYPE, "blockMap");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const labelRef = input.startLabel(self.BLOCK_MAP_TYPE, "blockMap");
         if (count < DoomLineBlockGrid.HEADER_WORDS) {
             for (let i = 0; i < count; i++) {
                 const word = self.readShort(input);
                 words.add(word);
             }
-            input.endLabel(label);
+            input.endLabel(labelRef);
             return new DoomLineBlockGrid(words);
         }
 
-        const headerLabel = input.startLabel(self.BLOCK_MAP_HEADER_TYPE, "header");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const headerLabelRef = input.startLabel(self.BLOCK_MAP_HEADER_TYPE, "header");
         const origin = self.readPoint(input, "origin");
         const columns = self.readShort(input);
         const rows = self.readShort(input);
-        input.endLabel(headerLabel);
+        input.endLabel(headerLabelRef);
         words.add(origin.x());
         words.add(origin.y());
         words.add(columns);
         words.add(rows);
 
         const blockCount = Math.min(Math.max(0, columns) * Math.max(0, rows), count - DoomLineBlockGrid.HEADER_WORDS);
-        const offsetsLabel = input.startLabel(self.BLOCK_MAP_OFFSETS_TYPE, "offsets");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const offsetsLabelRef = input.startLabel(self.BLOCK_MAP_OFFSETS_TYPE, "offsets");
         for (let i = 0; i < blockCount; i++) {
             const offset = self.readShort(input);
             words.add(offset);
         }
-        input.endLabel(offsetsLabel);
+        input.endLabel(offsetsLabelRef);
 
-        const listsLabel = input.startLabel(self.BLOCK_MAP_LISTS_TYPE, "lists");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const listsLabelRef = input.startLabel(self.BLOCK_MAP_LISTS_TYPE, "lists");
         while (words.size() < count) {
-            const listLabel = input.startLabel(self.BLOCK_MAP_LIST_TYPE, "list");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+            const listLabelRef = input.startLabel(self.BLOCK_MAP_LIST_TYPE, "list");
             let ended = false;
             while (!ended && words.size() < count) {
                 const line = self.readShort(input);
                 words.add(line);
                 ended = line === DoomLineBlockGrid.LIST_END;
             }
-            input.endLabel(listLabel);
+            input.endLabel(listLabelRef);
         }
-        input.endLabel(listsLabel);
-        input.endLabel(label);
+        input.endLabel(listsLabelRef);
+        input.endLabel(labelRef);
         return new DoomLineBlockGrid(words);
     }
 
@@ -597,11 +620,12 @@ export class DoomMapPersistence {
     ): DoomSectorReachRejectionTable {
         // The bits are one matrix, not records: one read of the whole lump
         const bits = new Uint8Array(Math.max(0, length));
-        const label = input.startLabel(DoomMapPersistence.REJECT_TYPE, "reject");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const labelRef = input.startLabel(DoomMapPersistence.REJECT_TYPE, "reject");
         try {
             DoomMapPersistence.check(() => input.readBytes(bits, 0, bits.length), "read a map lump");
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
         const bytes = new ArrayList<number>(bits.length);
         for (let i = 0; i < bits.length; i++) {

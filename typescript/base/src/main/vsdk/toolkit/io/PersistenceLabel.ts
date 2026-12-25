@@ -13,14 +13,15 @@ export class PersistenceLabel {
     private text: string | null = null;
 
     /**
-    @param owner the element that started the label, or null for a label
+    @param ownerRef the element that started the label, or null for a label
     whose end is not reported
     @param id the identifier of the label in its element
     @param typeName the qualified name of the class of the labeled entity
     @param name the role of the labeled data in that entity
     */
+    /// BORROW: `ownerRef`: element that started the label and outlives it, or null
     public constructor(
-        private readonly owner: PersistenceElement | null,
+        private readonly ownerRef: PersistenceElement | null,
         private readonly id: number,
         private readonly typeName: string,
         private readonly name: string,
@@ -60,6 +61,6 @@ export class PersistenceLabel {
     }
 
     public close(): void {
-        this.owner?.endLabel(this);
+        this.ownerRef?.endLabel(this);
     }
 }

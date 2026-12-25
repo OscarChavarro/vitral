@@ -10,65 +10,84 @@ import type { _PolyhedralBoundedSolidFace } from "../../../volume/polyhedralBoun
 /** Degeneracy checks used by the CSG finishing pipeline. */
 export class _PolyhedralBoundedSolidFaceValidator {
     private constructor() {}
-    public static isSurfaceDegenerate(face: _PolyhedralBoundedSolidFace): boolean {
-        const context = PolyhedralBoundedSolidNumericPolicy.forFace(face),
-            points = PolyhedralBoundedSolidGeometricValidator.extractPointsFromFace(face);
+    /// BORROW: `faceRef`: valid during the call
+    public static isSurfaceDegenerate(faceRef: _PolyhedralBoundedSolidFace): boolean {
+        const context = PolyhedralBoundedSolidNumericPolicy.forFace(faceRef),
+            points = PolyhedralBoundedSolidGeometricValidator.extractPointsFromFace(faceRef);
         if (points === null || !PolyhedralBoundedSolidGeometricValidator.validateFacePointsAreCoplanar(points, context))
             return true;
         return (
-            this.faceArea(face) <= context.bigEpsilon() * context.bigEpsilon() ||
-            this.hasCloseNonAdjacentEdges(face, context)
+            this.faceArea(faceRef) <= context.bigEpsilon() * context.bigEpsilon() ||
+            this.hasCloseNonAdjacentEdges(faceRef, context)
         );
     }
-    public static faceArea(face: _PolyhedralBoundedSolidFace): number {
+    /// BORROW: `faceRef`: valid during the call
+    public static faceArea(faceRef: _PolyhedralBoundedSolidFace): number {
         let area = 0;
-        for (let i = 0; i < face.getBoundariesList().size(); i++) {
-            const loop = face.getBoundariesList().get(i)!;
-            const start = loop.getBoundaryStartHalfEdge();
-            if (start === null) continue;
-            let edge = start,
+        for (let i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = faceRef.getBoundariesList().get(i)!;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            const startRef = loopRef.getBoundaryStartHalfEdge();
+            if (startRef === null) continue;
+            /// BORROW: `edgeRef`: `startRef`, `nextRef`; valid in this function
+            let edgeRef = startRef,
                 vectorArea = new Vector3Dd();
             do {
-                const next = edge.next();
-                if (next === null) break;
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                const nextRef = edgeRef.next();
+                if (nextRef === null) break;
                 vectorArea = vectorArea.add(
-                    edge.getStartingVertex().getPosition().crossProduct(next.getStartingVertex().getPosition()),
+                    edgeRef.getStartingVertex().getPosition().crossProduct(nextRef.getStartingVertex().getPosition()),
                 );
-                edge = next;
-            } while (edge !== start);
+                edgeRef = nextRef;
+            } while (edgeRef !== startRef);
             area += 0.5 * vectorArea.length();
         }
         return area;
     }
-    public static hasCloseNonAdjacentEdges(face: _PolyhedralBoundedSolidFace, context: ToleranceContext): boolean {
-        const segments = this.collectFaceSegments(face),
+    /// BORROW: `faceRef`: valid during the call
+    public static hasCloseNonAdjacentEdges(faceRef: _PolyhedralBoundedSolidFace, context: ToleranceContext): boolean {
+        const segments = this.collectFaceSegments(faceRef),
             tolerance = Math.max(context.bigEpsilon() * 10, context.modelScale() * 1e-5);
         for (let i = 0; i < segments.length; i++)
             for (let j = i + 1; j < segments.length; j++) {
                 if (segments[i]!.sharesEndpointWith(segments[j]!, context.bigEpsilon())) continue;
                 if (
-                    this.segmentDistance(segments[i]!.start, segments[i]!.end, segments[j]!.start, segments[j]!.end) <=
-                    tolerance
+                    this.segmentDistance(
+                        segments[i]!.getStart(),
+                        segments[i]!.getEnd(),
+                        segments[j]!.getStart(),
+                        segments[j]!.getEnd(),
+                    ) <= tolerance
                 )
                     return true;
             }
         return false;
     }
-    private static collectFaceSegments(face: _PolyhedralBoundedSolidFace): FaceSegment[] {
+    /// BORROW: `faceRef`: valid during the call
+    private static collectFaceSegments(faceRef: _PolyhedralBoundedSolidFace): FaceSegment[] {
         const segments: FaceSegment[] = [];
-        for (let i = 0; i < face.getBoundariesList().size(); i++) {
-            const loop = face.getBoundariesList().get(i)!;
-            const start = loop.getBoundaryStartHalfEdge();
-            if (start === null) continue;
-            let edge = start;
+        for (let i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = faceRef.getBoundariesList().get(i)!;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            const startRef = loopRef.getBoundaryStartHalfEdge();
+            if (startRef === null) continue;
+            /// BORROW: `startRef`, `nextRef`; valid in this function
+            let edgeRef = startRef;
             do {
-                const next = edge.next();
-                if (next === null) break;
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                const nextRef = edgeRef.next();
+                if (nextRef === null) break;
                 segments.push(
-                    new FaceSegment(edge.getStartingVertex().getPosition(), next.getStartingVertex().getPosition()),
+                    new FaceSegment(
+                        edgeRef.getStartingVertex().getPosition(),
+                        nextRef.getStartingVertex().getPosition(),
+                    ),
                 );
-                edge = next;
-            } while (edge !== start);
+                edgeRef = nextRef;
+            } while (edgeRef !== startRef);
         }
         return segments;
     }
@@ -114,9 +133,17 @@ export class _PolyhedralBoundedSolidFaceValidator {
 }
 class FaceSegment {
     public constructor(
-        public readonly start: Vector3Dd,
-        public readonly end: Vector3Dd,
+        private readonly start: Vector3Dd,
+        private readonly end: Vector3Dd,
     ) {}
+
+    public getStart(): Vector3Dd {
+        return this.start;
+    }
+
+    public getEnd(): Vector3Dd {
+        return this.end;
+    }
     public sharesEndpointWith(other: FaceSegment, tolerance: number): boolean {
         return (
             this.start.subtract(other.start).length() <= tolerance ||

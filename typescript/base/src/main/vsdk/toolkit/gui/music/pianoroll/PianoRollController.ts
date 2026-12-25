@@ -39,13 +39,16 @@ export class PianoRollController extends Controller {
     private static readonly WHEEL_SCROLL = 60.0;
     private static readonly KEY_STEP = 40.0;
     private readonly roll: PianoRoll;
-    private readonly player: MidiPlayer | null;
+    /// BORROW: player of the caller, may be null; must outlive this controller
+    private readonly playerRef: MidiPlayer | null;
+    /// BORROW: outputs of the caller, who owns them; they must outlive this controller
     private outputs: ArrayList<MidiOutput>;
     private selectedOutput: number;
 
     /// Whether the listener may know other outputs
     private moreOutputs: boolean;
-    private listener: PianoRollListener | null;
+    /// BORROW: listener of the caller, may be null; must outlive this controller or be replaced before
+    private listenerRef: PianoRollListener | null;
     private pressed: PianoRollPart;
     private pressX: number;
     private pressY: number;
@@ -60,17 +63,18 @@ export class PianoRollController extends Controller {
     private pointed: boolean;
 
     /**
-    @param inPlayer plays the music of the roll, or null for a music that is
+    @param inPlayerRef plays the music of the roll, or null for a music that is
     only seen
     */
-    public constructor(inRoll: PianoRoll, inPlayer: MidiPlayer | null) {
+    /// BORROW: `inPlayerRef`: kept in attribute `playerRef`
+    public constructor(inRoll: PianoRoll, inPlayerRef: MidiPlayer | null) {
         super();
         this.roll = inRoll;
-        this.player = inPlayer;
+        this.playerRef = inPlayerRef;
         this.outputs = new ArrayList<MidiOutput>();
         this.selectedOutput = -1;
         this.moreOutputs = true;
-        this.listener = null;
+        this.listenerRef = null;
         this.pressed = new PianoRollPart(PianoRollPartKind.NONE, -1, -1);
         this.pressX = 0.0;
         this.pressY = 0.0;
@@ -86,8 +90,9 @@ export class PianoRollController extends Controller {
         return this.roll;
     }
 
-    public setListener(inListener: PianoRollListener): void {
-        this.listener = inListener;
+    /// BORROW: `inListenerRef`: kept in attribute `listenerRef`
+    public setListener(inListenerRef: PianoRollListener): void {
+        this.listenerRef = inListenerRef;
     }
 
     /**
@@ -129,11 +134,11 @@ export class PianoRollController extends Controller {
     }
 
     public selectOutput(index: number): void {
-        if (this.player === null) {
+        if (this.playerRef === null) {
             return;
         }
         this.selectedOutput = index;
-        this.player.setOutput(this.outputs.get(index));
+        this.playerRef.setOutput(this.outputs.get(index));
         this.roll.setOutputName(this.outputs.get(index).getName());
         this.update();
     }
@@ -174,8 +179,8 @@ export class PianoRollController extends Controller {
     Asks the listener for other outputs
     */
     public requestOutputs(): void {
-        if (this.listener !== null) {
-            this.listener.outputsRequested();
+        if (this.listenerRef !== null) {
+            this.listenerRef.outputsRequested();
         }
     }
 
@@ -186,7 +191,7 @@ export class PianoRollController extends Controller {
     private selectNextOutput(): void {
         if (this.selectedOutput + 1 < this.outputs.size()) {
             this.selectOutput(this.selectedOutput + 1);
-        } else if (this.listener !== null && (this.moreOutputs || this.outputs.size() < 2)) {
+        } else if (this.listenerRef !== null && (this.moreOutputs || this.outputs.size() < 2)) {
             this.requestOutputs();
         } else if (this.outputs.size() > 1) {
             this.selectOutput(0);
@@ -197,14 +202,14 @@ export class PianoRollController extends Controller {
     Takes the position and the state of the player to the roll
     */
     public update(): void {
-        if (this.player === null) {
+        if (this.playerRef === null) {
             return;
         }
-        this.player.update();
+        this.playerRef.update();
         this.roll.setPlayback(
-            this.player.getPosition(),
-            this.player.getState() === MidiPlayerState.PLAYING,
-            this.player.getState() === MidiPlayerState.PAUSED,
+            this.playerRef.getPosition(),
+            this.playerRef.getState() === MidiPlayerState.PLAYING,
+            this.playerRef.getState() === MidiPlayerState.PAUSED,
         );
         if (this.pointed && this.roll.isPlaying() && this.pressed.getKind() === PianoRollPartKind.NONE) {
             // The notes move under a pointer that does not
@@ -216,12 +221,14 @@ export class PianoRollController extends Controller {
     Whether the roll changes by itself
     */
     public isAnimated(): boolean {
-        return this.player !== null && (this.player.getState() === MidiPlayerState.PLAYING || this.roll.isPlaying());
+        return (
+            this.playerRef !== null && (this.playerRef.getState() === MidiPlayerState.PLAYING || this.roll.isPlaying())
+        );
     }
 
     public dispose(): void {
-        if (this.player !== null) {
-            this.player.dispose();
+        if (this.playerRef !== null) {
+            this.playerRef.dispose();
         }
     }
 
@@ -229,28 +236,28 @@ export class PianoRollController extends Controller {
     Plays, or pauses what plays
     */
     public playOrPause(): void {
-        if (this.player === null) {
+        if (this.playerRef === null) {
             return;
         }
-        if (this.player.getState() === MidiPlayerState.PLAYING) {
-            this.player.pause();
+        if (this.playerRef.getState() === MidiPlayerState.PLAYING) {
+            this.playerRef.pause();
         } else {
-            this.player.play();
+            this.playerRef.play();
         }
         this.update();
     }
 
     private stop(): void {
-        if (this.player !== null) {
-            this.player.stop();
+        if (this.playerRef !== null) {
+            this.playerRef.stop();
             this.roll.setFirstSecond(0.0);
             this.update();
         }
     }
 
     private seek(second: number): void {
-        if (this.player !== null) {
-            this.player.seek(second);
+        if (this.playerRef !== null) {
+            this.playerRef.seek(second);
             this.update();
         } else if (this.roll.isVertical()) {
             this.roll.setPlayback(second, false, false);
@@ -271,9 +278,9 @@ export class PianoRollController extends Controller {
     What plays waits until the pointer leaves what moves it
     */
     private holdMusic(): void {
-        if (this.player !== null && this.player.getState() === MidiPlayerState.PLAYING) {
+        if (this.playerRef !== null && this.playerRef.getState() === MidiPlayerState.PLAYING) {
             this.resumeAfterSeek = true;
-            this.player.pause();
+            this.playerRef.pause();
             this.update();
         }
     }
@@ -341,15 +348,15 @@ export class PianoRollController extends Controller {
 
     private setVolume(track: number, value: number): void {
         this.roll.getTrack(track).setVolume(value);
-        if (this.player !== null) {
-            this.player.setVolume(track, value);
+        if (this.playerRef !== null) {
+            this.playerRef.setVolume(track, value);
         }
     }
 
     private setPan(track: number, value: number): void {
         this.roll.getTrack(track).setPan(value);
-        if (this.player !== null) {
-            this.player.setPan(track, value);
+        if (this.playerRef !== null) {
+            this.playerRef.setPan(track, value);
         }
     }
 
@@ -450,7 +457,7 @@ export class PianoRollController extends Controller {
         }
         if (this.resumeAfterSeek) {
             this.resumeAfterSeek = false;
-            this.player!.play();
+            this.playerRef!.play();
             this.update();
         }
         if (!this.moved && this.roll.findPart(e.getX(), e.getY()).isSameAs(part)) {
@@ -548,15 +555,15 @@ export class PianoRollController extends Controller {
     The player hears the tracks that the mute and the solo of all of them leave
     */
     private mix(): void {
-        for (let i = 0; this.player !== null && i < this.roll.getTrackCount(); i++) {
-            this.player.setAudible(i, this.roll.isAudible(i));
+        for (let i = 0; this.playerRef !== null && i < this.roll.getTrackCount(); i++) {
+            this.playerRef.setAudible(i, this.roll.isAudible(i));
         }
     }
 
     private pick(event: number): void {
         this.roll.selectEvent(event);
-        if (this.listener !== null) {
-            this.listener.eventPicked(event);
+        if (this.listenerRef !== null) {
+            this.listenerRef.eventPicked(event);
         }
     }
 

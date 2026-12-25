@@ -69,19 +69,22 @@ export class PolyhedralBoundedSolidShading {
     `_PolyhedralBoundedSolidFaceValidator.isSurfaceDegenerate`) and has a
     containing plane
     */
-    public static isShadedFace(face: _PolyhedralBoundedSolidFace | null): boolean {
+    /// BORROW: `faceRef`: valid during the call
+    public static isShadedFace(faceRef: _PolyhedralBoundedSolidFace | null): boolean {
         return (
-            face !== null &&
-            !_PolyhedralBoundedSolidFaceValidator.isSurfaceDegenerate(face) &&
-            face.getContainingPlane() !== null
+            faceRef !== null &&
+            !_PolyhedralBoundedSolidFaceValidator.isSurfaceDegenerate(faceRef) &&
+            faceRef.getContainingPlane() !== null
         );
     }
 
     /**
     @return the unit normal of the containing plane of a shaded face
     */
-    public static calculateFaceNormal(face: _PolyhedralBoundedSolidFace): Vector3Dd {
-        const plane: InfinitePlane = face.getContainingPlane()!;
+    /// BORROW: `faceRef`: valid during the call
+    public static calculateFaceNormal(faceRef: _PolyhedralBoundedSolidFace): Vector3Dd {
+        /// OWN: released at the end of this function
+        const plane: InfinitePlane = faceRef.getContainingPlane()!;
         return plane.getNormal().normalized();
     }
 
@@ -95,55 +98,61 @@ export class PolyhedralBoundedSolidShading {
     }
 
     /**
-    @param solid a solid
+    @param solidRef a solid
     @return for each vertex key (see `vertexKey`), the unit normals of the
     shaded faces with a non null normal whose loops pass through the vertex,
     once per pass, in the order of the faces
     */
-    public static buildSmoothedVertexNormals(solid: PolyhedralBoundedSolid | null): Map<string, Vector3Dd[]> {
+    /// BORROW: `solidRef`: valid during the call
+    public static buildSmoothedVertexNormals(solidRef: PolyhedralBoundedSolid | null): Map<string, Vector3Dd[]> {
         const incidentNormals: Map<string, Vector3Dd[]> = new Map<string, Vector3Dd[]>();
 
-        if (solid === null || solid.getPolygonsList() === null) {
+        if (solidRef === null || solidRef.getPolygonsList() === null) {
             return incidentNormals;
         }
-        for (let i: number = 0; i < solid.getPolygonsList().size(); i++) {
-            const face: _PolyhedralBoundedSolidFace | null = solid.getPolygonsList().get(i);
-            if (!PolyhedralBoundedSolidShading.isShadedFace(face)) {
+        for (let i: number = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef: _PolyhedralBoundedSolidFace | null = solidRef.getPolygonsList().get(i);
+            if (!PolyhedralBoundedSolidShading.isShadedFace(faceRef)) {
                 continue;
             }
-            let faceNormal: Vector3Dd | null = face!.getContainingPlane()!.getNormal();
+            let faceNormal: Vector3Dd | null = faceRef!.getContainingPlane()!.getNormal();
             if (faceNormal === null || faceNormal.length() <= VSDK.EPSILON) {
                 continue;
             }
             faceNormal = faceNormal.normalized();
 
-            for (let j: number = 0; j < face!.getBoundariesList().size(); j++) {
-                const loop: _PolyhedralBoundedSolidLoop | null = face!.getBoundariesList().get(j);
-                if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
+            for (let j: number = 0; j < faceRef!.getBoundariesList().size(); j++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const loopRef: _PolyhedralBoundedSolidLoop | null = faceRef!.getBoundariesList().get(j);
+                if (loopRef === null || loopRef.getBoundaryStartHalfEdge() === null) {
                     continue;
                 }
-                const start: _PolyhedralBoundedSolidHalfEdge = loop.getBoundaryStartHalfEdge()!;
-                let he: _PolyhedralBoundedSolidHalfEdge | null = start;
+                /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+                const startRef: _PolyhedralBoundedSolidHalfEdge = loopRef.getBoundaryStartHalfEdge()!;
+                /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                let heRef: _PolyhedralBoundedSolidHalfEdge | null = startRef;
                 do {
-                    if (he.getStartingVertex() !== null && he.getStartingVertex().getPosition() !== null) {
-                        const p: Vector3Dd = he.getStartingVertex().getPosition();
+                    if (heRef.getStartingVertex() !== null && heRef.getStartingVertex().getPosition() !== null) {
+                        const p: Vector3Dd = heRef.getStartingVertex().getPosition();
                         const key: string = PolyhedralBoundedSolidShading.vertexKey(p.x(), p.y(), p.z());
-                        let current: Vector3Dd[] | undefined = incidentNormals.get(key);
-                        if (current === undefined) {
-                            current = [];
-                            incidentNormals.set(key, current);
+                        /// BORROW: result of `HashMap.get`; valid in this function
+                        let currentRef: Vector3Dd[] | undefined = incidentNormals.get(key);
+                        if (currentRef === undefined) {
+                            currentRef = [];
+                            incidentNormals.set(key, currentRef);
                         }
-                        current.push(faceNormal);
+                        currentRef.push(faceNormal);
                     }
-                    he = he.next();
-                } while (he !== null && he !== start);
+                    heRef = heRef.next();
+                } while (heRef !== null && heRef !== startRef);
             }
         }
         return incidentNormals;
     }
 
     /**
-    @param vertexNormals normals of `buildSmoothedVertexNormals`, or null for
+    @param vertexNormalsRef normals of `buildSmoothedVertexNormals`, or null for
     flat normals
     @param fallback unit normal of the face being drawn
     @param smoothingThresholdDegrees largest angle between the face and the
@@ -151,21 +160,23 @@ export class PolyhedralBoundedSolidShading {
     @return the normalized sum of the normals at the vertex within the
     threshold of the fallback, or the fallback if there are none
     */
+    /// BORROW: `vertexNormalsRef`: valid during the call
     public static resolveVertexNormal(
-        vertexNormals: Map<string, Vector3Dd[]> | null,
+        vertexNormalsRef: Map<string, Vector3Dd[]> | null,
         x: number,
         y: number,
         z: number,
         fallback: Vector3Dd,
         smoothingThresholdDegrees: number,
     ): Vector3Dd {
-        if (vertexNormals === null || vertexNormals.size === 0) {
+        if (vertexNormalsRef === null || vertexNormalsRef.size === 0) {
             return fallback;
         }
-        const incidentNormals: Vector3Dd[] | undefined = vertexNormals.get(
+        /// BORROW: element of `vertexNormalsRef`; valid in this function
+        const incidentNormalsRef: Vector3Dd[] | undefined = vertexNormalsRef.get(
             PolyhedralBoundedSolidShading.vertexKey(x, y, z),
         );
-        if (incidentNormals === undefined || incidentNormals.length === 0) {
+        if (incidentNormalsRef === undefined || incidentNormalsRef.length === 0) {
             return fallback;
         }
         const clampedThreshold: number = Math.max(0.0, Math.min(180.0, smoothingThresholdDegrees));
@@ -174,8 +185,8 @@ export class PolyhedralBoundedSolidShading {
         let sum: Vector3Dd = new Vector3Dd(0, 0, 0);
         let count: number = 0;
 
-        for (let i: number = 0; i < incidentNormals.length; i++) {
-            const candidate: Vector3Dd | null = incidentNormals[i] ?? null;
+        for (let i: number = 0; i < incidentNormalsRef.length; i++) {
+            const candidate: Vector3Dd | null = incidentNormalsRef[i] ?? null;
             if (candidate === null || candidate.length() <= VSDK.EPSILON) {
                 continue;
             }
@@ -198,18 +209,19 @@ export class PolyhedralBoundedSolidShading {
     @param modelMatrix transformation from solid space to world space
     @param modelMatrixInverseTranspose transformation of the normals
     @param material material of the solid
-    @param lights lights of the scene, or null
+    @param lightsRef lights of the scene, or null
     @param cameraPosition viewer position, or null to look along -z
     @return the triangles, each with the color of `evaluateFlatColor` at its
     centroid; none if an argument is missing or there is not a triangle
     */
+    /// BORROW: `lightsRef`: valid during the call
     public static buildFlatShadedTriangles(
         positions: ArrayLike<number> | null,
         normals: ArrayLike<number> | null,
         modelMatrix: Matrix4x4d | null,
         modelMatrixInverseTranspose: Matrix4x4d | null,
         material: SimpleMaterial,
-        lights: readonly Light[] | null,
+        lightsRef: readonly Light[] | null,
         cameraPosition: Vector3Dd | null,
     ): PolyhedralBoundedSolidShading.FlatShadedTriangles {
         if (
@@ -254,7 +266,7 @@ export class PolyhedralBoundedSolidShading {
                 centroidGlobal,
                 normalGlobal,
                 material,
-                lights,
+                lightsRef,
                 cameraPosition,
             );
             const corners: Vector3Dd[] = [p0, p1, p2];
@@ -278,11 +290,12 @@ export class PolyhedralBoundedSolidShading {
     times the specular color times (r.v)^phongExponent, with the normal n
     turned to the viewer; each channel clamped to [0, 1]
     */
+    /// BORROW: `lightsRef`: valid during the call
     public static evaluateFlatColor(
         pointGlobal: Vector3Dd,
         normalGlobal: Vector3Dd,
         material: SimpleMaterial,
-        lights: readonly Light[] | null,
+        lightsRef: readonly Light[] | null,
         cameraPosition: Vector3Dd | null,
     ): ColorRgb {
         let normal: Vector3Dd = normalGlobal;
@@ -302,10 +315,11 @@ export class PolyhedralBoundedSolidShading {
         let g: number = ambient.g();
         let b: number = ambient.b();
 
-        if (lights !== null) {
-            for (let i: number = 0; i < lights.length; i++) {
-                const light: Light = lights[i]!;
-                let lightDir: Vector3Dd = light.getPosition().subtract(pointGlobal);
+        if (lightsRef !== null) {
+            for (let i: number = 0; i < lightsRef.length; i++) {
+                /// BORROW: element of `lightsRef`; valid in this function
+                const lightRef: Light = lightsRef[i]!;
+                let lightDir: Vector3Dd = lightRef.getPosition().subtract(pointGlobal);
                 if (lightDir.length() <= VSDK.EPSILON) {
                     continue;
                 }
@@ -319,7 +333,7 @@ export class PolyhedralBoundedSolidShading {
                         material.getPhongExponent(),
                     );
                 }
-                const lightColor: ColorRgb = light.getEmission();
+                const lightColor: ColorRgb = lightRef.getEmission();
                 r += lightColor.r() * diffuse.r() * ndotl + lightColor.r() * specular.r() * spec;
                 g += lightColor.g() * diffuse.g() * ndotl + lightColor.g() * specular.g() * spec;
                 b += lightColor.b() * diffuse.b() * ndotl + lightColor.b() * specular.b() * spec;

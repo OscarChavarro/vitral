@@ -62,6 +62,7 @@ export class BezierPatchTessellator {
 
     // Returns a new mesh, or null when a step count is outside
     // 1..MAXIMUM_STEPS.
+    /// OWN (return): new object; the caller owns it
     public static tessellate(patch: SubdividedBezierPatch, uSteps: number, vSteps: number): TriangleMesh | null {
         if (
             uSteps < 1 ||
@@ -73,6 +74,7 @@ export class BezierPatchTessellator {
         const columns = vSteps + 1;
         const vertexCount = (uSteps + 1) * columns;
         const triangleCount = 2 * uSteps * vSteps;
+        /// OWN: returned to the caller
         const mesh = new TriangleMesh();
         mesh.initVertexPositionsArray(vertexCount);
         mesh.initVertexNormalsArray();
@@ -152,6 +154,7 @@ export class BezierPatchTessellator {
     @return a new mesh, or null when a step count is outside
     1..MAXIMUM_STEPS
     */
+    /// OWN (return): new object; the caller owns it
     public static tessellateQuads(patch: SubdividedBezierPatch, uSteps: number, vSteps: number): QuadMesh | null {
         if (
             uSteps < 1 ||
@@ -161,6 +164,7 @@ export class BezierPatchTessellator {
         )
             return null;
         const columns = vSteps + 1;
+        /// OWN: returned to the caller
         const mesh = new QuadMesh();
         mesh.initVertexPositionsArray((uSteps + 1) * columns);
         const positions = mesh.getVertexPositions()!;

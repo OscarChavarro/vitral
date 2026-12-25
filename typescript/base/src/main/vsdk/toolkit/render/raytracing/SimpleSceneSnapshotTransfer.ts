@@ -112,8 +112,10 @@ shared (the strict mode of `ObjectGraphTransfer`). A worker reads the shared
 arrays and must not write them: the snapshot is frozen once prepared (see
 `SimpleSceneSnapshot`).
 */
+/// OWN: object of this module, made on the first use; lives as long as the program
 let transfer: ObjectGraphTransfer | null = null;
 
+/// OWN (return): new object; the caller owns it
 function sceneTransfer(): ObjectGraphTransfer {
     if (transfer === null) {
         const unmodifiableList: TransferableClass = (Collections.unmodifiableList(new ArrayList<unknown>()) as object)
@@ -212,7 +214,7 @@ function sceneTransfer(): ObjectGraphTransfer {
                 "controlSpecifications",
                 "rayIntersector",
                 "preparedScene",
-                "arrayAllocator",
+                "arrayAllocatorRef",
             ]),
         );
     }
@@ -220,22 +222,24 @@ function sceneTransfer(): ObjectGraphTransfer {
 }
 
 /**
-@param snapshot scene to carry to a worker
+@param snapshotRef scene to carry to a worker
 @param requireSharedFromBytes strict mode: when given, every typed array of at
 least this many bytes must be in shared memory, or encoding fails naming it
 @return the scene descriptor of a `ParallelRaytracer.execute`
 */
+/// BORROW: `snapshotRef`: valid during the call
 export function encodeSimpleSceneSnapshot(
-    snapshot: SimpleSceneSnapshot,
+    snapshotRef: SimpleSceneSnapshot,
     requireSharedFromBytes: number | null = null,
 ): WorkerTransferValue {
-    return sceneTransfer().encode(snapshot, requireSharedFromBytes);
+    return sceneTransfer().encode(snapshotRef, requireSharedFromBytes);
 }
 
 /**
 @param descriptor what `encodeSimpleSceneSnapshot` gave
 @return the rebuilt scene
 */
+/// OWN (return): new object; the caller owns it
 export function decodeSimpleSceneSnapshot(descriptor: WorkerTransferValue): SimpleSceneSnapshot {
     const snapshot: unknown = sceneTransfer().decode(descriptor);
     if (!(snapshot instanceof SimpleSceneSnapshot)) {
@@ -254,46 +258,59 @@ moves what it holds). Objects that already use the allocator are left as
 they are, so a scene kept between frames moves only what is new. Call it
 before preparing the acceleration structures, which then build their arrays
 with the same allocator. CSG operands keep their arrays.
-@param snapshot scene whose arrays are moved
-@param allocator where they go
+@param snapshotRef scene whose arrays are moved
+@param allocatorRef where they go
 */
-export function allocateSimpleSceneSnapshotIn(snapshot: SimpleSceneSnapshot, allocator: ArrayAllocator): void {
-    const bodies = snapshot.getSimpleBodies();
+/// BORROW: `snapshotRef`, `allocatorRef`: valid during the call
+export function allocateSimpleSceneSnapshotIn(snapshotRef: SimpleSceneSnapshot, allocatorRef: ArrayAllocator): void {
+    const bodies = snapshotRef.getSimpleBodies();
     for (let i = 0; i < bodies.size(); i++) {
-        const body: SimpleBody = bodies.get(i);
-        allocateGeometryIn(body.getGeometry(), allocator);
-        moveIn(body.getTexture(), allocator);
-        moveIn(body.getNormalMap(), allocator);
-        moveIn(body.getNormalMapRgb(), allocator);
+        /// BORROW: element of `bodies`; valid in this function
+        const bodyRef: SimpleBody = bodies.get(i);
+        allocateGeometryIn(bodyRef.getGeometry(), allocatorRef);
+        moveIn(bodyRef.getTexture(), allocatorRef);
+        moveIn(bodyRef.getNormalMap(), allocatorRef);
+        moveIn(bodyRef.getNormalMapRgb(), allocatorRef);
     }
-    const background = snapshot.getBackground();
-    if (background instanceof FixedBackground) {
-        moveIn(background.getImage(), allocator);
-    } else if (background instanceof CubemapBackground) {
-        for (const image of background.getImages()) {
-            moveIn(image, allocator);
+    /// BORROW: result of `SimpleSceneSnapshot.getBackground`; valid in this function
+    const backgroundRef = snapshotRef.getBackground();
+    if (backgroundRef instanceof FixedBackground) {
+        moveIn(backgroundRef.getImage(), allocatorRef);
+    } else if (backgroundRef instanceof CubemapBackground) {
+        /// BORROW: element of `backgroundRef.getImages()`; valid in this function
+        for (const imageRef of backgroundRef.getImages()) {
+            moveIn(imageRef, allocatorRef);
         }
     }
 }
 
 interface AllocatedObject {
+    /// BORROW (return): object of this one; valid while it lives
     getArrayAllocator(): ArrayAllocator;
-    setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void;
+    /// BORROW: `inArrayAllocatorRef`: valid during the call
+    setArrayAllocator(inArrayAllocatorRef: ArrayAllocator | null): void;
 }
 
-function moveIn(object: AllocatedObject | null, allocator: ArrayAllocator): void {
-    if (object !== null && object.getArrayAllocator() !== allocator) {
-        object.setArrayAllocator(allocator);
+/// BORROW: `objectRef`, `allocatorRef`: valid during the call
+function moveIn(objectRef: AllocatedObject | null, allocatorRef: ArrayAllocator): void {
+    if (objectRef !== null && objectRef.getArrayAllocator() !== allocatorRef) {
+        objectRef.setArrayAllocator(allocatorRef);
     }
 }
 
-function allocateGeometryIn(geometry: Geometry | null, allocator: ArrayAllocator): void {
-    if (geometry instanceof TriangleMesh || geometry instanceof HeightFieldSolid || geometry instanceof VoxelVolume) {
-        moveIn(geometry, allocator);
-    } else if (geometry instanceof TriangleMeshGroup) {
-        moveIn(geometry, allocator);
-        for (const mesh of geometry.getMeshes()) {
-            moveIn(mesh, allocator);
+/// BORROW: `geometryRef`, `allocatorRef`: valid during the call
+function allocateGeometryIn(geometryRef: Geometry | null, allocatorRef: ArrayAllocator): void {
+    if (
+        geometryRef instanceof TriangleMesh ||
+        geometryRef instanceof HeightFieldSolid ||
+        geometryRef instanceof VoxelVolume
+    ) {
+        moveIn(geometryRef, allocatorRef);
+    } else if (geometryRef instanceof TriangleMeshGroup) {
+        moveIn(geometryRef, allocatorRef);
+        /// BORROW: element of `geometryRef.getMeshes()`; valid in this function
+        for (const meshRef of geometryRef.getMeshes()) {
+            moveIn(meshRef, allocatorRef);
         }
     }
 }

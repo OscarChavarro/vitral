@@ -91,7 +91,9 @@ export class MusPersistence {
     The music of a lump, or null when it is not valid MUS data. Throws IOException
     when the lump can not be read.
     */
+    /// OWN (return): new object; the caller owns it
     public importMus(input: PersistenceElement, length: number): MidiSequence | null {
+        /// OWN: released at the end of this function
         const score = this.importScore(input, length);
         return score === null ? null : score.getSequence();
     }
@@ -101,6 +103,7 @@ export class MusPersistence {
     the bytes after what was read of it are then skipped. Throws IOException when
     the lump can not be read.
     */
+    /// OWN (return): new object; the caller owns it
     public importScore(input: PersistenceElement, length: number): MusScore | null {
         if (length < 0) {
             throw new IOException("MusPersistence: negative length");
@@ -118,21 +121,22 @@ export class MusPersistence {
         MusPersistence.skipTheRest(input, header.getScoreStart() - read);
         const conversion = new _MusPersistenceConversion(length - header.getScoreStart());
         this.importTrack(input, conversion);
-        MusPersistence.skipTheRest(input, conversion.remaining);
-        if (!conversion.valid) {
+        MusPersistence.skipTheRest(input, conversion.getRemaining());
+        if (!conversion.isValid()) {
             return null;
         }
         const tracks = new ArrayList<MidiTrack>();
-        tracks.add(conversion.track);
+        tracks.add(conversion.getTrack());
         return new MusScore(
             header,
             new MidiSequence(MidiSequence.ONE_TRACK, MusPersistence.DIVISION, tracks),
-            conversion.eventIndexes,
+            conversion.getEventIndexes(),
         );
     }
 
     private static importHeader(input: PersistenceElement, length: number): MusHeader {
-        const label = input.startLabel(MusPersistence.HEADER_TYPE, "header");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const labelRef = input.startLabel(MusPersistence.HEADER_TYPE, "header");
         try {
             input.readFixedSizeAsciiString(4); // id
             const scoreLength = input.readUInt16LE();
@@ -147,7 +151,7 @@ export class MusPersistence {
             );
             return new MusHeader(scoreLength, scoreStart, primaryChannels, secondaryChannels, instruments);
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
     }
 
@@ -156,14 +160,15 @@ export class MusPersistence {
         if (count <= 0) {
             return instruments;
         }
-        const label = input.startLabel(MusPersistence.INSTRUMENTS_TYPE, "instruments");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const labelRef = input.startLabel(MusPersistence.INSTRUMENTS_TYPE, "instruments");
         try {
             for (let i = 0; i < count; i++) {
                 const instrument = input.readUInt16LE();
                 instruments.add(instrument);
             }
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
         return instruments;
     }
@@ -172,13 +177,14 @@ export class MusPersistence {
     The events of the score, up to its end or to one that is not valid
     */
     private importTrack(input: PersistenceElement, conversion: _MusPersistenceConversion): void {
-        const trackLabel = input.startLabel(MusPersistence.TRACK_TYPE, "track");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const trackLabelRef = input.startLabel(MusPersistence.TRACK_TYPE, "track");
         try {
-            while (conversion.valid && !conversion.ended) {
+            while (conversion.isValid() && !conversion.isEnded()) {
                 this.importEvent(input, conversion);
             }
         } finally {
-            input.endLabel(trackLabel);
+            input.endLabel(trackLabelRef);
         }
     }
 
@@ -186,25 +192,27 @@ export class MusPersistence {
     The label of an event says what the event is and what time goes after it; an element that ignores the labels needs
     no text
     */
-    private static describe(label: PersistenceLabel, conversion: _MusPersistenceConversion): void {
-        if (label === PersistenceLabel.NONE) {
+    /// BORROW: `labelRef`: valid during the call
+    private static describe(labelRef: PersistenceLabel, conversion: _MusPersistenceConversion): void {
+        if (labelRef === PersistenceLabel.NONE) {
             return;
         }
-        const track = conversion.track;
+        const track = conversion.getTrack();
         let text = track.getEvent(track.getEventCount() - 1).describe();
-        if (conversion.delay > 0) {
-            text += ", then " + conversion.delay + " ticks";
+        if (conversion.getDelay() > 0) {
+            text += ", then " + conversion.getDelay() + " ticks";
         }
-        label.setText(text);
+        labelRef.setText(text);
     }
 
     /**
     The next event, with the delay after it when it is the last one of its time
     */
     private importEvent(input: PersistenceElement, conversion: _MusPersistenceConversion): void {
-        const label = input.startLabel(MusPersistence.EVENT_TYPE, "event");
+        /// BORROW: label of the persistence element; valid until its `endLabel`
+        const labelRef = input.startLabel(MusPersistence.EVENT_TYPE, "event");
         try {
-            conversion.delay = 0;
+            conversion.setDelay(0);
             if (!conversion.take(1)) {
                 return;
             }
@@ -213,11 +221,15 @@ export class MusPersistence {
             const kind = descriptor & MusPersistence.KIND_MASK;
             if (kind === MusPersistence.SCORE_END) {
                 conversion.addEvent(
-                    MidiEvent.ofMeta(conversion.tick, MidiEventMetaType.END_OF_TRACK, new Array<number>(0).fill(0)),
+                    MidiEvent.ofMeta(
+                        conversion.getTick(),
+                        MidiEventMetaType.END_OF_TRACK,
+                        new Array<number>(0).fill(0),
+                    ),
                 );
-                conversion.ended = true;
+                conversion.setEnded(true);
             } else if (kind > MusPersistence.CHANGE_CONTROLLER) {
-                conversion.valid = false;
+                conversion.setValid(false);
                 return;
             } else if (!conversion.take(kind === MusPersistence.CHANGE_CONTROLLER ? 2 : 1)) {
                 return;
@@ -270,35 +282,35 @@ export class MusPersistence {
                     // The end of the score has no data
                     break;
             }
-            if (conversion.valid && !conversion.ended && (descriptor & MusPersistence.LAST_OF_ITS_TIME) !== 0) {
+            if (conversion.isValid() && !conversion.isEnded() && (descriptor & MusPersistence.LAST_OF_ITS_TIME) !== 0) {
                 // The ticks up to the next events, 7 bits in each byte from the high ones
                 if (!conversion.take(1)) {
                     return;
                 }
                 const delay = input.readUInt8();
-                conversion.delay = delay & GeneralMidi.LAST_VALUE;
+                conversion.setDelay(delay & GeneralMidi.LAST_VALUE);
                 let more = (delay & MusPersistence.MORE) !== 0;
                 while (more) {
                     if (!conversion.take(1)) {
                         return;
                     }
                     const delayLowBits = input.readUInt8();
-                    conversion.delay = (conversion.delay << 7) | (delayLowBits & GeneralMidi.LAST_VALUE);
+                    conversion.setDelay((conversion.getDelay() << 7) | (delayLowBits & GeneralMidi.LAST_VALUE));
                     more = (delayLowBits & MusPersistence.MORE) !== 0;
                 }
-                conversion.tick += conversion.delay;
+                conversion.setTick(conversion.getTick() + conversion.getDelay());
             }
-            if (conversion.valid) {
-                MusPersistence.describe(label, conversion);
+            if (conversion.isValid()) {
+                MusPersistence.describe(labelRef, conversion);
             }
         } finally {
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
     }
 
     private static addSystemMessage(conversion: _MusPersistenceConversion, channel: number, controller: number): void {
         if (controller < MusPersistence.FIRST_SYSTEM_CONTROLLER || controller > MusPersistence.LAST_SYSTEM_CONTROLLER) {
-            conversion.valid = false;
+            conversion.setValid(false);
             return;
         }
         conversion.addMessage(MidiEventCommand.CONTROL_CHANGE, channel, MusPersistence.CONTROLLERS[controller]!, 0);
@@ -311,7 +323,7 @@ export class MusPersistence {
         value: number,
     ): void {
         if (controller > MusPersistence.LAST_VALUE_CONTROLLER) {
-            conversion.valid = false;
+            conversion.setValid(false);
             return;
         }
         if (controller === MusPersistence.PROGRAM_CONTROLLER) {

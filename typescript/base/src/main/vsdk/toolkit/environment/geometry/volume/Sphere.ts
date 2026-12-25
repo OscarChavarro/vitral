@@ -60,6 +60,7 @@ export class Sphere extends Solid {
         return nearT[0] === farT[0] ? 1 : 2;
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copyGeometry(): Geometry | null {
         return new Sphere(this.radius);
     }
@@ -228,14 +229,15 @@ export class Sphere extends Solid {
         return true;
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call
     public override queryFirstHit(
         ray: Ray,
         query: RayCrossingQuery,
-        result: RayHit | null,
-        boundary: RayBoundary | null = null,
+        resultRef: RayHit | null,
+        boundaryRef: RayBoundary | null = null,
     ): RayFirstHitStatus {
-        if (result) result.clear();
-        if (boundary) boundary.assign(new RayBoundary());
+        if (resultRef) resultRef.clear();
+        if (boundaryRef) boundaryRef.assign(new RayBoundary());
         const p = ray.getOrigin();
         const d = ray.getDirection();
         const failure = [RayFirstHitStatus.Unsupported];
@@ -244,15 +246,15 @@ export class Sphere extends Solid {
             farT = [0];
         if (Sphere.intersectionRoots(p, d, this.radius, query, nearT, farT) === 0) return RayFirstHitStatus.Miss;
         if (!Double.isFinite(nearT[0]!)) return RayFirstHitStatus.Indeterminate;
-        if (boundary) boundary.assign(new RayBoundary(nearT[0]!, this));
-        if (result) {
-            result.setHitDistance(nearT[0]!);
-            if (result.shouldStoreRay() || result.needsAnySurfaceData()) {
+        if (boundaryRef) boundaryRef.assign(new RayBoundary(nearT[0]!, this));
+        if (resultRef) {
+            resultRef.setHitDistance(nearT[0]!);
+            if (resultRef.shouldStoreRay() || resultRef.needsAnySurfaceData()) {
                 const hitRay = ray.withT(nearT[0]!);
-                result.setRay(hitRay);
-                if (result.needsAnySurfaceData()) {
-                    this.fillSurfaceDetail(hitRay, nearT[0]!, result);
-                    result.setRay(hitRay);
+                resultRef.setRay(hitRay);
+                if (resultRef.needsAnySurfaceData()) {
+                    this.fillSurfaceDetail(hitRay, nearT[0]!, resultRef);
+                    resultRef.setRay(hitRay);
                 }
             }
         }
@@ -282,11 +284,15 @@ export class Sphere extends Solid {
     @param inout_rayo
     @return true if given ray intersects current Sphere
     */
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inout_rayo: Ray): Ray | null;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit | null): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit | null): boolean;
     // Explicit inclusive interval; the legacy overload queries [0,+infinity).
-    public doIntersectionFirstHit(inRay: Ray, query: RayCrossingQuery, outHit: RayHit | null): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public doIntersectionFirstHit(inRay: Ray, query: RayCrossingQuery, outHitRef: RayHit | null): boolean;
     public override doIntersectionFirstHit(
         inRay: Ray,
         second?: RayHit | RayCrossingQuery | null,
@@ -313,23 +319,24 @@ export class Sphere extends Solid {
             return this.doIntersectionFirstHit(inRay, new RayCrossingQuery(0, Double.POSITIVE_INFINITY), second);
         }
         const query = second;
-        const outHit = third ?? null;
+        /// BORROW: parameter `third`; valid in this function
+        const outHitRef = third ?? null;
         const t = [0],
             farT = [0];
         if (Sphere.intersectionRoots(inRay.getOrigin(), inRay.getDirection(), this.radius, query, t, farT) === 0) {
             return false;
         }
 
-        if (outHit !== null) {
-            if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
+        if (outHitRef !== null) {
+            if (outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData()) {
                 const hitRay = inRay.withT(t[0]!);
-                outHit.setRay(hitRay);
-                if (outHit.needsAnySurfaceData()) {
-                    this.doExtraInformation(hitRay, t[0]!, outHit);
-                    outHit.setRay(hitRay);
+                outHitRef.setRay(hitRay);
+                if (outHitRef.needsAnySurfaceData()) {
+                    this.doExtraInformation(hitRay, t[0]!, outHitRef);
+                    outHitRef.setRay(hitRay);
                 }
             } else {
-                outHit.setHitDistance(t[0]!);
+                outHitRef.setHitDistance(t[0]!);
             }
         }
         return true;
@@ -340,19 +347,22 @@ export class Sphere extends Solid {
     Geometry.doExtraInformation.
     @param inT
     */
-    public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
-        this.fillSurfaceDetail(inRay, inT, outData);
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outDataRef: RayHit): void {
+        this.fillSurfaceDetail(inRay, inT, outDataRef);
     }
 
-    private fillSurfaceDetail(inRay: Ray, inT: number, outData: RayHit | null): void {
-        if (outData === null) {
+    /// BORROW: `outDataRef`: valid during the call
+    private fillSurfaceDetail(inRay: Ray, inT: number, outDataRef: RayHit | null): void {
+        if (outDataRef === null) {
             return;
         }
 
-        outData.beginDetailEvaluation();
+        outDataRef.beginDetailEvaluation();
         RaytraceStatistics.recordGeometryDetailComputation();
-        const needsNormalVector = outData.needsNormal() || outData.needsTextureCoordinates() || outData.needsTangent();
-        if (!outData.needsPoint() && !needsNormalVector) {
+        const needsNormalVector =
+            outDataRef.needsNormal() || outDataRef.needsTextureCoordinates() || outDataRef.needsTangent();
+        if (!outDataRef.needsPoint() && !needsNormalVector) {
             return;
         }
 
@@ -361,10 +371,10 @@ export class Sphere extends Solid {
             inRay.getOrigin().y() + inT * inRay.getDirection().y(),
             inRay.getOrigin().z() + inT * inRay.getDirection().z(),
         );
-        if (outData.needsPoint()) {
-            outData.setPoint(point);
+        if (outDataRef.needsPoint()) {
+            outDataRef.setPoint(point);
             if (Double.isFinite(point.x()) && Double.isFinite(point.y()) && Double.isFinite(point.z()))
-                outData.markDetailAvailable(RayHit.DETAIL_POINT);
+                outDataRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
 
         let normal: Vector3Dd | null = null;
@@ -375,8 +385,8 @@ export class Sphere extends Solid {
             if (Double.isFinite(pointSquared) && pointSquared > 0 && pointSquared < VSDK.EPSILON)
                 normal = point.multiply(1.0 / JavaMath.sqrt(pointSquared));
             else normal = point.normalized();
-            if (outData.needsNormal()) {
-                outData.setNormal(normal);
+            if (outDataRef.needsNormal()) {
+                outDataRef.setNormal(normal);
                 const normalSquared = normal.dotProduct(normal);
                 if (
                     Double.isFinite(normalSquared) &&
@@ -385,11 +395,11 @@ export class Sphere extends Solid {
                     Double.isFinite(normal.y()) &&
                     Double.isFinite(normal.z())
                 )
-                    outData.markDetailAvailable(RayHit.DETAIL_NORMAL);
+                    outDataRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }
 
-        if (!outData.needsTextureCoordinates() && !outData.needsTangent()) {
+        if (!outDataRef.needsTextureCoordinates() && !outDataRef.needsTangent()) {
             return;
         }
 
@@ -414,16 +424,16 @@ export class Sphere extends Solid {
             theta = Number.NaN;
         }
 
-        if (outData.needsTextureCoordinates()) {
-            outData.setU((theta + Math.PI / 2) / (2 * Math.PI));
-            outData.setV(1 - phi / Math.PI);
-            if (Double.isFinite(outData.getU()) && Double.isFinite(outData.getV()))
-                outData.markDetailAvailable(RayHit.DETAIL_UV);
+        if (outDataRef.needsTextureCoordinates()) {
+            outDataRef.setU((theta + Math.PI / 2) / (2 * Math.PI));
+            outDataRef.setV(1 - phi / Math.PI);
+            if (Double.isFinite(outDataRef.getU()) && Double.isFinite(outDataRef.getV()))
+                outDataRef.markDetailAvailable(RayHit.DETAIL_UV);
         }
-        if (outData.needsTangent()) {
-            outData.setTangent(new Vector3Dd(Math.sin(theta - Math.PI / 2), -Math.cos(theta - Math.PI / 2), 0));
-            if (Double.isFinite(outData.getTangent().x()) && Double.isFinite(outData.getTangent().y()))
-                outData.markDetailAvailable(RayHit.DETAIL_TANGENT);
+        if (outDataRef.needsTangent()) {
+            outDataRef.setTangent(new Vector3Dd(Math.sin(theta - Math.PI / 2), -Math.cos(theta - Math.PI / 2), 0));
+            if (Double.isFinite(outDataRef.getTangent().x()) && Double.isFinite(outDataRef.getTangent().y()))
+                outDataRef.markDetailAvailable(RayHit.DETAIL_TANGENT);
         }
     }
 
@@ -523,7 +533,9 @@ export class Sphere extends Solid {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array {
+        /// OWN: returned to the caller
         const minmax = new Float64Array(6);
         for (let i = 0; i < 3; i++) {
             minmax[i] = -this.radius;
@@ -584,7 +596,9 @@ export class Sphere extends Solid {
     @param parallels number of bands from pole to pole (at least 2)
     @return a new boundary representation
     */
+    /// OWN (return): new solid or null; the caller owns it, except a `PolyhedralBoundedSolid`, which returns itself
     public override exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid;
+    /// OWN (return): new object; the caller owns it
     public override exportToPolyhedralBoundedSolid(meridians: number, parallels: number): PolyhedralBoundedSolid;
     public override exportToPolyhedralBoundedSolid(meridians?: number, parallels?: number): PolyhedralBoundedSolid {
         if (meridians === undefined || parallels === undefined) {
@@ -611,6 +625,7 @@ export class Sphere extends Solid {
     the two horizontal edges are parallel (an isosceles trapezoid), for any
     number of meridians and parallels.</p>
     */
+    /// OWN (return): new solid; the caller owns it
     private buildPolyhedralBoundedSolid(nmeridians: number, nparalels: number): PolyhedralBoundedSolid {
         let theta: number;
         let phi: number;
@@ -622,6 +637,7 @@ export class Sphere extends Solid {
         let pos: Vector3Dd;
 
         //- Build triangles for lower cap ---------------------------------
+        /// OWN: returned to the caller
         const solid = new PolyhedralBoundedSolid();
         pos = new Vector3Dd(0, 0, -this.radius);
         PolyhedralBoundedSolidEulerOperators.mvfs(solid, pos, 1, 1);

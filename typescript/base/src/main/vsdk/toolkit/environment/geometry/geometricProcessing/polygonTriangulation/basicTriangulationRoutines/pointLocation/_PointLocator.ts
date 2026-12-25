@@ -79,30 +79,31 @@ export class _PointLocator {
     the answer of `inexactLocate`.
     */
     private exactLocate(p: Vector2Dd, place: _Triangulation2.LocatePlace, start: Face | null): Face | null {
-        const triangulation = this.triangulation;
+        /// BORROW: attribute `triangulation`; valid in this function
+        const triangulationRef = this.triangulation;
         place.setIndex(4); //general init to avoid warnings.
         place.setType(_Triangulation2.LocateType.OUTSIDE_AFFINE_HULL); //same
-        if (triangulation.dimension() < 0) {
+        if (triangulationRef.dimension() < 0) {
             return null;
         }
-        if (triangulation.dimension() === 0) {
+        if (triangulationRef.dimension() === 0) {
             // Do not use finiteVertex directly because there can be hidden vertices
             // (regular triangulations)
-            if (triangulation.xyEqual(p, triangulation.finiteVertex().face().vertex(0).point())) {
+            if (triangulationRef.xyEqual(p, triangulationRef.finiteVertex().face().vertex(0).point())) {
                 place.setType(_Triangulation2.LocateType.VERTEX);
             }
             return null;
         }
-        if (triangulation.dimension() === 1) {
+        if (triangulationRef.dimension() === 1) {
             return this.locateIn1D(p, place);
         }
 
         if (start === null) {
-            start = triangulation
+            start = triangulationRef
                 .infiniteFace()
-                .neighbor(triangulation.infiniteFace().index(triangulation.infiniteVertex()));
-        } else if (triangulation.isInfinite(start)) {
-            start = start.neighbor(start.index(triangulation.infiniteVertex()));
+                .neighbor(triangulationRef.infiniteFace().index(triangulationRef.infiniteVertex()));
+        } else if (triangulationRef.isInfinite(start)) {
+            start = start.neighbor(start.index(triangulationRef.infiniteVertex()));
         }
 
         return this.walkIn2D(start, p, place);
@@ -123,17 +124,18 @@ export class _PointLocator {
     so the number of its steps is limited to `remainingSteps`. Any face is a valid answer.
     */
     private inexactLocate(t: Vector2Dd, start: Face | null, remainingSteps: number): Face | null {
-        const triangulation = this.triangulation;
-        if (triangulation.dimension() < 2) {
+        /// BORROW: attribute `triangulation`; valid in this function
+        const triangulationRef = this.triangulation;
+        if (triangulationRef.dimension() < 2) {
             return start;
         }
 
         if (start === null) {
-            start = triangulation
+            start = triangulationRef
                 .infiniteFace()
-                .neighbor(triangulation.infiniteFace().index(triangulation.infiniteVertex()));
-        } else if (triangulation.isInfinite(start)) {
-            start = start.neighbor(start.index(triangulation.infiniteVertex()));
+                .neighbor(triangulationRef.infiniteFace().index(triangulationRef.infiniteVertex()));
+        } else if (triangulationRef.isInfinite(start)) {
+            start = start.neighbor(start.index(triangulationRef.infiniteVertex()));
         }
 
         let previous: Face | null = null;
@@ -144,7 +146,7 @@ export class _PointLocator {
                 return c;
             }
 
-            if (triangulation.isInfinite(c)) {
+            if (triangulationRef.isInfinite(c)) {
                 return c;
             }
 
@@ -216,11 +218,12 @@ export class _PointLocator {
 
     /** Point location among collinear points: the edges are visited one by one. */
     private locateIn1D(t: Vector2Dd, place: _Triangulation2.LocatePlace): Face | null {
-        const triangulation = this.triangulation;
-        let ff = triangulation.infiniteFace();
-        let iv = ff.index(triangulation.infiniteVertex());
+        /// BORROW: attribute `triangulation`; valid in this function
+        const triangulationRef = this.triangulation;
+        let ff = triangulationRef.infiniteFace();
+        let iv = ff.index(triangulationRef.infiniteVertex());
         let f = ff.neighbor(iv);
-        const pqt = triangulation.orientation(f.vertex(0).point(), f.vertex(1).point(), t);
+        const pqt = triangulationRef.orientation(f.vertex(0).point(), f.vertex(1).point(), t);
         if (pqt === _Sign.RIGHT_TURN || pqt === _Sign.LEFT_TURN) {
             place.setType(_Triangulation2.LocateType.OUTSIDE_AFFINE_HULL);
             place.setIndex(4); // should not be used
@@ -228,44 +231,44 @@ export class _PointLocator {
         }
 
         let i = f.index(ff);
-        if (triangulation.collinearBetween(t, f.vertex(1 - i).point(), f.vertex(i).point())) {
+        if (triangulationRef.collinearBetween(t, f.vertex(1 - i).point(), f.vertex(i).point())) {
             place.setType(_Triangulation2.LocateType.OUTSIDE_CONVEX_HULL);
             place.setIndex(iv);
             return ff;
         }
 
-        if (triangulation.xyEqual(t, f.vertex(1 - i).point())) {
+        if (triangulationRef.xyEqual(t, f.vertex(1 - i).point())) {
             place.setType(_Triangulation2.LocateType.VERTEX);
             place.setIndex(1 - i);
             return f;
         }
 
         ff = ff.neighbor(1 - iv); //the other infinite face
-        iv = ff.index(triangulation.infiniteVertex());
+        iv = ff.index(triangulationRef.infiniteVertex());
         f = ff.neighbor(iv);
         i = f.index(ff);
-        if (triangulation.collinearBetween(t, f.vertex(1 - i).point(), f.vertex(i).point())) {
+        if (triangulationRef.collinearBetween(t, f.vertex(1 - i).point(), f.vertex(i).point())) {
             place.setType(_Triangulation2.LocateType.OUTSIDE_CONVEX_HULL);
             place.setIndex(iv);
             return ff;
         }
-        if (triangulation.xyEqual(t, f.vertex(1 - i).point())) {
+        if (triangulationRef.xyEqual(t, f.vertex(1 - i).point())) {
             place.setType(_Triangulation2.LocateType.VERTEX);
             place.setIndex(1 - i);
             return f;
         }
 
-        const eit = triangulation.finiteEdgesBegin();
-        for (; !eit.equals(triangulation.finiteEdgesEnd()); eit.increment()) {
+        const eit = triangulationRef.finiteEdgesBegin();
+        for (; !eit.equals(triangulationRef.finiteEdgesEnd()); eit.increment()) {
             const face = eit.get().getFirst()!;
             const u = face.vertex(0);
             const v = face.vertex(1);
-            if (triangulation.xyEqual(t, v.point())) {
+            if (triangulationRef.xyEqual(t, v.point())) {
                 place.setType(_Triangulation2.LocateType.VERTEX);
                 place.setIndex(1);
                 return face;
             }
-            if (triangulation.collinearBetween(u.point(), t, v.point())) {
+            if (triangulationRef.collinearBetween(u.point(), t, v.point())) {
                 place.setType(_Triangulation2.LocateType.EDGE);
                 place.setIndex(2);
                 return face;
@@ -294,7 +297,8 @@ export class _PointLocator {
     search, so the answer only depends on the triangulation, the start and the point.
     */
     private walkIn2D(c: Face, t: Vector2Dd, place: _Triangulation2.LocatePlace): Face {
-        const triangulation = this.triangulation;
+        /// BORROW: attribute `triangulation`; valid in this function
+        const triangulationRef = this.triangulation;
 
         // Same sequence as boost::rand48, the generator of the original code: the
         // walk is always the same for the same triangulation and point.
@@ -304,10 +308,10 @@ export class _PointLocator {
         let previous: Face | null = null;
         let first = true;
         for (;;) {
-            if (triangulation.isInfinite(c)) {
+            if (triangulationRef.isInfinite(c)) {
                 // c must contain t in its interior
                 place.setType(_Triangulation2.LocateType.OUTSIDE_CONVEX_HULL);
-                place.setIndex(c.index(triangulation.infiniteVertex()));
+                place.setIndex(c.index(triangulationRef.infiniteVertex()));
                 return c;
             }
 
@@ -332,17 +336,17 @@ export class _PointLocator {
             if (first) {
                 previous = c;
                 first = false;
-                o0 = triangulation.orientation(p0, p1, t);
+                o0 = triangulationRef.orientation(p0, p1, t);
                 if (o0 === _Sign.NEGATIVE) {
                     c = c.neighbor(2);
                     continue;
                 }
-                o1 = triangulation.orientation(p1, p2, t);
+                o1 = triangulationRef.orientation(p1, p2, t);
                 if (o1 === _Sign.NEGATIVE) {
                     c = c.neighbor(0);
                     continue;
                 }
-                o2 = triangulation.orientation(p2, p0, t);
+                o2 = triangulationRef.orientation(p2, p0, t);
                 if (o2 === _Sign.NEGATIVE) {
                     c = c.neighbor(1);
                     continue;
@@ -350,12 +354,12 @@ export class _PointLocator {
             } else if (leftFirst) {
                 if (c.neighbor(0) === previous) {
                     previous = c;
-                    o0 = triangulation.orientation(p0, p1, t);
+                    o0 = triangulationRef.orientation(p0, p1, t);
                     if (o0 === _Sign.NEGATIVE) {
                         c = c.neighbor(2);
                         continue;
                     }
-                    o2 = triangulation.orientation(p2, p0, t);
+                    o2 = triangulationRef.orientation(p2, p0, t);
                     if (o2 === _Sign.NEGATIVE) {
                         c = c.neighbor(1);
                         continue;
@@ -363,12 +367,12 @@ export class _PointLocator {
                     o1 = _Sign.POSITIVE;
                 } else if (c.neighbor(1) === previous) {
                     previous = c;
-                    o1 = triangulation.orientation(p1, p2, t);
+                    o1 = triangulationRef.orientation(p1, p2, t);
                     if (o1 === _Sign.NEGATIVE) {
                         c = c.neighbor(0);
                         continue;
                     }
-                    o0 = triangulation.orientation(p0, p1, t);
+                    o0 = triangulationRef.orientation(p0, p1, t);
                     if (o0 === _Sign.NEGATIVE) {
                         c = c.neighbor(2);
                         continue;
@@ -376,12 +380,12 @@ export class _PointLocator {
                     o2 = _Sign.POSITIVE;
                 } else {
                     previous = c;
-                    o2 = triangulation.orientation(p2, p0, t);
+                    o2 = triangulationRef.orientation(p2, p0, t);
                     if (o2 === _Sign.NEGATIVE) {
                         c = c.neighbor(1);
                         continue;
                     }
-                    o1 = triangulation.orientation(p1, p2, t);
+                    o1 = triangulationRef.orientation(p1, p2, t);
                     if (o1 === _Sign.NEGATIVE) {
                         c = c.neighbor(0);
                         continue;
@@ -392,12 +396,12 @@ export class _PointLocator {
                 // the right one first
                 if (c.neighbor(0) === previous) {
                     previous = c;
-                    o2 = triangulation.orientation(p2, p0, t);
+                    o2 = triangulationRef.orientation(p2, p0, t);
                     if (o2 === _Sign.NEGATIVE) {
                         c = c.neighbor(1);
                         continue;
                     }
-                    o0 = triangulation.orientation(p0, p1, t);
+                    o0 = triangulationRef.orientation(p0, p1, t);
                     if (o0 === _Sign.NEGATIVE) {
                         c = c.neighbor(2);
                         continue;
@@ -405,12 +409,12 @@ export class _PointLocator {
                     o1 = _Sign.POSITIVE;
                 } else if (c.neighbor(1) === previous) {
                     previous = c;
-                    o0 = triangulation.orientation(p0, p1, t);
+                    o0 = triangulationRef.orientation(p0, p1, t);
                     if (o0 === _Sign.NEGATIVE) {
                         c = c.neighbor(2);
                         continue;
                     }
-                    o1 = triangulation.orientation(p1, p2, t);
+                    o1 = triangulationRef.orientation(p1, p2, t);
                     if (o1 === _Sign.NEGATIVE) {
                         c = c.neighbor(0);
                         continue;
@@ -418,12 +422,12 @@ export class _PointLocator {
                     o2 = _Sign.POSITIVE;
                 } else {
                     previous = c;
-                    o1 = triangulation.orientation(p1, p2, t);
+                    o1 = triangulationRef.orientation(p1, p2, t);
                     if (o1 === _Sign.NEGATIVE) {
                         c = c.neighbor(0);
                         continue;
                     }
-                    o2 = triangulation.orientation(p2, p0, t);
+                    o2 = triangulationRef.orientation(p2, p0, t);
                     if (o2 === _Sign.NEGATIVE) {
                         c = c.neighbor(1);
                         continue;

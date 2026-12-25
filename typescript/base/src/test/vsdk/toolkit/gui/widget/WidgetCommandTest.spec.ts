@@ -30,7 +30,7 @@ describe("WidgetCommandTest", () => {
     }
 
     function alpha(image: RGBAImageUncompressed, x: number, y: number): number {
-        return image.getPixel(x, y).a & 0xff;
+        return image.getPixel(x, y).getA() & 0xff;
     }
 
     it("given_iconsAndMasks_when_applyingTheTransparencies_then_alphaIsTheGrayOfTheMask", () => {
@@ -53,7 +53,7 @@ describe("WidgetCommandTest", () => {
         expect(alpha(first, 0, 1)).toBe(50);
         expect(alpha(first, 1, 1)).toBe(60);
         expect(alpha(first, 2, 1)).toBe(255);
-        expect(first.getPixel(1, 1).r & 0xff).toBe(100);
+        expect(first.getPixel(1, 1).getR() & 0xff).toBe(100);
         const second = command.getSecondaryIcon()!;
         expect(alpha(second, 1, 0)).toBe(40);
         expect(alpha(second, 1, 1)).toBe(255);

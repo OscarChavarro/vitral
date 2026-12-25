@@ -23,8 +23,10 @@ setters would compute derived fields, such as the vectors of a camera, again).
 The geometry of a body, its material and images, and the listeners of every
 entity are not carried: a worker attaches the solids it rebuilt.
 */
+/// OWN: object of this module, made on the first use; lives as long as the program
 let transfer: ObjectGraphTransfer | null = null;
 
+/// OWN (return): new object; the caller owns it
 function hiddenLineTransfer(): ObjectGraphTransfer {
     if (transfer === null) {
         transfer = new ObjectGraphTransfer(
@@ -44,9 +46,9 @@ function hiddenLineTransfer(): ObjectGraphTransfer {
                 "entityListeners",
                 "controlSpecifications",
                 "geometry",
-                "material",
-                "texture",
-                "normalMap",
+                "materialRef",
+                "textureRef",
+                "normalMapRef",
                 "normalMapRgb",
             ]),
         );
@@ -64,10 +66,12 @@ export function decodeHiddenLineBodies(value: WorkerTransferValue): SimpleBody[]
     return hiddenLineTransfer().decode(value) as SimpleBody[];
 }
 
-export function encodeHiddenLineCamera(camera: Camera): WorkerTransferValue {
-    return hiddenLineTransfer().encode(camera);
+/// BORROW: `cameraRef`: valid during the call
+export function encodeHiddenLineCamera(cameraRef: Camera): WorkerTransferValue {
+    return hiddenLineTransfer().encode(cameraRef);
 }
 
+/// OWN (return): new object; the caller owns it
 export function decodeHiddenLineCamera(value: WorkerTransferValue): Camera {
     return hiddenLineTransfer().decode(value) as Camera;
 }
@@ -81,10 +85,11 @@ export function decodeHiddenLineDumps(value: WorkerTransferValue): ArrayList<Hid
 }
 
 /** @return x0, y0, x1, y1 of each line of the buffer, in order */
-export function packHiddenLineLines(lines: Calligraphic2DBuffer): Float64Array {
-    const packed = new Float64Array(4 * lines.getNumLines());
-    for (let i = 0; i < lines.getNumLines(); i++) {
-        const ends: [Vector3Dd, Vector3Dd] = lines.get2DLine(i);
+/// BORROW: `linesRef`: valid during the call
+export function packHiddenLineLines(linesRef: Calligraphic2DBuffer): Float64Array {
+    const packed = new Float64Array(4 * linesRef.getNumLines());
+    for (let i = 0; i < linesRef.getNumLines(); i++) {
+        const ends: [Vector3Dd, Vector3Dd] = linesRef.get2DLine(i);
         packed[4 * i] = ends[0].x();
         packed[4 * i + 1] = ends[0].y();
         packed[4 * i + 2] = ends[1].x();
@@ -94,8 +99,9 @@ export function packHiddenLineLines(lines: Calligraphic2DBuffer): Float64Array {
 }
 
 /** Adds to a buffer, in order, the lines packed by `packHiddenLineLines` */
-export function appendHiddenLineLines(lines: Calligraphic2DBuffer, packed: Float64Array): void {
+/// BORROW: `linesRef`: valid during the call
+export function appendHiddenLineLines(linesRef: Calligraphic2DBuffer, packed: Float64Array): void {
     for (let i = 0; i + 3 < packed.length; i += 4) {
-        lines.add2DLine(packed[i]!, packed[i + 1]!, packed[i + 2]!, packed[i + 3]!);
+        linesRef.add2DLine(packed[i]!, packed[i + 1]!, packed[i + 2]!, packed[i + 3]!);
     }
 }

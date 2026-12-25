@@ -50,20 +50,27 @@ export class GalerkinElement {
     // cannot be columns of a flat (shareable) table yet
     private faceIndex: number; // The face of a surface element in the face table of the state, -1 for a cluster
     private node: number; // The node of a cluster element in the geometry table of the state, -1 for a surface element
-    private readonly galerkinState: GalerkinState;
-    private readonly table: GalerkinElementTable; // The element table of galerkinState, where the row lives
+    /// BORROW: state of the solver; outlives its elements
+    private readonly galerkinStateRef: GalerkinState;
+    /// BORROW: element table of the state; outlives its elements
+    private readonly tableRef: GalerkinElementTable; // The element table of galerkinState, where the row lives
     private readonly number: number; // The row of the element in the table
     // The link list table of galerkinState, where the list of the links of the
     // element lives: when using a shooting algorithm, the links are kept with
     // the source element. When doing gathering, the links are kept with the
     // receiver element. TypeScript: null for an uncommitted element (a
     // parallel Jacobi worker's scratch sub-element, which has no links)
-    private readonly linkLists: GalerkinLinkListTable | null;
+    /// BORROW: link list table of the state; outlives its elements
+    private readonly linkListsRef: GalerkinLinkListTable | null;
     private id: number; // Unique id of the element, from 1
-    private parent: GalerkinElement | null; // Parent element in the hierarchy, or null
+    /// ARENA: parent in the element or cluster tree of the solver, or null
+    private parentRef: GalerkinElement | null; // Parent element in the hierarchy, or null
     // The four regular sub-elements of a surface element (triangles and
     // quadrilaterals are subdivided in four), or null when not subdivided
+    /// OWN: array and its 4 elements; released with this object
     private regularSubElements: Array<GalerkinElement | null> | null;
+    /// OWN: the list only, released with this object; its clusters are held until
+    /// `ClusterCreationStrategy.destroyClusterHierarchy`, and its surface elements belong to the state
     private irregularSubElements: GalerkinElement[] | null; // Sub-elements of a cluster, or null
     // Relates the (u, v) parameters of a regular sub-element to those of its
     // parent, null for a top-level element
@@ -71,10 +78,15 @@ export class GalerkinElement {
     // Views of the colour cells of the row in the table, made once. As the C++
     // coefficient pointers, they cover all the coefficients of the row
     // (coefficientsPerElement), of which the first basis size are in use
+    /// OWN: views over the table of the elements; released with this element
     private radianceViews: ColorRgbCell[];
+    /// OWN: views over the table of the elements; released with this element
     private receivedRadianceViews: ColorRgbCell[];
+    /// OWN: views over the table of the elements, null until asked for; released with this element
     private unShotRadianceViews: ColorRgbCell[] | null; // Made when the row first gets un-shot radiance
+    /// OWN: part of this object; released with it
     private edView: ColorRgbCell;
+    /// OWN: part of this object; released with it
     private rdView: ColorRgbCell;
 
     /** Inner constructor: a sub-element of the solve (as C++) */
@@ -126,27 +138,29 @@ export class GalerkinElement {
     the row of a top-level or cluster element). TypeScript: the table and the
     mode are those of the parallel Jacobi forms (COMMITTED by default)
     */
+    /// BORROW: `inGalerkinStateRef`: kept in attribute `galerkinStateRef`
+    /// BORROW: `inTableRef`: kept in attribute `tableRef`; must outlive this object
     public constructor(
-        inGalerkinState: GalerkinState,
+        inGalerkinStateRef: GalerkinState,
         inNumber: number,
-        inTable: GalerkinElementTable | null = null,
+        inTableRef: GalerkinElementTable | null = null,
         inMode: number = GalerkinElement.COMMITTED,
     ) {
         this.faceIndex = -1;
         this.node = -1;
-        this.galerkinState = inGalerkinState;
-        this.table = inTable ?? inGalerkinState.getElements();
+        this.galerkinStateRef = inGalerkinStateRef;
+        this.tableRef = inTableRef ?? inGalerkinStateRef.getElements();
         this.number = inNumber;
-        this.linkLists = inMode === GalerkinElement.UNCOMMITTED ? null : inGalerkinState.getLinkLists();
+        this.linkListsRef = inMode === GalerkinElement.UNCOMMITTED ? null : inGalerkinStateRef.getLinkLists();
         this.id = 0;
-        this.parent = null;
+        this.parentRef = null;
         this.regularSubElements = null;
         this.irregularSubElements = null;
         this.transformToParent = null;
         if (inMode === GalerkinElement.COMMITTED) {
-            this.linkLists!.prepare(this.number);
+            this.linkListsRef!.prepare(this.number);
         }
-        this.table.attach(this.number, this);
+        this.tableRef.attach(this.number, this);
         this.radianceViews = [];
         this.receivedRadianceViews = [];
         this.unShotRadianceViews = null;
@@ -184,24 +198,28 @@ export class GalerkinElement {
     }
 
     /** Creates the top-level (surface) element of a face of the face table of the state */
-    public static createTopLevel(inGalerkinState: GalerkinState, inFaceIndex: number): GalerkinElement {
-        const element = new GalerkinElement(inGalerkinState, inGalerkinState.prepareElements().reserve(1));
+    /// BORROW: `inGalerkinStateRef`: kept in attribute `galerkinStateRef`
+    /// OWN (return): new object; the caller owns it
+    public static createTopLevel(inGalerkinStateRef: GalerkinState, inFaceIndex: number): GalerkinElement {
+        /// OWN: returned to the caller
+        const element = new GalerkinElement(inGalerkinStateRef, inGalerkinStateRef.prepareElements().reserve(1));
         element.initTopLevel(inFaceIndex);
         return element;
     }
 
     private initTopLevel(inFaceIndex: number): void {
         this.faceIndex = inFaceIndex;
-        const faces = this.galerkinState.getFaces()!;
-        this.setArea(faces.getFace(this.faceIndex).getArea());
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this function
+        const facesRef = this.galerkinStateRef.getFaces()!;
+        this.setArea(facesRef.getFace(this.faceIndex).getArea());
         this.setMinimumArea(this.getArea());
         this.setBlockerSize(2.0 * Math.sqrt(this.getArea() / Math.PI));
         this.setDirectPotential(0.0); // Every face starts without direct potential (GalerkinDirectPotentials)
 
-        this.setRd(new ColorRgbMutable(faces.getRd(this.faceIndex)));
-        if (faces.isLightSource(this.faceIndex)) {
+        this.setRd(new ColorRgbMutable(facesRef.getRd(this.faceIndex)));
+        if (facesRef.isLightSource(this.faceIndex)) {
             this.setFlags(this.getFlags() | GalerkinElementFlags.IS_LIGHT_SOURCE_MASK);
-            this.setEd(new ColorRgbMutable(faces.getEd(this.faceIndex)));
+            this.setEd(new ColorRgbMutable(facesRef.getEd(this.faceIndex)));
             this.getEd().scaleInverse(Math.PI, this.getEd()); // C++: setEd(getEd().scaleInverse(M_PI))
         }
 
@@ -212,8 +230,11 @@ export class GalerkinElement {
     Creates the cluster element of a node of the geometry table of the state;
     its area still needs to be determined
     */
-    public static createCluster(inGalerkinState: GalerkinState, inNode: number): GalerkinElement {
-        const element = new GalerkinElement(inGalerkinState, inGalerkinState.prepareElements().reserve(1));
+    /// BORROW: `inGalerkinStateRef`: kept in attribute `galerkinStateRef`
+    /// OWN (return): new object; the caller owns it
+    public static createCluster(inGalerkinStateRef: GalerkinState, inNode: number): GalerkinElement {
+        /// OWN: returned to the caller
+        const element = new GalerkinElement(inGalerkinStateRef, inGalerkinStateRef.prepareElements().reserve(1));
         element.initCluster(inNode);
         return element;
     }
@@ -230,18 +251,18 @@ export class GalerkinElement {
 
     /** Makes the views of the colour cells of the row, in the table of the handle */
     private makeViews(): void {
-        const offset = this.table.getCoefficientOffset(this.number);
-        const count = this.table.getCoefficientsPerElement();
-        this.radianceViews = GalerkinElement.makeViewsOf(this.table.getRadianceCells(this.number), offset, count);
+        const offset = this.tableRef.getCoefficientOffset(this.number);
+        const count = this.tableRef.getCoefficientsPerElement();
+        this.radianceViews = GalerkinElement.makeViewsOf(this.tableRef.getRadianceCells(this.number), offset, count);
         this.receivedRadianceViews = GalerkinElement.makeViewsOf(
-            this.table.getReceivedRadianceCells(this.number),
+            this.tableRef.getReceivedRadianceCells(this.number),
             offset,
             count,
         );
         this.unShotRadianceViews = null;
-        const colorOffset = this.table.getColorOffset(this.number);
-        this.edView = new ColorRgbCell(this.table.getEdCells(this.number), colorOffset);
-        this.rdView = new ColorRgbCell(this.table.getRdCells(this.number), colorOffset);
+        const colorOffset = this.tableRef.getColorOffset(this.number);
+        this.edView = new ColorRgbCell(this.tableRef.getEdCells(this.number), colorOffset);
+        this.rdView = new ColorRgbCell(this.tableRef.getRdCells(this.number), colorOffset);
     }
 
     /**
@@ -252,9 +273,10 @@ export class GalerkinElement {
     */
     private attachFromColumns(): void {
         this.id = this.number + 1;
-        const parent = this.table.getElement(this.table.getParent(this.number));
+        /// ARENA: result of `GalerkinElementTable.getElement`; valid in this function
+        const parentRef = this.tableRef.getElement(this.tableRef.getParent(this.number));
         const childNumber = this.getChildNumber();
-        if (parent === null || childNumber < 0 || childNumber > 3) {
+        if (parentRef === null || childNumber < 0 || childNumber > 3) {
             VsdkLogger.reportMessage(
                 this,
                 VsdkLogger.FATAL_ERROR,
@@ -262,8 +284,8 @@ export class GalerkinElement {
                 "Only regular sub-elements are attached on demand",
             );
         }
-        this.parent = parent;
-        this.faceIndex = parent!.faceIndex;
+        this.parentRef = parentRef;
+        this.faceIndex = parentRef!.faceIndex;
         this.transformToParent =
             this.getFace().getNumberOfVertices() === 3
                 ? GalerkinElement.triangleToParentTransformMatrix[childNumber]!
@@ -295,8 +317,8 @@ export class GalerkinElement {
     column (the parent's handle must exist), nothing written
     */
     public attachParentFromColumn(): void {
-        const parentNumber = this.table.getParent(this.number);
-        this.parent = parentNumber < 0 ? null : this.table.getElement(parentNumber);
+        const parentNumber = this.tableRef.getParent(this.number);
+        this.parentRef = parentNumber < 0 ? null : this.tableRef.getElement(parentNumber);
     }
 
     private static makeViewsOf(cells: Float64Array, offset: number, count: number): ColorRgbCell[] {
@@ -323,20 +345,21 @@ export class GalerkinElement {
         for (let i = 0; i < this.getNumberOfInteractions(); i++) {
             Interaction.release(this.getInteraction(i));
         }
-        this.linkLists!.release(this.number);
+        this.linkListsRef!.release(this.number);
 
         const regularSubElements = this.getRegularSubElements();
         if (regularSubElements !== null) {
             for (let i = 0; i < 4; i++) {
-                const child = regularSubElements[i];
-                if (child !== undefined && child !== null) {
-                    child.destroy();
+                /// BORROW: element of `regularSubElements`; valid in this function
+                const childRef = regularSubElements[i];
+                if (childRef !== undefined && childRef !== null) {
+                    childRef.destroy();
                 }
             }
         }
 
         const cluster = this.isCluster();
-        this.table.release(this.number);
+        this.tableRef.release(this.number);
         GalerkinElement.numberOfElements--;
         if (cluster) {
             GalerkinElement.numberOfClusters--;
@@ -356,9 +379,12 @@ export class GalerkinElement {
     }
 
     /** The top-level element of a face; a missing element is a fatal error */
-    public static fromFaceIndex(galerkinState: GalerkinState, faceIndex: number): GalerkinElement {
-        const element = galerkinState.topLevelElementOrNull(faceIndex);
-        if (element === null) {
+    /// BORROW: `galerkinStateRef`: valid during the call
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree by the solver
+    public static fromFaceIndex(galerkinStateRef: GalerkinState, faceIndex: number): GalerkinElement {
+        /// BORROW: result of `GalerkinState.topLevelElementOrNull`; valid in this function
+        const elementRef = galerkinStateRef.topLevelElementOrNull(faceIndex);
+        if (elementRef === null) {
             VsdkLogger.reportMessage(
                 null,
                 VsdkLogger.FATAL_ERROR,
@@ -366,7 +392,7 @@ export class GalerkinElement {
                 "Trying to access as GalerkinElement on a face without element",
             );
         }
-        return element!;
+        return elementRef!;
     }
 
     public static initializeBasis(): void {
@@ -385,7 +411,7 @@ export class GalerkinElement {
     }
 
     public regularSubDivide(epsilon: number): void {
-        this.subdivide(this.table, GalerkinElement.COMMITTED, epsilon);
+        this.subdivide(this.tableRef, GalerkinElement.COMMITTED, epsilon);
     }
 
     /**
@@ -394,11 +420,13 @@ export class GalerkinElement {
     only the handle of this element pointing at them (no column of its table
     changes); the commit makes the committed ones in the serial order
     */
-    public regularSubDivideUncommitted(scratch: GalerkinElementTable, epsilon: number): void {
-        this.subdivide(scratch, GalerkinElement.UNCOMMITTED, epsilon);
+    /// BORROW: `scratchRef`: valid during the call
+    public regularSubDivideUncommitted(scratchRef: GalerkinElementTable, epsilon: number): void {
+        this.subdivide(scratchRef, GalerkinElement.UNCOMMITTED, epsilon);
     }
 
-    private subdivide(childTable: GalerkinElementTable, mode: number, epsilon: number): void {
+    /// BORROW: `childTableRef`: valid during the call
+    private subdivide(childTableRef: GalerkinElementTable, mode: number, epsilon: number): void {
         if (this.isCluster()) {
             VsdkLogger.reportMessage(
                 this,
@@ -415,9 +443,10 @@ export class GalerkinElement {
         const children: Array<GalerkinElement | null> = new Array<GalerkinElement | null>(4).fill(null);
         const triangle = this.getFace().getNumberOfVertices() === 3;
         // The four children have consecutive numbers
-        const firstChildNumber = childTable.reserve(4);
+        const firstChildNumber = childTableRef.reserve(4);
         for (let i = 0; i < 4; i++) {
-            const child = new GalerkinElement(this.galerkinState, firstChildNumber + i, childTable, mode);
+            /// OWN: kept in `children`
+            const child = new GalerkinElement(this.galerkinStateRef, firstChildNumber + i, childTableRef, mode);
             child.faceIndex = this.faceIndex;
             child.setParent(this);
             child.setTransformToParent(
@@ -432,7 +461,7 @@ export class GalerkinElement {
             GalerkinBasis.push(this, this.getRadiance(), child, child.getRadiance(), epsilon);
             child.setPotential(this.getPotential());
             child.setDirectPotential(this.getDirectPotential());
-            if (this.galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
+            if (this.galerkinStateRef.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
                 GalerkinBasis.push(this, this.getUnShotRadiance(), child, child.getUnShotRadiance(), epsilon);
                 child.setUnShotPotential(this.getUnShotPotential());
             }
@@ -448,82 +477,89 @@ export class GalerkinElement {
         }
     }
 
-    private regularSubElementAtPoint(u: number[], v: number[]): GalerkinElement {
-        if (this.isCluster() || this.getRegularSubElements() === null || u === null || v === null) {
+    /// BORROW: `uRef`, `vRef`: valid during the call
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree by the solver
+    private regularSubElementAtPoint(uRef: number[], vRef: number[]): GalerkinElement {
+        if (this.isCluster() || this.getRegularSubElements() === null || uRef === null || vRef === null) {
             return this;
         }
 
         // Have a look at the drawings above to understand what is done exactly
-        let childElement: GalerkinElement | null;
-        const uu = u[0] ?? 0.0;
-        const vv = v[0] ?? 0.0;
+        /// BORROW: element of `getRegularSubElements()`; valid in this function
+        let childElementRef: GalerkinElement | null;
+        const uu = uRef[0] ?? 0.0;
+        const vv = vRef[0] ?? 0.0;
         switch (this.getFace().getNumberOfVertices()) {
             case 3:
                 if (uu + vv <= 0.5) {
-                    childElement = this.getRegularSubElements()![0] ?? null;
-                    u[0] = uu * 2.0;
-                    v[0] = vv * 2.0;
+                    childElementRef = this.getRegularSubElements()![0] ?? null;
+                    uRef[0] = uu * 2.0;
+                    vRef[0] = vv * 2.0;
                 } else if (uu > 0.5) {
-                    childElement = this.getRegularSubElements()![1] ?? null;
-                    u[0] = (uu - 0.5) * 2.0;
-                    v[0] = vv * 2.0;
+                    childElementRef = this.getRegularSubElements()![1] ?? null;
+                    uRef[0] = (uu - 0.5) * 2.0;
+                    vRef[0] = vv * 2.0;
                 } else if (vv > 0.5) {
-                    childElement = this.getRegularSubElements()![2] ?? null;
-                    u[0] = uu * 2.0;
-                    v[0] = (vv - 0.5) * 2.0;
+                    childElementRef = this.getRegularSubElements()![2] ?? null;
+                    uRef[0] = uu * 2.0;
+                    vRef[0] = (vv - 0.5) * 2.0;
                 } else {
-                    childElement = this.getRegularSubElements()![3] ?? null;
-                    u[0] = (0.5 - uu) * 2.0;
-                    v[0] = (0.5 - vv) * 2.0;
+                    childElementRef = this.getRegularSubElements()![3] ?? null;
+                    uRef[0] = (0.5 - uu) * 2.0;
+                    vRef[0] = (0.5 - vv) * 2.0;
                 }
                 break;
             case 4:
                 if (vv <= 0.5) {
                     if (uu < 0.5) {
-                        childElement = this.getRegularSubElements()![0] ?? null;
-                        u[0] = uu * 2.0;
+                        childElementRef = this.getRegularSubElements()![0] ?? null;
+                        uRef[0] = uu * 2.0;
                     } else {
-                        childElement = this.getRegularSubElements()![1] ?? null;
-                        u[0] = (uu - 0.5) * 2.0;
+                        childElementRef = this.getRegularSubElements()![1] ?? null;
+                        uRef[0] = (uu - 0.5) * 2.0;
                     }
-                    v[0] = vv * 2.0;
+                    vRef[0] = vv * 2.0;
                 } else {
                     if (uu < 0.5) {
-                        childElement = this.getRegularSubElements()![2] ?? null;
-                        u[0] = uu * 2.0;
+                        childElementRef = this.getRegularSubElements()![2] ?? null;
+                        uRef[0] = uu * 2.0;
                     } else {
-                        childElement = this.getRegularSubElements()![3] ?? null;
-                        u[0] = (uu - 0.5) * 2.0;
+                        childElementRef = this.getRegularSubElements()![3] ?? null;
+                        uRef[0] = (uu - 0.5) * 2.0;
                     }
-                    v[0] = (vv - 0.5) * 2.0;
+                    vRef[0] = (vv - 0.5) * 2.0;
                 }
                 break;
             default:
                 return this;
         }
 
-        if (childElement !== null) {
-            return childElement;
+        if (childElementRef !== null) {
+            return childElementRef;
         }
         return this;
     }
 
-    public regularLeafAtPoint(u: number[], v: number[]): GalerkinElement {
-        let leaf: GalerkinElement = this;
-        while (leaf.getRegularSubElements() !== null) {
-            leaf = leaf.regularSubElementAtPoint(u, v);
+    /// BORROW: `uRef`, `vRef`: valid during the call
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree by the solver
+    public regularLeafAtPoint(uRef: number[], vRef: number[]): GalerkinElement {
+        /// BORROW: this object, result of `GalerkinElement.regularSubElementAtPoint`; valid in this function
+        let leafRef: GalerkinElement = this;
+        while (leafRef.getRegularSubElements() !== null) {
+            leafRef = leafRef.regularSubElementAtPoint(uRef, vRef);
         }
-        return leaf;
+        return leafRef;
     }
 
-    public vertices(p: Vector3Dd[] | null): number {
-        if (p === null) {
+    /// BORROW: `pRef`: valid during the call
+    public vertices(pRef: Vector3Dd[] | null): number {
+        if (pRef === null) {
             return 0;
         }
 
         if (this.isCluster()) {
             const boundingBox = this.bounds(AxisAlignedBoundingBox.empty());
-            boundingBox.corners(p);
+            boundingBox.corners(pRef);
             return 8;
         }
 
@@ -535,34 +571,34 @@ export class GalerkinElement {
         if (topTrans !== null) {
             uv = topTrans.transformPoint(uv);
         }
-        p[0] = face.uniformPointAt(uv.x(), uv.y());
+        pRef[0] = face.uniformPointAt(uv.x(), uv.y());
 
         uv = new Vector2Dd(1.0, 0.0);
         if (topTrans !== null) {
             uv = topTrans.transformPoint(uv);
         }
-        p[1] = face.uniformPointAt(uv.x(), uv.y());
+        pRef[1] = face.uniformPointAt(uv.x(), uv.y());
 
         if (face.getNumberOfVertices() === 4) {
             uv = new Vector2Dd(1.0, 1.0);
             if (topTrans !== null) {
                 uv = topTrans.transformPoint(uv);
             }
-            p[2] = face.uniformPointAt(uv.x(), uv.y());
+            pRef[2] = face.uniformPointAt(uv.x(), uv.y());
 
             uv = new Vector2Dd(0.0, 1.0);
             if (topTrans !== null) {
                 uv = topTrans.transformPoint(uv);
             }
-            p[3] = face.uniformPointAt(uv.x(), uv.y());
+            pRef[3] = face.uniformPointAt(uv.x(), uv.y());
         } else {
             uv = new Vector2Dd(0.0, 1.0);
             if (topTrans !== null) {
                 uv = topTrans.transformPoint(uv);
             }
-            p[2] = face.uniformPointAt(uv.x(), uv.y());
-            if (p.length > 3) {
-                p[3] = new Vector3Dd(0.0, 0.0, 0.0);
+            pRef[2] = face.uniformPointAt(uv.x(), uv.y());
+            if (pRef.length > 3) {
+                pRef[3] = new Vector3Dd(0.0, 0.0, 0.0);
             }
         }
 
@@ -574,30 +610,31 @@ export class GalerkinElement {
     vertices(), adding the ambient term when the state uses ambient radiance.
     Returns the number of vertices: 3 or 4
     */
-    public vertexRadiances(radiances: ColorRgbMutable[]): number {
+    /// BORROW: `radiancesRef`: valid during the call
+    public vertexRadiances(radiancesRef: ColorRgbMutable[]): number {
         const numberOfVertices = this.getFace().getNumberOfVertices();
 
         if (numberOfVertices === 3) {
-            radiances[0] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 0.0, 0.0);
-            radiances[1] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 1.0, 0.0);
-            radiances[2] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 0.0, 1.0);
+            radiancesRef[0] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 0.0, 0.0);
+            radiancesRef[1] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 1.0, 0.0);
+            radiancesRef[2] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 0.0, 1.0);
         } else {
-            radiances[0] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 0.0, 0.0);
-            radiances[1] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 1.0, 0.0);
-            radiances[2] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 1.0, 1.0);
-            radiances[3] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 0.0, 1.0);
+            radiancesRef[0] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 0.0, 0.0);
+            radiancesRef[1] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 1.0, 0.0);
+            radiancesRef[2] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 1.0, 1.0);
+            radiancesRef[3] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 0.0, 1.0);
         }
 
-        if (this.galerkinState.getUseAmbientRadiance() !== 0) {
-            const reflectivity = this.galerkinState.getFaces()!.getRd(this.faceIndex);
-            const ambientRadiance = this.galerkinState.getAmbientRadiance();
+        if (this.galerkinStateRef.getUseAmbientRadiance() !== 0) {
+            const reflectivity = this.galerkinStateRef.getFaces()!.getRd(this.faceIndex);
+            const ambientRadiance = this.galerkinStateRef.getAmbientRadiance();
             const ambient = new ColorRgbMutable(
                 reflectivity.getR() * ambientRadiance.getRed(),
                 reflectivity.getG() * ambientRadiance.getGreen(),
                 reflectivity.getB() * ambientRadiance.getBlue(),
             );
             for (let i = 0; i < numberOfVertices; i++) {
-                radiances[i]!.add(radiances[i]!, ambient);
+                radiancesRef[i]!.add(radiancesRef[i]!, ambient);
             }
         }
 
@@ -610,7 +647,9 @@ export class GalerkinElement {
     updates the box through its pointer; the immutable box of the TypeScript
     port is passed in and returned
     */
-    public bounds(boundingBox: AxisAlignedBoundingBox): AxisAlignedBoundingBox {
+    /// BORROW: `boundingBoxRef`: can be returned to the caller
+    /// BORROW (return): result of `GalerkinElement.getClusterBounds`, parameter `boundingBoxRef`
+    public bounds(boundingBoxRef: AxisAlignedBoundingBox): AxisAlignedBoundingBox {
         if (this.isCluster()) {
             return this.getClusterBounds();
         }
@@ -618,9 +657,9 @@ export class GalerkinElement {
         const p: QuadPoints = [new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd()];
         const numberOfVertices = this.vertices(p);
         for (let i = 0; i < numberOfVertices; i++) {
-            boundingBox = boundingBox.expandedBy(p[i]!);
+            boundingBoxRef = boundingBoxRef.expandedBy(p[i]!);
         }
-        return boundingBox;
+        return boundingBoxRef;
     }
 
     public midPoint(): Vector3Dd {
@@ -653,7 +692,8 @@ export class GalerkinElement {
     Polygon (ends of a shaft) of a surface element: the plane of its face and
     its vertices. Cannot be used for clusters
     */
-    public initPolygon(polygon: ShaftPolygon): void {
+    /// BORROW: `polygonRef`: valid during the call
+    public initPolygon(polygonRef: ShaftPolygon): void {
         if (this.isCluster()) {
             VsdkLogger.reportMessage(
                 this,
@@ -664,10 +704,10 @@ export class GalerkinElement {
         }
 
         const face = this.getFace();
-        polygon.setPlane(face.getNormal(), face.getPlaneConstant());
+        polygonRef.setPlane(face.getNormal(), face.getPlaneConstant());
         const p: QuadPoints = [new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd()];
         const numberOfVertices = this.vertices(p);
-        polygon.setVertices(p, numberOfVertices);
+        polygonRef.setVertices(p, numberOfVertices);
     }
 
     public reAllocCoefficients(): void {
@@ -676,7 +716,7 @@ export class GalerkinElement {
         if (this.isCluster()) {
             localBasisSize = 1;
         } else {
-            switch (this.galerkinState.getBasisType()) {
+            switch (this.galerkinStateRef.getBasisType()) {
                 case GalerkinBasisType.GALERKIN_CONSTANT:
                     localBasisSize = 1;
                     break;
@@ -695,12 +735,12 @@ export class GalerkinElement {
                         this,
                         VsdkLogger.FATAL_ERROR,
                         "galerkinElementReAllocCoefficients",
-                        "Invalid basis type " + this.galerkinState.getBasisType(),
+                        "Invalid basis type " + this.galerkinStateRef.getBasisType(),
                     );
             }
         }
 
-        if (localBasisSize > this.table.getCoefficientsPerElement()) {
+        if (localBasisSize > this.tableRef.getCoefficientsPerElement()) {
             VsdkLogger.reportMessage(
                 this,
                 VsdkLogger.FATAL_ERROR,
@@ -714,25 +754,26 @@ export class GalerkinElement {
         GalerkinElement.clearCoefficients(this.radianceViews, keptBasisSize, localBasisSize);
         GalerkinElement.clearCoefficients(this.receivedRadianceViews, keptBasisSize, localBasisSize);
 
-        if (this.galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
+        if (this.galerkinStateRef.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
             if (this.isCluster()) {
                 // A new cleared array, as the previous one was replaced by a cleared one
-                this.table.setHasUnShotRadiance(this.number, false);
-                this.table.setHasUnShotRadiance(this.number, true);
+                this.tableRef.setHasUnShotRadiance(this.number, false);
+                this.tableRef.setHasUnShotRadiance(this.number, true);
             } else if (this.getUnShotRadiance() !== null) {
                 GalerkinElement.clearCoefficients(this.getUnShotRadiance()!, keptBasisSize, localBasisSize);
             } else {
-                this.table.setHasUnShotRadiance(this.number, true);
+                this.tableRef.setHasUnShotRadiance(this.number, true);
                 // While a top-level element is being constructed it is not in the
                 // state's element table yet, and it is its face's top-level element
                 // (a face without material has a black Ed)
-                const topLevelElement =
-                    this.getParent() === null ? this : this.galerkinState.topLevelElement(this.faceIndex);
-                const ed = topLevelElement.getEd();
+                /// BORROW: this object, result of `GalerkinState.topLevelElement`; valid in this function
+                const topLevelElementRef =
+                    this.getParent() === null ? this : this.galerkinStateRef.topLevelElement(this.faceIndex);
+                const ed = topLevelElementRef.getEd();
                 this.getUnShotRadiance()![0]!.set(ed.getRed(), ed.getGreen(), ed.getBlue()); // C++: getUnShotRadiance()[0] = topLevelElement->getEd()
             }
         } else {
-            this.table.setHasUnShotRadiance(this.number, false);
+            this.tableRef.setHasUnShotRadiance(this.number, false);
         }
 
         this.setBasisSize(localBasisSize);
@@ -755,7 +796,7 @@ export class GalerkinElement {
     }
 
     public setEd(value: ColorRgbMutable): void {
-        this.table.setEd(this.number, value);
+        this.tableRef.setEd(this.number, value);
     }
 
     /** The view of the Rd cells of the row (setRd copies into them) */
@@ -764,21 +805,24 @@ export class GalerkinElement {
     }
 
     public setRd(value: ColorRgbMutable): void {
-        this.table.setRd(this.number, value);
+        this.tableRef.setRd(this.number, value);
     }
 
     /** Radiance coefficients, in the table: coefficientsPerElement views, of which the basis size are in use */
+    /// BORROW (return): attribute `radianceViews`
     public getRadiance(): ColorRgbMutable[] {
         return this.radianceViews;
     }
 
+    /// BORROW (return): attribute `receivedRadianceViews`
     public getReceivedRadiance(): ColorRgbMutable[] {
         return this.receivedRadianceViews;
     }
 
     /** Un-shot radiance coefficients, or null when the row has none */
+    /// BORROW (return): attribute `unShotRadianceViews`
     public getUnShotRadiance(): ColorRgbMutable[] | null {
-        const cells = this.table.getUnShotRadianceCells(this.number);
+        const cells = this.tableRef.getUnShotRadianceCells(this.number);
         if (cells === null) {
             return null;
         }
@@ -786,8 +830,8 @@ export class GalerkinElement {
             // The un-shot column of the chunk exists from the first row that asked for it on
             this.unShotRadianceViews = GalerkinElement.makeViewsOf(
                 cells,
-                this.table.getCoefficientOffset(this.number),
-                this.table.getCoefficientsPerElement(),
+                this.tableRef.getCoefficientOffset(this.number),
+                this.tableRef.getCoefficientsPerElement(),
             );
         }
         return this.unShotRadianceViews;
@@ -795,27 +839,27 @@ export class GalerkinElement {
 
     /** Whether the row has un-shot radiance (see GalerkinElementTable.setHasUnShotRadiance) */
     public hasUnShotRadiance(): boolean {
-        return this.table.hasUnShotRadiance(this.number);
+        return this.tableRef.hasUnShotRadiance(this.number);
     }
 
     public getArea(): number {
-        return this.table.getArea(this.number);
+        return this.tableRef.getArea(this.number);
     }
 
     public setArea(value: number): void {
-        this.table.setArea(this.number, value);
+        this.tableRef.setArea(this.number, value);
     }
 
     public getFlags(): number {
-        return this.table.getFlags(this.number);
+        return this.tableRef.getFlags(this.number);
     }
 
     public setFlags(value: number): void {
-        this.table.setFlags(this.number, value);
+        this.tableRef.setFlags(this.number, value);
     }
 
     public isCluster(): boolean {
-        return (this.table.getFlags(this.number) & GalerkinElementFlags.IS_CLUSTER_MASK) !== 0;
+        return (this.tableRef.getFlags(this.number) & GalerkinElementFlags.IS_CLUSTER_MASK) !== 0;
     }
 
     public getId(): number {
@@ -826,44 +870,48 @@ export class GalerkinElement {
         this.id = value;
     }
 
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree by the solver
     public getParent(): GalerkinElement | null {
-        return this.parent;
+        return this.parentRef;
     }
 
     /** Sets the parent reference and the parent number column */
-    public setParent(value: GalerkinElement | null): void {
-        this.parent = value;
-        this.table.setParent(this.number, value === null ? -1 : value.getNumber());
+    /// ARENA: `valueRef`: element of the `GalerkinElementTable` of the state; released with its tree by the solver
+    public setParent(valueRef: GalerkinElement | null): void {
+        this.parentRef = valueRef;
+        this.tableRef.setParent(this.number, valueRef === null ? -1 : valueRef.getNumber());
     }
 
     /**
     The regular sub-elements. TypeScript, attached handle: made on demand from
     the first regular child column (see GalerkinElementTable.setHandleFactory)
     */
+    /// BORROW (return): attribute `regularSubElements`
     public getRegularSubElements(): Array<GalerkinElement | null> | null {
         const own = this.regularSubElements;
-        if (own !== null || !this.table.isAttached()) {
+        if (own !== null || !this.tableRef.isAttached()) {
             return own;
         }
-        const first = this.table.getFirstRegularChild(this.number);
+        const first = this.tableRef.getFirstRegularChild(this.number);
         if (first < 0) {
             return null;
         }
         const children: Array<GalerkinElement | null> = [
-            this.table.getElement(first),
-            this.table.getElement(first + 1),
-            this.table.getElement(first + 2),
-            this.table.getElement(first + 3),
+            this.tableRef.getElement(first),
+            this.tableRef.getElement(first + 1),
+            this.tableRef.getElement(first + 2),
+            this.tableRef.getElement(first + 3),
         ];
         this.regularSubElements = children;
-        this.table.noteMaterialized(this);
+        this.tableRef.noteMaterialized(this);
         return children;
     }
 
     /** Sets the children references and the first regular child number column */
+    /// OWN: `value`: array and its 4 elements; ownership passes to this element; released with it
     public setRegularSubElements(value: Array<GalerkinElement | null> | null): void {
         this.regularSubElements = value;
-        this.table.setFirstRegularChild(this.number, value === null ? -1 : value[0]!.getNumber());
+        this.tableRef.setFirstRegularChild(this.number, value === null ? -1 : value[0]!.getNumber());
     }
 
     /**
@@ -874,10 +922,12 @@ export class GalerkinElement {
         this.regularSubElements = null;
     }
 
+    /// BORROW (return): attribute `irregularSubElements`
     public getIrregularSubElements(): GalerkinElement[] | null {
         return this.irregularSubElements;
     }
 
+    /// OWN: `value`: list; ownership passes to this element, which must not have another one; released with it
     public setIrregularSubElements(value: GalerkinElement[] | null): void {
         this.irregularSubElements = value;
     }
@@ -900,135 +950,140 @@ export class GalerkinElement {
         if (this.transformToParent === null) {
             return null;
         }
-        let window: GalerkinElement | null = this;
-        let transform: Matrix2x2 = window.transformToParent!;
+        /// BORROW: this object, attribute `parentRef`; valid in this function
+        let windowRef: GalerkinElement | null = this;
+        let transform: Matrix2x2 = windowRef.transformToParent!;
         do {
-            window = window.parent;
-            if (window !== null && window.transformToParent !== null) {
-                transform = window.transformToParent.multiply(transform);
+            windowRef = windowRef.parentRef;
+            if (windowRef !== null && windowRef.transformToParent !== null) {
+                transform = windowRef.transformToParent.multiply(transform);
             }
-        } while (window !== null && window.transformToParent !== null);
+        } while (windowRef !== null && windowRef.transformToParent !== null);
         return transform;
     }
 
     /** Number of the parent, or -1 */
     public getParentNumber(): number {
-        return this.table.getParent(this.number);
+        return this.tableRef.getParent(this.number);
     }
 
     /** Number of the first of the four (consecutive) regular children, or -1 */
     public getFirstRegularChildNumber(): number {
-        return this.table.getFirstRegularChild(this.number);
+        return this.tableRef.getFirstRegularChild(this.number);
     }
 
     // Galerkin data kept in the table
     public getPotential(): number {
-        return this.table.getPotential(this.number);
+        return this.tableRef.getPotential(this.number);
     }
 
     public setPotential(value: number): void {
-        this.table.setPotential(this.number, value);
+        this.tableRef.setPotential(this.number, value);
     }
 
     public getReceivedPotential(): number {
-        return this.table.getReceivedPotential(this.number);
+        return this.tableRef.getReceivedPotential(this.number);
     }
 
     public setReceivedPotential(value: number): void {
-        this.table.setReceivedPotential(this.number, value);
+        this.tableRef.setReceivedPotential(this.number, value);
     }
 
     public getUnShotPotential(): number {
-        return this.table.getUnShotPotential(this.number);
+        return this.tableRef.getUnShotPotential(this.number);
     }
 
     public setUnShotPotential(value: number): void {
-        this.table.setUnShotPotential(this.number, value);
+        this.tableRef.setUnShotPotential(this.number, value);
     }
 
     public getDirectPotential(): number {
-        return this.table.getDirectPotential(this.number);
+        return this.tableRef.getDirectPotential(this.number);
     }
 
     public setDirectPotential(value: number): void {
-        this.table.setDirectPotential(this.number, value);
+        this.tableRef.setDirectPotential(this.number, value);
     }
 
     public getMinimumArea(): number {
-        return this.table.getMinimumArea(this.number);
+        return this.tableRef.getMinimumArea(this.number);
     }
 
     public setMinimumArea(value: number): void {
-        this.table.setMinimumArea(this.number, value);
+        this.tableRef.setMinimumArea(this.number, value);
     }
 
     public getBlockerSize(): number {
-        return this.table.getBlockerSize(this.number);
+        return this.tableRef.getBlockerSize(this.number);
     }
 
     public setBlockerSize(value: number): void {
-        this.table.setBlockerSize(this.number, value);
+        this.tableRef.setBlockerSize(this.number, value);
     }
 
     public getNumberOfPatches(): number {
-        return this.table.getNumberOfPatches(this.number);
+        return this.tableRef.getNumberOfPatches(this.number);
     }
 
     public setNumberOfPatches(value: number): void {
-        this.table.setNumberOfPatches(this.number, value);
+        this.tableRef.setNumberOfPatches(this.number, value);
     }
 
     public getChildNumber(): number {
-        return this.table.getChildNumber(this.number);
+        return this.tableRef.getChildNumber(this.number);
     }
 
     public setChildNumber(value: number): void {
-        this.table.setChildNumber(this.number, value);
+        this.tableRef.setChildNumber(this.number, value);
     }
 
     public getBasisSize(): number {
-        return this.table.getBasisSize(this.number);
+        return this.tableRef.getBasisSize(this.number);
     }
 
     public setBasisSize(value: number): void {
-        this.table.setBasisSize(this.number, value);
+        this.tableRef.setBasisSize(this.number, value);
     }
 
     public getBasisUsed(): number {
-        return this.table.getBasisUsed(this.number);
+        return this.tableRef.getBasisUsed(this.number);
     }
 
     public setBasisUsed(value: number): void {
-        this.table.setBasisUsed(this.number, value);
+        this.tableRef.setBasisUsed(this.number, value);
     }
 
     // The links of the element: its list in the GalerkinLinkListTable of the
     // state (link rows of its GalerkinLinkTable)
     public getNumberOfInteractions(): number {
-        return this.linkLists!.getSize(this.number);
+        return this.linkListsRef!.getSize(this.number);
     }
 
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with `Interaction.release`
     public getInteraction(index: number): Interaction {
-        return this.galerkinState.getLinks().getLink(this.linkLists!.get(this.number, index));
+        return this.galerkinStateRef.getLinks().getLink(this.linkListsRef!.get(this.number, index));
     }
 
     /** Appends the link to the list */
-    public addInteraction(link: Interaction): void {
-        this.linkLists!.add(this.number, link.getRow());
+    /// BORROW: `linkRef`: valid during the call
+    public addInteraction(linkRef: Interaction): void {
+        this.linkListsRef!.add(this.number, linkRef.getRow());
     }
 
     /** Replaces the link at the index */
-    public setInteraction(index: number, link: Interaction): void {
-        this.linkLists!.set(this.number, index, link.getRow());
+    /// BORROW: `linkRef`: valid during the call
+    public setInteraction(index: number, linkRef: Interaction): void {
+        this.linkListsRef!.set(this.number, index, linkRef.getRow());
     }
 
     /** Removes the links from the index on (only shrinks) */
     public truncateInteractions(size: number): void {
-        this.linkLists!.truncate(this.number, size);
+        this.linkListsRef!.truncate(this.number, size);
     }
 
+    /// BORROW (return): attribute `galerkinStateRef`
     public getGalerkinState(): GalerkinState {
-        return this.galerkinState;
+        return this.galerkinStateRef;
     }
 
     /** The face of a surface element in the face table of the state, -1 for a cluster */
@@ -1038,7 +1093,7 @@ export class GalerkinElement {
 
     /** The geometry of the face of a surface element (its row of the face table) */
     public getFace(): PlanarFace {
-        return this.galerkinState.getFaces()!.getFace(this.faceIndex);
+        return this.galerkinStateRef.getFaces()!.getFace(this.faceIndex);
     }
 
     /** The node of a cluster element in the geometry table of the state, -1 for a surface element */
@@ -1048,6 +1103,6 @@ export class GalerkinElement {
 
     /** The bounding box of the node of a cluster element */
     public getClusterBounds(): AxisAlignedBoundingBox {
-        return this.galerkinState.getGeometries()!.getBounds(this.node);
+        return this.galerkinStateRef.getGeometries()!.getBounds(this.node);
     }
 }

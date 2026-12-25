@@ -12,16 +12,17 @@ into a frame index and an interpolation parameter. Java narrows the event's
 arrives unnarrowed, which is the only difference.
 */
 export class Md2AnimationListener extends AnimationListener {
-    public constructor(private readonly md2Mesh: Md2Mesh | null) {
+    /// BORROW: `md2MeshRef`: mesh of the caller; must outlive this listener
+    public constructor(private readonly md2MeshRef: Md2Mesh | null) {
         super();
     }
 
     public override tick(e: AnimationEvent): void {
         // Vector3Dd p = new Vector3Dd(e.getT()*10.0, 0.0, 1.0);
 
-        if (this.md2Mesh !== null) {
+        if (this.md2MeshRef !== null) {
             //model.setAnimationTestCursorPosition(p);
-            this.md2Mesh.setElapsedTimeSeg(e.getTime());
+            this.md2MeshRef.setElapsedTimeSeg(e.getTime());
         }
     }
 }

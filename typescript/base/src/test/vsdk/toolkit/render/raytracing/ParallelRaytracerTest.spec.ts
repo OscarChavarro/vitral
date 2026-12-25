@@ -110,13 +110,17 @@ describe("ParallelRaytracerTest", () => {
             for (let x = 0; x < width; x++) {
                 const expected = serialImage.getPixel(x, y);
                 const actual = parallelImage.getPixel(x, y);
-                if (expected.r !== actual.r || expected.g !== actual.g || expected.b !== actual.b) {
+                if (
+                    expected.getR() !== actual.getR() ||
+                    expected.getG() !== actual.getG() ||
+                    expected.getB() !== actual.getB()
+                ) {
                     differentPixels++;
                 }
                 if (
-                    expected.r !== backgroundPixel.r ||
-                    expected.g !== backgroundPixel.g ||
-                    expected.b !== backgroundPixel.b
+                    expected.getR() !== backgroundPixel.getR() ||
+                    expected.getG() !== backgroundPixel.getG() ||
+                    expected.getB() !== backgroundPixel.getB()
                 ) {
                     objectPixels++;
                 }

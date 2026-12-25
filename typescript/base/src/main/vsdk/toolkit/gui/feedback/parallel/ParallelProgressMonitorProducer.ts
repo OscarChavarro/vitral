@@ -6,13 +6,15 @@ import { ParallelProgressMonitorCommand } from "./ParallelProgressMonitorCommand
 import { ParallelProgressMonitorEvent } from "./ParallelProgressMonitorEvent.js";
 
 export class ParallelProgressMonitorProducer extends ProgressMonitor {
-    private readonly sharedEventQueue: ConcurrentLinkedQueue<ParallelProgressMonitorEvent>;
+    /// BORROW: event queue of the caller, shared with the consumer; must outlive this producer
+    private readonly sharedEventQueueRef: ConcurrentLinkedQueue<ParallelProgressMonitorEvent>;
     private readonly processedElements: AtomicLong;
     private totalElements: bigint;
 
-    public constructor(sharedEventQueue: ConcurrentLinkedQueue<ParallelProgressMonitorEvent>) {
+    /// BORROW: `sharedEventQueueRef`: kept in attribute `sharedEventQueueRef`
+    public constructor(sharedEventQueueRef: ConcurrentLinkedQueue<ParallelProgressMonitorEvent>) {
         super();
-        this.sharedEventQueue = sharedEventQueue;
+        this.sharedEventQueueRef = sharedEventQueueRef;
         this.processedElements = new AtomicLong(0n);
         this.totalElements = 0n;
     }
@@ -20,13 +22,13 @@ export class ParallelProgressMonitorProducer extends ProgressMonitor {
     public init(totalElementsToProcess: bigint): void {
         this.totalElements = totalElementsToProcess;
         this.processedElements.set(0n);
-        this.sharedEventQueue.add(
+        this.sharedEventQueueRef.add(
             new ParallelProgressMonitorEvent(ParallelProgressMonitorCommand.INIT, totalElementsToProcess),
         );
     }
 
     public finish(): void {
-        this.sharedEventQueue.add(new ParallelProgressMonitorEvent(ParallelProgressMonitorCommand.FINISH, 0n));
+        this.sharedEventQueueRef.add(new ParallelProgressMonitorEvent(ParallelProgressMonitorCommand.FINISH, 0n));
     }
 
     public begin(): void {}
@@ -35,7 +37,7 @@ export class ParallelProgressMonitorProducer extends ProgressMonitor {
 
     public update(_minimumValue: number, _maximumValue: number, _currentValue: number): void {
         this.processedElements.incrementAndGet();
-        this.sharedEventQueue.add(
+        this.sharedEventQueueRef.add(
             new ParallelProgressMonitorEvent(ParallelProgressMonitorCommand.PROCESS_NEXT_ELEMENT, 0n),
         );
     }

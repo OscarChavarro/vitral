@@ -32,5 +32,6 @@ export interface MidiSynthesizer {
     right
     @param firstFrame the first frame of samples to write
     */
-    render(samples: Int16Array, firstFrame: number, frames: number): void;
+    /// BORROW: `samplesRef`: valid during the call
+    render(samplesRef: Int16Array, firstFrame: number, frames: number): void;
 }

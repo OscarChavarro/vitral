@@ -5,20 +5,20 @@ import type { PersistenceElement } from "../PersistenceElement.js";
     The reading of the bytes of one MTrk chunk
     */
 export class _MidiPersistenceChunk {
-    public readonly source: PersistenceElement;
+    private readonly source: PersistenceElement;
 
     /// Bytes up to the length of the chunk, or up to the end of the file if it is shorter
-    public remaining: number;
+    private remaining: number;
 
     /// Bytes of the file after the length of the chunk
-    public beyond: number;
+    private beyond: number;
 
     /// An event took bytes from after the length: the length is wrong, and the events say where the track ends
-    public crossed: boolean;
-    public tick: number;
+    private crossed: boolean;
+    private tick: number;
 
     /// The status of the last message of a channel, or 0
-    public runningStatus: number;
+    private runningStatus: number;
 
     public constructor(inElement: PersistenceElement, size: number, available: number) {
         this.source = inElement;
@@ -27,6 +27,38 @@ export class _MidiPersistenceChunk {
         this.crossed = false;
         this.tick = 0;
         this.runningStatus = 0;
+    }
+
+    public getSource(): PersistenceElement {
+        return this.source;
+    }
+
+    public getRemaining(): number {
+        return this.remaining;
+    }
+
+    public setRemaining(value: number): void {
+        this.remaining = value;
+    }
+
+    public getBeyond(): number {
+        return this.beyond;
+    }
+
+    public getTick(): number {
+        return this.tick;
+    }
+
+    public setTick(value: number): void {
+        this.tick = value;
+    }
+
+    public getRunningStatus(): number {
+        return this.runningStatus;
+    }
+
+    public setRunningStatus(value: number): void {
+        this.runningStatus = value;
     }
 
     public hasMore(): boolean {

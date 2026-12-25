@@ -15,6 +15,7 @@ export abstract class FileChannel {
     Moves to the byte `newPosition` (past the end is allowed, as in Java).
     @throws IllegalArgumentException when `newPosition` is negative
     */
+    /// BORROW (return): this object
     public abstract position(newPosition: number): FileChannel;
 
     /** Current size of the file in bytes. */

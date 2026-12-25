@@ -14,9 +14,13 @@ export class WidgetCommand extends WidgetElement {
     private name: string | null;
     private briefDescription: string | null;
     private help: string | null; // Could contain HTML tags
+    /// OWN: part of this object until `WidgetCommand.setIcon`
     private icon: RGBAImageUncompressed | null;
+    /// OWN: part of this object until `WidgetCommand.setIconTransparency`
     private iconTransparency: RGBImageUncompressed | null;
+    /// OWN: part of this object until `WidgetCommand.setSecondaryIcon`
     private secondaryIcon: RGBAImageUncompressed | null;
+    /// OWN: part of this object until `WidgetCommand.setSecondaryIconTransparency`
     private secondaryIconTransparency: RGBImageUncompressed | null;
 
     public constructor() {
@@ -47,10 +51,12 @@ export class WidgetCommand extends WidgetElement {
         return this.help;
     }
 
+    /// BORROW (return): attribute `icon`
     public getIcon(): RGBAImageUncompressed | null {
         return this.icon;
     }
 
+    /// BORROW (return): attribute `iconTransparency`
     public getIconTransparency(): RGBImageUncompressed | null {
         return this.iconTransparency;
     }
@@ -73,14 +79,17 @@ export class WidgetCommand extends WidgetElement {
     Java repeats this loop in `applyTransparency` and
     `applySecondTransparency`; it is shared here, unchanged.
     */
-    private static applyMask(icon: RGBAImageUncompressed, mask: RGBImageUncompressed): void {
+    /// BORROW: `iconRef`, `maskRef`: valid during the call
+    private static applyMask(iconRef: RGBAImageUncompressed, maskRef: RGBImageUncompressed): void {
         let x: number;
         let y: number;
 
-        const xlimit: number = Math.min(icon.getXSize(), mask.getXSize());
-        const ylimit: number = Math.min(icon.getYSize(), mask.getYSize());
+        const xlimit: number = Math.min(iconRef.getXSize(), maskRef.getXSize());
+        const ylimit: number = Math.min(iconRef.getYSize(), maskRef.getYSize());
 
+        /// OWN: released at the end of this function
         let pixelIn: RGBPixel;
+        /// OWN: released at the end of this function
         let pixelOut: RGBAPixel;
         let r: number;
         let g: number;
@@ -89,14 +98,14 @@ export class WidgetCommand extends WidgetElement {
 
         for (y = 0; y < ylimit; y++) {
             for (x = 0; x < xlimit; x++) {
-                pixelIn = mask.getPixel(x, y);
-                r = VSDK.signedByte2unsignedInteger(pixelIn.r);
-                g = VSDK.signedByte2unsignedInteger(pixelIn.g);
-                b = VSDK.signedByte2unsignedInteger(pixelIn.b);
+                pixelIn = maskRef.getPixel(x, y);
+                r = VSDK.signedByte2unsignedInteger(pixelIn.getR());
+                g = VSDK.signedByte2unsignedInteger(pixelIn.getG());
+                b = VSDK.signedByte2unsignedInteger(pixelIn.getB());
                 a = Math.trunc((r + g + b) / 3);
-                pixelOut = icon.getPixel(x, y);
-                pixelOut.a = VSDK.unsigned8BitInteger2signedByte(a);
-                icon.putPixel(x, y, pixelOut);
+                pixelOut = iconRef.getPixel(x, y);
+                pixelOut.setA(VSDK.unsigned8BitInteger2signedByte(a));
+                iconRef.putPixel(x, y, pixelOut);
             }
         }
     }
@@ -125,10 +134,12 @@ export class WidgetCommand extends WidgetElement {
         }
     }
 
+    /// OWN: `i`: ownership passes to this command; held until it is replaced or released with it
     public setIcon(i: RGBAImageUncompressed | null): void {
         this.icon = i;
     }
 
+    /// OWN: `i`: ownership passes to this command; held until it is replaced or released with it
     public setIconTransparency(i: RGBImageUncompressed | null): void {
         this.iconTransparency = i;
     }
@@ -148,6 +159,7 @@ export class WidgetCommand extends WidgetElement {
     /**
     @return the secondaryIcon
     */
+    /// BORROW (return): attribute `secondaryIcon`
     public getSecondaryIcon(): RGBAImageUncompressed | null {
         return this.secondaryIcon;
     }
@@ -155,6 +167,7 @@ export class WidgetCommand extends WidgetElement {
     /**
     @param secondaryIcon the secondaryIcon to set
     */
+    /// OWN: `secondaryIcon`: ownership passes to this command; held until it is replaced or released with it
     public setSecondaryIcon(secondaryIcon: RGBAImageUncompressed | null): void {
         this.secondaryIcon = secondaryIcon;
     }
@@ -162,6 +175,7 @@ export class WidgetCommand extends WidgetElement {
     /**
     @return the secondaryIconTransparency
     */
+    /// BORROW (return): attribute `secondaryIconTransparency`
     public getSecondaryIconTransparency(): RGBImageUncompressed | null {
         return this.secondaryIconTransparency;
     }
@@ -169,6 +183,8 @@ export class WidgetCommand extends WidgetElement {
     /**
     @param secondaryIconTransparency the secondaryIconTransparency to set
     */
+    /// OWN: `secondaryIconTransparency`: ownership passes to this command; held until it is replaced or released with
+    /// it
     public setSecondaryIconTransparency(secondaryIconTransparency: RGBImageUncompressed | null): void {
         this.secondaryIconTransparency = secondaryIconTransparency;
     }

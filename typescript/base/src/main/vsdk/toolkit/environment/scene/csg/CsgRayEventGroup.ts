@@ -40,6 +40,7 @@ export class CsgRayEventGroup {
         return this.references.size();
     }
 
+    /// BORROW (return): element of `references`
     public get(index: number): CsgRayEventReference | null {
         return index >= 0 && index < this.references.size() ? this.references.get(index) : null;
     }

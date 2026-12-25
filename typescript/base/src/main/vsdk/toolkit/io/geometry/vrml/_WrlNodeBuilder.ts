@@ -16,7 +16,8 @@ equal to their default are left out when asked. Private to the package:
 the exporters use it.
 */
 export class _WrlNodeBuilder {
-    private type: WrlNodeType | null;
+    /// BORROW: built-in type of `WrlBuiltInNodeTypes`, or null; valid until the program ends
+    private typeRef: WrlNodeType | null;
 
     private defName: string;
 
@@ -24,15 +25,16 @@ export class _WrlNodeBuilder {
 
     private omittingDefaults: boolean;
 
+    /// BORROW (return): declaration part of the built-in type; valid until the program ends; null when not found
     private declarationOf(field: string): WrlFieldDeclaration | null {
-        return this.type === null ? null : this.type.findDeclaration(field);
+        return this.typeRef === null ? null : this.typeRef.findDeclaration(field);
     }
 
     /**
     @param typeName a built-in node type
     */
     public constructor(typeName: string, inOmittingDefaults: boolean) {
-        this.type = WrlBuiltInNodeTypes.find(typeName);
+        this.typeRef = WrlBuiltInNodeTypes.find(typeName);
         this.defName = "";
         this.fields = new ArrayList<WrlNodeField>();
         this.omittingDefaults = inOmittingDefaults;
@@ -46,8 +48,9 @@ export class _WrlNodeBuilder {
     The numbers, strings or nodes of the value, with the declared type of the field
     */
     public addValue(field: string, value: WrlFieldValue): void {
-        let declaration: WrlFieldDeclaration | null = this.declarationOf(field);
-        if (declaration === null) {
+        /// BORROW: result of `_WrlNodeBuilder.declarationOf`; valid in this function
+        let declarationRef: WrlFieldDeclaration | null = this.declarationOf(field);
+        if (declarationRef === null) {
             return;
         }
         let typed: WrlFieldValue = new WrlFieldValue();
@@ -56,21 +59,21 @@ export class _WrlNodeBuilder {
             for (let i: number = 0; i < value.getNodeCount(); i++) {
                 nodes.add(value.getNode(i));
             }
-            typed = WrlFieldValue.ofNodes(declaration.getType(), nodes);
+            typed = WrlFieldValue.ofNodes(declarationRef.getType(), nodes);
         } else if (value.getStringCount() > 0) {
             let strings: ArrayList<string> = new ArrayList<string>();
             for (let i: number = 0; i < value.getStringCount(); i++) {
                 strings.add(value.getString(i));
             }
-            typed = WrlFieldValue.ofStrings(declaration.getType(), strings);
+            typed = WrlFieldValue.ofStrings(declarationRef.getType(), strings);
         } else {
             let numbers: ArrayList<number> = new ArrayList<number>();
             for (let i: number = 0; i < value.getNumberCount(); i++) {
                 numbers.add(value.getNumber(i));
             }
-            typed = WrlFieldValue.ofNumbers(declaration.getType(), numbers);
+            typed = WrlFieldValue.ofNumbers(declarationRef.getType(), numbers);
         }
-        if (this.omittingDefaults && declaration.hasValue() && declaration.getValue().equals(typed)) {
+        if (this.omittingDefaults && declarationRef.hasValue() && declarationRef.getValue().equals(typed)) {
             return;
         }
         this.fields.add(new WrlNodeField(String(field), typed));
@@ -122,10 +125,11 @@ export class _WrlNodeBuilder {
     /**
     Nothing for a null node
     */
-    public addNode(field: string, node: WrlNode): void {
-        if (node !== null) {
+    /// ARENA: `nodeRef`: node of the `nodes` list; released with the exported document; may be null
+    public addNode(field: string, nodeRef: WrlNode): void {
+        if (nodeRef !== null) {
             let nodes: ArrayList<WrlNode> = new ArrayList<WrlNode>();
-            nodes.add(node);
+            nodes.add(nodeRef);
             this.addValue(field, WrlFieldValue.ofNodes(WrlFieldTypeId.WRL_SFNODE, nodes));
         }
     }
@@ -139,16 +143,19 @@ export class _WrlNodeBuilder {
     /**
     The node, added to the list that owns it
     */
-    public build(owner: ArrayList<WrlNode>): WrlNode {
+    /// BORROW: `ownerRef`: valid during the call
+    /// ARENA (return): new node of the list given; released by the owner of that list
+    public build(ownerRef: ArrayList<WrlNode>): WrlNode {
+        /// OWN: handed to list `ownerRef`, returned to the caller
         let node: WrlNode = new WrlNode(
-            this.type!,
+            this.typeRef!,
             this.defName,
             this.fields,
             new ArrayList<WrlFieldDeclaration>(),
             new ArrayList<WrlStatement>(),
             0,
         );
-        owner.add(node);
+        ownerRef.add(node);
         return node;
     }
 }

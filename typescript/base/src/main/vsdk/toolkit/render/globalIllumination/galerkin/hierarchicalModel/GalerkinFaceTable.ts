@@ -26,12 +26,19 @@ TypeScript: the columns are arrays grown by doubling, as the C++ ones.
 export class GalerkinFaceTable {
     private static readonly MINIMUM_CAPACITY = 64;
 
+    /// OWN: part of this object until `GalerkinFaceTable.ensureCapacity`
     private face: PlanarFace[];
+    /// OWN: part of this object until `GalerkinFaceTable.ensureCapacity`
     private bounds: AxisAlignedBoundingBox[];
+    /// OWN: part of this object until `GalerkinFaceTable.ensureCapacity`
     private diffuseReflectance: ColorRgb[];
+    /// OWN: part of this object until `GalerkinFaceTable.ensureCapacity`
     private diffuseEmittance: ColorRgb[];
+    /// OWN: part of this object until `GalerkinFaceTable.ensureCapacity`
     private lightSource: boolean[];
+    /// OWN: part of this object until `GalerkinFaceTable.ensureCapacity`
     private twin: Int32Array;
+    /// OWN: part of this object until `GalerkinFaceTable.ensureCapacity`
     private order: Int32Array;
     private numberOfFaces: number; // Rows: the largest face index added plus one
     private numberOfOrderedFaces: number; // Faces added
@@ -62,7 +69,9 @@ export class GalerkinFaceTable {
         while (newCapacity < rows) {
             newCapacity *= 2;
         }
+        /// OWN: kept in attribute `twin`
         const newTwin = new Int32Array(newCapacity).fill(-1);
+        /// OWN: kept in attribute `order`
         const newOrder = new Int32Array(newCapacity).fill(-1);
         newTwin.set(this.twin);
         newOrder.set(this.order);

@@ -53,14 +53,15 @@ export class DoomBspLineSegmentElevationPainter {
 
     /**
     Adds the veil, the cuts, the frame of the span and the name of the line segment
-    @param measurer measures the text as the backend draws it, to keep it in the viewport
+    @param measurerRef measures the text as the backend draws it, to keep it in the viewport
     */
+    /// BORROW: `outRef`, `measurerRef`: valid during the call
     public static paintSpan(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         elevation: DoomBspLineSegmentElevation,
         viewportWidth: number,
         viewportHeight: number,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): void {
         const self = DoomBspLineSegmentElevationPainter;
         const side = elevation.getSide();
@@ -70,24 +71,24 @@ export class DoomBspLineSegmentElevationPainter {
         const span = self.calculateSpanRectangle(elevation, viewportWidth, viewportHeight);
         const [spanLeft, spanTop, spanRight, spanBottom] = [span[0]!, span[1]!, span[2]!, span[3]!];
 
-        self.addVeil(out, left, spanTop, spanLeft, spanBottom);
-        self.addVeil(out, spanRight, spanTop, right, spanBottom);
+        self.addVeil(outRef, left, spanTop, spanLeft, spanBottom);
+        self.addVeil(outRef, spanRight, spanTop, right, spanBottom);
         for (let i = 0; i < elevation.getCuts().size(); i++) {
             const x = left + elevation.getCuts().get(i) * scale;
-            out.addOverlayLine(x, spanTop, x, spanBottom, self.CYAN, self.CUT_WIDTH);
+            outRef.addOverlayLine(x, spanTop, x, spanBottom, self.CYAN, self.CUT_WIDTH);
         }
-        out.addOverlayLine(spanLeft, spanTop, spanRight, spanTop, self.WHITE, self.SPAN_WIDTH);
-        out.addOverlayLine(spanRight, spanTop, spanRight, spanBottom, self.WHITE, self.SPAN_WIDTH);
-        out.addOverlayLine(spanRight, spanBottom, spanLeft, spanBottom, self.WHITE, self.SPAN_WIDTH);
-        out.addOverlayLine(spanLeft, spanBottom, spanLeft, spanTop, self.WHITE, self.SPAN_WIDTH);
+        outRef.addOverlayLine(spanLeft, spanTop, spanRight, spanTop, self.WHITE, self.SPAN_WIDTH);
+        outRef.addOverlayLine(spanRight, spanTop, spanRight, spanBottom, self.WHITE, self.SPAN_WIDTH);
+        outRef.addOverlayLine(spanRight, spanBottom, spanLeft, spanBottom, self.WHITE, self.SPAN_WIDTH);
+        outRef.addOverlayLine(spanLeft, spanBottom, spanLeft, spanTop, self.WHITE, self.SPAN_WIDTH);
 
         const name = self.getName(elevation);
-        const half = measurer.getTextWidth(name, DoomLineSideElevationPainter.FONT_SIZE) / 2.0;
+        const half = measurerRef.getTextWidth(name, DoomLineSideElevationPainter.FONT_SIZE) / 2.0;
         const center = (spanLeft + spanRight) / 2.0;
         const limit = viewportWidth - DoomLineSideElevationPainter.MARGIN;
-        out.addOverlayLabel(
+        outRef.addOverlayLabel(
             center + half > limit ? limit - half : center,
-            spanBottom + self.NAME_GAP + measurer.getTextHeight(DoomLineSideElevationPainter.FONT_SIZE) / 2.0,
+            spanBottom + self.NAME_GAP + measurerRef.getTextHeight(DoomLineSideElevationPainter.FONT_SIZE) / 2.0,
             name,
             self.WHITE,
             DoomLineSideElevationPainter.FONT_SIZE,
@@ -95,11 +96,12 @@ export class DoomBspLineSegmentElevationPainter {
         );
     }
 
-    private static addVeil(out: Gizmo2DDrawList, left: number, top: number, right: number, bottom: number): void {
+    /// BORROW: `outRef`: valid during the call
+    private static addVeil(outRef: Gizmo2DDrawList, left: number, top: number, right: number, bottom: number): void {
         if (right - left <= 0.0 || bottom - top <= 0.0) {
             return;
         }
-        out.addPolygon(
+        outRef.addPolygon(
             [left, right, right, left],
             [top, top, bottom, bottom],
             0.0,

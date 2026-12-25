@@ -9,20 +9,25 @@ import { Background } from "./Background.js";
 
 /** A six-image environment map sampled by casting a ray through a unit cube. */
 export class CubemapBackground extends Background {
-    private readonly images: RGBAImageUncompressed[];
+    /// BORROW: images of the caller, usually in `SimpleScene.addImage`; must outlive this background
+    private readonly imagesRef: RGBAImageUncompressed[];
+    /// OWN: part of this object; released with it
     private readonly boundingCube = new Box(1, 1, 1);
 
+    /// BORROW: `cameraRef`: camera of the caller; must outlive this background
+    /// BORROW: `frontRef`, `rightRef`, `backRef`, `leftRef`, `downRef`, `upRef`: image of the caller, kept in
+    /// `imagesRef`; must outlive this background
     public constructor(
-        private camera: Camera,
-        front: RGBAImageUncompressed,
-        right: RGBAImageUncompressed,
-        back: RGBAImageUncompressed,
-        left: RGBAImageUncompressed,
-        down: RGBAImageUncompressed,
-        up: RGBAImageUncompressed,
+        private cameraRef: Camera,
+        frontRef: RGBAImageUncompressed,
+        rightRef: RGBAImageUncompressed,
+        backRef: RGBAImageUncompressed,
+        leftRef: RGBAImageUncompressed,
+        downRef: RGBAImageUncompressed,
+        upRef: RGBAImageUncompressed,
     ) {
         super();
-        this.images = [front, right, back, left, down, up];
+        this.imagesRef = [frontRef, rightRef, backRef, leftRef, downRef, upRef];
     }
 
     public override colorInDireccion(d: Vector3Dd): ColorRgb {
@@ -33,44 +38,48 @@ export class CubemapBackground extends Background {
         const plane = this.classifyPlane(hit.getNormal());
         let u = 1 - hit.getU();
         let v = 1 - hit.getV();
-        let image: RGBAImageUncompressed;
+        /// BORROW: element of `imagesRef`; valid in this function
+        let imageRef: RGBAImageUncompressed;
         switch (plane) {
             case 1:
-                image = this.images[5]!;
+                imageRef = this.imagesRef[5]!;
                 u = 1 - hit.getV();
                 v = hit.getU();
                 break;
             case 2:
-                image = this.images[4]!;
+                imageRef = this.imagesRef[4]!;
                 u = hit.getV();
                 v = 1 - hit.getU();
                 break;
             case 3:
-                image = this.images[0]!;
+                imageRef = this.imagesRef[0]!;
                 break;
             case 4:
-                image = this.images[2]!;
+                imageRef = this.imagesRef[2]!;
                 break;
             case 5:
-                image = this.images[1]!;
+                imageRef = this.imagesRef[1]!;
                 break;
             default:
-                image = this.images[3]!;
+                imageRef = this.imagesRef[3]!;
                 break;
         }
-        return image.getColorRgbBiLinear(u, v);
+        return imageRef.getColorRgbBiLinear(u, v);
     }
 
+    /// BORROW (return): attribute `imagesRef`
     public getImages(): RGBAImageUncompressed[] {
-        return this.images;
+        return this.imagesRef;
     }
 
+    /// BORROW (return): attribute `cameraRef`
     public getCamera(): Camera {
-        return this.camera;
+        return this.cameraRef;
     }
 
-    public setCamera(camera: Camera): void {
-        this.camera = camera;
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef`
+    public setCamera(cameraRef: Camera): void {
+        this.cameraRef = cameraRef;
     }
 
     private classifyPlane(normal: Vector3Dd): number {

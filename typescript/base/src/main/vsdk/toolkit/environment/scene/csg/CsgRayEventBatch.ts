@@ -33,6 +33,7 @@ export class CsgRayEventBatch {
         return this.groups.size();
     }
 
+    /// BORROW (return): element of `groups`
     public get(index: number): CsgRayEventGroup | null {
         return index >= 0 && index < this.groups.size() ? this.groups.get(index) : null;
     }

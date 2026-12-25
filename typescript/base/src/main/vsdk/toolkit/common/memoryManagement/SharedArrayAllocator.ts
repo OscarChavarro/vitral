@@ -13,39 +13,47 @@ twice). The allocator holds no state of its own: several objects may share
 it, and the region it allocates in is `getRegion()`.
 */
 export class SharedArrayAllocator implements ArrayAllocator {
-    private readonly region: SharedRegion;
+    /// BORROW: region of the caller; must outlive this allocator and what it allocates
+    private readonly regionRef: SharedRegion;
 
-    /** @param inRegion region the arrays are allocated in (not attached) */
-    public constructor(inRegion: SharedRegion) {
-        this.region = inRegion;
+    /** @param inRegionRef region the arrays are allocated in (not attached) */
+    /// BORROW: `inRegionRef`: kept in attribute `regionRef`
+    public constructor(inRegionRef: SharedRegion) {
+        this.regionRef = inRegionRef;
     }
 
+    /// BORROW (return): attribute `regionRef`
     public getRegion(): SharedRegion {
-        return this.region;
+        return this.regionRef;
     }
 
     public allocateFloat64(length: number): Float64Array {
-        const range = this.region.allocate(length * Float64Array.BYTES_PER_ELEMENT);
+        /// OWN: released at the end of this function
+        const range = this.regionRef.allocate(length * Float64Array.BYTES_PER_ELEMENT);
         return new Float64Array(range.buffer, range.byteOffset, length);
     }
 
     public allocateFloat32(length: number): Float32Array {
-        const range = this.region.allocate(length * Float32Array.BYTES_PER_ELEMENT);
+        /// OWN: released at the end of this function
+        const range = this.regionRef.allocate(length * Float32Array.BYTES_PER_ELEMENT);
         return new Float32Array(range.buffer, range.byteOffset, length);
     }
 
     public allocateInt32(length: number): Int32Array {
-        const range = this.region.allocate(length * Int32Array.BYTES_PER_ELEMENT);
+        /// OWN: released at the end of this function
+        const range = this.regionRef.allocate(length * Int32Array.BYTES_PER_ELEMENT);
         return new Int32Array(range.buffer, range.byteOffset, length);
     }
 
     public allocateUint8(length: number): Uint8Array {
-        const range = this.region.allocate(length);
+        /// OWN: released at the end of this function
+        const range = this.regionRef.allocate(length);
         return new Uint8Array(range.buffer, range.byteOffset, length);
     }
 
     public allocateUint32(length: number): Uint32Array {
-        const range = this.region.allocate(length * Uint32Array.BYTES_PER_ELEMENT);
+        /// OWN: released at the end of this function
+        const range = this.regionRef.allocate(length * Uint32Array.BYTES_PER_ELEMENT);
         return new Uint32Array(range.buffer, range.byteOffset, length);
     }
 

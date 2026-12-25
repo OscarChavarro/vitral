@@ -30,7 +30,9 @@ export class DoomColorMap {
     @param palette a palette of DoomColorMaps.COLORS colors (one of PLAYPAL)
     @return a new palette, of the same size
     */
+    /// OWN (return): new object; the caller owns it
     public remap(palette: RGBColorPalette): RGBColorPalette {
+        /// OWN: returned to the caller
         const remapped = new RGBColorPalette();
         remapped.init(this.indexes.length);
         for (let i = 0; i < this.indexes.length; i++) {

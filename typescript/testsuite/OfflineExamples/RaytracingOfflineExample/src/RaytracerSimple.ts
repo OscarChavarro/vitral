@@ -98,9 +98,9 @@ export class RaytracerSimple {
                 image.getPixelRgb(x, y, actual);
                 // The channels are signed bytes, read as C++'s unsigned char
                 const differences: number[] = [
-                    (expected.r & 0xff) - (actual.r & 0xff),
-                    (expected.g & 0xff) - (actual.g & 0xff),
-                    (expected.b & 0xff) - (actual.b & 0xff),
+                    (expected.getR() & 0xff) - (actual.getR() & 0xff),
+                    (expected.getG() & 0xff) - (actual.getG() & 0xff),
+                    (expected.getB() & 0xff) - (actual.getB() & 0xff),
                 ];
                 let different = false;
                 for (let i = 0; i < 3; i++) {

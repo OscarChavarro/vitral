@@ -25,9 +25,11 @@ export class DoomSoundLumpPersistence {
     null when DMX does not play it. Throws IOException when they can not be
     read.
     */
+    /// OWN (return): new object; the caller owns it
     public static importSoundLump(input: PersistenceElement, length: number, name: string): DoomSoundLump | null {
         const self = DoomSoundLumpPersistence;
         if (name.startsWith(self.PC_SPEAKER_PREFIX)) {
+            /// OWN: released at the end of this function
             const speaker = DmxPcSpeakerPersistence.importSound(input, length);
             if (speaker === null) {
                 return null;
@@ -38,6 +40,7 @@ export class DoomSoundLumpPersistence {
                 "PC speaker, " + speaker.getLength() + " tones",
             );
         }
+        /// OWN: released at the end of this function
         const sound = DmxSoundPersistence.importSound(input, length);
         return sound === null ? null : new DoomSoundLump(name, sound, sound.describeFormat());
     }

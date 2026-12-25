@@ -151,17 +151,18 @@ export class BoxCubatureRule extends CubatureRule {
     and the weights divided by the volume ratio 8
     */
     public constructor(degree: CubatureDegree, family: CubatureFamily) {
-        const rule = BoxCubatureRule.selectTable(degree, family);
-        const u = Array.from(rule.nodeU);
-        const v = Array.from(rule.nodeV);
-        const t = Array.from(rule.nodeT);
-        const w = Array.from(rule.weights);
-        for (let k = 0; k < rule.numberOfNodes; k++) {
+        /// BORROW: result of `BoxCubatureRule.selectTable`; valid in this function
+        const ruleRef = BoxCubatureRule.selectTable(degree, family);
+        const u = Array.from(ruleRef.nodeU);
+        const v = Array.from(ruleRef.nodeV);
+        const t = Array.from(ruleRef.nodeT);
+        const w = Array.from(ruleRef.weights);
+        for (let k = 0; k < ruleRef.numberOfNodes; k++) {
             u[k] = (u[k]! + 1.0) / 2.0;
             v[k] = (v[k]! + 1.0) / 2.0;
             t[k] = (t[k]! + 1.0) / 2.0;
             w[k] = w[k]! / 8.0;
         }
-        super(rule.description, rule.degree, rule.numberOfNodes, u, v, t, w);
+        super(ruleRef.description, ruleRef.degree, ruleRef.numberOfNodes, u, v, t, w);
     }
 }

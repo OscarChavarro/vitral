@@ -35,12 +35,13 @@ export class BrowserWorkerExecutor<
         worker.addEventListener("messageerror", this.onMessageError);
     }
 
-    public execute(input: TInput, options?: WorkerExecutionOptions): Promise<TResult> {
+    /// BORROW: `optionsRef`: valid during the call
+    public execute(input: TInput, optionsRef?: WorkerExecutionOptions): Promise<TResult> {
         if (this.terminated) return Promise.reject(new Error("This worker executor has been terminated"));
         if (this.activeRequest !== undefined) {
             return Promise.reject(new Error("This worker executor already has an active request"));
         }
-        if (options?.signal?.aborted === true) {
+        if (optionsRef?.signal?.aborted === true) {
             return Promise.reject(new DOMException("The operation was aborted", "AbortError"));
         }
 
@@ -54,12 +55,12 @@ export class BrowserWorkerExecutor<
                 id,
                 resolve,
                 reject,
-                ...(options?.signal === undefined ? {} : { abortListener, abortSignal: options.signal }),
-                ...(options?.onNotice === undefined ? {} : { onNotice: options.onNotice }),
+                ...(optionsRef?.signal === undefined ? {} : { abortListener, abortSignal: optionsRef.signal }),
+                ...(optionsRef?.onNotice === undefined ? {} : { onNotice: optionsRef.onNotice }),
             };
-            options?.signal?.addEventListener("abort", abortListener, { once: true });
+            optionsRef?.signal?.addEventListener("abort", abortListener, { once: true });
             try {
-                this.post({ id, kind: "run", payload: input }, options?.transfer);
+                this.post({ id, kind: "run", payload: input }, optionsRef?.transfer);
             } catch (error) {
                 this.finish(id, reject, error);
             }
@@ -80,23 +81,24 @@ export class BrowserWorkerExecutor<
     }
 
     private readonly onMessage = (event: MessageEvent<WorkerResponse<TResult>>): void => {
-        const response = event.data;
+        /// BORROW: attribute `data`; valid while the program runs
+        const responseRef = event.data;
         const active = this.activeRequest;
-        if (active === undefined || response === null || response.id !== active.id) {
+        if (active === undefined || responseRef === null || responseRef.id !== active.id) {
             return;
         }
-        if (response.ok === "notice") {
-            active.onNotice?.(response.value);
+        if (responseRef.ok === "notice") {
+            active.onNotice?.(responseRef.value);
             return;
         }
-        if (response.ok) {
-            this.finish(active.id, active.resolve, response.value);
+        if (responseRef.ok) {
+            this.finish(active.id, active.resolve, responseRef.value);
             return;
         }
-        const error = new Error(response.error.message);
-        error.name = response.error.name;
-        if (response.error.stack !== undefined) {
-            error.stack = response.error.stack;
+        const error = new Error(responseRef.error.message);
+        error.name = responseRef.error.name;
+        if (responseRef.error.stack !== undefined) {
+            error.stack = responseRef.error.stack;
         }
         this.finish(active.id, active.reject, error);
     };
@@ -119,12 +121,13 @@ export class BrowserWorkerExecutor<
         }
     };
 
-    private post(request: WorkerRequest<TInput>, transfer?: readonly Transferable[]): void {
+    /// BORROW: `requestRef`: valid during the call
+    private post(requestRef: WorkerRequest<TInput>, transfer?: readonly Transferable[]): void {
         if (transfer === undefined) {
-            this.worker.postMessage(request);
+            this.worker.postMessage(requestRef);
             return;
         }
-        this.worker.postMessage(request, [...transfer]);
+        this.worker.postMessage(requestRef, [...transfer]);
     }
 
     private finish<T>(id: string, complete: (value: T) => void, value: T): void {

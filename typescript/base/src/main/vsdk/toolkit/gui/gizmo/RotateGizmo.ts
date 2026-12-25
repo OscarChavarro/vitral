@@ -119,13 +119,18 @@ export class RotateGizmo extends Gizmo {
     ];
 
     private transformationMatrix: Matrix4x4d;
-    private camera!: Camera;
+    /// BORROW: camera of the caller; must outlive this gizmo or be replaced before
+    private cameraRef!: Camera;
 
     /// Geometric model based in primitive instancing: one torus for each ring
-    private readonly ringModels: Torus[];
+    /// BORROW: geometries owned by the bodies of `ringInstances`; released with them
+    private readonly ringModelsRef: Torus[];
+    /// OWN: part of this object; released with it
     private readonly ringInstances: SimpleBody[];
     private readonly axisColors: ColorRgb[];
-    private readonly cameraRingModel: Torus;
+    /// BORROW: geometry owned by the body `cameraRingInstance`; released with it
+    private readonly cameraRingModelRef: Torus;
+    /// OWN: part of this object; released with it
     private readonly cameraRingInstance: SimpleBody;
 
     /// Apparent size (in legacy resolution pixels) the user has chosen
@@ -154,9 +159,10 @@ export class RotateGizmo extends Gizmo {
     private volatileSelection: number;
 
     /**
-    @param cam camera the gizmo is seen from
+    @param camRef camera the gizmo is seen from
     */
-    public constructor(cam: Camera) {
+    /// BORROW: `camRef`: kept in attribute `cameraRef`
+    public constructor(camRef: Camera) {
         super();
         this.transformationMatrix = new Matrix4x4d();
         this.baseApparentSizeInPixels = RotateGizmo.DEFAULT_APPARENT_SIZE_IN_PIXELS;
@@ -169,7 +175,7 @@ export class RotateGizmo extends Gizmo {
         const axisColorSource = new ReferenceFrameGizmo();
 
         this.axisColors = [];
-        this.ringModels = [];
+        this.ringModelsRef = [];
         this.ringInstances = [];
         this.baseRingLineWidths = [];
         this.ringLineWidths = [];
@@ -183,32 +189,34 @@ export class RotateGizmo extends Gizmo {
         for (let ring = 0; ring < RotateGizmo.RING_COUNT; ring++) {
             this.axisColors[ring] = axisColorSource.getAxisColor(ring);
             this.inputGizmo.setFieldColor(ring, this.axisColors[ring]!);
-            this.ringModels[ring] = new Torus(RotateGizmo.RING_RADIUS, RotateGizmo.PICK_TOLERANCE);
+            this.ringModelsRef[ring] = new Torus(RotateGizmo.RING_RADIUS, RotateGizmo.PICK_TOLERANCE);
             this.ringInstances[ring] = new SimpleBody();
-            this.ringInstances[ring]!.setGeometry(this.ringModels[ring]!);
+            this.ringInstances[ring]!.setGeometry(this.ringModelsRef[ring]!);
             this.baseRingLineWidths[ring] = RotateGizmo.DEFAULT_LINE_WIDTH;
             this.ringLineWidths[ring] = RotateGizmo.DEFAULT_LINE_WIDTH;
         }
         this.inputGizmo.setFieldColor(RotateGizmo.CAMERA_INPUT_FIELD_INDEX, RotateGizmo.CAMERA_RING_COLOR);
         this.baseCameraRingLineWidth = RotateGizmo.DEFAULT_LINE_WIDTH;
         this.cameraRingLineWidth = RotateGizmo.DEFAULT_LINE_WIDTH;
-        this.cameraRingModel = new Torus(
+        this.cameraRingModelRef = new Torus(
             RotateGizmo.RING_RADIUS * RotateGizmo.CAMERA_RING_RADIUS_FACTOR,
             RotateGizmo.PICK_TOLERANCE,
         );
         this.cameraRingInstance = new SimpleBody();
-        this.cameraRingInstance.setGeometry(this.cameraRingModel);
-        this.setCamera(cam);
+        this.cameraRingInstance.setGeometry(this.cameraRingModelRef);
+        this.setCamera(camRef);
     }
 
     //= Camera, size and line widths ======================================
 
-    public setCamera(cam: Camera): void {
-        this.camera = cam;
+    /// BORROW: `camRef`: kept in attribute `cameraRef`
+    public setCamera(camRef: Camera): void {
+        this.cameraRef = camRef;
     }
 
+    /// BORROW (return): attribute `cameraRef`
     public getCamera(): Camera {
-        return this.camera;
+        return this.cameraRef;
     }
 
     public getApparentSizeInPixels(): number {
@@ -325,17 +333,18 @@ export class RotateGizmo extends Gizmo {
     scaler. The new size is used by the gizmo the next time its
     transformation is set.
 
-    @param scaler scaler informed of the resolution of the screen
+    @param scalerRef scaler informed of the resolution of the screen
     */
-    public applyScale(scaler: ViewportElementScaler | null): void {
-        if (scaler === null) {
+    /// BORROW: `scalerRef`: valid during the call
+    public applyScale(scalerRef: ViewportElementScaler | null): void {
+        if (scalerRef === null) {
             return;
         }
-        this.setApparentSizeInPixels(scaler.scaleSize(this.baseApparentSizeInPixels));
+        this.setApparentSizeInPixels(scalerRef.scaleSize(this.baseApparentSizeInPixels));
         for (let ring = 0; ring < RotateGizmo.RING_COUNT; ring++) {
-            this.ringLineWidths[ring] = scaler.scaleLength(this.baseRingLineWidths[ring]!);
+            this.ringLineWidths[ring] = scalerRef.scaleLength(this.baseRingLineWidths[ring]!);
         }
-        this.cameraRingLineWidth = scaler.scaleLength(this.baseCameraRingLineWidth);
+        this.cameraRingLineWidth = scalerRef.scaleLength(this.baseCameraRingLineWidth);
     }
 
     /**
@@ -421,14 +430,15 @@ export class RotateGizmo extends Gizmo {
                 this.getRingLineWidthInWorldUnits(ring) / 2,
             );
 
-            this.ringModels[ring]!.setMajorRadius(ringRadius);
-            this.ringModels[ring]!.setMinorRadius(
+            this.ringModelsRef[ring]!.setMajorRadius(ringRadius);
+            this.ringModelsRef[ring]!.setMinorRadius(
                 Math.min(tubeRadius, ringRadius * RotateGizmo.MAX_TUBE_TO_RING_RADIUS_RATIO),
             );
 
-            const tilt: readonly number[] = RotateGizmo.RING_TILT[ring]!;
+            /// BORROW: element of `RotateGizmo.RING_TILT`; valid in this function
+            const tiltRef: readonly number[] = RotateGizmo.RING_TILT[ring]!;
             const ringRotation: Matrix4x4d = rotation.multiply(
-                new Matrix4x4d().axisRotation(tilt[0]!, tilt[1]!, tilt[2]!, tilt[3]!),
+                new Matrix4x4d().axisRotation(tiltRef[0]!, tiltRef[1]!, tiltRef[2]!, tiltRef[3]!),
             );
 
             this.ringInstances[ring]!.setRotation(ringRotation);
@@ -446,8 +456,8 @@ export class RotateGizmo extends Gizmo {
         const up: Vector3Dd = this.getCameraPlaneUpDirection();
         const front: Vector3Dd = this.getCameraAxisDirection();
 
-        this.cameraRingModel.setMajorRadius(cameraRingRadius);
-        this.cameraRingModel.setMinorRadius(
+        this.cameraRingModelRef.setMajorRadius(cameraRingRadius);
+        this.cameraRingModelRef.setMinorRadius(
             Math.min(cameraTubeRadius, cameraRingRadius * RotateGizmo.MAX_TUBE_TO_RING_RADIUS_RATIO),
         );
         this.cameraRingInstance.setRotation(RotateGizmo.rotationFromBasis(right, up, front));
@@ -460,12 +470,12 @@ export class RotateGizmo extends Gizmo {
     be measured.
     */
     private updateScale(): void {
-        this.camera.updateVectors();
+        this.cameraRef.updateVectors();
 
         const p: Vector3Dd = this.getPosition();
-        const right: Vector3Dd = this.camera.getLeft().multiply(-1).normalized();
-        const a: Vector3Dd | null = this.camera.projectPointUsingRayMethod(p);
-        const b: Vector3Dd | null = this.camera.projectPointUsingRayMethod(p.add(right));
+        const right: Vector3Dd = this.cameraRef.getLeft().multiply(-1).normalized();
+        const a: Vector3Dd | null = this.cameraRef.projectPointUsingRayMethod(p);
+        const b: Vector3Dd | null = this.cameraRef.projectPointUsingRayMethod(p.add(right));
 
         if (a !== null && b !== null) {
             const factor: number = Vector3Dd.distance(a, b);
@@ -483,9 +493,10 @@ export class RotateGizmo extends Gizmo {
     @return the internal model of the ring, whose axis is the local Z axis of
     its instance (see `getRingInstance`)
     */
+    /// BORROW (return): element of `ringModelsRef`
     public getRingModel(ring: number): Torus {
         RotateGizmo.checkRing(ring);
-        return this.ringModels[ring]!;
+        return this.ringModelsRef[ring]!;
     }
 
     /**
@@ -493,6 +504,7 @@ export class RotateGizmo extends Gizmo {
     @return the instance of the model of the ring, with its position and
     orientation in world space; it is used to point at the ring with the mouse
     */
+    /// BORROW (return): element of `ringInstances`
     public getRingInstance(ring: number): SimpleBody {
         RotateGizmo.checkRing(ring);
         return this.ringInstances[ring]!;
@@ -502,14 +514,16 @@ export class RotateGizmo extends Gizmo {
     @return the internal model of the camera ring, whose axis is the local Z
     axis of its instance (see `getCameraRingInstance`)
     */
+    /// BORROW (return): attribute `cameraRingModelRef`
     public getCameraRingModel(): Torus {
-        return this.cameraRingModel;
+        return this.cameraRingModelRef;
     }
 
     /**
     @return the instance of the model of the camera ring, with its position
     and orientation in world space; it is used to point at it with the mouse
     */
+    /// BORROW (return): attribute `cameraRingInstance`
     public getCameraRingInstance(): SimpleBody {
         return this.cameraRingInstance;
     }
@@ -532,7 +546,7 @@ export class RotateGizmo extends Gizmo {
     PRE: `camera.updateVectors()` has been called (i.e. via `updateGeometryState`)
     */
     public getCameraAxisDirection(): Vector3Dd {
-        return this.camera.getFront().normalized();
+        return this.cameraRef.getFront().normalized();
     }
 
     /**
@@ -549,7 +563,7 @@ export class RotateGizmo extends Gizmo {
     */
     public getCameraPlaneRightDirection(): Vector3Dd {
         const front: Vector3Dd = this.getCameraAxisDirection();
-        const approximateUp: Vector3Dd = this.camera.getUp().normalized();
+        const approximateUp: Vector3Dd = this.cameraRef.getUp().normalized();
 
         return approximateUp.crossProduct(front).normalized();
     }
@@ -581,9 +595,9 @@ export class RotateGizmo extends Gizmo {
     */
     private needsHemisphereClipping(axis: Vector3Dd, center: Vector3Dd): boolean {
         const viewDirection: Vector3Dd =
-            this.camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL
-                ? this.camera.getFront()
-                : center.subtract(this.camera.getPosition()).normalized();
+            this.cameraRef.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL
+                ? this.cameraRef.getFront()
+                : center.subtract(this.cameraRef.getPosition()).normalized();
 
         return Math.abs(axis.normalized().dotProduct(viewDirection)) < RotateGizmo.AXIS_VIEW_ALIGNMENT_THRESHOLD;
     }
@@ -605,9 +619,9 @@ export class RotateGizmo extends Gizmo {
         normal = normal.multiply(1.0 / length);
 
         const viewDirection: Vector3Dd =
-            this.camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL
-                ? this.camera.getFront()
-                : point.subtract(this.camera.getPosition()).normalized();
+            this.cameraRef.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL
+                ? this.cameraRef.getFront()
+                : point.subtract(this.cameraRef.getPosition()).normalized();
 
         return normal.dotProduct(viewDirection);
     }
@@ -817,10 +831,10 @@ export class RotateGizmo extends Gizmo {
     private sideAcross(point: Vector3Dd, tangent: Vector3Dd, axis: Vector3Dd, halfWidth: number): Vector3Dd {
         let view: Vector3Dd;
 
-        if (this.camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
-            view = this.camera.getFront();
+        if (this.cameraRef.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
+            view = this.cameraRef.getFront();
         } else {
-            view = point.subtract(this.camera.getPosition());
+            view = point.subtract(this.cameraRef.getPosition());
         }
 
         let side: Vector3Dd = tangent.crossProduct(view);
@@ -870,6 +884,7 @@ export class RotateGizmo extends Gizmo {
         const center: Vector3Dd = this.getPosition();
 
         for (let ring = 0; ring < RotateGizmo.RING_COUNT; ring++) {
+            /// OWN: released at the end of this function
             const hit: Ray | null = this.ringInstances[ring]!.doIntersectionFirstHit(ray.withT(Number.MAX_VALUE));
 
             if (hit === null || hit.getT() >= nearestDistance) {
@@ -888,6 +903,7 @@ export class RotateGizmo extends Gizmo {
             nearestRing = RotateGizmo.groupOfRing(ring);
         }
 
+        /// OWN: released at the end of this function
         const cameraHit: Ray | null = this.cameraRingInstance.doIntersectionFirstHit(ray.withT(Number.MAX_VALUE));
 
         if (cameraHit !== null && cameraHit.getT() < nearestDistance) {
@@ -1113,6 +1129,7 @@ export class RotateGizmo extends Gizmo {
     gizmo (see `extractAnglesInDegrees`); the fourth is always 0, and is used
     to type a relative angle to rotate around the camera axis
     */
+    /// BORROW (return): attribute `inputGizmo`
     public getInputGizmo(): InputGizmo {
         const angles: number[] = RotateGizmo.extractAnglesInDegrees(this.transformationMatrix);
 

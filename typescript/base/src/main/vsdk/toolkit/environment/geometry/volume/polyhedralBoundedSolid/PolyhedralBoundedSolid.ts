@@ -23,6 +23,7 @@ import type { _PolyhedralBoundedSolidVertex } from "./nodes/_PolyhedralBoundedSo
 import { ComputationalGeometry } from "../../../../processing/ComputationalGeometry.js";
 import { Polygon2D } from "../../surface/polygon/Polygon2D.js";
 import { PolyhedralBoundedSolidNumericPolicy, type ToleranceContext } from "./PolyhedralBoundedSolidNumericPolicy.js";
+import { PolyhedralBoundedSolidStructuralCopy } from "./PolyhedralBoundedSolidStructuralCopy.js";
 import { PolyhedralBoundedSolidPredicates } from "./PolyhedralBoundedSolidPredicates.js";
 
 /**
@@ -63,8 +64,11 @@ export class PolyhedralBoundedSolid extends Solid {
     private static readonly SOLID_WITH_MESSAGE = "Solid with ";
 
     //= Main boundary representation solid data structure =============
+    /// OWN: elements released with this object; this solid is the table of its nodes
     private polygonsList: CircularArrayList<_PolyhedralBoundedSolidFace>;
+    /// OWN: elements released with this object; this solid is the table of its nodes
     private edgesList: CircularArrayList<_PolyhedralBoundedSolidEdge>;
+    /// OWN: elements released with this object; this solid is the table of its nodes
     private verticesList: CircularArrayList<_PolyhedralBoundedSolidVertex>;
     private maxVertexId: number;
     private maxFaceId: number;
@@ -90,14 +94,16 @@ export class PolyhedralBoundedSolid extends Solid {
     @param id face id to search.
     @return matching face, or null when not found.
     */
+    /// ARENA (return): face of the solid's `polygonsList`; released with the solid
     public findFace(id: number): _PolyhedralBoundedSolidFace | null {
         let i: number;
-        let face: _PolyhedralBoundedSolidFace;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let faceRef: _PolyhedralBoundedSolidFace;
 
         for (i = 0; i < this.polygonsList.size(); i++) {
-            face = this.polygonsList.get(i)!;
-            if (face.getId() === id) {
-                return face;
+            faceRef = this.polygonsList.get(i)!;
+            if (faceRef.getId() === id) {
+                return faceRef;
             }
         }
         return null;
@@ -108,14 +114,16 @@ export class PolyhedralBoundedSolid extends Solid {
     @param id vertex id to search.
     @return matching vertex, or null when not found.
     */
+    /// ARENA (return): vertex of the solid's `verticesList`; released with the solid
     public findVertex(id: number): _PolyhedralBoundedSolidVertex | null {
         let i: number;
-        let v: _PolyhedralBoundedSolidVertex;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let vRef: _PolyhedralBoundedSolidVertex;
 
         for (i = 0; i < this.verticesList.size(); i++) {
-            v = this.verticesList.get(i)!;
-            if (v.getId() === id) {
-                return v;
+            vRef = this.verticesList.get(i)!;
+            if (vRef.getId() === id) {
+                return vRef;
             }
         }
         return null;
@@ -210,11 +218,14 @@ export class PolyhedralBoundedSolid extends Solid {
     with updated `t` when intersection exists, or null otherwise.
     @param inRay input ray to test.
     */
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inOutRay: Ray): Ray | null;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit?: RayHit | null): Ray | null | boolean {
-        if (outHit === undefined) {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef?: RayHit | null): Ray | null | boolean {
+        if (outHitRef === undefined) {
             const hit = new RayHit(RayHit.DETAIL_NONE, true);
             if (this.doIntersectionFirstHit(inRay, hit)) {
                 return hit.getRay();
@@ -234,8 +245,10 @@ export class PolyhedralBoundedSolid extends Solid {
 
         for (i = 0; i < this.polygonsList.size(); i++) {
             const ray = new Ray(inRay);
-            const face = this.polygonsList.get(i)!;
-            const containingPlane = face.getContainingPlane();
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = this.polygonsList.get(i)!;
+            /// OWN: released at the end of this function
+            const containingPlane = faceRef.getContainingPlane();
             if (containingPlane === null) {
                 continue;
             }
@@ -246,7 +259,7 @@ export class PolyhedralBoundedSolid extends Solid {
                     hit = hit.withDirection(hit.getDirection().normalized());
                     p = hit.getOrigin().add(hit.getDirection().multiply(hit.getT()));
                     pos = PolyhedralBoundedSolid.testPointInsideForRayIntersection(
-                        face,
+                        faceRef,
                         p,
                         numericContext.bigEpsilon(),
                     );
@@ -262,9 +275,9 @@ export class PolyhedralBoundedSolid extends Solid {
         if (bestInfo === null) {
             return false;
         }
-        if (outHit !== null) {
-            outHit.clone(bestInfo);
-            outHit.setRay(inRay.withT(minT));
+        if (outHitRef !== null) {
+            outHitRef.clone(bestInfo);
+            outHitRef.setRay(inRay.withT(minT));
         }
         return true;
     }
@@ -280,8 +293,9 @@ export class PolyhedralBoundedSolid extends Solid {
         }
     }
 
-    private static dominantCoordinateForFace(face: _PolyhedralBoundedSolidFace): number {
-        const n = face.getContainingPlane()!.getNormal();
+    /// BORROW: `faceRef`: valid during the call
+    private static dominantCoordinateForFace(faceRef: _PolyhedralBoundedSolidFace): number {
+        const n = faceRef.getContainingPlane()!.getNormal();
 
         if (Math.abs(n.x()) >= Math.abs(n.y()) && Math.abs(n.x()) >= Math.abs(n.z())) {
             return 1;
@@ -292,8 +306,9 @@ export class PolyhedralBoundedSolid extends Solid {
         return 3;
     }
 
+    /// BORROW: `faceRef`: valid during the call
     private static testPointInsideForRayIntersection(
-        face: _PolyhedralBoundedSolidFace | null,
+        faceRef: _PolyhedralBoundedSolidFace | null,
         point: Vector3Dd,
         tolerance: number,
     ): number {
@@ -302,34 +317,38 @@ export class PolyhedralBoundedSolid extends Solid {
         let i: number;
         let projectedPoint: Vector3Dd;
 
-        if (face === null || face.getContainingPlane() === null) {
+        if (faceRef === null || faceRef.getContainingPlane() === null) {
             return Geometry.OUTSIDE;
         }
 
-        dominantCoordinate = PolyhedralBoundedSolid.dominantCoordinateForFace(face);
+        dominantCoordinate = PolyhedralBoundedSolid.dominantCoordinateForFace(faceRef);
         projectedPoint = PolyhedralBoundedSolid.dropCoordinate(point, dominantCoordinate);
         const projectedPoint2D = new Vertex2D(projectedPoint.x(), projectedPoint.y());
         insideLoopCount = 0;
 
-        for (i = 0; i < face.getBoundariesList().size(); i++) {
-            const loop = face.getBoundariesList().get(i)!;
-            let he = loop.getBoundaryStartHalfEdge();
+        for (i = 0; i < faceRef.getBoundariesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = faceRef.getBoundariesList().get(i)!;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, result of
+            /// `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let heRef = loopRef.getBoundaryStartHalfEdge();
             let loopStatus: number;
 
-            if (he === null) {
+            if (heRef === null) {
                 return Geometry.OUTSIDE;
             }
-            const start = he;
+            /// BORROW: `heRef`; valid in this function
+            const startRef = heRef;
             const projectedLoopVertices: Vertex2D[] = [];
 
             do {
-                if (Vector3Dd.distance(point, he.getStartingVertex().getPosition()) < 2 * tolerance) {
+                if (Vector3Dd.distance(point, heRef.getStartingVertex().getPosition()) < 2 * tolerance) {
                     return Geometry.LIMIT;
                 }
                 if (
                     ComputationalGeometry.lineSegmentContainmentTest(
-                        he.getStartingVertex().getPosition(),
-                        he.next()!.getStartingVertex().getPosition(),
+                        heRef.getStartingVertex().getPosition(),
+                        heRef.next()!.getStartingVertex().getPosition(),
                         point,
                         tolerance,
                     ) === Geometry.LIMIT
@@ -338,12 +357,12 @@ export class PolyhedralBoundedSolid extends Solid {
                 }
 
                 projectedPoint = PolyhedralBoundedSolid.dropCoordinate(
-                    he.getStartingVertex().getPosition(),
+                    heRef.getStartingVertex().getPosition(),
                     dominantCoordinate,
                 );
                 projectedLoopVertices.push(new Vertex2D(projectedPoint.x(), projectedPoint.y()));
-                he = he.next()!;
-            } while (he !== start);
+                heRef = heRef.next()!;
+            } while (heRef !== startRef);
 
             loopStatus = Polygon2D.isPointInsideContour(projectedPoint2D, projectedLoopVertices);
             if (loopStatus === 0) {
@@ -358,16 +377,17 @@ export class PolyhedralBoundedSolid extends Solid {
     }
 
     /**
-    Fills `outData` with intersection details for the provided ray and distance.
+    Fills `outDataRef` with intersection details for the provided ray and distance.
     @param inRay input ray.
     @param inT ray parameter used as candidate intersection distance.
-    @param outData output hit information container.
+    @param outDataRef output hit information container.
     */
-    public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
-        if (outData === null) {
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outDataRef: RayHit): void {
+        if (outDataRef === null) {
             return;
         }
-        this.doIntersectionFirstHit(inRay.withT(inT), outData);
+        this.doIntersectionFirstHit(inRay.withT(inT), outDataRef);
     }
 
     /** Needed for supplying the Geometry.getMinMax operation */
@@ -383,10 +403,11 @@ export class PolyhedralBoundedSolid extends Solid {
         let i: number;
 
         for (i = 0; i < this.verticesList.size(); i++) {
-            const v = this.verticesList.get(i)!;
-            const x = v.getPosition().x();
-            const y = v.getPosition().y();
-            const z = v.getPosition().z();
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const vRef = this.verticesList.get(i)!;
+            const x = vRef.getPosition().x();
+            const y = vRef.getPosition().y();
+            const z = vRef.getPosition().z();
 
             if (x < minX) minX = x;
             if (y < minY) minY = y;
@@ -409,6 +430,7 @@ export class PolyhedralBoundedSolid extends Solid {
     Geometry.getMinMax.
     @return six-value array with min/max coordinates: `[minX, minY, minZ, maxX, maxY, maxZ]`.
     */
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array {
         return this.calculateMinMaxPositions();
     }
@@ -430,36 +452,39 @@ export class PolyhedralBoundedSolid extends Solid {
     }
 
     /**
-    Given `this` and `other` solids, this method erases the `other` solid
+    Given `this` and `otherRef` solids, this method erases the `otherRef` solid
     while appending its parts to current one as a new shell. This method
     follows section [MANT1988].12.4.1 and program [MANT1988].12.8.
-    @param other solid whose topology is moved into this solid.
+    @param otherRef solid whose topology is moved into this solid.
     */
-    public merge(other: PolyhedralBoundedSolid): void {
+    /// BORROW: `otherRef`: valid during the call
+    public merge(otherRef: PolyhedralBoundedSolid): void {
         //-----------------------------------------------------------------
         const offsetFacesId = this.getMaxFaceId();
         const offsetVertexId = this.getMaxVertexId();
-        let f: _PolyhedralBoundedSolidFace;
-        let v: _PolyhedralBoundedSolidVertex;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let fRef: _PolyhedralBoundedSolidFace;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let vRef: _PolyhedralBoundedSolidVertex;
 
         //-----------------------------------------------------------------
-        while (other.getPolygonsList().size() > 0) {
-            f = other.getPolygonsList().get(0)!;
-            f.setId(f.getId() + offsetFacesId);
-            if (f.getId() > this.maxFaceId) this.maxFaceId = f.getId();
-            this.polygonsList.add(f);
-            other.getPolygonsList().remove(0);
+        while (otherRef.getPolygonsList().size() > 0) {
+            fRef = otherRef.getPolygonsList().get(0)!;
+            fRef.setId(fRef.getId() + offsetFacesId);
+            if (fRef.getId() > this.maxFaceId) this.maxFaceId = fRef.getId();
+            this.polygonsList.add(fRef);
+            otherRef.getPolygonsList().remove(0);
         }
-        while (other.getEdgesList().size() > 0) {
-            this.edgesList.add(other.getEdgesList().get(0)!);
-            other.getEdgesList().remove(0);
+        while (otherRef.getEdgesList().size() > 0) {
+            this.edgesList.add(otherRef.getEdgesList().get(0)!);
+            otherRef.getEdgesList().remove(0);
         }
-        while (other.getVerticesList().size() > 0) {
-            v = other.getVerticesList().get(0)!;
-            v.setId(v.getId() + offsetVertexId);
-            if (v.getId() > this.maxVertexId) this.maxVertexId = v.getId();
-            this.verticesList.add(v);
-            other.getVerticesList().remove(0);
+        while (otherRef.getVerticesList().size() > 0) {
+            vRef = otherRef.getVerticesList().get(0)!;
+            vRef.setId(vRef.getId() + offsetVertexId);
+            if (vRef.getId() > this.maxVertexId) this.maxVertexId = vRef.getId();
+            this.verticesList.add(vRef);
+            otherRef.getVerticesList().remove(0);
         }
     }
 
@@ -487,10 +512,13 @@ export class PolyhedralBoundedSolid extends Solid {
     /// millions of redundant plane fits. `beginVisibilityQueries` snapshots the
     /// face planes and tolerance once; `endVisibilityQueries` drops the snapshot.
     /// While active the solid MUST NOT be modified.
+    /// OWN: part of this object; released with it
     private queryPlaneCache: (InfinitePlane | null)[] | null = null;
     /// Per-face axis-aligned bounding box (6 doubles: minX,minY,minZ,maxX,maxY,
     /// maxZ) used to cull faces a query ray cannot hit before the plane test.
+    /// OWN: part of this object; released with it
     private queryFaceAabb: Float64Array | null = null;
+    /// OWN: part of this object; released with it
     private queryNumericContext: ToleranceContext | null = null;
 
     /**
@@ -504,29 +532,35 @@ export class PolyhedralBoundedSolid extends Solid {
         this.queryPlaneCache = new Array<InfinitePlane | null>(faceCount).fill(null);
         this.queryFaceAabb = new Float64Array(faceCount * 6);
         for (let i = 0; i < faceCount; i++) {
-            const face = this.polygonsList.get(i)!;
-            this.queryPlaneCache[i] = face.getContainingPlane();
-            this.computeFaceAabb(face, i);
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = this.polygonsList.get(i)!;
+            this.queryPlaneCache[i] = faceRef.getContainingPlane();
+            this.computeFaceAabb(faceRef, i);
         }
     }
 
-    private computeFaceAabb(face: _PolyhedralBoundedSolidFace, index: number): void {
+    /// BORROW: `faceRef`: valid during the call
+    private computeFaceAabb(faceRef: _PolyhedralBoundedSolidFace, index: number): void {
         let minX = Number.MAX_VALUE;
         let minY = Number.MAX_VALUE;
         let minZ = Number.MAX_VALUE;
         let maxX = -Number.MAX_VALUE;
         let maxY = -Number.MAX_VALUE;
         let maxZ = -Number.MAX_VALUE;
-        for (let b = 0; b < face.getBoundariesList().size(); b++) {
-            const loop = face.getBoundariesList().get(b);
-            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
+        for (let b = 0; b < faceRef.getBoundariesList().size(); b++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = faceRef.getBoundariesList().get(b);
+            if (loopRef === null || loopRef.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
-            let he: _PolyhedralBoundedSolidHalfEdge | null = loop.getBoundaryStartHalfEdge()!;
-            const start = he;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, result of
+            /// `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let heRef: _PolyhedralBoundedSolidHalfEdge | null = loopRef.getBoundaryStartHalfEdge()!;
+            /// BORROW: `heRef`; valid in this function
+            const startRef = heRef;
             do {
-                if (he!.getStartingVertex() !== null) {
-                    const q = he!.getStartingVertex().getPosition();
+                if (heRef!.getStartingVertex() !== null) {
+                    const q = heRef!.getStartingVertex().getPosition();
                     if (q.x() < minX) minX = q.x();
                     if (q.y() < minY) minY = q.y();
                     if (q.z() < minZ) minZ = q.z();
@@ -534,8 +568,8 @@ export class PolyhedralBoundedSolid extends Solid {
                     if (q.y() > maxY) maxY = q.y();
                     if (q.z() > maxZ) maxZ = q.z();
                 }
-                he = he!.next();
-            } while (he !== null && he !== start);
+                heRef = heRef!.next();
+            } while (heRef !== null && heRef !== startRef);
         }
         const o = index * 6;
         const aabb = this.queryFaceAabb!;
@@ -633,6 +667,8 @@ export class PolyhedralBoundedSolid extends Solid {
     // snapshot is active.
 
     /** Java package-private. */
+    /// BORROW (return): plane of `queryPlaneCache` during visibility queries, else a new plane of the face that nobody
+    /// else holds; the caller only reads it
     public cachedFacePlane(faceIndex: number): InfinitePlane | null {
         if (this.queryPlaneCache !== null && faceIndex < this.queryPlaneCache.length) {
             return this.queryPlaneCache[faceIndex]!;
@@ -780,40 +816,47 @@ export class PolyhedralBoundedSolid extends Solid {
         msg += "= POLYHEDRAL BOUNDED SOLID STRUCTURE ==========================================\n";
         msg += PolyhedralBoundedSolid.SOLID_WITH_MESSAGE + this.verticesList.size() + " vertices:\n";
         for (i = 0; i < this.verticesList.size(); i++) {
-            const v = this.verticesList.get(i)!;
-            msg += "  - " + v + "\n";
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const vRef = this.verticesList.get(i)!;
+            msg += "  - " + vRef + "\n";
         }
 
         msg += PolyhedralBoundedSolid.SOLID_WITH_MESSAGE + this.edgesList.size() + " edges:\n";
         for (i = 0; i < this.edgesList.size(); i++) {
-            const e = this.edgesList.get(i)!;
-            msg += "  - " + e + "\n";
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const eRef = this.edgesList.get(i)!;
+            msg += "  - " + eRef + "\n";
         }
         msg += PolyhedralBoundedSolid.SOLID_WITH_MESSAGE + this.polygonsList.size() + " faces:\n";
 
         for (i = 0; i < this.polygonsList.size(); i++) {
-            const face = this.polygonsList.get(i)!;
-            msg += "  - " + face + "\n";
-            for (j = 0; j < face.getBoundariesList().size(); j++) {
-                let he: _PolyhedralBoundedSolidHalfEdge | null;
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = this.polygonsList.get(i)!;
+            msg += "  - " + faceRef + "\n";
+            for (j = 0; j < faceRef.getBoundariesList().size(); j++) {
+                /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`, result of
+                /// `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+                let heRef: _PolyhedralBoundedSolidHalfEdge | null;
 
                 msg += "    . Loop " + j + ", with half-edges: \n";
-                const loop: _PolyhedralBoundedSolidLoop = face.getBoundariesList().get(j)!;
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const loopRef: _PolyhedralBoundedSolidLoop = faceRef.getBoundariesList().get(j)!;
 
                 msg +=
                     "      | HeID  | StartVertex | End Vertex | nccw He | pccw He | parentEdge | mirror He | neighbor face\n";
                 msg +=
                     "      +-------+-------------+------------+---------+---------+------------+-----------+-------------+\n";
 
-                he = loop.getBoundaryStartHalfEdge();
-                if (he === null) {
+                heRef = loopRef.getBoundaryStartHalfEdge();
+                if (heRef === null) {
                     msg += "<Loop without starting half-edge!>\n";
                     continue;
                 }
-                const heStart = he;
+                /// BORROW: `heRef`; valid in this function
+                const heStartRef = heRef;
                 do {
-                    he = he!.next();
-                    if (he === null) {
+                    heRef = heRef!.next();
+                    if (heRef === null) {
                         // Loop is not closed!
                         msg += "      |  - (not closed loop)\n";
                         break;
@@ -821,39 +864,47 @@ export class PolyhedralBoundedSolid extends Solid {
 
                     msg +=
                         "      | " +
-                        this.intPreSpaces(he.getId(), 4) +
-                        (he === loop.getBoundaryStartHalfEdge() ? "*" : " ") +
+                        this.intPreSpaces(heRef.getId(), 4) +
+                        (heRef === loopRef.getBoundaryStartHalfEdge() ? "*" : " ") +
                         " | " +
-                        this.intPreSpaces(he.getStartingVertex().getId(), 11) +
+                        this.intPreSpaces(heRef.getStartingVertex().getId(), 11) +
                         " | " +
-                        this.intPreSpaces(he.next()!.getStartingVertex().getId(), 10) +
+                        this.intPreSpaces(heRef.next()!.getStartingVertex().getId(), 10) +
                         " | " +
-                        this.intPreSpaces(he.next()!.getId(), 7) +
+                        this.intPreSpaces(heRef.next()!.getId(), 7) +
                         " | " +
-                        this.intPreSpaces(he.previous()!.getId(), 7) +
+                        this.intPreSpaces(heRef.previous()!.getId(), 7) +
                         " | ";
                     msg +=
-                        he.getParentEdge() !== null ? this.intPreSpaces(he.getParentEdge()!.getId(), 10) : "    <null>";
+                        heRef.getParentEdge() !== null
+                            ? this.intPreSpaces(heRef.getParentEdge()!.getId(), 10)
+                            : "    <null>";
                     msg += " | ";
-                    if (he.mirrorHalfEdge() !== null) {
+                    if (heRef.mirrorHalfEdge() !== null) {
                         msg +=
-                            this.intPreSpaces(he.mirrorHalfEdge()!.getId(), 9) +
+                            this.intPreSpaces(heRef.mirrorHalfEdge()!.getId(), 9) +
                             " | " +
-                            this.intPreSpaces(he.mirrorHalfEdge()!.getParentLoop().getParentFace().getId(), 11) +
+                            this.intPreSpaces(heRef.mirrorHalfEdge()!.getParentLoop().getParentFace().getId(), 11) +
                             " | ";
                     } else {
                         msg += " No Mirror Half Edge!   | ";
                     }
 
                     msg += "\n";
-                } while (he !== heStart);
+                } while (heRef !== heStartRef);
             }
         }
         msg += "= END OF POLYHEDRAL BOUNDED SOLID STRUCTURE ===================================\n";
         return msg;
     }
 
+    /**
+    A structural copy of this solid, as every other volume returns a new
+    solid. A caller that only reads avoids the copy when it checks first if
+    the geometry is a `PolyhedralBoundedSolid`.
+    */
+    /// OWN (return): new solid; the caller owns it
     public override exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid {
-        return this;
+        return PolyhedralBoundedSolidStructuralCopy.copy(this);
     }
 }

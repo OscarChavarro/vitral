@@ -22,11 +22,15 @@ export class CsgRothRayClassifier {
         const operation = expression.getOperation();
         let result = false;
         for (let i = 0; i < expression.getOperandCount(); ++i) {
-            const operand = expression.getOperand(i)!;
-            const child = operand.getChildExpression();
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const operandRef = expression.getOperand(i)!;
+            /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this function
+            const childRef = operandRef.getChildExpression();
             // Every operand is visited so that the leaf order stays aligned.
             const inside =
-                child !== null ? CsgRothRayClassifier.evaluate(child, states, leafIndex) : states.get(leafIndex[0]!++);
+                childRef !== null
+                    ? CsgRothRayClassifier.evaluate(childRef, states, leafIndex)
+                    : states.get(leafIndex[0]!++);
             result = i === 0 ? inside : CsgMembershipRule.combine(operation, result, inside);
         }
         return result;

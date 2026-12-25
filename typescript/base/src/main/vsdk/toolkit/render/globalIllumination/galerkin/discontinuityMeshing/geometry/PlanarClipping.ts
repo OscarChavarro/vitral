@@ -42,15 +42,16 @@ export class PlanarClipping {
     }
 
     /** Reverses the polygon when it is clockwise */
-    public static makeCounterClockwise(polygon: Vector2Dd[]): void {
-        if (PlanarClipping.doubleSignedArea(polygon) >= 0.0) {
+    /// BORROW: `polygonRef`: valid during the call
+    public static makeCounterClockwise(polygonRef: Vector2Dd[]): void {
+        if (PlanarClipping.doubleSignedArea(polygonRef) >= 0.0) {
             return;
         }
-        const n = polygon.length;
+        const n = polygonRef.length;
         for (let i = 0; i < Math.trunc(n / 2); i++) {
-            const t = polygon[i]!;
-            polygon[i] = polygon[n - 1 - i]!;
-            polygon[n - 1 - i] = t;
+            const t = polygonRef[i]!;
+            polygonRef[i] = polygonRef[n - 1 - i]!;
+            polygonRef[n - 1 - i] = t;
         }
     }
 
@@ -104,10 +105,11 @@ export class PlanarClipping {
     }
 
     /** Sutherland-Hodgman clip of a polygon by a convex polygon */
+    /// BORROW: `clippedRef`: valid during the call
     public static clipToConvex(
         subject: readonly Vector2Dd[],
         convex: readonly Vector2Dd[],
-        clipped: Vector2Dd[],
+        clippedRef: Vector2Dd[],
     ): void {
         let current: Vector2Dd[] = subject.slice();
         const n = convex.length;
@@ -131,9 +133,9 @@ export class PlanarClipping {
             }
             current = next;
         }
-        clipped.length = 0;
+        clippedRef.length = 0;
         for (let i = 0; i < current.length; i++) {
-            clipped.push(current[i]!);
+            clippedRef.push(current[i]!);
         }
     }
 
@@ -201,12 +203,13 @@ export class PlanarClipping {
     The pieces of the segment ab that lie in the closed polygon (inside or
     on its boundary), appended as pairs of points
     */
+    /// BORROW: `piecesRef`: valid during the call
     public static clipSegmentToClosedPolygon(
         polygon: Polygon2D,
         a: Vector2Dd,
         b: Vector2Dd,
         tolerance: number,
-        pieces: Vector2Dd[],
+        piecesRef: Vector2Dd[],
     ): void {
         const d = b.subtract(a);
         const length = d.length();
@@ -266,26 +269,28 @@ export class PlanarClipping {
                 }
                 end = cuts[i + 1]!;
             } else if (open) {
-                pieces.push(a.add(d.multiply(start)));
-                pieces.push(a.add(d.multiply(end)));
+                piecesRef.push(a.add(d.multiply(start)));
+                piecesRef.push(a.add(d.multiply(end)));
                 open = false;
             }
         }
         if (open) {
-            pieces.push(a.add(d.multiply(start)));
-            pieces.push(a.add(d.multiply(end)));
+            piecesRef.push(a.add(d.multiply(start)));
+            piecesRef.push(a.add(d.multiply(end)));
         }
     }
 
     /** Fills a new polygon (one empty loop, as constructed) with one loop of the points */
-    public static setPolygon(points: readonly Vector2Dd[], target: Polygon2D): void {
+    /// BORROW: `targetRef`: valid during the call
+    public static setPolygon(points: readonly Vector2Dd[], targetRef: Polygon2D): void {
         for (let i = 0; i < points.length; i++) {
-            target.addVertex(points[i]!.x(), points[i]!.y());
+            targetRef.addVertex(points[i]!.x(), points[i]!.y());
         }
     }
 
     /** Fills a new polygon (one empty loop, as constructed) with the loops of source with 3 vertices or more */
-    public static copyPolygon(source: Polygon2D, target: Polygon2D): void {
+    /// BORROW: `targetRef`: valid during the call
+    public static copyPolygon(source: Polygon2D, targetRef: Polygon2D): void {
         let first = true;
         for (let l = 0; l < source.getLoops().length; l++) {
             const loop = source.getLoops()[l]!.getVertices();
@@ -293,11 +298,11 @@ export class PlanarClipping {
                 continue;
             }
             if (!first) {
-                target.nextLoop();
+                targetRef.nextLoop();
             }
             first = false;
             for (let i = 0; i < loop.length; i++) {
-                target.addVertex(loop[i]!.getX(), loop[i]!.getY());
+                targetRef.addVertex(loop[i]!.getX(), loop[i]!.getY());
             }
         }
     }
@@ -309,11 +314,12 @@ export class PlanarClipping {
     the loops left with less than 3 vertices or thinner than minimumWidth
     (2 area / perimeter)
     */
+    /// BORROW: `targetRef`: valid during the call
     public static sanitizePolygon(
         source: Polygon2D,
         mergeDistance: number,
         minimumWidth: number,
-        target: Polygon2D,
+        targetRef: Polygon2D,
     ): void {
         let first = true;
         const loop: Vector2Dd[] = [];
@@ -362,11 +368,11 @@ export class PlanarClipping {
                 continue;
             }
             if (!first) {
-                target.nextLoop();
+                targetRef.nextLoop();
             }
             first = false;
             for (let i = 0; i < n; i++) {
-                target.addVertex(loop[i]!.x(), loop[i]!.y());
+                targetRef.addVertex(loop[i]!.x(), loop[i]!.y());
             }
         }
     }
@@ -380,8 +386,9 @@ export class PlanarClipping {
     points (Andrew's monotone chain); fewer than 3 points when they are
     collinear
     */
-    public static convexHull(points: readonly Vector2Dd[], hull: Vector2Dd[]): void {
-        hull.length = 0;
+    /// BORROW: `hullRef`: valid during the call
+    public static convexHull(points: readonly Vector2Dd[], hullRef: Vector2Dd[]): void {
+        hullRef.length = 0;
         const n = points.length;
         // Bottom-up merge sort by x, then y
         const sorted: Vector2Dd[] = points.slice();
@@ -406,7 +413,7 @@ export class PlanarClipping {
         }
         if (n < 3) {
             for (let i = 0; i < n; i++) {
-                hull.push(sorted[i]!);
+                hullRef.push(sorted[i]!);
             }
             return;
         }
@@ -431,7 +438,7 @@ export class PlanarClipping {
             chain.pop();
         }
         for (let i = 0; i < chain.length; i++) {
-            hull.push(chain[i]!);
+            hullRef.push(chain[i]!);
         }
     }
 }

@@ -6,19 +6,25 @@ import { TriangleMeshGroup } from "../surface/TriangleMeshGroup.js";
 import { TriangleStripMesh } from "../surface/TriangleStripMesh.js";
 
 export class GeometryTriangulator {
-    public static exportToTriangleMeshGroup(geometry: Geometry | null): TriangleMeshGroup | null {
-        if (geometry === null) return null;
-        if (geometry instanceof TriangleMeshGroup) return geometry;
+    /// BORROW: `geometryRef`: valid during the call
+    /// OWN (return): new group, or null; the caller owns it, except for a `TriangleMeshGroup`, which is returned itself
+    /// and stays with its owner
+    public static exportToTriangleMeshGroup(geometryRef: Geometry | null): TriangleMeshGroup | null {
+        if (geometryRef === null) return null;
+        if (geometryRef instanceof TriangleMeshGroup) return geometryRef;
+        /// OWN: returned to the caller
         const group = new TriangleMeshGroup();
-        if (geometry instanceof TriangleMesh) group.addMesh(geometry);
-        else if (geometry instanceof QuadMesh) return geometry.exportToTriangleMeshGroup();
-        else if (geometry instanceof TriangleStripMesh) {
-            const mesh = geometry.exportToTriangleMesh();
+        if (geometryRef instanceof TriangleMesh) group.addMesh(geometryRef);
+        else if (geometryRef instanceof QuadMesh) return geometryRef.exportToTriangleMeshGroup();
+        else if (geometryRef instanceof TriangleStripMesh) {
+            /// OWN: released at the end of this function
+            const mesh = geometryRef.exportToTriangleMesh();
             if (mesh === null) {
                 return null;
             }
             group.addMesh(mesh);
-        } else if (geometry instanceof FunctionalExplicitSurface) group.addMesh(geometry.getInternalTriangleMesh());
+        } else if (geometryRef instanceof FunctionalExplicitSurface)
+            group.addMesh(geometryRef.getInternalTriangleMesh());
         else return null;
         return group;
     }

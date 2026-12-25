@@ -36,20 +36,23 @@ export class ScaleGizmoInteractionTechnique {
     /// ratio is not measured (it would be too sensitive, or undefined at 0)
     private static readonly MIN_DRAG_DISTANCE = 4.0;
 
-    private readonly gizmo: ScaleGizmo;
+    /// BORROW: gizmo of the caller; must outlive this technique
+    private readonly gizmoRef: ScaleGizmo;
     private active: boolean;
 
     // State of the gesture in course (drag of a handle)
-    private dragViewport: Viewport | null = null;
+    /// BORROW: viewport of the current drag, of the caller; null without a drag
+    private dragViewportRef: Viewport | null = null;
     private dragGroup: number = ScaleGizmo.NULL_GROUP;
     private dragStartScale: Vector3Dd | null = null;
     private dragStartDistance = 0.0;
 
     /**
-    @param gizmo gizmo manipulated by this technique
+    @param gizmoRef gizmo manipulated by this technique
     */
-    public constructor(gizmo: ScaleGizmo) {
-        this.gizmo = gizmo;
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef`
+    public constructor(gizmoRef: ScaleGizmo) {
+        this.gizmoRef = gizmoRef;
         this.active = false;
         this.endGesture();
     }
@@ -57,8 +60,9 @@ export class ScaleGizmoInteractionTechnique {
     /**
     @return the gizmo manipulated by this technique
     */
+    /// BORROW (return): attribute `gizmoRef`
     public getGizmo(): ScaleGizmo {
-        return this.gizmo;
+        return this.gizmoRef;
     }
 
     /**
@@ -72,8 +76,9 @@ export class ScaleGizmoInteractionTechnique {
     @return the viewport where the gesture in course started, or null if there
     is no gesture in course, or it was started without a viewport
     */
+    /// BORROW (return): attribute `dragViewportRef`
     public getDragViewport(): Viewport | null {
-        return this.dragViewport;
+        return this.dragViewportRef;
     }
 
     /**
@@ -83,7 +88,7 @@ export class ScaleGizmoInteractionTechnique {
     must not process it as any other command
     */
     public isInputGizmoKey(keyEvent: KeyEvent): boolean {
-        return this.gizmo.getInputGizmo().consumesKey(keyEvent);
+        return this.gizmoRef.getInputGizmo().consumesKey(keyEvent);
     }
 
     /**
@@ -92,7 +97,7 @@ export class ScaleGizmoInteractionTechnique {
     @return true if the scale factors changed
     */
     public processKeyPressedEvent(keyEvent: KeyEvent): boolean {
-        return this.gizmo.processKeyPressedEvent(keyEvent);
+        return this.gizmoRef.processKeyPressedEvent(keyEvent);
     }
 
     public processKeyReleasedEvent(_keyEvent: KeyEvent): boolean {
@@ -106,23 +111,24 @@ export class ScaleGizmoInteractionTechnique {
     movement), since a press anywhere else must not scale anything, whatever
     the gizmo has selected. With a viewport, the gesture is confined to it.
     @param e event with coordinates relative to the viewport
-    @param viewport viewport where the button was pressed, if the gesture is
+    @param viewportRef viewport where the button was pressed, if the gesture is
     confined to it
     @return false (a press never changes the gizmo)
     */
-    public processMousePressedEvent(e: MouseEvent, viewport?: Viewport | null): boolean {
+    /// BORROW: `viewportRef`: kept in attribute `dragViewportRef`
+    public processMousePressedEvent(e: MouseEvent, viewportRef?: Viewport | null): boolean {
         this.endGesture();
 
         const selection: number = this.calculateSelection(e.getX(), e.getY());
 
         if (selection !== ScaleGizmo.NULL_GROUP) {
-            this.gizmo.setVolatileSelection(selection);
+            this.gizmoRef.setVolatileSelection(selection);
             this.dragGroup = selection;
-            this.dragStartScale = this.gizmo.getScale();
+            this.dragStartScale = this.gizmoRef.getScale();
             this.dragStartDistance = this.distanceToOrigin(e.getX(), e.getY());
         }
-        if (viewport !== undefined) {
-            this.dragViewport = this.isDragging() ? viewport : null;
+        if (viewportRef !== undefined) {
+            this.dragViewportRef = this.isDragging() ? viewportRef : null;
         }
         return false;
     }
@@ -146,13 +152,13 @@ export class ScaleGizmoInteractionTechnique {
     @return true if the persistent selection changed
     */
     public processMouseClickedEvent(e: MouseEvent): boolean {
-        const previousSelection: number = this.gizmo.getCurrentSelection();
+        const previousSelection: number = this.gizmoRef.getCurrentSelection();
         let selection: number = this.calculateSelection(e.getX(), e.getY());
 
         if (selection === ScaleGizmo.NULL_GROUP) {
             selection = previousSelection;
         }
-        this.gizmo.setPersistentSelection(selection);
+        this.gizmoRef.setPersistentSelection(selection);
 
         return selection !== previousSelection;
     }
@@ -169,10 +175,10 @@ export class ScaleGizmoInteractionTechnique {
             return false;
         }
 
-        const previousSelection: number = this.gizmo.getCurrentSelection();
+        const previousSelection: number = this.gizmoRef.getCurrentSelection();
         const selection: number = this.calculateSelection(e.getX(), e.getY());
 
-        this.gizmo.setVolatileSelection(selection);
+        this.gizmoRef.setVolatileSelection(selection);
 
         return selection !== previousSelection;
     }
@@ -200,8 +206,8 @@ export class ScaleGizmoInteractionTechnique {
             this.scaledIfIncluded(2, ratio),
         );
 
-        this.gizmo.getInputGizmo().cancelEditing();
-        this.gizmo.setScale(newScale);
+        this.gizmoRef.getInputGizmo().cancelEditing();
+        this.gizmoRef.setScale(newScale);
         return true;
     }
 
@@ -229,7 +235,7 @@ export class ScaleGizmoInteractionTechnique {
     }
 
     private endGesture(): void {
-        this.dragViewport = null;
+        this.dragViewportRef = null;
         this.dragGroup = ScaleGizmo.NULL_GROUP;
         this.dragStartScale = null;
         this.dragStartDistance = 0.0;
@@ -242,16 +248,17 @@ export class ScaleGizmoInteractionTechnique {
     @return one of the `*_GROUP` constants of the gizmo
     */
     private calculateSelection(x: number, y: number): number {
-        const camera: Camera | null = this.gizmo.getCamera();
+        /// BORROW: result of `ScaleGizmo.getCamera`; valid in this function
+        const cameraRef: Camera | null = this.gizmoRef.getCamera();
 
-        if (camera === null) {
+        if (cameraRef === null) {
             this.active = false;
             return ScaleGizmo.NULL_GROUP;
         }
-        camera.updateVectors();
+        cameraRef.updateVectors();
 
-        const ray: Ray = new CameraRaySampler(camera).generateRay(x, y);
-        const selection: number = this.gizmo.pickElement(ray);
+        const ray: Ray = new CameraRaySampler(cameraRef).generateRay(x, y);
+        const selection: number = this.gizmoRef.pickElement(ray);
 
         this.active = selection !== ScaleGizmo.NULL_GROUP;
 
@@ -263,14 +270,15 @@ export class ScaleGizmoInteractionTechnique {
     gizmo, or 0 if the camera or the origin can not be projected
     */
     private distanceToOrigin(x: number, y: number): number {
-        const camera: Camera | null = this.gizmo.getCamera();
+        /// BORROW: result of `ScaleGizmo.getCamera`; valid in this function
+        const cameraRef: Camera | null = this.gizmoRef.getCamera();
 
-        if (camera === null) {
+        if (cameraRef === null) {
             return 0.0;
         }
-        camera.updateVectors();
+        cameraRef.updateVectors();
 
-        const projected: Vector3Dd | null = camera.projectPointUsingRayMethod(this.gizmo.getPosition());
+        const projected: Vector3Dd | null = cameraRef.projectPointUsingRayMethod(this.gizmoRef.getPosition());
 
         if (projected === null) {
             return 0.0;

@@ -24,13 +24,14 @@ export class WrlCameraMapping {
     @param placement from the coordinates of the Viewpoint to the ones of
     the camera; it may scale and shear, but must not be singular
     */
+    /// BORROW: `cameraRef`: valid during the call
     public static applyViewpoint(
         position: Vector3Dd,
         axis: Vector3Dd,
         angle: number,
         fieldOfView: number,
         placement: Matrix4x4d,
-        camera: Camera,
+        cameraRef: Camera,
     ): void {
         let rotation: Matrix4x4d = new Matrix4x4d().axisRotation(angle, axis);
         let front: Vector3Dd = WrlCameraMapping.direction(
@@ -43,28 +44,29 @@ export class WrlCameraMapping {
         );
         let where: Vector3Dd = placement.multiply(position);
 
-        camera.setPosition(where);
-        camera.setFocusedPositionDirect(where.add(front));
-        camera.setUpDirect(up);
-        camera.setLeftDirect(up.crossProduct(front));
-        camera.setFov(WrlCameraMapping.verticalDegrees(fieldOfView, WrlCameraMapping.aspectOf(camera)));
-        camera.updateVectors();
+        cameraRef.setPosition(where);
+        cameraRef.setFocusedPositionDirect(where.add(front));
+        cameraRef.setUpDirect(up);
+        cameraRef.setLeftDirect(up.crossProduct(front));
+        cameraRef.setFov(WrlCameraMapping.verticalDegrees(fieldOfView, WrlCameraMapping.aspectOf(cameraRef)));
+        cameraRef.updateVectors();
     }
 
     /**
     The Viewpoint that shows what the camera shows.
     @param toViewpoint from the coordinates of the camera to the ones the
     Viewpoint is written in
-    @param axis a unit axis; (0, 0, 1) for no rotation
-    @param angle in [0, pi]
+    @param axisRef a unit axis; (0, 0, 1) for no rotation
+    @param angleRef in [0, pi]
     */
+    /// BORROW: `positionRef`, `axisRef`, `angleRef`, `fieldOfViewRef`: valid during the call
     public static computeViewpoint(
         camera: Camera,
         toViewpoint: Matrix4x4d,
-        position: Vector3Dd[],
-        axis: Vector3Dd[],
-        angle: Float64Array,
-        fieldOfView: Float64Array,
+        positionRef: Vector3Dd[],
+        axisRef: Vector3Dd[],
+        angleRef: Float64Array,
+        fieldOfViewRef: Float64Array,
     ): void {
         let front: Vector3Dd = WrlCameraMapping.direction(toViewpoint, camera.getFront()).normalized();
         let up: Vector3Dd = WrlCameraMapping.orthogonalTo(
@@ -84,9 +86,9 @@ export class WrlCameraMapping {
             .withVal(2, 0, right.z())
             .withVal(2, 1, up.z())
             .withVal(2, 2, -front.z());
-        WrlTransformDecomposition.axisAngleOf(rotation, axis, angle);
-        position[0] = toViewpoint.multiply(camera.getPosition());
-        fieldOfView[0] = WrlCameraMapping.fieldOfViewOf(camera.getFov(), WrlCameraMapping.aspectOf(camera));
+        WrlTransformDecomposition.axisAngleOf(rotation, axisRef, angleRef);
+        positionRef[0] = toViewpoint.multiply(camera.getPosition());
+        fieldOfViewRef[0] = WrlCameraMapping.fieldOfViewOf(camera.getFov(), WrlCameraMapping.aspectOf(camera));
     }
 
     /**

@@ -485,8 +485,8 @@ PolyhedralBoundedSolidMeshConstructions::createFromPolygonMesh(
     if ( faces.isEmpty() ) {
         return nullptr;
     }
-    /// BORROW: result of `_MeshBuilder::build`; valid in this function; never deleted here.
-    PolyhedralBoundedSolid* solidRef = _MeshBuilder(positions, faces).build();
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solidRef, false);
-    return solidRef;
+    /// OWN: new solid of `_MeshBuilder::build`; handed over to the caller.
+    PolyhedralBoundedSolid* solid = _MeshBuilder(positions, faces).build();
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
+    return solid;
 }

@@ -13,127 +13,143 @@ import { GalerkinElementFlags } from "../hierarchicalModel/GalerkinElementFlags.
 import { FormFactorStrategy } from "../formFactors/FormFactorStrategy.js";
 
 export class LinkingSimpleStrategy {
+    /// BORROW: `galerkinStateRef`, `candidateListRef`, `topElementRef`: valid during the call
+    /// BORROW: `topLevelBoundingBoxRef`: kept in attribute `referenceItem1Ref`
     private static createInitialLink(
-        galerkinState: GalerkinState,
+        galerkinStateRef: GalerkinState,
         role: GalerkinRole,
-        candidateList: Array<GalerkinCandidateList | null>,
-        topElement: GalerkinElement,
-        topLevelBoundingBox: AxisAlignedBoundingBox,
+        candidateListRef: Array<GalerkinCandidateList | null>,
+        topElementRef: GalerkinElement,
+        topLevelBoundingBoxRef: AxisAlignedBoundingBox,
         face: number,
         epsilon: number,
     ): void {
-        const faces = galerkinState.getFaces()!;
-        if (!faces.getFace(face).facing(topElement.getFace())) {
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this function
+        const facesRef = galerkinStateRef.getFaces()!;
+        if (!facesRef.getFace(face).facing(topElementRef.getFace())) {
             return;
         }
 
-        let receiverElement: GalerkinElement;
-        let sourceElement: GalerkinElement;
-        const topLevelElement = GalerkinElement.fromFaceIndex(galerkinState, face);
+        /// BORROW: `topLevelElementRef`, parameter `topElementRef`; valid in this function
+        let receiverElementRef: GalerkinElement;
+        /// BORROW: parameter `topElementRef`, `topLevelElementRef`; valid in this function
+        let sourceElementRef: GalerkinElement;
+        /// BORROW: result of `GalerkinElement.fromFaceIndex`; valid in this function
+        const topLevelElementRef = GalerkinElement.fromFaceIndex(galerkinStateRef, face);
 
         switch (role) {
             case GalerkinRole.SOURCE:
-                receiverElement = topLevelElement;
-                sourceElement = topElement;
+                receiverElementRef = topLevelElementRef;
+                sourceElementRef = topElementRef;
                 break;
             case GalerkinRole.RECEIVER:
-                receiverElement = topElement;
-                sourceElement = topLevelElement;
+                receiverElementRef = topElementRef;
+                sourceElementRef = topLevelElementRef;
                 break;
             default:
                 VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "createInitialLink", "Impossible element role");
                 return;
         }
 
-        const oldCandidateList = candidateList[0];
+        /// BORROW: element of `candidateListRef`; valid in this function
+        const oldCandidateListRef = candidateListRef[0];
         if (
-            (galerkinState.getExactVisibility() !== 0 ||
-                galerkinState.getShaftCullMode() === GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING) &&
-            oldCandidateList !== null
+            (galerkinStateRef.getExactVisibility() !== 0 ||
+                galerkinStateRef.getShaftCullMode() === GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING) &&
+            oldCandidateListRef !== null
         ) {
-            const shaft = new Shaft(faces, galerkinState.getGeometries()!);
+            const shaft = new Shaft(facesRef, galerkinStateRef.getGeometries()!);
 
-            if (galerkinState.getExactVisibility() !== 0) {
+            if (galerkinStateRef.getExactVisibility() !== 0) {
+                /// OWN: released at the end of this function
                 const receiverPolygon = new ShaftPolygon();
+                /// OWN: released at the end of this function
                 const sourcePolygon = new ShaftPolygon();
-                receiverElement.initPolygon(receiverPolygon);
-                sourceElement.initPolygon(sourcePolygon);
+                receiverElementRef.initPolygon(receiverPolygon);
+                sourceElementRef.initPolygon(sourcePolygon);
                 shaft.constructFromPolygonToPolygon(receiverPolygon, sourcePolygon, epsilon);
             } else {
-                const boundingBox = faces.getBounds(face);
-                shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox, epsilon);
+                const boundingBox = facesRef.getBounds(face);
+                shaft.constructFromBoundingBoxes(topLevelBoundingBoxRef, boundingBox, epsilon);
             }
 
-            shaft.setShaftOmit(topElement.getFaceIndex());
+            shaft.setShaftOmit(topElementRef.getFaceIndex());
             shaft.setShaftOmit(face);
+            /// OWN: new list used as the candidate list during this call; released before it returns
             const culled = new GalerkinCandidateList();
-            shaft.doCulling(oldCandidateList ?? null, culled, galerkinState.getShaftCullStrategy(), epsilon);
-            candidateList[0] = culled;
+            shaft.doCulling(oldCandidateListRef ?? null, culled, galerkinStateRef.getShaftCullStrategy(), epsilon);
+            candidateListRef[0] = culled;
 
             if (shaft.isCut()) {
                 // One face causes full occlusion
-                candidateList[0] = oldCandidateList ?? null;
+                candidateListRef[0] = oldCandidateListRef ?? null;
                 return;
             }
         }
 
-        const link = Interaction.createWork(galerkinState);
-        link.setReceiverElement(receiverElement);
-        link.setSourceElement(sourceElement);
+        /// BORROW: result of `Interaction.createWork`; valid in this function
+        const linkRef = Interaction.createWork(galerkinStateRef);
+        linkRef.setReceiverElement(receiverElementRef);
+        linkRef.setSourceElement(sourceElementRef);
 
-        link.setNumberOfBasisFunctionsOnReceiver(receiverElement.getBasisSize());
-        link.setNumberOfBasisFunctionsOnSource(sourceElement.getBasisSize());
+        linkRef.setNumberOfBasisFunctionsOnReceiver(receiverElementRef.getBasisSize());
+        linkRef.setNumberOfBasisFunctionsOnSource(sourceElementRef.getBasisSize());
 
-        const isSceneGeometry = candidateList[0] === galerkinState.getSceneWorld();
-        const isClusteredGeometry = candidateList[0] === galerkinState.getClusterWorld();
-        const geometryListReferences = candidateList[0];
+        const isSceneGeometry = candidateListRef[0] === galerkinStateRef.getSceneWorld();
+        const isClusteredGeometry = candidateListRef[0] === galerkinStateRef.getClusterWorld();
+        /// BORROW: element of `candidateListRef`; valid in this function
+        const geometryListReferencesRef = candidateListRef[0];
         FormFactorStrategy.computeAreaToAreaFormFactorVisibility(
-            galerkinState.getVisibilityWorkspace(),
-            galerkinState.getFormFactorWorkspace(),
-            geometryListReferences ?? null,
+            galerkinStateRef.getVisibilityWorkspace(),
+            galerkinStateRef.getFormFactorWorkspace(),
+            geometryListReferencesRef ?? null,
             isSceneGeometry,
             isClusteredGeometry,
-            link,
-            galerkinState,
+            linkRef,
+            galerkinStateRef,
             epsilon,
         );
 
         if (
-            galerkinState.getExactVisibility() !== 0 ||
-            galerkinState.getShaftCullMode() === GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING
+            galerkinStateRef.getExactVisibility() !== 0 ||
+            galerkinStateRef.getShaftCullMode() === GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING
         ) {
-            candidateList[0] = oldCandidateList ?? null;
+            candidateListRef[0] = oldCandidateListRef ?? null;
         }
 
-        if ((link.getVisibility() & 0xff) > 0) {
-            const newLink = Interaction.interactionDuplicate(link);
-            if (galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
-                sourceElement.addInteraction(newLink);
+        if ((linkRef.getVisibility() & 0xff) > 0) {
+            /// BORROW: result of `Interaction.interactionDuplicate`; valid in this function
+            const newLinkRef = Interaction.interactionDuplicate(linkRef);
+            if (galerkinStateRef.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
+                sourceElementRef.addInteraction(newLinkRef);
             } else {
-                receiverElement.addInteraction(newLink);
+                receiverElementRef.addInteraction(newLinkRef);
             }
         }
-        Interaction.releaseWork(link);
+        Interaction.releaseWork(linkRef);
     }
 
+    /// BORROW: `galerkinStateRef`, `candidateListRef`, `topElementRef`: valid during the call
+    /// BORROW: `topLevelBoundingBoxRef`: kept in attribute `referenceItem1Ref`
     private static geometryLink(
-        galerkinState: GalerkinState,
+        galerkinStateRef: GalerkinState,
         role: GalerkinRole,
-        candidateList: Array<GalerkinCandidateList | null>,
-        topElement: GalerkinElement,
-        topLevelBoundingBox: AxisAlignedBoundingBox,
+        candidateListRef: Array<GalerkinCandidateList | null>,
+        topElementRef: GalerkinElement,
+        topLevelBoundingBoxRef: AxisAlignedBoundingBox,
         node: number,
         epsilon: number,
     ): void {
-        const geometries = galerkinState.getGeometries()!;
-        const bounded = geometries.isBounded(node);
+        /// BORROW: result of `GalerkinState.getGeometries`; valid in this function
+        const geometriesRef = galerkinStateRef.getGeometries()!;
+        const bounded = geometriesRef.isBounded(node);
 
         // Immediately return if the node is bounded and behind the plane of the patch for which interactions are created
         if (
             bounded &&
-            geometries
+            geometriesRef
                 .getBounds(node)
-                .isBehindPlane(topElement.getFace().getNormal(), topElement.getFace().getPlaneConstant())
+                .isBehindPlane(topElementRef.getFace().getNormal(), topElementRef.getFace().getPlaneConstant())
         ) {
             return;
         }
@@ -141,55 +157,58 @@ export class LinkingSimpleStrategy {
         // If the node is bounded, do shaft culling, reducing the candidate list
         // which contains the possible occluder between a pair of patches for which
         // an initial link will need to be created
-        const oldCandidateList = candidateList[0] ?? null;
-        if (bounded && oldCandidateList !== null) {
-            const shaft = new Shaft(galerkinState.getFaces()!, geometries);
-            const boundingBox = geometries.getBounds(node);
-            shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox, epsilon);
-            shaft.setShaftOmit(topElement.getFaceIndex());
+        /// BORROW: element of `candidateListRef`; valid in this function
+        const oldCandidateListRef = candidateListRef[0] ?? null;
+        if (bounded && oldCandidateListRef !== null) {
+            const shaft = new Shaft(galerkinStateRef.getFaces()!, geometriesRef);
+            const boundingBox = geometriesRef.getBounds(node);
+            shaft.constructFromBoundingBoxes(topLevelBoundingBoxRef, boundingBox, epsilon);
+            shaft.setShaftOmit(topElementRef.getFaceIndex());
+            /// OWN: new list used as the candidate list during this call; released before it returns
             const culled = new GalerkinCandidateList();
-            shaft.doCulling(oldCandidateList, culled, galerkinState.getShaftCullStrategy(), epsilon);
-            candidateList[0] = culled;
+            shaft.doCulling(oldCandidateListRef, culled, galerkinStateRef.getShaftCullStrategy(), epsilon);
+            candidateListRef[0] = culled;
         }
 
         // If the node is an aggregate, test each of its children nodes, if it
         // is a primitive, create an initial link with each face it consists of
-        if (geometries.isAggregate(node)) {
-            for (let i = 0; i < geometries.getNumberOfItems(node); i++) {
+        if (geometriesRef.isAggregate(node)) {
+            for (let i = 0; i < geometriesRef.getNumberOfItems(node); i++) {
                 LinkingSimpleStrategy.geometryLink(
-                    galerkinState,
+                    galerkinStateRef,
                     role,
-                    candidateList,
-                    topElement,
-                    topLevelBoundingBox,
-                    geometries.getItem(node, i),
+                    candidateListRef,
+                    topElementRef,
+                    topLevelBoundingBoxRef,
+                    geometriesRef.getItem(node, i),
                     epsilon,
                 );
             }
         } else {
-            for (let i = 0; i < geometries.getNumberOfItems(node); i++) {
+            for (let i = 0; i < geometriesRef.getNumberOfItems(node); i++) {
                 LinkingSimpleStrategy.createInitialLink(
-                    galerkinState,
+                    galerkinStateRef,
                     role,
-                    candidateList,
-                    topElement,
-                    topLevelBoundingBox,
-                    geometries.getItem(node, i),
+                    candidateListRef,
+                    topElementRef,
+                    topLevelBoundingBoxRef,
+                    geometriesRef.getItem(node, i),
                     epsilon,
                 );
             }
         }
 
-        candidateList[0] = oldCandidateList;
+        candidateListRef[0] = oldCandidateListRef;
     }
 
+    /// BORROW: `galerkinStateRef`, `topElementRef`: valid during the call
     public static createInitialLinks(
-        galerkinState: GalerkinState,
+        galerkinStateRef: GalerkinState,
         role: GalerkinRole,
-        topElement: GalerkinElement,
+        topElementRef: GalerkinElement,
         epsilon: number,
     ): void {
-        if ((topElement.getFlags() & GalerkinElementFlags.IS_CLUSTER_MASK) !== 0) {
+        if ((topElementRef.getFlags() & GalerkinElementFlags.IS_CLUSTER_MASK) !== 0) {
             VsdkLogger.reportMessage(
                 "LinkingSimpleStrategy",
                 VsdkLogger.FATAL_ERROR,
@@ -199,17 +218,18 @@ export class LinkingSimpleStrategy {
             return;
         }
 
-        const topLevelBoundingBox = galerkinState.getFaces()!.getBounds(topElement.getFaceIndex());
+        const topLevelBoundingBox = galerkinStateRef.getFaces()!.getBounds(topElementRef.getFaceIndex());
 
-        const candidateList: Array<GalerkinCandidateList | null> = [galerkinState.getClusterWorld()];
-        const sceneWorld = galerkinState.getGeometries()!.getSceneWorld();
+        /// BORROW: result of `GalerkinState.getClusterWorld`; valid in this function
+        const candidateListRef: Array<GalerkinCandidateList | null> = [galerkinStateRef.getClusterWorld()];
+        const sceneWorld = galerkinStateRef.getGeometries()!.getSceneWorld();
 
         for (let i = 0; i < sceneWorld.length; i++) {
             LinkingSimpleStrategy.geometryLink(
-                galerkinState,
+                galerkinStateRef,
                 role,
-                candidateList,
-                topElement,
+                candidateListRef,
+                topElementRef,
                 topLevelBoundingBox,
                 sceneWorld[i]!,
                 epsilon,

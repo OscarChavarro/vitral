@@ -54,14 +54,15 @@ export class DoomSectorReachRejectionTablePainter {
     private constructor() {}
 
     /**
-    @param out list that receives the drawing, in pixels of the view from its upper left corner
+    @param outRef list that receives the drawing, in pixels of the view from its upper left corner
     @param selectedFrom the row of the selected cell, or -1 for none
     @param selectedTo the column of the selected cell, or -1 for none
     @param centerX the point of the drawing at the center of the view
     @param scale pixels by unit of the drawing
     */
+    /// BORROW: `outRef`: valid during the call
     public static paintTable(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         table: DoomSectorReachRejectionTable,
         selectedFrom: number,
         selectedTo: number,
@@ -84,7 +85,7 @@ export class DoomSectorReachRejectionTablePainter {
         const lastRow = Math.min(count - 1, Math.floor((viewHeight - top) / scale));
         const side = count * scale;
 
-        out.addOverlayRectangle(left - 1.0, top - 1.0, side + 2.0, side + 2.0, self.FRAME_COLOR);
+        outRef.addOverlayRectangle(left - 1.0, top - 1.0, side + 2.0, side + 2.0, self.FRAME_COLOR);
         for (let row = firstRow; row <= lastRow; row++) {
             let start = firstColumn;
             while (start <= lastColumn) {
@@ -93,18 +94,24 @@ export class DoomSectorReachRejectionTablePainter {
                 while (end <= lastColumn && self.getCellColor(table, row, end) === color) {
                     end++;
                 }
-                out.addOverlayRectangle(left + start * scale, top + row * scale, (end - start) * scale, scale, color);
+                outRef.addOverlayRectangle(
+                    left + start * scale,
+                    top + row * scale,
+                    (end - start) * scale,
+                    scale,
+                    color,
+                );
                 start = end;
             }
         }
         if (scale >= self.GRID_SIZE) {
             for (let column = firstColumn + 1; column <= lastColumn; column++) {
                 const x = left + column * scale;
-                out.addOverlayLine(x, top + firstRow * scale, x, top + (lastRow + 1) * scale, self.GRID_COLOR, 1.0);
+                outRef.addOverlayLine(x, top + firstRow * scale, x, top + (lastRow + 1) * scale, self.GRID_COLOR, 1.0);
             }
             for (let row = firstRow + 1; row <= lastRow; row++) {
                 const y = top + row * scale;
-                out.addOverlayLine(
+                outRef.addOverlayLine(
                     left + firstColumn * scale,
                     y,
                     left + (lastColumn + 1) * scale,
@@ -114,13 +121,13 @@ export class DoomSectorReachRejectionTablePainter {
                 );
             }
         }
-        self.paintIndexes(out, count, selectedFrom, selectedTo, left, top, scale, viewWidth, viewHeight);
+        self.paintIndexes(outRef, count, selectedFrom, selectedTo, left, top, scale, viewWidth, viewHeight);
         if (selectedFrom >= 0 && selectedTo >= 0 && selectedFrom < count && selectedTo < count) {
             const size = Math.max(scale, self.SELECTION_SIZE);
             const x = left + (selectedTo + 0.5) * scale - size / 2.0;
             const y = top + (selectedFrom + 0.5) * scale - size / 2.0;
-            self.paintFrame(out, x, y, size, self.BLACK, self.SELECTION_WIDTH + 2.0);
-            self.paintFrame(out, x, y, size, self.YELLOW, self.SELECTION_WIDTH);
+            self.paintFrame(outRef, x, y, size, self.BLACK, self.SELECTION_WIDTH + 2.0);
+            self.paintFrame(outRef, x, y, size, self.YELLOW, self.SELECTION_WIDTH);
         }
     }
 
@@ -188,8 +195,9 @@ export class DoomSectorReachRejectionTablePainter {
         return power;
     }
 
+    /// BORROW: `outRef`: valid during the call
     private static paintIndexes(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         count: number,
         selectedFrom: number,
         selectedTo: number,
@@ -208,13 +216,13 @@ export class DoomSectorReachRejectionTablePainter {
         const columnY = top - self.LABEL_GAP - self.FONT_SIZE / 2.0;
         for (let row = 0; row < count; row += rowStep) {
             if (row !== selectedFrom) {
-                self.paintIndex(out, row, rowX, top + (row + 0.5) * scale, self.TEXT_COLOR, viewWidth, viewHeight);
+                self.paintIndex(outRef, row, rowX, top + (row + 0.5) * scale, self.TEXT_COLOR, viewWidth, viewHeight);
             }
         }
         for (let column = 0; column < count; column += columnStep) {
             if (column !== selectedTo) {
                 self.paintIndex(
-                    out,
+                    outRef,
                     column,
                     left + (column + 0.5) * scale,
                     columnY,
@@ -226,7 +234,7 @@ export class DoomSectorReachRejectionTablePainter {
         }
         if (selectedFrom >= 0 && selectedFrom < count) {
             self.paintIndex(
-                out,
+                outRef,
                 selectedFrom,
                 rowX,
                 top + (selectedFrom + 0.5) * scale,
@@ -237,7 +245,7 @@ export class DoomSectorReachRejectionTablePainter {
         }
         if (selectedTo >= 0 && selectedTo < count) {
             self.paintIndex(
-                out,
+                outRef,
                 selectedTo,
                 left + (selectedTo + 0.5) * scale,
                 columnY,
@@ -248,8 +256,9 @@ export class DoomSectorReachRejectionTablePainter {
         }
     }
 
+    /// BORROW: `outRef`: valid during the call
     private static paintIndex(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         index: number,
         x: number,
         y: number,
@@ -261,21 +270,22 @@ export class DoomSectorReachRejectionTablePainter {
         if (x < -size * 4 || y < -size || x > viewWidth + size * 4 || y > viewHeight + size) {
             return;
         }
-        out.addOverlayLabel(x, y, String(index), color, size, Gizmo2DDrawList.Alignment.CENTER);
+        outRef.addOverlayLabel(x, y, String(index), color, size, Gizmo2DDrawList.Alignment.CENTER);
     }
 
+    /// BORROW: `outRef`: valid during the call
     private static paintFrame(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         x: number,
         y: number,
         size: number,
         color: ColorRgb,
         width: number,
     ): void {
-        out.addOverlayLine(x, y, x + size, y, color, width);
-        out.addOverlayLine(x + size, y, x + size, y + size, color, width);
-        out.addOverlayLine(x + size, y + size, x, y + size, color, width);
-        out.addOverlayLine(x, y + size, x, y, color, width);
+        outRef.addOverlayLine(x, y, x + size, y, color, width);
+        outRef.addOverlayLine(x + size, y, x + size, y + size, color, width);
+        outRef.addOverlayLine(x + size, y + size, x, y + size, color, width);
+        outRef.addOverlayLine(x, y + size, x, y, color, width);
     }
 
     private static toView(drawing: number, center: number, scale: number, viewSize: number): number {

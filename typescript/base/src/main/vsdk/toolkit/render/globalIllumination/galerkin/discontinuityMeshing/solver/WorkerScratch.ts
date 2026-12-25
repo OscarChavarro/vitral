@@ -11,28 +11,34 @@ whose split it requests during a refinement round, and its counters.
 Owned and used by one thread at a time.
 */
 export class WorkerScratch {
+    /// OWN: part of this object; released with it
     private readonly visibilityWorkspace: GalerkinVisibilityWorkspace;
     private readonly clipper: WeilerAthertonPolygonClipper;
+    /// ARENA: elements of the patch meshes; valid during one refinement round; released with their patch mesh
     private readonly splitRequests: TriangleElement[];
     private shadowRays: number;
     private linksToRefine: number;
 
-    public constructor(visibilityQuery: GalerkinVisibilityQuery) {
-        this.visibilityWorkspace = visibilityQuery.newWorkspace();
+    /// BORROW: `visibilityQueryRef`: valid during the call
+    public constructor(visibilityQueryRef: GalerkinVisibilityQuery) {
+        this.visibilityWorkspace = visibilityQueryRef.newWorkspace();
         this.clipper = new WeilerAthertonPolygonClipper();
         this.splitRequests = [];
         this.shadowRays = 0;
         this.linksToRefine = 0;
     }
 
+    /// BORROW (return): attribute `visibilityWorkspace`
     public getVisibilityWorkspace(): GalerkinVisibilityWorkspace {
         return this.visibilityWorkspace;
     }
 
+    /// BORROW (return): attribute `clipper`
     public getClipper(): WeilerAthertonPolygonClipper {
         return this.clipper;
     }
 
+    /// BORROW (return): attribute `splitRequests`
     public getSplitRequests(): TriangleElement[] {
         return this.splitRequests;
     }

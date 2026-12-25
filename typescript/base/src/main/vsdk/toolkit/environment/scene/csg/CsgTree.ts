@@ -12,6 +12,8 @@ import type { CsgOperation } from "./CsgOperation.js";
 // A nested tree is identity-placed; evaluators and ownership are separate.
 export class CsgTree extends CsgOperandView implements CsgExpression {
     private operation: CsgOperation;
+    /// ARENA: operands of the CSG tree, in the `nodesRef` and `operands` tables of `CsgBody` or owned by the program
+    /// that builds the tree
     private readonly operands: ArrayList<CsgOperandView>;
     private structureVersion: number;
 
@@ -30,34 +32,38 @@ export class CsgTree extends CsgOperandView implements CsgExpression {
         return this.operands.size();
     }
 
+    /// BORROW (return): element of `operands`
     public getOperand(index: number): CsgOperandView | null {
         return index < 0 || index >= this.operands.size() ? null : this.operands.get(index);
     }
 
     private canAttach(operand: CsgOperandView): boolean {
-        const child = operand.getChildExpression();
-        if (child === null) return true;
+        /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this function
+        const childRef = operand.getChildExpression();
+        if (childRef === null) return true;
         const pending = new ArrayList<CsgExpression>();
         const visited = new ArrayList<CsgExpression>();
-        if (!pending.add(child)) return false;
+        if (!pending.add(childRef)) return false;
         for (let i = 0; i < pending.size(); ++i) {
-            const current = pending.get(i);
-            if (current === this) return false;
+            /// BORROW: element of `pending`; valid in this function
+            const currentRef = pending.get(i);
+            if (currentRef === this) return false;
             let known = false;
             for (let j = 0; j < visited.size(); ++j) {
-                if (visited.get(j) === current) {
+                if (visited.get(j) === currentRef) {
                     known = true;
                     break;
                 }
             }
             if (known) continue;
-            if (!visited.add(current)) return false;
-            for (let j = 0; j < current.getOperandCount(); ++j) {
-                const nested = current.getOperand(j);
+            if (!visited.add(currentRef)) return false;
+            for (let j = 0; j < currentRef.getOperandCount(); ++j) {
+                /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+                const nestedRef = currentRef.getOperand(j);
                 if (
-                    nested !== null &&
-                    nested.getChildExpression() !== null &&
-                    !pending.add(nested.getChildExpression()!)
+                    nestedRef !== null &&
+                    nestedRef.getChildExpression() !== null &&
+                    !pending.add(nestedRef.getChildExpression()!)
                 )
                     return false;
             }
@@ -87,6 +93,7 @@ export class CsgTree extends CsgOperandView implements CsgExpression {
         return true;
     }
 
+    /// BORROW (return): geometry of the viewed body, or null for a nested expression; valid while the operand lives
     public getGeometry(): Geometry | null {
         return null;
     }
@@ -101,6 +108,7 @@ export class CsgTree extends CsgOperandView implements CsgExpression {
         return AffinePlacementStatus.Valid;
     }
 
+    /// BORROW (return): nested expression, or null for a leaf; valid while the operand lives
     public override getChildExpression(): CsgExpression | null {
         return this;
     }

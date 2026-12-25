@@ -509,11 +509,12 @@ export class SolidTextureModel {
       for (let x = 0; x < side; x++) {
         const u: number = SolidTextureModel.unitCoordinate(x, side);
         const v: number = SolidTextureModel.unitCoordinate(y, side);
-        const pixel = new RGBAPixelHDR();
-        pixel.r = SolidTextureModel.toChannel8(u);
-        pixel.g = SolidTextureModel.toChannel8(v);
-        pixel.b = SolidTextureModel.toChannel8((x / 8.0 + y / 8.0) % 2 === 0 ? 0.85 : 0.2);
-        pixel.a = SolidTextureModel.toChannel8(1.0);
+        const pixel = new RGBAPixelHDR(
+          SolidTextureModel.toChannel8(u),
+          SolidTextureModel.toChannel8(v),
+          SolidTextureModel.toChannel8((x / 8.0 + y / 8.0) % 2 === 0 ? 0.85 : 0.2),
+          SolidTextureModel.toChannel8(1.0),
+        );
         image.setPixel(x, y, pixel);
       }
     }
@@ -535,10 +536,10 @@ export class SolidTextureModel {
     const table: RGBAPixelHDR[] = new Array<RGBAPixelHDR>(4);
     for (let i = 0; i < table.length; i++) {
       table[i] = new RGBAPixelHDR();
-      table[i]!.r = SolidTextureModel.toChannel8(i / 3.0);
-      table[i]!.g = SolidTextureModel.toChannel8(1.0 - i / 3.0);
-      table[i]!.b = SolidTextureModel.toChannel8((i & 1) === 0 ? 0.2 : 0.85);
-      table[i]!.a = SolidTextureModel.toChannel8(1.0);
+      table[i]!.setR(SolidTextureModel.toChannel8(i / 3.0));
+      table[i]!.setG(SolidTextureModel.toChannel8(1.0 - i / 3.0));
+      table[i]!.setB(SolidTextureModel.toChannel8((i & 1) === 0 ? 0.2 : 0.85));
+      table[i]!.setA(SolidTextureModel.toChannel8(1.0));
     }
     indexed.setColorTable(table);
     const cell: number = Math.max(1, Math.trunc(side / 5));

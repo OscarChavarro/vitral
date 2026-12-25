@@ -41,6 +41,7 @@ export class AabbBoundingVolume extends BoundingVolumeHierarchy {
         return this.bounds;
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copy(): BoundingVolumeHierarchy {
         return new AabbBoundingVolume(this.bounds);
     }

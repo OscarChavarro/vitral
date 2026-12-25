@@ -44,12 +44,12 @@ describe("DoomPictureTest", () => {
         // Assert
         const texel = new RGBPixel();
         image.getPixelRgb(0, 0, texel);
-        expectEq(255, texel.r & 0xff);
-        expectEq(128, texel.g & 0xff);
-        expectEq(0, texel.b & 0xff);
+        expectEq(255, texel.getR() & 0xff);
+        expectEq(128, texel.getG() & 0xff);
+        expectEq(0, texel.getB() & 0xff);
         image.getPixelRgb(1, 0, texel);
-        expectEq(0, texel.r & 0xff);
-        expectEq(0, texel.g & 0xff);
+        expectEq(0, texel.getR() & 0xff);
+        expectEq(0, texel.getG() & 0xff);
         expectTrue(picture.hasTransparency());
     });
 
@@ -68,10 +68,10 @@ describe("DoomPictureTest", () => {
         // Assert
         const texel = new RGBAPixel();
         image.getPixelRgba(0, 0, texel);
-        expectEq(255, texel.r & 0xff);
-        expectEq(128, texel.g & 0xff);
-        expectEq(255, texel.a & 0xff);
+        expectEq(255, texel.getR() & 0xff);
+        expectEq(128, texel.getG() & 0xff);
+        expectEq(255, texel.getA() & 0xff);
         image.getPixelRgba(1, 0, texel);
-        expectEq(0, texel.a & 0xff);
+        expectEq(0, texel.getA() & 0xff);
     });
 });

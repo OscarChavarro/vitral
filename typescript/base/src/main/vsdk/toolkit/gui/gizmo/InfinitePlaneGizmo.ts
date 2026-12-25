@@ -74,6 +74,7 @@ export class InfinitePlaneGizmo extends Gizmo {
     /// without bound when the plane is seen edge-on
     private static readonly MIN_PROJECTED_COSINE = 0.1;
 
+    /// OWN: part of this object until `InfinitePlaneGizmo.setPlane`
     private pendingSnapshot: PlaneSnapshot | null = null;
 
     private currentPlane: InfinitePlane;
@@ -117,17 +118,20 @@ export class InfinitePlaneGizmo extends Gizmo {
             return;
         }
 
-        const plane: InfinitePlane | null = a as InfinitePlane | null;
-        if (plane === null || b === null || c === null || c.length() < VSDK.EPSILON) {
+        /// BORROW: parameter `a`; valid in this function
+        const planeRef: InfinitePlane | null = a as InfinitePlane | null;
+        if (planeRef === null || b === null || c === null || c.length() < VSDK.EPSILON) {
             return;
         }
 
-        this.pendingSnapshot = new PlaneSnapshot(plane, b, c);
+        this.pendingSnapshot = new PlaneSnapshot(planeRef, b, c);
         this.visible = true;
         this.recordDataArrival();
     }
 
+    /// OWN (return): the last snapshot not taken yet, or null when there is no new one; the caller owns it
     public acquireSnapshot(): PlaneSnapshot | null {
+        /// OWN: taken from `pendingSnapshot`; returned to the caller
         const snap: PlaneSnapshot | null = this.pendingSnapshot;
         this.pendingSnapshot = null;
         if (snap === null) {
@@ -200,22 +204,23 @@ export class InfinitePlaneGizmo extends Gizmo {
     and sized so it covers a fixed fraction of the area of the viewport (the
     more the plane is seen edge-on, the larger it is, up to a limit).
 
-    @param camera camera that views the gizmo; its vectors are updated
+    @param cameraRef camera that views the gizmo; its vectors are updated
     @return the 4 corners of the frame, in the order they are drawn as a
     closed contour, or null if the plane is degenerate
     */
-    public buildFrameCorners(camera: Camera | null): Vector3Dd[] | null {
-        if (camera === null || this.currentNormal.length() < VSDK.EPSILON) {
+    /// BORROW: `cameraRef`: valid during the call
+    public buildFrameCorners(cameraRef: Camera | null): Vector3Dd[] | null {
+        if (cameraRef === null || this.currentNormal.length() < VSDK.EPSILON) {
             return null;
         }
 
-        camera.updateVectors();
+        cameraRef.updateVectors();
 
         const p = this.currentPoint;
         const n = this.currentNormal.normalized();
-        const u = InfinitePlaneGizmo.buildTangent(n, camera);
+        const u = InfinitePlaneGizmo.buildTangent(n, cameraRef);
         const v = n.crossProduct(u).normalized();
-        const halfSide = InfinitePlaneGizmo.calculateHalfSide(camera, p, n);
+        const halfSide = InfinitePlaneGizmo.calculateHalfSide(cameraRef, p, n);
 
         return [
             p.add(u.multiply(-halfSide)).add(v.multiply(-halfSide)),
@@ -227,18 +232,19 @@ export class InfinitePlaneGizmo extends Gizmo {
 
     /**
     @param normal normal of the plane, normalized
-    @param camera camera that views the gizmo
+    @param cameraRef camera that views the gizmo
     @return a unit vector contained in the plane, as aligned with the screen
     as the orientation of the plane allows
     */
-    private static buildTangent(normal: Vector3Dd, camera: Camera): Vector3Dd {
-        let tangent = normal.crossProduct(camera.getFront());
+    /// BORROW: `cameraRef`: valid during the call
+    private static buildTangent(normal: Vector3Dd, cameraRef: Camera): Vector3Dd {
+        let tangent = normal.crossProduct(cameraRef.getFront());
 
         if (tangent.length() < VSDK.EPSILON) {
-            tangent = normal.crossProduct(camera.getUp());
+            tangent = normal.crossProduct(cameraRef.getUp());
         }
         if (tangent.length() < VSDK.EPSILON) {
-            tangent = normal.crossProduct(camera.getLeft());
+            tangent = normal.crossProduct(cameraRef.getLeft());
         }
         if (tangent.length() < VSDK.EPSILON) {
             tangent = new Vector3Dd(1, 0, 0);
@@ -247,26 +253,27 @@ export class InfinitePlaneGizmo extends Gizmo {
     }
 
     /**
-    @param camera camera that views the gizmo, with its vectors updated
+    @param cameraRef camera that views the gizmo, with its vectors updated
     @param center center of the frame
     @param normal normal of the plane, normalized
     @return half of the length of the side of the frame
     */
-    private static calculateHalfSide(camera: Camera, center: Vector3Dd, normal: Vector3Dd): number {
-        const aspect = Math.max(1.0e-6, camera.getViewportXSize() / camera.getViewportYSize());
+    /// BORROW: `cameraRef`: valid during the call
+    private static calculateHalfSide(cameraRef: Camera, center: Vector3Dd, normal: Vector3Dd): number {
+        const aspect = Math.max(1.0e-6, cameraRef.getViewportXSize() / cameraRef.getViewportYSize());
         let visibleHeight: number;
 
-        if (camera.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
-            visibleHeight = 2.0 / Math.max(camera.getOrthogonalZoom(), 1.0e-6);
+        if (cameraRef.getProjectionMode() === Camera.PROJECTION_MODE_ORTHOGONAL) {
+            visibleHeight = 2.0 / Math.max(cameraRef.getOrthogonalZoom(), 1.0e-6);
         } else {
-            let depth = center.subtract(camera.getPosition()).dotProduct(camera.getFront());
+            let depth = center.subtract(cameraRef.getPosition()).dotProduct(cameraRef.getFront());
 
-            depth = Math.max(camera.getNearPlaneDistance(), Math.abs(depth));
-            visibleHeight = 2.0 * depth * Math.tan(JavaMath.toRadians(camera.getFov()) / 2.0);
+            depth = Math.max(cameraRef.getNearPlaneDistance(), Math.abs(depth));
+            visibleHeight = 2.0 * depth * Math.tan(JavaMath.toRadians(cameraRef.getFov()) / 2.0);
         }
         const visibleWidth = visibleHeight * aspect;
 
-        let projectedCosine = Math.abs(normal.dotProduct(camera.getFront().normalized()));
+        let projectedCosine = Math.abs(normal.dotProduct(cameraRef.getFront().normalized()));
 
         projectedCosine = Math.max(InfinitePlaneGizmo.MIN_PROJECTED_COSINE, projectedCosine);
 

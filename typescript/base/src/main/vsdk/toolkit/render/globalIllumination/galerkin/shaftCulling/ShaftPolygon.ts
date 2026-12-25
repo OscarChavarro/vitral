@@ -64,14 +64,15 @@ export class ShaftPolygon {
     The vertices of the polygon, in order (at most MAXIMUM_VERTICES); the
     bounds become the empty box expanded by each of them, in that order
     */
-    public setVertices(inVertices: readonly Vector3Dd[], inNumberOfVertices: number): void {
+    /// BORROW: `inVerticesRef`: valid during the call
+    public setVertices(inVerticesRef: readonly Vector3Dd[], inNumberOfVertices: number): void {
         if (inNumberOfVertices < 0 || inNumberOfVertices > ShaftPolygon.MAXIMUM_VERTICES) {
             Logger.reportMessage(this, Logger.FATAL_ERROR, "setVertices", "Too many vertices for a shaft polygon");
         }
         this.numberOfVertices = inNumberOfVertices;
         this.bounds = AxisAlignedBoundingBox.empty();
         for (let i = 0; i < this.numberOfVertices; i++) {
-            this.vertex[i] = inVertices[i]!;
+            this.vertex[i] = inVerticesRef[i]!;
             this.bounds = this.bounds.expandedBy(this.vertex[i]!);
         }
     }

@@ -75,7 +75,8 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
     component. Colors whose largest component is at most 1e-32 (black, or with
     all components negative) are stored as zero, and so are negative components.
     */
-    private static rgbToRgbe(rgbe: Int32Array, offset: number, r: number, g: number, b: number): void {
+    /// BORROW: `rgbeRef`: valid during the call
+    private static rgbToRgbe(rgbeRef: Int32Array, offset: number, r: number, g: number, b: number): void {
         const C = ImagePersistenceRgbe;
         let d = r > g ? r : g;
         if (b > d) {
@@ -83,10 +84,10 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
         }
 
         if (!(d > 1e-32)) {
-            JavaArray.set(rgbe, offset + C.RED, 0);
-            JavaArray.set(rgbe, offset + C.GREEN, 0);
-            JavaArray.set(rgbe, offset + C.BLUE, 0);
-            JavaArray.set(rgbe, offset + C.EXPONENT, 0);
+            JavaArray.set(rgbeRef, offset + C.RED, 0);
+            JavaArray.set(rgbeRef, offset + C.GREEN, 0);
+            JavaArray.set(rgbeRef, offset + C.BLUE, 0);
+            JavaArray.set(rgbeRef, offset + C.EXPONENT, 0);
             return;
         }
 
@@ -95,20 +96,20 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
         let e = JavaMath.getExponent(d);
         if (e >= 255 - C.EXPONENT_EXCESS) {
             // Too large for the exponent byte: the brightest representable value
-            JavaArray.set(rgbe, offset + C.RED, 255);
-            JavaArray.set(rgbe, offset + C.GREEN, 255);
-            JavaArray.set(rgbe, offset + C.BLUE, 255);
-            JavaArray.set(rgbe, offset + C.EXPONENT, 255);
+            JavaArray.set(rgbeRef, offset + C.RED, 255);
+            JavaArray.set(rgbeRef, offset + C.GREEN, 255);
+            JavaArray.set(rgbeRef, offset + C.BLUE, 255);
+            JavaArray.set(rgbeRef, offset + C.EXPONENT, 255);
             return;
         }
         e++;
         const mantissa = JavaMath.scalb(d, -e);
         d = (mantissa * 255.9999) / d;
 
-        JavaArray.set(rgbe, offset + C.RED, r > 0.0 ? javaIntCast(r * d) & 0xff : 0);
-        JavaArray.set(rgbe, offset + C.GREEN, g > 0.0 ? javaIntCast(g * d) & 0xff : 0);
-        JavaArray.set(rgbe, offset + C.BLUE, b > 0.0 ? javaIntCast(b * d) & 0xff : 0);
-        JavaArray.set(rgbe, offset + C.EXPONENT, (e + C.EXPONENT_EXCESS) & 0xff);
+        JavaArray.set(rgbeRef, offset + C.RED, r > 0.0 ? javaIntCast(r * d) & 0xff : 0);
+        JavaArray.set(rgbeRef, offset + C.GREEN, g > 0.0 ? javaIntCast(g * d) & 0xff : 0);
+        JavaArray.set(rgbeRef, offset + C.BLUE, b > 0.0 ? javaIntCast(b * d) & 0xff : 0);
+        JavaArray.set(rgbeRef, offset + C.EXPONENT, (e + C.EXPONENT_EXCESS) & 0xff);
     }
 
     /**
@@ -125,12 +126,13 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
     Writes a scanline of RGBE pixels: run length encoded by component when its
     width allows it, flat otherwise
     */
-    private static writeScanline(os: OutputStream, scanline: Int32Array, width: number): void {
+    /// BORROW: `scanlineRef`: valid during the call
+    private static writeScanline(os: OutputStream, scanlineRef: Int32Array, width: number): void {
         const C = ImagePersistenceRgbe;
         if (width < C.MINIMUM_ENCODED_SCANLINE_LENGTH || width > C.MAXIMUM_ENCODED_SCANLINE_LENGTH) {
             const flat = new Uint8Array(Math.imul(C.BYTES_PER_PIXEL, width));
             for (let k = 0; k < flat.length; k++) {
-                JavaArray.set(flat, k, JavaArray.get(scanline, k) & 0xff);
+                JavaArray.set(flat, k, JavaArray.get(scanlineRef, k) & 0xff);
             }
             FilePersistenceElement.writeBytes(os, flat);
             return;
@@ -139,6 +141,7 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
         // A component takes at most 2 bytes per pixel plus one: each run (of at
         // least 2 pixels) takes 2 bytes, and each non-run one byte more than its
         // pixels, with at most one non-run more than runs
+        /// OWN: released at the end of this function
         const encoded = new Uint8Array(4 + Math.imul(C.BYTES_PER_PIXEL, 2 * width + 1));
         let n = 0;
 
@@ -159,8 +162,8 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
                         count = 1;
                         count < 127 &&
                         begin + count < width &&
-                        JavaArray.get(scanline, Math.imul(begin + count, C.BYTES_PER_PIXEL) + i) ===
-                            JavaArray.get(scanline, Math.imul(begin, C.BYTES_PER_PIXEL) + i);
+                        JavaArray.get(scanlineRef, Math.imul(begin + count, C.BYTES_PER_PIXEL) + i) ===
+                            JavaArray.get(scanlineRef, Math.imul(begin, C.BYTES_PER_PIXEL) + i);
                         count++
                     ) {
                         // Empty loop body: the condition counts the run
@@ -174,8 +177,8 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
                 if (begin - j > 1 && begin - j < C.MINIMUM_RUN_LENGTH) {
                     let c2 = j + 1;
                     while (
-                        JavaArray.get(scanline, Math.imul(c2++, C.BYTES_PER_PIXEL) + i) ===
-                        JavaArray.get(scanline, Math.imul(j, C.BYTES_PER_PIXEL) + i)
+                        JavaArray.get(scanlineRef, Math.imul(c2++, C.BYTES_PER_PIXEL) + i) ===
+                        JavaArray.get(scanlineRef, Math.imul(j, C.BYTES_PER_PIXEL) + i)
                     ) {
                         if (c2 === begin) {
                             // Short run
@@ -183,7 +186,7 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
                             JavaArray.set(
                                 encoded,
                                 n++,
-                                JavaArray.get(scanline, Math.imul(j, C.BYTES_PER_PIXEL) + i) & 0xff,
+                                JavaArray.get(scanlineRef, Math.imul(j, C.BYTES_PER_PIXEL) + i) & 0xff,
                             );
                             j = begin;
                             break;
@@ -201,7 +204,7 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
                         JavaArray.set(
                             encoded,
                             n++,
-                            JavaArray.get(scanline, Math.imul(j++, C.BYTES_PER_PIXEL) + i) & 0xff,
+                            JavaArray.get(scanlineRef, Math.imul(j++, C.BYTES_PER_PIXEL) + i) & 0xff,
                         );
                     }
                 }
@@ -211,7 +214,7 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
                     JavaArray.set(
                         encoded,
                         n++,
-                        JavaArray.get(scanline, Math.imul(begin, C.BYTES_PER_PIXEL) + i) & 0xff,
+                        JavaArray.get(scanlineRef, Math.imul(begin, C.BYTES_PER_PIXEL) + i) & 0xff,
                     );
                 } else {
                     count = 0;
@@ -226,24 +229,26 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
     Writes the image in RGBE format on the given stream (which is not closed).
     Components below zero are written as zero.
     @param os
-    @param image
+    @param imageRef
     @return true if the image could be written, false otherwise
     @throws Exception when the stream fails
     */
-    public static exportRgbe(os: OutputStream, image: RGBImageFloatUncompressed | null): boolean {
+    /// BORROW: `imageRef`: valid during the call
+    public static exportRgbe(os: OutputStream, imageRef: RGBImageFloatUncompressed | null): boolean {
         const C = ImagePersistenceRgbe;
-        if (image === null || image.getXSize() <= 0 || image.getYSize() <= 0) {
+        if (imageRef === null || imageRef.getXSize() <= 0 || imageRef.getYSize() <= 0) {
             return false;
         }
 
-        const width = image.getXSize();
-        const height = image.getYSize();
+        const width = imageRef.getXSize();
+        const height = imageRef.getYSize();
         C.writeHeader(os, width, height);
 
+        /// OWN: released at the end of this function
         const scanline = new Int32Array(Math.imul(C.BYTES_PER_PIXEL, width));
         for (let y = 0; y < height; y++) {
             for (let x = 0; x < width; x++) {
-                const color = image.getPixel(x, y);
+                const color = imageRef.getPixel(x, y);
                 C.rgbToRgbe(scanline, Math.imul(x, C.BYTES_PER_PIXEL), color.getR(), color.getG(), color.getB());
             }
             C.writeScanline(os, scanline, width);
@@ -251,13 +256,14 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
         return true;
     }
 
-    private static readFully(is: InputStream, buffer: Int32Array, offset: number, length: number): boolean {
+    /// BORROW: `bufferRef`: valid during the call
+    private static readFully(is: InputStream, bufferRef: Int32Array, offset: number, length: number): boolean {
         for (let k = 0; k < length; k++) {
             const value = is.read();
             if (value < 0) {
                 return false;
             }
-            JavaArray.set(buffer, offset + k, value);
+            JavaArray.set(bufferRef, offset + k, value);
         }
         return true;
     }
@@ -382,34 +388,35 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
 
     /**
     Reads the rest of a flat scanline, whose first pixel is already in
-    `scanline`. As in Radiance, a pixel with r = g = b = 1 after the first one is
+    `scanlineRef`. As in Radiance, a pixel with r = g = b = 1 after the first one is
     an "old" run length encoded repeat count of the previous pixel (shifted by 8
     bits for each consecutive count).
     */
-    private static readOldScanline(is: InputStream, scanline: Int32Array, width: number): boolean {
+    /// BORROW: `scanlineRef`: valid during the call
+    private static readOldScanline(is: InputStream, scanlineRef: Int32Array, width: number): boolean {
         const C = ImagePersistenceRgbe;
         let shift = 0;
         let x = 1;
         while (x < width) {
             const pixel = Math.imul(x, C.BYTES_PER_PIXEL);
-            if (!C.readFully(is, scanline, pixel, C.BYTES_PER_PIXEL)) {
+            if (!C.readFully(is, scanlineRef, pixel, C.BYTES_PER_PIXEL)) {
                 return false;
             }
             if (
-                JavaArray.get(scanline, pixel + C.RED) === 1 &&
-                JavaArray.get(scanline, pixel + C.GREEN) === 1 &&
-                JavaArray.get(scanline, pixel + C.BLUE) === 1
+                JavaArray.get(scanlineRef, pixel + C.RED) === 1 &&
+                JavaArray.get(scanlineRef, pixel + C.GREEN) === 1 &&
+                JavaArray.get(scanlineRef, pixel + C.BLUE) === 1
             ) {
                 // Java's long shift: exact in a double for shift <= 24
-                let repeat = JavaArray.get(scanline, pixel + C.EXPONENT) * 2 ** shift;
+                let repeat = JavaArray.get(scanlineRef, pixel + C.EXPONENT) * 2 ** shift;
                 if (shift > 24 || repeat > width - x) {
                     return false;
                 }
                 for (; repeat > 0; repeat--) {
                     C.arraycopy(
-                        scanline,
+                        scanlineRef,
                         Math.imul(x - 1, C.BYTES_PER_PIXEL),
-                        scanline,
+                        scanlineRef,
                         Math.imul(x, C.BYTES_PER_PIXEL),
                         C.BYTES_PER_PIXEL,
                     );
@@ -424,13 +431,14 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
         return true;
     }
 
-    private static readScanline(is: InputStream, scanline: Int32Array, width: number): boolean {
+    /// BORROW: `scanlineRef`: valid during the call
+    private static readScanline(is: InputStream, scanlineRef: Int32Array, width: number): boolean {
         const C = ImagePersistenceRgbe;
         if (width < C.MINIMUM_ENCODED_SCANLINE_LENGTH || width > C.MAXIMUM_ENCODED_SCANLINE_LENGTH) {
-            if (!C.readFully(is, scanline, 0, C.BYTES_PER_PIXEL)) {
+            if (!C.readFully(is, scanlineRef, 0, C.BYTES_PER_PIXEL)) {
                 return false;
             }
-            return C.readOldScanline(is, scanline, width);
+            return C.readOldScanline(is, scanlineRef, width);
         }
 
         const start = new Int32Array(C.BYTES_PER_PIXEL);
@@ -439,8 +447,8 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
         }
         if (JavaArray.get(start, 0) !== 2 || JavaArray.get(start, 1) !== 2 || (JavaArray.get(start, 2) & 0x80) !== 0) {
             // Not run length encoded by component: a flat (or old) scanline
-            C.arraycopy(start, 0, scanline, 0, C.BYTES_PER_PIXEL);
-            return C.readOldScanline(is, scanline, width);
+            C.arraycopy(start, 0, scanlineRef, 0, C.BYTES_PER_PIXEL);
+            return C.readOldScanline(is, scanlineRef, width);
         }
         if (((JavaArray.get(start, 2) << 8) | JavaArray.get(start, 3)) !== width) {
             return false;
@@ -461,7 +469,7 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
                         return false;
                     }
                     for (let k = 0; k < count; k++) {
-                        JavaArray.set(scanline, Math.imul(x++, C.BYTES_PER_PIXEL) + i, value);
+                        JavaArray.set(scanlineRef, Math.imul(x++, C.BYTES_PER_PIXEL) + i, value);
                     }
                 } else {
                     // Non-run
@@ -473,7 +481,7 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
                         if (value < 0) {
                             return false;
                         }
-                        JavaArray.set(scanline, Math.imul(x++, C.BYTES_PER_PIXEL) + i, value);
+                        JavaArray.set(scanlineRef, Math.imul(x++, C.BYTES_PER_PIXEL) + i, value);
                     }
                 }
             }
@@ -488,6 +496,7 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
     class can read
     @throws Exception when the stream fails
     */
+    /// OWN (return): new object; the caller owns it
     public static importRgbe(is: InputStream): RGBImageFloatUncompressed | null {
         const C = ImagePersistenceRgbe;
         const size = C.readHeader(is);
@@ -497,11 +506,13 @@ export class ImagePersistenceRgbe extends FilePersistenceElement {
         const width = JavaArray.get(size, 0);
         const height = JavaArray.get(size, 1);
 
+        /// OWN: returned to the caller
         const image = new RGBImageFloatUncompressed();
         if (!image.initNoFill(width, height)) {
             return null;
         }
 
+        /// OWN: released at the end of this function
         const scanline = new Int32Array(Math.imul(C.BYTES_PER_PIXEL, width));
         for (let y = 0; y < height; y++) {
             if (!C.readScanline(is, scanline, width)) {

@@ -115,10 +115,11 @@ export class PlanarFace extends FundamentalEntity {
     invalid (see getStatus) for any other vertex count or when the polygon is
     degenerate (its normal cannot be computed)
     */
-    public constructor(inNumberOfVertices: number, inPositions: Vector3Dd[]);
-    public constructor(inNumberOfVertices?: number, inPositions?: Vector3Dd[]) {
+    /// BORROW: `inPositionsRef`: valid during the call
+    public constructor(inNumberOfVertices: number, inPositionsRef: Vector3Dd[]);
+    public constructor(inNumberOfVertices?: number, inPositionsRef?: Vector3Dd[]) {
         super();
-        if (inNumberOfVertices === undefined || inPositions === undefined) {
+        if (inNumberOfVertices === undefined || inPositionsRef === undefined) {
             return;
         }
         if (inNumberOfVertices !== 3 && inNumberOfVertices !== 4) {
@@ -127,9 +128,9 @@ export class PlanarFace extends FundamentalEntity {
         }
         this.numberOfVertices = inNumberOfVertices;
         for (let i = 0; i < this.numberOfVertices; i++) {
-            this.positionX[i] = inPositions[i]!.x();
-            this.positionY[i] = inPositions[i]!.y();
-            this.positionZ[i] = inPositions[i]!.z();
+            this.positionX[i] = inPositionsRef[i]!.x();
+            this.positionY[i] = inPositionsRef[i]!.y();
+            this.positionZ[i] = inPositionsRef[i]!.z();
         }
 
         if (!this.computeNormal()) {
@@ -331,7 +332,8 @@ export class PlanarFace extends FundamentalEntity {
     one. Returns false when there is no real solution, or both or none are in the
     interval (numerical inaccuracy); a best guess is returned then
     */
-    private static solveQuadraticUnitInterval(A: number, B: number, C: number, x: number[]): boolean {
+    /// BORROW: `xRef`: valid during the call
+    private static solveQuadraticUnitInterval(A: number, B: number, C: number, xRef: number[]): boolean {
         const TOLERANCE = PlanarFace.TOLERANCE;
         let D = B * B - 4.0 * A * C;
         let x1: number;
@@ -343,7 +345,7 @@ export class PlanarFace extends FundamentalEntity {
             x2 = -C / B;
         } else {
             if (D < -TOLERANCE * TOLERANCE) {
-                x[0] = -B / (2 * A);
+                xRef[0] = -B / (2 * A);
                 Logger.reportMessage(
                     "Patch",
                     Logger.ERROR,
@@ -351,7 +353,7 @@ export class PlanarFace extends FundamentalEntity {
                     JavaString.format(
                         "Bi-linear->Uniform mapping has negative discriminant D = %g.\nTaking 0 as discriminant and %g as solution.",
                         D,
-                        x[0],
+                        xRef[0],
                     ).toString(),
                 );
                 return false;
@@ -363,14 +365,14 @@ export class PlanarFace extends FundamentalEntity {
             x2 = (-B - D) * A;
 
             if (x1 > -TOLERANCE && x1 < 1.0 + TOLERANCE) {
-                x[0] = x1;
+                xRef[0] = x1;
                 // Both in the interval: ambiguous, x1 taken
                 return !(x2 > -TOLERANCE && x2 < 1.0 + TOLERANCE);
             }
         }
 
         if (x2 > -TOLERANCE && x2 < 1.0 + TOLERANCE) {
-            x[0] = x2;
+            xRef[0] = x2;
             return true;
         }
 
@@ -381,22 +383,22 @@ export class PlanarFace extends FundamentalEntity {
         } else {
             d = -x1;
         }
-        x[0] = x1;
+        xRef[0] = x1;
         if (x2 > 1.0) {
             if (x2 - 1.0 < d) {
-                x[0] = x2;
+                xRef[0] = x2;
             }
         } else {
             if (0.0 - x2 < d) {
-                x[0] = x2;
+                xRef[0] = x2;
             }
         }
 
-        if (x[0]! < 0.0) {
-            x[0] = 0.0;
+        if (xRef[0]! < 0.0) {
+            xRef[0] = 0.0;
         }
-        if (x[0]! > 1.0) {
-            x[0] = 1.0;
+        if (xRef[0]! > 1.0) {
+            xRef[0] = 1.0;
         }
         return false;
     }
@@ -405,9 +407,10 @@ export class PlanarFace extends FundamentalEntity {
     Position i projected along the dominant axis: the two coordinates are
     written to vertices[offset] and vertices[offset + 1]
     */
-    public projectedPosition(i: number, vertices: Float64Array, offset: number): void {
-        vertices[offset] = this.dominantAxis === 0 ? this.positionY[i]! : this.positionX[i]!;
-        vertices[offset + 1] = this.dominantAxis === 2 ? this.positionY[i]! : this.positionZ[i]!;
+    /// BORROW: `verticesRef`: valid during the call
+    public projectedPosition(i: number, verticesRef: Float64Array, offset: number): void {
+        verticesRef[offset] = this.dominantAxis === 0 ? this.positionY[i]! : this.positionX[i]!;
+        verticesRef[offset + 1] = this.dominantAxis === 2 ? this.positionY[i]! : this.positionZ[i]!;
     }
 
     // A point projected along the dominant axis, first and second coordinate
@@ -425,25 +428,27 @@ export class PlanarFace extends FundamentalEntity {
     private static readonly parameterScratch = new Float64Array(2);
     private static readonly vertexScratch = new Float64Array(2 * PlanarFace.MAXIMUM_VERTICES);
 
-    private triangleParameters(x: number, y: number, z: number, uv: Float64Array): boolean {
+    /// BORROW: `uvRef`: valid during the call
+    private triangleParameters(x: number, y: number, z: number, uvRef: Float64Array): boolean {
         const vertices = PlanarFace.vertexScratch;
         for (let i = 0; i < 3; i++) {
             this.projectedPosition(i, vertices, 2 * i);
         }
         // (0, 0) when the point is rejected early, as the fresh Vector2Dd of
         // the source
-        uv[0] = 0.0;
-        uv[1] = 0.0;
+        uvRef[0] = 0.0;
+        uvRef[1] = 0.0;
         return PlanarFaceParametrization.triangle(
             this.projectedPointA(x, y),
             this.projectedPointB(y, z),
             vertices,
             0,
-            uv,
+            uvRef,
         );
     }
 
-    private quadrilateralParameters(x: number, y: number, z: number, uv: Float64Array): boolean {
+    /// BORROW: `uvRef`: valid during the call
+    private quadrilateralParameters(x: number, y: number, z: number, uvRef: Float64Array): boolean {
         const vertices = PlanarFace.vertexScratch;
         for (let i = 0; i < 4; i++) {
             this.projectedPosition(i, vertices, 2 * i);
@@ -453,7 +458,7 @@ export class PlanarFace extends FundamentalEntity {
             this.projectedPointB(y, z),
             vertices,
             0,
-            uv,
+            uvRef,
         );
     }
 
@@ -580,9 +585,10 @@ export class PlanarFace extends FundamentalEntity {
     travels against the normal, PARALLEL within EPSILON. The dot product of the
     normal with the direction is written to normalDotDirection[0]
     */
-    public sideFacing(direction: Vector3Dd, normalDotDirection: number[]): PlanarFace.Side {
+    /// BORROW: `normalDotDirectionRef`: valid during the call
+    public sideFacing(direction: Vector3Dd, normalDotDirectionRef: number[]): PlanarFace.Side {
         const d = this.normalX * direction.x() + this.normalY * direction.y() + this.normalZ * direction.z();
-        normalDotDirection[0] = d;
+        normalDotDirectionRef[0] = d;
         if (d > PlanarFace.EPSILON) {
             return PlanarFace.Side.BACK;
         }
@@ -610,6 +616,7 @@ export class PlanarFace extends FundamentalEntity {
     lies in [minimumDistance, maximumDistance] and the point is inside the face;
     returns false otherwise (the hit is then unspecified)
     */
+    /// BORROW: `hitRef`: valid during the call
     public rayHit(
         origin: Vector3Dd,
         direction: Vector3Dd,
@@ -617,7 +624,7 @@ export class PlanarFace extends FundamentalEntity {
         acceptBack: boolean,
         minimumDistance: number,
         maximumDistance: number,
-        hit: PlanarFace.RayHit,
+        hitRef: PlanarFace.RayHit,
     ): boolean {
         return this.rayHitComponents(
             origin.x(),
@@ -630,7 +637,7 @@ export class PlanarFace extends FundamentalEntity {
             acceptBack,
             minimumDistance,
             maximumDistance,
-            hit,
+            hitRef,
         );
     }
 
@@ -638,6 +645,7 @@ export class PlanarFace extends FundamentalEntity {
     rayHit with the origin and direction given by their components
     (TypeScript only: spares the caller two Vector3Dd per ray).
     */
+    /// BORROW: `hitRef`: valid during the call
     public rayHitComponents(
         ox: number,
         oy: number,
@@ -649,7 +657,7 @@ export class PlanarFace extends FundamentalEntity {
         acceptBack: boolean,
         minimumDistance: number,
         maximumDistance: number,
-        hit: PlanarFace.RayHit,
+        hitRef: PlanarFace.RayHit,
     ): boolean {
         // sideFacing
         const normalDotDirection = this.normalX * dx + this.normalY * dy + this.normalZ * dz;
@@ -677,12 +685,12 @@ export class PlanarFace extends FundamentalEntity {
         const pointX = ox + distance * dx;
         const pointY = oy + distance * dy;
         const pointZ = oz + distance * dz;
-        hit.setSide(side);
-        hit.setDistance(distance);
-        hit.setPoint(pointX, pointY, pointZ);
+        hitRef.setSide(side);
+        hitRef.setDistance(distance);
+        hitRef.setPoint(pointX, pointY, pointZ);
         const uv = PlanarFace.parameterScratch;
         const inside = this.parametersOfPoint(pointX, pointY, pointZ, uv);
-        hit.setParameters(uv[0]!, uv[1]!);
+        hitRef.setParameters(uv[0]!, uv[1]!);
         return inside;
     }
 }

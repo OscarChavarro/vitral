@@ -75,14 +75,15 @@ export class WadArchivePersistence {
     */
     public static importHeader(input: PersistenceElement): WadHeader {
         WadArchivePersistence.check(() => input.seek(0), "seek the header");
-        const directoryLabel = input.startLabel(WadArchivePersistence.DIRECTORY_TYPE, "header");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const directoryLabelRef = input.startLabel(WadArchivePersistence.DIRECTORY_TYPE, "header");
         const identification = WadArchivePersistence.check(
             () => input.readFixedSizeAsciiString(WadArchivePersistence.IDENTIFICATION_SIZE),
             "read the header",
         );
         const count = WadArchivePersistence.readInt(input);
         const directoryPosition = WadArchivePersistence.readInt(input);
-        input.endLabel(directoryLabel);
+        input.endLabel(directoryLabelRef);
         if (count < 0 || directoryPosition < 0) {
             throw new IOException("WadArchivePersistence: not a WAD file");
         }
@@ -96,9 +97,11 @@ export class WadArchivePersistence {
         const count = header.getLumpCount();
         const identification = header.getIdentification();
         const lumps = new ArrayList<WadLump>(count);
-        const lumpsLabel = input.startLabel(WadArchivePersistence.DIRECTORY_TYPE, "lumps");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+        const lumpsLabelRef = input.startLabel(WadArchivePersistence.DIRECTORY_TYPE, "lumps");
         for (let i = 0; i < count; i++) {
-            const label = input.startLabel(WadArchivePersistence.LUMP_TYPE, "lump");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it
+            const labelRef = input.startLabel(WadArchivePersistence.LUMP_TYPE, "lump");
             const position = WadArchivePersistence.readInt(input);
             const size = WadArchivePersistence.readInt(input);
             const name = WadArchivePersistence.check(
@@ -106,9 +109,9 @@ export class WadArchivePersistence {
                 "read the directory",
             );
             lumps.add(new WadLump(name, position, size));
-            input.endLabel(label);
+            input.endLabel(labelRef);
         }
-        input.endLabel(lumpsLabel);
+        input.endLabel(lumpsLabelRef);
         return new WadDirectory(identification, lumps);
     }
 
@@ -117,6 +120,7 @@ export class WadArchivePersistence {
         if (lump.getSize() <= 0) {
             return bytes;
         }
+        /// OWN: released at the end of this function
         const data = new Uint8Array(lump.getSize());
         WadArchivePersistence.check(() => {
             input.seek(lump.getPosition());

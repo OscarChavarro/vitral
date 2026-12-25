@@ -42,6 +42,7 @@ export class PolyhedralBoundedSolidFieldConstructions {
     @return the polyhedral approximation of the solid inside the box, or null
     if it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller owns it
     public static createFromScalarField(
         field: (point: Vector3Dd) => number,
         minimum: Vector3Dd,
@@ -93,6 +94,7 @@ export class PolyhedralBoundedSolidFieldConstructions {
     @param divisions number of grid cells along the largest side of the box
     @return the polyhedral approximation of the solid, or null if it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller owns it
     public static createFromBoundedScalarField(
         field: (point: Vector3Dd) => number,
         minimum: Vector3Dd,
@@ -125,6 +127,7 @@ export class PolyhedralBoundedSolidFieldConstructions {
     nodes on the border of the grid are taken as outside
     @return the polyhedral approximation of the solid, or null if it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller owns it
     public static createFromSampledField(
         nodesX: number,
         nodesY: number,
@@ -228,8 +231,9 @@ class _Polygonizer {
                         continue;
                     }
                     let largestDifference = 0;
-                    for (const offset of _Polygonizer.TETRAHEDRA_NEIGHBORS) {
-                        const w = original[this.nodeIndex(i + offset[0]!, j + offset[1]!, k + offset[2]!)]!;
+                    /// BORROW: element of `_Polygonizer.TETRAHEDRA_NEIGHBORS`; valid in this function
+                    for (const offsetRef of _Polygonizer.TETRAHEDRA_NEIGHBORS) {
+                        const w = original[this.nodeIndex(i + offsetRef[0]!, j + offsetRef[1]!, k + offsetRef[2]!)]!;
                         if (Double.isFinite(w)) {
                             largestDifference = Math.max(largestDifference, Math.abs(w - v));
                         }
@@ -301,6 +305,7 @@ class _Polygonizer {
         return index;
     }
 
+    /// OWN (return): new solid, null when it can not be built; the caller owns it
     public build(): PolyhedralBoundedSolid | null {
         const corners = new Int32Array(8);
 
@@ -310,12 +315,13 @@ class _Polygonizer {
                     for (let c = 0; c < 8; c++) {
                         corners[c] = this.nodeIndex(i + (c & 1), j + ((c >> 1) & 1), k + ((c >> 2) & 1));
                     }
-                    for (const tetrahedron of _Polygonizer.TETRAHEDRA) {
+                    /// BORROW: element of `_Polygonizer.TETRAHEDRA`; valid in this function
+                    for (const tetrahedronRef of _Polygonizer.TETRAHEDRA) {
                         this.polygonizeTetrahedron(
-                            corners[tetrahedron[0]!]!,
-                            corners[tetrahedron[1]!]!,
-                            corners[tetrahedron[2]!]!,
-                            corners[tetrahedron[3]!]!,
+                            corners[tetrahedronRef[0]!]!,
+                            corners[tetrahedronRef[1]!]!,
+                            corners[tetrahedronRef[2]!]!,
+                            corners[tetrahedronRef[3]!]!,
                         );
                     }
                 }
@@ -380,10 +386,11 @@ class _Polygonizer {
         }
     }
 
-    private centroid(nodes: Int32Array, count: number): Vector3Dd {
+    /// BORROW: `nodesRef`: valid during the call
+    private centroid(nodesRef: Int32Array, count: number): Vector3Dd {
         let sum = new Vector3Dd(0, 0, 0);
         for (let i = 0; i < count; i++) {
-            sum = sum.add(this.nodePosition(nodes[i]!));
+            sum = sum.add(this.nodePosition(nodesRef[i]!));
         }
         return sum.multiply(1.0 / count);
     }

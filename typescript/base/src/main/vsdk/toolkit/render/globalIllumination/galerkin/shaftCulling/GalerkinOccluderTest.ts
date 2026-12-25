@@ -29,18 +29,19 @@ export class GalerkinOccluderTest {
     private constructor() {}
 
     /** The test of a bounding box before the faces or children inside it */
+    /// BORROW: `rayRef`, `maximumDistanceRef`: valid during the call
     private static boundsPreTest(
         bounds: AxisAlignedBoundingBox,
-        ray: Ray,
+        rayRef: Ray,
         minimumDistance: number,
-        maximumDistance: number[],
+        maximumDistanceRef: number[],
         epsilon: number,
     ): boolean {
-        const start = ray.getOrigin().add(ray.getDirection().multiply(minimumDistance));
+        const start = rayRef.getOrigin().add(rayRef.getDirection().multiply(minimumDistance));
         if (!bounds.containsPointWithTolerance(start, 0.0)) {
             const tMinimum = [minimumDistance];
-            const tMaximum = [maximumDistance[0]!];
-            if (!bounds.clipRaySegment(ray, tMinimum, tMaximum, epsilon)) {
+            const tMaximum = [maximumDistanceRef[0]!];
+            if (!bounds.clipRaySegment(rayRef, tMinimum, tMaximum, epsilon)) {
                 return false;
             }
         }
@@ -52,14 +53,15 @@ export class GalerkinOccluderTest {
     from the sides accepted; on a hit maximumDistance[0] becomes its distance.
     An excluded face is never hit.
     */
+    /// BORROW: `rayRef`, `maximumDistanceRef`: valid during the call
     public static faceHit(
         faces: GalerkinFaceTable,
         face: number,
-        ray: Ray,
+        rayRef: Ray,
         acceptFront: boolean,
         acceptBack: boolean,
         minimumDistance: number,
-        maximumDistance: number[],
+        maximumDistanceRef: number[],
         exclusions: GalerkinRayExclusions,
     ): boolean {
         if (exclusions.excludesFace(face)) {
@@ -70,29 +72,30 @@ export class GalerkinOccluderTest {
             faces
                 .getFace(face)
                 .rayHit(
-                    ray.getOrigin(),
-                    ray.getDirection(),
+                    rayRef.getOrigin(),
+                    rayRef.getDirection(),
                     acceptFront,
                     acceptBack,
                     minimumDistance,
-                    maximumDistance[0]!,
+                    maximumDistanceRef[0]!,
                     hit,
                 )
         ) {
-            maximumDistance[0] = hit.getDistance();
+            maximumDistanceRef[0] = hit.getDistance();
             return true;
         }
         return false;
     }
 
     /** The first face of the node faces (a primitive node) hit from the front, or -1 */
+    /// BORROW: `rayRef`, `maximumDistanceRef`: valid during the call
     public static nodeFacesFirstHit(
         faces: GalerkinFaceTable,
         geometries: GalerkinGeometryTable,
         node: number,
-        ray: Ray,
+        rayRef: Ray,
         minimumDistance: number,
-        maximumDistance: number[],
+        maximumDistanceRef: number[],
         exclusions: GalerkinRayExclusions,
     ): number {
         for (let k = 0; k < geometries.getNumberOfItems(node); k++) {
@@ -101,11 +104,11 @@ export class GalerkinOccluderTest {
                 GalerkinOccluderTest.faceHit(
                     faces,
                     face,
-                    ray,
+                    rayRef,
                     true,
                     false,
                     minimumDistance,
-                    maximumDistance,
+                    maximumDistanceRef,
                     exclusions,
                 )
             ) {
@@ -120,13 +123,14 @@ export class GalerkinOccluderTest {
     skipped when excluded or when the ray misses its bounding box; a mesh tests
     its faces directly
     */
+    /// BORROW: `rayRef`, `maximumDistanceRef`: valid during the call
     private static nodeFirstHit(
         faces: GalerkinFaceTable,
         geometries: GalerkinGeometryTable,
         node: number,
-        ray: Ray,
+        rayRef: Ray,
         minimumDistance: number,
-        maximumDistance: number[],
+        maximumDistanceRef: number[],
         exclusions: GalerkinRayExclusions,
         epsilon: number,
     ): number {
@@ -139,9 +143,9 @@ export class GalerkinOccluderTest {
                 geometries.isBounded(node) &&
                 !GalerkinOccluderTest.boundsPreTest(
                     geometries.getBounds(node),
-                    ray,
+                    rayRef,
                     minimumDistance,
-                    maximumDistance,
+                    maximumDistanceRef,
                     epsilon,
                 )
             ) {
@@ -155,9 +159,9 @@ export class GalerkinOccluderTest {
                     faces,
                     geometries,
                     geometries.getItem(node, k),
-                    ray,
+                    rayRef,
                     minimumDistance,
-                    maximumDistance,
+                    maximumDistanceRef,
                     exclusions,
                     epsilon,
                 );
@@ -171,33 +175,34 @@ export class GalerkinOccluderTest {
             faces,
             geometries,
             node,
-            ray,
+            rayRef,
             minimumDistance,
-            maximumDistance,
+            maximumDistanceRef,
             exclusions,
         );
     }
 
     /** The first face of the candidate list hit from the front, or -1 */
+    /// BORROW: `candidatesRef`, `rayRef`, `maximumDistanceRef`: valid during the call
     public static candidatesFirstHit(
         faces: GalerkinFaceTable,
         geometries: GalerkinGeometryTable,
-        candidates: GalerkinCandidateList | null,
-        ray: Ray,
+        candidatesRef: GalerkinCandidateList | null,
+        rayRef: Ray,
         minimumDistance: number,
-        maximumDistance: number[],
+        maximumDistanceRef: number[],
         exclusions: GalerkinRayExclusions,
         epsilon: number,
     ): number {
-        for (let i = 0; candidates !== null && i < candidates.size(); i++) {
-            if (!candidates.isFaceSet(i)) {
+        for (let i = 0; candidatesRef !== null && i < candidatesRef.size(); i++) {
+            if (!candidatesRef.isFaceSet(i)) {
                 const hit = GalerkinOccluderTest.nodeFirstHit(
                     faces,
                     geometries,
-                    candidates.getNode(i),
-                    ray,
+                    candidatesRef.getNode(i),
+                    rayRef,
                     minimumDistance,
-                    maximumDistance,
+                    maximumDistanceRef,
                     exclusions,
                     epsilon,
                 );
@@ -210,10 +215,10 @@ export class GalerkinOccluderTest {
             // A face set made by shaft culling is never excluded as a whole
             if (
                 !GalerkinOccluderTest.boundsPreTest(
-                    candidates.getBounds(i),
-                    ray,
+                    candidatesRef.getBounds(i),
+                    rayRef,
                     minimumDistance,
-                    maximumDistance,
+                    maximumDistanceRef,
                     epsilon,
                 )
             ) {
@@ -221,11 +226,11 @@ export class GalerkinOccluderTest {
             }
             const hit = GalerkinOccluderTest.faceSetFirstHit(
                 faces,
-                candidates,
+                candidatesRef,
                 i,
-                ray,
+                rayRef,
                 minimumDistance,
-                maximumDistance,
+                maximumDistanceRef,
                 exclusions,
             );
             if (hit >= 0) {
@@ -236,13 +241,14 @@ export class GalerkinOccluderTest {
     }
 
     /** The first face of a face set of the candidate list hit from the front, or -1 */
+    /// BORROW: `rayRef`, `maximumDistanceRef`: valid during the call
     public static faceSetFirstHit(
         faces: GalerkinFaceTable,
         candidates: GalerkinCandidateList,
         entry: number,
-        ray: Ray,
+        rayRef: Ray,
         minimumDistance: number,
-        maximumDistance: number[],
+        maximumDistanceRef: number[],
         exclusions: GalerkinRayExclusions,
     ): number {
         for (let k = 0; k < candidates.getNumberOfFaces(entry); k++) {
@@ -251,11 +257,11 @@ export class GalerkinOccluderTest {
                 GalerkinOccluderTest.faceHit(
                     faces,
                     face,
-                    ray,
+                    rayRef,
                     true,
                     false,
                     minimumDistance,
-                    maximumDistance,
+                    maximumDistanceRef,
                     exclusions,
                 )
             ) {

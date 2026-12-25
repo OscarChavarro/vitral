@@ -11,6 +11,7 @@ accepted. `undefined` stands for the Java null of the empty deque.
 export class ArrayDeque<E> implements Iterable<E> {
     private static readonly MIN_INITIAL_CAPACITY: number = 16;
 
+    /// OWN: part of this object until `ArrayDeque.doubleCapacity`
     private elements: (E | undefined)[] = [];
     private head = 0;
     private tail = 0;

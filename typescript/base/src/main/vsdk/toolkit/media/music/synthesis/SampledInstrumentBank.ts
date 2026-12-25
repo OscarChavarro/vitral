@@ -13,9 +13,12 @@ so that a music may have only the ones that it plays (`SampledInstrumentMap.getF
 export class SampledInstrumentBank {
     private readonly map: SampledInstrumentMap;
     private readonly files: ArrayList<string>;
+    /// OWN: elements are part of this object; released with it
     private readonly instruments: ArrayList<SampledInstrument>;
-    private readonly programs: (SampledInstrument | null)[];
-    private readonly percussions: (SampledInstrument | null)[];
+    /// ARENA: elements of the list `instruments` of this bank, or null; released with the bank
+    private readonly programsRef: (SampledInstrument | null)[];
+    /// ARENA: elements of the list `instruments` of this bank, or null; released with the bank
+    private readonly percussionsRef: (SampledInstrument | null)[];
 
     /**
     Without any instrument yet
@@ -24,8 +27,8 @@ export class SampledInstrumentBank {
         this.map = inMap;
         this.files = new ArrayList<string>();
         this.instruments = new ArrayList<SampledInstrument>();
-        this.programs = new Array<SampledInstrument | null>(GeneralMidi.PROGRAMS).fill(null);
-        this.percussions = new Array<SampledInstrument | null>(GeneralMidi.KEYS).fill(null);
+        this.programsRef = new Array<SampledInstrument | null>(GeneralMidi.PROGRAMS).fill(null);
+        this.percussionsRef = new Array<SampledInstrument | null>(GeneralMidi.KEYS).fill(null);
     }
 
     public getMap(): SampledInstrumentMap {
@@ -44,17 +47,18 @@ export class SampledInstrumentBank {
     /**
     The instrument of a file of the map, which had none
     */
+    /// OWN: `instrument`: ownership passes to this bank; released with it
     public addInstrument(file: string, instrument: SampledInstrument): void {
         this.files.add(file);
         this.instruments.add(instrument);
         for (let i = 0; i < GeneralMidi.PROGRAMS; i++) {
             if (this.map.getProgramFile(i) === file) {
-                this.programs[i] = instrument;
+                this.programsRef[i] = instrument;
             }
         }
         for (let i = 0; i < GeneralMidi.KEYS; i++) {
             if (this.map.getPercussionFile(i) === file) {
-                this.percussions[i] = instrument;
+                this.percussionsRef[i] = instrument;
             }
         }
     }
@@ -77,14 +81,16 @@ export class SampledInstrumentBank {
     /**
     The instrument of a program, or null
     */
+    /// BORROW (return): instrument owned by this bank, or null; valid while the bank lives
     public getProgram(program: number): SampledInstrument | null {
-        return this.programs[program]!;
+        return this.programsRef[program]!;
     }
 
     /**
     The instrument of a key of the percussion channel, or null
     */
+    /// BORROW (return): instrument owned by this bank, or null; valid while the bank lives
     public getPercussion(key: number): SampledInstrument | null {
-        return this.percussions[key]!;
+        return this.percussionsRef[key]!;
     }
 }

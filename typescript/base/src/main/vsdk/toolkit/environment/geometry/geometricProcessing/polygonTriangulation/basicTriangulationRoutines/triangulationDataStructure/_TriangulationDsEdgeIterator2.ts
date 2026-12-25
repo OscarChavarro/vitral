@@ -19,58 +19,68 @@ import type { _TriangulationDataStructure2 } from "./_TriangulationDataStructure
 type Edge = _HandlePair<_DelaunayMeshFaceBase2, number>;
 
 export class _TriangulationDsEdgeIterator2 implements _SequenceIterator<Edge> {
-    private readonly dataStructure: _TriangulationDataStructure2;
+    /// BORROW: triangulation of the caller; must outlive this object
+    private readonly dataStructureRef: _TriangulationDataStructure2;
     private readonly pos: _CompactContainerIterator<_DelaunayMeshFaceBase2>;
     private edgeIndex: number;
 
+    /// BORROW: `dataStructureRef`: kept in attribute `dataStructureRef`
+    /// BORROW: `posRef`: kept in attribute `pos`; must outlive this object
     private constructor(
-        dataStructure: _TriangulationDataStructure2,
-        pos: _CompactContainerIterator<_DelaunayMeshFaceBase2>,
+        dataStructureRef: _TriangulationDataStructure2,
+        posRef: _CompactContainerIterator<_DelaunayMeshFaceBase2>,
         edgeIndex: number,
     ) {
-        this.dataStructure = dataStructure;
-        this.pos = pos;
+        this.dataStructureRef = dataStructureRef;
+        this.pos = posRef;
         this.edgeIndex = edgeIndex;
     }
 
-    public static begin(dataStructure: _TriangulationDataStructure2): _TriangulationDsEdgeIterator2 {
-        if (dataStructure.dimension() <= 0) {
+    /// BORROW: `dataStructureRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static begin(dataStructureRef: _TriangulationDataStructure2): _TriangulationDsEdgeIterator2 {
+        if (dataStructureRef.dimension() <= 0) {
             // there is no edge
-            return new _TriangulationDsEdgeIterator2(dataStructure, dataStructure.faces().end(), 0);
+            return new _TriangulationDsEdgeIterator2(dataStructureRef, dataStructureRef.faces().end(), 0);
         }
+        /// OWN: returned to the caller
         const first = new _TriangulationDsEdgeIterator2(
-            dataStructure,
-            dataStructure.faces().begin(),
-            dataStructure.dimension() === 1 ? 2 : 0,
+            dataStructureRef,
+            dataStructureRef.faces().begin(),
+            dataStructureRef.dimension() === 1 ? 2 : 0,
         );
-        while (!first.pos.equals(dataStructure.faces().end()) && !first.associatedEdge()) {
+        while (!first.pos.equals(dataStructureRef.faces().end()) && !first.associatedEdge()) {
             first.advance();
         }
         return first;
     }
 
-    public static end(dataStructure: _TriangulationDataStructure2): _TriangulationDsEdgeIterator2 {
+    /// BORROW: `dataStructureRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static end(dataStructureRef: _TriangulationDataStructure2): _TriangulationDsEdgeIterator2 {
         return new _TriangulationDsEdgeIterator2(
-            dataStructure,
-            dataStructure.faces().end(),
-            dataStructure.dimension() === 1 ? 2 : 0,
+            dataStructureRef,
+            dataStructureRef.faces().end(),
+            dataStructureRef.dimension() === 1 ? 2 : 0,
         );
     }
 
+    /// OWN (return): new object; the caller owns it
     public copy(): _TriangulationDsEdgeIterator2 {
-        return new _TriangulationDsEdgeIterator2(this.dataStructure, this.pos.copy(), this.edgeIndex);
+        return new _TriangulationDsEdgeIterator2(this.dataStructureRef, this.pos.copy(), this.edgeIndex);
     }
 
-    public equals(other: _TriangulationDsEdgeIterator2): boolean {
+    /// BORROW: `otherRef`: valid during the call
+    public equals(otherRef: _TriangulationDsEdgeIterator2): boolean {
         return (
-            this.dataStructure === other.dataStructure &&
-            this.pos.equals(other.pos) &&
-            this.edgeIndex === other.edgeIndex
+            this.dataStructureRef === otherRef.dataStructureRef &&
+            this.pos.equals(otherRef.pos) &&
+            this.edgeIndex === otherRef.edgeIndex
         );
     }
 
     private advance(): void {
-        if (this.dataStructure.dimension() === 1) {
+        if (this.dataStructureRef.dimension() === 1) {
             this.pos.increment();
         } else if (this.edgeIndex === 2) {
             this.edgeIndex = 0;
@@ -81,7 +91,7 @@ export class _TriangulationDsEdgeIterator2 implements _SequenceIterator<Edge> {
     }
 
     private associatedEdge(): boolean {
-        if (this.dataStructure.dimension() === 1) {
+        if (this.dataStructureRef.dimension() === 1) {
             return true;
         }
         const face = this.pos.get();
@@ -91,7 +101,7 @@ export class _TriangulationDsEdgeIterator2 implements _SequenceIterator<Edge> {
     public increment(): void {
         do {
             this.advance();
-        } while (!this.pos.equals(this.dataStructure.faces().end()) && !this.associatedEdge());
+        } while (!this.pos.equals(this.dataStructureRef.faces().end()) && !this.associatedEdge());
     }
 
     /** A new object each time. */

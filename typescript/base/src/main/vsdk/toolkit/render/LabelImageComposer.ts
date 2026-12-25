@@ -41,17 +41,18 @@ export class LabelImageComposer {
     private constructor() {}
 
     /**
-    @param bytes UTF-8 text (it ends at its first zero byte, if any)
+    @param bytesRef UTF-8 text (it ends at its first zero byte, if any)
     @return its code points; a lead byte takes the continuation bytes that
     follow it, up to the ones it announces (malformed sequences are not
     rejected)
     */
-    public static decodeUtf8(bytes: ArrayLike<number>): number[] {
+    /// BORROW: `bytesRef`: valid during the call
+    public static decodeUtf8(bytesRef: ArrayLike<number>): number[] {
         const codePoints: number[] = [];
         let i: number = 0;
 
-        while (i < bytes.length && bytes[i] !== 0) {
-            let c: number = bytes[i]! & 0xff;
+        while (i < bytesRef.length && bytesRef[i] !== 0) {
+            let c: number = bytesRef[i]! & 0xff;
             let extra: number = 0;
 
             if ((c & 0xe0) === 0xc0) {
@@ -65,8 +66,8 @@ export class LabelImageComposer {
                 extra = 3;
             }
             i++;
-            for (; extra > 0 && i < bytes.length && (bytes[i]! & 0xc0) === 0x80; extra--, i++) {
-                c = (c << 6) | (bytes[i]! & 0x3f);
+            for (; extra > 0 && i < bytesRef.length && (bytesRef[i]! & 0xc0) === 0x80; extra--, i++) {
+                c = (c << 6) | (bytesRef[i]! & 0x3f);
             }
             codePoints.push(c);
         }
@@ -93,10 +94,10 @@ export class LabelImageComposer {
     /**
     Accumulates the coverage of a glyph: each covered pixel keeps the maximum
     of its coverage and the glyph's; the pixels out of the label are skipped.
-    @param coverage coverage of the label (0 to 255), row by row from the top
+    @param coverageRef coverage of the label (0 to 255), row by row from the top
     @param width width of the label
     @param height height of the label
-    @param glyph coverage of the glyph (0 to 255), `pitch` values per row
+    @param glyphRef coverage of the glyph (0 to 255), `pitch` values per row
     @param glyphWidth columns of the glyph
     @param glyphRows rows of the glyph
     @param pitch values per row of the glyph
@@ -105,11 +106,12 @@ export class LabelImageComposer {
     @param y0 row of the label where the glyph starts (baseline minus the top
     bearing of the glyph)
     */
+    /// BORROW: `coverageRef`, `glyphRef`: valid during the call
     public static addGlyphCoverage(
-        coverage: Int32Array | number[],
+        coverageRef: Int32Array | number[],
         width: number,
         height: number,
-        glyph: ArrayLike<number>,
+        glyphRef: ArrayLike<number>,
         glyphWidth: number,
         glyphRows: number,
         pitch: number,
@@ -126,23 +128,25 @@ export class LabelImageComposer {
                 if (tx < 0 || tx >= width) {
                     continue;
                 }
-                const a: number = glyph[y * pitch + x]!;
+                const a: number = glyphRef[y * pitch + x]!;
                 const at: number = ty * width + tx;
-                coverage[at] = Math.max(coverage[at]!, a);
+                coverageRef[at] = Math.max(coverageRef[at]!, a);
             }
         }
     }
 
     /**
-    @param coverage coverage of the label (0 to 255), row by row from the top
+    @param coverageRef coverage of the label (0 to 255), row by row from the top
     @param width width of the label
     @param height height of the label
     @param color color of the text
     @return an image of the color (each channel truncated from c * 255), with
     the coverage as alpha, whose first row is the bottom row of the label
     */
+    /// BORROW: `coverageRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
     public static composeCoverageImage(
-        coverage: ArrayLike<number>,
+        coverageRef: ArrayLike<number>,
         width: number,
         height: number,
         color: ColorRgb,
@@ -159,9 +163,10 @@ export class LabelImageComposer {
                 rgba[out] = r;
                 rgba[out + 1] = g;
                 rgba[out + 2] = b;
-                rgba[out + 3] = coverage[y * width + x]!;
+                rgba[out + 3] = coverageRef[y * width + x]!;
             }
         }
+        /// OWN: returned to the caller
         const image: RGBAImageUncompressed = new RGBAImageUncompressed();
         image.setRawImage(width, height, rgba);
         return image;

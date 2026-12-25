@@ -39,8 +39,9 @@ export class IntegerOption extends CommandLineOption {
         this.minimum = minimumValue | 0;
     }
 
-    protected override parseValues(values: readonly string[], diagnostics: CommandLineDiagnostics): boolean {
-        const text = values[0] ?? "";
+    /// BORROW: `valuesRef`: valid during the call
+    protected override parseValues(valuesRef: readonly string[], diagnostics: CommandLineDiagnostics): boolean {
+        const text = valuesRef[0] ?? "";
         const parsed = CommandLineValueParser.parseInteger(text);
         if (parsed === null) {
             this.reportValueError(diagnostics, "'" + text + "' is not an integer");

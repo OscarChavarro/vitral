@@ -64,20 +64,21 @@ export class CommandLineParseResult {
     }
 
     /**
-    Leaves in `argv` the program name and the kept arguments, in their
-    order, for a toolkit that reads its options from `argv`; `argv` must be
+    Leaves in `argvRef` the program name and the kept arguments, in their
+    order, for a toolkit that reads its options from `argvRef`; `argvRef` must be
     the array that was parsed (`CommandLineParser.parseArgv`), and its
     length becomes the number of arguments left.
     */
-    public writeRemainingArguments(argv: string[]): void {
+    /// BORROW: `argvRef`: valid during the call
+    public writeRemainingArguments(argvRef: string[]): void {
         let count = 1;
         for (const index of this.keptArgumentIndices) {
-            if (index > 0 && index < argv.length) {
+            if (index > 0 && index < argvRef.length) {
                 // Indices grow, so the copy never overwrites an argument still to be moved
-                argv[count] = argv[index] ?? "";
+                argvRef[count] = argvRef[index] ?? "";
                 count++;
             }
         }
-        argv.length = Math.min(count, argv.length);
+        argvRef.length = Math.min(count, argvRef.length);
     }
 }

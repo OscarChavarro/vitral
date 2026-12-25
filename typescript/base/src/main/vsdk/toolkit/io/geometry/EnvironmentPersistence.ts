@@ -19,22 +19,25 @@ so its counterpart lives with each platform: `WebEnvironmentPersistence` of
 `@vitral/webgl` imports a resource named by a URL (or given as bytes).
 */
 export class EnvironmentPersistence extends FilePersistenceElement {
-    public static exportEnvironmentObj(inOutputStream: OutputStream, inScene: SimpleScene): void {
-        WriterObj.exportEnvironment(inOutputStream, inScene);
+    /// BORROW: `inSceneRef`: valid during the call
+    public static exportEnvironmentObj(inOutputStream: OutputStream, inSceneRef: SimpleScene): void {
+        WriterObj.exportEnvironment(inOutputStream, inSceneRef);
     }
 
-    public static exportEnvironmentGts(inOutputStream: OutputStream, inScene: SimpleScene): void {
-        WriterGts.exportEnvironment(inOutputStream, inScene);
+    /// BORROW: `inSceneRef`: valid during the call
+    public static exportEnvironmentGts(inOutputStream: OutputStream, inSceneRef: SimpleScene): void {
+        WriterGts.exportEnvironment(inOutputStream, inSceneRef);
     }
 
     /**
     The scene as VRML 97, with the default `WrlExportConfiguration`; losses
     go to the log
     */
-    public static exportEnvironmentWrl(inOutputStream: OutputStream, inScene: SimpleScene): void {
+    /// BORROW: `inSceneRef`: valid during the call
+    public static exportEnvironmentWrl(inOutputStream: OutputStream, inSceneRef: SimpleScene): void {
         const destination = new FilePersistenceElement(inOutputStream);
         const diagnostics = new ArrayList<WrlDiagnostic>();
-        PersistenceWrl.exportEnvironment(destination, inScene, new WrlExportConfiguration(), diagnostics);
+        PersistenceWrl.exportEnvironment(destination, inSceneRef, new WrlExportConfiguration(), diagnostics);
         destination.flush();
         for (let i = 0; i < diagnostics.size(); i++) {
             Logger.reportMessage(
@@ -46,7 +49,8 @@ export class EnvironmentPersistence extends FilePersistenceElement {
         }
     }
 
-    public static exportEnvironmentVtk(inOutputStream: OutputStream, inScene: SimpleScene): void {
-        WriterVtk.exportEnvironment(inOutputStream, inScene);
+    /// BORROW: `inSceneRef`: valid during the call
+    public static exportEnvironmentVtk(inOutputStream: OutputStream, inSceneRef: SimpleScene): void {
+        WriterVtk.exportEnvironment(inOutputStream, inSceneRef);
     }
 }

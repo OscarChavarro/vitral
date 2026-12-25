@@ -24,6 +24,7 @@ export class RGBAImageCompressed extends Image implements Cloneable {
     public static readonly COMPRESSION_DXT3 = 3;
     public static readonly COMPRESSION_DXT5 = 5;
 
+    /// OWN: array released with this object and in `detach`, and in the `init` methods when it is replaced
     private data: Int8Array | null;
     private directData: Uint8Array | null;
     private xSize: number;
@@ -65,13 +66,14 @@ export class RGBAImageCompressed extends Image implements Cloneable {
         return this.init(width, height);
     }
 
+    /// BORROW: `compressedDataRef`: valid during the call
     public initCompressed(
         width: number,
         height: number,
         compressionFormat: number,
-        compressedData: Int8Array | Uint8Array | null,
+        compressedDataRef: Int8Array | Uint8Array | null,
     ): boolean {
-        if (width <= 0 || height <= 0 || compressedData === null) {
+        if (width <= 0 || height <= 0 || compressedDataRef === null) {
             this.data = null;
             this.directData = null;
             this.xSize = 0;
@@ -84,7 +86,7 @@ export class RGBAImageCompressed extends Image implements Cloneable {
         this.ySize = height;
         this.compressionFormat = compressionFormat;
         this.compressedDataSize = RGBAImageCompressed.calculateTopLevelDataSize(width, height, compressionFormat);
-        if (compressedData.length < this.compressedDataSize) {
+        if (compressedDataRef.length < this.compressedDataSize) {
             this.data = null;
             this.directData = null;
             this.xSize = 0;
@@ -94,18 +96,19 @@ export class RGBAImageCompressed extends Image implements Cloneable {
             return false;
         }
         // Arrays.copyOf, then the direct buffer copy
-        this.data = Int8Array.from(compressedData, (v: number): number => (v << 24) >> 24);
+        this.data = Int8Array.from(compressedDataRef, (v: number): number => (v << 24) >> 24);
         this.directData = new Uint8Array(this.data.buffer.slice(0));
         return true;
     }
 
+    /// BORROW: `compressedDataRef`: valid during the call
     public setRawImage(
         width: number,
         height: number,
         compressionFormat: number,
-        compressedData: Int8Array | Uint8Array | null,
+        compressedDataRef: Int8Array | Uint8Array | null,
     ): void {
-        this.initCompressed(width, height, compressionFormat, compressedData);
+        this.initCompressed(width, height, compressionFormat, compressedDataRef);
     }
 
     public getCompressionFormat(): number {
@@ -116,10 +119,12 @@ export class RGBAImageCompressed extends Image implements Cloneable {
         return this.compressedDataSize;
     }
 
+    /// BORROW (return): attribute `data`, or null; valid until the image is made again
     public getRawImage(): Int8Array | null {
         return this.data;
     }
 
+    /// BORROW (return): array of this image; valid until it changes or ends
     public getRawImageDirectBuffer(): Uint8Array | null {
         return this.directData;
     }
@@ -134,32 +139,40 @@ export class RGBAImageCompressed extends Image implements Cloneable {
 
     public putPixel(x: number, y: number, r: number, g: number, b: number): void;
     public putPixel(x: number, y: number, r: number, g: number, b: number, a: number): void;
-    public putPixel(x: number, y: number, p: RGBAPixel): void;
+    /// BORROW: `pRef`: valid during the call
+    public putPixel(x: number, y: number, pRef: RGBAPixel): void;
     public putPixel(_x: number, _y: number, _r: number | RGBAPixel, _g?: number, _b?: number, _a?: number): void {
         this.reportUnsupportedPixelAccess("putPixel");
     }
 
-    public putPixelRgb(_x: number, _y: number, _p: RGBPixel): void {
+    /// BORROW: `_pRef`: valid during the call
+    public putPixelRgb(_x: number, _y: number, _pRef: RGBPixel): void {
         this.reportUnsupportedPixelAccess("putPixelRgb");
     }
 
+    /// OWN (return): new object; the caller owns it
     public getPixel(_x: number, _y: number): RGBAPixel {
         this.reportUnsupportedPixelAccess("getPixel");
         return new RGBAPixel();
     }
 
+    /// OWN (return): new object; the caller owns it
     public getPixelRgb(x: number, y: number): RGBPixel;
-    public getPixelRgb(x: number, y: number, p: RGBPixel): void;
-    public getPixelRgb(_x: number, _y: number, p?: RGBPixel): RGBPixel | void {
+    /// BORROW: `pRef`: valid during the call
+    public getPixelRgb(x: number, y: number, pRef: RGBPixel): void;
+    public getPixelRgb(_x: number, _y: number, pRef?: RGBPixel): RGBPixel | void {
         this.reportUnsupportedPixelAccess("getPixelRgb");
-        if (p === undefined) return new RGBPixel();
+        if (pRef === undefined) return new RGBPixel();
     }
 
-    public getPixelRgba(_x: number, _y: number, _p: RGBAPixel): void {
+    /// BORROW: `_pRef`: valid during the call
+    public getPixelRgba(_x: number, _y: number, _pRef: RGBAPixel): void {
         this.reportUnsupportedPixelAccess("getPixelRgba");
     }
 
+    /// OWN (return): new object; the caller owns it
     public override clone(): RGBAImageCompressed {
+        /// OWN: returned to the caller
         const copy: RGBAImageCompressed = new RGBAImageCompressed();
         copy.initCompressed(this.xSize, this.ySize, this.compressionFormat, this.data);
         return copy;
@@ -207,7 +220,8 @@ export class RGBAImageCompressed extends Image implements Cloneable {
 
         const width: number = this.xSize;
         const height: number = this.ySize;
-        const src: Int8Array = this.data;
+        /// BORROW: attribute `data`; valid in this function
+        const srcRef: Int8Array = this.data;
         const rgba: Int8Array = new Int8Array(width * height * 4);
 
         const blockSize: number = fmt === RGBAImageCompressed.COMPRESSION_DXT1 ? 8 : 16;
@@ -221,9 +235,9 @@ export class RGBAImageCompressed extends Image implements Cloneable {
                 const colorOffset: number = fmt === RGBAImageCompressed.COMPRESSION_DXT1 ? srcOffset : srcOffset + 8;
 
                 // Decode the 4x4 colour block (DXT1 core)
-                const c0: number = RGBAImageCompressed.readUShort(src, colorOffset);
-                const c1: number = RGBAImageCompressed.readUShort(src, colorOffset + 2);
-                const lookup: number = RGBAImageCompressed.readInt(src, colorOffset + 4);
+                const c0: number = RGBAImageCompressed.readUShort(srcRef, colorOffset);
+                const c1: number = RGBAImageCompressed.readUShort(srcRef, colorOffset + 2);
+                const lookup: number = RGBAImageCompressed.readInt(srcRef, colorOffset + 4);
 
                 const cr: Int32Array = new Int32Array(4);
                 const cg: Int32Array = new Int32Array(4);
@@ -283,14 +297,14 @@ export class RGBAImageCompressed extends Image implements Cloneable {
                             // 4-bit alpha per pixel packed in first 8 bytes
                             const alphaShift: number = (py * 4 + px) * 4;
                             const alphaVal: number =
-                                (src[alphaOffset + Math.trunc(alphaShift / 8)]! >> (alphaShift % 8)) & 0xf;
+                                (srcRef[alphaOffset + Math.trunc(alphaShift / 8)]! >> (alphaShift % 8)) & 0xf;
                             rgba[dstBase + 3] = (alphaVal << 4) | alphaVal;
                         } else {
                             // DXT5: interpolated alpha
-                            const a0: number = src[alphaOffset]! & 0xff;
-                            const a1: number = src[alphaOffset + 1]! & 0xff;
+                            const a0: number = srcRef[alphaOffset]! & 0xff;
+                            const a1: number = srcRef[alphaOffset + 1]! & 0xff;
                             const aTable: Int32Array = RGBAImageCompressed.buildAlphaTable(a0, a1);
-                            const alphaBits: bigint = RGBAImageCompressed.readAlphaBits(src, alphaOffset + 2);
+                            const alphaBits: bigint = RGBAImageCompressed.readAlphaBits(srcRef, alphaOffset + 2);
                             const aIdx: number = Number((alphaBits >> BigInt(3 * (py * 4 + px))) & 0x7n);
                             rgba[dstBase + 3] = aTable[aIdx]!;
                         }
@@ -304,32 +318,42 @@ export class RGBAImageCompressed extends Image implements Cloneable {
         return rgba;
     }
 
-    private static readUShort(data: Int8Array, offset: number): number {
-        return (data[offset]! & 0xff) | ((data[offset + 1]! & 0xff) << 8);
+    /// BORROW: `dataRef`: valid during the call
+    private static readUShort(dataRef: Int8Array, offset: number): number {
+        return (dataRef[offset]! & 0xff) | ((dataRef[offset + 1]! & 0xff) << 8);
     }
 
-    private static readInt(data: Int8Array, offset: number): number {
+    /// BORROW: `dataRef`: valid during the call
+    private static readInt(dataRef: Int8Array, offset: number): number {
         return (
-            (data[offset]! & 0xff) |
-            ((data[offset + 1]! & 0xff) << 8) |
-            ((data[offset + 2]! & 0xff) << 16) |
-            ((data[offset + 3]! & 0xff) << 24)
+            (dataRef[offset]! & 0xff) |
+            ((dataRef[offset + 1]! & 0xff) << 8) |
+            ((dataRef[offset + 2]! & 0xff) << 16) |
+            ((dataRef[offset + 3]! & 0xff) << 24)
         );
     }
 
     /// Java's 48 bit `long`, as a `BigInt` (bitwise operators on numbers keep 32 bits)
-    private static readAlphaBits(data: Int8Array, offset: number): bigint {
+    /// BORROW: `dataRef`: valid during the call
+    private static readAlphaBits(dataRef: Int8Array, offset: number): bigint {
         let v: bigint = 0n;
         for (let i: number = 0; i < 6; i++) {
-            v |= BigInt(data[offset + i]! & 0xff) << BigInt(8 * i);
+            v |= BigInt(dataRef[offset + i]! & 0xff) << BigInt(8 * i);
         }
         return v;
     }
 
-    private static decodeRgb565(packed: number, r: Int32Array, g: Int32Array, b: Int32Array, idx: number): void {
-        r[idx] = Math.trunc((((packed >> 11) & 0x1f) * 255) / 31);
-        g[idx] = Math.trunc((((packed >> 5) & 0x3f) * 255) / 63);
-        b[idx] = Math.trunc(((packed & 0x1f) * 255) / 31);
+    /// BORROW: `rRef`, `gRef`, `bRef`: valid during the call
+    private static decodeRgb565(
+        packed: number,
+        rRef: Int32Array,
+        gRef: Int32Array,
+        bRef: Int32Array,
+        idx: number,
+    ): void {
+        rRef[idx] = Math.trunc((((packed >> 11) & 0x1f) * 255) / 31);
+        gRef[idx] = Math.trunc((((packed >> 5) & 0x3f) * 255) / 63);
+        bRef[idx] = Math.trunc(((packed & 0x1f) * 255) / 31);
     }
 
     private static buildAlphaTable(a0: number, a1: number): Int32Array {

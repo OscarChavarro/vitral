@@ -23,9 +23,11 @@ export class GeometryStatistics {
     private clippingRegionTests = 0n;
     private clippingRegionTestsSucceeded = 0n;
 
-    public constructor(partsPerThread: readonly GeometryStatistics[] | null = null) {
+    /// BORROW: `partsPerThreadRef`: valid during the call
+    public constructor(partsPerThreadRef: readonly GeometryStatistics[] | null = null) {
         this.reset();
-        if (partsPerThread !== null) for (const part of partsPerThread) this.add(part);
+        /// BORROW: `partRef`: element of `partsPerThreadRef`; valid in this function
+        if (partsPerThreadRef !== null) for (const partRef of partsPerThreadRef) this.add(partRef);
     }
     public getRaySphereTests(): bigint {
         return this.raySphereTests;
@@ -184,28 +186,29 @@ export class GeometryStatistics {
             this.clippingRegionTestsSucceeded =
                 0n;
     }
-    private add(part: GeometryStatistics): void {
-        this.raySphereTests += part.raySphereTests;
-        this.raySphereTestsSucceeded += part.raySphereTestsSucceeded;
-        this.rayBoxTests += part.rayBoxTests;
-        this.rayBoxTestsSucceeded += part.rayBoxTestsSucceeded;
-        this.rayBlobTests += part.rayBlobTests;
-        this.rayBlobTestsSucceeded += part.rayBlobTestsSucceeded;
-        this.rayPlaneTests += part.rayPlaneTests;
-        this.rayPlaneTestsSucceeded += part.rayPlaneTestsSucceeded;
-        this.rayTriangleTests += part.rayTriangleTests;
-        this.rayTriangleTestsSucceeded += part.rayTriangleTestsSucceeded;
-        this.rayQuadricTests += part.rayQuadricTests;
-        this.rayQuadricTestsSucceeded += part.rayQuadricTestsSucceeded;
-        this.rayPolyTests += part.rayPolyTests;
-        this.rayPolyTestsSucceeded += part.rayPolyTestsSucceeded;
-        this.rayBicubicTests += part.rayBicubicTests;
-        this.rayBicubicTestsSucceeded += part.rayBicubicTestsSucceeded;
-        this.rayHtFieldTests += part.rayHtFieldTests;
-        this.rayHtFieldTestsSucceeded += part.rayHtFieldTestsSucceeded;
-        this.boundingRegionTests += part.boundingRegionTests;
-        this.boundingRegionTestsSucceeded += part.boundingRegionTestsSucceeded;
-        this.clippingRegionTests += part.clippingRegionTests;
-        this.clippingRegionTestsSucceeded += part.clippingRegionTestsSucceeded;
+    /// BORROW: `partRef`: valid during the call
+    private add(partRef: GeometryStatistics): void {
+        this.raySphereTests += partRef.raySphereTests;
+        this.raySphereTestsSucceeded += partRef.raySphereTestsSucceeded;
+        this.rayBoxTests += partRef.rayBoxTests;
+        this.rayBoxTestsSucceeded += partRef.rayBoxTestsSucceeded;
+        this.rayBlobTests += partRef.rayBlobTests;
+        this.rayBlobTestsSucceeded += partRef.rayBlobTestsSucceeded;
+        this.rayPlaneTests += partRef.rayPlaneTests;
+        this.rayPlaneTestsSucceeded += partRef.rayPlaneTestsSucceeded;
+        this.rayTriangleTests += partRef.rayTriangleTests;
+        this.rayTriangleTestsSucceeded += partRef.rayTriangleTestsSucceeded;
+        this.rayQuadricTests += partRef.rayQuadricTests;
+        this.rayQuadricTestsSucceeded += partRef.rayQuadricTestsSucceeded;
+        this.rayPolyTests += partRef.rayPolyTests;
+        this.rayPolyTestsSucceeded += partRef.rayPolyTestsSucceeded;
+        this.rayBicubicTests += partRef.rayBicubicTests;
+        this.rayBicubicTestsSucceeded += partRef.rayBicubicTestsSucceeded;
+        this.rayHtFieldTests += partRef.rayHtFieldTests;
+        this.rayHtFieldTestsSucceeded += partRef.rayHtFieldTestsSucceeded;
+        this.boundingRegionTests += partRef.boundingRegionTests;
+        this.boundingRegionTestsSucceeded += partRef.boundingRegionTestsSucceeded;
+        this.clippingRegionTests += partRef.clippingRegionTests;
+        this.clippingRegionTestsSucceeded += partRef.clippingRegionTestsSucceeded;
     }
 }

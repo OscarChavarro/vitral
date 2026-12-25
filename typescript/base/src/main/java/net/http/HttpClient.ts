@@ -4,9 +4,12 @@ export interface HttpRequest {
     readonly init?: RequestInit;
 }
 export class HttpClient {
-    public sendAsync(request: HttpRequest): CompletionStage<Response> {
-        return new CompletionStage(globalThis.fetch(request.url, request.init));
+    /// BORROW: `requestRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public sendAsync(requestRef: HttpRequest): CompletionStage<Response> {
+        return new CompletionStage(globalThis.fetch(requestRef.url, requestRef.init));
     }
+    /// OWN (return): new object; the caller owns it
     public static newHttpClient(): HttpClient {
         return new HttpClient();
     }

@@ -13,29 +13,32 @@ recorded, and `checkError` reports it.
 export class PrintStream extends OutputStream implements Appendable {
     private static readonly NEW_LINE = 10;
 
-    private stream: OutputStream | null;
+    /// BORROW: stream of the caller; must outlive this one; `close` closes it but does not own it
+    private streamRef: OutputStream | null;
     private readonly autoFlush: boolean;
     private trouble: boolean;
 
     /**
-    @param stream
+    @param streamRef
     @param autoFlush as Java: when true, the stream is flushed after each
     `println` and each `printf`
     */
-    public constructor(stream: OutputStream | null, autoFlush = false) {
+    /// BORROW: `streamRef`: stream of the caller; must outlive this one; `close` closes it but does not own it
+    public constructor(streamRef: OutputStream | null, autoFlush = false) {
         super();
-        this.stream = stream;
+        this.streamRef = streamRef;
         this.autoFlush = autoFlush;
         this.trouble = false;
     }
 
-    private static writeText(stream: OutputStream | null, text: string | null): void {
-        if (stream === null || text === null || text.length === 0) {
+    /// BORROW: `streamRef`: valid during the call
+    private static writeText(streamRef: OutputStream | null, text: string | null): void {
+        if (streamRef === null || text === null || text.length === 0) {
             return;
         }
 
         const bytes = new TextEncoder().encode(text);
-        stream.writeBytes(bytes, 0, bytes.length);
+        streamRef.writeBytes(bytes, 0, bytes.length);
     }
 
     /** Runs an operation over the wrapped stream, recording its `IOException`. */
@@ -51,7 +54,7 @@ export class PrintStream extends OutputStream implements Appendable {
     }
 
     public override write(value: number): void {
-        const stream = this.stream;
+        const stream = this.streamRef;
         if (stream === null) {
             return;
         }
@@ -64,7 +67,7 @@ export class PrintStream extends OutputStream implements Appendable {
     }
 
     public override writeBytes(buffer: Uint8Array, offset = 0, length = buffer.length - offset): void {
-        const stream = this.stream;
+        const stream = this.streamRef;
         if (stream === null) {
             return;
         }
@@ -77,7 +80,7 @@ export class PrintStream extends OutputStream implements Appendable {
     }
 
     public printf(formatText: string, ...args: unknown[]): PrintStream {
-        const stream = this.stream;
+        const stream = this.streamRef;
         if (stream === null || formatText === undefined || formatText === null) {
             return this;
         }
@@ -112,11 +115,11 @@ export class PrintStream extends OutputStream implements Appendable {
     }
 
     public print(text: string): void {
-        this.attempt(() => PrintStream.writeText(this.stream, text));
+        this.attempt(() => PrintStream.writeText(this.streamRef, text));
     }
 
     public println(text?: string): void {
-        const stream = this.stream;
+        const stream = this.streamRef;
         if (stream === null) {
             return;
         }
@@ -132,7 +135,7 @@ export class PrintStream extends OutputStream implements Appendable {
     }
 
     public override flush(): void {
-        const stream = this.stream;
+        const stream = this.streamRef;
         if (stream === null) {
             return;
         }
@@ -141,12 +144,12 @@ export class PrintStream extends OutputStream implements Appendable {
 
     /** Closes the wrapped stream. */
     public override close(): void {
-        const stream = this.stream;
+        const stream = this.streamRef;
         if (stream === null) {
             return;
         }
         this.attempt(() => stream.close());
-        this.stream = null;
+        this.streamRef = null;
     }
 
     /**

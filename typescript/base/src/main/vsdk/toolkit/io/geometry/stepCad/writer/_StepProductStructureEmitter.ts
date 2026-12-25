@@ -13,19 +13,22 @@ PRODUCT_DEFINITION_SHAPE, SHAPE_DEFINITION_REPRESENTATION.
 This is an internal collaborator of `StepWriter`.
 */
 export class _StepProductStructureEmitter {
-    private readonly buffer: _StepEntityBuffer;
+    /// BORROW: buffer of the writer; must outlive this emitter
+    private readonly bufferRef: _StepEntityBuffer;
 
-    public constructor(buffer: _StepEntityBuffer) {
-        this.buffer = buffer;
+    /// BORROW: `bufferRef`: kept in attribute `bufferRef`
+    public constructor(bufferRef: _StepEntityBuffer) {
+        this.bufferRef = bufferRef;
     }
 
     public emit(productName: string, shapeRepId: number): void {
-        const buffer = this.buffer;
-        const appContextId = buffer.nextId();
-        buffer.appendEntity(appContextId, "APPLICATION_CONTEXT(" + "'managed model-based 3D engineering')");
+        /// BORROW: attribute `bufferRef`; valid in this function
+        const bufferRef = this.bufferRef;
+        const appContextId = bufferRef.nextId();
+        bufferRef.appendEntity(appContextId, "APPLICATION_CONTEXT(" + "'managed model-based 3D engineering')");
 
-        const appProtocolId = buffer.nextId();
-        buffer.appendEntity(
+        const appProtocolId = bufferRef.nextId();
+        bufferRef.appendEntity(
             appProtocolId,
             "APPLICATION_PROTOCOL_DEFINITION(" +
                 "'international standard'," +
@@ -35,38 +38,38 @@ export class _StepProductStructureEmitter {
                 ")",
         );
 
-        const productContextId = buffer.nextId();
-        buffer.appendEntity(productContextId, "PRODUCT_CONTEXT('',#" + appContextId + ",'mechanical')");
+        const productContextId = bufferRef.nextId();
+        bufferRef.appendEntity(productContextId, "PRODUCT_CONTEXT('',#" + appContextId + ",'mechanical')");
 
-        const productId = buffer.nextId();
-        buffer.appendEntity(
+        const productId = bufferRef.nextId();
+        bufferRef.appendEntity(
             productId,
             "PRODUCT('" + escape(productName) + "','" + escape(productName) + "','',(#" + productContextId + "))",
         );
 
-        const productCategoryId = buffer.nextId();
-        buffer.appendEntity(productCategoryId, "PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#" + productId + "))");
+        const productCategoryId = bufferRef.nextId();
+        bufferRef.appendEntity(productCategoryId, "PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#" + productId + "))");
 
-        const formationId = buffer.nextId();
-        buffer.appendEntity(formationId, "PRODUCT_DEFINITION_FORMATION('','',#" + productId + ")");
+        const formationId = bufferRef.nextId();
+        bufferRef.appendEntity(formationId, "PRODUCT_DEFINITION_FORMATION('','',#" + productId + ")");
 
-        const productDefContextId = buffer.nextId();
-        buffer.appendEntity(
+        const productDefContextId = bufferRef.nextId();
+        bufferRef.appendEntity(
             productDefContextId,
             "PRODUCT_DEFINITION_CONTEXT('part definition',#" + appContextId + ",'design')",
         );
 
-        const productDefId = buffer.nextId();
-        buffer.appendEntity(
+        const productDefId = bufferRef.nextId();
+        bufferRef.appendEntity(
             productDefId,
             "PRODUCT_DEFINITION('','',#" + formationId + ",#" + productDefContextId + ")",
         );
 
-        const productDefShapeId = buffer.nextId();
-        buffer.appendEntity(productDefShapeId, "PRODUCT_DEFINITION_SHAPE('','',#" + productDefId + ")");
+        const productDefShapeId = bufferRef.nextId();
+        bufferRef.appendEntity(productDefShapeId, "PRODUCT_DEFINITION_SHAPE('','',#" + productDefId + ")");
 
-        const shapeDefRepId = buffer.nextId();
-        buffer.appendEntity(
+        const shapeDefRepId = bufferRef.nextId();
+        bufferRef.appendEntity(
             shapeDefRepId,
             "SHAPE_DEFINITION_REPRESENTATION(#" + productDefShapeId + ",#" + shapeRepId + ")",
         );

@@ -12,17 +12,23 @@ import type { SceneSolid } from "./SceneSolid.js";
 export class InstanceRayCrossingBuffer implements RayCrossingSink {
     private readonly boundaries = new ArrayList<RayBoundary>();
     private readonly kinds = new ArrayList<RayCrossingKind>();
+    /// BORROW: bodies of the events received or the body of this buffer, owned by the scene; valid during the ray query
     private readonly bodies = new ArrayList<RayCrossingBody | null>();
+    /// BORROW: materials of the events received or the one of this buffer, owned by their bodies; valid during the ray
+    /// query
     private readonly materials = new ArrayList<Material | null>();
     private readonly instance: RayInstanceStep;
-    private readonly body: SceneSolid | null;
-    private readonly material: Material | null;
+    /// BORROW: body that emits the crossings; valid during the ray query
+    private readonly bodyRef: SceneSolid | null;
+    /// BORROW: material of the body that emits the crossings, may be null; valid during the ray query
+    private readonly materialRef: Material | null;
     private failed: boolean;
 
-    public constructor(value: RayInstanceStep, owner: SceneSolid | null, appearance: Material | null) {
+    /// BORROW: `appearanceRef`: kept in attribute `materialRef`
+    public constructor(value: RayInstanceStep, owner: SceneSolid | null, appearanceRef: Material | null) {
         this.instance = new RayInstanceStep(value);
-        this.body = owner;
-        this.material = appearance;
+        this.bodyRef = owner;
+        this.materialRef = appearanceRef;
         this.failed = false;
     }
 
@@ -33,8 +39,8 @@ export class InstanceRayCrossingBuffer implements RayCrossingSink {
             !boundary.appendInstance(this.instance) ||
             !this.boundaries.add(boundary) ||
             !this.kinds.add(event.getKind()) ||
-            !this.bodies.add(event.getBody() ? event.getBody()! : this.body) ||
-            !this.materials.add(event.getMaterial() ? event.getMaterial()! : this.material)
+            !this.bodies.add(event.getBody() ? event.getBody()! : this.bodyRef) ||
+            !this.materials.add(event.getMaterial() ? event.getMaterial()! : this.materialRef)
         )
             this.failed = true;
     }

@@ -19,8 +19,11 @@ export class TriangleElement {
     private static readonly MAXIMUM_CHILDREN = 3;
 
     private readonly id: number;
-    private readonly mesh: PatchMesh;
-    private readonly parent: TriangleElement | null;
+    /// BORROW: patch mesh that owns the tree of this element; outlives it
+    private readonly meshRef: PatchMesh;
+    /// ARENA: element that owns this one in its `children`; null for a root
+    private readonly parentRef: TriangleElement | null;
+    /// OWN: released with this object
     private readonly children: (TriangleElement | null)[];
     private numberOfChildren: number;
     private readonly planeVertex: Vector2Dd[];
@@ -31,31 +34,34 @@ export class TriangleElement {
     private clusterReceived: ColorRgb;
     private splitRequested: boolean; // Written only by the serial split phase
     private readonly segments: DiscontinuitySegment[];
+    /// OWN: elements are part of this object; released with it
     private links: TriangleLink[]; // Owned; this element is their receiver
 
     /**
     @param inId unique id of the element in the solve
-    @param inMesh the patch the element lies on
-    @param inParent null for a root element
+    @param inMeshRef the patch the element lies on
+    @param inParentRef null for a root element
     @param a, b, c the vertices in the frame of the patch, counter clockwise
     */
+    /// ARENA: `inParentRef`: element of the tree of its `PatchMesh`; released with the patch mesh
+    /// BORROW: `inMeshRef`: kept in attribute `meshRef`
     public constructor(
         inId: number,
-        inMesh: PatchMesh,
-        inParent: TriangleElement | null,
+        inMeshRef: PatchMesh,
+        inParentRef: TriangleElement | null,
         a: Vector2Dd,
         b: Vector2Dd,
         c: Vector2Dd,
     ) {
         this.id = inId;
-        this.mesh = inMesh;
-        this.parent = inParent;
+        this.meshRef = inMeshRef;
+        this.parentRef = inParentRef;
         this.children = [];
         this.numberOfChildren = 0;
         this.planeVertex = [new Vector2Dd(a), new Vector2Dd(b), new Vector2Dd(c)];
         this.spaceVertex = [];
         for (let i = 0; i < 3; i++) {
-            this.spaceVertex.push(this.mesh.getFrame().toSpace(this.planeVertex[i]!));
+            this.spaceVertex.push(this.meshRef.getFrame().toSpace(this.planeVertex[i]!));
         }
         const ab = b.subtract(a);
         const ac = c.subtract(a);
@@ -75,12 +81,14 @@ export class TriangleElement {
         return this.id;
     }
 
+    /// BORROW (return): attribute `meshRef`
     public getMesh(): PatchMesh {
-        return this.mesh;
+        return this.meshRef;
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh
     public getParent(): TriangleElement | null {
-        return this.parent;
+        return this.parentRef;
     }
 
     public isLeaf(): boolean {
@@ -91,14 +99,16 @@ export class TriangleElement {
         return this.numberOfChildren;
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh
     public getChild(index: number): TriangleElement {
         return this.children[index]!;
     }
 
     /** Gives the element its children, once. They become owned by it */
-    public setChildren(newChildren: readonly TriangleElement[], count: number): void {
+    /// BORROW: `newChildrenRef`: valid during the call
+    public setChildren(newChildrenRef: readonly TriangleElement[], count: number): void {
         for (let i = 0; i < count && i < TriangleElement.MAXIMUM_CHILDREN; i++) {
-            this.children[i] = newChildren[i]!;
+            this.children[i] = newChildrenRef[i]!;
         }
         this.numberOfChildren = count < TriangleElement.MAXIMUM_CHILDREN ? count : TriangleElement.MAXIMUM_CHILDREN;
     }
@@ -138,25 +148,28 @@ export class TriangleElement {
     }
 
     /** The leaf containing the point of the frame of the patch, or null when the point is outside */
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh
     public leafAt(point: Vector2Dd, tolerance: number): TriangleElement | null {
         if (!this.contains(point, tolerance)) {
             return null;
         }
-        let element: TriangleElement = this;
-        while (!element.isLeaf()) {
-            let next: TriangleElement | null = null;
-            for (let i = 0; i < element.numberOfChildren && next === null; i++) {
-                if (element.children[i]!.contains(point, tolerance)) {
-                    next = element.children[i]!;
+        /// BORROW: this object, `nextRef`; valid in this function
+        let elementRef: TriangleElement = this;
+        while (!elementRef.isLeaf()) {
+            /// BORROW: element of `elementRef.children`; valid in this function
+            let nextRef: TriangleElement | null = null;
+            for (let i = 0; i < elementRef.numberOfChildren && nextRef === null; i++) {
+                if (elementRef.children[i]!.contains(point, tolerance)) {
+                    nextRef = elementRef.children[i]!;
                 }
             }
-            if (next === null) {
+            if (nextRef === null) {
                 // On a shared edge, out by rounding: the first child is as good as any
-                next = element.children[0]!;
+                nextRef = elementRef.children[0]!;
             }
-            element = next;
+            elementRef = nextRef;
         }
-        return element;
+        return elementRef;
     }
 
     public getRadiance(): ColorRgb {
@@ -258,18 +271,21 @@ export class TriangleElement {
         return this.links.length;
     }
 
+    /// ARENA (return): link of the `links` of this element; released with it
     public getLink(index: number): TriangleLink {
         return this.links[index]!;
     }
 
+    /// OWN: `link`: ownership passes to `links`; released with it
     public addLink(link: TriangleLink): void {
         this.links.push(link);
     }
 
     /** Removes the links from the list without destroying them: the caller takes them */
-    public releaseLinks(taken: TriangleLink[]): void {
+    /// BORROW: `takenRef`: valid during the call
+    public releaseLinks(takenRef: TriangleLink[]): void {
         for (let i = 0; i < this.links.length; i++) {
-            taken.push(this.links[i]!);
+            takenRef.push(this.links[i]!);
         }
         this.links = [];
     }

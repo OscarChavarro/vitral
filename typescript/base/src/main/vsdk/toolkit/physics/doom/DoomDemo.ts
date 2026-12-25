@@ -33,6 +33,7 @@ export class DoomDemo {
     MAXIMUM_PLAYERS elements; commands has the commands of each tic, one for
     each player that plays
     */
+    /// BORROW: `inPlayingRef`: valid during the call
     public constructor(
         inVersion: number,
         inSkill: number,
@@ -43,7 +44,7 @@ export class DoomDemo {
         inFast: boolean,
         inNoMonsters: boolean,
         inConsolePlayer: number,
-        inPlaying: readonly boolean[],
+        inPlayingRef: readonly boolean[],
         inCommands: ArrayList<DoomTicCommand>,
     ) {
         this.version = inVersion;
@@ -55,7 +56,7 @@ export class DoomDemo {
         this.fast = inFast;
         this.noMonsters = inNoMonsters;
         this.consolePlayer = inConsolePlayer;
-        this.playing = inPlaying.slice();
+        this.playing = inPlayingRef.slice();
         this.commands = new ArrayList<DoomTicCommand>(inCommands);
     }
 

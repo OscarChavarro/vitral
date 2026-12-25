@@ -21,11 +21,12 @@ export class _ReaderObjMaterialLibrary {
     @throws IOException when a line has fewer numbers than its keyword needs,
     or a number is malformed
     */
-    public static read(provider: ObjResourceProvider, name: string): _ReaderObjMaterialLibrary {
+    /// BORROW: `providerRef`: valid during the call
+    public static read(providerRef: ObjResourceProvider, name: string): _ReaderObjMaterialLibrary {
         const library = new _ReaderObjMaterialLibrary();
         let reader: Reader;
         try {
-            reader = provider.openReader(name);
+            reader = providerRef.openReader(name);
         } catch {
             return library;
         }
@@ -107,6 +108,7 @@ export class _ReaderObjMaterialLibrary {
     }
 
     /** The material with the name, or null. */
+    /// BORROW (return): material part of this library; valid while it lives and does not change; null if absent
     public get(name: string): SimpleMaterial | null {
         return this.materials.get(name) ?? null;
     }

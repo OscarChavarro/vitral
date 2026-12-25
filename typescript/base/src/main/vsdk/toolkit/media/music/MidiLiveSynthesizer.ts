@@ -80,10 +80,11 @@ export class MidiLiveSynthesizer implements MidiLiveEngine, SoundSource {
         }
     }
 
-    public fill(samples: Int16Array, frames: number): void {
-        this.synthesizer.render(samples, 0, frames);
+    /// BORROW: `samplesRef`: valid during the call
+    public fill(samplesRef: Int16Array, frames: number): void {
+        this.synthesizer.render(samplesRef, 0, frames);
         for (let i = 0; i < frames; i++) {
-            this.wave[this.nextFrame] = (samples[2 * i]! + samples[2 * i + 1]!) / 65536.0;
+            this.wave[this.nextFrame] = (samplesRef[2 * i]! + samplesRef[2 * i + 1]!) / 65536.0;
             this.nextFrame = (this.nextFrame + 1) % MidiLiveSynthesizer.WAVE_FRAMES;
         }
     }
@@ -92,10 +93,11 @@ export class MidiLiveSynthesizer implements MidiLiveEngine, SoundSource {
         return true;
     }
 
-    public readWave(samples: number[]): void {
-        for (let i = 0; i < samples.length; i++) {
-            const age = samples.length - i;
-            samples[i] =
+    /// BORROW: `samplesRef`: valid during the call
+    public readWave(samplesRef: number[]): void {
+        for (let i = 0; i < samplesRef.length; i++) {
+            const age = samplesRef.length - i;
+            samplesRef[i] =
                 age > MidiLiveSynthesizer.WAVE_FRAMES
                     ? 0.0
                     : this.wave[

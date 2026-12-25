@@ -13,21 +13,24 @@ Event emitted by an `Entity` to its subscribers (see
 `Entity.addEntityListener`) when the entity changes or is discarded.
 */
 export class EntityEvent {
-    private readonly source: Entity;
+    /// BORROW: entity that emits the event; valid during the notification
+    private readonly sourceRef: Entity;
     private readonly type: EntityEventType;
 
     /**
-    @param source entity that emits the event
+    @param sourceRef entity that emits the event
     @param type kind of event
     */
-    public constructor(source: Entity, type: EntityEventType) {
-        this.source = source;
+    /// BORROW: `sourceRef`: kept in attribute `sourceRef`
+    public constructor(sourceRef: Entity, type: EntityEventType) {
+        this.sourceRef = sourceRef;
         this.type = type;
     }
 
     /** @return the entity that emitted the event */
+    /// BORROW (return): attribute `sourceRef`
     public getSource(): Entity {
-        return this.source;
+        return this.sourceRef;
     }
 
     /** @return the kind of event */

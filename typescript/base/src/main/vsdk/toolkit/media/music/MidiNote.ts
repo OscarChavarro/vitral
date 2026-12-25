@@ -78,10 +78,11 @@ export class MidiNote {
         return notes;
     }
 
-    private static release(pressedBy: number[], at: number, endTicks: number[], tick: number): void {
-        if (pressedBy[at]! >= 0) {
-            endTicks[pressedBy[at]!] = tick;
-            pressedBy[at] = -1;
+    /// BORROW: `pressedByRef`: valid during the call
+    private static release(pressedByRef: number[], at: number, endTicks: number[], tick: number): void {
+        if (pressedByRef[at]! >= 0) {
+            endTicks[pressedByRef[at]!] = tick;
+            pressedByRef[at] = -1;
         }
     }
 

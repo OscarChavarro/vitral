@@ -8,13 +8,13 @@ describe("RGBAImageUncompressedTest", () => {
         const image = new RGBAImageUncompressed();
         image.init(2, 1);
         const pixel = new RGBPixel();
-        pixel.r = 5;
+        pixel.setR(5);
 
         // Action
         image.putPixelRgb(1, 0, pixel);
 
         // Assert
-        expect(image.getPixel(1, 0).r).toBe(5);
-        expect(image.getPixel(1, 0).a & 0xff).toBe(255);
+        expect(image.getPixel(1, 0).getR()).toBe(5);
+        expect(image.getPixel(1, 0).getA() & 0xff).toBe(255);
     });
 });

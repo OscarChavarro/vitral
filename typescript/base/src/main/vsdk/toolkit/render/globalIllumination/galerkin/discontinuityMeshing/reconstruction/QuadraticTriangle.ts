@@ -16,14 +16,15 @@ export class QuadraticTriangle {
 
     /**
     @param a, b, c the vertices in the frame of the patch, counter clockwise
-    @param values the 6 node values: the vertices, then the edge midpoints
+    @param valuesRef the 6 node values: the vertices, then the edge midpoints
     */
-    public constructor(a: Vector2Dd, b: Vector2Dd, c: Vector2Dd, values: readonly ColorRgb[]) {
+    /// BORROW: `valuesRef`: valid during the call
+    public constructor(a: Vector2Dd, b: Vector2Dd, c: Vector2Dd, valuesRef: readonly ColorRgb[]) {
         this.doubleArea = (b.x() - a.x()) * (c.y() - a.y()) - (c.x() - a.x()) * (b.y() - a.y());
         this.vertex = [new Vector2Dd(a), new Vector2Dd(b), new Vector2Dd(c)];
         this.node = [];
         for (let i = 0; i < QuadraticTriangle.NUMBER_OF_NODES; i++) {
-            this.node.push(values[i]!);
+            this.node.push(valuesRef[i]!);
         }
     }
 
@@ -32,30 +33,32 @@ export class QuadraticTriangle {
     }
 
     /** The barycentric coordinates of the point; returns the smallest one (negative outside) */
-    public barycentric(point: Vector2Dd, lambda: number[]): number {
+    /// BORROW: `lambdaRef`: valid during the call
+    public barycentric(point: Vector2Dd, lambdaRef: number[]): number {
         if (this.doubleArea <= 0.0) {
-            lambda[0] = lambda[1] = lambda[2] = 1.0 / 3.0;
+            lambdaRef[0] = lambdaRef[1] = lambdaRef[2] = 1.0 / 3.0;
             return -1.0;
         }
         let smallest = 1.0;
         for (let i = 0; i < 3; i++) {
             const p = this.vertex[(i + 1) % 3]!;
             const q = this.vertex[(i + 2) % 3]!;
-            lambda[i] =
+            lambdaRef[i] =
                 ((q.x() - p.x()) * (point.y() - p.y()) - (point.x() - p.x()) * (q.y() - p.y())) / this.doubleArea;
-            if (lambda[i]! < smallest) {
-                smallest = lambda[i]!;
+            if (lambdaRef[i]! < smallest) {
+                smallest = lambdaRef[i]!;
             }
         }
         return smallest;
     }
 
     /** The interpolated radiance at the barycentric coordinates, clamped to zero below */
-    public valueAt(lambda: readonly number[]): ColorRgb {
+    /// BORROW: `lambdaRef`: valid during the call
+    public valueAt(lambdaRef: readonly number[]): ColorRgb {
         let value = new ColorRgb(0.0, 0.0, 0.0);
         for (let i = 0; i < 3; i++) {
-            value = value.addScaled(lambda[i]! * (2.0 * lambda[i]! - 1.0), this.node[i]!);
-            value = value.addScaled(4.0 * lambda[i]! * lambda[(i + 1) % 3]!, this.node[3 + i]!);
+            value = value.addScaled(lambdaRef[i]! * (2.0 * lambdaRef[i]! - 1.0), this.node[i]!);
+            value = value.addScaled(4.0 * lambdaRef[i]! * lambdaRef[(i + 1) % 3]!, this.node[3 + i]!);
         }
         return new ColorRgb(
             value.getR() > 0.0 ? value.getR() : 0.0,

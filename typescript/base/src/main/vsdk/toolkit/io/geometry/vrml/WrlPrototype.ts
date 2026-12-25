@@ -88,6 +88,7 @@ export class WrlPrototype {
     C++ port note: a constructor there; its parameters have the same erasure
     as the ones of the PROTO constructor here
     */
+    /// OWN (return): new object; the caller owns it
     public static ofExternal(
         name: string,
         interfaceDeclarations: ArrayList<WrlFieldDeclaration>,
@@ -101,6 +102,7 @@ export class WrlPrototype {
         return this.nodeType.getName();
     }
 
+    /// BORROW (return): type part of this prototype; valid while it lives
     public getNodeType(): WrlNodeType {
         return this.nodeType;
     }
@@ -124,6 +126,7 @@ export class WrlPrototype {
     /**
     The first node of the body, or nullptr (always for an EXTERNPROTO)
     */
+    /// ARENA (return): node of the document tables; released with its `WrlDocument`; may be null
     public getFirstNode(): WrlNode | null {
         for (let i: number = 0; i < this.body.size(); i++) {
             if (this.body.get(i).getKind() === WrlStatementKind.WRL_NODE_STATEMENT) {

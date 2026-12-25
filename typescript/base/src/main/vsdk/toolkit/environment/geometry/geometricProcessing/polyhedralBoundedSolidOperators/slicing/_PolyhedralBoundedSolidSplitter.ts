@@ -84,18 +84,21 @@ design patern for class `_PolyhedralBoundedSolidEdge`, and adds sort-ability.
 export class _PolyhedralBoundedSolidSplitterNullEdge extends _PolyhedralBoundedSolidOperator {
     private readonly numericContext: ToleranceContext;
 
-    private e: _PolyhedralBoundedSolidEdge;
+    /// ARENA: edge of the solid's `edgesList`; released with the solid
+    private eRef: _PolyhedralBoundedSolidEdge;
 
-    public constructor(e: _PolyhedralBoundedSolidEdge, numericContext: ToleranceContext | null) {
+    /// ARENA: `eRef`: edge of the solid's `edgesList`; released with the solid
+    /// BORROW: `numericContextRef`: kept in attribute `numericContext`; must outlive this object
+    public constructor(eRef: _PolyhedralBoundedSolidEdge, numericContextRef: ToleranceContext | null) {
         super();
-        this.e = e;
+        this.eRef = eRef;
         this.numericContext =
-            numericContext === null ? PolyhedralBoundedSolidNumericPolicy.defaultContext() : numericContext;
+            numericContextRef === null ? PolyhedralBoundedSolidNumericPolicy.defaultContext() : numericContextRef;
     }
 
     public compareTo(other: _PolyhedralBoundedSolidSplitterNullEdge): number {
-        const a = this.e.getRightHalf()!.getStartingVertex().getPosition();
-        const b = other.e.getRightHalf()!.getStartingVertex().getPosition();
+        const a = this.eRef.getRightHalf()!.getStartingVertex().getPosition();
+        const b = other.eRef.getRightHalf()!.getStartingVertex().getPosition();
 
         if (PolyhedralBoundedSolidNumericPolicy.compare(a.x(), b.x(), this.numericContext.bigEpsilon()) !== 0) {
             if (a.x() < b.x()) {
@@ -117,8 +120,9 @@ export class _PolyhedralBoundedSolidSplitterNullEdge extends _PolyhedralBoundedS
         }
     }
 
+    /// ARENA (return): edge of the solid's `edgesList`; released with the solid
     public getE(): _PolyhedralBoundedSolidEdge {
-        return this.e;
+        return this.eRef;
     }
 }
 
@@ -132,33 +136,71 @@ class SplitContext {
     /**
     Variable `soov` ("set of ON-vertices") from program [MANT1988].14.1.
     */
-    public readonly soov = new ArrayList<_PolyhedralBoundedSolidVertex>();
+    /// ARENA: vertices of the working copy of `split`; released with that solid
+    private readonly soov = new ArrayList<_PolyhedralBoundedSolidVertex>();
 
     /**
     Variable `sone` ("set of null edges") from program [MANT1988].14.1.
     */
-    public readonly sone = new ArrayList<_PolyhedralBoundedSolidSplitterNullEdge>();
+    private readonly sone = new ArrayList<_PolyhedralBoundedSolidSplitterNullEdge>();
 
     /**
     Variable `sonf` ("set of null faces") from program [MANT1988].14.1.
     */
-    public readonly sonf = new ArrayList<_PolyhedralBoundedSolidFace>();
+    /// ARENA: faces of the working copy of `split`; released with that solid
+    private readonly sonf = new ArrayList<_PolyhedralBoundedSolidFace>();
 
-    public readonly facesToFixAbove = new ArrayList<_PolyhedralBoundedSolidFace>();
-    public readonly facesToFixBelow = new ArrayList<_PolyhedralBoundedSolidFace>();
+    /// ARENA: faces of the working copy of `split`; released with that solid
+    private readonly facesToFixAbove = new ArrayList<_PolyhedralBoundedSolidFace>();
+    /// ARENA: faces of the working copy of `split`; released with that solid
+    private readonly facesToFixBelow = new ArrayList<_PolyhedralBoundedSolidFace>();
 
     /**
     Variable `ends` from program [MANT1988].14.9.
     */
-    public readonly ends = new ArrayList<_PolyhedralBoundedSolidHalfEdge>();
-    public readonly tieds = new ArrayList<_PolyhedralBoundedSolidHalfEdge>();
+    /// ARENA: half-edges of the working copy of `split`; released with that solid
+    private readonly ends = new ArrayList<_PolyhedralBoundedSolidHalfEdge>();
+    /// ARENA: half-edges of the working copy of `split`; released with that solid
+    private readonly tieds = new ArrayList<_PolyhedralBoundedSolidHalfEdge>();
 
     /**
     Null edges created by lmev(he, he) (struts): both halves lie in the
     same face. Their halves are paired by geometry in `splitConnect`.
     Java uses an identity set; JavaScript `Set` compares objects by identity.
     */
-    public readonly struts = new Set<_PolyhedralBoundedSolidEdge>();
+    private readonly struts = new Set<_PolyhedralBoundedSolidEdge>();
+
+    public getSoov(): ArrayList<_PolyhedralBoundedSolidVertex> {
+        return this.soov;
+    }
+
+    public getSone(): ArrayList<_PolyhedralBoundedSolidSplitterNullEdge> {
+        return this.sone;
+    }
+
+    public getSonf(): ArrayList<_PolyhedralBoundedSolidFace> {
+        return this.sonf;
+    }
+
+    public getFacesToFixAbove(): ArrayList<_PolyhedralBoundedSolidFace> {
+        return this.facesToFixAbove;
+    }
+
+    public getFacesToFixBelow(): ArrayList<_PolyhedralBoundedSolidFace> {
+        return this.facesToFixBelow;
+    }
+
+    public getEnds(): ArrayList<_PolyhedralBoundedSolidHalfEdge> {
+        return this.ends;
+    }
+
+    public getTieds(): ArrayList<_PolyhedralBoundedSolidHalfEdge> {
+        return this.tieds;
+    }
+
+    public getStruts(): Set<_PolyhedralBoundedSolidEdge> {
+        return this.struts;
+    }
 }
 
 /**
@@ -178,15 +220,16 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     Implements function `addsoov` from section [MANT1988].14.4. and program
     [MANT1988].14.2.
     */
-    private static addsoov(ctx: SplitContext, v: _PolyhedralBoundedSolidVertex): void {
+    /// ARENA: `vRef`: vertex of the solid's `verticesList`; released with the solid
+    private static addsoov(ctx: SplitContext, vRef: _PolyhedralBoundedSolidVertex): void {
         let i: number;
 
-        for (i = 0; i < ctx.soov.size(); i++) {
-            if (ctx.soov.get(i) === v) {
+        for (i = 0; i < ctx.getSoov().size(); i++) {
+            if (ctx.getSoov().get(i) === vRef) {
                 return;
             }
         }
-        ctx.soov.add(v);
+        ctx.getSoov().add(vRef);
     }
 
     /**
@@ -194,21 +237,26 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     [MANT1988].14.2.1 and [MANT1988].14.4 and program [MANT1988].14.2.
 
     This method is responsible for generating the set of coplanar
-    vertices of `inSolid` (with respect to `inSplittingPlane`) and store
+    vertices of `inSolidRef` (with respect to `inSplittingPlane`) and store
     them on `soov` for later usage.
 
-    This method subdivides all edges of `inSolid` that intersects
+    This method subdivides all edges of `inSolidRef` that intersects
     `inSplittingPlane` at their intersection points.
     */
+    /// BORROW: `inSolidRef`: valid during the call
     private static splitGenerate(
         ctx: SplitContext,
-        inSolid: PolyhedralBoundedSolid,
+        inSolidRef: PolyhedralBoundedSolid,
         inSplittingPlane: InfinitePlane,
     ): void {
-        let e: _PolyhedralBoundedSolidEdge;
-        let he: _PolyhedralBoundedSolidHalfEdge;
-        let v1: _PolyhedralBoundedSolidVertex;
-        let v2: _PolyhedralBoundedSolidVertex;
+        /// BORROW: result of `CircularArrayList.get`; valid in this function
+        let eRef: _PolyhedralBoundedSolidEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        let heRef: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+        let v1Ref: _PolyhedralBoundedSolidVertex;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+        let v2Ref: _PolyhedralBoundedSolidVertex;
         let p: Vector3Dd;
         let d1: number;
         let d2: number;
@@ -217,32 +265,32 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         let s2: number;
         let i: number;
 
-        for (i = 0; i < inSolid.getEdgesList().size(); i++) {
-            e = inSolid.getEdgesList().get(i)!;
-            v1 = e.getRightHalf()!.getStartingVertex();
-            v2 = e.getLeftHalf()!.getStartingVertex();
-            d1 = inSplittingPlane.pointDistance(v1.getPosition());
-            d2 = inSplittingPlane.pointDistance(v2.getPosition());
+        for (i = 0; i < inSolidRef.getEdgesList().size(); i++) {
+            eRef = inSolidRef.getEdgesList().get(i)!;
+            v1Ref = eRef.getRightHalf()!.getStartingVertex();
+            v2Ref = eRef.getLeftHalf()!.getStartingVertex();
+            d1 = inSplittingPlane.pointDistance(v1Ref.getPosition());
+            d2 = inSplittingPlane.pointDistance(v2Ref.getPosition());
             s1 = _PolyhedralBoundedSolidSplitter.compareToZero(d1);
             s2 = _PolyhedralBoundedSolidSplitter.compareToZero(d2);
             if ((s1 === -1 && s2 === 1) || (s1 === 1 && s2 === -1)) {
                 t = d1 / (d1 - d2);
-                p = v1.getPosition().add(v2.getPosition().subtract(v1.getPosition()).multiply(t));
-                he = e.getLeftHalf()!.next()!;
+                p = v1Ref.getPosition().add(v2Ref.getPosition().subtract(v1Ref.getPosition()).multiply(t));
+                heRef = eRef.getLeftHalf()!.next()!;
                 PolyhedralBoundedSolidEulerOperators.lmev(
-                    inSolid,
-                    e.getRightHalf(),
-                    he,
-                    inSolid.getMaxVertexId() + 1,
+                    inSolidRef,
+                    eRef.getRightHalf(),
+                    heRef,
+                    inSolidRef.getMaxVertexId() + 1,
                     p,
                 );
-                _PolyhedralBoundedSolidSplitter.addsoov(ctx, he.previous()!.getStartingVertex());
+                _PolyhedralBoundedSolidSplitter.addsoov(ctx, heRef.previous()!.getStartingVertex());
             } else {
                 if (s1 === 0) {
-                    _PolyhedralBoundedSolidSplitter.addsoov(ctx, v1);
+                    _PolyhedralBoundedSolidSplitter.addsoov(ctx, v1Ref);
                 }
                 if (s2 === 0) {
-                    _PolyhedralBoundedSolidSplitter.addsoov(ctx, v2);
+                    _PolyhedralBoundedSolidSplitter.addsoov(ctx, v2Ref);
                 }
             }
         }
@@ -250,7 +298,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
 
     /**
     Current method is the first step for the initial classification of vertex
-    neighborhood for `vtx`, as indicated on section [MANT1988].14.5.2. and
+    neighborhood for `vtxRef`, as indicated on section [MANT1988].14.5.2. and
     program [MANT1988].14.4.
 
     Vitral SDK's implementation of this procedure extends the original from
@@ -258,7 +306,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     `.isWide`, `.position` and `.situation`, as a debugging aid.
 
     <p>Sector convention. Entries follow the half-edges `he_k` leaving
-    `vtx`, with `he_(k+1) = mirror(he_k).next()`. Entry k classifies the
+    `vtxRef`, with `he_(k+1) = mirror(he_k).next()`. Entry k classifies the
     edge `e_k` of `he_k`. The face of `he_k` lies between `e_(k-1)` and
     `e_k`, so a change of class between entries k-1 and k means the plane
     crosses the face of `he_k`: the sector of entry k. A reflex face
@@ -267,12 +315,13 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     where it geometrically belongs (problem [MANT1988].14.1). The same
     convention is used by the set operator's vertex/face classifier.</p>
     */
+    /// BORROW: `vtxRef`: valid during the call
     private static getNeighborhood(
-        vtx: _PolyhedralBoundedSolidVertex,
+        vtxRef: _PolyhedralBoundedSolidVertex,
         inSplittingPlane: InfinitePlane,
     ): ArrayList<_PolyhedralBoundedSolidSplitterSectorClassification> {
         return _PolyhedralBoundedSolidVertexNeighborhood.classify(
-            vtx,
+            vtxRef,
             inSplittingPlane,
             () => new _PolyhedralBoundedSolidSplitterSectorClassification(),
         );
@@ -293,7 +342,8 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         nbr: ArrayList<_PolyhedralBoundedSolidSplitterSectorClassification>,
         inSplittingPlane: InfinitePlane,
     ): void {
-        let f: _PolyhedralBoundedSolidFace;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getParentFace`; valid in this function
+        let fRef: _PolyhedralBoundedSolidFace;
         let c: Vector3Dd;
         let d: number;
         let i: number;
@@ -301,12 +351,12 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
 
         for (i = 0; i < nbr.size(); i++) {
             l = nbr.get(i);
-            f = l.getSector().getParentLoop().getParentFace();
-            c = f.getContainingPlane()!.getNormal().crossProduct(inSplittingPlane.getNormal());
+            fRef = l.getSector().getParentLoop().getParentFace();
+            c = fRef.getContainingPlane()!.getNormal().crossProduct(inSplittingPlane.getNormal());
             d = c.dotProduct(c);
             if (_PolyhedralBoundedSolidSplitter.compareToZero(d) === 0) {
                 // Entering this means "faces are coplanar"
-                d = f.getContainingPlane()!.getNormal().dotProduct(inSplittingPlane.getNormal());
+                d = fRef.getContainingPlane()!.getNormal().dotProduct(inSplittingPlane.getNormal());
                 if (_PolyhedralBoundedSolidSplitter.compareToZero(d) === 1) {
                     l.setClassification(_PolyhedralBoundedSolidSectorClassification.BELOW);
                     l.setSituation(_PolyhedralBoundedSolidSectorClassification.COPLANAR_FACE);
@@ -374,26 +424,29 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     }
 
     /**
-    True when the edge of `he` is convex: with outward face normals `nA`
-    (face of `he`) and `nB` (face of its mirror) and loops running
+    True when the edge of `heRef` is convex: with outward face normals `nA`
+    (face of `heRef`) and `nB` (face of its mirror) and loops running
     counterclockwise about them, the edge is convex when
-    (nA x nB) . t > 0, `t` being the direction of `he`. The test is local
+    (nA x nB) . t > 0, `t` being the direction of `heRef`. The test is local
     to the edge, so it holds for non-convex faces. Flat or undecidable
     edges report false, which keeps the [MANT1988] rule.
     */
-    private static isConvexEdge(he: _PolyhedralBoundedSolidHalfEdge | null): boolean {
+    /// BORROW: `heRef`: valid during the call
+    private static isConvexEdge(heRef: _PolyhedralBoundedSolidHalfEdge | null): boolean {
         let t: Vector3Dd;
         const numericContext = _PolyhedralBoundedSolidOperator.numericContext;
 
-        if (he === null || he.getParentEdge() === null) {
+        if (heRef === null || heRef.getParentEdge() === null) {
             return false;
         }
-        const pa = he.getParentLoop().getParentFace().getContainingPlane();
-        const pb = he.mirrorHalfEdge()!.getParentLoop().getParentFace().getContainingPlane();
+        /// OWN: released at the end of this function
+        const pa = heRef.getParentLoop().getParentFace().getContainingPlane();
+        /// OWN: released at the end of this function
+        const pb = heRef.mirrorHalfEdge()!.getParentLoop().getParentFace().getContainingPlane();
         if (pa === null || pb === null) {
             return false;
         }
-        t = he.next()!.getStartingVertex().getPosition().subtract(he.getStartingVertex().getPosition());
+        t = heRef.next()!.getStartingVertex().getPosition().subtract(heRef.getStartingVertex().getPosition());
         if (t.length() <= numericContext.unitVectorTolerance()) {
             return false;
         }
@@ -417,15 +470,20 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     no null edges could be joined and the whole solid was lost (defect
     S-01, plane through a vertex).</p>
     */
+    /// BORROW: `inSolidRef`: valid during the call
     private static insertNullEdges(
         ctx: SplitContext,
         nbr: ArrayList<_PolyhedralBoundedSolidSplitterSectorClassification>,
-        inSolid: PolyhedralBoundedSolid,
+        inSolidRef: PolyhedralBoundedSolid,
         _inSplittingPlane: InfinitePlane,
     ): void {
         let i: number;
-        let head: _PolyhedralBoundedSolidHalfEdge;
-        let tail: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidSectorClassification.getSector`, result of
+        /// `_PolyhedralBoundedSolidHalfEdge.previous`; valid in this function
+        let headRef: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidSectorClassification.getSector`, result of
+        /// `_PolyhedralBoundedSolidHalfEdge.previous`; valid in this function
+        let tailRef: _PolyhedralBoundedSolidHalfEdge;
         const nnbr = nbr.size();
 
         if (nnbr <= 0) return;
@@ -442,7 +500,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
             }
         }
         const start = i;
-        head = nbr.get((i + 1) % nnbr).getSector();
+        headRef = nbr.get((i + 1) % nnbr).getSector();
 
         //-----------------------------------------------------------------
         while (true) {
@@ -453,7 +511,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
             )) {
                 i = (i + 1) % nnbr;
             }
-            tail = nbr.get((i + 1) % nnbr).getSector();
+            tailRef = nbr.get((i + 1) % nnbr).getSector();
 
             //- Insert null edge -----------------------------------------
             // Always the same orientation, so that the two null-edge halves
@@ -465,30 +523,30 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
             // sector of two runs. After the first null edge split the
             // vertex, the corner left for the second crossing starts at
             // the null half inserted just before the sector half-edge.
-            if (tail.getStartingVertex() !== head.getStartingVertex()) {
-                if (tail.previous()!.getStartingVertex() === head.getStartingVertex()) {
-                    tail = tail.previous()!;
-                } else if (head.previous()!.getStartingVertex() === tail.getStartingVertex()) {
-                    head = head.previous()!;
+            if (tailRef.getStartingVertex() !== headRef.getStartingVertex()) {
+                if (tailRef.previous()!.getStartingVertex() === headRef.getStartingVertex()) {
+                    tailRef = tailRef.previous()!;
+                } else if (headRef.previous()!.getStartingVertex() === tailRef.getStartingVertex()) {
+                    headRef = headRef.previous()!;
                 }
             }
             PolyhedralBoundedSolidEulerOperators.lmev(
-                inSolid,
-                tail,
-                head,
-                inSolid.getMaxVertexId() + 1,
-                head.getStartingVertex().getPosition(),
+                inSolidRef,
+                tailRef,
+                headRef,
+                inSolidRef.getMaxVertexId() + 1,
+                headRef.getStartingVertex().getPosition(),
             );
-            if (head === tail) {
+            if (headRef === tailRef) {
                 // A run made of one wide (bisector) entry only: the plane
                 // enters and leaves the same reflex face corner at the
                 // vertex. lmev(he, he) inserts a strut edge with both
                 // halves in that face ([MANT1988] Sec. 14.6.2).
-                ctx.struts.add(tail.previous()!.getParentEdge()!);
+                ctx.getStruts().add(tailRef.previous()!.getParentEdge()!);
             }
-            ctx.sone.add(
+            ctx.getSone().add(
                 new _PolyhedralBoundedSolidSplitterNullEdge(
-                    tail.previous()!.getParentEdge()!,
+                    tailRef.previous()!.getParentEdge()!,
                     _PolyhedralBoundedSolidOperator.numericContext,
                 ),
             );
@@ -506,7 +564,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
             // Program 14.7 starts every ABOVE run at its own head. This
             // code used to keep the head of the first run, so a vertex
             // with two runs got its second null edge in the wrong sector.
-            head = nbr.get((i + 1) % nnbr).getSector();
+            headRef = nbr.get((i + 1) % nnbr).getSector();
         }
     }
 
@@ -519,9 +577,10 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     early. With the sector convention documented on `getNeighborhood` no
     reversal is needed.</p>
     */
+    /// BORROW: `inSolidRef`: valid during the call
     private static splitClassify(
         ctx: SplitContext,
-        inSolid: PolyhedralBoundedSolid,
+        inSolidRef: PolyhedralBoundedSolid,
         inSplittingPlane: InfinitePlane,
     ): void {
         let i: number;
@@ -529,65 +588,71 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         /// Following variable `nbr` from program [MANT1988].14.3.
         let nbr: ArrayList<_PolyhedralBoundedSolidSplitterSectorClassification>;
 
-        for (i = 0; i < ctx.soov.size(); i++) {
-            nbr = _PolyhedralBoundedSolidSplitter.getNeighborhood(ctx.soov.get(i), inSplittingPlane);
+        for (i = 0; i < ctx.getSoov().size(); i++) {
+            nbr = _PolyhedralBoundedSolidSplitter.getNeighborhood(ctx.getSoov().get(i), inSplittingPlane);
             _PolyhedralBoundedSolidSplitter.reclassifyOnSectors(nbr, inSplittingPlane);
             _PolyhedralBoundedSolidSplitter.reclassifyOnEdges(nbr);
-            _PolyhedralBoundedSolidSplitter.insertNullEdges(ctx, nbr, inSolid, inSplittingPlane);
+            _PolyhedralBoundedSolidSplitter.insertNullEdges(ctx, nbr, inSolidRef, inSplittingPlane);
         }
     }
 
     /**
     Following section [MANT1988].14.7.2. and program [MANT1988].14.9.
     */
+    /// ARENA: `heRef`: half-edge of the `halfEdgesList` of its loop; released with the solid
     private static canJoin(
         ctx: SplitContext,
-        he: _PolyhedralBoundedSolidHalfEdge,
+        heRef: _PolyhedralBoundedSolidHalfEdge,
     ): _PolyhedralBoundedSolidHalfEdge | null {
-        let ret: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: element of `ctx.getEnds()`; valid in this function
+        let retRef: _PolyhedralBoundedSolidHalfEdge;
         let i: number;
 
-        for (i = 0; i < ctx.ends.size(); i++) {
-            if (_PolyhedralBoundedSolidOperator.neighbor(he, ctx.ends.get(i))) {
-                ret = ctx.ends.get(i);
-                ctx.ends.remove(i);
-                ctx.tieds.add(ret);
-                return ret;
+        for (i = 0; i < ctx.getEnds().size(); i++) {
+            if (_PolyhedralBoundedSolidOperator.neighbor(heRef, ctx.getEnds().get(i))) {
+                retRef = ctx.getEnds().get(i);
+                ctx.getEnds().remove(i);
+                ctx.getTieds().add(retRef);
+                return retRef;
             }
         }
-        ctx.ends.add(he);
+        ctx.getEnds().add(heRef);
         return null;
     }
 
     /**
     Following section [MANT1988].14.7.2. and program [MANT1988].14.10.
     */
-    private static cut(ctx: SplitContext, he: _PolyhedralBoundedSolidHalfEdge): void {
-        const s = he.getParentLoop().getParentFace().getParentSolid();
+    /// BORROW: `heRef`: valid during the call
+    private static cut(ctx: SplitContext, heRef: _PolyhedralBoundedSolidHalfEdge): void {
+        /// BORROW: result of `_PolyhedralBoundedSolidFace.getParentSolid`; valid in this function
+        const sRef = heRef.getParentLoop().getParentFace().getParentSolid();
 
         if (
-            he.getParentEdge()!.getRightHalf()!.getParentLoop() === he.getParentEdge()!.getLeftHalf()!.getParentLoop()
+            heRef.getParentEdge()!.getRightHalf()!.getParentLoop() ===
+            heRef.getParentEdge()!.getLeftHalf()!.getParentLoop()
         ) {
-            ctx.sonf.add(he.getParentLoop().getParentFace());
+            ctx.getSonf().add(heRef.getParentLoop().getParentFace());
             PolyhedralBoundedSolidEulerOperators.lkemr(
-                s,
-                he.getParentEdge()!.getRightHalf()!,
-                he.getParentEdge()!.getLeftHalf()!,
+                sRef,
+                heRef.getParentEdge()!.getRightHalf()!,
+                heRef.getParentEdge()!.getLeftHalf()!,
             );
         } else {
             PolyhedralBoundedSolidEulerOperators.lkef(
-                s,
-                he.getParentEdge()!.getRightHalf()!,
-                he.getParentEdge()!.getLeftHalf()!,
+                sRef,
+                heRef.getParentEdge()!.getRightHalf()!,
+                heRef.getParentEdge()!.getLeftHalf()!,
             );
         }
     }
 
-    private static isLoose(ctx: SplitContext, he: _PolyhedralBoundedSolidHalfEdge | null): boolean {
+    /// BORROW: `heRef`: valid during the call
+    private static isLoose(ctx: SplitContext, heRef: _PolyhedralBoundedSolidHalfEdge | null): boolean {
         let i: number;
 
-        for (i = 0; i < ctx.tieds.size(); i++) {
-            if (he === ctx.tieds.get(i)) return false;
+        for (i = 0; i < ctx.getTieds().size(); i++) {
+            if (heRef === ctx.getTieds().get(i)) return false;
         }
 
         return true;
@@ -598,35 +663,38 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     */
     private static splitConnect(ctx: SplitContext): void {
         let i: number;
-        let nextedge: _PolyhedralBoundedSolidEdge;
-        let h1: _PolyhedralBoundedSolidHalfEdge | null;
-        let h2: _PolyhedralBoundedSolidHalfEdge | null;
+        /// BORROW: result of `_PolyhedralBoundedSolidSplitterNullEdge.getE`; valid in this function
+        let nextedgeRef: _PolyhedralBoundedSolidEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidSplitter.canJoin`; valid in this function
+        let h1Ref: _PolyhedralBoundedSolidHalfEdge | null;
+        /// BORROW: result of `_PolyhedralBoundedSolidSplitter.canJoin`; valid in this function
+        let h2Ref: _PolyhedralBoundedSolidHalfEdge | null;
 
-        Collections.sort(ctx.sone);
+        Collections.sort(ctx.getSone());
 
-        for (i = 0; i < ctx.sone.size(); i++) {
-            nextedge = ctx.sone.get(i).getE();
-            if (ctx.struts.has(nextedge)) {
-                _PolyhedralBoundedSolidSplitter.orientStrut(ctx, nextedge);
+        for (i = 0; i < ctx.getSone().size(); i++) {
+            nextedgeRef = ctx.getSone().get(i).getE();
+            if (ctx.getStruts().has(nextedgeRef)) {
+                _PolyhedralBoundedSolidSplitter.orientStrut(ctx, nextedgeRef);
             }
-            h1 = _PolyhedralBoundedSolidSplitter.canJoin(ctx, nextedge.getRightHalf()!);
-            if (h1 !== null) {
-                _PolyhedralBoundedSolidOperator.join(h1, nextedge.getRightHalf()!, false);
-                ctx.tieds.add(nextedge.getRightHalf()!);
-                if (!_PolyhedralBoundedSolidSplitter.isLoose(ctx, h1.mirrorHalfEdge())) {
-                    _PolyhedralBoundedSolidSplitter.cut(ctx, h1);
+            h1Ref = _PolyhedralBoundedSolidSplitter.canJoin(ctx, nextedgeRef.getRightHalf()!);
+            if (h1Ref !== null) {
+                _PolyhedralBoundedSolidOperator.join(h1Ref, nextedgeRef.getRightHalf()!, false);
+                ctx.getTieds().add(nextedgeRef.getRightHalf()!);
+                if (!_PolyhedralBoundedSolidSplitter.isLoose(ctx, h1Ref.mirrorHalfEdge())) {
+                    _PolyhedralBoundedSolidSplitter.cut(ctx, h1Ref);
                 }
             }
-            h2 = _PolyhedralBoundedSolidSplitter.canJoin(ctx, nextedge.getLeftHalf()!);
-            if (h2 !== null) {
-                _PolyhedralBoundedSolidOperator.join(h2, nextedge.getLeftHalf()!, false);
-                ctx.tieds.add(nextedge.getLeftHalf()!);
-                if (!_PolyhedralBoundedSolidSplitter.isLoose(ctx, h2.mirrorHalfEdge())) {
-                    _PolyhedralBoundedSolidSplitter.cut(ctx, h2);
+            h2Ref = _PolyhedralBoundedSolidSplitter.canJoin(ctx, nextedgeRef.getLeftHalf()!);
+            if (h2Ref !== null) {
+                _PolyhedralBoundedSolidOperator.join(h2Ref, nextedgeRef.getLeftHalf()!, false);
+                ctx.getTieds().add(nextedgeRef.getLeftHalf()!);
+                if (!_PolyhedralBoundedSolidSplitter.isLoose(ctx, h2Ref.mirrorHalfEdge())) {
+                    _PolyhedralBoundedSolidSplitter.cut(ctx, h2Ref);
                 }
             }
-            if (h1 !== null && h2 !== null) {
-                _PolyhedralBoundedSolidSplitter.cut(ctx, nextedge.getRightHalf()!);
+            if (h1Ref !== null && h2Ref !== null) {
+                _PolyhedralBoundedSolidSplitter.cut(ctx, nextedgeRef.getRightHalf()!);
             }
         }
     }
@@ -634,52 +702,63 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     /**
     A strut (null edge from lmev(he, he)) sits at a reflex corner of a face
     that the section line crosses straight through the vertex. Its halves
-    are `s1` (from the original vertex to the new one) followed by `s2`
+    are `s1Ref` (from the original vertex to the new one) followed by `s2Ref`
     in the face loop, and `s2.next()` leaves the vertex along the face
     boundary in direction `a`. Joining the earlier loose end `E` of that
-    face to `s1` leaves `s2` in the part of the face that holds the
-    boundary after the vertex; joining it to `s2` leaves `s1` in the part
+    face to `s1Ref` leaves `s2Ref` in the part of the face that holds the
+    boundary after the vertex; joining it to `s2Ref` leaves `s1Ref` in the part
     before. The far end of the section line must end up with the half
-    that stays loose, so `s1` is joined when `E` lies on the second ray
-    counterclockwise from `a`, and `s2` otherwise. `canJoin` pairs a right
+    that stays loose, so `s1Ref` is joined when `E` lies on the second ray
+    counterclockwise from `a`, and `s2Ref` otherwise. `canJoin` pairs a right
     half with a left one, so the edge's right/left roles are swapped when
     needed for the chosen half to be complementary to `E`.
     */
-    private static orientStrut(ctx: SplitContext, strut: _PolyhedralBoundedSolidEdge): void {
-        let e: _PolyhedralBoundedSolidHalfEdge | null = null;
+    /// BORROW: `strutRef`: valid during the call
+    private static orientStrut(ctx: SplitContext, strutRef: _PolyhedralBoundedSolidEdge): void {
+        /// BORROW: element of `ctx.getEnds()`; valid in this function
+        let eRef: _PolyhedralBoundedSolidHalfEdge | null = null;
         let i: number;
         const numericContext = _PolyhedralBoundedSolidOperator.numericContext;
 
-        const s1 = strut.getRightHalf()!.next() === strut.getLeftHalf() ? strut.getRightHalf()! : strut.getLeftHalf()!;
-        const s2 = s1.next()!;
-        const face = s1.getParentLoop().getParentFace();
-        for (i = 0; i < ctx.ends.size(); i++) {
-            if (ctx.ends.get(i).getParentLoop().getParentFace() === face) {
-                e = ctx.ends.get(i);
+        /// BORROW: result of `_PolyhedralBoundedSolidEdge.getRightHalf`, result of
+        /// `_PolyhedralBoundedSolidEdge.getLeftHalf`; valid in this function
+        const s1Ref =
+            strutRef.getRightHalf()!.next() === strutRef.getLeftHalf()
+                ? strutRef.getRightHalf()!
+                : strutRef.getLeftHalf()!;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        const s2Ref = s1Ref.next()!;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getParentFace`; valid in this function
+        const faceRef = s1Ref.getParentLoop().getParentFace();
+        for (i = 0; i < ctx.getEnds().size(); i++) {
+            if (ctx.getEnds().get(i).getParentLoop().getParentFace() === faceRef) {
+                eRef = ctx.getEnds().get(i);
                 break;
             }
         }
-        if (e === null || face.getContainingPlane() === null) {
+        if (eRef === null || faceRef.getContainingPlane() === null) {
             return;
         }
-        const v = s1.getStartingVertex().getPosition();
-        const a = s2.next()!.next()!.getStartingVertex().getPosition().subtract(v);
-        const d = e.getStartingVertex().getPosition().subtract(v);
-        const n = face.getContainingPlane()!.getNormal();
+        const v = s1Ref.getStartingVertex().getPosition();
+        const a = s2Ref.next()!.next()!.getStartingVertex().getPosition().subtract(v);
+        const d = eRef.getStartingVertex().getPosition().subtract(v);
+        const n = faceRef.getContainingPlane()!.getNormal();
         if (d.length() <= numericContext.unitVectorTolerance()) {
             return;
         }
-        const wanted =
+        /// BORROW: `s1Ref`, `s2Ref`; valid in this function
+        const wantedRef =
             _PolyhedralBoundedSolidSplitter.ccwAngle(a, d, n) >
             _PolyhedralBoundedSolidSplitter.ccwAngle(a, d.multiply(-1.0), n)
-                ? s1
-                : s2;
-        const eIsRight = e === e.getParentEdge()!.getRightHalf();
-        const wantedIsRight = wanted === strut.getRightHalf();
+                ? s1Ref
+                : s2Ref;
+        const eIsRight = eRef === eRef.getParentEdge()!.getRightHalf();
+        const wantedIsRight = wantedRef === strutRef.getRightHalf();
         if (eIsRight === wantedIsRight) {
-            const tmp = strut.getRightHalf();
-            strut.setRightHalf(strut.getLeftHalf());
-            strut.setLeftHalf(tmp);
+            /// BORROW: result of `_PolyhedralBoundedSolidEdge.getRightHalf`; valid in this function
+            const tmpRef = strutRef.getRightHalf();
+            strutRef.setRightHalf(strutRef.getLeftHalf());
+            strutRef.setLeftHalf(tmpRef);
         }
     }
 
@@ -692,44 +771,52 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     /**
     Following section [MANT1988].14.8. and program [MANT1988].14.12.
     */
-    private static classify(ctx: SplitContext, Above: PolyhedralBoundedSolid, Below: PolyhedralBoundedSolid): void {
+    /// BORROW: `AboveRef`, `BelowRef`: solid of the caller, read or edited in place
+    private static classify(
+        ctx: SplitContext,
+        AboveRef: PolyhedralBoundedSolid,
+        BelowRef: PolyhedralBoundedSolid,
+    ): void {
         let i: number;
         // Java integer division `sonf.size()/2`.
-        const half = Math.trunc(ctx.sonf.size() / 2);
+        const half = Math.trunc(ctx.getSonf().size() / 2);
 
         for (i = 0; i < half; i++) {
-            _PolyhedralBoundedSolidOperator.movefac(ctx.sonf.get(i), Above);
-            ctx.facesToFixAbove.add(ctx.sonf.get(i));
-            _PolyhedralBoundedSolidOperator.movefac(ctx.sonf.get(i + half), Below);
-            ctx.facesToFixBelow.add(ctx.sonf.get(i + half));
+            _PolyhedralBoundedSolidOperator.movefac(ctx.getSonf().get(i), AboveRef);
+            ctx.getFacesToFixAbove().add(ctx.getSonf().get(i));
+            _PolyhedralBoundedSolidOperator.movefac(ctx.getSonf().get(i + half), BelowRef);
+            ctx.getFacesToFixBelow().add(ctx.getSonf().get(i + half));
         }
     }
 
     /**
-    A face `a` is "inside" other `b` (and should be an internal loop) if
-    all vertices from `b` are inside the polygon of `a`.
+    A face `aRef` is "inside" other `bRef` (and should be an internal loop) if
+    all vertices from `bRef` are inside the polygon of `aRef`.
 
     PRE: given faces are coplanar.
     */
-    private static faceInsideFace(a: _PolyhedralBoundedSolidFace, b: _PolyhedralBoundedSolidFace): boolean {
+    /// BORROW: `aRef`, `bRef`: valid during the call
+    private static faceInsideFace(aRef: _PolyhedralBoundedSolidFace, bRef: _PolyhedralBoundedSolidFace): boolean {
         let i: number;
-        let he: _PolyhedralBoundedSolidHalfEdge;
-        let heStart: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: `heStartRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        let heRef: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+        let heStartRef: _PolyhedralBoundedSolidHalfEdge;
 
-        for (i = 0; i < b.getBoundariesList().size(); i++) {
-            heStart = b.getBoundariesList().get(i)!.getBoundaryStartHalfEdge()!;
-            he = heStart;
+        for (i = 0; i < bRef.getBoundariesList().size(); i++) {
+            heStartRef = bRef.getBoundariesList().get(i)!.getBoundaryStartHalfEdge()!;
+            heRef = heStartRef;
             do {
                 if (
-                    a.testPointInside(
-                        he.getStartingVertex().getPosition(),
+                    aRef.testPointInside(
+                        heRef.getStartingVertex().getPosition(),
                         _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon(),
                     ) === Geometry.OUTSIDE
                 ) {
                     return false;
                 }
-                he = he.next()!;
-            } while (he !== heStart);
+                heRef = heRef.next()!;
+            } while (heRef !== heStartRef);
         }
         return true;
     }
@@ -764,29 +851,38 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     construction, so each piece is put in the list of the side its
     vertices lie on (it used to be the opposite one for every plane).</p>
     */
+    /// BORROW: `inSolidRef`: solid of the caller, read or edited in place
     private static splitFinish(
         ctx: SplitContext,
-        inSolid: PolyhedralBoundedSolid,
+        inSolidRef: PolyhedralBoundedSolid,
         inSplittingPlane: InfinitePlane,
         outSolidsAbove: PolyhedralBoundedSolid[],
         outSolidsBelow: PolyhedralBoundedSolid[],
     ): void {
         let i: number;
-        let newface: _PolyhedralBoundedSolidFace;
+        /// ARENA: new face of the solid's `polygonsList`; released with the solid
+        let newfaceRef: _PolyhedralBoundedSolidFace;
+        /// OWN: released at the end of this function
         let first: PolyhedralBoundedSolid;
+        /// OWN: released at the end of this function
         let second: PolyhedralBoundedSolid;
 
-        const firstHalfSize = ctx.sonf.size();
+        const firstHalfSize = ctx.getSonf().size();
         for (i = 0; i < firstHalfSize; i++) {
-            const secondLoop: _PolyhedralBoundedSolidLoop = ctx.sonf.get(i).getBoundariesList().get(1)!;
-            newface = PolyhedralBoundedSolidEulerOperators.lmfkrh(inSolid, secondLoop, inSolid.getMaxFaceId() + 1);
-            ctx.sonf.add(newface);
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const secondLoopRef: _PolyhedralBoundedSolidLoop = ctx.getSonf().get(i).getBoundariesList().get(1)!;
+            newfaceRef = PolyhedralBoundedSolidEulerOperators.lmfkrh(
+                inSolidRef,
+                secondLoopRef,
+                inSolidRef.getMaxFaceId() + 1,
+            );
+            ctx.getSonf().add(newfaceRef);
         }
         first = new PolyhedralBoundedSolid();
         second = new PolyhedralBoundedSolid();
         _PolyhedralBoundedSolidSplitter.classify(ctx, first, second);
-        _PolyhedralBoundedSolidSplitter.fixNullFaces(ctx.facesToFixAbove);
-        _PolyhedralBoundedSolidSplitter.fixNullFaces(ctx.facesToFixBelow);
+        _PolyhedralBoundedSolidSplitter.fixNullFaces(ctx.getFacesToFixAbove());
+        _PolyhedralBoundedSolidSplitter.fixNullFaces(ctx.getFacesToFixBelow());
         _PolyhedralBoundedSolidOperator.cleanup(first);
         _PolyhedralBoundedSolidSplitter.resolvePinchedLoops(first);
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(first, false);
@@ -797,15 +893,18 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
             _PolyhedralBoundedSolidSplitter.sideOf(first, inSplittingPlane) < 0 ||
             _PolyhedralBoundedSolidSplitter.sideOf(second, inSplittingPlane) > 0
         ) {
+            /// OWN: released at the end of this function
             const swap = first;
             first = second;
             second = swap;
         }
-        for (const shell of _PolyhedralBoundedSolidSplitter.separateShells(first)) {
-            outSolidsAbove.push(shell);
+        /// BORROW: new piece made by `separateShells`, handed to `outSolidsAbove`, whose caller owns it
+        for (const shellRef of _PolyhedralBoundedSolidSplitter.separateShells(first)) {
+            outSolidsAbove.push(shellRef);
         }
-        for (const shell of _PolyhedralBoundedSolidSplitter.separateShells(second)) {
-            outSolidsBelow.push(shell);
+        /// BORROW: new piece made by `separateShells`, handed to `outSolidsBelow`, whose caller owns it
+        for (const shellRef of _PolyhedralBoundedSolidSplitter.separateShells(second)) {
+            outSolidsBelow.push(shellRef);
         }
     }
 
@@ -831,24 +930,31 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     edge between them and `lkev` merges the two vertices.</li>
     </ul>
     */
-    private static resolvePinchedLoops(piece: PolyhedralBoundedSolid): void {
+    /// BORROW: `pieceRef`: solid of the caller, read or edited in place
+    private static resolvePinchedLoops(pieceRef: PolyhedralBoundedSolid): void {
         let changed = true;
 
         while (changed) {
             changed = false;
             let f: number;
-            for (f = 0; f < piece.getPolygonsList().size() && !changed; f++) {
-                const face = piece.getPolygonsList().get(f)!;
+            for (f = 0; f < pieceRef.getPolygonsList().size() && !changed; f++) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const faceRef = pieceRef.getPolygonsList().get(f)!;
                 let l: number;
-                for (l = 0; l < face.getBoundariesList().size() && !changed; l++) {
-                    changed = _PolyhedralBoundedSolidSplitter.resolveOnePinch(piece, face.getBoundariesList().get(l)!);
+                for (l = 0; l < faceRef.getBoundariesList().size() && !changed; l++) {
+                    changed = _PolyhedralBoundedSolidSplitter.resolveOnePinch(
+                        pieceRef,
+                        faceRef.getBoundariesList().get(l)!,
+                    );
                 }
             }
         }
     }
 
-    private static resolveOnePinch(piece: PolyhedralBoundedSolid, loop: _PolyhedralBoundedSolidLoop): boolean {
-        const n = loop.getHalfEdgesList().size();
+    /// BORROW: `pieceRef`: solid of the caller, read or edited in place
+    /// BORROW: `loopRef`: valid during the call
+    private static resolveOnePinch(pieceRef: PolyhedralBoundedSolid, loopRef: _PolyhedralBoundedSolidLoop): boolean {
+        const n = loopRef.getHalfEdgesList().size();
         let a: number;
         let b: number;
 
@@ -860,48 +966,62 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
                 if (a === 0 && b === n - 1) {
                     continue;
                 }
-                const ha = loop.getHalfEdgesList().get(a)!;
-                const hb = loop.getHalfEdgesList().get(b)!;
-                const va = ha.getStartingVertex();
-                const vb = hb.getStartingVertex();
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const haRef = loopRef.getHalfEdgesList().get(a)!;
+                /// BORROW: result of `CircularArrayList.get`; valid in this function
+                const hbRef = loopRef.getHalfEdgesList().get(b)!;
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+                const vaRef = haRef.getStartingVertex();
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this function
+                const vbRef = hbRef.getStartingVertex();
 
-                if (va === vb) {
-                    if (!_PolyhedralBoundedSolidSplitter.rotatesInto(ha, hb)) {
+                if (vaRef === vbRef) {
+                    if (!_PolyhedralBoundedSolidSplitter.rotatesInto(haRef, hbRef)) {
                         continue;
                     }
                     PolyhedralBoundedSolidEulerOperators.lmev(
-                        piece,
-                        ha,
-                        hb,
-                        piece.getMaxVertexId() + 1,
-                        new Vector3Dd(va.getPosition()),
+                        pieceRef,
+                        haRef,
+                        hbRef,
+                        pieceRef.getMaxVertexId() + 1,
+                        new Vector3Dd(vaRef.getPosition()),
                     );
                     // lmev put the new edge before ha and before hb, both
                     // in this loop: it is a bridge.
-                    const bridgeA = ha.previous();
-                    const bridgeB = hb.previous();
-                    PolyhedralBoundedSolidEulerOperators.lkemr(piece, bridgeA, bridgeB);
-                    const face = loop.getParentFace();
+                    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.previous`; valid in this function
+                    const bridgeARef = haRef.previous();
+                    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.previous`; valid in this function
+                    const bridgeBRef = hbRef.previous();
+                    PolyhedralBoundedSolidEulerOperators.lkemr(pieceRef, bridgeARef, bridgeBRef);
+                    /// BORROW: result of `_PolyhedralBoundedSolidLoop.getParentFace`; valid in this function
+                    const faceRef = loopRef.getParentFace();
                     PolyhedralBoundedSolidEulerOperators.lmfkrh(
-                        piece,
-                        face.getBoundariesList().get(face.getBoundariesList().size() - 1)!,
-                        piece.getMaxFaceId() + 1,
+                        pieceRef,
+                        faceRef.getBoundariesList().get(faceRef.getBoundariesList().size() - 1)!,
+                        pieceRef.getMaxFaceId() + 1,
                     );
                     return true;
                 }
                 if (
                     PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                        va.getPosition(),
-                        vb.getPosition(),
+                        vaRef.getPosition(),
+                        vbRef.getPosition(),
                         _PolyhedralBoundedSolidOperator.numericContext,
                     )
                 ) {
-                    if (PolyhedralBoundedSolidEulerOperators.lmef(piece, ha, hb, piece.getMaxFaceId() + 1) === null) {
+                    if (
+                        PolyhedralBoundedSolidEulerOperators.lmef(
+                            pieceRef,
+                            haRef,
+                            hbRef,
+                            pieceRef.getMaxFaceId() + 1,
+                        ) === null
+                    ) {
                         continue;
                     }
                     // lmef put the half-edge from vb before ha and the one
                     // from va before hb; lkev keeps va.
-                    PolyhedralBoundedSolidEulerOperators.lkev(piece, ha.previous(), hb.previous());
+                    PolyhedralBoundedSolidEulerOperators.lkev(pieceRef, haRef.previous(), hbRef.previous());
                     return true;
                 }
             }
@@ -910,23 +1030,29 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     }
 
     /**
-    True when turning around the vertex of `from` (mirror, then next,
-    as lmev does) reaches `to`.
+    True when turning around the vertex of `fromRef` (mirror, then next,
+    as lmev does) reaches `toRef`.
     */
-    private static rotatesInto(from: _PolyhedralBoundedSolidHalfEdge, to: _PolyhedralBoundedSolidHalfEdge): boolean {
-        let he: _PolyhedralBoundedSolidHalfEdge = from;
+    /// BORROW: `fromRef`, `toRef`: valid during the call
+    private static rotatesInto(
+        fromRef: _PolyhedralBoundedSolidHalfEdge,
+        toRef: _PolyhedralBoundedSolidHalfEdge,
+    ): boolean {
+        /// BORROW: parameter `fromRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+        let heRef: _PolyhedralBoundedSolidHalfEdge = fromRef;
         let steps: number;
 
         for (steps = 0; steps < 1000; steps++) {
-            if (he === to) {
+            if (heRef === toRef) {
                 return true;
             }
-            const mirror = he.mirrorHalfEdge();
-            if (mirror === null) {
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.mirrorHalfEdge`; valid in this function
+            const mirrorRef = heRef.mirrorHalfEdge();
+            if (mirrorRef === null) {
                 return false;
             }
-            he = mirror.next()!;
-            if (he === from) {
+            heRef = mirrorRef.next()!;
+            if (heRef === fromRef) {
                 return false;
             }
         }
@@ -941,16 +1067,18 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     returned as separate solids, so that every solid in the output lists is
     a valid manifold B-Rep.
     */
-    private static separateShells(piece: PolyhedralBoundedSolid): ArrayList<PolyhedralBoundedSolid> {
+    /// BORROW: `pieceRef`: solid of the caller, which can be one of the returned ones
+    private static separateShells(pieceRef: PolyhedralBoundedSolid): ArrayList<PolyhedralBoundedSolid> {
         const shells = new ArrayList<PolyhedralBoundedSolid>();
 
-        if (!_PolyhedralBoundedSolidSplitter.hasTouchingShells(piece)) {
-            shells.add(piece);
+        if (!_PolyhedralBoundedSolidSplitter.hasTouchingShells(pieceRef)) {
+            shells.add(pieceRef);
             return shells;
         }
-        while (piece.getPolygonsList().size() > 0) {
+        while (pieceRef.getPolygonsList().size() > 0) {
+            /// OWN: handed to list `shells`
             const shell = new PolyhedralBoundedSolid();
-            _PolyhedralBoundedSolidOperator.movefac(piece.getPolygonsList().get(0)!, shell);
+            _PolyhedralBoundedSolidOperator.movefac(pieceRef.getPolygonsList().get(0)!, shell);
             _PolyhedralBoundedSolidOperator.cleanup(shell);
             _PolyhedralBoundedSolidSplitter.updateMaximumIds(shell);
             PolyhedralBoundedSolidValidationEngine.validateIntermediate(shell, false);
@@ -965,7 +1093,8 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     same position. A split creates a vertex at every contact point, so
     shells that touch always share a vertex position.
     */
-    private static hasTouchingShells(solid: PolyhedralBoundedSolid): boolean {
+    /// BORROW: `solidRef`: valid during the call
+    private static hasTouchingShells(solidRef: PolyhedralBoundedSolid): boolean {
         // Java's IdentityHashMap: JavaScript Map keys compare by identity.
         const shellOf = new Map<_PolyhedralBoundedSolidFace, number>();
         const stack = new ArrayList<_PolyhedralBoundedSolidFace>();
@@ -973,32 +1102,37 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         let shells = 0;
         let i: number;
 
-        for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            const start = solid.getPolygonsList().get(i)!;
-            if (shellOf.has(start)) {
+        for (i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const startRef = solidRef.getPolygonsList().get(i)!;
+            if (shellOf.has(startRef)) {
                 continue;
             }
-            shellOf.set(start, shells);
-            stack.add(start);
+            shellOf.set(startRef, shells);
+            stack.add(startRef);
             while (!stack.isEmpty()) {
-                const f = stack.remove(stack.size() - 1);
+                /// BORROW: element of `stack`; valid in this function
+                const fRef = stack.remove(stack.size() - 1);
                 let j: number;
-                for (j = 0; j < f.getBoundariesList().size(); j++) {
-                    const l = f.getBoundariesList().get(j)!;
+                for (j = 0; j < fRef.getBoundariesList().size(); j++) {
+                    /// BORROW: result of `CircularArrayList.get`; valid in this function
+                    const lRef = fRef.getBoundariesList().get(j)!;
                     let k: number;
-                    for (k = 0; k < l.getHalfEdgesList().size(); k++) {
-                        const he = l.getHalfEdgesList().get(k)!;
-                        const p = he.getStartingVertex().getPosition();
+                    for (k = 0; k < lRef.getHalfEdgesList().size(); k++) {
+                        /// BORROW: result of `CircularArrayList.get`; valid in this function
+                        const heRef = lRef.getHalfEdgesList().get(k)!;
+                        const p = heRef.getStartingVertex().getPosition();
                         points.add([p.x(), p.y(), p.z(), shells]);
-                        const m = he.mirrorHalfEdge();
+                        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.mirrorHalfEdge`; valid in this function
+                        const mRef = heRef.mirrorHalfEdge();
                         if (
-                            m !== null &&
-                            m.getParentLoop() !== null &&
-                            m.getParentLoop().getParentFace() !== null &&
-                            !shellOf.has(m.getParentLoop().getParentFace())
+                            mRef !== null &&
+                            mRef.getParentLoop() !== null &&
+                            mRef.getParentLoop().getParentFace() !== null &&
+                            !shellOf.has(mRef.getParentLoop().getParentFace())
                         ) {
-                            shellOf.set(m.getParentLoop().getParentFace(), shells);
-                            stack.add(m.getParentLoop().getParentFace());
+                            shellOf.set(mRef.getParentLoop().getParentFace(), shells);
+                            stack.add(mRef.getParentLoop().getParentFace());
                         }
                     }
                 }
@@ -1024,19 +1158,20 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         return false;
     }
 
-    private static updateMaximumIds(solid: PolyhedralBoundedSolid): void {
+    /// BORROW: `solidRef`: valid during the call
+    private static updateMaximumIds(solidRef: PolyhedralBoundedSolid): void {
         let maxVertex = -1;
         let maxFace = -1;
         let i: number;
 
-        for (i = 0; i < solid.getVerticesList().size(); i++) {
-            maxVertex = Math.max(maxVertex, solid.getVerticesList().get(i)!.getId());
+        for (i = 0; i < solidRef.getVerticesList().size(); i++) {
+            maxVertex = Math.max(maxVertex, solidRef.getVerticesList().get(i)!.getId());
         }
-        for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            maxFace = Math.max(maxFace, solid.getPolygonsList().get(i)!.getId());
+        for (i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            maxFace = Math.max(maxFace, solidRef.getPolygonsList().get(i)!.getId());
         }
-        solid.setMaxVertexId(maxVertex);
-        solid.setMaxFaceId(maxFace);
+        solidRef.setMaxVertexId(maxVertex);
+        solidRef.setMaxFaceId(maxFace);
     }
 
     /**
@@ -1046,14 +1181,15 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     running the algorithm would only insert null edges along the contact
     and return a degenerate piece.
     */
-    private static straddles(solid: PolyhedralBoundedSolid, plane: InfinitePlane): boolean {
+    /// BORROW: `solidRef`: valid during the call
+    private static straddles(solidRef: PolyhedralBoundedSolid, plane: InfinitePlane): boolean {
         let above = false;
         let below = false;
         let i: number;
 
-        for (i = 0; i < solid.getVerticesList().size(); i++) {
+        for (i = 0; i < solidRef.getVerticesList().size(); i++) {
             const side = _PolyhedralBoundedSolidSplitter.compareToZero(
-                plane.pointDistance(solid.getVerticesList().get(i)!.getPosition()),
+                plane.pointDistance(solidRef.getVerticesList().get(i)!.getPosition()),
             );
             above ||= side > 0;
             below ||= side < 0;
@@ -1069,12 +1205,13 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     its farthest vertex (0 when every vertex is on the plane or the piece
     is empty).
     */
-    private static sideOf(piece: PolyhedralBoundedSolid, plane: InfinitePlane): number {
+    /// BORROW: `pieceRef`: valid during the call
+    private static sideOf(pieceRef: PolyhedralBoundedSolid, plane: InfinitePlane): number {
         let best = 0.0;
         let i: number;
 
-        for (i = 0; i < piece.getVerticesList().size(); i++) {
-            const d = plane.pointDistance(piece.getVerticesList().get(i)!.getPosition());
+        for (i = 0; i < pieceRef.getVerticesList().size(); i++) {
+            const d = plane.pointDistance(pieceRef.getVerticesList().get(i)!.getPosition());
             if (Math.abs(d) > Math.abs(best)) {
                 best = d;
             }
@@ -1083,7 +1220,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     }
 
     /**
-    Given the input `inSolid` and the cutting plane `inSplittingPlane`,
+    Given the input `inSolidRef` and the cutting plane `inSplittingPlane`,
     this method appends to the `outSolidsAbove` list the solids resulting
     from cutting the solid with the plane and resulting above the plane
     (positive signed distance, on the side the plane normal points to),
@@ -1097,7 +1234,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     solid goes to the list of its side and an empty solid to the other
     one.</p>
 
-    <p>`inSolid` is not modified: the algorithm runs on a structural copy
+    <p>`inSolidRef` is not modified: the algorithm runs on a structural copy
     (Fable5.2Analysis.md Stage E), and the output lists never receive the
     input object.</p>
 
@@ -1105,8 +1242,9 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     [MANT1988].14.1, [MANT1988].14.2 and [MANT1988].14.3 and program
     [MANT1988].14.1.
     */
+    /// BORROW: `inSolidRef`: valid during the call
     public static split(
-        inSolid: PolyhedralBoundedSolid,
+        inSolidRef: PolyhedralBoundedSolid,
         inSplittingPlane: InfinitePlane,
         outSolidsAbove: PolyhedralBoundedSolid[],
         outSolidsBelow: PolyhedralBoundedSolid[],
@@ -1115,26 +1253,27 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         const aboveBefore = outSolidsAbove.length;
         const belowBefore = outSolidsBelow.length;
         const ctx = new SplitContext();
+        /// OWN: working copy of the solid; released at the end of this function
         let work: PolyhedralBoundedSolid | null;
 
         //-----------------------------------------------------------------
-        _PolyhedralBoundedSolidOperator.setNumericContext(PolyhedralBoundedSolidNumericPolicy.forSolid(inSolid));
+        _PolyhedralBoundedSolidOperator.setNumericContext(PolyhedralBoundedSolidNumericPolicy.forSolid(inSolidRef));
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(inSolid, false);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(inSolidRef, false);
         work = null;
-        if (_PolyhedralBoundedSolidSplitter.straddles(inSolid, inSplittingPlane)) {
-            work = PolyhedralBoundedSolidStructuralCopy.copy(inSolid);
+        if (_PolyhedralBoundedSolidSplitter.straddles(inSolidRef, inSplittingPlane)) {
+            work = PolyhedralBoundedSolidStructuralCopy.copy(inSolidRef);
             _PolyhedralBoundedSolidSplitter.splitGenerate(ctx, work, inSplittingPlane);
             _PolyhedralBoundedSolidSplitter.splitClassify(ctx, work, inSplittingPlane);
         }
 
-        if (ctx.sone.size() <= 0) {
+        if (ctx.getSone().size() <= 0) {
             PolyhedralBoundedSolidStatistics.recordSplitNoNullEdgesCase();
-            if (_PolyhedralBoundedSolidSplitter.sideOf(inSolid, inSplittingPlane) < 0) {
+            if (_PolyhedralBoundedSolidSplitter.sideOf(inSolidRef, inSplittingPlane) < 0) {
                 outSolidsAbove.push(new PolyhedralBoundedSolid());
-                outSolidsBelow.push(PolyhedralBoundedSolidStructuralCopy.copy(inSolid));
+                outSolidsBelow.push(PolyhedralBoundedSolidStructuralCopy.copy(inSolidRef));
             } else {
-                outSolidsAbove.push(PolyhedralBoundedSolidStructuralCopy.copy(inSolid));
+                outSolidsAbove.push(PolyhedralBoundedSolidStructuralCopy.copy(inSolidRef));
                 outSolidsBelow.push(new PolyhedralBoundedSolid());
             }
         } else {

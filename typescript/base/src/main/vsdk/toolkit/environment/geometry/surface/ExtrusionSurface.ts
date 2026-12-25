@@ -540,6 +540,7 @@ export class ExtrusionSurface extends PolygonalSurface {
         return this.creaseAngle;
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copyGeometry(): Geometry {
         return new ExtrusionSurface(
             this.crossSection,
@@ -561,6 +562,7 @@ export class ExtrusionSurface extends PolygonalSurface {
     (see the class), owned by the caller, or nullptr when the faces are
     degenerate or do not make an oriented 2-manifold
     */
+    /// OWN (return): new solid, null when it can not be built; the caller owns it
     public override exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid | null {
         let points: ArrayList<Vector3Dd> = ExtrusionSurface.computePoints(
             this.crossSection,

@@ -14,19 +14,21 @@ export class WrlNodeType {
 
     private declarations: ArrayList<WrlFieldDeclaration>;
 
-    private prototype: WrlPrototype | null;
+    /// BORROW: the prototype that holds this type as an attribute; null for a built-in type
+    private prototypeRef: WrlPrototype | null;
 
     private script: boolean;
 
+    /// BORROW: `inPrototypeRef`: the prototype that holds this type as an attribute; null for a built-in type
     public constructor(
         inName: string,
         inDeclarations: ArrayList<WrlFieldDeclaration>,
-        inPrototype: WrlPrototype | null,
+        inPrototypeRef: WrlPrototype | null,
         inScript: boolean,
     ) {
         this.name = inName;
         this.declarations = new ArrayList<WrlFieldDeclaration>(inDeclarations);
-        this.prototype = inPrototype;
+        this.prototypeRef = inPrototypeRef;
         this.script = inScript;
     }
 
@@ -45,6 +47,7 @@ export class WrlNodeType {
     /**
     The declaration of that exact name, or nullptr
     */
+    /// BORROW (return): declaration part of this type; valid while it lives; null when not found
     public findDeclaration(fieldName: string): WrlFieldDeclaration | null {
         return WrlNodeType.findIn(this.declarations, fieldName);
     }
@@ -53,6 +56,7 @@ export class WrlNodeType {
     The declaration that receives the event of that name: an eventIn, or
     an exposedField named `name` or `set_name`; nullptr if there is none
     */
+    /// BORROW (return): declaration part of this type; valid while it lives; null when not found
     public findEventIn(eventName: string): WrlFieldDeclaration | null {
         return WrlNodeType.findEventInIn(this.declarations, eventName);
     }
@@ -61,6 +65,7 @@ export class WrlNodeType {
     The declaration that sends the event of that name: an eventOut, or an
     exposedField named `name` or `name_changed`; nullptr if there is none
     */
+    /// BORROW (return): declaration part of this type; valid while it lives; null when not found
     public findEventOut(eventName: string): WrlFieldDeclaration | null {
         return WrlNodeType.findEventOutIn(this.declarations, eventName);
     }
@@ -68,12 +73,13 @@ export class WrlNodeType {
     /**
     The PROTO or EXTERNPROTO of a user type; nullptr for a built-in type
     */
+    /// BORROW (return): the prototype that holds this type; null for a built-in type
     public getPrototype(): WrlPrototype | null {
-        return this.prototype;
+        return this.prototypeRef;
     }
 
     public isBuiltIn(): boolean {
-        return this.prototype === null;
+        return this.prototypeRef === null;
     }
 
     public isScript(): boolean {
@@ -83,6 +89,7 @@ export class WrlNodeType {
     /**
     The same lookups over any list of declarations
     */
+    /// BORROW (return): declaration part of the list; valid while it lives; null when not found
     public static findIn(list: ArrayList<WrlFieldDeclaration>, fieldName: string): WrlFieldDeclaration | null {
         for (let i: number = 0; i < list.size(); i++) {
             if (list.get(i).getName() === fieldName) {
@@ -92,30 +99,34 @@ export class WrlNodeType {
         return null;
     }
 
+    /// BORROW (return): declaration part of the list; valid while it lives; null when not found
     public static findEventInIn(list: ArrayList<WrlFieldDeclaration>, eventName: string): WrlFieldDeclaration | null {
-        let declaration: WrlFieldDeclaration | null | null = WrlNodeType.findIn(list, eventName);
-        if (declaration !== null && declaration.receivesEvents()) {
-            return declaration;
+        /// BORROW: result of `WrlNodeType.findIn`; valid in this function
+        let declarationRef: WrlFieldDeclaration | null | null = WrlNodeType.findIn(list, eventName);
+        if (declarationRef !== null && declarationRef.receivesEvents()) {
+            return declarationRef;
         }
         if (eventName.startsWith("set_")) {
-            declaration = WrlNodeType.findIn(list, eventName.substring(4));
-            if (declaration !== null && declaration.getAccess() === WrlFieldAccess.WRL_EXPOSED_FIELD) {
-                return declaration;
+            declarationRef = WrlNodeType.findIn(list, eventName.substring(4));
+            if (declarationRef !== null && declarationRef.getAccess() === WrlFieldAccess.WRL_EXPOSED_FIELD) {
+                return declarationRef;
             }
         }
         return null;
     }
 
+    /// BORROW (return): declaration part of the list; valid while it lives; null when not found
     public static findEventOutIn(list: ArrayList<WrlFieldDeclaration>, eventName: string): WrlFieldDeclaration | null {
-        let declaration: WrlFieldDeclaration | null | null = WrlNodeType.findIn(list, eventName);
-        if (declaration !== null && declaration.sendsEvents()) {
-            return declaration;
+        /// BORROW: result of `WrlNodeType.findIn`; valid in this function
+        let declarationRef: WrlFieldDeclaration | null | null = WrlNodeType.findIn(list, eventName);
+        if (declarationRef !== null && declarationRef.sendsEvents()) {
+            return declarationRef;
         }
         let suffix: string = String("_changed");
         if (eventName.endsWith(suffix) && eventName.length > suffix.length) {
-            declaration = WrlNodeType.findIn(list, eventName.substring(0, eventName.length - suffix.length));
-            if (declaration !== null && declaration.getAccess() === WrlFieldAccess.WRL_EXPOSED_FIELD) {
-                return declaration;
+            declarationRef = WrlNodeType.findIn(list, eventName.substring(0, eventName.length - suffix.length));
+            if (declarationRef !== null && declarationRef.getAccess() === WrlFieldAccess.WRL_EXPOSED_FIELD) {
+                return declarationRef;
             }
         }
         return null;

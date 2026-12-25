@@ -28,12 +28,15 @@ export class ViewpointBinaryPersistence extends FilePersistenceElement {
     are left open. Throws IOException when the geometry is not a quad mesh of
     version 0, or a stream ends before its data.
     */
+    /// BORROW: `inoutSceneRef`: valid during the call
     public static importViewpointPolygonBinary(
         inGeometryFd: InputStream,
         inColorFd: InputStream,
-        inoutScene: SimpleScene,
+        inoutSceneRef: SimpleScene,
     ): void {
+        /// OWN: released at the end of this function
         const geometry = new DataInputStream(new BufferedInputStream(inGeometryFd));
+        /// OWN: released at the end of this function
         const colors = new DataInputStream(new BufferedInputStream(inColorFd));
 
         const version = geometry.readInt();
@@ -48,6 +51,7 @@ export class ViewpointBinaryPersistence extends FilePersistenceElement {
         geometry.readInt();
         const numVertices = geometry.readInt();
 
+        /// OWN: released at the end of this function
         const mesh = new QuadMesh();
         mesh.initVertexPositionsArray(numVertices);
         mesh.initVertexNormalsArray();
@@ -61,19 +65,20 @@ export class ViewpointBinaryPersistence extends FilePersistenceElement {
         }
         ViewpointBinaryPersistence.readFloats(colors, mesh.getVertexColors()!, 4);
 
-        inoutScene.getSimpleBodies().add(_ImportedBody.create(mesh, _ImportedBody.defaultMaterial(true)));
+        inoutSceneRef.getSimpleBodies().add(_ImportedBody.create(mesh, _ImportedBody.defaultMaterial(true)));
     }
 
     /**
     Fills the values with groups of three floats, each followed by the floats
     of the stride that are left.
     */
-    private static readFloats(input: DataInputStream, values: Float64Array, stride: number): void {
+    /// BORROW: `inputRef`: valid during the call
+    private static readFloats(inputRef: DataInputStream, values: Float64Array, stride: number): void {
         for (let i = 0; i < values.length; i += 3) {
-            values[i] = input.readFloat();
-            values[i + 1] = input.readFloat();
-            values[i + 2] = input.readFloat();
-            input.skipNBytes(4 * (stride - 3));
+            values[i] = inputRef.readFloat();
+            values[i + 1] = inputRef.readFloat();
+            values[i + 2] = inputRef.readFloat();
+            inputRef.skipNBytes(4 * (stride - 3));
         }
     }
 }

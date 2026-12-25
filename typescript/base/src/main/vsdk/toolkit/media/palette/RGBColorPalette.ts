@@ -10,6 +10,7 @@ Java's `ArrayList.get` checks its index; `colorAt` mirrors that check with
 the same exception type.
 */
 export class RGBColorPalette extends MediaEntity {
+    /// OWN: elements released with this object and in `init`, and in `setColorAt` when they are replaced
     protected colors: ColorRgb[];
 
     /**

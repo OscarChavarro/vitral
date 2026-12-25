@@ -109,45 +109,47 @@ export class DoomSectorFlatsPainter {
     /**
     Adds what is behind the images of the flats
     */
-    public static paintBackground(out: Gizmo2DDrawList, viewportWidth: number, viewportHeight: number): void {
+    /// BORROW: `outRef`: valid during the call
+    public static paintBackground(outRef: Gizmo2DDrawList, viewportWidth: number, viewportHeight: number): void {
         for (let flat = DoomSectorFlatsPainter.CEILING; flat <= DoomSectorFlatsPainter.FLOOR; flat++) {
             const r = DoomSectorFlatsPainter.calculateRectangle(flat, viewportWidth, viewportHeight);
-            out.addOverlayRectangle(r[0], r[1], r[2] - r[0], r[3] - r[1], DoomSectorFlatsPainter.MISSING);
+            outRef.addOverlayRectangle(r[0], r[1], r[2] - r[0], r[3] - r[1], DoomSectorFlatsPainter.MISSING);
         }
     }
 
     /**
     Adds the frame of each flat, with its name over it
-    @param measurer measures the text as the backend draws it, to put it over black
+    @param measurerRef measures the text as the backend draws it, to put it over black
     */
+    /// BORROW: `outRef`, `measurerRef`: valid during the call
     public static paintFrame(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         sector: DoomSector,
         sky: DoomSkyBackground,
         viewportWidth: number,
         viewportHeight: number,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): void {
         const color = DoomSectorFlatsPainter.YELLOW;
         const width = DoomSectorFlatsPainter.FRAME_WIDTH;
         const nameHeight = DoomSectorFlatsPainter.NAME_HEIGHT;
         for (let flat = DoomSectorFlatsPainter.CEILING; flat <= DoomSectorFlatsPainter.FLOOR; flat++) {
             const r = DoomSectorFlatsPainter.calculateRectangle(flat, viewportWidth, viewportHeight);
-            out.addOverlayLine(r[0], r[1], r[2], r[1], color, width);
-            out.addOverlayLine(r[2], r[1], r[2], r[3], color, width);
-            out.addOverlayLine(r[2], r[3], r[0], r[3], color, width);
-            out.addOverlayLine(r[0], r[3], r[0], r[1], color, width);
+            outRef.addOverlayLine(r[0], r[1], r[2], r[1], color, width);
+            outRef.addOverlayLine(r[2], r[1], r[2], r[3], color, width);
+            outRef.addOverlayLine(r[2], r[3], r[0], r[3], color, width);
+            outRef.addOverlayLine(r[0], r[3], r[0], r[1], color, width);
             const label = DoomSectorFlatsPainter.getLabel(sector, flat, sky);
-            const labelWidth = measurer.getTextWidth(label, DoomSectorFlatsPainter.FONT_SIZE);
+            const labelWidth = measurerRef.getTextWidth(label, DoomSectorFlatsPainter.FONT_SIZE);
             const center = r[1] - nameHeight / 2.0;
-            out.addOverlayRectangle(
+            outRef.addOverlayRectangle(
                 r[0] - 4.0,
                 center - (nameHeight - 6) / 2.0,
                 labelWidth + 8.0,
                 nameHeight - 6,
                 DoomSectorFlatsPainter.BLACK,
             );
-            out.addOverlayLabel(
+            outRef.addOverlayLabel(
                 r[0] + labelWidth / 2.0,
                 center,
                 label,

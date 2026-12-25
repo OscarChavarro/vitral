@@ -16,8 +16,8 @@ export class SpharmonicKitWrapper extends ProcessingElement {
     public static readonly LIBRARY_NAME = "spharmonickit";
     public static readonly PACKAGE_NAME = "SpharmonicKit27";
 
-    public static loaded = false;
-    public static loadAttempted = false;
+    private static loaded = false;
+    private static loadAttempted = false;
 
     /** The `NativeLibraryLoader.load` diagnostic of this runtime. */
     private static readonly LOAD_DIAGNOSTIC = "native libraries are not available in the JavaScript runtime";

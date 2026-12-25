@@ -62,7 +62,8 @@ export interface PersistenceElement {
     readFloat64BE(): number;
     /** A byte: false when it is zero. */
     readBoolean(): boolean;
-    readBytes(buffer: Uint8Array, offset: number, length: number): void;
+    /// BORROW: `bufferRef`: valid during the call
+    readBytes(bufferRef: Uint8Array, offset: number, length: number): void;
     /**
     Reads exactly `size` bytes and returns them as text, each byte as the
     character of its ISO-8859-1 code, up to the first null character.
@@ -77,7 +78,8 @@ export interface PersistenceElement {
     /** The bytes up to the next '\n', without the '\r's (UTF-8). */
     readUtf8Line(): string;
     /** The bytes up to the next of the separators; the separator is dropped. */
-    readAsciiToken(separators: Uint8Array): string;
+    /// BORROW: `separatorsRef`: valid during the call
+    readAsciiToken(separatorsRef: Uint8Array): string;
 
     writeInt8(value: number): void;
     writeInt16LE(value: number): void;
@@ -91,7 +93,8 @@ export interface PersistenceElement {
     writeFloat64LE(value: number): void;
     writeFloat64BE(value: number): void;
     writeBoolean(value: boolean): void;
-    writeBytes(buffer: Uint8Array, offset: number, length: number): void;
+    /// BORROW: `bufferRef`: valid during the call
+    writeBytes(bufferRef: Uint8Array, offset: number, length: number): void;
     /** The UTF-8 encoding of the text and a null character. */
     writeAsciiString(text: string | null): void;
     /** The UTF-8 encoding of the text and a null character. */
@@ -104,12 +107,15 @@ export interface PersistenceElement {
 
     /**
     Starts a label over the data read or written until its `endLabel`.
-    @param type the class of the entity the data describe, or its name
+    @param typeRef the class of the entity the data describe, or its name
     @param name the role of the data in that entity, such as "position"
     */
-    startLabel(type: PersistenceLabelType, name: string): PersistenceLabel;
+    /// BORROW: `typeRef`: valid during the call
+    /// BORROW (return): label owned by this element, or the shared empty label; valid until `endLabel`
+    startLabel(typeRef: PersistenceLabelType, name: string): PersistenceLabel;
     /** Ends a label given by `startLabel`, and the ones started after it. */
-    endLabel(label: PersistenceLabel): void;
+    /// BORROW: `labelRef`: valid during the call
+    endLabel(labelRef: PersistenceLabel): void;
 
     close(): void;
 }

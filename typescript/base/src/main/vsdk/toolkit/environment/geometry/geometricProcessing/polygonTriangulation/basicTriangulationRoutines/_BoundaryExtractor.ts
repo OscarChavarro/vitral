@@ -20,8 +20,9 @@ export class _BoundaryExtractor {
     private constructor() {}
 
     private static insertContours(polygon: Polygon2D, arrangement: _ConstrainedTriangulationPlus2): void {
-        for (const contour of polygon.getLoops()) {
-            const loop = contour.getVertices();
+        /// BORROW: element of `polygon.getLoops()`; valid in this function
+        for (const contourRef of polygon.getLoops()) {
+            const loop = contourRef.getVertices();
             const handles: _DelaunayMeshVertexBase2[] = [];
             for (const vertex of loop) {
                 handles.push(arrangement.insert(new Vector2Dd(vertex.getX(), vertex.getY())));

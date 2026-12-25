@@ -16,43 +16,53 @@ port; a null light of the list is skipped by the providers, as a C++ null
 pointer.
 */
 export class IndirectIlluminationQuery {
-    private readonly lights: List<Light | null>;
-    private readonly hit: RayHit | null;
+    /// BORROW: of the shader that makes the query; valid during the shading call
+    private readonly lightsRef: List<Light | null>;
+    /// BORROW: of the shader that makes the query; valid during the shading call
+    private readonly hitRef: RayHit | null;
     private readonly shadingNormal: Vector3Dd;
-    private readonly material: SimpleMaterial | null;
-    private readonly texture: Image | null;
+    /// BORROW: of the shader that makes the query; valid during the shading call
+    private readonly materialRef: SimpleMaterial | null;
+    /// BORROW: of the shader that makes the query; valid during the shading call
+    private readonly textureRef: Image | null;
 
+    /// BORROW: `inHitRef`: kept in attribute `hitRef`
+    /// BORROW: `inMaterialRef`: kept in attribute `materialRef`
+    /// BORROW: `inTextureRef`: kept in attribute `textureRef`
     public constructor(
         inLights: List<Light | null>,
-        inHit: RayHit | null,
+        inHitRef: RayHit | null,
         inShadingNormal: Vector3Dd,
-        inMaterial: SimpleMaterial | null,
-        inTexture: Image | null = null,
+        inMaterialRef: SimpleMaterial | null,
+        inTextureRef: Image | null = null,
     ) {
-        this.lights = inLights;
-        this.hit = inHit;
+        this.lightsRef = inLights;
+        this.hitRef = inHitRef;
         this.shadingNormal = new Vector3Dd(inShadingNormal);
-        this.material = inMaterial;
-        this.texture = inTexture;
+        this.materialRef = inMaterialRef;
+        this.textureRef = inTextureRef;
     }
 
     public getLights(): List<Light | null> {
-        return this.lights;
+        return this.lightsRef;
     }
 
+    /// BORROW (return): attribute `hitRef`
     public getHit(): RayHit | null {
-        return this.hit;
+        return this.hitRef;
     }
 
     public getShadingNormal(): Vector3Dd {
         return this.shadingNormal;
     }
 
+    /// BORROW (return): attribute `materialRef`
     public getMaterial(): SimpleMaterial | null {
-        return this.material;
+        return this.materialRef;
     }
 
+    /// BORROW (return): attribute `textureRef`
     public getTexture(): Image | null {
-        return this.texture;
+        return this.textureRef;
     }
 }

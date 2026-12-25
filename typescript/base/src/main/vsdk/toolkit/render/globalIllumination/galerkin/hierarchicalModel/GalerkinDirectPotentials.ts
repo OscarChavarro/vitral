@@ -9,6 +9,7 @@ before each iteration.
 Data: written by the host between iterations, read by the solver.
 */
 export class GalerkinDirectPotentials {
+    /// OWN: part of this object until `GalerkinDirectPotentials.setNumberOfFaces`
     private potentials: Float64Array; // numberOfFaces entries
     private numberOfFaces: number;
     private maximumPotential: number;

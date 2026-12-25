@@ -35,43 +35,51 @@ export class GalerkinBasis {
         }
     }
 
+    /// BORROW: `elementRef`, `coefficientsRef`: valid during the call
     public static radianceAtPoint(
-        element: GalerkinElement | null,
-        coefficients: ColorRgbMutable[] | null,
+        elementRef: GalerkinElement | null,
+        coefficientsRef: ColorRgbMutable[] | null,
         u: number,
         v: number,
     ): ColorRgbMutable {
         const c = new ColorRgbMutable();
-        if (element === null || coefficients === null) {
+        if (elementRef === null || coefficientsRef === null) {
             return c;
         }
 
-        const basis = GalerkinBasis.basisForVertexCount(element.getFace().getNumberOfVertices());
-        for (let i = 0; i < element.getBasisSize(); i++) {
-            const f = basis.function[i]!(u, v);
-            c.addScaled(c, f, coefficients[i]!);
+        /// BORROW: result of `GalerkinBasis.basisForVertexCount`; valid in this function
+        const basisRef = GalerkinBasis.basisForVertexCount(elementRef.getFace().getNumberOfVertices());
+        for (let i = 0; i < elementRef.getBasisSize(); i++) {
+            const f = basisRef.function[i]!(u, v);
+            c.addScaled(c, f, coefficientsRef[i]!);
         }
         return c;
     }
 
+    /// BORROW: `elementRef`, `parentCoefficientsRef`, `childRef`, `childCoefficientsRef`: valid during the call
     public static push(
-        element: GalerkinElement | null,
-        parentCoefficients: ColorRgbMutable[] | null,
-        child: GalerkinElement | null,
-        childCoefficients: ColorRgbMutable[] | null,
+        elementRef: GalerkinElement | null,
+        parentCoefficientsRef: ColorRgbMutable[] | null,
+        childRef: GalerkinElement | null,
+        childCoefficientsRef: ColorRgbMutable[] | null,
         epsilon: number,
     ): void {
-        if (element === null || child === null || parentCoefficients === null || childCoefficients === null) {
+        if (
+            elementRef === null ||
+            childRef === null ||
+            parentCoefficientsRef === null ||
+            childCoefficientsRef === null
+        ) {
             return;
         }
 
-        const sigma = child.getChildNumber() & 0xff; // C++: static_cast<unsigned char>
-        if (element.isCluster()) {
-            ColorRgbMath.arrayClear(childCoefficients, child.getBasisSize());
-            childCoefficients[0]!.set(
-                parentCoefficients[0]!.getRed(),
-                parentCoefficients[0]!.getGreen(),
-                parentCoefficients[0]!.getBlue(),
+        const sigma = childRef.getChildNumber() & 0xff; // C++: static_cast<unsigned char>
+        if (elementRef.isCluster()) {
+            ColorRgbMath.arrayClear(childCoefficientsRef, childRef.getBasisSize());
+            childCoefficientsRef[0]!.set(
+                parentCoefficientsRef[0]!.getRed(),
+                parentCoefficientsRef[0]!.getGreen(),
+                parentCoefficientsRef[0]!.getBlue(),
             );
             return;
         }
@@ -83,34 +91,40 @@ export class GalerkinBasis {
                 "GalerkinBasis::push",
                 "Not yet implemented for non-regular subdivision",
             );
-            ColorRgbMath.arrayClear(childCoefficients, child.getBasisSize());
-            childCoefficients[0]!.set(
-                parentCoefficients[0]!.getRed(),
-                parentCoefficients[0]!.getGreen(),
-                parentCoefficients[0]!.getBlue(),
+            ColorRgbMath.arrayClear(childCoefficientsRef, childRef.getBasisSize());
+            childCoefficientsRef[0]!.set(
+                parentCoefficientsRef[0]!.getRed(),
+                parentCoefficientsRef[0]!.getGreen(),
+                parentCoefficientsRef[0]!.getBlue(),
             );
             return;
         }
 
         // Parent and child basis should be the same
-        const basis = GalerkinBasis.basisForVertexCount(child.getFace().getNumberOfVertices());
-        for (let beta = 0; beta < child.getBasisSize(); beta++) {
-            childCoefficients[beta]!.clear();
-            for (let alpha = 0; alpha < element.getBasisSize(); alpha++) {
-                const f = basis.regularFilter[sigma]![alpha]![beta]!;
+        /// BORROW: result of `GalerkinBasis.basisForVertexCount`; valid in this function
+        const basisRef = GalerkinBasis.basisForVertexCount(childRef.getFace().getNumberOfVertices());
+        for (let beta = 0; beta < childRef.getBasisSize(); beta++) {
+            childCoefficientsRef[beta]!.clear();
+            for (let alpha = 0; alpha < elementRef.getBasisSize(); alpha++) {
+                const f = basisRef.regularFilter[sigma]![alpha]![beta]!;
                 if (f < -epsilon || f > epsilon) {
-                    childCoefficients[beta]!.addScaled(childCoefficients[beta]!, f, parentCoefficients[alpha]!);
+                    childCoefficientsRef[beta]!.addScaled(
+                        childCoefficientsRef[beta]!,
+                        f,
+                        parentCoefficientsRef[alpha]!,
+                    );
                 }
             }
         }
     }
 
+    /// BORROW: `topRef`, `galerkinStateRef`: valid during the call
     public static pushPullRadiance(
-        top: GalerkinElement | null,
-        galerkinState: GalerkinState | null,
+        topRef: GalerkinElement | null,
+        galerkinStateRef: GalerkinState | null,
         epsilon: number,
     ): void {
-        if (top === null || galerkinState === null) {
+        if (topRef === null || galerkinStateRef === null) {
             return;
         }
         const bdown = new Array<ColorRgbMutable>(GalerkinBasis.MAX_BASIS_SIZE);
@@ -119,30 +133,32 @@ export class GalerkinBasis {
             bdown[i] = new ColorRgbMutable();
             bup[i] = new ColorRgbMutable();
         }
-        GalerkinBasis.pushPullRadianceRecursive(top, bdown, bup, galerkinState, epsilon);
+        GalerkinBasis.pushPullRadianceRecursive(topRef, bdown, bup, galerkinStateRef, epsilon);
     }
 
+    /// BORROW: `basisRef`, `upTransformRef`, `cubaRuleRef`: valid during the call
     public static computeRegularFilterCoefficients(
-        basis: GalerkinBasis | null,
-        upTransform: Matrix2x2[] | null,
-        cubaRule: CubatureRule | null,
+        basisRef: GalerkinBasis | null,
+        upTransformRef: Matrix2x2[] | null,
+        cubaRuleRef: CubatureRule | null,
     ): void {
-        if (basis === null || upTransform === null || cubaRule === null) {
+        if (basisRef === null || upTransformRef === null || cubaRuleRef === null) {
             return;
         }
         for (let sigma = 0; sigma < 4; sigma++) {
             GalerkinBasis.computeFilterCoefficients(
-                basis,
-                basis.size,
-                basis,
-                basis.size,
-                upTransform[sigma]!,
-                cubaRule,
-                basis.regularFilter[sigma]!,
+                basisRef,
+                basisRef.size,
+                basisRef,
+                basisRef.size,
+                upTransformRef[sigma]!,
+                cubaRuleRef,
+                basisRef.regularFilter[sigma]!,
             );
         }
     }
 
+    /// BORROW (return): result of `BasisTriGalerkin.instance`, result of `BasisQuadGalerkin.instance`
     public static basisForVertexCount(numberOfVertices: number): GalerkinBasis {
         if (numberOfVertices === 3) {
             return BasisTriGalerkin.instance();
@@ -150,25 +166,32 @@ export class GalerkinBasis {
         return BasisQuadGalerkin.instance();
     }
 
+    /// BORROW (return): result of `GalerkinBasis.basisForVertexCount`
     public static mutableBasisForVertexCount(numberOfVertices: number): GalerkinBasis {
         return GalerkinBasis.basisForVertexCount(numberOfVertices);
     }
 
+    /// BORROW: `parentRef`, `parentCoefficientsRef`, `childRef`, `childCoefficientsRef`: valid during the call
     private static pull(
-        parent: GalerkinElement | null,
-        parentCoefficients: ColorRgbMutable[] | null,
-        child: GalerkinElement | null,
-        childCoefficients: ColorRgbMutable[] | null,
+        parentRef: GalerkinElement | null,
+        parentCoefficientsRef: ColorRgbMutable[] | null,
+        childRef: GalerkinElement | null,
+        childCoefficientsRef: ColorRgbMutable[] | null,
         epsilon: number,
     ): void {
-        if (parent === null || parentCoefficients === null || child === null || childCoefficients === null) {
+        if (
+            parentRef === null ||
+            parentCoefficientsRef === null ||
+            childRef === null ||
+            childCoefficientsRef === null
+        ) {
             return;
         }
 
-        const sigma = child.getChildNumber() & 0xff; // C++: static_cast<unsigned char>
-        if (parent.isCluster()) {
-            ColorRgbMath.arrayClear(parentCoefficients, parent.getBasisSize());
-            parentCoefficients[0]!.scaledCopy(child.getArea() / parent.getArea(), childCoefficients[0]!);
+        const sigma = childRef.getChildNumber() & 0xff; // C++: static_cast<unsigned char>
+        if (parentRef.isCluster()) {
+            ColorRgbMath.arrayClear(parentCoefficientsRef, parentRef.getBasisSize());
+            parentCoefficientsRef[0]!.scaledCopy(childRef.getArea() / parentRef.getArea(), childCoefficientsRef[0]!);
             return;
         }
 
@@ -179,10 +202,10 @@ export class GalerkinBasis {
                 "stochasticJacobiPull",
                 "Not yet implemented for non-regular subdivision",
             );
-            ColorRgbMath.arrayClear(parentCoefficients, parent.getBasisSize());
+            ColorRgbMath.arrayClear(parentCoefficientsRef, parentRef.getBasisSize());
             // C++ assigns the value: a copy into the cells
-            const childCoefficient = childCoefficients[0]!;
-            parentCoefficients[0]!.set(
+            const childCoefficient = childCoefficientsRef[0]!;
+            parentCoefficientsRef[0]!.set(
                 childCoefficient.getRed(),
                 childCoefficient.getGreen(),
                 childCoefficient.getBlue(),
@@ -191,121 +214,130 @@ export class GalerkinBasis {
         }
 
         // Parent and child basis should be the same
-        const basis = GalerkinBasis.basisForVertexCount(child.getFace().getNumberOfVertices());
-        for (let alpha = 0; alpha < parent.getBasisSize(); alpha++) {
-            parentCoefficients[alpha]!.clear();
-            for (let beta = 0; beta < child.getBasisSize(); beta++) {
-                const f = basis.regularFilter[sigma]![alpha]![beta]!;
+        /// BORROW: result of `GalerkinBasis.basisForVertexCount`; valid in this function
+        const basisRef = GalerkinBasis.basisForVertexCount(childRef.getFace().getNumberOfVertices());
+        for (let alpha = 0; alpha < parentRef.getBasisSize(); alpha++) {
+            parentCoefficientsRef[alpha]!.clear();
+            for (let beta = 0; beta < childRef.getBasisSize(); beta++) {
+                const f = basisRef.regularFilter[sigma]![alpha]![beta]!;
                 if (f < -epsilon || f > epsilon) {
-                    parentCoefficients[alpha]!.addScaled(parentCoefficients[alpha]!, f, childCoefficients[beta]!);
+                    parentCoefficientsRef[alpha]!.addScaled(
+                        parentCoefficientsRef[alpha]!,
+                        f,
+                        childCoefficientsRef[beta]!,
+                    );
                 }
             }
-            parentCoefficients[alpha]!.scale(0.25);
+            parentCoefficientsRef[alpha]!.scale(0.25);
         }
     }
 
+    /// BORROW: `elementRef`, `bdownRef`, `bupRef`, `galerkinStateRef`: valid during the call
     private static pushPullRadianceRecursive(
-        element: GalerkinElement,
-        bdown: ColorRgbMutable[],
-        bup: ColorRgbMutable[],
-        galerkinState: GalerkinState,
+        elementRef: GalerkinElement,
+        bdownRef: ColorRgbMutable[],
+        bupRef: ColorRgbMutable[],
+        galerkinStateRef: GalerkinState,
         epsilon: number,
     ): void {
-        const receivedRadiance = element.getReceivedRadiance() as ColorRgbMutable[];
-        const radiance = element.getRadiance() as ColorRgbMutable[];
-        const unShotRadiance = element.getUnShotRadiance() as ColorRgbMutable[];
+        const receivedRadiance = elementRef.getReceivedRadiance() as ColorRgbMutable[];
+        const radiance = elementRef.getRadiance() as ColorRgbMutable[];
+        const unShotRadiance = elementRef.getUnShotRadiance() as ColorRgbMutable[];
         // Re-normalize the received radiance at this level and add to Bdown
-        const n = element.getBasisSize();
+        const n = elementRef.getBasisSize();
         for (let i = 0; i < n; i++) {
-            bdown[i]!.addScaled(bdown[i]!, 1.0 / element.getArea(), receivedRadiance[i]!);
+            bdownRef[i]!.addScaled(bdownRef[i]!, 1.0 / elementRef.getArea(), receivedRadiance[i]!);
             receivedRadiance[i]!.clear();
         }
 
-        ColorRgbMath.arrayClear(bup, n);
+        ColorRgbMath.arrayClear(bupRef, n);
 
-        if (element.getRegularSubElements() === null && element.getIrregularSubElements() === null) {
-            const rho = element.getGalerkinState().topLevelElement(element.getFaceIndex()).getRd();
+        if (elementRef.getRegularSubElements() === null && elementRef.getIrregularSubElements() === null) {
+            const rho = elementRef.getGalerkinState().topLevelElement(elementRef.getFaceIndex()).getRd();
             for (let i = 0; i < n; i++) {
-                bup[i]!.scalarProduct(rho, bdown[i]!);
+                bupRef[i]!.scalarProduct(rho, bdownRef[i]!);
             }
 
             if (
-                galerkinState.isJacobi() ||
-                galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL
+                galerkinStateRef.isJacobi() ||
+                galerkinStateRef.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL
             ) {
-                const Ed = element.getGalerkinState().topLevelElement(element.getFaceIndex()).getEd();
-                bup[0]!.add(bup[0]!, Ed);
+                const Ed = elementRef.getGalerkinState().topLevelElement(elementRef.getFaceIndex()).getEd();
+                bupRef[0]!.add(bupRef[0]!, Ed);
             }
         }
 
-        if (element.getRegularSubElements() !== null) {
+        if (elementRef.getRegularSubElements() !== null) {
             for (let i = 0; i < 4; i++) {
-                if (!(element.getRegularSubElements()![i] instanceof GalerkinElement)) {
+                if (!(elementRef.getRegularSubElements()![i] instanceof GalerkinElement)) {
                     continue;
                 }
-                const child = element.getRegularSubElements()![i] as GalerkinElement;
+                /// BORROW: element of `elementRef.getRegularSubElements()`; valid in this function
+                const childRef = elementRef.getRegularSubElements()![i] as GalerkinElement;
                 const btmp = GalerkinBasis.freshColorArray();
                 const bdown2 = GalerkinBasis.freshColorArray();
                 const bup2 = GalerkinBasis.freshColorArray();
-                GalerkinBasis.push(element, bdown, child, bdown2, epsilon);
-                GalerkinBasis.pushPullRadianceRecursive(child, bdown2, btmp, galerkinState, epsilon);
-                GalerkinBasis.pull(element, bup2, child, btmp, epsilon);
-                ColorRgbMath.arrayAdd(bup, bup2, n);
+                GalerkinBasis.push(elementRef, bdownRef, childRef, bdown2, epsilon);
+                GalerkinBasis.pushPullRadianceRecursive(childRef, bdown2, btmp, galerkinStateRef, epsilon);
+                GalerkinBasis.pull(elementRef, bup2, childRef, btmp, epsilon);
+                ColorRgbMath.arrayAdd(bupRef, bup2, n);
             }
         }
 
-        if (element.getIrregularSubElements() !== null) {
-            for (let i = 0; i < element.getIrregularSubElements()!.length; i++) {
-                if (!(element.getIrregularSubElements()![i] instanceof GalerkinElement)) {
+        if (elementRef.getIrregularSubElements() !== null) {
+            for (let i = 0; i < elementRef.getIrregularSubElements()!.length; i++) {
+                if (!(elementRef.getIrregularSubElements()![i] instanceof GalerkinElement)) {
                     continue;
                 }
-                const subElement = element.getIrregularSubElements()![i] as GalerkinElement;
+                /// BORROW: element of `elementRef.getIrregularSubElements()`; valid in this function
+                const subElementRef = elementRef.getIrregularSubElements()![i] as GalerkinElement;
                 const btmp = GalerkinBasis.freshColorArray();
                 const bdown2 = GalerkinBasis.freshColorArray();
                 const bup2 = GalerkinBasis.freshColorArray();
-                if (element.isCluster()) {
-                    GalerkinBasis.push(element, bdown, subElement, bdown2, epsilon);
+                if (elementRef.isCluster()) {
+                    GalerkinBasis.push(elementRef, bdownRef, subElementRef, bdown2, epsilon);
                 } else {
                     ColorRgbMath.arrayClear(bdown2, n);
                 }
-                GalerkinBasis.pushPullRadianceRecursive(subElement, bdown2, btmp, galerkinState, epsilon);
-                GalerkinBasis.pull(element, bup2, subElement, btmp, epsilon);
-                ColorRgbMath.arrayAdd(bup, bup2, n);
+                GalerkinBasis.pushPullRadianceRecursive(subElementRef, bdown2, btmp, galerkinStateRef, epsilon);
+                GalerkinBasis.pull(elementRef, bup2, subElementRef, btmp, epsilon);
+                ColorRgbMath.arrayAdd(bupRef, bup2, n);
             }
         }
 
         if (
-            galerkinState.isJacobi() ||
-            galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL
+            galerkinStateRef.isJacobi() ||
+            galerkinStateRef.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL
         ) {
-            ColorRgbMath.arrayCopy(radiance, bup, n);
+            ColorRgbMath.arrayCopy(radiance, bupRef, n);
         } else {
-            ColorRgbMath.arrayAdd(radiance, bup, n);
-            ColorRgbMath.arrayAdd(unShotRadiance, bup, n);
+            ColorRgbMath.arrayAdd(radiance, bupRef, n);
+            ColorRgbMath.arrayAdd(unShotRadiance, bupRef, n);
         }
     }
 
+    /// BORROW: `parentBasisRef`, `childBasisRef`, `cubatureRuleRef`, `filterRef`: valid during the call
     private static computeFilterCoefficients(
-        parentBasis: GalerkinBasis,
+        parentBasisRef: GalerkinBasis,
         parentSize: number,
-        childBasis: GalerkinBasis,
+        childBasisRef: GalerkinBasis,
         childSize: number,
         upTransform: Matrix2x2,
-        cubatureRule: CubatureRule,
-        filter: number[][],
+        cubatureRuleRef: CubatureRule,
+        filterRef: number[][],
     ): void {
         for (let alpha = 0; alpha < parentSize; alpha++) {
             for (let beta = 0; beta < childSize; beta++) {
                 let x = 0.0;
-                for (let k = 0; k < cubatureRule.getNumberOfNodes(); k++) {
-                    let up = new Vector2Dd(cubatureRule.getU(k), cubatureRule.getV(k));
+                for (let k = 0; k < cubatureRuleRef.getNumberOfNodes(); k++) {
+                    let up = new Vector2Dd(cubatureRuleRef.getU(k), cubatureRuleRef.getV(k));
                     up = upTransform.transformPoint(up);
                     x +=
-                        cubatureRule.getWeight(k) *
-                        parentBasis.function[alpha]!(up.x(), up.y()) *
-                        childBasis.function[beta]!(cubatureRule.getU(k), cubatureRule.getV(k));
+                        cubatureRuleRef.getWeight(k) *
+                        parentBasisRef.function[alpha]!(up.x(), up.y()) *
+                        childBasisRef.function[beta]!(cubatureRuleRef.getU(k), cubatureRuleRef.getV(k));
                 }
-                filter[alpha]![beta] = x;
+                filterRef[alpha]![beta] = x;
             }
         }
     }

@@ -37,25 +37,26 @@ export class Polygon2DPainter {
     /**
     Adds the contours, if the configuration asks for wires, and then the
     vertices, if it asks for points.
-    @param out list receiving the primitives
-    @param polygon the polygon
-    @param quality the configuration
+    @param outRef list receiving the primitives
+    @param polygonRef the polygon
+    @param qualityRef the configuration
     @param color color of the lines and points
     */
+    /// BORROW: `outRef`, `polygonRef`, `qualityRef`: valid during the call
     public static paint(
-        out: Gizmo3DDrawList | null,
-        polygon: Polygon2D | null,
-        quality: RendererConfiguration | null,
+        outRef: Gizmo3DDrawList | null,
+        polygonRef: Polygon2D | null,
+        qualityRef: RendererConfiguration | null,
         color: ColorRgb,
     ): void {
-        if (out === null || polygon === null || quality === null) {
+        if (outRef === null || polygonRef === null || qualityRef === null) {
             return;
         }
-        if (quality.isWiresSet()) {
-            Polygon2DPainter.paintContours(out, polygon, color);
+        if (qualityRef.isWiresSet()) {
+            Polygon2DPainter.paintContours(outRef, polygonRef, color);
         }
-        if (quality.isPointsSet()) {
-            Polygon2DPainter.paintVertices(out, polygon, color);
+        if (qualityRef.isPointsSet()) {
+            Polygon2DPainter.paintVertices(outRef, polygonRef, color);
         }
     }
 
@@ -63,17 +64,22 @@ export class Polygon2DPainter {
     Adds the segments of each contour of more than one vertex, from each
     vertex to the next one, and from the last one to the first one.
     */
-    public static paintContours(out: Gizmo3DDrawList, polygon: Polygon2D, color: ColorRgb): void {
-        for (const contour of polygon.getLoops()) {
-            if (contour.getVertices().length < 2) {
+    /// BORROW: `outRef`, `polygonRef`: valid during the call
+    public static paintContours(outRef: Gizmo3DDrawList, polygonRef: Polygon2D, color: ColorRgb): void {
+        /// BORROW: element of `polygonRef.getLoops()`; valid in this function
+        for (const contourRef of polygonRef.getLoops()) {
+            if (contourRef.getVertices().length < 2) {
                 continue;
             }
-            const n = contour.getVertices().length;
+            const n = contourRef.getVertices().length;
             for (let j = 0; j < n; j++) {
                 const next = (j + 1) % n;
-                out.addSegment(
-                    Polygon2DPainter.toSpace(contour.getVertices()[j]!.getX(), contour.getVertices()[j]!.getY()),
-                    Polygon2DPainter.toSpace(contour.getVertices()[next]!.getX(), contour.getVertices()[next]!.getY()),
+                outRef.addSegment(
+                    Polygon2DPainter.toSpace(contourRef.getVertices()[j]!.getX(), contourRef.getVertices()[j]!.getY()),
+                    Polygon2DPainter.toSpace(
+                        contourRef.getVertices()[next]!.getX(),
+                        contourRef.getVertices()[next]!.getY(),
+                    ),
                     color,
                     Polygon2DPainter.CONTOUR_LINE_WIDTH,
                     0.0,
@@ -85,10 +91,12 @@ export class Polygon2DPainter {
     /**
     Adds the vertices of every contour.
     */
-    public static paintVertices(out: Gizmo3DDrawList, polygon: Polygon2D, color: ColorRgb): void {
-        for (const contour of polygon.getLoops()) {
-            for (const vertex of contour.getVertices()) {
-                out.addPoint(
+    /// BORROW: `outRef`, `polygonRef`: valid during the call
+    public static paintVertices(outRef: Gizmo3DDrawList, polygonRef: Polygon2D, color: ColorRgb): void {
+        /// BORROW: element of `polygonRef.getLoops()`; valid in this function
+        for (const contourRef of polygonRef.getLoops()) {
+            for (const vertex of contourRef.getVertices()) {
+                outRef.addPoint(
                     Polygon2DPainter.toSpace(vertex.getX(), vertex.getY()),
                     color,
                     Polygon2DPainter.VERTEX_POINT_SIZE,

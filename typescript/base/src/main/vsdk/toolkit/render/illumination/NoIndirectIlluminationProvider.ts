@@ -31,6 +31,7 @@ export class NoIndirectIlluminationProvider extends IndirectIlluminationProvider
         return "noIndirectIllumination";
     }
 
+    /// OWN (return): new object; the caller owns it
     public copy(): IndirectIlluminationProvider {
         return new NoIndirectIlluminationProvider();
     }

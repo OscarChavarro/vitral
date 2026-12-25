@@ -1,6 +1,7 @@
 import { GalerkinBasis } from "./GalerkinBasis.js";
 
 export class BasisTriGalerkin {
+    /// OWN: single object of the class, made on the first use; lives as long as the program
     private static instanceValue: GalerkinBasis | null = null;
 
     public static instance(): GalerkinBasis {

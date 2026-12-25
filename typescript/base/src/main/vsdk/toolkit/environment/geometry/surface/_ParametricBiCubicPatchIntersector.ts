@@ -21,26 +21,28 @@ leaves have the four corner points of the sub-patch and its parametric
 range. (Java's private static nested class `PatchNode`.)
 */
 class _PatchNode {
-    public readonly centerX: number;
-    public readonly centerY: number;
-    public readonly centerZ: number;
-    public readonly radiusSquared: number;
-    public readonly children: _PatchNode[] | null;
-    public readonly corners: Float64Array | null;
-    public readonly uMin: number;
-    public readonly uMax: number;
-    public readonly vMin: number;
-    public readonly vMax: number;
+    private readonly centerX: number;
+    private readonly centerY: number;
+    private readonly centerZ: number;
+    private readonly radiusSquared: number;
+    /// OWN: elements are part of this object; released with it
+    private readonly children: _PatchNode[] | null;
+    private readonly corners: Float64Array | null;
+    private readonly uMin: number;
+    private readonly uMax: number;
+    private readonly vMin: number;
+    private readonly vMax: number;
 
+    /// BORROW: `netRef`: valid during the call
     public constructor(
-        net: Float64Array,
+        netRef: Float64Array,
         children: _PatchNode[] | null,
         u0: number,
         u1: number,
         v0: number,
         v1: number,
     ) {
-        const sphere = _ParametricBiCubicPatchIntersector.boundingSphere(net);
+        const sphere = _ParametricBiCubicPatchIntersector.boundingSphere(netRef);
         this.centerX = sphere[0]!;
         this.centerY = sphere[1]!;
         this.centerZ = sphere[2]!;
@@ -53,13 +55,53 @@ class _PatchNode {
         if (children === null) {
             // Corners (u0, v0), (u0, v1), (u1, v1) and (u1, v0)
             this.corners = new Float64Array(12);
-            _ParametricBiCubicPatchIntersector.copyPoint(net, 0, 0, this.corners, 0);
-            _ParametricBiCubicPatchIntersector.copyPoint(net, 0, 3, this.corners, 1);
-            _ParametricBiCubicPatchIntersector.copyPoint(net, 3, 3, this.corners, 2);
-            _ParametricBiCubicPatchIntersector.copyPoint(net, 3, 0, this.corners, 3);
+            _ParametricBiCubicPatchIntersector.copyPoint(netRef, 0, 0, this.corners, 0);
+            _ParametricBiCubicPatchIntersector.copyPoint(netRef, 0, 3, this.corners, 1);
+            _ParametricBiCubicPatchIntersector.copyPoint(netRef, 3, 3, this.corners, 2);
+            _ParametricBiCubicPatchIntersector.copyPoint(netRef, 3, 0, this.corners, 3);
         } else {
             this.corners = null;
         }
+    }
+
+    public getCenterX(): number {
+        return this.centerX;
+    }
+
+    public getCenterY(): number {
+        return this.centerY;
+    }
+
+    public getCenterZ(): number {
+        return this.centerZ;
+    }
+
+    public getRadiusSquared(): number {
+        return this.radiusSquared;
+    }
+
+    public getChildren(): _PatchNode[] | null {
+        return this.children;
+    }
+
+    public getCorners(): Float64Array | null {
+        return this.corners;
+    }
+
+    public getUMin(): number {
+        return this.uMin;
+    }
+
+    public getUMax(): number {
+        return this.uMax;
+    }
+
+    public getVMin(): number {
+        return this.vMin;
+    }
+
+    public getVMax(): number {
+        return this.vMax;
     }
 }
 
@@ -204,6 +246,7 @@ export class _ParametricBiCubicPatchIntersector {
     /// (i, j) at index 3*(4*i + j). Index i follows the s (u) parameter and
     /// index j the t (v) parameter of `ParametricBiCubicPatch.evaluate`.
     private readonly bezierNet: Float64Array;
+    /// OWN: part of this object; released with it
     private readonly root: _PatchNode;
     private readonly subdivisionDepth: number;
 
@@ -304,9 +347,10 @@ export class _ParametricBiCubicPatchIntersector {
     Evaluates the patch and its first partial derivatives.
     @param u parameter in the s direction
     @param v parameter in the t direction
-    @param out receives point (0..2), dS/du (3..5) and dS/dv (6..8)
+    @param outRef receives point (0..2), dS/du (3..5) and dS/dv (6..8)
     */
-    public evaluate(u: number, v: number, out: number[] | Float64Array): void {
+    /// BORROW: `outRef`: valid during the call
+    public evaluate(u: number, v: number, outRef: number[] | Float64Array): void {
         const bu = [0, 0, 0, 0];
         const dbu = [0, 0, 0, 0];
         const bv = [0, 0, 0, 0];
@@ -315,7 +359,7 @@ export class _ParametricBiCubicPatchIntersector {
         _ParametricBiCubicPatchIntersector.bernstein(u, bu, dbu);
         _ParametricBiCubicPatchIntersector.bernstein(v, bv, dbv);
         for (let k = 0; k < 9; k++) {
-            out[k] = 0.0;
+            outRef[k] = 0.0;
         }
         for (let i = 0; i < 4; i++) {
             for (let j = 0; j < 4; j++) {
@@ -325,9 +369,9 @@ export class _ParametricBiCubicPatchIntersector {
                 const wv = bu[i]! * dbv[j]!;
                 for (let c = 0; c < 3; c++) {
                     const p = this.bezierNet[index + c]!;
-                    out[c] = out[c]! + w * p;
-                    out[3 + c] = out[3 + c]! + wu * p;
-                    out[6 + c] = out[6 + c]! + wv * p;
+                    outRef[c] = outRef[c]! + w * p;
+                    outRef[3 + c] = outRef[3 + c]! + wu * p;
+                    outRef[6 + c] = outRef[6 + c]! + wv * p;
                 }
             }
         }
@@ -368,14 +412,15 @@ export class _ParametricBiCubicPatchIntersector {
         }
     }
 
-    private static requiredSubdivisionDepth(net: Float64Array, depth: number, tolerance: number): number {
+    /// BORROW: `netRef`: valid during the call
+    private static requiredSubdivisionDepth(netRef: Float64Array, depth: number, tolerance: number): number {
         if (
             depth >= _ParametricBiCubicPatchIntersector.MAX_SUBDIVISION_DEPTH ||
-            _ParametricBiCubicPatchIntersector.subPatchFlatness(net) < tolerance
+            _ParametricBiCubicPatchIntersector.subPatchFlatness(netRef) < tolerance
         ) {
             return depth;
         }
-        const quarters = _ParametricBiCubicPatchIntersector.splitInFour(net);
+        const quarters = _ParametricBiCubicPatchIntersector.splitInFour(netRef);
         let maxDepth = depth;
         for (const quarter of quarters) {
             const childDepth = _ParametricBiCubicPatchIntersector.requiredSubdivisionDepth(
@@ -396,29 +441,32 @@ export class _ParametricBiCubicPatchIntersector {
     /**
     Port of povCpp `parametricTreeBuilder`, with a uniform leaf depth.
     */
-    private buildTree(net: Float64Array, depth: number, u0: number, u1: number, v0: number, v1: number): _PatchNode {
+    /// BORROW: `netRef`: kept by the nodes made; must outlive them
+    /// OWN (return): new object; the caller owns it
+    private buildTree(netRef: Float64Array, depth: number, u0: number, u1: number, v0: number, v1: number): _PatchNode {
         if (depth >= this.subdivisionDepth) {
-            return new _PatchNode(net, null, u0, u1, v0, v1);
+            return new _PatchNode(netRef, null, u0, u1, v0, v1);
         }
         const um = (u0 + u1) / 2.0;
         const vm = (v0 + v1) / 2.0;
-        const quarters = _ParametricBiCubicPatchIntersector.splitInFour(net);
+        const quarters = _ParametricBiCubicPatchIntersector.splitInFour(netRef);
         const children: _PatchNode[] = new Array<_PatchNode>(4);
         children[0] = this.buildTree(quarters[0]!, depth + 1, u0, um, v0, vm);
         children[1] = this.buildTree(quarters[1]!, depth + 1, u0, um, vm, v1);
         children[2] = this.buildTree(quarters[2]!, depth + 1, um, u1, v0, vm);
         children[3] = this.buildTree(quarters[3]!, depth + 1, um, u1, vm, v1);
-        return new _PatchNode(net, children, u0, u1, v0, v1);
+        return new _PatchNode(netRef, children, u0, u1, v0, v1);
     }
 
     /**
     @return the four quarters of the net, in order (low u, low v),
     (low u, high v), (high u, low v) and (high u, high v)
     */
-    private static splitInFour(net: Float64Array): Float64Array[] {
+    /// BORROW: `netRef`: valid during the call
+    private static splitInFour(netRef: Float64Array): Float64Array[] {
         const lowU = new Float64Array(48);
         const highU = new Float64Array(48);
-        _ParametricBiCubicPatchIntersector.splitU(net, lowU, highU);
+        _ParametricBiCubicPatchIntersector.splitU(netRef, lowU, highU);
 
         const quarters = [new Float64Array(48), new Float64Array(48), new Float64Array(48), new Float64Array(48)];
         _ParametricBiCubicPatchIntersector.splitV(lowU, quarters[0]!, quarters[1]!);
@@ -429,16 +477,17 @@ export class _ParametricBiCubicPatchIntersector {
     /**
     Splits the net at u = 1/2 (povCpp `parametricSplitUpDown`).
     */
-    private static splitU(net: Float64Array, low: Float64Array, high: Float64Array): void {
+    /// BORROW: `netRef`, `lowRef`, `highRef`: valid during the call
+    private static splitU(netRef: Float64Array, lowRef: Float64Array, highRef: Float64Array): void {
         for (let j = 0; j < 4; j++) {
             for (let c = 0; c < 3; c++) {
                 _ParametricBiCubicPatchIntersector.deCasteljau(
-                    net[3 * (0 + j) + c]!,
-                    net[3 * (4 + j) + c]!,
-                    net[3 * (8 + j) + c]!,
-                    net[3 * (12 + j) + c]!,
-                    low,
-                    high,
+                    netRef[3 * (0 + j) + c]!,
+                    netRef[3 * (4 + j) + c]!,
+                    netRef[3 * (8 + j) + c]!,
+                    netRef[3 * (12 + j) + c]!,
+                    lowRef,
+                    highRef,
                     3 * j + c,
                     12,
                 );
@@ -449,17 +498,18 @@ export class _ParametricBiCubicPatchIntersector {
     /**
     Splits the net at v = 1/2 (povCpp `parametricSplitLeftRight`).
     */
-    private static splitV(net: Float64Array, low: Float64Array, high: Float64Array): void {
+    /// BORROW: `netRef`, `lowRef`, `highRef`: valid during the call
+    private static splitV(netRef: Float64Array, lowRef: Float64Array, highRef: Float64Array): void {
         for (let i = 0; i < 4; i++) {
             for (let c = 0; c < 3; c++) {
                 const base = 12 * i + c;
                 _ParametricBiCubicPatchIntersector.deCasteljau(
-                    net[base]!,
-                    net[base + 3]!,
-                    net[base + 6]!,
-                    net[base + 9]!,
-                    low,
-                    high,
+                    netRef[base]!,
+                    netRef[base + 3]!,
+                    netRef[base + 6]!,
+                    netRef[base + 9]!,
+                    lowRef,
+                    highRef,
                     base,
                     3,
                 );
@@ -467,13 +517,14 @@ export class _ParametricBiCubicPatchIntersector {
         }
     }
 
+    /// BORROW: `lowRef`, `highRef`: valid during the call
     private static deCasteljau(
         p0: number,
         p1: number,
         p2: number,
         p3: number,
-        low: Float64Array,
-        high: Float64Array,
+        lowRef: Float64Array,
+        highRef: Float64Array,
         start: number,
         stride: number,
     ): void {
@@ -484,14 +535,14 @@ export class _ParametricBiCubicPatchIntersector {
         const p123 = (p12 + p23) / 2.0;
         const middle = (p012 + p123) / 2.0;
 
-        low[start] = p0;
-        low[start + stride] = p01;
-        low[start + 2 * stride] = p012;
-        low[start + 3 * stride] = middle;
-        high[start] = middle;
-        high[start + stride] = p123;
-        high[start + 2 * stride] = p23;
-        high[start + 3 * stride] = p3;
+        lowRef[start] = p0;
+        lowRef[start + stride] = p01;
+        lowRef[start + 2 * stride] = p012;
+        lowRef[start + 3 * stride] = middle;
+        highRef[start] = middle;
+        highRef[start + stride] = p123;
+        highRef[start + 2 * stride] = p23;
+        highRef[start + 3 * stride] = p3;
     }
 
     /**
@@ -500,7 +551,8 @@ export class _ParametricBiCubicPatchIntersector {
     respect to its two triangles (half the corner twist). When this value is
     small, the two corner triangles approximate the sub-patch.
     */
-    private static subPatchFlatness(net: Float64Array): number {
+    /// BORROW: `netRef`: valid during the call
+    private static subPatchFlatness(netRef: Float64Array): number {
         let maxDistanceSquared = 0.0;
         for (let i = 0; i < 4; i++) {
             const a = i / 3.0;
@@ -509,11 +561,11 @@ export class _ParametricBiCubicPatchIntersector {
                 let distanceSquared = 0.0;
                 for (let c = 0; c < 3; c++) {
                     const bilinear =
-                        (1 - a) * (1 - b) * net[c]! +
-                        (1 - a) * b * net[9 + c]! +
-                        a * (1 - b) * net[36 + c]! +
-                        a * b * net[45 + c]!;
-                    const delta = net[3 * (4 * i + j) + c]! - bilinear;
+                        (1 - a) * (1 - b) * netRef[c]! +
+                        (1 - a) * b * netRef[9 + c]! +
+                        a * (1 - b) * netRef[36 + c]! +
+                        a * b * netRef[45 + c]!;
+                    const delta = netRef[3 * (4 * i + j) + c]! - bilinear;
                     distanceSquared += delta * delta;
                 }
                 if (distanceSquared > maxDistanceSquared) {
@@ -523,7 +575,7 @@ export class _ParametricBiCubicPatchIntersector {
         }
         let twistSquared = 0.0;
         for (let c = 0; c < 3; c++) {
-            const twist = (net[c]! - net[9 + c]! - net[36 + c]! + net[45 + c]!) / 4.0;
+            const twist = (netRef[c]! - netRef[9 + c]! - netRef[36 + c]! + netRef[45 + c]!) / 4.0;
             twistSquared += twist * twist;
         }
         return JavaMath.sqrt(maxDistanceSquared) + JavaMath.sqrt(twistSquared);
@@ -534,23 +586,24 @@ export class _ParametricBiCubicPatchIntersector {
     @return center (0..2) and squared radius (3) of a sphere containing the
     16 control points of the net
     */
-    public static boundingSphere(net: Float64Array): number[] {
+    /// BORROW: `netRef`: valid during the call
+    public static boundingSphere(netRef: Float64Array): number[] {
         let xc = 0.0;
         let yc = 0.0;
         let zc = 0.0;
         for (let k = 0; k < 16; k++) {
-            xc += net[3 * k]!;
-            yc += net[3 * k + 1]!;
-            zc += net[3 * k + 2]!;
+            xc += netRef[3 * k]!;
+            yc += netRef[3 * k + 1]!;
+            zc += netRef[3 * k + 2]!;
         }
         xc /= 16.0;
         yc /= 16.0;
         zc /= 16.0;
         let r0 = 0.0;
         for (let k = 0; k < 16; k++) {
-            const x0 = net[3 * k]! - xc;
-            const y0 = net[3 * k + 1]! - yc;
-            const z0 = net[3 * k + 2]! - zc;
+            const x0 = netRef[3 * k]! - xc;
+            const y0 = netRef[3 * k + 1]! - yc;
+            const z0 = netRef[3 * k + 2]! - zc;
             const r1 = x0 * x0 + y0 * y0 + z0 * z0;
             if (r1 > r0) {
                 r0 = r1;
@@ -563,11 +616,18 @@ export class _ParametricBiCubicPatchIntersector {
         return [xc, yc, zc, radius * radius];
     }
 
-    public static copyPoint(net: Float64Array, i: number, j: number, target: Float64Array, targetIndex: number): void {
+    /// BORROW: `netRef`, `targetRef`: valid during the call
+    public static copyPoint(
+        netRef: Float64Array,
+        i: number,
+        j: number,
+        targetRef: Float64Array,
+        targetIndex: number,
+    ): void {
         const source = 3 * (4 * i + j);
-        target[3 * targetIndex] = net[source]!;
-        target[3 * targetIndex + 1] = net[source + 1]!;
-        target[3 * targetIndex + 2] = net[source + 2]!;
+        targetRef[3 * targetIndex] = netRef[source]!;
+        targetRef[3 * targetIndex + 1] = netRef[source + 1]!;
+        targetRef[3 * targetIndex + 2] = netRef[source + 2]!;
     }
 
     //= Ray queries =======================================================
@@ -576,42 +636,54 @@ export class _ParametricBiCubicPatchIntersector {
     Port of povCpp `parametricTreeWalker`, keeping only the nearest hit and
     pruning sub-trees farther than the current nearest hit.
     */
+    /// BORROW: `nodeRef`, `oRef`, `dRef`: valid during the call
     private walkTree(
-        node: _PatchNode,
-        o: number[],
-        d: number[],
+        nodeRef: _PatchNode,
+        oRef: number[],
+        dRef: number[],
         directionLengthSquared: number,
         best: _PatchHit,
     ): void {
-        if (!_ParametricBiCubicPatchIntersector.sphericalBoundsCheck(node, o, d, directionLengthSquared, best.getT())) {
+        if (
+            !_ParametricBiCubicPatchIntersector.sphericalBoundsCheck(
+                nodeRef,
+                oRef,
+                dRef,
+                directionLengthSquared,
+                best.getT(),
+            )
+        ) {
             return;
         }
-        if (node.children !== null) {
-            for (const child of node.children) {
-                this.walkTree(child, o, d, directionLengthSquared, best);
+        const children = nodeRef.getChildren();
+        if (children !== null) {
+            /// BORROW: element of `children`; valid in this function
+            for (const childRef of children) {
+                this.walkTree(childRef, oRef, dRef, directionLengthSquared, best);
             }
             return;
         }
 
         // Triangulate this sub-patch, then check for intersections in the
         // triangles (0, 1, 2) and (0, 2, 3)
-        const c = node.corners!;
+        /// BORROW: result of `_PatchNode.getCorners`; valid in this function
+        const cRef = nodeRef.getCorners()!;
         const result = [0, 0, 0];
         if (
-            _ParametricBiCubicPatchIntersector.intersectTriangle(o, d, c, 0, 1, 2, result) &&
+            _ParametricBiCubicPatchIntersector.intersectTriangle(oRef, dRef, cRef, 0, 1, 2, result) &&
             result[0]! < best.getT()
         ) {
-            const u = node.uMin + result[2]! * (node.uMax - node.uMin);
-            const v = node.vMin + (result[1]! + result[2]!) * (node.vMax - node.vMin);
-            this.acceptHit(node, o, d, c, 0, 1, 2, result[0]!, u, v, best);
+            const u = nodeRef.getUMin() + result[2]! * (nodeRef.getUMax() - nodeRef.getUMin());
+            const v = nodeRef.getVMin() + (result[1]! + result[2]!) * (nodeRef.getVMax() - nodeRef.getVMin());
+            this.acceptHit(nodeRef, oRef, dRef, cRef, 0, 1, 2, result[0]!, u, v, best);
         }
         if (
-            _ParametricBiCubicPatchIntersector.intersectTriangle(o, d, c, 0, 2, 3, result) &&
+            _ParametricBiCubicPatchIntersector.intersectTriangle(oRef, dRef, cRef, 0, 2, 3, result) &&
             result[0]! < best.getT()
         ) {
-            const u = node.uMin + (result[1]! + result[2]!) * (node.uMax - node.uMin);
-            const v = node.vMin + result[1]! * (node.vMax - node.vMin);
-            this.acceptHit(node, o, d, c, 0, 2, 3, result[0]!, u, v, best);
+            const u = nodeRef.getUMin() + (result[1]! + result[2]!) * (nodeRef.getUMax() - nodeRef.getUMin());
+            const v = nodeRef.getVMin() + result[1]! * (nodeRef.getVMax() - nodeRef.getVMin());
+            this.acceptHit(nodeRef, oRef, dRef, cRef, 0, 2, 3, result[0]!, u, v, best);
         }
     }
 
@@ -619,62 +691,64 @@ export class _ParametricBiCubicPatchIntersector {
     Port of povCpp `sphericalBoundsCheck`, extended to reject spheres whose
     entry point lies beyond the nearest hit already found.
     */
+    /// BORROW: `nodeRef`, `oRef`, `dRef`: valid during the call
     private static sphericalBoundsCheck(
-        node: _PatchNode,
-        o: number[],
-        d: number[],
+        nodeRef: _PatchNode,
+        oRef: number[],
+        dRef: number[],
         directionLengthSquared: number,
         maxT: number,
     ): boolean {
-        const x = node.centerX - o[0]!;
-        const y = node.centerY - o[1]!;
-        const z = node.centerZ - o[2]!;
+        const x = nodeRef.getCenterX() - oRef[0]!;
+        const y = nodeRef.getCenterY() - oRef[1]!;
+        const z = nodeRef.getCenterZ() - oRef[2]!;
         const distanceSquared = x * x + y * y + z * z;
-        if (distanceSquared < node.radiusSquared) {
+        if (distanceSquared < nodeRef.getRadiusSquared()) {
             // Ray starts inside sphere - assume it intersects
             return true;
         }
-        const projection = x * d[0]! + y * d[1]! + z * d[2]!;
+        const projection = x * dRef[0]! + y * dRef[1]! + z * dRef[2]!;
         if (projection <= 0.0) {
             return false;
         }
         const closestDistanceSquared = distanceSquared - (projection * projection) / directionLengthSquared;
-        if (closestDistanceSquared >= node.radiusSquared) {
+        if (closestDistanceSquared >= nodeRef.getRadiusSquared()) {
             return false;
         }
-        const halfChord = JavaMath.sqrt((node.radiusSquared - closestDistanceSquared) / directionLengthSquared);
+        const halfChord = JavaMath.sqrt((nodeRef.getRadiusSquared() - closestDistanceSquared) / directionLengthSquared);
         const entryT = projection / directionLengthSquared - halfChord;
         return entryT < maxT;
     }
 
     /**
     Moller-Trumbore ray/triangle test over the leaf corners a, b and c.
-    @param result receives t (0) and the barycentric coordinates of the hit
+    @param resultRef receives t (0) and the barycentric coordinates of the hit
     with respect to b (1) and c (2)
     @return true if the ray hits the triangle at a positive distance
     */
+    /// BORROW: `oRef`, `dRef`, `cornersRef`, `resultRef`: valid during the call
     private static intersectTriangle(
-        o: number[],
-        d: number[],
-        corners: Float64Array,
+        oRef: number[],
+        dRef: number[],
+        cornersRef: Float64Array,
         a: number,
         b: number,
         c: number,
-        result: number[],
+        resultRef: number[],
     ): boolean {
-        const ax = corners[3 * a]!;
-        const ay = corners[3 * a + 1]!;
-        const az = corners[3 * a + 2]!;
-        const e1x = corners[3 * b]! - ax;
-        const e1y = corners[3 * b + 1]! - ay;
-        const e1z = corners[3 * b + 2]! - az;
-        const e2x = corners[3 * c]! - ax;
-        const e2y = corners[3 * c + 1]! - ay;
-        const e2z = corners[3 * c + 2]! - az;
+        const ax = cornersRef[3 * a]!;
+        const ay = cornersRef[3 * a + 1]!;
+        const az = cornersRef[3 * a + 2]!;
+        const e1x = cornersRef[3 * b]! - ax;
+        const e1y = cornersRef[3 * b + 1]! - ay;
+        const e1z = cornersRef[3 * b + 2]! - az;
+        const e2x = cornersRef[3 * c]! - ax;
+        const e2y = cornersRef[3 * c + 1]! - ay;
+        const e2z = cornersRef[3 * c + 2]! - az;
 
-        const px = d[1]! * e2z - d[2]! * e2y;
-        const py = d[2]! * e2x - d[0]! * e2z;
-        const pz = d[0]! * e2y - d[1]! * e2x;
+        const px = dRef[1]! * e2z - dRef[2]! * e2y;
+        const py = dRef[2]! * e2x - dRef[0]! * e2z;
+        const pz = dRef[0]! * e2y - dRef[1]! * e2x;
         const determinant = e1x * px + e1y * py + e1z * pz;
         const scale =
             JavaMath.abs(e1x) +
@@ -689,9 +763,9 @@ export class _ParametricBiCubicPatchIntersector {
         }
         const inverse = 1.0 / determinant;
 
-        const sx = o[0]! - ax;
-        const sy = o[1]! - ay;
-        const sz = o[2]! - az;
+        const sx = oRef[0]! - ax;
+        const sy = oRef[1]! - ay;
+        const sz = oRef[2]! - az;
         const b1 = (sx * px + sy * py + sz * pz) * inverse;
         const tol = _ParametricBiCubicPatchIntersector.BARYCENTRIC_TOLERANCE;
         if (b1 < -tol || b1 > 1.0 + tol) {
@@ -700,7 +774,7 @@ export class _ParametricBiCubicPatchIntersector {
         const qx = sy * e1z - sz * e1y;
         const qy = sz * e1x - sx * e1z;
         const qz = sx * e1y - sy * e1x;
-        const b2 = (d[0]! * qx + d[1]! * qy + d[2]! * qz) * inverse;
+        const b2 = (dRef[0]! * qx + dRef[1]! * qy + dRef[2]! * qz) * inverse;
         if (b2 < -tol || b1 + b2 > 1.0 + tol) {
             return false;
         }
@@ -708,9 +782,9 @@ export class _ParametricBiCubicPatchIntersector {
         if (t <= VSDK.EPSILON) {
             return false;
         }
-        result[0] = t;
-        result[1] = JavaMath.max(0.0, b1);
-        result[2] = JavaMath.max(0.0, b2);
+        resultRef[0] = t;
+        resultRef[1] = JavaMath.max(0.0, b1);
+        resultRef[2] = JavaMath.max(0.0, b2);
         return true;
     }
 
@@ -718,11 +792,12 @@ export class _ParametricBiCubicPatchIntersector {
     Stores a leaf triangle hit, refining its parameters on the exact
     surface when the Newton iteration converges near the leaf.
     */
+    /// BORROW: `nodeRef`, `oRef`, `dRef`, `cornersRef`: valid during the call
     private acceptHit(
-        node: _PatchNode,
-        o: number[],
-        d: number[],
-        corners: Float64Array,
+        nodeRef: _PatchNode,
+        oRef: number[],
+        dRef: number[],
+        cornersRef: Float64Array,
         a: number,
         b: number,
         c: number,
@@ -732,14 +807,14 @@ export class _ParametricBiCubicPatchIntersector {
         best: _PatchHit,
     ): void {
         const refined = [u, v, t];
-        const du = node.uMax - node.uMin;
-        const dv = node.vMax - node.vMin;
+        const du = nodeRef.getUMax() - nodeRef.getUMin();
+        const dv = nodeRef.getVMax() - nodeRef.getVMin();
         if (
-            this.refineOnSurface(o, d, refined) &&
-            refined[0]! >= node.uMin - du &&
-            refined[0]! <= node.uMax + du &&
-            refined[1]! >= node.vMin - dv &&
-            refined[1]! <= node.vMax + dv
+            this.refineOnSurface(oRef, dRef, refined) &&
+            refined[0]! >= nodeRef.getUMin() - du &&
+            refined[0]! <= nodeRef.getUMax() + du &&
+            refined[1]! >= nodeRef.getVMin() - dv &&
+            refined[1]! <= nodeRef.getVMax() + dv
         ) {
             if (refined[2]! <= VSDK.EPSILON) {
                 // The exact surface root is the ray origin itself (i.e. a
@@ -758,16 +833,16 @@ export class _ParametricBiCubicPatchIntersector {
         best.setT(t);
         best.setU(_ParametricBiCubicPatchIntersector.clamp01(u));
         best.setV(_ParametricBiCubicPatchIntersector.clamp01(v));
-        best.setPointX(o[0]! + t * d[0]!);
-        best.setPointY(o[1]! + t * d[1]!);
-        best.setPointZ(o[2]! + t * d[2]!);
+        best.setPointX(oRef[0]! + t * dRef[0]!);
+        best.setPointY(oRef[1]! + t * dRef[1]!);
+        best.setPointZ(oRef[2]! + t * dRef[2]!);
 
-        const e1x = corners[3 * b]! - corners[3 * a]!;
-        const e1y = corners[3 * b + 1]! - corners[3 * a + 1]!;
-        const e1z = corners[3 * b + 2]! - corners[3 * a + 2]!;
-        const e2x = corners[3 * c]! - corners[3 * a]!;
-        const e2y = corners[3 * c + 1]! - corners[3 * a + 1]!;
-        const e2z = corners[3 * c + 2]! - corners[3 * a + 2]!;
+        const e1x = cornersRef[3 * b]! - cornersRef[3 * a]!;
+        const e1y = cornersRef[3 * b + 1]! - cornersRef[3 * a + 1]!;
+        const e1z = cornersRef[3 * b + 2]! - cornersRef[3 * a + 2]!;
+        const e2x = cornersRef[3 * c]! - cornersRef[3 * a]!;
+        const e2y = cornersRef[3 * c + 1]! - cornersRef[3 * a + 1]!;
+        const e2z = cornersRef[3 * c + 2]! - cornersRef[3 * a + 2]!;
         best.setTriangleNx(e1y * e2z - e1z * e2y);
         best.setTriangleNy(e1z * e2x - e1x * e2z);
         best.setTriangleNz(e1x * e2y - e1y * e2x);
@@ -775,30 +850,31 @@ export class _ParametricBiCubicPatchIntersector {
 
     /**
     Newton iteration over F(u, v, t) = S(u, v) - (o + t * d) = 0.
-    @param uvt initial guess as input, solution as output
+    @param uvtRef initial guess as input, solution as output
     @return true if the iteration converged
     */
-    private refineOnSurface(o: number[], d: number[], uvt: number[]): boolean {
+    /// BORROW: `oRef`, `dRef`, `uvtRef`: valid during the call
+    private refineOnSurface(oRef: number[], dRef: number[], uvtRef: number[]): boolean {
         const s = new Float64Array(9);
         const det = _ParametricBiCubicPatchIntersector.determinant3x3;
         for (let iteration = 0; iteration < _ParametricBiCubicPatchIntersector.MAX_NEWTON_ITERATIONS; iteration++) {
-            this.evaluate(uvt[0]!, uvt[1]!, s);
-            const fx = s[0]! - (o[0]! + uvt[2]! * d[0]!);
-            const fy = s[1]! - (o[1]! + uvt[2]! * d[1]!);
-            const fz = s[2]! - (o[2]! + uvt[2]! * d[2]!);
+            this.evaluate(uvtRef[0]!, uvtRef[1]!, s);
+            const fx = s[0]! - (oRef[0]! + uvtRef[2]! * dRef[0]!);
+            const fy = s[1]! - (oRef[1]! + uvtRef[2]! * dRef[1]!);
+            const fz = s[2]! - (oRef[2]! + uvtRef[2]! * dRef[2]!);
 
             // Jacobian columns: dS/du, dS/dv, -d
-            const determinant = det(s[3]!, s[6]!, -d[0]!, s[4]!, s[7]!, -d[1]!, s[5]!, s[8]!, -d[2]!);
+            const determinant = det(s[3]!, s[6]!, -dRef[0]!, s[4]!, s[7]!, -dRef[1]!, s[5]!, s[8]!, -dRef[2]!);
             if (JavaMath.abs(determinant) < 1.0e-30) {
                 return false;
             }
-            const deltaU = det(fx, s[6]!, -d[0]!, fy, s[7]!, -d[1]!, fz, s[8]!, -d[2]!) / determinant;
-            const deltaV = det(s[3]!, fx, -d[0]!, s[4]!, fy, -d[1]!, s[5]!, fz, -d[2]!) / determinant;
+            const deltaU = det(fx, s[6]!, -dRef[0]!, fy, s[7]!, -dRef[1]!, fz, s[8]!, -dRef[2]!) / determinant;
+            const deltaV = det(s[3]!, fx, -dRef[0]!, s[4]!, fy, -dRef[1]!, s[5]!, fz, -dRef[2]!) / determinant;
             const deltaT = det(s[3]!, s[6]!, fx, s[4]!, s[7]!, fy, s[5]!, s[8]!, fz) / determinant;
-            uvt[0] = uvt[0]! - deltaU;
-            uvt[1] = uvt[1]! - deltaV;
-            uvt[2] = uvt[2]! - deltaT;
-            if (Double.isNaN(uvt[0]) || Double.isNaN(uvt[1]) || Double.isNaN(uvt[2])) {
+            uvtRef[0] = uvtRef[0]! - deltaU;
+            uvtRef[1] = uvtRef[1]! - deltaV;
+            uvtRef[2] = uvtRef[2]! - deltaT;
+            if (Double.isNaN(uvtRef[0]) || Double.isNaN(uvtRef[1]) || Double.isNaN(uvtRef[2])) {
                 return false;
             }
             if (JavaMath.abs(deltaU) + JavaMath.abs(deltaV) < _ParametricBiCubicPatchIntersector.NEWTON_TOLERANCE) {
@@ -822,16 +898,17 @@ export class _ParametricBiCubicPatchIntersector {
         return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
     }
 
-    private static bernstein(t: number, b: number[], db: number[]): void {
+    /// BORROW: `bRef`, `dbRef`: valid during the call
+    private static bernstein(t: number, bRef: number[], dbRef: number[]): void {
         const s = 1.0 - t;
-        b[0] = s * s * s;
-        b[1] = 3.0 * t * s * s;
-        b[2] = 3.0 * t * t * s;
-        b[3] = t * t * t;
-        db[0] = -3.0 * s * s;
-        db[1] = 3.0 * s * s - 6.0 * t * s;
-        db[2] = 6.0 * t * s - 3.0 * t * t;
-        db[3] = 3.0 * t * t;
+        bRef[0] = s * s * s;
+        bRef[1] = 3.0 * t * s * s;
+        bRef[2] = 3.0 * t * t * s;
+        bRef[3] = t * t * t;
+        dbRef[0] = -3.0 * s * s;
+        dbRef[1] = 3.0 * s * s - 6.0 * t * s;
+        dbRef[2] = 6.0 * t * s - 3.0 * t * t;
+        dbRef[3] = 3.0 * t * t;
     }
 
     private static clamp01(value: number): number {

@@ -48,54 +48,57 @@ export class DoomMapLinePainter {
 
     /**
     Adds the quadrilaterals of some frames, as one list of triangles.
-    @param out list that receives the triangles, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param outRef list that receives the triangles, in map units
+    @param cameraRef the camera that shows the map, with its vectors updated
     @param emphasized whether the lines are thicker, as a line alone is
     */
+    /// BORROW: `outRef`, `cameraRef`: valid during the call
     public static paintFrames(
-        out: Gizmo3DDrawList,
+        outRef: Gizmo3DDrawList,
         frames: ArrayList<DoomMapLineFrame>,
-        camera: Camera,
+        cameraRef: Camera,
         emphasized: boolean,
     ): void {
-        const view = new CameraRaySampler(camera);
-        const near = camera.getNearPlaneDistance();
+        const view = new CameraRaySampler(cameraRef);
+        const near = cameraRef.getNearPlaneDistance();
         const width = emphasized ? DoomMapLinePainter.EMPHASIZED_WIDTH : DoomMapLinePainter.WIDTH;
         const triangles = new ArrayList<Vector3Dd>();
 
         for (let i = 0; i < frames.size(); i++) {
             DoomMapLinePainter.addFrame(triangles, frames.get(i), view, near, width);
         }
-        out.addTriangles(triangles.toArray(), DoomMapLinePainter.YELLOW, 1.0);
+        outRef.addTriangles(triangles.toArray(), DoomMapLinePainter.YELLOW, 1.0);
     }
 
     /**
     Adds the quadrilaterals of some oriented edges, with their marks, as one list of triangles.
-    @param out list that receives the triangles, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param outRef list that receives the triangles, in map units
+    @param cameraRef the camera that shows the map, with its vectors updated
     @param width the thickness of the lines, in pixels: WIDTH, SELECTED_SIDE_WIDTH or RING_SIDE_WIDTH
     @param markLength the length of the marks, in pixels: MARK_LENGTH or EMPHASIZED_MARK_LENGTH
     */
+    /// BORROW: `outRef`, `cameraRef`: valid during the call
     public static paintSides(
-        out: Gizmo3DDrawList,
+        outRef: Gizmo3DDrawList,
         sides: ArrayList<DoomMapLineSideFrame>,
-        camera: Camera,
+        cameraRef: Camera,
         width: number,
         markLength: number,
     ): void {
-        const view = new CameraRaySampler(camera);
-        const near = camera.getNearPlaneDistance();
+        const view = new CameraRaySampler(cameraRef);
+        const near = cameraRef.getNearPlaneDistance();
         const triangles = new ArrayList<Vector3Dd>();
 
         for (let i = 0; i < sides.size(); i++) {
             DoomMapLinePainter.addFrame(triangles, sides.get(i).getFrame(), view, near, width);
             DoomMapLinePainter.addMarks(triangles, sides.get(i).getFrame(), view, near, width, markLength);
         }
-        out.addTriangles(triangles.toArray(), DoomMapLinePainter.YELLOW, 1.0);
+        outRef.addTriangles(triangles.toArray(), DoomMapLinePainter.YELLOW, 1.0);
     }
 
+    /// BORROW: `trianglesRef`: valid during the call
     private static addFrame(
-        triangles: ArrayList<Vector3Dd>,
+        trianglesRef: ArrayList<Vector3Dd>,
         frame: DoomMapLineFrame,
         view: CameraRaySampler,
         near: number,
@@ -106,19 +109,20 @@ export class DoomMapLinePainter {
         const end = frame.getEnd();
         for (let i = 0; i < frame.getHeightCount(); i++) {
             const from = self.pointOf(start, start.getHeight(i));
-            self.addLine(triangles, from, self.pointOf(end, end.getHeight(i)), view, near, width);
+            self.addLine(trianglesRef, from, self.pointOf(end, end.getHeight(i)), view, near, width);
         }
         const startTop = self.pointOf(start, start.getHighest());
         const endTop = self.pointOf(end, end.getHighest());
-        self.addLine(triangles, self.pointOf(start, start.getLowest()), startTop, view, near, width);
-        self.addLine(triangles, self.pointOf(end, end.getLowest()), endTop, view, near, width);
+        self.addLine(trianglesRef, self.pointOf(start, start.getLowest()), startTop, view, near, width);
+        self.addLine(trianglesRef, self.pointOf(end, end.getLowest()), endTop, view, near, width);
     }
 
     /**
     Adds the mark of each height of an edge, from its middle to its right
     */
+    /// BORROW: `trianglesRef`: valid during the call
     private static addMarks(
-        triangles: ArrayList<Vector3Dd>,
+        trianglesRef: ArrayList<Vector3Dd>,
         frame: DoomMapLineFrame,
         view: CameraRaySampler,
         near: number,
@@ -141,7 +145,7 @@ export class DoomMapLinePainter {
             }
             const length = Math.min(markLength * pixel, DoomMapLinePainter.MARK_PROPORTION * edgeLength);
             const right = new Vector3Dd(along.y() / edgeLength, -along.x() / edgeLength, 0.0);
-            DoomMapLinePainter.addLine(triangles, middle, middle.add(right.multiply(length)), view, near, width);
+            DoomMapLinePainter.addLine(trianglesRef, middle, middle.add(right.multiply(length)), view, near, width);
         }
     }
 
@@ -154,8 +158,9 @@ export class DoomMapLinePainter {
     view. Its part behind the near plane of a perspective camera is left out, and a segment seen along its direction has
     no quadrilateral.
     */
+    /// BORROW: `trianglesRef`: valid during the call
     private static addLine(
-        triangles: ArrayList<Vector3Dd>,
+        trianglesRef: ArrayList<Vector3Dd>,
         start: Vector3Dd,
         end: Vector3Dd,
         view: CameraRaySampler,
@@ -192,61 +197,63 @@ export class DoomMapLinePainter {
         const fromAcross = orthogonal ? across : across.multiply(startDepth);
         const toAcross = orthogonal ? across : across.multiply(endDepth);
 
-        triangles.add(from.subtract(fromAcross));
-        triangles.add(to.subtract(toAcross));
-        triangles.add(to.add(toAcross));
-        triangles.add(from.subtract(fromAcross));
-        triangles.add(to.add(toAcross));
-        triangles.add(from.add(fromAcross));
+        trianglesRef.add(from.subtract(fromAcross));
+        trianglesRef.add(to.subtract(toAcross));
+        trianglesRef.add(to.add(toAcross));
+        trianglesRef.add(from.subtract(fromAcross));
+        trianglesRef.add(to.add(toAcross));
+        trianglesRef.add(from.add(fromAcross));
     }
 
     /**
     Adds the numbers of the two vertices of a frame, each one beyond its end of the highest line of the frame, or nothing
     for an end that is out of the view.
-    @param out list that receives the labels, in pixels of the viewport from its upper left corner
-    @param camera the camera that shows the map, with its vectors updated
-    @param measurer the measurer of the texts of the adapter
+    @param outRef list that receives the labels, in pixels of the viewport from its upper left corner
+    @param cameraRef the camera that shows the map, with its vectors updated
+    @param measurerRef the measurer of the texts of the adapter
     */
+    /// BORROW: `outRef`, `cameraRef`, `measurerRef`: valid during the call
     public static paintLabels(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         frame: DoomMapLineFrame,
-        camera: Camera,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        cameraRef: Camera,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): void {
         const start = frame.getStart();
         const end = frame.getEnd();
-        const startPixel = camera.projectPoint(DoomMapLinePainter.pointOf(start, start.getHighest()));
-        const endPixel = camera.projectPoint(DoomMapLinePainter.pointOf(end, end.getHighest()));
+        const startPixel = cameraRef.projectPoint(DoomMapLinePainter.pointOf(start, start.getHighest()));
+        const endPixel = cameraRef.projectPoint(DoomMapLinePainter.pointOf(end, end.getHighest()));
         let outwards = new Vector3Dd(0.0, 0.0, 0.0);
 
         if (startPixel !== null && endPixel !== null && endPixel.subtract(startPixel).length() > 0.0) {
             outwards = endPixel.subtract(startPixel).normalized();
         }
         if (startPixel !== null) {
-            DoomMapLinePainter.addLabel(out, start.getIndex(), startPixel, outwards.multiply(-1.0), measurer);
+            DoomMapLinePainter.addLabel(outRef, start.getIndex(), startPixel, outwards.multiply(-1.0), measurerRef);
         }
         if (endPixel !== null) {
-            DoomMapLinePainter.addLabel(out, end.getIndex(), endPixel, outwards, measurer);
+            DoomMapLinePainter.addLabel(outRef, end.getIndex(), endPixel, outwards, measurerRef);
         }
     }
 
     /**
     Without a direction the number goes over the end
     */
+    /// BORROW: `outRef`, `measurerRef`: valid during the call
     private static addLabel(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         vertex: number,
         pixel: Vector3Dd,
         outwards: Vector3Dd,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): void {
         const text = String(vertex);
         const direction = outwards.length() > 0.0 ? outwards : new Vector3Dd(0.0, -1.0, 0.0);
         const distance =
             DoomMapLinePainter.LABEL_GAP +
-            (Math.abs(direction.x()) * measurer.getTextWidth(text, DoomMapLinePainter.FONT_SIZE)) / 2.0 +
-            (Math.abs(direction.y()) * measurer.getTextHeight(DoomMapLinePainter.FONT_SIZE)) / 2.0;
-        out.addOverlayLabel(
+            (Math.abs(direction.x()) * measurerRef.getTextWidth(text, DoomMapLinePainter.FONT_SIZE)) / 2.0 +
+            (Math.abs(direction.y()) * measurerRef.getTextHeight(DoomMapLinePainter.FONT_SIZE)) / 2.0;
+        outRef.addOverlayLabel(
             pixel.x() + distance * direction.x(),
             pixel.y() + distance * direction.y(),
             text,

@@ -19,23 +19,24 @@ This is an internal collaborator of `StepWriter`.
 export class _StepSolidValidator {
     private constructor() {}
 
-    public static validate(solid: PolyhedralBoundedSolid): void {
-        if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)) {
+    /// BORROW: `solidRef`: valid during the call
+    public static validate(solidRef: PolyhedralBoundedSolid): void {
+        if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solidRef, false)) {
             throw new IllegalStateException(
                 "Solid did not pass validateIntermediate; refusing to " + "export a potentially non-manifold model.",
             );
         }
         if (
-            solid.getVerticesList().size() < 4 ||
-            solid.getEdgesList().size() < 6 ||
-            solid.getPolygonsList().size() < 4
+            solidRef.getVerticesList().size() < 4 ||
+            solidRef.getEdgesList().size() < 6 ||
+            solidRef.getPolygonsList().size() < 4
         ) {
             throw new IllegalStateException(
                 "Solid has too few topological entities to form a closed " + "volume (need at least a tetrahedron).",
             );
         }
-        const volume = _StepSolidValidator.computeSignedVolume(solid);
-        const numericContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
+        const volume = _StepSolidValidator.computeSignedVolume(solidRef);
+        const numericContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef);
         if (Math.abs(volume) <= numericContext.bigEpsilon()) {
             throw new IllegalStateException(
                 "Solid has near-zero volume (|V| = " +
@@ -45,26 +46,31 @@ export class _StepSolidValidator {
         }
     }
 
-    private static computeSignedVolume(solid: PolyhedralBoundedSolid): number {
+    /// BORROW: `solidRef`: valid during the call
+    private static computeSignedVolume(solidRef: PolyhedralBoundedSolid): number {
         let volume = 0.0;
         let i: number;
-        for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            const face = solid.getPolygonsList().get(i)!;
-            if (face.getBoundariesList().size() < 1) {
+        for (i = 0; i < solidRef.getPolygonsList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const faceRef = solidRef.getPolygonsList().get(i)!;
+            if (faceRef.getBoundariesList().size() < 1) {
                 continue;
             }
-            const loop = face.getBoundariesList().get(0)!;
-            if (loop.getBoundaryStartHalfEdge() === null) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const loopRef = faceRef.getBoundariesList().get(0)!;
+            if (loopRef.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
-            const start = loop.getBoundaryStartHalfEdge()!;
-            const anchor = start.getStartingVertex().getPosition();
-            let he = start.next()!;
-            while (he.next() !== start) {
-                const b = he.getStartingVertex().getPosition();
-                const c = he.next()!.getStartingVertex().getPosition();
+            /// ARENA: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this function
+            const startRef = loopRef.getBoundaryStartHalfEdge()!;
+            const anchor = startRef.getStartingVertex().getPosition();
+            /// ARENA: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
+            let heRef = startRef.next()!;
+            while (heRef.next() !== startRef) {
+                const b = heRef.getStartingVertex().getPosition();
+                const c = heRef.next()!.getStartingVertex().getPosition();
                 volume += anchor.dotProduct(b.crossProduct(c)) / 6.0;
-                he = he.next()!;
+                heRef = heRef.next()!;
             }
         }
         return volume;

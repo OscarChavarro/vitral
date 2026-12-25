@@ -12,12 +12,14 @@ import { LinkingClusteredStrategy } from "./linking/LinkingClusteredStrategy.js"
 import { LinkingSimpleStrategy } from "./linking/LinkingSimpleStrategy.js";
 
 export class ShootingStrategy {
-    private static galerkinGetPotential(galerkinState: GalerkinState, patch: number): number {
-        return galerkinState.topLevelElement(patch).getPotential();
+    /// BORROW: `galerkinStateRef`: valid during the call
+    private static galerkinGetPotential(galerkinStateRef: GalerkinState, patch: number): number {
+        return galerkinStateRef.topLevelElement(patch).getPotential();
     }
 
-    private static galerkinGetUnShotPotential(galerkinState: GalerkinState, patch: number): number {
-        return galerkinState.topLevelElement(patch).getUnShotPotential();
+    /// BORROW: `galerkinStateRef`: valid during the call
+    private static galerkinGetUnShotPotential(galerkinStateRef: GalerkinState, patch: number): number {
+        return galerkinStateRef.topLevelElement(patch).getUnShotPotential();
     }
 
     /**
@@ -25,30 +27,33 @@ export class ShootingStrategy {
     importance if importance-driven (see Bekaert & Willems, "Importance-driven
     Progressive refinement radiosity", EGRW'95, Dublin).
     */
+    /// BORROW: `directPotentialsRef`, `galerkinStateRef`: valid during the call
     private static chooseRadianceShootingPatch(
-        directPotentials: GalerkinDirectPotentials,
-        galerkinState: GalerkinState,
+        directPotentialsRef: GalerkinDirectPotentials,
+        galerkinStateRef: GalerkinState,
     ): number {
-        const faces = galerkinState.getFaces()!;
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this function
+        const facesRef = galerkinStateRef.getFaces()!;
         let shootingPatch = -1;
         let potentialShootingPatch = -1;
         let maximumPower = 0.0;
         let maximumPowerImportance = 0.0;
 
-        for (let i = 0; i < faces.getNumberOfOrderedFaces(); i++) {
-            const patch = faces.getFaceInOrder(i);
+        for (let i = 0; i < facesRef.getNumberOfOrderedFaces(); i++) {
+            const patch = facesRef.getFaceInOrder(i);
             const power =
                 globalThis.Math.PI *
-                faces.getFace(patch).getArea() *
-                galerkinState.topLevelElement(patch).getUnShotRadiance()![0]!.sumAbsComponents();
+                facesRef.getFace(patch).getArea() *
+                galerkinStateRef.topLevelElement(patch).getUnShotRadiance()![0]!.sumAbsComponents();
             if (power > maximumPower) {
                 shootingPatch = patch;
                 maximumPower = power;
             }
 
-            if (galerkinState.getImportanceDriven() !== 0) {
+            if (galerkinStateRef.getImportanceDriven() !== 0) {
                 const powerImportance =
-                    (ShootingStrategy.galerkinGetPotential(galerkinState, patch) - directPotentials.get(patch)) * power;
+                    (ShootingStrategy.galerkinGetPotential(galerkinStateRef, patch) - directPotentialsRef.get(patch)) *
+                    power;
                 if (powerImportance > maximumPowerImportance) {
                     potentialShootingPatch = patch;
                     maximumPowerImportance = powerImportance;
@@ -56,206 +61,239 @@ export class ShootingStrategy {
             }
         }
 
-        if (galerkinState.getImportanceDriven() !== 0 && potentialShootingPatch >= 0) {
+        if (galerkinStateRef.getImportanceDriven() !== 0 && potentialShootingPatch >= 0) {
             return potentialShootingPatch;
         }
         return shootingPatch;
     }
 
-    private static clearUnShotRadianceAndPotential(elem: GalerkinElement): void {
-        if (elem === null) {
+    /// BORROW: `elemRef`: valid during the call
+    private static clearUnShotRadianceAndPotential(elemRef: GalerkinElement): void {
+        if (elemRef === null) {
             return;
         }
 
-        if (elem.getRegularSubElements() !== null) {
+        if (elemRef.getRegularSubElements() !== null) {
             for (let i = 0; i < 4; i++) {
-                const child = elem.getRegularSubElements()![i]!;
-                if (child instanceof GalerkinElement) {
-                    ShootingStrategy.clearUnShotRadianceAndPotential(child as GalerkinElement);
+                /// BORROW: element of `elemRef.getRegularSubElements()`; valid in this function
+                const childRef = elemRef.getRegularSubElements()![i]!;
+                if (childRef instanceof GalerkinElement) {
+                    ShootingStrategy.clearUnShotRadianceAndPotential(childRef as GalerkinElement);
                 }
             }
         }
 
-        for (let i = 0; elem.getIrregularSubElements() !== null && i < elem.getIrregularSubElements()!.length; i++) {
-            const child = elem.getIrregularSubElements()![i]!;
-            if (child instanceof GalerkinElement) {
-                ShootingStrategy.clearUnShotRadianceAndPotential(child as GalerkinElement);
+        for (
+            let i = 0;
+            elemRef.getIrregularSubElements() !== null && i < elemRef.getIrregularSubElements()!.length;
+            i++
+        ) {
+            /// BORROW: element of `elemRef.getIrregularSubElements()`; valid in this function
+            const childRef = elemRef.getIrregularSubElements()![i]!;
+            if (childRef instanceof GalerkinElement) {
+                ShootingStrategy.clearUnShotRadianceAndPotential(childRef as GalerkinElement);
             }
         }
 
-        ColorRgbMath.arrayClear(elem.getUnShotRadiance() as ColorRgbMutable[], elem.getBasisSize());
-        elem.setUnShotPotential(0.0);
+        ColorRgbMath.arrayClear(elemRef.getUnShotRadiance() as ColorRgbMutable[], elemRef.getBasisSize());
+        elemRef.setUnShotPotential(0.0);
     }
 
+    /// BORROW: `galerkinStateRef`: valid during the call
     private static patchPropagateUnShotRadianceAndPotential(
         patch: number,
-        galerkinState: GalerkinState,
+        galerkinStateRef: GalerkinState,
         epsilon: number,
     ): void {
-        const topLevelElement = galerkinState.topLevelElement(patch);
+        /// BORROW: result of `GalerkinState.topLevelElement`; valid in this function
+        const topLevelElementRef = galerkinStateRef.topLevelElement(patch);
 
-        if ((topLevelElement.getFlags() & GalerkinElementFlags.INTERACTIONS_CREATED_MASK) === 0) {
-            if (galerkinState.getClustered() !== 0) {
-                LinkingClusteredStrategy.createInitialLinks(topLevelElement, GalerkinRole.SOURCE, galerkinState);
+        if ((topLevelElementRef.getFlags() & GalerkinElementFlags.INTERACTIONS_CREATED_MASK) === 0) {
+            if (galerkinStateRef.getClustered() !== 0) {
+                LinkingClusteredStrategy.createInitialLinks(topLevelElementRef, GalerkinRole.SOURCE, galerkinStateRef);
             } else {
-                LinkingSimpleStrategy.createInitialLinks(galerkinState, GalerkinRole.SOURCE, topLevelElement, epsilon);
+                LinkingSimpleStrategy.createInitialLinks(
+                    galerkinStateRef,
+                    GalerkinRole.SOURCE,
+                    topLevelElementRef,
+                    epsilon,
+                );
             }
-            topLevelElement.setFlags(topLevelElement.getFlags() | GalerkinElementFlags.INTERACTIONS_CREATED_MASK);
+            topLevelElementRef.setFlags(topLevelElementRef.getFlags() | GalerkinElementFlags.INTERACTIONS_CREATED_MASK);
         }
 
-        HierarchicalRefinementStrategy.refineInteractions(topLevelElement, galerkinState, epsilon);
+        HierarchicalRefinementStrategy.refineInteractions(topLevelElementRef, galerkinStateRef, epsilon);
 
-        ShootingStrategy.clearUnShotRadianceAndPotential(topLevelElement);
+        ShootingStrategy.clearUnShotRadianceAndPotential(topLevelElementRef);
     }
 
-    private static shootingPushPullPotential(element: GalerkinElement, down: number): number {
-        if (element === null) {
+    /// BORROW: `elementRef`: valid during the call
+    private static shootingPushPullPotential(elementRef: GalerkinElement, down: number): number {
+        if (elementRef === null) {
             return 0.0;
         }
 
-        if (element.getArea() !== 0.0) {
-            down += element.getReceivedPotential() / element.getArea();
+        if (elementRef.getArea() !== 0.0) {
+            down += elementRef.getReceivedPotential() / elementRef.getArea();
         }
-        element.setReceivedPotential(0.0);
+        elementRef.setReceivedPotential(0.0);
 
         let up = 0.0;
 
         if (
-            element.getRegularSubElements() === null &&
-            (element.getIrregularSubElements() === null || element.getIrregularSubElements()!.length === 0)
+            elementRef.getRegularSubElements() === null &&
+            (elementRef.getIrregularSubElements() === null || elementRef.getIrregularSubElements()!.length === 0)
         ) {
             up = down;
         }
 
-        if (element.getRegularSubElements() !== null) {
+        if (elementRef.getRegularSubElements() !== null) {
             for (let i = 0; i < 4; i++) {
-                const child = element.getRegularSubElements()![i]!;
-                if (child instanceof GalerkinElement) {
-                    up += 0.25 * ShootingStrategy.shootingPushPullPotential(child as GalerkinElement, down);
+                /// BORROW: element of `elementRef.getRegularSubElements()`; valid in this function
+                const childRef = elementRef.getRegularSubElements()![i]!;
+                if (childRef instanceof GalerkinElement) {
+                    up += 0.25 * ShootingStrategy.shootingPushPullPotential(childRef as GalerkinElement, down);
                 }
             }
         }
 
-        if (element.getIrregularSubElements() !== null) {
-            for (let j = 0; j < element.getIrregularSubElements()!.length; j++) {
-                const child = element.getIrregularSubElements()![j]!;
-                if (!(child instanceof GalerkinElement)) {
+        if (elementRef.getIrregularSubElements() !== null) {
+            for (let j = 0; j < elementRef.getIrregularSubElements()!.length; j++) {
+                /// BORROW: element of `elementRef.getIrregularSubElements()`; valid in this function
+                const childRef = elementRef.getIrregularSubElements()![j]!;
+                if (!(childRef instanceof GalerkinElement)) {
                     continue;
                 }
-                const subElement = child as GalerkinElement;
-                if (!element.isCluster()) {
+                /// BORROW: `childRef`; valid in this function
+                const subElementRef = childRef as GalerkinElement;
+                if (!elementRef.isCluster()) {
                     down = 0.0;
                 }
-                if (element.getArea() !== 0.0) {
+                if (elementRef.getArea() !== 0.0) {
                     up +=
-                        (subElement.getArea() / element.getArea()) *
-                        ShootingStrategy.shootingPushPullPotential(subElement, down);
+                        (subElementRef.getArea() / elementRef.getArea()) *
+                        ShootingStrategy.shootingPushPullPotential(subElementRef, down);
                 }
             }
         }
 
-        element.setPotential(element.getPotential() + up);
-        element.setUnShotPotential(element.getUnShotPotential() + up);
+        elementRef.setPotential(elementRef.getPotential() + up);
+        elementRef.setUnShotPotential(elementRef.getUnShotPotential() + up);
         return up;
     }
 
-    private static patchUpdateRadianceAndPotential(patch: number, galerkinState: GalerkinState, epsilon: number): void {
-        const topLevelElement = galerkinState.topLevelElement(patch);
+    /// BORROW: `galerkinStateRef`: valid during the call
+    private static patchUpdateRadianceAndPotential(
+        patch: number,
+        galerkinStateRef: GalerkinState,
+        epsilon: number,
+    ): void {
+        /// BORROW: result of `GalerkinState.topLevelElement`; valid in this function
+        const topLevelElementRef = galerkinStateRef.topLevelElement(patch);
 
-        if (galerkinState.getImportanceDriven() !== 0) {
-            ShootingStrategy.shootingPushPullPotential(topLevelElement, 0.0);
+        if (galerkinStateRef.getImportanceDriven() !== 0) {
+            ShootingStrategy.shootingPushPullPotential(topLevelElementRef, 0.0);
         }
-        GalerkinBasis.pushPullRadiance(topLevelElement, galerkinState, epsilon);
+        GalerkinBasis.pushPullRadiance(topLevelElementRef, galerkinStateRef, epsilon);
 
-        galerkinState
+        galerkinStateRef
             .getAmbientRadiance()
             .addScaled(
-                galerkinState.getAmbientRadiance(),
-                galerkinState.getFaces()!.getFace(patch).getArea(),
-                galerkinState.topLevelElement(patch).getUnShotRadiance()![0]!,
+                galerkinStateRef.getAmbientRadiance(),
+                galerkinStateRef.getFaces()!.getFace(patch).getArea(),
+                galerkinStateRef.topLevelElement(patch).getUnShotRadiance()![0]!,
             );
     }
 
-    private static doPropagate(shootingPatch: number, galerkinState: GalerkinState, epsilon: number): void {
-        const faces = galerkinState.getFaces()!;
+    /// BORROW: `galerkinStateRef`: valid during the call
+    private static doPropagate(shootingPatch: number, galerkinStateRef: GalerkinState, epsilon: number): void {
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this function
+        const facesRef = galerkinStateRef.getFaces()!;
 
         // Propagate the un-shot power of the shooting patch into the environment
-        ShootingStrategy.patchPropagateUnShotRadianceAndPotential(shootingPatch, galerkinState, epsilon);
+        ShootingStrategy.patchPropagateUnShotRadianceAndPotential(shootingPatch, galerkinStateRef, epsilon);
 
-        if (galerkinState.getClustered() !== 0) {
-            if (galerkinState.getImportanceDriven() !== 0) {
-                ShootingStrategy.shootingPushPullPotential(galerkinState.getTopCluster() as GalerkinElement, 0.0);
+        if (galerkinStateRef.getClustered() !== 0) {
+            if (galerkinStateRef.getImportanceDriven() !== 0) {
+                ShootingStrategy.shootingPushPullPotential(galerkinStateRef.getTopCluster() as GalerkinElement, 0.0);
             }
-            GalerkinBasis.pushPullRadiance(galerkinState.getTopCluster(), galerkinState, epsilon);
-            const ambient = galerkinState.getTopCluster()!.getUnShotRadiance()![0]!;
-            galerkinState.getAmbientRadiance().set(ambient.getRed(), ambient.getGreen(), ambient.getBlue());
+            GalerkinBasis.pushPullRadiance(galerkinStateRef.getTopCluster(), galerkinStateRef, epsilon);
+            const ambient = galerkinStateRef.getTopCluster()!.getUnShotRadiance()![0]!;
+            galerkinStateRef.getAmbientRadiance().set(ambient.getRed(), ambient.getGreen(), ambient.getBlue());
         } else {
-            galerkinState.getAmbientRadiance().clear();
-            for (let i = 0; i < faces.getNumberOfOrderedFaces(); i++) {
-                ShootingStrategy.patchUpdateRadianceAndPotential(faces.getFaceInOrder(i), galerkinState, epsilon);
+            galerkinStateRef.getAmbientRadiance().clear();
+            for (let i = 0; i < facesRef.getNumberOfOrderedFaces(); i++) {
+                ShootingStrategy.patchUpdateRadianceAndPotential(facesRef.getFaceInOrder(i), galerkinStateRef, epsilon);
             }
-            galerkinState.getAmbientRadiance().scale(1.0 / galerkinState.getRadiometry().getTotalArea());
+            galerkinStateRef.getAmbientRadiance().scale(1.0 / galerkinStateRef.getRadiometry().getTotalArea());
         }
 
-        galerkinState.setRadianceChanged(true);
+        galerkinStateRef.setRadianceChanged(true);
     }
 
-    private static propagateRadiance(galerkinState: GalerkinState, epsilon: number): boolean {
+    /// BORROW: `galerkinStateRef`: valid during the call
+    private static propagateRadiance(galerkinStateRef: GalerkinState, epsilon: number): boolean {
         // Choose a shooting patch. also accumulates the total un-shot power into
         // galerkinState.ambientRadiance
         const shootingPatch = ShootingStrategy.chooseRadianceShootingPatch(
-            galerkinState.getDirectPotentials()!,
-            galerkinState,
+            galerkinStateRef.getDirectPotentials()!,
+            galerkinStateRef,
         );
         if (shootingPatch < 0) {
             return true;
         }
 
-        ShootingStrategy.doPropagate(shootingPatch, galerkinState, epsilon);
+        ShootingStrategy.doPropagate(shootingPatch, galerkinStateRef, epsilon);
         return false;
     }
 
-    private static clusterUpdatePotential(clusterElement: GalerkinElement): void {
-        if (clusterElement === null || !clusterElement.isCluster()) {
+    /// BORROW: `clusterElementRef`: valid during the call
+    private static clusterUpdatePotential(clusterElementRef: GalerkinElement): void {
+        if (clusterElementRef === null || !clusterElementRef.isCluster()) {
             return;
         }
 
-        clusterElement.setPotential(0.0);
-        clusterElement.setUnShotPotential(0.0);
+        clusterElementRef.setPotential(0.0);
+        clusterElementRef.setUnShotPotential(0.0);
         for (
             let i = 0;
-            clusterElement.getIrregularSubElements() !== null && i < clusterElement.getIrregularSubElements()!.length;
+            clusterElementRef.getIrregularSubElements() !== null &&
+            i < clusterElementRef.getIrregularSubElements()!.length;
             i++
         ) {
-            const child = clusterElement.getIrregularSubElements()![i]!;
-            if (!(child instanceof GalerkinElement)) {
+            /// BORROW: element of `clusterElementRef.getIrregularSubElements()`; valid in this function
+            const childRef = clusterElementRef.getIrregularSubElements()![i]!;
+            if (!(childRef instanceof GalerkinElement)) {
                 continue;
             }
-            const subCluster = child as GalerkinElement;
-            ShootingStrategy.clusterUpdatePotential(subCluster);
-            clusterElement.setPotential(
-                clusterElement.getPotential() + subCluster.getArea() * subCluster.getPotential(),
+            /// BORROW: `childRef`; valid in this function
+            const subClusterRef = childRef as GalerkinElement;
+            ShootingStrategy.clusterUpdatePotential(subClusterRef);
+            clusterElementRef.setPotential(
+                clusterElementRef.getPotential() + subClusterRef.getArea() * subClusterRef.getPotential(),
             );
-            clusterElement.setUnShotPotential(
-                clusterElement.getUnShotPotential() + subCluster.getArea() * subCluster.getUnShotPotential(),
+            clusterElementRef.setUnShotPotential(
+                clusterElementRef.getUnShotPotential() + subClusterRef.getArea() * subClusterRef.getUnShotPotential(),
             );
         }
-        if (clusterElement.getArea() !== 0.0) {
-            clusterElement.setPotential(clusterElement.getPotential() / clusterElement.getArea());
-            clusterElement.setUnShotPotential(clusterElement.getUnShotPotential() / clusterElement.getArea());
+        if (clusterElementRef.getArea() !== 0.0) {
+            clusterElementRef.setPotential(clusterElementRef.getPotential() / clusterElementRef.getArea());
+            clusterElementRef.setUnShotPotential(clusterElementRef.getUnShotPotential() / clusterElementRef.getArea());
         }
     }
 
-    private static choosePotentialShootingPatch(galerkinState: GalerkinState): number {
-        const faces = galerkinState.getFaces()!;
+    /// BORROW: `galerkinStateRef`: valid during the call
+    private static choosePotentialShootingPatch(galerkinStateRef: GalerkinState): number {
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this function
+        const facesRef = galerkinStateRef.getFaces()!;
         let maximumImportance = 0.0;
         let shootingPatch = -1;
 
-        for (let i = 0; i < faces.getNumberOfOrderedFaces(); i++) {
-            const patch = faces.getFaceInOrder(i);
+        for (let i = 0; i < facesRef.getNumberOfOrderedFaces(); i++) {
+            const patch = facesRef.getFaceInOrder(i);
             const importance =
-                faces.getFace(patch).getArea() *
-                globalThis.Math.abs(ShootingStrategy.galerkinGetUnShotPotential(galerkinState, patch));
+                facesRef.getFace(patch).getArea() *
+                globalThis.Math.abs(ShootingStrategy.galerkinGetUnShotPotential(galerkinStateRef, patch));
             if (importance > maximumImportance) {
                 shootingPatch = patch;
                 maximumImportance = importance;
@@ -265,31 +303,37 @@ export class ShootingStrategy {
         return shootingPatch;
     }
 
-    private static propagatePotential(galerkinState: GalerkinState, epsilon: number): void {
-        const shootingPatch = ShootingStrategy.choosePotentialShootingPatch(galerkinState);
+    /// BORROW: `galerkinStateRef`: valid during the call
+    private static propagatePotential(galerkinStateRef: GalerkinState, epsilon: number): void {
+        const shootingPatch = ShootingStrategy.choosePotentialShootingPatch(galerkinStateRef);
         if (shootingPatch >= 0) {
-            ShootingStrategy.doPropagate(shootingPatch, galerkinState, epsilon);
+            ShootingStrategy.doPropagate(shootingPatch, galerkinStateRef, epsilon);
         } else {
             System.err.print("No patches with un-shot potential??\n");
         }
     }
 
-    private static shootingUpdateDirectPotential(galerkinElement: GalerkinElement, potentialIncrement: number): void {
-        if (galerkinElement === null) {
+    /// BORROW: `galerkinElementRef`: valid during the call
+    private static shootingUpdateDirectPotential(
+        galerkinElementRef: GalerkinElement,
+        potentialIncrement: number,
+    ): void {
+        if (galerkinElementRef === null) {
             return;
         }
 
-        if (galerkinElement.getRegularSubElements() !== null) {
+        if (galerkinElementRef.getRegularSubElements() !== null) {
             for (let i = 0; i < 4; i++) {
-                const child = galerkinElement.getRegularSubElements()![i]!;
-                if (child instanceof GalerkinElement) {
-                    ShootingStrategy.shootingUpdateDirectPotential(child as GalerkinElement, potentialIncrement);
+                /// BORROW: element of `galerkinElementRef.getRegularSubElements()`; valid in this function
+                const childRef = galerkinElementRef.getRegularSubElements()![i]!;
+                if (childRef instanceof GalerkinElement) {
+                    ShootingStrategy.shootingUpdateDirectPotential(childRef as GalerkinElement, potentialIncrement);
                 }
             }
         }
-        galerkinElement.setDirectPotential(galerkinElement.getDirectPotential() + potentialIncrement);
-        galerkinElement.setPotential(galerkinElement.getPotential() + potentialIncrement);
-        galerkinElement.setUnShotPotential(galerkinElement.getUnShotPotential() + potentialIncrement);
+        galerkinElementRef.setDirectPotential(galerkinElementRef.getDirectPotential() + potentialIncrement);
+        galerkinElementRef.setPotential(galerkinElementRef.getPotential() + potentialIncrement);
+        galerkinElementRef.setUnShotPotential(galerkinElementRef.getUnShotPotential() + potentialIncrement);
     }
 
     /**
@@ -299,27 +343,30 @@ export class ShootingStrategy {
     galerkinState.isRadianceChanged() when the radiance of the faces changed.
     Returns true when converged
     */
+    /// BORROW: `galerkinStateRef`: valid during the call
     public static doShootingStep(
-        galerkinState: GalerkinState,
+        galerkinStateRef: GalerkinState,
         directPotentialsUpdated: boolean,
         epsilon: number,
     ): boolean {
-        if (galerkinState.getImportanceDriven() !== 0) {
+        if (galerkinStateRef.getImportanceDriven() !== 0) {
             if (directPotentialsUpdated) {
-                const faces = galerkinState.getFaces()!;
-                for (let i = 0; i < faces.getNumberOfOrderedFaces(); i++) {
-                    const patch = faces.getFaceInOrder(i);
-                    const topLevelElement = galerkinState.topLevelElement(patch);
+                /// BORROW: result of `GalerkinState.getFaces`; valid in this function
+                const facesRef = galerkinStateRef.getFaces()!;
+                for (let i = 0; i < facesRef.getNumberOfOrderedFaces(); i++) {
+                    const patch = facesRef.getFaceInOrder(i);
+                    /// BORROW: result of `GalerkinState.topLevelElement`; valid in this function
+                    const topLevelElementRef = galerkinStateRef.topLevelElement(patch);
                     const potentialIncrement =
-                        galerkinState.getDirectPotentials()!.get(patch) - topLevelElement.getDirectPotential();
-                    ShootingStrategy.shootingUpdateDirectPotential(topLevelElement, potentialIncrement);
+                        galerkinStateRef.getDirectPotentials()!.get(patch) - topLevelElementRef.getDirectPotential();
+                    ShootingStrategy.shootingUpdateDirectPotential(topLevelElementRef, potentialIncrement);
                 }
-                if (galerkinState.getClustered() !== 0) {
-                    ShootingStrategy.clusterUpdatePotential(galerkinState.getTopCluster() as GalerkinElement);
+                if (galerkinStateRef.getClustered() !== 0) {
+                    ShootingStrategy.clusterUpdatePotential(galerkinStateRef.getTopCluster() as GalerkinElement);
                 }
             }
-            ShootingStrategy.propagatePotential(galerkinState, epsilon);
+            ShootingStrategy.propagatePotential(galerkinStateRef, epsilon);
         }
-        return ShootingStrategy.propagateRadiance(galerkinState, epsilon);
+        return ShootingStrategy.propagateRadiance(galerkinStateRef, epsilon);
     }
 }

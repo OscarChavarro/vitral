@@ -257,24 +257,25 @@ export class PolygonMesh extends Surface {
     Point, normal (interpolated from the vertex normals when there are any)
     and texture coordinates of the hit at `t` on face `face`.
     */
-    private fillDetail(ray: Ray, t: number, face: number, normalReversed: boolean, hit: RayHit): void {
-        if (hit === null || !hit.needsAnySurfaceData()) {
+    /// BORROW: `hitRef`: valid during the call
+    private fillDetail(ray: Ray, t: number, face: number, normalReversed: boolean, hitRef: RayHit): void {
+        if (hitRef === null || !hitRef.needsAnySurfaceData()) {
             return;
         }
-        hit.beginDetailEvaluation();
+        hitRef.beginDetailEvaluation();
         let p: Vector3Dd = ray.getOrigin().add(ray.getDirection().multiply(t));
-        if (hit.needsPoint()) {
-            hit.setPoint(p);
-            hit.markDetailAvailable(RayHit.DETAIL_POINT);
+        if (hitRef.needsPoint()) {
+            hitRef.setPoint(p);
+            hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         let weights: ArrayList<number> = new ArrayList<number>();
         let interpolate: boolean =
-            (hit.needsNormal() && this.hasNormals()) || (hit.needsTextureCoordinates() && this.hasUvs());
+            (hitRef.needsNormal() && this.hasNormals()) || (hitRef.needsTextureCoordinates() && this.hasUvs());
         if (interpolate) {
             this.meanValueWeights(face, p, weights);
         }
         let indexes: ArrayList<number> = this.faces.get(face);
-        if (hit.needsNormal()) {
+        if (hitRef.needsNormal()) {
             let normal: Vector3Dd = this.faceNormals.get(face);
             if (this.hasNormals()) {
                 let sum: Vector3Dd = new Vector3Dd(0, 0, 0);
@@ -284,11 +285,11 @@ export class PolygonMesh extends Surface {
                 normal = sum.length() > 0 ? sum.normalized() : normal;
             }
             if (normal.length() > 0 && Double.isFinite(normal.length())) {
-                hit.setNormal(normalReversed ? normal.multiply(-1) : normal);
-                hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+                hitRef.setNormal(normalReversed ? normal.multiply(-1) : normal);
+                hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }
-        if (hit.needsTextureCoordinates() && this.hasUvs()) {
+        if (hitRef.needsTextureCoordinates() && this.hasUvs()) {
             let u: number = 0;
             let v: number = 0;
             for (let i: number = 0; i < indexes.size(); i++) {
@@ -296,9 +297,9 @@ export class PolygonMesh extends Surface {
                 v += this.uvs.get(indexes.get(i)).y() * weights.get(i);
             }
             if (Double.isFinite(u) && Double.isFinite(v)) {
-                hit.setU(u);
-                hit.setV(v);
-                hit.markDetailAvailable(RayHit.DETAIL_UV);
+                hitRef.setU(u);
+                hitRef.setV(v);
+                hitRef.markDetailAvailable(RayHit.DETAIL_UV);
             }
         }
     }
@@ -548,6 +549,7 @@ export class PolygonMesh extends Surface {
         return this.valid;
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copyGeometry(): Geometry {
         return new PolygonMesh(
             this.positions,
@@ -561,24 +563,26 @@ export class PolygonMesh extends Surface {
         );
     }
 
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean {
         let local: RayHit = new RayHit();
         let status: RayFirstHitStatus = this.queryFirstHit(
             inRay,
             new RayCrossingQuery(VSDK.EPSILON, Double.POSITIVE_INFINITY),
-            outHit !== null ? outHit : local,
+            outHitRef !== null ? outHitRef : local,
         );
         return status === RayFirstHitStatus.Hit;
     }
 
-    public override doExtraInformation(inRay: Ray, inT: number, outHit: RayHit): void {
-        if (outHit === null || !this.valid) {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outHitRef: RayHit): void {
+        if (outHitRef === null || !this.valid) {
             return;
         }
         let t: Float64Array = new Float64Array([0]);
         let face: number = this.getFaceNear(inRay, inT, t);
         if (face >= 0) {
-            this.fillDetail(inRay, t[0]!, face, false, outHit);
+            this.fillDetail(inRay, t[0]!, face, false, outHitRef);
         }
     }
 
@@ -647,17 +651,18 @@ export class PolygonMesh extends Surface {
         return RayCrossingSupport.Supported;
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call
     public override queryFirstHit(
         ray: Ray,
         query: RayCrossingQuery,
-        result: RayHit | null,
-        boundary: RayBoundary | null = null,
+        resultRef: RayHit | null,
+        boundaryRef: RayBoundary | null = null,
     ): RayFirstHitStatus {
-        if (result !== null) {
-            result.clear();
+        if (resultRef !== null) {
+            resultRef.clear();
         }
-        if (boundary !== null) {
-            boundary.assign(new RayBoundary());
+        if (boundaryRef !== null) {
+            boundaryRef.assign(new RayBoundary());
         }
         let status: RayFirstHitStatus = this.validateQuery(ray, query);
         if (status !== RayFirstHitStatus.Hit) {
@@ -678,25 +683,26 @@ export class PolygonMesh extends Surface {
         if (!Double.isFinite(bestT)) {
             return RayFirstHitStatus.Indeterminate;
         }
-        if (boundary !== null) {
-            boundary.assign(new RayBoundary(bestT, this, false, best));
+        if (boundaryRef !== null) {
+            boundaryRef.assign(new RayBoundary(bestT, this, false, best));
         }
-        if (result !== null) {
-            result.setHitDistance(bestT);
-            if (result.shouldStoreRay()) {
-                result.setRay(ray.withT(bestT));
+        if (resultRef !== null) {
+            resultRef.setHitDistance(bestT);
+            if (resultRef.shouldStoreRay()) {
+                resultRef.setRay(ray.withT(bestT));
             }
-            this.fillDetail(ray, bestT, best, false, result);
+            this.fillDetail(ray, bestT, best, false, resultRef);
         }
         return RayFirstHitStatus.Hit;
     }
 
-    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit): RayFirstHitStatus {
-        if (hit !== null) {
-            hit.clear();
+    /// BORROW: `hitRef`: valid during the call
+    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hitRef: RayHit): RayFirstHitStatus {
+        if (hitRef !== null) {
+            hitRef.clear();
         }
         if (
-            hit === null ||
+            hitRef === null ||
             boundary.getGeometry() !== this ||
             boundary.getSurfaceIndex() < 0 ||
             boundary.getSurfaceIndex() >= this.faces.size() ||
@@ -716,11 +722,11 @@ export class PolygonMesh extends Surface {
         if (!this.faceHit(face, ray, boundary.getT(), boundary.getT(), t)) {
             return RayFirstHitStatus.Miss;
         }
-        hit.setHitDistance(t[0]!);
-        if (hit.shouldStoreRay()) {
-            hit.setRay(ray.withT(t[0]!));
+        hitRef.setHitDistance(t[0]!);
+        if (hitRef.shouldStoreRay()) {
+            hitRef.setRay(ray.withT(t[0]!));
         }
-        this.fillDetail(ray, t[0]!, face, boundary.isNormalReversed(), hit);
+        this.fillDetail(ray, t[0]!, face, boundary.isNormalReversed(), hitRef);
         return RayFirstHitStatus.Hit;
     }
 
@@ -735,7 +741,9 @@ export class PolygonMesh extends Surface {
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array {
+        /// OWN: returned to the caller
         let m: Float64Array = new Float64Array(6);
         m[0] = this.minimum.x();
         m[1] = this.minimum.y();
@@ -763,6 +771,7 @@ export class PolygonMesh extends Surface {
     not valid, has no faces or is not an oriented 2-manifold (with or
     without border)
     */
+    /// OWN (return): new solid, null when it can not be built; the caller owns it
     public exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid | null {
         if (!this.valid || this.faces.size() === 0) {
             return null;

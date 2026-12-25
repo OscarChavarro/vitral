@@ -26,50 +26,52 @@ export class BoundingBoxPainter {
     depth bias (Java overloads `paintEdges(out, minmax)`, which uses
     `EDGES_COLOR` and no bias, and `paintEdges(out, minmax, color,
     depthBias)`).
-    @param out sink receiving the segments
-    @param minmax the box
+    @param outRef sink receiving the segments
+    @param minmaxRef the box
     @param color color of the edges (i.e.
     `RendererConfiguration.getBoundingVolumeColor()`)
     @param depthBias depth bias of the edges (see
     `GizmoPrimitiveSink.addSegment`)
     */
+    /// BORROW: `outRef`, `minmaxRef`: valid during the call
     public static paintEdges(
-        out: GizmoPrimitiveSink | null,
-        minmax: ArrayLike<number> | null,
+        outRef: GizmoPrimitiveSink | null,
+        minmaxRef: ArrayLike<number> | null,
         color: ColorRgb = BoundingBoxPainter.EDGES_COLOR,
         depthBias = 0.0,
     ): void {
-        if (out === null || minmax === null || minmax.length < 6) {
+        if (outRef === null || minmaxRef === null || minmaxRef.length < 6) {
             return;
         }
-        const x0 = minmax[0]!;
-        const y0 = minmax[1]!;
-        const z0 = minmax[2]!;
-        const x1 = minmax[3]!;
-        const y1 = minmax[4]!;
-        const z1 = minmax[5]!;
+        const x0 = minmaxRef[0]!;
+        const y0 = minmaxRef[1]!;
+        const z0 = minmaxRef[2]!;
+        const x1 = minmaxRef[3]!;
+        const y1 = minmaxRef[4]!;
+        const z1 = minmaxRef[5]!;
         const e = BoundingBoxPainter.addEdge;
         const c = color;
         const b = depthBias;
 
-        e(out, c, b, x0, y0, z0, x1, y0, z0);
-        e(out, c, b, x0, y0, z1, x1, y0, z1);
-        e(out, c, b, x0, y1, z0, x1, y1, z0);
-        e(out, c, b, x0, y1, z1, x1, y1, z1);
+        e(outRef, c, b, x0, y0, z0, x1, y0, z0);
+        e(outRef, c, b, x0, y0, z1, x1, y0, z1);
+        e(outRef, c, b, x0, y1, z0, x1, y1, z0);
+        e(outRef, c, b, x0, y1, z1, x1, y1, z1);
 
-        e(out, c, b, x0, y0, z0, x0, y1, z0);
-        e(out, c, b, x1, y0, z0, x1, y1, z0);
-        e(out, c, b, x0, y0, z1, x0, y1, z1);
-        e(out, c, b, x1, y0, z1, x1, y1, z1);
+        e(outRef, c, b, x0, y0, z0, x0, y1, z0);
+        e(outRef, c, b, x1, y0, z0, x1, y1, z0);
+        e(outRef, c, b, x0, y0, z1, x0, y1, z1);
+        e(outRef, c, b, x1, y0, z1, x1, y1, z1);
 
-        e(out, c, b, x0, y0, z0, x0, y0, z1);
-        e(out, c, b, x1, y0, z0, x1, y0, z1);
-        e(out, c, b, x0, y1, z0, x0, y1, z1);
-        e(out, c, b, x1, y1, z0, x1, y1, z1);
+        e(outRef, c, b, x0, y0, z0, x0, y0, z1);
+        e(outRef, c, b, x1, y0, z0, x1, y0, z1);
+        e(outRef, c, b, x0, y1, z0, x0, y1, z1);
+        e(outRef, c, b, x1, y1, z0, x1, y1, z1);
     }
 
+    /// BORROW: `outRef`: valid during the call
     private static addEdge(
-        out: GizmoPrimitiveSink,
+        outRef: GizmoPrimitiveSink,
         color: ColorRgb,
         depthBias: number,
         ax: number,
@@ -79,7 +81,7 @@ export class BoundingBoxPainter {
         by: number,
         bz: number,
     ): void {
-        out.addSegment(new Vector3Dd(ax, ay, az), new Vector3Dd(bx, by, bz), color, 1.0, depthBias);
+        outRef.addSegment(new Vector3Dd(ax, ay, az), new Vector3Dd(bx, by, bz), color, 1.0, depthBias);
     }
 
     /**
@@ -87,24 +89,25 @@ export class BoundingBoxPainter {
     `SelectionCorners.buildSegments`), with a depth bias (Java overloads
     `paintSelectionCorners(out, minmax)`, with no bias, and
     `paintSelectionCorners(out, minmax, depthBias)`).
-    @param out sink receiving the segments
-    @param minmax the box
+    @param outRef sink receiving the segments
+    @param minmaxRef the box
     @param depthBias depth bias of the lines (see
     `GizmoPrimitiveSink.addSegment`)
     */
+    /// BORROW: `outRef`, `minmaxRef`: valid during the call
     public static paintSelectionCorners(
-        out: GizmoPrimitiveSink | null,
-        minmax: ArrayLike<number> | null,
+        outRef: GizmoPrimitiveSink | null,
+        minmaxRef: ArrayLike<number> | null,
         depthBias = 0.0,
     ): void {
-        if (out === null) {
+        if (outRef === null) {
             return;
         }
-        const segments = SelectionCorners.buildSegments(minmax);
+        const segments = SelectionCorners.buildSegments(minmaxRef);
         const c = SelectionCorners.getDefaultColor();
 
         for (let i = 0; i + 1 < segments.length; i += 2) {
-            out.addSegment(segments[i]!, segments[i + 1]!, c, 1.0, depthBias);
+            outRef.addSegment(segments[i]!, segments[i + 1]!, c, 1.0, depthBias);
         }
     }
 }

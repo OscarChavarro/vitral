@@ -79,122 +79,125 @@ export class GeometryTessellator {
     //= Dispatch ===========================================================
 
     /**
-    @param geometry a geometry
+    @param geometryRef a geometry
     @return a string that identifies its mesh, or null if it is not
     tessellated here
     */
-    public static meshKey(geometry: Geometry | null): string | null {
+    /// BORROW: `geometryRef`: valid during the call
+    public static meshKey(geometryRef: Geometry | null): string | null {
         const G = GeometryTessellator;
-        if (geometry instanceof Cone) {
-            return G.coneMeshKey(geometry);
+        if (geometryRef instanceof Cone) {
+            return G.coneMeshKey(geometryRef);
         }
-        if (geometry instanceof Arrow) {
-            return G.arrowMeshKey(geometry);
+        if (geometryRef instanceof Arrow) {
+            return G.arrowMeshKey(geometryRef);
         }
-        if (geometry instanceof Box) {
-            return G.boxMeshKey(geometry);
+        if (geometryRef instanceof Box) {
+            return G.boxMeshKey(geometryRef);
         }
-        if (geometry instanceof Torus) {
-            return G.torusMeshKey(geometry);
+        if (geometryRef instanceof Torus) {
+            return G.torusMeshKey(geometryRef);
         }
-        if (geometry instanceof Tube) {
-            return G.tubeMeshKey(geometry);
+        if (geometryRef instanceof Tube) {
+            return G.tubeMeshKey(geometryRef);
         }
-        if (geometry instanceof Prism) {
-            return G.prismMeshKey(geometry);
+        if (geometryRef instanceof Prism) {
+            return G.prismMeshKey(geometryRef);
         }
-        if (geometry instanceof TriangleMesh) {
-            return G.triangleMeshMeshKey(geometry);
+        if (geometryRef instanceof TriangleMesh) {
+            return G.triangleMeshMeshKey(geometryRef);
         }
-        if (geometry instanceof QuadMesh) {
-            return G.quadMeshMeshKey(geometry);
+        if (geometryRef instanceof QuadMesh) {
+            return G.quadMeshMeshKey(geometryRef);
         }
-        if (geometry instanceof TriangleStripMesh) {
-            return G.triangleStripMeshMeshKey(geometry);
+        if (geometryRef instanceof TriangleStripMesh) {
+            return G.triangleStripMeshMeshKey(geometryRef);
         }
-        if (geometry instanceof FunctionalExplicitSurface) {
-            return G.functionalExplicitSurfaceMeshKey(geometry);
+        if (geometryRef instanceof FunctionalExplicitSurface) {
+            return G.functionalExplicitSurfaceMeshKey(geometryRef);
         }
-        if (geometry instanceof ParametricBiCubicPatch) {
-            return G.parametricBiCubicPatchMeshKey(geometry);
+        if (geometryRef instanceof ParametricBiCubicPatch) {
+            return G.parametricBiCubicPatchMeshKey(geometryRef);
         }
-        if (geometry instanceof SubdividedBezierPatch) {
-            return G.subdividedBezierPatchMeshKey(geometry);
+        if (geometryRef instanceof SubdividedBezierPatch) {
+            return G.subdividedBezierPatchMeshKey(geometryRef);
         }
-        if (geometry instanceof InfinitePlane) {
-            return G.infinitePlaneMeshKey(geometry);
+        if (geometryRef instanceof InfinitePlane) {
+            return G.infinitePlaneMeshKey(geometryRef);
         }
-        if (geometry instanceof VoxelVolume) {
-            return G.voxelVolumeMeshKey(geometry);
+        if (geometryRef instanceof VoxelVolume) {
+            return G.voxelVolumeMeshKey(geometryRef);
         }
-        if (geometry instanceof QuadricSurface) {
-            return G.quadricSurfaceMeshKey(geometry);
+        if (geometryRef instanceof QuadricSurface) {
+            return G.quadricSurfaceMeshKey(geometryRef);
         }
-        if (geometry instanceof ImplicitSolid) {
-            return G.implicitSolidMeshKey(geometry);
+        if (geometryRef instanceof ImplicitSolid) {
+            return G.implicitSolidMeshKey(geometryRef);
         }
-        if (geometry instanceof HeightFieldSolid) {
-            return G.heightFieldSolidMeshKey(geometry);
+        if (geometryRef instanceof HeightFieldSolid) {
+            return G.heightFieldSolidMeshKey(geometryRef);
         }
         return null;
     }
 
     /**
-    @param geometry a geometry
+    @param geometryRef a geometry
     @param withTangentFrames true to build the tangents and binormals
     @return its triangle arrays, or null if it is not tessellated here or it
     can not be tessellated
     */
-    public static tessellate(geometry: Geometry | null, withTangentFrames: boolean): TriangleArrays | null {
+    /// BORROW: `geometryRef`: the geometry of the caller; only read during the call
+    /// OWN (return): new object; the caller owns it
+    public static tessellate(geometryRef: Geometry | null, withTangentFrames: boolean): TriangleArrays | null {
         const G = GeometryTessellator;
-        if (geometry instanceof Cone) {
-            return G.tessellateCone(geometry, withTangentFrames);
+        if (geometryRef instanceof Cone) {
+            return G.tessellateCone(geometryRef, withTangentFrames);
         }
-        if (geometry instanceof Arrow) {
-            return G.tessellateArrow(geometry, G.SLICES, withTangentFrames);
+        if (geometryRef instanceof Arrow) {
+            return G.tessellateArrow(geometryRef, G.SLICES, withTangentFrames);
         }
-        if (geometry instanceof Box) {
-            return G.tessellateBox(geometry, withTangentFrames);
+        if (geometryRef instanceof Box) {
+            return G.tessellateBox(geometryRef, withTangentFrames);
         }
-        if (geometry instanceof Torus) {
-            return G.tessellateTorus(geometry, withTangentFrames);
+        if (geometryRef instanceof Torus) {
+            return G.tessellateTorus(geometryRef, withTangentFrames);
         }
-        if (geometry instanceof Tube) {
-            return G.tessellateTube(geometry, withTangentFrames);
+        if (geometryRef instanceof Tube) {
+            return G.tessellateTube(geometryRef, withTangentFrames);
         }
-        if (geometry instanceof Prism) {
-            return G.tessellatePrism(geometry, withTangentFrames);
+        if (geometryRef instanceof Prism) {
+            return G.tessellatePrism(geometryRef, withTangentFrames);
         }
-        if (geometry instanceof TriangleMesh) {
-            return G.tessellateTriangleMesh(geometry, geometry.isDoubleSided(), withTangentFrames);
+        if (geometryRef instanceof TriangleMesh) {
+            return G.tessellateTriangleMesh(geometryRef, geometryRef.isDoubleSided(), withTangentFrames);
         }
-        if (geometry instanceof QuadMesh) {
-            return G.tessellateQuadMesh(geometry, withTangentFrames);
+        if (geometryRef instanceof QuadMesh) {
+            return G.tessellateQuadMesh(geometryRef, withTangentFrames);
         }
-        if (geometry instanceof TriangleStripMesh) {
-            return G.tessellateTriangleStripMesh(geometry, withTangentFrames);
+        if (geometryRef instanceof TriangleStripMesh) {
+            return G.tessellateTriangleStripMesh(geometryRef, withTangentFrames);
         }
-        if (geometry instanceof FunctionalExplicitSurface) {
-            return G.tessellateFunctionalExplicitSurface(geometry, withTangentFrames);
+        if (geometryRef instanceof FunctionalExplicitSurface) {
+            return G.tessellateFunctionalExplicitSurface(geometryRef, withTangentFrames);
         }
-        if (geometry instanceof ParametricBiCubicPatch) {
-            return G.tessellateParametricBiCubicPatch(geometry, withTangentFrames);
+        if (geometryRef instanceof ParametricBiCubicPatch) {
+            return G.tessellateParametricBiCubicPatch(geometryRef, withTangentFrames);
         }
-        if (geometry instanceof SubdividedBezierPatch) {
-            return G.tessellateSubdividedBezierPatch(geometry, withTangentFrames);
+        if (geometryRef instanceof SubdividedBezierPatch) {
+            return G.tessellateSubdividedBezierPatch(geometryRef, withTangentFrames);
         }
-        if (geometry instanceof InfinitePlane) {
-            return G.tessellateInfinitePlane(geometry, withTangentFrames);
+        if (geometryRef instanceof InfinitePlane) {
+            return G.tessellateInfinitePlane(geometryRef, withTangentFrames);
         }
-        if (geometry instanceof VoxelVolume) {
-            return G.tessellateVoxelVolume(geometry, withTangentFrames);
+        if (geometryRef instanceof VoxelVolume) {
+            return G.tessellateVoxelVolume(geometryRef, withTangentFrames);
         }
         if (
-            geometry instanceof QuadricSurface ||
-            geometry instanceof ImplicitSolid ||
-            geometry instanceof HeightFieldSolid
+            geometryRef instanceof QuadricSurface ||
+            geometryRef instanceof ImplicitSolid ||
+            geometryRef instanceof HeightFieldSolid
         ) {
-            return G.tessellateSolidBoundary(geometry, withTangentFrames);
+            return G.tessellateSolidBoundary(geometryRef, withTangentFrames);
         }
         return null;
     }
@@ -206,19 +209,22 @@ export class GeometryTessellator {
 
     //= Volumes ============================================================
 
-    public static coneMeshKey(cone: Cone): string {
-        return "cone/" + d(cone.getBottomRadius()) + "/" + d(cone.getTopRadius()) + "/" + d(cone.getHeight());
+    /// BORROW: `coneRef`: valid during the call
+    public static coneMeshKey(coneRef: Cone): string {
+        return "cone/" + d(coneRef.getBottomRadius()) + "/" + d(coneRef.getTopRadius()) + "/" + d(coneRef.getHeight());
     }
 
     /**
     @return the side and the caps of the cone (the top one if its radius is
     not zero), `SLICES` divisions around its axis
     */
-    public static tessellateCone(cone: Cone, withTangentFrames: boolean): TriangleArrays {
+    /// BORROW: `coneRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static tessellateCone(coneRef: Cone, withTangentFrames: boolean): TriangleArrays {
         const SLICES = GeometryTessellator.SLICES;
-        const r1 = cone.getBottomRadius();
-        const r2 = cone.getTopRadius();
-        const h = cone.getHeight();
+        const r1 = coneRef.getBottomRadius();
+        const r2 = coneRef.getTopRadius();
+        const h = coneRef.getHeight();
         const builder = new TriangleArrayBuilder(Math.max(Math.max(r1, r2), h), withTangentFrames);
 
         builder.addFrustum(0, r1, h, r2, SLICES);
@@ -229,16 +235,17 @@ export class GeometryTessellator {
         return builder.buildArrays();
     }
 
-    public static arrowMeshKey(arrow: Arrow): string {
+    /// BORROW: `arrowRef`: valid during the call
+    public static arrowMeshKey(arrowRef: Arrow): string {
         return (
             "arrow/" +
-            d(arrow.getBaseLength()) +
+            d(arrowRef.getBaseLength()) +
             "/" +
-            d(arrow.getHeadLength()) +
+            d(arrowRef.getHeadLength()) +
             "/" +
-            d(arrow.getBaseRadius()) +
+            d(arrowRef.getBaseRadius()) +
             "/" +
-            d(arrow.getHeadRadius())
+            d(arrowRef.getHeadRadius())
         );
     }
 
@@ -248,11 +255,13 @@ export class GeometryTessellator {
     @return the base cylinder (side and bottom cap) and the head cone (side
     and the ring under it) of the arrow
     */
-    public static tessellateArrow(arrow: Arrow, slices: number, withTangentFrames: boolean): TriangleArrays {
-        const h1 = arrow.getBaseLength();
-        const h2 = arrow.getHeadLength();
-        const r1 = arrow.getBaseRadius();
-        const r2 = arrow.getHeadRadius();
+    /// BORROW: `arrowRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static tessellateArrow(arrowRef: Arrow, slices: number, withTangentFrames: boolean): TriangleArrays {
+        const h1 = arrowRef.getBaseLength();
+        const h2 = arrowRef.getHeadLength();
+        const r1 = arrowRef.getBaseRadius();
+        const r2 = arrowRef.getHeadRadius();
         const builder = new TriangleArrayBuilder(h1 + h2, withTangentFrames);
 
         builder.addFrustum(0, r1, h1, r1, slices);
@@ -262,36 +271,41 @@ export class GeometryTessellator {
         return builder.buildArrays();
     }
 
-    public static boxMeshKey(box: Box): string {
-        const bounds: Vector3Dd[] = box.getRawBounds();
+    /// BORROW: `boxRef`: valid during the call
+    public static boxMeshKey(boxRef: Box): string {
+        /// BORROW: result of `Box.getRawBounds`; valid in this function
+        const boundsRef: Vector3Dd[] = boxRef.getRawBounds();
         return (
             "box/" +
-            d(bounds[0]!.x()) +
+            d(boundsRef[0]!.x()) +
             "/" +
-            d(bounds[0]!.y()) +
+            d(boundsRef[0]!.y()) +
             "/" +
-            d(bounds[0]!.z()) +
+            d(boundsRef[0]!.z()) +
             "/" +
-            d(bounds[1]!.x()) +
+            d(boundsRef[1]!.x()) +
             "/" +
-            d(bounds[1]!.y()) +
+            d(boundsRef[1]!.y()) +
             "/" +
-            d(bounds[1]!.z())
+            d(boundsRef[1]!.z())
         );
     }
 
     /**
     @return the six faces of the box
     */
-    public static tessellateBox(box: Box, withTangentFrames: boolean): TriangleArrays {
-        const size = box.getSize();
-        const bounds: Vector3Dd[] = box.getRawBounds();
-        const x0: number = bounds[0]!.x();
-        const y0: number = bounds[0]!.y();
-        const z0: number = bounds[0]!.z();
-        const x1: number = bounds[1]!.x();
-        const y1: number = bounds[1]!.y();
-        const z1: number = bounds[1]!.z();
+    /// BORROW: `boxRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static tessellateBox(boxRef: Box, withTangentFrames: boolean): TriangleArrays {
+        const size = boxRef.getSize();
+        /// BORROW: result of `Box.getRawBounds`; valid in this function
+        const boundsRef: Vector3Dd[] = boxRef.getRawBounds();
+        const x0: number = boundsRef[0]!.x();
+        const y0: number = boundsRef[0]!.y();
+        const z0: number = boundsRef[0]!.z();
+        const x1: number = boundsRef[1]!.x();
+        const y1: number = boundsRef[1]!.y();
+        const z1: number = boundsRef[1]!.z();
         const builder = new TriangleArrayBuilder(Math.max(size.x(), Math.max(size.y(), size.z())), withTangentFrames);
         const f = GeometryTessellator.addBoxFace;
         const V = (x: number, y: number, z: number): Vector3Dd => new Vector3Dd(x, y, z);
@@ -328,18 +342,21 @@ export class GeometryTessellator {
         }
     }
 
-    public static torusMeshKey(torus: Torus): string {
-        return "torus/" + d(torus.getMajorRadius()) + "/" + d(torus.getMinorRadius());
+    /// BORROW: `torusRef`: valid during the call
+    public static torusMeshKey(torusRef: Torus): string {
+        return "torus/" + d(torusRef.getMajorRadius()) + "/" + d(torusRef.getMinorRadius());
     }
 
     /**
     @return the surface of the torus, `TORUS_MAJOR_SEGMENTS` x
     `TORUS_MINOR_SEGMENTS` quads
     */
-    public static tessellateTorus(torus: Torus, withTangentFrames: boolean): TriangleArrays {
+    /// BORROW: `torusRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static tessellateTorus(torusRef: Torus, withTangentFrames: boolean): TriangleArrays {
         const G = GeometryTessellator;
-        const bigR = torus.getMajorRadius();
-        const smallR = torus.getMinorRadius();
+        const bigR = torusRef.getMajorRadius();
+        const smallR = torusRef.getMinorRadius();
         const builder = new TriangleArrayBuilder(bigR + smallR, withTangentFrames);
         const nw = G.TORUS_MAJOR_SEGMENTS;
         const nv = G.TORUS_MINOR_SEGMENTS;
@@ -397,22 +414,32 @@ export class GeometryTessellator {
         return new Vector3Dd(Math.cos(v) * Math.cos(w), Math.cos(v) * Math.sin(w), Math.sin(v));
     }
 
-    public static tubeMeshKey(tube: Tube): string {
-        return "tube/" + d(tube.getInternalRadius()) + "/" + d(tube.getExternalRadius()) + "/" + d(tube.getHeight());
+    /// BORROW: `tubeRef`: valid during the call
+    public static tubeMeshKey(tubeRef: Tube): string {
+        return (
+            "tube/" +
+            d(tubeRef.getInternalRadius()) +
+            "/" +
+            d(tubeRef.getExternalRadius()) +
+            "/" +
+            d(tubeRef.getHeight())
+        );
     }
 
     /**
     @return the walls and caps of the tube (a ring visible from both sides,
     if it is a washer)
     */
-    public static tessellateTube(tube: Tube, withTangentFrames: boolean): TriangleArrays {
+    /// BORROW: `tubeRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static tessellateTube(tubeRef: Tube, withTangentFrames: boolean): TriangleArrays {
         const SLICES = GeometryTessellator.SLICES;
-        const ri = tube.getInternalRadius();
-        const re = tube.getExternalRadius();
-        const h = tube.getHeight();
+        const ri = tubeRef.getInternalRadius();
+        const re = tubeRef.getExternalRadius();
+        const h = tubeRef.getHeight();
         const builder = new TriangleArrayBuilder(Math.max(re, h), withTangentFrames);
 
-        if (tube.isWasher()) {
+        if (tubeRef.isWasher()) {
             builder.addDisk(0, ri, re, true, SLICES);
             builder.setDoubleSided(true);
             return builder.buildArrays();
@@ -465,9 +492,10 @@ export class GeometryTessellator {
         }
     }
 
-    public static prismMeshKey(prism: Prism): string {
-        const base = prism.getBase();
-        let key = "prism/" + d(prism.getHeight()) + "/" + base.size();
+    /// BORROW: `prismRef`: valid during the call
+    public static prismMeshKey(prismRef: Prism): string {
+        const base = prismRef.getBase();
+        let key = "prism/" + d(prismRef.getHeight()) + "/" + base.size();
         for (let i = 0; i < base.size(); i++) {
             key += "/" + d(base.get(i).x()) + "/" + d(base.get(i).y());
         }
@@ -478,15 +506,17 @@ export class GeometryTessellator {
     @return the walls and the caps of the prism, or null if it has no valid
     parameters
     */
-    public static tessellatePrism(prism: Prism, withTangentFrames: boolean): TriangleArrays | null {
+    /// BORROW: `prismRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static tessellatePrism(prismRef: Prism, withTangentFrames: boolean): TriangleArrays | null {
         const triangles = new ArrayList<number>();
-        if (!prism.hasValidParameters() || prism.triangulateBase(triangles) <= 0) {
+        if (!prismRef.hasValidParameters() || prismRef.triangulateBase(triangles) <= 0) {
             return null;
         }
-        const base = prism.getBase();
+        const base = prismRef.getBase();
         const n = base.size();
-        const h = prism.getHeight();
-        const r = prism.getCircumradius();
+        const h = prismRef.getHeight();
+        const r = prismRef.getCircumradius();
         const builder = new TriangleArrayBuilder(Math.max(2 * r, h), withTangentFrames);
 
         // Texture coordinates as `Prism.doExtraInformation`: the caps are
@@ -579,16 +609,19 @@ export class GeometryTessellator {
         return builder.buildArrays();
     }
 
-    public static voxelVolumeMeshKey(volume: VoxelVolume): string {
-        return "voxelvolume/" + identityHashCode(volume) + "/" + volume.getThreshold();
+    /// BORROW: `volumeRef`: valid during the call
+    public static voxelVolumeMeshKey(volumeRef: VoxelVolume): string {
+        return "voxelvolume/" + identityHashCode(volumeRef) + "/" + volumeRef.getThreshold();
     }
 
     /**
     @return the boundary faces of the filled voxels (the volume fills the
     cube from -1 to 1), or null if no voxel is filled
     */
-    public static tessellateVoxelVolume(volume: VoxelVolume, withTangentFrames: boolean): TriangleArrays | null {
-        const size = [volume.getXSize(), volume.getYSize(), volume.getZSize()];
+    /// BORROW: `volumeRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static tessellateVoxelVolume(volumeRef: VoxelVolume, withTangentFrames: boolean): TriangleArrays | null {
+        const size = [volumeRef.getXSize(), volumeRef.getYSize(), volumeRef.getZSize()];
         const step = [2.0 / size[0]!, 2.0 / size[1]!, 2.0 / size[2]!];
         const builder = new TriangleArrayBuilder(2.0, withTangentFrames);
         let faceCount = 0;
@@ -596,7 +629,7 @@ export class GeometryTessellator {
         for (let z = 0; z < size[2]!; z++) {
             for (let y = 0; y < size[1]!; y++) {
                 for (let x = 0; x < size[0]!; x++) {
-                    if (!volume.isFilled(x, y, z)) {
+                    if (!volumeRef.isFilled(x, y, z)) {
                         continue;
                     }
                     const cell = [x, y, z];
@@ -604,7 +637,7 @@ export class GeometryTessellator {
                         for (let side = -1; side <= 1; side += 2) {
                             const neighbor = [x, y, z];
                             neighbor[axis]! += side;
-                            if (!volume.isFilled(neighbor[0]!, neighbor[1]!, neighbor[2]!)) {
+                            if (!volumeRef.isFilled(neighbor[0]!, neighbor[1]!, neighbor[2]!)) {
                                 GeometryTessellator.addVoxelFace(builder, cell, step, axis, side > 0);
                                 faceCount++;
                             }
@@ -623,10 +656,11 @@ export class GeometryTessellator {
     Adds the face of a voxel perpendicular to an axis (0: x, 1: y, 2: z),
     on its positive side or not, counterclockwise seen from outside.
     */
+    /// BORROW: `cellRef`, `stepRef`: valid during the call
     private static addVoxelFace(
         builder: TriangleArrayBuilder,
-        cell: number[],
-        step: number[],
+        cellRef: number[],
+        stepRef: number[],
         axis: number,
         positive: boolean,
     ): void {
@@ -639,13 +673,13 @@ export class GeometryTessellator {
         const n = [0, 0, 0];
 
         for (let i = 0; i < 3; i++) {
-            base[i] = cell[i]! * step[i]! - 1;
+            base[i] = cellRef[i]! * stepRef[i]! - 1;
         }
         if (positive) {
-            base[axis]! += step[axis]!;
+            base[axis]! += stepRef[axis]!;
         }
-        u[uAxis] = step[uAxis]!;
-        v[vAxis] = step[vAxis]!;
+        u[uAxis] = stepRef[uAxis]!;
+        v[vAxis] = stepRef[vAxis]!;
         n[axis] = positive ? 1 : -1;
 
         const [b0, b1, b2] = base as [number, number, number];
@@ -664,55 +698,60 @@ export class GeometryTessellator {
         }
     }
 
-    public static quadricSurfaceMeshKey(quadric: QuadricSurface): string {
+    /// BORROW: `quadricRef`: valid during the call
+    public static quadricSurfaceMeshKey(quadricRef: QuadricSurface): string {
         const k = GeometryTessellator.keyOf;
         return (
             "quadric/" +
-            k(quadric.squareCoefficients()) +
+            k(quadricRef.squareCoefficients()) +
             "/" +
-            k(quadric.mixedCoefficients()) +
+            k(quadricRef.mixedCoefficients()) +
             "/" +
-            k(quadric.linearCoefficients()) +
+            k(quadricRef.linearCoefficients()) +
             "/" +
-            d(quadric.constantCoefficient()) +
+            d(quadricRef.constantCoefficient()) +
             "/" +
             GeometryTessellator.SOLID_BOUNDARY_RESOLUTION
         );
     }
 
-    public static implicitSolidMeshKey(solid: ImplicitSolid): string {
+    /// BORROW: `solidRef`: valid during the call
+    public static implicitSolidMeshKey(solidRef: ImplicitSolid): string {
         const RES = GeometryTessellator.SOLID_BOUNDARY_RESOLUTION;
-        if (solid instanceof BlobSolid) {
-            let key = "blob/" + d(solid.getThreshold());
-            for (let i = 0; i < solid.getComponentCount(); i++) {
-                const c = solid.getComponent(i);
+        if (solidRef instanceof BlobSolid) {
+            let key = "blob/" + d(solidRef.getThreshold());
+            for (let i = 0; i < solidRef.getComponentCount(); i++) {
+                const c = solidRef.getComponent(i);
                 key +=
                     "/" + GeometryTessellator.keyOf(c.getCenter()) + "/" + d(c.getRadius()) + "/" + d(c.getStrength());
             }
             return key + "/" + RES;
         }
-        if (solid instanceof PolynomialSurface) {
-            const coefficients = solid.getCoefficients();
+        if (solidRef instanceof PolynomialSurface) {
+            const coefficients = solidRef.getCoefficients();
             // Java `Arrays.toString(double[])`
             const text = coefficients === null ? "null" : "[" + Array.from(coefficients, (c) => d(c)).join(", ") + "]";
-            return "polynomial/" + solid.getOrder() + "/" + text + "/" + RES;
+            return "polynomial/" + solidRef.getOrder() + "/" + text + "/" + RES;
         }
-        return "tessellatedsolid/" + identityHashCode(solid) + "/" + RES;
+        return "tessellatedsolid/" + identityHashCode(solidRef) + "/" + RES;
     }
 
-    public static heightFieldSolidMeshKey(solid: HeightFieldSolid): string {
-        return "tessellatedsolid/" + identityHashCode(solid) + "/" + GeometryTessellator.SOLID_BOUNDARY_RESOLUTION;
+    /// BORROW: `solidRef`: valid during the call
+    public static heightFieldSolidMeshKey(solidRef: HeightFieldSolid): string {
+        return "tessellatedsolid/" + identityHashCode(solidRef) + "/" + GeometryTessellator.SOLID_BOUNDARY_RESOLUTION;
     }
 
     /**
-    @param geometry solid with no parametric tessellation
+    @param geometryRef solid with no parametric tessellation
     @return the boundary of the solid, built by `SolidBoundaryTessellator`
     with `SOLID_BOUNDARY_RESOLUTION` cells along the longest side of its
     bounds, or null if its bounds can not be determined or it is empty
     */
-    public static tessellateSolidBoundary(geometry: Geometry, withTangentFrames: boolean): TriangleArrays | null {
+    /// BORROW: `geometryRef`: the geometry of the caller; only read during the call
+    /// OWN (return): new object; the caller owns it
+    public static tessellateSolidBoundary(geometryRef: Geometry, withTangentFrames: boolean): TriangleArrays | null {
         const bounds = new GeometryBounds();
-        geometry.getBounds(bounds);
+        geometryRef.getBounds(bounds);
         if (bounds.getKind() === GeometryBounds.Kind.Unbounded) {
             const c = ImplicitSolid.DEFAULT_CLIPPING_HALF_SIZE;
             bounds.setFinite(new Vector3Dd(-c, -c, -c), new Vector3Dd(c, c, c));
@@ -722,7 +761,7 @@ export class GeometryTessellator {
         }
         const body = new SimpleBody();
         // cpp setGeometryReference (borrowed); the same under garbage collection.
-        body.setGeometry(geometry);
+        body.setGeometry(geometryRef);
         const report = new SolidBoundaryTessellationReport();
         const size = TriangleArrayBuilder.characteristicSize([
             bounds.getMinimum().x(),
@@ -733,6 +772,7 @@ export class GeometryTessellator {
             bounds.getMaximum().z(),
         ]);
         // The margin keeps the extreme points of the solid inside the region
+        /// OWN: released at the end of this function
         const mesh = SolidBoundaryTessellator.tessellate(
             body,
             bounds.inflated(1e-3 * size),
@@ -747,8 +787,9 @@ export class GeometryTessellator {
 
     //= Surfaces ===========================================================
 
-    public static triangleMeshMeshKey(mesh: TriangleMesh): string {
-        return "trianglemesh/" + identityHashCode(mesh);
+    /// BORROW: `meshRef`: valid during the call
+    public static triangleMeshMeshKey(meshRef: TriangleMesh): string {
+        return "trianglemesh/" + identityHashCode(meshRef);
     }
 
     /**
@@ -757,22 +798,24 @@ export class GeometryTessellator {
     normals, texture coordinates 0 where it has none), or null if it has no
     vertices or triangles
     */
+    /// BORROW: `meshRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
     public static tessellateTriangleMesh(
-        mesh: TriangleMesh,
+        meshRef: TriangleMesh,
         doubleSided: boolean,
         withTangentFrames: boolean,
     ): TriangleArrays | null {
-        const p = mesh.getVertexPositions();
-        const idx = mesh.getTriangleIndexes();
+        const p = meshRef.getVertexPositions();
+        const idx = meshRef.getTriangleIndexes();
         if (p === null || idx === null) {
             return null;
         }
         const builder = new TriangleArrayBuilder(
-            TriangleArrayBuilder.characteristicSize(mesh.getMinMax()),
+            TriangleArrayBuilder.characteristicSize(meshRef.getMinMax()),
             withTangentFrames,
         );
-        const n = mesh.getVertexNormals();
-        const uv = mesh.getVertexUvs();
+        const n = meshRef.getVertexNormals();
+        const uv = meshRef.getVertexUvs();
 
         builder.setDoubleSided(doubleSided);
         for (let t = 0; t + 2 < idx.length; t += 3) {
@@ -811,8 +854,9 @@ export class GeometryTessellator {
         return builder.buildArrays();
     }
 
-    public static quadMeshMeshKey(mesh: QuadMesh): string {
-        return "quadmesh/" + identityHashCode(mesh);
+    /// BORROW: `meshRef`: valid during the call
+    public static quadMeshMeshKey(meshRef: QuadMesh): string {
+        return "quadmesh/" + identityHashCode(meshRef);
     }
 
     /**
@@ -821,22 +865,24 @@ export class GeometryTessellator {
     null if it has no vertices or quads; quads with indexes out of range are
     skipped
     */
-    public static tessellateQuadMesh(mesh: QuadMesh, withTangentFrames: boolean): TriangleArrays | null {
-        const p = mesh.getVertexPositions();
-        const n = mesh.getVertexNormals();
-        const uv = mesh.getVertexUvs();
-        const idx = mesh.getQuadIndices();
+    /// BORROW: `meshRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static tessellateQuadMesh(meshRef: QuadMesh, withTangentFrames: boolean): TriangleArrays | null {
+        const p = meshRef.getVertexPositions();
+        const n = meshRef.getVertexNormals();
+        const uv = meshRef.getVertexUvs();
+        const idx = meshRef.getQuadIndices();
         const numVertices = p !== null ? Math.trunc(p.length / 3) : 0;
 
-        if (p === null || idx === null || mesh.getNumQuads() <= 0) {
+        if (p === null || idx === null || meshRef.getNumQuads() <= 0) {
             return null;
         }
         const builder = new TriangleArrayBuilder(
-            TriangleArrayBuilder.characteristicSize(mesh.getMinMax()),
+            TriangleArrayBuilder.characteristicSize(meshRef.getMinMax()),
             withTangentFrames,
         );
         builder.setDoubleSided(true);
-        for (let q = 0; q < mesh.getNumQuads() && 4 * q + 3 < idx.length; q++) {
+        for (let q = 0; q < meshRef.getNumQuads() && 4 * q + 3 < idx.length; q++) {
             const pos: Vector3Dd[] = [];
             const nor: (Vector3Dd | null)[] = [null, null, null, null];
             const u = [0, 0, 0, 0];
@@ -893,8 +939,9 @@ export class GeometryTessellator {
         return builder.buildArrays();
     }
 
-    public static triangleStripMeshMeshKey(strips: TriangleStripMesh): string {
-        return "trianglestripmesh/" + identityHashCode(strips);
+    /// BORROW: `stripsRef`: valid during the call
+    public static triangleStripMeshMeshKey(stripsRef: TriangleStripMesh): string {
+        return "trianglestripmesh/" + identityHashCode(stripsRef);
     }
 
     /**
@@ -902,18 +949,21 @@ export class GeometryTessellator {
     normal of a triangle where a vertex has no normal; degenerate triangles
     skipped), or null if it has no triangles
     */
+    /// BORROW: `stripsRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
     public static tessellateTriangleStripMesh(
-        strips: TriangleStripMesh,
+        stripsRef: TriangleStripMesh,
         withTangentFrames: boolean,
     ): TriangleArrays | null {
-        const mesh = strips.exportToTriangleMesh();
+        /// OWN: released at the end of this function
+        const mesh = stripsRef.exportToTriangleMesh();
         if (mesh === null || mesh.getNumTriangles() <= 0) {
             return null;
         }
         const p = mesh.getVertexPositions()!;
         const idx = mesh.getTriangleIndexes()!;
         const builder = new TriangleArrayBuilder(
-            TriangleArrayBuilder.characteristicSize(strips.getMinMax()),
+            TriangleArrayBuilder.characteristicSize(stripsRef.getMinMax()),
             withTangentFrames,
         );
         builder.setDoubleSided(true);
@@ -924,7 +974,7 @@ export class GeometryTessellator {
             for (let k = 0; k < 3; k++) {
                 const i = idx[t + k]!;
                 pos[k] = new Vector3Dd(p[3 * i]!, p[3 * i + 1]!, p[3 * i + 2]!);
-                nor[k] = strips.getVertexAt(i).getNormal();
+                nor[k] = stripsRef.getVertexAt(i).getNormal();
             }
             const face = pos[1]!.subtract(pos[0]!).crossProduct(pos[2]!.subtract(pos[0]!));
             if (!(face.length() > 0)) {
@@ -941,12 +991,13 @@ export class GeometryTessellator {
         return builder.buildArrays();
     }
 
-    public static functionalExplicitSurfaceMeshKey(surface: FunctionalExplicitSurface): string {
+    /// BORROW: `surfaceRef`: valid during the call
+    public static functionalExplicitSurfaceMeshKey(surfaceRef: FunctionalExplicitSurface): string {
         return (
             "functionalexplicitsurface/" +
-            identityHashCode(surface) +
+            identityHashCode(surfaceRef) +
             "/" +
-            identityHashCode(surface.getInternalTriangleMesh())
+            identityHashCode(surfaceRef.getInternalTriangleMesh())
         );
     }
 
@@ -955,25 +1006,28 @@ export class GeometryTessellator {
     both sides, with texture coordinates from its x and y bounds, or null if
     it has no valid tessellation (i.e. its function could not be evaluated)
     */
+    /// BORROW: `surfaceRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
     public static tessellateFunctionalExplicitSurface(
-        surface: FunctionalExplicitSurface,
+        surfaceRef: FunctionalExplicitSurface,
         withTangentFrames: boolean,
     ): TriangleArrays | null {
-        const mesh: TriangleMesh | null = surface.getInternalTriangleMesh();
+        /// BORROW: result of `FunctionalExplicitSurface.getInternalTriangleMesh`; valid in this function
+        const meshRef: TriangleMesh | null = surfaceRef.getInternalTriangleMesh();
 
-        if (mesh === null) {
+        if (meshRef === null) {
             return null;
         }
-        const p = mesh.getVertexPositions();
-        const n = mesh.getVertexNormals();
-        const idx = mesh.getTriangleIndexes();
+        const p = meshRef.getVertexPositions();
+        const n = meshRef.getVertexNormals();
+        const idx = meshRef.getTriangleIndexes();
 
         if (p === null || idx === null || idx.length < 3) {
             return null;
         }
-        const sizeX = surface.getMaxXBound() - surface.getMinXBound();
-        const sizeY = surface.getMaxYBound() - surface.getMinYBound();
-        const sizeZ = surface.getMaxZBound() - surface.getMinZBound();
+        const sizeX = surfaceRef.getMaxXBound() - surfaceRef.getMinXBound();
+        const sizeY = surfaceRef.getMaxYBound() - surfaceRef.getMinYBound();
+        const sizeZ = surfaceRef.getMaxZBound() - surfaceRef.getMinZBound();
         const builder = new TriangleArrayBuilder(
             Math.max(Math.abs(sizeX), Math.max(Math.abs(sizeY), Math.abs(sizeZ))),
             withTangentFrames,
@@ -991,8 +1045,8 @@ export class GeometryTessellator {
                 pos[k] = new Vector3Dd(p[3 * i]!, p[3 * i + 1]!, p[3 * i + 2]!);
                 nor[k] =
                     n !== null && n.length >= 3 * i + 3 ? new Vector3Dd(n[3 * i]!, n[3 * i + 1]!, n[3 * i + 2]!) : null;
-                u[k] = sizeX !== 0 ? (pos[k]!.x() - surface.getMinXBound()) / sizeX : 0;
-                v[k] = sizeY !== 0 ? (pos[k]!.y() - surface.getMinYBound()) / sizeY : 0;
+                u[k] = sizeX !== 0 ? (pos[k]!.x() - surfaceRef.getMinXBound()) / sizeX : 0;
+                v[k] = sizeY !== 0 ? (pos[k]!.y() - surfaceRef.getMinYBound()) / sizeY : 0;
             }
             const face = pos[1]!.subtract(pos[0]!).crossProduct(pos[2]!.subtract(pos[0]!));
 
@@ -1018,20 +1072,21 @@ export class GeometryTessellator {
         return builder.buildArrays();
     }
 
-    public static parametricBiCubicPatchMeshKey(patch: ParametricBiCubicPatch): string {
+    /// BORROW: `patchRef`: valid during the call
+    public static parametricBiCubicPatchMeshKey(patchRef: ParametricBiCubicPatch): string {
         return (
             "parametricbicubicpatch/" +
-            identityHashCode(patch) +
+            identityHashCode(patchRef) +
             "/" +
-            patch.getType() +
+            patchRef.getType() +
             "/" +
-            patch.getApproximationSteps() +
+            patchRef.getApproximationSteps() +
             "/" +
-            patch.getGeometryMatrixX().hashCode() +
+            patchRef.getGeometryMatrixX().hashCode() +
             "/" +
-            patch.getGeometryMatrixY().hashCode() +
+            patchRef.getGeometryMatrixY().hashCode() +
             "/" +
-            patch.getGeometryMatrixZ().hashCode()
+            patchRef.getGeometryMatrixZ().hashCode()
         );
     }
 
@@ -1039,11 +1094,13 @@ export class GeometryTessellator {
     @return the grid of `getApproximationSteps()` x `getApproximationSteps()`
     cells of the patch, visible from both sides
     */
+    /// BORROW: `patchRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
     public static tessellateParametricBiCubicPatch(
-        patch: ParametricBiCubicPatch,
+        patchRef: ParametricBiCubicPatch,
         withTangentFrames: boolean,
     ): TriangleArrays {
-        const steps = Math.max(1, patch.getApproximationSteps());
+        const steps = Math.max(1, patchRef.getApproximationSteps());
         const n = steps + 1;
         const points: Vector3Dd[][] = [];
         const normals: (Vector3Dd | null)[][] = [];
@@ -1055,15 +1112,15 @@ export class GeometryTessellator {
 
             for (let j = 0; j < n; j++) {
                 const t = j / steps;
-                pointRow.push(patch.evaluate(s, t));
-                normalRow.push(patch.evaluateNormal(s, t));
+                pointRow.push(patchRef.evaluate(s, t));
+                normalRow.push(patchRef.evaluateNormal(s, t));
             }
             points.push(pointRow);
             normals.push(normalRow);
         }
 
         const builder = new TriangleArrayBuilder(
-            TriangleArrayBuilder.characteristicSize(patch.getMinMax()),
+            TriangleArrayBuilder.characteristicSize(patchRef.getMinMax()),
             withTangentFrames,
         );
 
@@ -1124,8 +1181,11 @@ export class GeometryTessellator {
         return normal;
     }
 
-    public static subdividedBezierPatchMeshKey(patch: SubdividedBezierPatch): string {
-        return "subdividedbezierpatch/" + identityHashCode(patch) + "/" + GeometryTessellator.BEZIER_TESSELLATION_STEPS;
+    /// BORROW: `patchRef`: valid during the call
+    public static subdividedBezierPatchMeshKey(patchRef: SubdividedBezierPatch): string {
+        return (
+            "subdividedbezierpatch/" + identityHashCode(patchRef) + "/" + GeometryTessellator.BEZIER_TESSELLATION_STEPS
+        );
     }
 
     /**
@@ -1133,21 +1193,32 @@ export class GeometryTessellator {
     `BEZIER_TESSELLATION_STEPS` x `BEZIER_TESSELLATION_STEPS` steps, visible
     from both sides, or null if it can not be tessellated
     */
+    /// BORROW: `patchRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
     public static tessellateSubdividedBezierPatch(
-        patch: SubdividedBezierPatch,
+        patchRef: SubdividedBezierPatch,
         withTangentFrames: boolean,
     ): TriangleArrays | null {
         const steps = GeometryTessellator.BEZIER_TESSELLATION_STEPS;
-        const mesh = BezierPatchTessellator.tessellate(patch, steps, steps);
+        /// OWN: released at the end of this function
+        const mesh = BezierPatchTessellator.tessellate(patchRef, steps, steps);
         if (mesh === null) {
             return null;
         }
         return GeometryTessellator.tessellateTriangleMesh(mesh, true, withTangentFrames);
     }
 
-    public static infinitePlaneMeshKey(plane: InfinitePlane): string {
+    /// BORROW: `planeRef`: valid during the call
+    public static infinitePlaneMeshKey(planeRef: InfinitePlane): string {
         return (
-            "infiniteplane/" + d(plane.getA()) + "/" + d(plane.getB()) + "/" + d(plane.getC()) + "/" + d(plane.getD())
+            "infiniteplane/" +
+            d(planeRef.getA()) +
+            "/" +
+            d(planeRef.getB()) +
+            "/" +
+            d(planeRef.getC()) +
+            "/" +
+            d(planeRef.getD())
         );
     }
 
@@ -1155,13 +1226,14 @@ export class GeometryTessellator {
     @return the point of the plane closest to the origin, two orthonormal
     directions (u, v) on it and its normal n, with (u, v, n) right handed
     */
-    public static calculateInfinitePlaneFrame(plane: InfinitePlane): Vector3Dd[] {
-        const n = plane.getNormal();
+    /// BORROW: `planeRef`: valid during the call
+    public static calculateInfinitePlaneFrame(planeRef: InfinitePlane): Vector3Dd[] {
+        const n = planeRef.getNormal();
         const length = Math.sqrt(
-            plane.getA() * plane.getA() + plane.getB() * plane.getB() + plane.getC() * plane.getC(),
+            planeRef.getA() * planeRef.getA() + planeRef.getB() * planeRef.getB() + planeRef.getC() * planeRef.getC(),
         );
         // The plane is a x + b y + c z + d = 0; (a, b, c) may not be unitary
-        const center = n.multiply(length > 0 ? -plane.getD() / length : 0);
+        const center = n.multiply(length > 0 ? -planeRef.getD() / length : 0);
         const reference = Math.abs(n.z()) < 0.9 ? new Vector3Dd(0, 0, 1) : new Vector3Dd(1, 0, 0);
         const u = reference.crossProduct(n).normalized();
         const v = n.crossProduct(u).normalized();
@@ -1174,8 +1246,9 @@ export class GeometryTessellator {
     square of side `INFINITE_PLANE_SIZE` shown for the plane, centered at its
     point closest to the origin
     */
-    public static calculateInfinitePlaneShownMinMax(plane: InfinitePlane): Float64Array {
-        const frame = GeometryTessellator.calculateInfinitePlaneFrame(plane);
+    /// BORROW: `planeRef`: valid during the call
+    public static calculateInfinitePlaneShownMinMax(planeRef: InfinitePlane): Float64Array {
+        const frame = GeometryTessellator.calculateInfinitePlaneFrame(planeRef);
         const minmax = new Float64Array([
             Double.MAX_VALUE,
             Double.MAX_VALUE,
@@ -1204,9 +1277,11 @@ export class GeometryTessellator {
     @return the square shown for the plane, `INFINITE_PLANE_TILES` x
     `INFINITE_PLANE_TILES` quads, visible from both sides
     */
-    public static tessellateInfinitePlane(plane: InfinitePlane, withTangentFrames: boolean): TriangleArrays {
+    /// BORROW: `planeRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static tessellateInfinitePlane(planeRef: InfinitePlane, withTangentFrames: boolean): TriangleArrays {
         const G = GeometryTessellator;
-        const frame = G.calculateInfinitePlaneFrame(plane);
+        const frame = G.calculateInfinitePlaneFrame(planeRef);
         const center = frame[0]!;
         const u = frame[1]!;
         const v = frame[2]!;

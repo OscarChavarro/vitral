@@ -70,10 +70,12 @@ export class CsgPointProof {
         return true;
     }
 
-    public prepend(operand: CsgOperandView | null): boolean {
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in the paths of `evidence`; the expression
+    /// must outlive them
+    public prepend(operandRef: CsgOperandView | null): boolean {
         if (!this.available) return false;
         for (let i = 0; i < this.evidence.size(); ++i)
-            if (!this.evidence.get(i).prepend(operand)) {
+            if (!this.evidence.get(i).prepend(operandRef)) {
                 this.clear();
                 return false;
             }
@@ -92,6 +94,7 @@ export class CsgPointProof {
         return this.isAvailable() ? this.evidence.size() : 0;
     }
 
+    /// BORROW (return): element of `evidence`
     public getEvidence(index: number): CsgPointEvidence | null {
         return this.isAvailable() && index >= 0 && index < this.evidence.size() ? this.evidence.get(index) : null;
     }

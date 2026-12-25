@@ -43,7 +43,8 @@ array of 4 elements the caller gives.
 /** NiederreiterCore<unsigned, 4, NumberOfBits>: see the comment at the top of the file */
 export class NiederreiterCore32 {
     // Rows of the constant table of direction numbers given to the constructor
-    private readonly directionNumbers: readonly (readonly number[])[];
+    /// BORROW: static table of the sequence; lives as long as the program
+    private readonly directionNumbersRef: readonly (readonly number[])[];
     private readonly numberOfBits: number;
     private readonly skip: number;
     private readonly nBitsPow: number;
@@ -56,7 +57,7 @@ export class NiederreiterCore32 {
         nBitsPow: number,
         nBitsPow1: number,
     ) {
-        this.directionNumbers = directionNumbers;
+        this.directionNumbersRef = directionNumbers;
         this.numberOfBits = numberOfBits;
         this.skip = skip;
         this.nBitsPow = nBitsPow;
@@ -74,7 +75,7 @@ export class NiederreiterCore32 {
 
     /** Component c of the point with the unskipped index i */
     private component(c: number, i: number): number {
-        const row = this.directionNumbers[c]!;
+        const row = this.directionNumbersRef[c]!;
         let value = 0;
         while (i !== 0) {
             value = (value ^ row[this.lowestSetBitIndex(i)]!) >>> 0;
@@ -83,11 +84,12 @@ export class NiederreiterCore32 {
         return value;
     }
 
-    public sample(n: number, point: number[]): void {
-        const row0 = this.directionNumbers[0]!;
-        const row1 = this.directionNumbers[1]!;
-        const row2 = this.directionNumbers[2]!;
-        const row3 = this.directionNumbers[3]!;
+    /// BORROW: `pointRef`: valid during the call
+    public sample(n: number, pointRef: number[]): void {
+        const row0 = this.directionNumbersRef[0]!;
+        const row1 = this.directionNumbersRef[1]!;
+        const row2 = this.directionNumbersRef[2]!;
+        const row3 = this.directionNumbersRef[3]!;
         let i = (n + this.skip) >>> 0;
         let p0 = 0;
         let p1 = 0;
@@ -102,10 +104,10 @@ export class NiederreiterCore32 {
             p3 ^= row3[bitIndex]!;
             i = (i & (i - 1)) >>> 0;
         }
-        point[0] = p0 >>> 0;
-        point[1] = p1 >>> 0;
-        point[2] = p2 >>> 0;
-        point[3] = p3 >>> 0;
+        pointRef[0] = p0 >>> 0;
+        pointRef[1] = p1 >>> 0;
+        pointRef[2] = p2 >>> 0;
+        pointRef[3] = p3 >>> 0;
     }
 
     /**
@@ -122,13 +124,14 @@ export class NiederreiterCore32 {
     when the search runs out of the NumberOfBits-bit index range; then index[0]
     and point are left unchanged
     */
+    /// BORROW: `indexRef`, `pointRef`: valid during the call
     public nextInRange(
-        index: number[],
+        indexRef: number[],
         direction: number,
         nmsb: number,
         msb1: number,
         rmsb2: number,
-        point: number[],
+        pointRef: number[],
     ): boolean {
         let step = (1 << nmsb) >>> 0;
         const mask = (step - 1) >>> 0;
@@ -136,7 +139,7 @@ export class NiederreiterCore32 {
         msb1 = (msb1 & mask) >>> 0;
         rmsb2 = (rmsb2 & rmask) >>> 0;
 
-        let i = (index[0]! + this.skip) >>> 0;
+        let i = (indexRef[0]! + this.skip) >>> 0;
         if (direction >= 0) {
             i = ((((i & mask) >>> 0 <= msb1 ? i : (i + mask) >>> 0) & ~mask) | msb1) >>> 0;
         } else {
@@ -146,7 +149,7 @@ export class NiederreiterCore32 {
         }
 
         // Component 1 of the candidate i; then only bits from nmsb up change
-        const row1 = this.directionNumbers[1]!;
+        const row1 = this.directionNumbersRef[1]!;
         let c = i;
         let component1 = this.component(1, i);
         let inRange = false;
@@ -168,8 +171,8 @@ export class NiederreiterCore32 {
             inRange = (component1 & rmask) >>> 0 === rmsb2;
         }
 
-        this.sample((c - this.skip) >>> 0, point);
-        index[0] = (c - this.skip) >>> 0;
+        this.sample((c - this.skip) >>> 0, pointRef);
+        indexRef[0] = (c - this.skip) >>> 0;
         return true;
     }
 
@@ -196,9 +199,10 @@ export class NiederreiterCore32 {
     coordinates have a 1, the lower bits of both are mirrored. The two least
     significant bits are set to 01 first, so the point is not on a cell boundary
     */
-    public foldSample(xi1: number[], xi2: number[]): void {
-        let u = xi1[0]! >>> 0;
-        let v = xi2[0]! >>> 0;
+    /// BORROW: `xi1Ref`, `xi2Ref`: valid during the call
+    public foldSample(xi1Ref: number[], xi2Ref: number[]): void {
+        let u = xi1Ref[0]! >>> 0;
+        let v = xi2Ref[0]! >>> 0;
         let d: number;
         let m: number;
 
@@ -216,8 +220,8 @@ export class NiederreiterCore32 {
             d = (d << 1) >>> 0;
         }
 
-        xi1[0] = u;
-        xi2[0] = v;
+        xi1Ref[0] = u;
+        xi2Ref[0] = v;
     }
 }
 
@@ -233,7 +237,8 @@ export class NiederreiterCore64 {
     private static readonly DE_BRUIJN_SEQUENCE = 0x03f79d71b4ca8b09n;
 
     // Rows of the constant table of direction numbers given to the constructor
-    private readonly directionNumbers: readonly (readonly bigint[])[];
+    /// BORROW: static table of the sequence; lives as long as the program
+    private readonly directionNumbersRef: readonly (readonly bigint[])[];
     private readonly numberOfBits: number;
     private readonly skip: bigint;
     private readonly nBitsPow: bigint;
@@ -246,7 +251,7 @@ export class NiederreiterCore64 {
         nBitsPow: bigint,
         nBitsPow1: bigint,
     ) {
-        this.directionNumbers = directionNumbers;
+        this.directionNumbersRef = directionNumbers;
         this.numberOfBits = numberOfBits;
         this.skip = skip;
         this.nBitsPow = nBitsPow;
@@ -262,7 +267,7 @@ export class NiederreiterCore64 {
 
     /** Component c of the point with the unskipped index i */
     private component(c: number, i: bigint): bigint {
-        const row = this.directionNumbers[c]!;
+        const row = this.directionNumbersRef[c]!;
         let value = 0n;
         while (i !== 0n) {
             value ^= row[this.lowestSetBitIndex(i)]!;
@@ -271,11 +276,12 @@ export class NiederreiterCore64 {
         return value;
     }
 
-    public sample(n: bigint, point: bigint[]): void {
-        const row0 = this.directionNumbers[0]!;
-        const row1 = this.directionNumbers[1]!;
-        const row2 = this.directionNumbers[2]!;
-        const row3 = this.directionNumbers[3]!;
+    /// BORROW: `pointRef`: valid during the call
+    public sample(n: bigint, pointRef: bigint[]): void {
+        const row0 = this.directionNumbersRef[0]!;
+        const row1 = this.directionNumbersRef[1]!;
+        const row2 = this.directionNumbersRef[2]!;
+        const row3 = this.directionNumbersRef[3]!;
         let i = BigInt.asUintN(64, n + this.skip);
         let p0 = 0n;
         let p1 = 0n;
@@ -290,20 +296,21 @@ export class NiederreiterCore64 {
             p3 ^= row3[bitIndex]!;
             i &= i - 1n;
         }
-        point[0] = p0;
-        point[1] = p1;
-        point[2] = p2;
-        point[3] = p3;
+        pointRef[0] = p0;
+        pointRef[1] = p1;
+        pointRef[2] = p2;
+        pointRef[3] = p3;
     }
 
     /** See NiederreiterCore32.nextInRange */
+    /// BORROW: `indexRef`, `pointRef`: valid during the call
     public nextInRange(
-        index: bigint[],
+        indexRef: bigint[],
         direction: number,
         nmsb: number,
         msb1: bigint,
         rmsb2: bigint,
-        point: bigint[],
+        pointRef: bigint[],
     ): boolean {
         let step = BigInt.asUintN(64, 1n << BigInt(nmsb));
         const mask = step - 1n;
@@ -312,7 +319,7 @@ export class NiederreiterCore64 {
         msb1 = BigInt.asUintN(64, msb1) & mask;
         rmsb2 = BigInt.asUintN(64, rmsb2) & rmask;
 
-        let i = BigInt.asUintN(64, index[0]! + this.skip);
+        let i = BigInt.asUintN(64, indexRef[0]! + this.skip);
         if (direction >= 0) {
             i = (((i & mask) <= msb1 ? i : BigInt.asUintN(64, i + mask)) & notMask) | msb1;
         } else {
@@ -322,7 +329,7 @@ export class NiederreiterCore64 {
         }
 
         // Component 1 of the candidate i; then only bits from nmsb up change
-        const row1 = this.directionNumbers[1]!;
+        const row1 = this.directionNumbersRef[1]!;
         const shift = BigInt(nmsb);
         let c = i;
         let component1 = this.component(1, i);
@@ -345,8 +352,8 @@ export class NiederreiterCore64 {
             inRange = (component1 & rmask) === rmsb2;
         }
 
-        this.sample(BigInt.asUintN(64, c - this.skip), point);
-        index[0] = BigInt.asUintN(64, c - this.skip);
+        this.sample(BigInt.asUintN(64, c - this.skip), pointRef);
+        indexRef[0] = BigInt.asUintN(64, c - this.skip);
         return true;
     }
 
@@ -366,9 +373,10 @@ export class NiederreiterCore64 {
     }
 
     /** See NiederreiterCore32.foldSample */
-    public foldSample(xi1: bigint[], xi2: bigint[]): void {
-        let u = BigInt.asUintN(64, xi1[0]!);
-        let v = BigInt.asUintN(64, xi2[0]!);
+    /// BORROW: `xi1Ref`, `xi2Ref`: valid during the call
+    public foldSample(xi1Ref: bigint[], xi2Ref: bigint[]): void {
+        let u = BigInt.asUintN(64, xi1Ref[0]!);
+        let v = BigInt.asUintN(64, xi2Ref[0]!);
         let d: bigint;
         let m: bigint;
 
@@ -386,7 +394,7 @@ export class NiederreiterCore64 {
             d = BigInt.asUintN(64, d << 1n);
         }
 
-        xi1[0] = u;
-        xi2[0] = v;
+        xi1Ref[0] = u;
+        xi2Ref[0] = v;
     }
 }

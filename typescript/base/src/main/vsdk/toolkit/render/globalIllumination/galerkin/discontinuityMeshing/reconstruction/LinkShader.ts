@@ -32,30 +32,33 @@ export class LinkShader {
 
     private constructor() {}
 
+    /// ARENA: `elementRef`: element of the tree of its `PatchMesh`; released with the patch mesh
+    /// BORROW: `leavesRef`: valid during the call
     private static collectLeaves(
-        element: TriangleElement,
+        elementRef: TriangleElement,
         point: Vector2Dd,
         tolerance: number,
-        leaves: TriangleElement[],
+        leavesRef: TriangleElement[],
     ): void {
-        if (!element.contains(point, tolerance)) {
+        if (!elementRef.contains(point, tolerance)) {
             return;
         }
-        if (element.isLeaf()) {
-            leaves.push(element);
+        if (elementRef.isLeaf()) {
+            leavesRef.push(elementRef);
             return;
         }
-        for (let i = 0; i < element.getNumberOfChildren(); i++) {
-            LinkShader.collectLeaves(element.getChild(i), point, tolerance, leaves);
+        for (let i = 0; i < elementRef.getNumberOfChildren(); i++) {
+            LinkShader.collectLeaves(elementRef.getChild(i), point, tolerance, leavesRef);
         }
     }
 
+    /// BORROW: `receiverRef`, `sourceRef`, `visibilityQueryRef`, `scratchRef`: valid during the call
     private static nodeVisibility(
         point: Vector3Dd,
-        receiver: TriangleElement,
-        source: TriangleElement,
-        visibilityQuery: GalerkinVisibilityQuery,
-        scratch: WorkerScratch,
+        receiverRef: TriangleElement,
+        sourceRef: TriangleElement,
+        visibilityQueryRef: GalerkinVisibilityQuery,
+        scratchRef: WorkerScratch,
         epsilon: number,
     ): number {
         let visible = 0;
@@ -74,11 +77,11 @@ export class LinkShader {
                     if (
                         TriangleFormFactor.unoccluded(
                             point,
-                            source.spacePointAt(u, v),
-                            receiver,
-                            source,
-                            visibilityQuery,
-                            scratch,
+                            sourceRef.spacePointAt(u, v),
+                            receiverRef,
+                            sourceRef,
+                            visibilityQueryRef,
+                            scratchRef,
                             epsilon,
                         )
                     ) {
@@ -91,27 +94,28 @@ export class LinkShader {
     }
 
     /**
-    @param leaf the leaf of the node, for methods B and D
+    @param leafRef the leaf of the node, for methods B and D
     @param recomputeVisibility for method D: whether the source polygons
     have shadow regions (the solve located the events)
     */
+    /// BORROW: `meshRef`, `leafRef`, `visibilityQueryRef`, `scratchRef`: valid during the call
     public static radianceAt(
         method: LinkShader.Method,
-        mesh: PatchMesh,
-        leaf: TriangleElement,
+        meshRef: PatchMesh,
+        leafRef: TriangleElement,
         point: Vector2Dd,
         recomputeVisibility: boolean,
-        visibilityQuery: GalerkinVisibilityQuery,
-        scratch: WorkerScratch,
+        visibilityQueryRef: GalerkinVisibilityQuery,
+        scratchRef: WorkerScratch,
         epsilon: number,
     ): ColorRgb {
         if (method === LinkShader.Method.METHOD_A) {
             const leaves: TriangleElement[] = [];
-            for (let i = 0; i < mesh.getNumberOfRoots(); i++) {
-                LinkShader.collectLeaves(mesh.getRoot(i), point, mesh.getLengthTolerance(), leaves);
+            for (let i = 0; i < meshRef.getNumberOfRoots(); i++) {
+                LinkShader.collectLeaves(meshRef.getRoot(i), point, meshRef.getLengthTolerance(), leaves);
             }
             if (leaves.length === 0) {
-                return leaf.getRadiance();
+                return leafRef.getRadiance();
             }
             let sum = new ColorRgb(0.0, 0.0, 0.0);
             for (let i = 0; i < leaves.length; i++) {
@@ -119,42 +123,50 @@ export class LinkShader {
             }
             return sum.multiply(1.0 / leaves.length);
         }
-        const spacePoint = mesh.getFrame().toSpace(point);
-        const normal = mesh.getFrame().getNormal();
+        const spacePoint = meshRef.getFrame().toSpace(point);
+        const normal = meshRef.getFrame().getNormal();
         // Method D: the class of the node in the shadow regions of each source
         // polygon met, so that only a node in a penumbra traces shadow rays
         const classifiedPolygon: number[] = [];
         const polygonClass: ShadowRegions.Visibility[] = [];
         let classifiedPolygons = 0;
-        const clusterNode = mesh.getClusterNode();
-        let received = clusterNode !== null ? clusterNode.getAccumulatedReceived() : new ColorRgb();
-        for (let element: TriangleElement | null = leaf; element !== null; element = element.getParent()) {
-            received = received.add(element.getClusterReceived());
-            for (let i = 0; i < element.getNumberOfLinks(); i++) {
-                const link = element.getLink(i);
-                const source = link.getSource();
+        /// ARENA: result of `PatchMesh.getClusterNode`; valid in this function
+        const clusterNodeRef = meshRef.getClusterNode();
+        let received = clusterNodeRef !== null ? clusterNodeRef.getAccumulatedReceived() : new ColorRgb();
+        /// BORROW: parameter `leafRef`, result of `TriangleElement.getParent`; valid in this function
+        for (
+            let elementRef: TriangleElement | null = leafRef;
+            elementRef !== null;
+            elementRef = elementRef.getParent()
+        ) {
+            received = received.add(elementRef.getClusterReceived());
+            for (let i = 0; i < elementRef.getNumberOfLinks(); i++) {
+                /// BORROW: result of `TriangleElement.getLink`; valid in this function
+                const linkRef = elementRef.getLink(i);
+                /// BORROW: result of `TriangleLink.getSource`; valid in this function
+                const sourceRef = linkRef.getSource();
                 const corners: Vector3Dd[] = [];
                 for (let k = 0; k < 3; k++) {
-                    corners.push(source.getSpaceVertex(k));
+                    corners.push(sourceRef.getSpaceVertex(k));
                 }
                 const formFactor = PointFormFactor.toTriangle(
                     spacePoint,
                     normal,
                     corners,
-                    source.getMesh().getFrame().getNormal(),
+                    sourceRef.getMesh().getFrame().getNormal(),
                 );
                 if (formFactor <= 0.0) {
                     continue;
                 }
-                let visibility = link.getVisibleFraction();
-                if (link.getVisibility() === ShadowRegions.Visibility.VISIBLE) {
+                let visibility = linkRef.getVisibleFraction();
+                if (linkRef.getVisibility() === ShadowRegions.Visibility.VISIBLE) {
                     visibility = 1.0;
                 } else if (
                     method === LinkShader.Method.METHOD_D &&
                     recomputeVisibility &&
-                    source.getMesh().getSourcePolygonIndex() >= 0
+                    sourceRef.getMesh().getSourcePolygonIndex() >= 0
                 ) {
-                    const sourcePolygon = source.getMesh().getSourcePolygonIndex();
+                    const sourcePolygon = sourceRef.getMesh().getSourcePolygonIndex();
                     let c = 0;
                     while (c < classifiedPolygons && classifiedPolygon[c] !== sourcePolygon) {
                         c++;
@@ -163,7 +175,7 @@ export class LinkShader {
                     if (c < classifiedPolygons) {
                         nodeClass = polygonClass[c]!;
                     } else {
-                        nodeClass = VisibilityClassifier.classifyPoint(mesh, source.getMesh(), point);
+                        nodeClass = VisibilityClassifier.classifyPoint(meshRef, sourceRef.getMesh(), point);
                         if (classifiedPolygons < LinkShader.NODE_CLASS_CACHE) {
                             classifiedPolygon[classifiedPolygons] = sourcePolygon;
                             polygonClass[classifiedPolygons] = nodeClass;
@@ -177,18 +189,18 @@ export class LinkShader {
                     } else {
                         visibility = LinkShader.nodeVisibility(
                             spacePoint,
-                            element,
-                            source,
-                            visibilityQuery,
-                            scratch,
+                            elementRef,
+                            sourceRef,
+                            visibilityQueryRef,
+                            scratchRef,
                             epsilon,
                         );
                     }
                 }
-                received = received.addScaled(formFactor * visibility, source.getRadiance());
+                received = received.addScaled(formFactor * visibility, sourceRef.getRadiance());
             }
         }
-        return mesh.getSelfEmittedRadiance().add(mesh.getReflectance().multiply(received));
+        return meshRef.getSelfEmittedRadiance().add(meshRef.getReflectance().multiply(received));
     }
 }
 

@@ -25,28 +25,30 @@ export class DialogFormLayout {
     private constructor() {}
 
     /**
-    @param definition a form dialog
+    @param definitionRef a form dialog
     @return its text inputs and buttons, depth first in the order of the
     definition (the children of rows and columns in place of them)
     @throws IllegalArgumentException for an element of another kind
     ("Unsupported form element: " + kind)
     */
-    public static flattenFormElements(definition: WidgetDialog): WidgetDialogElement[] {
+    /// BORROW: `definitionRef`: valid during the call
+    public static flattenFormElements(definitionRef: WidgetDialog): WidgetDialogElement[] {
         const leaves: WidgetDialogElement[] = [];
 
-        for (const element of definition.getElements()) {
+        for (const element of definitionRef.getElements()) {
             DialogFormLayout.addFormElement(element, leaves);
         }
         return leaves;
     }
 
-    private static addFormElement(element: WidgetDialogElement, leaves: WidgetDialogElement[]): void {
-        const kind: string = element.getKind();
+    /// BORROW: `elementRef`: element of the dialog definition, added to `leaves`; valid while the definition lives
+    private static addFormElement(elementRef: WidgetDialogElement, leaves: WidgetDialogElement[]): void {
+        const kind: string = elementRef.getKind();
 
         if (DialogFormLayout.KIND_TEXT_INPUT === kind || DialogFormLayout.KIND_BUTTON === kind) {
-            leaves.push(element);
+            leaves.push(elementRef);
         } else if (DialogFormLayout.KIND_ROW === kind || DialogFormLayout.KIND_COLUMN === kind) {
-            for (const child of element.getChildren()) {
+            for (const child of elementRef.getChildren()) {
                 DialogFormLayout.addFormElement(child, leaves);
             }
         } else {
@@ -55,14 +57,15 @@ export class DialogFormLayout {
     }
 
     /**
-    @param definition a file dialog
+    @param definitionRef a file dialog
     @return the filters (`fileFilter` children of its top level
     `fileChooser` elements), in order
     */
-    public static collectFileFilters(definition: WidgetDialog): DialogFileFilter[] {
+    /// BORROW: `definitionRef`: valid during the call
+    public static collectFileFilters(definitionRef: WidgetDialog): DialogFileFilter[] {
         const filters: DialogFileFilter[] = [];
 
-        for (const element of definition.getElements()) {
+        for (const element of definitionRef.getElements()) {
             if (DialogFormLayout.KIND_FILE_CHOOSER !== element.getKind()) {
                 continue;
             }

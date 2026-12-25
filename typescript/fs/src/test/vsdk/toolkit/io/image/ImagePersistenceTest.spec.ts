@@ -36,13 +36,13 @@ function int32LE(data: Uint8Array, offset: number): number {
 function rgb(image: RGBImageUncompressed, x: number, y: number): string {
     const p = new RGBPixel();
     image.getPixelRgb(x, y, p);
-    return (p.r & 0xff) + " " + (p.g & 0xff) + " " + (p.b & 0xff);
+    return (p.getR() & 0xff) + " " + (p.getG() & 0xff) + " " + (p.getB() & 0xff);
 }
 
 function rgba(image: RGBAImageUncompressed, x: number, y: number): string {
     const p = new RGBAPixel();
     image.getPixelRgba(x, y, p);
-    return (p.r & 0xff) + " " + (p.g & 0xff) + " " + (p.b & 0xff) + " " + (p.a & 0xff);
+    return (p.getR() & 0xff) + " " + (p.getG() & 0xff) + " " + (p.getB() & 0xff) + " " + (p.getA() & 0xff);
 }
 
 /** A targa header: no identification text unless given, no color map */

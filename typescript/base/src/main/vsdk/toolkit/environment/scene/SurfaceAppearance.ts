@@ -11,38 +11,47 @@ the same indices.
 It only points to its parts, any of which may be null.
 */
 export class SurfaceAppearance {
-    private readonly material: SimpleMaterial | null;
-    private readonly texture: Image | null;
-    private readonly normalMap: NormalMap | null;
+    /// BORROW: material of the body described, may be null; valid while the body keeps it
+    private readonly materialRef: SimpleMaterial | null;
+    /// BORROW: texture of the body described, may be null; valid while the body keeps it
+    private readonly textureRef: Image | null;
+    /// BORROW: normal map of the body described, may be null; valid while the body keeps it
+    private readonly normalMapRef: NormalMap | null;
 
+    /// BORROW: `inMaterialRef`: kept in attribute `materialRef`
+    /// BORROW: `inTextureRef`: kept in attribute `textureRef`
+    /// BORROW: `inNormalMapRef`: kept in attribute `normalMapRef`
     public constructor(
-        inMaterial: SimpleMaterial | null = null,
-        inTexture: Image | null = null,
-        inNormalMap: NormalMap | null = null,
+        inMaterialRef: SimpleMaterial | null = null,
+        inTextureRef: Image | null = null,
+        inNormalMapRef: NormalMap | null = null,
     ) {
-        this.material = inMaterial;
-        this.texture = inTexture;
-        this.normalMap = inNormalMap;
+        this.materialRef = inMaterialRef;
+        this.textureRef = inTextureRef;
+        this.normalMapRef = inNormalMapRef;
     }
 
+    /// BORROW (return): attribute `materialRef`
     public getMaterial(): SimpleMaterial | null {
-        return this.material;
+        return this.materialRef;
     }
 
+    /// BORROW (return): attribute `textureRef`
     public getTexture(): Image | null {
-        return this.texture;
+        return this.textureRef;
     }
 
+    /// BORROW (return): attribute `normalMapRef`
     public getNormalMap(): NormalMap | null {
-        return this.normalMap;
+        return this.normalMapRef;
     }
 
     /** @return this appearance, with the parts of `other` where it has none */
     public completedWith(other: SurfaceAppearance): SurfaceAppearance {
         return new SurfaceAppearance(
-            this.material !== null ? this.material : other.material,
-            this.texture !== null ? this.texture : other.texture,
-            this.normalMap !== null ? this.normalMap : other.normalMap,
+            this.materialRef !== null ? this.materialRef : other.materialRef,
+            this.textureRef !== null ? this.textureRef : other.textureRef,
+            this.normalMapRef !== null ? this.normalMapRef : other.normalMapRef,
         );
     }
 }

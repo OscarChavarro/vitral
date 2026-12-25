@@ -74,6 +74,9 @@ export class BrepExportCache {
    * the base class returns an `object`
    */
   private static export(volume: Volume): PolyhedralBoundedSolid | null {
+    if (volume instanceof PolyhedralBoundedSolid) {
+      return volume;
+    }
     const brep: object | null = volume.exportToPolyhedralBoundedSolid();
     return brep instanceof PolyhedralBoundedSolid ? brep : null;
   }

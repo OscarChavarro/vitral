@@ -56,9 +56,10 @@ export class _ConstrainedMesh extends _ConstrainedDelaunayTriangulation2 {
     /** Even-odd rule, with the crossings of a horizontal ray to the right of the point. */
     private static isInside(boundary: readonly _BoundaryEdge[], point: Vector2Dd): boolean {
         let inside = false;
-        for (const edge of boundary) {
-            const a = edge.getStart();
-            const b = edge.getEnd();
+        /// BORROW: element of `boundary`; valid in this function
+        for (const edgeRef of boundary) {
+            const a = edgeRef.getStart();
+            const b = edgeRef.getEnd();
             if (a.y() > point.y() !== b.y() > point.y()) {
                 const side = _PlanarPredicates.orientation(a, b, point);
                 if ((b.y() > a.y() && side > 0) || (b.y() < a.y() && side < 0)) {

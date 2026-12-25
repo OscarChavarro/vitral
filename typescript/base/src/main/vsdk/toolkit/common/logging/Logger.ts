@@ -17,7 +17,9 @@ export class Logger {
     public static readonly FATAL_ERROR = 3;
     private static readonly EXCEPTION_SEPARATOR =
         "---------------------------------------------------------------------------";
-    private static output: LogFile | null = null;
+    /// BORROW: log of the program, or null; the program sets null before it leaves the log. Set it before starting work
+    /// that reports
+    private static outputRef: LogFile | null = null;
     public static reportMessageWithException(
         origin: unknown,
         level: number,
@@ -73,15 +75,17 @@ export class Logger {
     Where the reports go from now on: an open log, or null (the default) for
     `console.error`. While the log is closed they go to `console.error` too.
     */
-    public static setOutput(log: LogFile | null): void {
-        Logger.output = log;
+    /// BORROW: `logRef`: log of the caller, or null; must live until it is replaced
+    public static setOutput(logRef: LogFile | null): void {
+        Logger.outputRef = logRef;
     }
+    /// BORROW (return): attribute `outputRef`
     public static getOutput(): LogFile | null {
-        return Logger.output;
+        return Logger.outputRef;
     }
     private static println(line: unknown): void {
-        if (Logger.output !== null && Logger.output.isOpen()) {
-            Logger.output.write(String(line) + "\n");
+        if (Logger.outputRef !== null && Logger.outputRef.isOpen()) {
+            Logger.outputRef.write(String(line) + "\n");
         } else {
             console.error(line);
         }

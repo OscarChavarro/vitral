@@ -16,10 +16,12 @@ export class FrameListener implements Partial<WebSocketListener> {
         private readonly onConnected?: () => void,
         private readonly onDisconnected?: (reason: string) => void,
     ) {}
-    onOpen(_socket: WebSocket): void {
+    /// BORROW: `_socketRef`: valid during the call
+    onOpen(_socketRef: WebSocket): void {
         this.onConnected?.();
     }
-    public onText(_socket: WebSocket, data: string, last = true): void {
+    /// BORROW: `_socketRef`: valid during the call
+    public onText(_socketRef: WebSocket, data: string, last = true): void {
         this.incomingMessage += data;
         if (last) {
             const message = this.incomingMessage;
@@ -27,10 +29,12 @@ export class FrameListener implements Partial<WebSocketListener> {
             this.onMessage(message);
         }
     }
-    public onError(_socket: WebSocket, event: Event): void {
+    /// BORROW: `_socketRef`: valid during the call
+    public onError(_socketRef: WebSocket, event: Event): void {
         this.onFailure(event);
     }
-    public onClose(_socket: WebSocket, _code: number, reason: string): void {
+    /// BORROW: `_socketRef`: valid during the call
+    public onClose(_socketRef: WebSocket, _code: number, reason: string): void {
         this.onDisconnected?.(reason);
     }
 }
@@ -42,15 +46,20 @@ export class TangibleInterfaceNetworkClient {
     private static readonly POSITION_PATTERN = Pattern.compile('"position"\\s*:\\s*\\[([^\\]]*)\\]');
     private static readonly QUATERNION_PATTERN = Pattern.compile('"quaternion"\\s*:\\s*\\[([^\\]]*)\\]');
     public static readonly FrameListener = FrameListener;
+    /// BORROW: listeners of the application; they must live until removed or until `disconnect`
     private readonly listeners: TangibleInterfaceListener[] = [];
+    /// OWN: part of this object until `TangibleInterfaceNetworkClient.disconnect`
     private webSocket: WebSocket | null = null;
     public constructor(private readonly serviceUrl: string) {}
 
-    public addListener(listener: TangibleInterfaceListener | null): void {
-        if (listener !== null) this.listeners.push(listener);
+    /// BORROW: `listenerRef`: listener of the application, kept in `listeners`; must live until removed or until
+    /// `disconnect`
+    public addListener(listenerRef: TangibleInterfaceListener | null): void {
+        if (listenerRef !== null) this.listeners.push(listenerRef);
     }
-    public removeListener(listener: TangibleInterfaceListener): void {
-        const index = this.listeners.indexOf(listener);
+    /// BORROW: `listenerRef`: valid during the call
+    public removeListener(listenerRef: TangibleInterfaceListener): void {
+        const index = this.listeners.indexOf(listenerRef);
         if (index >= 0) this.listeners.splice(index, 1);
     }
     /**
@@ -62,9 +71,10 @@ export class TangibleInterfaceNetworkClient {
         this.connectAndListen(connectionListener);
     }
     public disconnect(): void {
-        const socket = this.webSocket;
+        /// BORROW: attribute `webSocket`; valid in this function
+        const socketRef = this.webSocket;
         this.webSocket = null;
-        socket?.sendClose(1000, "Client disconnect");
+        socketRef?.sendClose(1000, "Client disconnect");
     }
 
     private connectAndListen(connectionListener?: (connected: boolean) => void): void {
@@ -79,6 +89,7 @@ export class TangibleInterfaceNetworkClient {
             console.log(`Tangible interface connection error on ${this.serviceUrl}: ${message}`);
         };
         try {
+            /// OWN: kept in attribute `webSocket`
             const socket = new WebSocket(
                 this.serviceUrl,
                 new FrameListener(
@@ -175,6 +186,7 @@ export class TangibleInterfaceNetworkClient {
         return values;
     }
     private notifyListeners(event: TangibleInterfaceEvent): void {
-        for (const listener of [...this.listeners]) listener.tangibleInterfaceEventReceived(event);
+        /// BORROW: element of `[...listeners]`; valid in this function
+        for (const listenerRef of [...this.listeners]) listenerRef.tangibleInterfaceEventReceived(event);
     }
 }

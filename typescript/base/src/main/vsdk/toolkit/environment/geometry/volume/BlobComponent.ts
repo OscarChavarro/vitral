@@ -46,6 +46,7 @@ export class BlobComponent {
     }
 
     // c0, c1 and c2 of the density polynomial in d^2.
+    /// BORROW (return): attribute `coefficients`
     public getCoefficients(): readonly number[] {
         return this.coefficients;
     }

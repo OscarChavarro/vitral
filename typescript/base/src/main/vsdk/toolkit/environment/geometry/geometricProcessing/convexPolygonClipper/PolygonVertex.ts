@@ -55,20 +55,21 @@ export class PolygonVertex {
     }
 
     /** Vertex with the NUMBER_OF_ATTRIBUTES attributes given in index order */
-    public static fromAttributes(values: readonly number[]): PolygonVertex {
+    /// BORROW: `valuesRef`: valid during the call
+    public static fromAttributes(valuesRef: readonly number[]): PolygonVertex {
         return new PolygonVertex(
-            JavaArray.get(values, PolygonVertex.SX),
-            JavaArray.get(values, PolygonVertex.SY),
-            JavaArray.get(values, PolygonVertex.SZ),
-            JavaArray.get(values, PolygonVertex.SW),
-            JavaArray.get(values, PolygonVertex.X),
-            JavaArray.get(values, PolygonVertex.Y),
-            JavaArray.get(values, PolygonVertex.Z),
-            JavaArray.get(values, PolygonVertex.U),
-            JavaArray.get(values, PolygonVertex.V),
-            JavaArray.get(values, PolygonVertex.R),
-            JavaArray.get(values, PolygonVertex.G),
-            JavaArray.get(values, PolygonVertex.B),
+            JavaArray.get(valuesRef, PolygonVertex.SX),
+            JavaArray.get(valuesRef, PolygonVertex.SY),
+            JavaArray.get(valuesRef, PolygonVertex.SZ),
+            JavaArray.get(valuesRef, PolygonVertex.SW),
+            JavaArray.get(valuesRef, PolygonVertex.X),
+            JavaArray.get(valuesRef, PolygonVertex.Y),
+            JavaArray.get(valuesRef, PolygonVertex.Z),
+            JavaArray.get(valuesRef, PolygonVertex.U),
+            JavaArray.get(valuesRef, PolygonVertex.V),
+            JavaArray.get(valuesRef, PolygonVertex.R),
+            JavaArray.get(valuesRef, PolygonVertex.G),
+            JavaArray.get(valuesRef, PolygonVertex.B),
         );
     }
 

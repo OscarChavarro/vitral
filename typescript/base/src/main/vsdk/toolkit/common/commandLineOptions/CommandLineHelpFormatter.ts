@@ -143,12 +143,13 @@ export class CommandLineHelpFormatter {
     */
     private static groupCondition(parser: CommandLineParser, groupIndex: number): string {
         const group = parser.getGroup(groupIndex);
-        const selector = group.getRequirementSelector();
-        if (selector === null) {
+        /// BORROW: result of `CommandLineOptionGroup.getRequirementSelector`; valid in this function
+        const selectorRef = group.getRequirementSelector();
+        if (selectorRef === null) {
             return "";
         }
-        const value = selector.getChoiceName(group.getRequirementValue());
-        return " (with " + selector.getSpelling() + " " + (value ?? "") + ")";
+        const value = selectorRef.getChoiceName(group.getRequirementValue());
+        return " (with " + selectorRef.getSpelling() + " " + (value ?? "") + ")";
     }
 
     public static appendHelp(parser: CommandLineParser, out: StringBuilder): void {
@@ -197,10 +198,11 @@ export class CommandLineHelpFormatter {
                 continue;
             }
             out.append("\n### " + group.getTitle() + "\n\n");
-            const selector = group.getRequirementSelector();
-            if (selector !== null) {
-                const value = selector.getChoiceName(group.getRequirementValue());
-                out.append("Only with `" + selector.getSpelling() + " " + (value ?? "") + "`.\n\n");
+            /// BORROW: result of `CommandLineOptionGroup.getRequirementSelector`; valid in this function
+            const selectorRef = group.getRequirementSelector();
+            if (selectorRef !== null) {
+                const value = selectorRef.getChoiceName(group.getRequirementValue());
+                out.append("Only with `" + selectorRef.getSpelling() + " " + (value ?? "") + "`.\n\n");
             }
             for (let i = 0; i < group.getOptionCount(); i++) {
                 const option = group.getOption(i);

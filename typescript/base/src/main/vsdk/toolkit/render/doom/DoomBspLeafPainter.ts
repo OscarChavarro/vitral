@@ -74,24 +74,25 @@ export class DoomBspLeafPainter {
 
     /**
     Adds the openings and then the walls of a leaf.
-    @param out list that receives the triangles, in map units
+    @param outRef list that receives the triangles, in map units
     @param map the map of the leaf
     @param boundary the boundary of the leaf
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     @param alone whether the leaf is drawn alone, with wide strokes and marks, or among the other leaves
     */
+    /// BORROW: `outRef`, `cameraRef`: valid during the call
     public static paintLeaf(
-        out: Gizmo3DDrawList,
+        outRef: Gizmo3DDrawList,
         map: DoomMap,
         boundary: DoomBspLeafBoundary,
         height: number,
-        camera: Camera,
+        cameraRef: Camera,
         alone: boolean,
     ): void {
         const self = DoomBspLeafPainter;
-        const view = new CameraRaySampler(camera);
-        const near = camera.getNearPlaneDistance();
+        const view = new CameraRaySampler(cameraRef);
+        const near = cameraRef.getNearPlaneDistance();
         const triangles = new ArrayList<Vector3Dd>();
 
         for (let i = 0; i < boundary.getEdgeCount(); i++) {
@@ -107,7 +108,7 @@ export class DoomBspLeafPainter {
                 );
             }
         }
-        self.addAll(out, triangles, self.CYAN);
+        self.addAll(outRef, triangles, self.CYAN);
 
         const leaf = map.getLeaves().get(boundary.getLeaf());
         for (let i = 0; i < leaf.getLineSegmentCount(); i++) {
@@ -131,37 +132,38 @@ export class DoomBspLeafPainter {
                 self.addMark(triangles, start, end, height, view, near);
             }
         }
-        self.addAll(out, triangles, self.YELLOW);
+        self.addAll(outRef, triangles, self.YELLOW);
     }
 
     /**
     Adds the name of a leaf at its center, and for a leaf alone the numbers of its line segments and the nodes of its
     openings, or nothing for what is out of the view.
-    @param out list that receives the labels, in pixels of the viewport from its upper left corner
+    @param outRef list that receives the labels, in pixels of the viewport from its upper left corner
     @param map the map of the leaf
     @param boundary the boundary of the leaf
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     @param alone whether the leaf is drawn alone, or among the other leaves, where only a wide one has its name
     */
+    /// BORROW: `outRef`, `cameraRef`: valid during the call
     public static paintLabels(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         map: DoomMap,
         boundary: DoomBspLeafBoundary,
         height: number,
-        camera: Camera,
+        cameraRef: Camera,
         alone: boolean,
     ): void {
         const self = DoomBspLeafPainter;
-        if (boundary.getEdgeCount() === 0 || (!alone && !self.isWideOnTheScreen(boundary, height, camera))) {
+        if (boundary.getEdgeCount() === 0 || (!alone && !self.isWideOnTheScreen(boundary, height, cameraRef))) {
             return;
         }
-        self.addLabel(out, boundary.getCenter(), height, camera, self.getName(boundary.getLeaf()), self.WHITE);
+        self.addLabel(outRef, boundary.getCenter(), height, cameraRef, self.getName(boundary.getLeaf()), self.WHITE);
         if (!alone) {
             return;
         }
-        const view = new CameraRaySampler(camera);
-        const near = camera.getNearPlaneDistance();
+        const view = new CameraRaySampler(cameraRef);
+        const near = cameraRef.getNearPlaneDistance();
         const leaf = map.getLeaves().get(boundary.getLeaf());
         for (let i = 0; i < leaf.getLineSegmentCount(); i++) {
             const index = leaf.getFirstLineSegment() + i;
@@ -175,10 +177,10 @@ export class DoomBspLeafPainter {
                 (self.MARK_LENGTH + self.LABEL_GAP + self.FONT_SIZE / 2.0) *
                 DoomBspNodePainter.unitsPerPixel(middle, height, view, near);
             self.addLabel(
-                out,
+                outRef,
                 middle.add(self.rightOf(start, end).multiply(distance)),
                 height,
-                camera,
+                cameraRef,
                 String(index),
                 self.YELLOW,
             );
@@ -194,10 +196,10 @@ export class DoomBspLeafPainter {
                 (self.LABEL_GAP + self.FONT_SIZE / 2.0) * DoomBspNodePainter.unitsPerPixel(middle, height, view, near);
             // The polygon goes counterclockwise, so the inside of an edge is at its left
             self.addLabel(
-                out,
+                outRef,
                 middle.subtract(self.rightOf(start, end).multiply(distance)),
                 height,
-                camera,
+                cameraRef,
                 "node " + String(boundary.getEdgePartitionNode(i)),
                 self.CYAN,
             );
@@ -209,11 +211,12 @@ export class DoomBspLeafPainter {
     the first one in white, those of its line segments in yellow and those of its openings in cyan. The row of a line
     segment of the leaf may be white too, as the first one, which the viewer of the line segments uses to point to the
     selected one.
-    @param out list that receives the labels, in pixels of the viewport from its upper left corner
+    @param outRef list that receives the labels, in pixels of the viewport from its upper left corner
     @param selectedLineSegment the index of that line segment in DoomMap.getLineSegments(), or -1 for none
     */
+    /// BORROW: `outRef`: valid during the call
     public static paintHud(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         map: DoomMap,
         boundary: DoomBspLeafBoundary,
         selectedLineSegment = -1,
@@ -225,7 +228,7 @@ export class DoomBspLeafPainter {
         for (let i = 0; i < rows.size(); i++) {
             const white = i === 0 || (i === selectedRow && i <= walls);
             const color = white ? self.WHITE : i <= walls ? self.YELLOW : self.CYAN;
-            out.addOverlayLabel(
+            outRef.addOverlayLabel(
                 self.HUD_MARGIN,
                 self.HUD_TOP + (i + 1) * self.HUD_ROW_HEIGHT,
                 rows.get(i),
@@ -305,14 +308,15 @@ export class DoomBspLeafPainter {
         return Math.max(0, Math.min(leaf.getLineSegmentCount(), available));
     }
 
-    private static isWideOnTheScreen(boundary: DoomBspLeafBoundary, height: number, camera: Camera): boolean {
+    /// BORROW: `cameraRef`: valid during the call
+    private static isWideOnTheScreen(boundary: DoomBspLeafBoundary, height: number, cameraRef: Camera): boolean {
         let minimumX = Number.MAX_VALUE;
         let minimumY = Number.MAX_VALUE;
         let maximumX = -Number.MAX_VALUE;
         let maximumY = -Number.MAX_VALUE;
         for (let i = 0; i < boundary.getEdgeCount(); i++) {
             const corner = boundary.getEdgeStart(i);
-            const pixel = camera.projectPoint(new Vector3Dd(corner.x(), corner.y(), height));
+            const pixel = cameraRef.projectPoint(new Vector3Dd(corner.x(), corner.y(), height));
             if (pixel === null) {
                 return false;
             }
@@ -325,17 +329,18 @@ export class DoomBspLeafPainter {
         return maximumX - minimumX >= minimum && maximumY - minimumY >= minimum;
     }
 
+    /// BORROW: `outRef`, `cameraRef`: valid during the call
     private static addLabel(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         point: Vector2Dd,
         height: number,
-        camera: Camera,
+        cameraRef: Camera,
         text: string,
         color: ColorRgb,
     ): void {
-        const pixel = camera.projectPoint(new Vector3Dd(point.x(), point.y(), height));
+        const pixel = cameraRef.projectPoint(new Vector3Dd(point.x(), point.y(), height));
         if (pixel !== null) {
-            out.addOverlayLabel(
+            outRef.addOverlayLabel(
                 pixel.x(),
                 pixel.y(),
                 text,
@@ -346,18 +351,20 @@ export class DoomBspLeafPainter {
         }
     }
 
-    private static addAll(out: Gizmo3DDrawList, triangles: ArrayList<Vector3Dd>, color: ColorRgb): void {
-        if (!triangles.isEmpty()) {
-            out.addTriangles(triangles.toArray(), color, 1.0);
-            triangles.clear();
+    /// BORROW: `outRef`, `trianglesRef`: valid during the call
+    private static addAll(outRef: Gizmo3DDrawList, trianglesRef: ArrayList<Vector3Dd>, color: ColorRgb): void {
+        if (!trianglesRef.isEmpty()) {
+            outRef.addTriangles(trianglesRef.toArray(), color, 1.0);
+            trianglesRef.clear();
         }
     }
 
     /**
     The dashes of an edge, from its start, each one as long as the gap after it
     */
+    /// BORROW: `trianglesRef`: valid during the call
     private static addDashes(
-        triangles: ArrayList<Vector3Dd>,
+        trianglesRef: ArrayList<Vector3Dd>,
         start: Vector2Dd,
         end: Vector2Dd,
         height: number,
@@ -378,7 +385,7 @@ export class DoomBspLeafPainter {
         const along = end.subtract(start).multiply(1.0 / length);
         for (let from = 0.0; from < length; from += 2.0 * dash) {
             DoomBspNodePainter.addBand(
-                triangles,
+                trianglesRef,
                 start.add(along.multiply(from)),
                 start.add(along.multiply(Math.min(length, from + dash))),
                 height,
@@ -393,8 +400,9 @@ export class DoomBspLeafPainter {
     /**
     The mark of a line segment, from its middle into the leaf at its right
     */
+    /// BORROW: `trianglesRef`: valid during the call
     private static addMark(
-        triangles: ArrayList<Vector3Dd>,
+        trianglesRef: ArrayList<Vector3Dd>,
         start: Vector2Dd,
         end: Vector2Dd,
         height: number,
@@ -412,7 +420,7 @@ export class DoomBspLeafPainter {
             self.MARK_PROPORTION * length,
         );
         DoomBspNodePainter.addBand(
-            triangles,
+            trianglesRef,
             middle,
             middle.add(self.rightOf(start, end).multiply(markLength)),
             height,

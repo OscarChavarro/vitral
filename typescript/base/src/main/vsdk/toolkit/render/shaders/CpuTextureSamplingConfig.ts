@@ -16,31 +16,33 @@ export class CpuTextureSamplingConfig {
         CpuTextureSamplingConfig.textureOffsetVTexels = vTexels;
     }
 
-    public static sample(texture: Image | null, u: number, v: number): ColorRgb | null {
-        if (texture === null) {
+    /// BORROW: `textureRef`: valid during the call
+    public static sample(textureRef: Image | null, u: number, v: number): ColorRgb | null {
+        if (textureRef === null) {
             return null;
         }
         let du = 0.0;
         let dv = 0.0;
-        const width: number = texture.getXSize();
-        const height: number = texture.getYSize();
+        const width: number = textureRef.getXSize();
+        const height: number = textureRef.getYSize();
         if (width > 0) {
             du = CpuTextureSamplingConfig.textureOffsetUTexels / width;
         }
         if (height > 0) {
             dv = CpuTextureSamplingConfig.textureOffsetVTexels / height;
         }
-        return texture.getColorRgbBiLinear(u + du, v + dv);
+        return textureRef.getColorRgbBiLinear(u + du, v + dv);
     }
 
-    public static sampleNormal(normalMap: NormalMap | null, u: number, v: number): Vector3Dd | null {
-        if (normalMap === null) {
+    /// BORROW: `normalMapRef`: valid during the call
+    public static sampleNormal(normalMapRef: NormalMap | null, u: number, v: number): Vector3Dd | null {
+        if (normalMapRef === null) {
             return null;
         }
         let du = 0.0;
         let dv = 0.0;
-        const width: number = normalMap.getXSize();
-        const height: number = normalMap.getYSize();
+        const width: number = normalMapRef.getXSize();
+        const height: number = normalMapRef.getYSize();
         if (width > 0) {
             du = CpuTextureSamplingConfig.NORMAL_OFFSET_U_TEXELS / width;
         }
@@ -48,6 +50,6 @@ export class CpuTextureSamplingConfig {
             dv = CpuTextureSamplingConfig.NORMAL_OFFSET_V_TEXELS / height;
         }
         // Java calls the getNormal(double, double) overload, which is getNormalAt here
-        return normalMap.getNormalAt(u + du, v + dv);
+        return normalMapRef.getNormalAt(u + du, v + dv);
     }
 }

@@ -104,14 +104,15 @@ export class DoomLineSideElevationPainter {
     /**
     Adds what is behind the images of the parts
     */
+    /// BORROW: `outRef`: valid during the call
     public static paintBackground(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         elevation: DoomLineSideElevation,
         viewportWidth: number,
         viewportHeight: number,
     ): void {
         const scale = DoomLineSideElevationPainter.getScale(elevation, viewportWidth, viewportHeight);
-        out.addOverlayRectangle(
+        outRef.addOverlayRectangle(
             DoomLineSideElevationPainter.getLeft(elevation, viewportWidth, scale),
             DoomLineSideElevationPainter.MARGIN + DoomLineSideElevationPainter.NAME_HEIGHT,
             elevation.getLength() * scale,
@@ -126,21 +127,22 @@ export class DoomLineSideElevationPainter {
                     viewportWidth,
                     viewportHeight,
                 );
-                out.addOverlayRectangle(r[0], r[1], r[2] - r[0], r[3] - r[1], DoomLineSideElevationPainter.MISSING);
+                outRef.addOverlayRectangle(r[0], r[1], r[2] - r[0], r[3] - r[1], DoomLineSideElevationPainter.MISSING);
             }
         }
     }
 
     /**
     Adds the frame of the wall, with its name and its size over it
-    @param measurer measures the text as the backend draws it, to keep it in the viewport
+    @param measurerRef measures the text as the backend draws it, to keep it in the viewport
     */
+    /// BORROW: `outRef`, `measurerRef`: valid during the call
     public static paintFrame(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         elevation: DoomLineSideElevation,
         viewportWidth: number,
         viewportHeight: number,
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): void {
         const scale = DoomLineSideElevationPainter.getScale(elevation, viewportWidth, viewportHeight);
         const left = DoomLineSideElevationPainter.getLeft(elevation, viewportWidth, scale);
@@ -149,15 +151,15 @@ export class DoomLineSideElevationPainter {
         const bottom = top + elevation.getHeight() * scale;
         const color = DoomLineSideElevationPainter.YELLOW;
         const width = DoomLineSideElevationPainter.FRAME_WIDTH;
-        out.addOverlayLine(left, top, right, top, color, width);
-        out.addOverlayLine(right, top, right, bottom, color, width);
-        out.addOverlayLine(right, bottom, left, bottom, color, width);
-        out.addOverlayLine(left, bottom, left, top, color, width);
+        outRef.addOverlayLine(left, top, right, top, color, width);
+        outRef.addOverlayLine(right, top, right, bottom, color, width);
+        outRef.addOverlayLine(right, bottom, left, bottom, color, width);
+        outRef.addOverlayLine(left, bottom, left, top, color, width);
 
         const name = DoomLineSideElevationPainter.getName(elevation);
-        const half = measurer.getTextWidth(name, DoomLineSideElevationPainter.FONT_SIZE) / 2.0;
+        const half = measurerRef.getTextWidth(name, DoomLineSideElevationPainter.FONT_SIZE) / 2.0;
         const center = (left + right) / 2.0;
-        out.addOverlayLabel(
+        outRef.addOverlayLabel(
             center + half > right ? right - half : center,
             DoomLineSideElevationPainter.MARGIN + DoomLineSideElevationPainter.NAME_HEIGHT / 2.0,
             name,
@@ -166,14 +168,14 @@ export class DoomLineSideElevationPainter {
             Gizmo2DDrawList.Alignment.CENTER,
         );
         DoomLineSideElevationPainter.paintTextureNames(
-            out,
+            outRef,
             elevation,
             left,
             DoomLineSideElevationPainter.calculateTextureNameHeights(elevation, scale),
-            measurer,
+            measurerRef,
         );
         if (elevation.getParts().size() === 0) {
-            out.addOverlayLabel(
+            outRef.addOverlayLabel(
                 center,
                 (top + bottom) / 2.0,
                 DoomLineSideElevationPainter.OPENING,
@@ -212,29 +214,30 @@ export class DoomLineSideElevationPainter {
     /**
     Adds the names of the textures of the parts that are seen, at the left of the frame and over black
     */
+    /// BORROW: `outRef`, `heightsRef`, `measurerRef`: valid during the call
     private static paintTextureNames(
-        out: Gizmo2DDrawList,
+        outRef: Gizmo2DDrawList,
         elevation: DoomLineSideElevation,
         left: number,
-        heights: readonly [number, number, number],
-        measurer: InputGizmo2DPainter.TextMeasurer,
+        heightsRef: readonly [number, number, number],
+        measurerRef: InputGizmo2DPainter.TextMeasurer,
     ): void {
         for (let i = DoomMapDynamicState.UPPER; i <= DoomMapDynamicState.LOWER; i++) {
-            const height = heights[i]!;
+            const height = heightsRef[i]!;
             if (Number.isNaN(height)) {
                 continue;
             }
             const name = elevation.getTextureName(i);
-            const width = measurer.getTextWidth(name, DoomLineSideElevationPainter.FONT_SIZE);
+            const width = measurerRef.getTextWidth(name, DoomLineSideElevationPainter.FONT_SIZE);
             const right = left - DoomLineSideElevationPainter.NAME_GAP;
-            out.addOverlayRectangle(
+            outRef.addOverlayRectangle(
                 right - width - 4.0,
                 height - DoomLineSideElevationPainter.NAME_STEP / 2.0,
                 width + 8.0,
                 DoomLineSideElevationPainter.NAME_STEP,
                 DoomLineSideElevationPainter.BLACK,
             );
-            out.addOverlayLabel(
+            outRef.addOverlayLabel(
                 right - width / 2.0,
                 height,
                 name,

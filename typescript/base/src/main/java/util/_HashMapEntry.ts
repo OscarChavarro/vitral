@@ -1,12 +1,15 @@
 export class _HashMapEntry<K, V> {
     private key: K;
     private value: V;
-    private next: _HashMapEntry<K, V> | null;
+    /// ARENA: next entry of the same bucket of the `HashMap`; held until `HashMap.clear` or `HashMap.remove`
+    private nextRef: _HashMapEntry<K, V> | null;
 
-    public constructor(inKey: K, inValue: V, inNext: _HashMapEntry<K, V> | null) {
+    /// ARENA: `inNextRef`: entry of the same bucket of the `HashMap`, or null; held until `HashMap.clear` or
+    /// `HashMap.remove`
+    public constructor(inKey: K, inValue: V, inNextRef: _HashMapEntry<K, V> | null) {
         this.key = inKey;
         this.value = inValue;
-        this.next = inNext;
+        this.nextRef = inNextRef;
     }
 
     public getKey(): K {
@@ -17,7 +20,9 @@ export class _HashMapEntry<K, V> {
         return this.value;
     }
 
+    /// ARENA (return): entry of the same bucket of the `HashMap`, or null; held until `HashMap.clear` or
+    /// `HashMap.remove`
     public getNext(): _HashMapEntry<K, V> | null {
-        return this.next;
+        return this.nextRef;
     }
 }

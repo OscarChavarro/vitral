@@ -8,15 +8,16 @@ export class ClusterLink {
     private readonly pair: ClusterPair;
     private readonly transport: ClusterTransport;
 
+    /// BORROW: `visibilityQueryRef`, `scratchRef`: valid during the call
     public constructor(
         inPair: ClusterPair,
-        visibilityQuery: GalerkinVisibilityQuery,
-        scratch: WorkerScratch,
+        visibilityQueryRef: GalerkinVisibilityQuery,
+        scratchRef: WorkerScratch,
         epsilon: number,
     ) {
         this.pair = inPair;
         this.transport = new ClusterTransport();
-        this.transport.evaluate(this.pair, visibilityQuery, scratch, epsilon);
+        this.transport.evaluate(this.pair, visibilityQueryRef, scratchRef, epsilon);
     }
 
     public getPair(): ClusterPair {

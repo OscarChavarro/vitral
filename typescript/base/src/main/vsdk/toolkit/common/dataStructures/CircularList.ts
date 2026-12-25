@@ -11,10 +11,11 @@ export class CircularList<T> extends CircularListBase {
     }
 
     public removeAll(): void {
-        let link = this.remove() as CircularListNode<T> | null;
-        while (link !== null) {
-            link.setNextLink(null);
-            link = this.remove() as CircularListNode<T> | null;
+        /// ARENA: result of `CircularListBase.remove`; valid in this function
+        let linkRef = this.remove() as CircularListNode<T> | null;
+        while (linkRef !== null) {
+            linkRef.setNextLink(null);
+            linkRef = this.remove() as CircularListNode<T> | null;
         }
     }
 
@@ -22,6 +23,7 @@ export class CircularList<T> extends CircularListBase {
         super.clear();
     }
 
+    /// BORROW (return): this object
     public baseList(): CircularListBase {
         return this;
     }

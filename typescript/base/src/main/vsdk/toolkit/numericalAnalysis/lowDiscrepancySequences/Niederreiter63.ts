@@ -373,15 +373,16 @@ export class Niederreiter63 {
     rmsb2: see NiederreiterCore32.nextInRange. Returns false, with index[0] and
     point unchanged, when the NBITS-bit index range is exhausted
     */
+    /// BORROW: `indexRef`: valid during the call
     public getNextPointInRange(
-        index: Niederreiter63.Index[],
+        indexRef: Niederreiter63.Index[],
         direction: number,
         nmsb: number,
         msb1: Niederreiter63.Index,
         rmsb2: Niederreiter63.Index,
         point: Niederreiter63.Point,
     ): boolean {
-        return this.core.nextInRange(index, direction, nmsb, msb1, rmsb2, point);
+        return this.core.nextInRange(indexRef, direction, nmsb, msb1, rmsb2, point);
     }
 
     /** NBITS-bit base-2 radical inverse of n */
@@ -390,8 +391,9 @@ export class Niederreiter63 {
     }
 
     /** Folds a point of the unit square onto the standard triangle (0, 0), (1, 0), (0, 1) */
-    public foldSample(xi1: Niederreiter63.Index[], xi2: Niederreiter63.Index[]): void {
-        this.core.foldSample(xi1, xi2);
+    /// BORROW: `xi1Ref`, `xi2Ref`: valid during the call
+    public foldSample(xi1Ref: Niederreiter63.Index[], xi2Ref: Niederreiter63.Index[]): void {
+        this.core.foldSample(xi1Ref, xi2Ref);
     }
 }
 

@@ -16,15 +16,16 @@ export class MaximumRadianceAccumulator implements ClusterLeafOperation {
         return this.accumulatedRadiance;
     }
 
-    public apply(galerkinElement: GalerkinElement, galerkinState: GalerkinState, _epsilon: number): void {
+    /// BORROW: `galerkinElementRef`, `galerkinStateRef`: valid during the call
+    public apply(galerkinElementRef: GalerkinElement, galerkinStateRef: GalerkinState, _epsilon: number): void {
         let rad: ColorRgbMutable;
         if (
-            galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL ||
-            galerkinState.isJacobi()
+            galerkinStateRef.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL ||
+            galerkinStateRef.isJacobi()
         ) {
-            rad = (galerkinElement.getRadiance() as ColorRgbMutable[])[0]!;
+            rad = (galerkinElementRef.getRadiance() as ColorRgbMutable[])[0]!;
         } else {
-            rad = (galerkinElement.getUnShotRadiance() as ColorRgbMutable[])[0]!;
+            rad = (galerkinElementRef.getUnShotRadiance() as ColorRgbMutable[])[0]!;
         }
         this.accumulatedRadiance.maximum(this.accumulatedRadiance, rad);
     }

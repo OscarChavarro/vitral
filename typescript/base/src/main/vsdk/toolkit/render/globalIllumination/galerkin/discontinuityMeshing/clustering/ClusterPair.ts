@@ -22,9 +22,10 @@ export class ClusterPair {
         return this.source;
     }
 
-    private static appendDisjoint(receiver: ClusterEndpoint, source: ClusterEndpoint, output: ClusterPair[]): void {
+    /// BORROW: `outputRef`: valid during the call
+    private static appendDisjoint(receiver: ClusterEndpoint, source: ClusterEndpoint, outputRef: ClusterPair[]): void {
         if (receiver.getLastFace() < source.getFirstFace() || source.getLastFace() < receiver.getFirstFace()) {
-            output.push(new ClusterPair(receiver, source));
+            outputRef.push(new ClusterPair(receiver, source));
             return;
         }
         // Both endpoints are triangles on the same patch: phase 1 excludes them.
@@ -33,19 +34,21 @@ export class ClusterPair {
         }
         if (receiver.getCluster() !== null) {
             for (let i = 0; i < receiver.getNumberOfChildren(); i++) {
-                ClusterPair.appendDisjoint(receiver.getChild(i), source, output);
+                ClusterPair.appendDisjoint(receiver.getChild(i), source, outputRef);
             }
         } else {
             for (let i = 0; i < source.getNumberOfChildren(); i++) {
-                ClusterPair.appendDisjoint(receiver, source.getChild(i), output);
+                ClusterPair.appendDisjoint(receiver, source.getChild(i), outputRef);
             }
         }
     }
 
-    public static buildInitial(root: ClusterNode | null, output: ClusterPair[]): void {
-        output.length = 0;
-        if (root !== null) {
-            ClusterPair.appendDisjoint(new ClusterEndpoint(root), new ClusterEndpoint(root), output);
+    /// ARENA: `rootRef`: node of the `ClusterHierarchy` of the solver; released with the hierarchy
+    /// BORROW: `outputRef`: valid during the call
+    public static buildInitial(rootRef: ClusterNode | null, outputRef: ClusterPair[]): void {
+        outputRef.length = 0;
+        if (rootRef !== null) {
+            ClusterPair.appendDisjoint(new ClusterEndpoint(rootRef), new ClusterEndpoint(rootRef), outputRef);
         }
     }
 }

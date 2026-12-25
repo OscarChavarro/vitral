@@ -74,14 +74,16 @@ export class TranslateGizmoInteractionTechnique {
     private static readonly MOVE_ALONG_AXIS = 1;
     private static readonly MOVE_OVER_PLANE = 2;
 
-    private readonly gizmo: TranslateGizmo;
+    /// BORROW: gizmo of the caller; must outlive this technique
+    private readonly gizmoRef: TranslateGizmo;
 
     private lastDeltaPosition: Vector3Dd;
     private active: boolean;
 
     // State of the gesture in course (drag confined to a viewport)
     private cursorWrapEnabled: boolean;
-    private dragViewport: Viewport | null = null;
+    /// BORROW: viewport of the current drag, of the caller; null without a drag
+    private dragViewportRef: Viewport | null = null;
     private dragSelection = TranslateGizmo.NULL_GROUP;
     private wrappingSuspended = false;
     private wrapOffsetX = 0;
@@ -95,10 +97,11 @@ export class TranslateGizmoInteractionTechnique {
     private pendingWarp: CursorWarp | null = null;
 
     /**
-    @param gizmo gizmo manipulated by this technique
+    @param gizmoRef gizmo manipulated by this technique
     */
-    public constructor(gizmo: TranslateGizmo) {
-        this.gizmo = gizmo;
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef`
+    public constructor(gizmoRef: TranslateGizmo) {
+        this.gizmoRef = gizmoRef;
         this.lastDeltaPosition = new Vector3Dd();
         this.active = false;
         this.cursorWrapEnabled = false;
@@ -108,8 +111,9 @@ export class TranslateGizmoInteractionTechnique {
     /**
     @return the gizmo manipulated by this technique
     */
+    /// BORROW (return): attribute `gizmoRef`
     public getGizmo(): TranslateGizmo {
-        return this.gizmo;
+        return this.gizmoRef;
     }
 
     /**
@@ -119,7 +123,7 @@ export class TranslateGizmoInteractionTechnique {
     not process it as any other command
     */
     public isInputGizmoKey(keyEvent: KeyEvent): boolean {
-        return this.gizmo.getInputGizmo().consumesKey(keyEvent);
+        return this.gizmoRef.getInputGizmo().consumesKey(keyEvent);
     }
 
     /**
@@ -135,8 +139,9 @@ export class TranslateGizmoInteractionTechnique {
     is no gesture in course, that is, if the button was not pressed over a
     handle of the gizmo or it has been released
     */
+    /// BORROW (return): attribute `dragViewportRef`
     public getDragViewport(): Viewport | null {
-        return this.dragViewport;
+        return this.dragViewportRef;
     }
 
     /**
@@ -161,10 +166,11 @@ export class TranslateGizmoInteractionTechnique {
     none. The request is discarded after being returned.
     */
     public consumeCursorWarp(): CursorWarp | null {
-        const warp: CursorWarp | null = this.pendingWarp;
+        /// BORROW: attribute `pendingWarp`; valid in this function
+        const warpRef: CursorWarp | null = this.pendingWarp;
 
         this.pendingWarp = null;
-        return warp;
+        return warpRef;
     }
 
     public processMouseEvent(_mouseEvent: MouseEvent): boolean {
@@ -174,54 +180,55 @@ export class TranslateGizmoInteractionTechnique {
     public processKeyPressedEvent(keyEvent: KeyEvent): boolean {
         let updateNeeded = false;
 
-        this.gizmo.setSelectedResizing(true);
-        this.gizmo.updateGeometryState();
+        this.gizmoRef.setSelectedResizing(true);
+        this.gizmoRef.updateGeometryState();
 
-        const inputGizmo: InputGizmo = this.gizmo.getInputGizmo();
+        /// BORROW: result of `TranslateGizmo.getInputGizmo`; valid in this function
+        const inputGizmoRef: InputGizmo = this.gizmoRef.getInputGizmo();
 
-        if (inputGizmo.processKeyPressedEvent(keyEvent)) {
-            if (inputGizmo.consumeCommit()) {
-                const target: number[] = inputGizmo.getValuesWithEdits();
+        if (inputGizmoRef.processKeyPressedEvent(keyEvent)) {
+            if (inputGizmoRef.consumeCommit()) {
+                const target: number[] = inputGizmoRef.getValuesWithEdits();
 
-                inputGizmo.cancelEditing();
-                this.gizmo.setPosition(new Vector3Dd(target[0]!, target[1]!, target[2]!));
+                inputGizmoRef.cancelEditing();
+                this.gizmoRef.setPosition(new Vector3Dd(target[0]!, target[1]!, target[2]!));
                 return true;
             }
             return false;
         }
 
         if (keyEvent.getUnicodeId() !== KeyEvent.KEY_NONE) {
-            const p: Vector3Dd = this.gizmo.getPosition();
+            const p: Vector3Dd = this.gizmoRef.getPosition();
             const isMovementKey: boolean = "xXyYzZ".indexOf(String.fromCharCode(keyEvent.getUnicodeId())) >= 0;
             const step: number = TranslateGizmoInteractionTechnique.KEY_MOVEMENT_STEP;
 
             if (isMovementKey) {
-                this.gizmo.getInputGizmo().cancelEditing();
+                this.gizmoRef.getInputGizmo().cancelEditing();
             }
 
             switch (keyEvent.getUnicodeId()) {
                 case KeyEvent.charCode("x"):
-                    this.gizmo.setPosition(new Vector3Dd(p.x() - step, p.y(), p.z()));
+                    this.gizmoRef.setPosition(new Vector3Dd(p.x() - step, p.y(), p.z()));
                     updateNeeded = true;
                     break;
                 case KeyEvent.charCode("X"):
-                    this.gizmo.setPosition(new Vector3Dd(p.x() + step, p.y(), p.z()));
+                    this.gizmoRef.setPosition(new Vector3Dd(p.x() + step, p.y(), p.z()));
                     updateNeeded = true;
                     break;
                 case KeyEvent.charCode("y"):
-                    this.gizmo.setPosition(new Vector3Dd(p.x(), p.y() - step, p.z()));
+                    this.gizmoRef.setPosition(new Vector3Dd(p.x(), p.y() - step, p.z()));
                     updateNeeded = true;
                     break;
                 case KeyEvent.charCode("Y"):
-                    this.gizmo.setPosition(new Vector3Dd(p.x(), p.y() + step, p.z()));
+                    this.gizmoRef.setPosition(new Vector3Dd(p.x(), p.y() + step, p.z()));
                     updateNeeded = true;
                     break;
                 case KeyEvent.charCode("z"):
-                    this.gizmo.setPosition(new Vector3Dd(p.x(), p.y(), p.z() - step));
+                    this.gizmoRef.setPosition(new Vector3Dd(p.x(), p.y(), p.z() - step));
                     updateNeeded = true;
                     break;
                 case KeyEvent.charCode("Z"):
-                    this.gizmo.setPosition(new Vector3Dd(p.x(), p.y(), p.z() + step));
+                    this.gizmoRef.setPosition(new Vector3Dd(p.x(), p.y(), p.z() + step));
                     updateNeeded = true;
                     break;
                 default:
@@ -243,19 +250,20 @@ export class TranslateGizmoInteractionTechnique {
     is going to move the gizmo); without it, the gesture is not confined to
     any viewport.
     @param e event with coordinates relative to the viewport
-    @param viewport viewport where the button was pressed, if the gesture is
+    @param viewportRef viewport where the button was pressed, if the gesture is
     confined to it
     @return false (a press never changes the gizmo)
     */
-    public processMousePressedEvent(e: MouseEvent, viewport?: Viewport | null): boolean {
-        if (viewport === undefined) {
+    /// BORROW: `viewportRef`: kept in attribute `dragViewportRef`
+    public processMousePressedEvent(e: MouseEvent, viewportRef?: Viewport | null): boolean {
+        if (viewportRef === undefined) {
             return this.processUnconfinedMousePressedEvent(e);
         }
         const changed: boolean = this.processUnconfinedMousePressedEvent(e);
 
-        if (viewport !== null && this.gizmo.getCurrentSelection() !== TranslateGizmo.NULL_GROUP) {
-            this.dragViewport = viewport;
-            this.dragSelection = this.gizmo.getCurrentSelection();
+        if (viewportRef !== null && this.gizmoRef.getCurrentSelection() !== TranslateGizmo.NULL_GROUP) {
+            this.dragViewportRef = viewportRef;
+            this.dragSelection = this.gizmoRef.getCurrentSelection();
             this.lastVirtualX = e.getX();
             this.lastVirtualY = e.getY();
         }
@@ -269,35 +277,35 @@ export class TranslateGizmoInteractionTechnique {
         if (p === null) {
             this.lastDeltaPosition = new Vector3Dd();
         } else {
-            this.lastDeltaPosition = p.subtract(this.gizmo.getPosition());
+            this.lastDeltaPosition = p.subtract(this.gizmoRef.getPosition());
         }
         return false;
     }
 
     public processMouseReleasedEvent(_e: MouseEvent): boolean {
         this.endGesture();
-        this.gizmo.setSelectedResizing(true);
-        this.gizmo.updateGeometryState();
+        this.gizmoRef.setSelectedResizing(true);
+        this.gizmoRef.updateGeometryState();
         return true;
     }
 
     public processMouseClickedEvent(e: MouseEvent): boolean {
-        this.gizmo.setSelectedResizing(true);
-        this.gizmo.updateGeometryState();
+        this.gizmoRef.setSelectedResizing(true);
+        this.gizmoRef.updateGeometryState();
 
-        const previousSelection: number = this.gizmo.getCurrentSelection();
+        const previousSelection: number = this.gizmoRef.getCurrentSelection();
         let selection: number = this.calculateSelection(e.getX(), e.getY());
 
         if (selection === TranslateGizmo.NULL_GROUP) {
             selection = previousSelection;
         }
-        this.gizmo.setPersistentSelection(selection);
+        this.gizmoRef.setPersistentSelection(selection);
 
         return selection !== previousSelection;
     }
 
     public processMouseMovedEvent(e: MouseEvent): boolean {
-        if (this.dragViewport !== null) {
+        if (this.dragViewportRef !== null) {
             // The selection of the gizmo is fixed while dragging. Moved events
             // still can come (i.e. when the cursor is placed by the caller)
             // and they inform the cursor arrived to its new position
@@ -305,13 +313,13 @@ export class TranslateGizmoInteractionTechnique {
             return false;
         }
 
-        this.gizmo.setSelectedResizing(true);
-        this.gizmo.updateGeometryState();
+        this.gizmoRef.setSelectedResizing(true);
+        this.gizmoRef.updateGeometryState();
 
-        const previousSelection: number = this.gizmo.getCurrentSelection();
+        const previousSelection: number = this.gizmoRef.getCurrentSelection();
         const selection: number = this.calculateSelection(e.getX(), e.getY());
 
-        this.gizmo.setVolatileSelection(selection);
+        this.gizmoRef.setVolatileSelection(selection);
 
         return selection !== previousSelection;
     }
@@ -319,7 +327,7 @@ export class TranslateGizmoInteractionTechnique {
     public processMouseDraggedEvent(e: MouseEvent): boolean {
         let event: MouseEvent | null = e;
 
-        if (this.dragViewport !== null) {
+        if (this.dragViewportRef !== null) {
             event = this.toVirtualEvent(e);
             if (event === null) {
                 // Old event, received before the cursor arrives to its new place
@@ -332,9 +340,9 @@ export class TranslateGizmoInteractionTechnique {
             return false;
         }
 
-        this.gizmo.getInputGizmo().cancelEditing();
-        this.gizmo.setPosition(p.subtract(this.lastDeltaPosition));
-        this.gizmo.setSelectedResizing(false);
+        this.gizmoRef.getInputGizmo().cancelEditing();
+        this.gizmoRef.setPosition(p.subtract(this.lastDeltaPosition));
+        this.gizmoRef.setSelectedResizing(false);
         return true;
     }
 
@@ -343,7 +351,7 @@ export class TranslateGizmoInteractionTechnique {
     }
 
     private endGesture(): void {
-        this.dragViewport = null;
+        this.dragViewportRef = null;
         this.dragSelection = TranslateGizmo.NULL_GROUP;
         this.wrappingSuspended = false;
         this.wrapOffsetX = 0;
@@ -363,12 +371,12 @@ export class TranslateGizmoInteractionTechnique {
     @return true if the technique was not waiting for the cursor or it arrived
     */
     private checkWarpArrival(x: number, y: number): boolean {
-        if (!this.awaitingWarp || this.dragViewport === null) {
+        if (!this.awaitingWarp || this.dragViewportRef === null) {
             return true;
         }
         const tolerance: number = Math.max(
             TranslateGizmoInteractionTechnique.MIN_WARP_ARRIVAL_TOLERANCE,
-            Math.trunc(Math.min(this.dragViewport.getPixelSizeX(), this.dragViewport.getPixelSizeY()) / 4),
+            Math.trunc(Math.min(this.dragViewportRef.getPixelSizeX(), this.dragViewportRef.getPixelSizeY()) / 4),
         );
 
         if (Math.abs(x - this.warpTargetX) <= tolerance && Math.abs(y - this.warpTargetY) <= tolerance) {
@@ -386,11 +394,12 @@ export class TranslateGizmoInteractionTechnique {
     ignored
     */
     private toVirtualEvent(e: MouseEvent): MouseEvent | null {
-        const dragViewport: Viewport = this.dragViewport!;
+        /// BORROW: attribute `dragViewportRef`; valid in this function
+        const dragViewportRef: Viewport = this.dragViewportRef!;
         const x: number = e.getX();
         const y: number = e.getY();
-        const width: number = dragViewport.getPixelSizeX();
-        const height: number = dragViewport.getPixelSizeY();
+        const width: number = dragViewportRef.getPixelSizeX();
+        const height: number = dragViewportRef.getPixelSizeY();
 
         if (this.awaitingWarp) {
             if (this.checkWarpArrival(x, y)) {
@@ -450,11 +459,12 @@ export class TranslateGizmoInteractionTechnique {
     @return one of the `*_GROUP` constants of the gizmo
     */
     private calculateSelection(x: number, y: number): number {
-        const camera: Camera = this.gizmo.getCamera();
-        const elements: SimpleBody[] = this.gizmo.getElements();
+        /// BORROW: result of `TranslateGizmo.getCamera`; valid in this function
+        const cameraRef: Camera = this.gizmoRef.getCamera();
+        const elements: SimpleBody[] = this.gizmoRef.getElements();
 
-        camera.updateVectors();
-        let r: Ray = new CameraRaySampler(camera).generateRay(x, y);
+        cameraRef.updateVectors();
+        let r: Ray = new CameraRaySampler(cameraRef).generateRay(x, y);
         let nearestDistance: number = Number.MAX_VALUE;
         let nearestElement = -1;
         let index = 1;
@@ -462,9 +472,11 @@ export class TranslateGizmoInteractionTechnique {
         // Box elements are only for display, they do not affect selections
         for (let i = 0; index <= TranslateGizmo.XZX_SEGMENT_ELEMENT && i < elements.length; index++, i++) {
             r = r.withT(Number.MAX_VALUE);
-            const element: SimpleBody = elements[i]!;
+            /// BORROW: element of `elements`; valid in this function
+            const elementRef: SimpleBody = elements[i]!;
 
-            const hit: Ray | null = element.getGeometry() !== null ? element.doIntersectionFirstHit(r) : null;
+            /// OWN: released at the end of this function
+            const hit: Ray | null = elementRef.getGeometry() !== null ? elementRef.doIntersectionFirstHit(r) : null;
             if (hit !== null && hit.getT() < nearestDistance) {
                 nearestDistance = hit.getT();
                 nearestElement = index;
@@ -513,9 +525,10 @@ export class TranslateGizmoInteractionTechnique {
     does not define a point for it
     */
     private calculateInteractionPoint(e: MouseEvent): Vector3Dd | null {
-        const camera: Camera = this.gizmo.getCamera();
+        /// BORROW: result of `TranslateGizmo.getCamera`; valid in this function
+        const cameraRef: Camera = this.gizmoRef.getCamera();
         let v: Vector3Dd | null = null;
-        const group: number = this.dragViewport !== null ? this.dragSelection : this.gizmo.getCurrentSelection();
+        const group: number = this.dragViewportRef !== null ? this.dragSelection : this.gizmoRef.getCurrentSelection();
         let technique: number;
 
         switch (group) {
@@ -552,19 +565,20 @@ export class TranslateGizmoInteractionTechnique {
             return null;
         }
 
-        const o: Vector3Dd = this.gizmo.getPosition();
+        const o: Vector3Dd = this.gizmoRef.getPosition();
         const mouseX: number = e.getX();
         const mouseY: number = e.getY();
 
-        camera.updateVectors();
+        cameraRef.updateVectors();
 
         if (technique === TranslateGizmoInteractionTechnique.MOVE_OVER_PLANE) {
-            const r: Ray = new CameraRaySampler(camera).generateRay(mouseX, mouseY);
+            const r: Ray = new CameraRaySampler(cameraRef).generateRay(mouseX, mouseY);
 
             if (r.getDirection().dotProduct(v) > 0) {
                 v = v.multiply(-1);
             }
             const plane = new InfinitePlane(v, o);
+            /// OWN: released at the end of this function
             const hit: Ray | null = plane.doIntersectionFirstHit(r);
 
             if (hit === null) {
@@ -577,7 +591,7 @@ export class TranslateGizmoInteractionTechnique {
         // projector ray. It depends only on the cursor position (never on its
         // last movement), so it is continuous for perspective and orthogonal
         // cameras alike.
-        const r: Ray = new CameraRaySampler(camera).generateRay(mouseX, mouseY);
+        const r: Ray = new CameraRaySampler(cameraRef).generateRay(mouseX, mouseY);
         const axis: Vector3Dd = v.normalized();
         const rayDirection: Vector3Dd = r.getDirection().normalized();
         const w0: Vector3Dd = o.subtract(r.getOrigin());

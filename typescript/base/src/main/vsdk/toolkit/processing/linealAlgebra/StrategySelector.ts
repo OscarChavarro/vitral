@@ -9,6 +9,7 @@ export enum ComputeStrategy {
     GAUSS_CPU,
 }
 export class StrategySelector {
+    /// OWN (return): new object; the caller owns it
     public select(strategy: ComputeStrategy | null): LinearAlgebraBackend {
         switch (strategy) {
             case ComputeStrategy.LU_CPU:

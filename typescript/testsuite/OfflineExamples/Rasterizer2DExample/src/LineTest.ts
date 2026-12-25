@@ -14,11 +14,7 @@ export class LineTest {
     public static run(outputFileName: string, outputWidth: number, outputHeight: number): number {
         //-----------------------------------------------------------------
         let img: RGBImageUncompressed | null = null;
-        const color: RGBPixel = new RGBPixel();
-
-        color.r = -1;
-        color.g = 0;
-        color.b = 0;
+        const color: RGBPixel = new RGBPixel(-1, 0, 0);
 
         img = new RGBImageUncompressed();
         img.init(outputWidth, outputHeight);

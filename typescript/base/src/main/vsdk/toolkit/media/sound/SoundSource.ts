@@ -10,7 +10,8 @@ export interface SoundSource {
     of the device, one after the other. It has to write every sample, 0 for
     the silence.
     */
-    fill(samples: Int16Array, frames: number): void;
+    /// BORROW: `samplesRef`: valid during the call
+    fill(samplesRef: Int16Array, frames: number): void;
 
     /**
     Whether what it gives depends on what happens while it is heard, as the

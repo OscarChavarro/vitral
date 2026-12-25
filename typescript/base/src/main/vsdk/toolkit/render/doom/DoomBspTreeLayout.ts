@@ -104,9 +104,10 @@ export class DoomBspTreeLayout {
     /**
     Lays out the subtree of a box, and gives its contour: for each level from the one of the box, the left end and the
     right end of the subtree, relative to the center of the box
-    @param offsets receives the center of each child relative to the center of its parent
+    @param offsetsRef receives the center of each child relative to the center of its parent
     */
-    private contourOf(box: number, offsets: number[]): number[][] {
+    /// BORROW: `offsetsRef`: valid during the call
+    private contourOf(box: number, offsetsRef: number[]): number[][] {
         const half = this.getWidth(box) / 2.0;
         const left = this.leftBoxes[box]!;
         const right = this.rightBoxes[box]!;
@@ -115,18 +116,18 @@ export class DoomBspTreeLayout {
         }
         if (left === DoomBspTreeLayout.NO_BOX || right === DoomBspTreeLayout.NO_BOX) {
             const only = left === DoomBspTreeLayout.NO_BOX ? right : left;
-            offsets[only] = 0.0;
-            return DoomBspTreeLayout.withTop(this.contourOf(only, offsets), half);
+            offsetsRef[only] = 0.0;
+            return DoomBspTreeLayout.withTop(this.contourOf(only, offsetsRef), half);
         }
-        const leftContour = this.contourOf(left, offsets);
-        const rightContour = this.contourOf(right, offsets);
+        const leftContour = this.contourOf(left, offsetsRef);
+        const rightContour = this.contourOf(right, offsetsRef);
         let distance = 0.0;
         const common = Math.min(leftContour[0]!.length, rightContour[0]!.length);
         for (let level = 0; level < common; level++) {
             distance = Math.max(distance, leftContour[1]![level]! - rightContour[0]![level]! + DoomBspTreeLayout.GAP);
         }
-        offsets[left] = -distance / 2.0;
-        offsets[right] = distance / 2.0;
+        offsetsRef[left] = -distance / 2.0;
+        offsetsRef[right] = distance / 2.0;
 
         const levels = Math.max(leftContour[0]!.length, rightContour[0]!.length);
         const merged: number[][] = [new Array<number>(levels), new Array<number>(levels)];

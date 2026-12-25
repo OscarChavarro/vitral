@@ -65,8 +65,11 @@ export class ReaderMitTriangleGroup {
     }
 
     /** Adds the pending faces as one body and returns it, or null when none are pending. */
-    public flush(scene: SimpleScene, material: SimpleMaterial): SimpleBody | null {
+    /// BORROW: `sceneRef`, `materialRef`: valid during the call
+    /// BORROW (return): new body already owned by the scene, or null without triangles
+    public flush(sceneRef: SimpleScene, materialRef: SimpleMaterial): SimpleBody | null {
         if (this.triangles.isEmpty()) return null;
+        /// OWN: handed to `SceneSolid.setGeometry`
         const mesh = new TriangleMesh();
         mesh.initVertexPositionsArray(this.vertices.size());
         const positions = mesh.getVertexPositions()!;
@@ -81,10 +84,11 @@ export class ReaderMitTriangleGroup {
         mesh.setDoubleSided(true);
         // Prepare shared read-only normals before parallel ray tracing starts.
         mesh.calculateNormals();
+        /// OWN: handed to `SimpleScene.addBody`, returned to the caller
         const body = new SimpleBody();
         body.setGeometry(mesh);
-        body.setMaterial(new SimpleMaterial(material));
-        scene.addBody(body);
+        body.setMaterial(new SimpleMaterial(materialRef));
+        sceneRef.addBody(body);
         this.triangles.clear();
         return body;
     }

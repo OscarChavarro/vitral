@@ -74,6 +74,7 @@ export class StepReader extends FilePersistenceElement {
     @return the reconstructed solid.
     @throws Exception on I/O errors or malformed STEP content.
     */
+    /// OWN (return): new object; the caller owns it
     public static readSolid(inStream: InputStream | null): PolyhedralBoundedSolid {
         if (inStream === null) {
             throw new IllegalArgumentException("input stream is null");
@@ -81,6 +82,7 @@ export class StepReader extends FilePersistenceElement {
 
         const entities: IntegerKeyHashMap<_StepEntity> = _StepTokenizer.parse(inStream);
 
+        /// OWN: returned to the caller
         const solid: PolyhedralBoundedSolid = _StepSolidBuilder.build(entities);
 
         if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)) {

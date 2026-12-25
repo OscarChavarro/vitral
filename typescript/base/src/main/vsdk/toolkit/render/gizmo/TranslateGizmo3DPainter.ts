@@ -25,41 +25,46 @@ export class TranslateGizmo3DPainter {
     private constructor() {}
 
     /**
-    @param out receiver of the primitives
-    @param gizmo gizmo, with its camera and transformation matrix set
+    @param outRef receiver of the primitives
+    @param gizmoRef gizmo, with its camera and transformation matrix set
     */
-    public static paint(out: GizmoPrimitiveSink | null, gizmo: TranslateGizmo | null): void {
-        if (out === null || gizmo === null) {
+    /// BORROW: `outRef`, `gizmoRef`: valid during the call
+    public static paint(outRef: GizmoPrimitiveSink | null, gizmoRef: TranslateGizmo | null): void {
+        if (outRef === null || gizmoRef === null) {
             return;
         }
-        const elements = gizmo.getElements3dsmax();
+        const elements = gizmoRef.getElements3dsmax();
 
         //- Opaque elements -----------------------------------------------
-        for (const segment of gizmo.getLineSegments()) {
-            const strip = gizmo.buildLineStrip(segment);
+        for (const segment of gizmoRef.getLineSegments()) {
+            const strip = gizmoRef.buildLineStrip(segment);
             if (strip !== null) {
-                out.addStrip(strip, segment.color(), 1.0);
+                outRef.addStrip(strip, segment.color(), 1.0);
             }
         }
-        for (const element of elements) {
-            const g = element.getGeometry();
-            if (g instanceof Cone) {
-                TranslateGizmo3DPainter.addCone(out, element, g);
+        /// BORROW: element of `elements`; valid in this function
+        for (const elementRef of elements) {
+            /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+            const gRef = elementRef.getGeometry();
+            if (gRef instanceof Cone) {
+                TranslateGizmo3DPainter.addCone(outRef, elementRef, gRef);
             }
         }
 
         //- Translucent elements ------------------------------------------
-        for (const element of elements) {
-            const g = element.getGeometry();
-            if (g instanceof Box) {
-                out.addStrip(
+        /// BORROW: element of `elements`; valid in this function
+        for (const elementRef of elements) {
+            /// BORROW: result of `SceneSolid.getGeometry`; valid in this function
+            const gRef = elementRef.getGeometry();
+            if (gRef instanceof Box) {
+                outRef.addStrip(
                     GizmoSolidTessellator.buildPlaneQuad(
-                        GizmoSolidTessellator.localTransform(element),
-                        g.getSize().x(),
-                        g.getSize().y(),
+                        GizmoSolidTessellator.localTransform(elementRef),
+                        gRef.getSize().x(),
+                        gRef.getSize().y(),
                     ),
-                    element.getMaterial()!.getDiffuse(),
-                    element.getMaterial()!.getOpacity(),
+                    elementRef.getMaterial()!.getDiffuse(),
+                    elementRef.getMaterial()!.getOpacity(),
                 );
             }
         }
@@ -69,16 +74,17 @@ export class TranslateGizmo3DPainter {
     A cone whose base is at the position of the element, pointing to the
     local +Z direction of the element: its side and its darker base.
     */
-    private static addCone(out: GizmoPrimitiveSink, element: SimpleBody, cone: Cone): void {
-        const radius = cone.getBottomRadius();
-        const c = element.getMaterial()!.getDiffuse();
-        const local = GizmoSolidTessellator.localTransform(element);
+    /// BORROW: `outRef`, `elementRef`, `coneRef`: valid during the call
+    private static addCone(outRef: GizmoPrimitiveSink, elementRef: SimpleBody, coneRef: Cone): void {
+        const radius = coneRef.getBottomRadius();
+        const c = elementRef.getMaterial()!.getDiffuse();
+        const local = GizmoSolidTessellator.localTransform(elementRef);
         const shade = TranslateGizmo3DPainter.CONE_BASE_SHADE;
         const dark = new ColorRgb(c.r() * shade, c.g() * shade, c.b() * shade);
         const baseFan = GizmoSolidTessellator.buildConeBaseFan(local, radius);
         const perimeter = baseFan.slice(1);
 
-        out.addFanTriangles(GizmoSolidTessellator.buildConeSideFan(local, radius, cone.getHeight()), c, 1.0);
-        out.addPolygon(perimeter, dark, 1.0);
+        outRef.addFanTriangles(GizmoSolidTessellator.buildConeSideFan(local, radius, coneRef.getHeight()), c, 1.0);
+        outRef.addPolygon(perimeter, dark, 1.0);
     }
 }

@@ -22,16 +22,23 @@ allowed; a later pass takes a new snapshot, or prepares this one again
 before tracing.
 */
 export class SimpleSceneSnapshot extends Entity {
+    /// ARENA: bodies of the list given to the constructor, owned by its scene; they must outlive this snapshot
     private readonly simpleBodies: List<SimpleBody>;
+    /// BORROW: lights of the list given to the constructor, owned by its scene; they must outlive this snapshot
     private readonly lights: List<Light>;
-    private readonly background: Background;
+    /// BORROW: background of the scene; must outlive this snapshot
+    private readonly backgroundRef: Background;
+    /// OWN: part of this object; released with it
     private readonly cameraSnapshot: CameraSnapshot;
+    /// OWN: part of this object until `SimpleSceneSnapshot.prepare`
     private preparedScene: PreparedSimpleScene | null; // Null until prepared
 
+    /// OWN: `cameraSnapshot`: ownership passes to this snapshot; released with it
+    /// BORROW: `backgroundRef`: kept in attribute `backgroundRef`
     public constructor(
         simpleBodies: List<SimpleBody>,
         lights: List<Light>,
-        background: Background,
+        backgroundRef: Background,
         cameraSnapshot: CameraSnapshot,
     ) {
         super();
@@ -41,7 +48,7 @@ export class SimpleSceneSnapshot extends Entity {
         this.lights = Collections.unmodifiableList(
             new ArrayList<Light>(Objects.requireNonNull(lights, "lights cannot be null")),
         );
-        this.background = Objects.requireNonNull(background, "background cannot be null");
+        this.backgroundRef = Objects.requireNonNull(backgroundRef, "background cannot be null");
         this.cameraSnapshot = Objects.requireNonNull(cameraSnapshot, "cameraSnapshot cannot be null");
         this.preparedScene = null;
     }
@@ -54,10 +61,12 @@ export class SimpleSceneSnapshot extends Entity {
         return this.lights;
     }
 
+    /// BORROW (return): attribute `backgroundRef`
     public getBackground(): Background {
-        return this.background;
+        return this.backgroundRef;
     }
 
+    /// BORROW (return): attribute `cameraSnapshot`
     public getCameraSnapshot(): CameraSnapshot {
         return this.cameraSnapshot;
     }
@@ -74,6 +83,7 @@ export class SimpleSceneSnapshot extends Entity {
     }
 
     /** @return the tables, or null if they are missing or out of date */
+    /// BORROW (return): attribute `preparedScene`
     public getPreparedScene(): PreparedSimpleScene | null {
         return this.preparedScene !== null && this.preparedScene.isUpToDate(this.simpleBodies)
             ? this.preparedScene

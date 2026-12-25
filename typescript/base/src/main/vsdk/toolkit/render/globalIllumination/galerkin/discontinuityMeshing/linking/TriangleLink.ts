@@ -13,25 +13,28 @@ guaranteed mathematical bound on the variation over the whole receiver
 factor was computed with shadow rays (PARTIAL) or without (VISIBLE). Stored with the receiver, which owns it. Immutable.
 */
 export class TriangleLink {
-    private readonly receiver: TriangleElement;
-    private readonly source: TriangleElement;
+    /// ARENA: element that owns this link; released with its patch mesh
+    private readonly receiverRef: TriangleElement;
+    /// ARENA: element of the tree of its `PatchMesh`; released with the patch mesh
+    private readonly sourceRef: TriangleElement;
     private readonly formFactor: number;
     private readonly minimumPointFormFactor: number;
     private readonly maximumPointFormFactor: number;
     private readonly unoccludedFormFactor: number;
     private readonly visibility: ShadowRegions.Visibility;
 
+    /// ARENA: `inReceiverRef`, `inSourceRef`: element of the tree of its `PatchMesh`; released with the patch mesh
     public constructor(
-        inReceiver: TriangleElement,
-        inSource: TriangleElement,
+        inReceiverRef: TriangleElement,
+        inSourceRef: TriangleElement,
         inFormFactor: number,
         inMinimumPointFormFactor: number,
         inMaximumPointFormFactor: number,
         inUnoccludedFormFactor: number,
         inVisibility: ShadowRegions.Visibility,
     ) {
-        this.receiver = inReceiver;
-        this.source = inSource;
+        this.receiverRef = inReceiverRef;
+        this.sourceRef = inSourceRef;
         this.formFactor = inFormFactor;
         this.minimumPointFormFactor = inMinimumPointFormFactor;
         this.maximumPointFormFactor = inMaximumPointFormFactor;
@@ -39,12 +42,14 @@ export class TriangleLink {
         this.visibility = inVisibility;
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh
     public getReceiver(): TriangleElement {
-        return this.receiver;
+        return this.receiverRef;
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh
     public getSource(): TriangleElement {
-        return this.source;
+        return this.sourceRef;
     }
 
     public getFormFactor(): number {

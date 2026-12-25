@@ -18,23 +18,27 @@ export class Interaction {
     private static numberOfSurfaceToClusterInteractions = 0;
     private static numberOfSurfaceToSurfaceInteractions = 0;
 
-    private table: GalerkinLinkTable | null = null;
+    /// BORROW: link table that owns this handle; outlives it
+    private tableRef: GalerkinLinkTable | null = null;
     private row = -1;
     // TypeScript: the view of the coefficients of the row, made once (the C++
     // getK returns a pointer into the column, which costs nothing)
-    private coefficients: Float64Array | null = null;
+    /// BORROW: view of the coefficients of the row of this link in its table; valid while the link is attached
+    private coefficientsRef: Float64Array | null = null;
 
     /** A handle without row; the table attaches its handles to their rows */
     public constructor() {}
 
-    public attach(inTable: GalerkinLinkTable, inRow: number): void {
-        this.table = inTable;
+    /// BORROW: `inTableRef`: kept in attribute `tableRef`
+    public attach(inTableRef: GalerkinLinkTable, inRow: number): void {
+        this.tableRef = inTableRef;
         this.row = inRow;
-        this.coefficients = null;
+        this.coefficientsRef = null;
     }
 
+    /// BORROW (return): attribute `tableRef`
     public getTable(): GalerkinLinkTable {
-        return this.table!;
+        return this.tableRef!;
     }
 
     public getRow(): number {
@@ -42,76 +46,81 @@ export class Interaction {
     }
 
     /** The receiver element, null for a cleared row (typed as the former field) */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree by the solver
     public getReceiverElement(): GalerkinElement {
-        const number = this.table!.getReceiver(this.row);
-        return (number < 0 ? null : this.table!.getElements().getElement(number)) as GalerkinElement;
+        const number = this.tableRef!.getReceiver(this.row);
+        return (number < 0 ? null : this.tableRef!.getElements().getElement(number)) as GalerkinElement;
     }
 
-    public setReceiverElement(element: GalerkinElement | null): void {
-        this.table!.setReceiver(this.row, element === null ? -1 : element.getNumber());
+    /// BORROW: `elementRef`: valid during the call
+    public setReceiverElement(elementRef: GalerkinElement | null): void {
+        this.tableRef!.setReceiver(this.row, elementRef === null ? -1 : elementRef.getNumber());
     }
 
     /** The source element, null for a cleared row (typed as the former field) */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree by the solver
     public getSourceElement(): GalerkinElement {
-        const number = this.table!.getSource(this.row);
-        return (number < 0 ? null : this.table!.getElements().getElement(number)) as GalerkinElement;
+        const number = this.tableRef!.getSource(this.row);
+        return (number < 0 ? null : this.tableRef!.getElements().getElement(number)) as GalerkinElement;
     }
 
-    public setSourceElement(element: GalerkinElement | null): void {
-        this.table!.setSource(this.row, element === null ? -1 : element.getNumber());
+    /// BORROW: `elementRef`: valid during the call
+    public setSourceElement(elementRef: GalerkinElement | null): void {
+        this.tableRef!.setSource(this.row, elementRef === null ? -1 : elementRef.getNumber());
     }
 
     /**
     Coupling coefficients, stored top to bottom, left to right: the
     coefficients of the row (getCoefficientsPerLink of the table)
     */
+    /// BORROW (return): attribute `coefficientsRef`
     public getK(): Float64Array {
-        if (this.coefficients === null) {
-            this.coefficients = this.table!.getCoefficients(this.row);
+        if (this.coefficientsRef === null) {
+            this.coefficientsRef = this.tableRef!.getCoefficients(this.row);
         }
-        return this.coefficients;
+        return this.coefficientsRef;
     }
 
     /** Used for approximation error estimation over the link (always a single coefficient) */
     public getDeltaK(): number {
-        return this.table!.getDeltaK(this.row);
+        return this.tableRef!.getDeltaK(this.row);
     }
 
     public setDeltaK(value: number): void {
-        this.table!.setDeltaK(this.row, value);
+        this.tableRef!.setDeltaK(this.row, value);
     }
 
     public getNumberOfBasisFunctionsOnReceiver(): number {
-        return this.table!.getReceiverBasisSize(this.row);
+        return this.tableRef!.getReceiverBasisSize(this.row);
     }
 
     public setNumberOfBasisFunctionsOnReceiver(value: number): void {
-        this.table!.setReceiverBasisSize(this.row, value);
+        this.tableRef!.setReceiverBasisSize(this.row, value);
     }
 
     public getNumberOfBasisFunctionsOnSource(): number {
-        return this.table!.getSourceBasisSize(this.row);
+        return this.tableRef!.getSourceBasisSize(this.row);
     }
 
     public setNumberOfBasisFunctionsOnSource(value: number): void {
-        this.table!.setSourceBasisSize(this.row, value);
+        this.tableRef!.setSourceBasisSize(this.row, value);
     }
 
     public getNumberOfReceiverCubaturePositions(): number {
-        return this.table!.getReceiverCubatureSize(this.row);
+        return this.tableRef!.getReceiverCubatureSize(this.row);
     }
 
     public setNumberOfReceiverCubaturePositions(value: number): void {
-        this.table!.setReceiverCubatureSize(this.row, value);
+        this.tableRef!.setReceiverCubatureSize(this.row, value);
     }
 
     /** 255 for full visibility, 0 for full occlusion */
     public getVisibility(): number {
-        return this.table!.getVisibility(this.row);
+        return this.tableRef!.getVisibility(this.row);
     }
 
     public setVisibility(value: number): void {
-        this.table!.setVisibility(this.row, value);
+        this.tableRef!.setVisibility(this.row, value);
     }
 
     public static getNumberOfInteractions(): number {
@@ -135,20 +144,23 @@ export class Interaction {
     }
 
     /** A new counted link in the link table of the state */
+    /// BORROW: `galerkinStateRef`, `inReceiverElementRef`, `inSourceElementRef`, `inKRef`: valid during the call
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with `Interaction.release`
     public static create(
-        galerkinState: GalerkinState,
-        inReceiverElement: GalerkinElement,
-        inSourceElement: GalerkinElement,
-        inK: ArrayLike<number>,
+        galerkinStateRef: GalerkinState,
+        inReceiverElementRef: GalerkinElement,
+        inSourceElementRef: GalerkinElement,
+        inKRef: ArrayLike<number>,
         inDeltaK: number,
         inNumberOfBasisFunctionsOnReceiver: number,
         inNumberOfBasisFunctionsOnSource: number,
         inNumberOfReceiverCubaturePositions: number,
         inVisibility: number,
     ): Interaction {
-        const links = galerkinState.getLinks();
+        /// BORROW: result of `GalerkinState.getLinks`; valid in this function
+        const linksRef = galerkinStateRef.getLinks();
         const size = inNumberOfBasisFunctionsOnReceiver * inNumberOfBasisFunctionsOnSource;
-        if (size > links.getCoefficientsPerLink()) {
+        if (size > linksRef.getCoefficientsPerLink()) {
             VsdkLogger.reportMessage(
                 null,
                 VsdkLogger.FATAL_ERROR,
@@ -164,50 +176,56 @@ export class Interaction {
                 "Not yet implemented for higher order approximations",
             );
         }
-        const newInteraction = links.allocate();
-        newInteraction.setReceiverElement(inReceiverElement);
-        newInteraction.setSourceElement(inSourceElement);
-        newInteraction.setNumberOfBasisFunctionsOnReceiver(inNumberOfBasisFunctionsOnReceiver);
-        newInteraction.setNumberOfBasisFunctionsOnSource(inNumberOfBasisFunctionsOnSource);
-        newInteraction.setNumberOfReceiverCubaturePositions(inNumberOfReceiverCubaturePositions);
-        newInteraction.setVisibility(inVisibility);
-        const K = newInteraction.getK();
+        /// BORROW: result of `GalerkinLinkTable.allocate`; valid in this function
+        const newInteractionRef = linksRef.allocate();
+        newInteractionRef.setReceiverElement(inReceiverElementRef);
+        newInteractionRef.setSourceElement(inSourceElementRef);
+        newInteractionRef.setNumberOfBasisFunctionsOnReceiver(inNumberOfBasisFunctionsOnReceiver);
+        newInteractionRef.setNumberOfBasisFunctionsOnSource(inNumberOfBasisFunctionsOnSource);
+        newInteractionRef.setNumberOfReceiverCubaturePositions(inNumberOfReceiverCubaturePositions);
+        newInteractionRef.setVisibility(inVisibility);
+        const K = newInteractionRef.getK();
         for (let i = 0; i < size; i++) {
-            K[i] = inK[i]!;
+            K[i] = inKRef[i]!;
         }
-        newInteraction.setDeltaK(inDeltaK);
-        Interaction.countCreated(newInteraction);
-        return newInteraction;
+        newInteractionRef.setDeltaK(inDeltaK);
+        Interaction.countCreated(newInteractionRef);
+        return newInteractionRef;
     }
 
     /**
     A cleared row of the link table of the state, not counted, for a link
     under construction; give it back with releaseWork
     */
-    public static createWork(galerkinState: GalerkinState): Interaction {
-        return galerkinState.getLinks().allocate();
+    /// BORROW: `galerkinStateRef`: valid during the call
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with `Interaction.release`
+    public static createWork(galerkinStateRef: GalerkinState): Interaction {
+        return galerkinStateRef.getLinks().allocate();
     }
 
-    public static releaseWork(interaction: Interaction): void {
-        interaction.table!.release(interaction);
+    /// BORROW: `interactionRef`: valid during the call
+    public static releaseWork(interactionRef: Interaction): void {
+        interactionRef.tableRef!.release(interactionRef);
     }
 
     /** Gives back the row of a link without uncounting it (destruction of the hierarchy) */
-    public static release(interaction: Interaction): void {
-        interaction.table!.release(interaction);
+    /// BORROW: `interactionRef`: valid during the call
+    public static release(interactionRef: Interaction): void {
+        interactionRef.tableRef!.release(interactionRef);
     }
 
     /** Adds the interaction to the interaction counters */
-    public static countCreated(interaction: Interaction): void {
+    /// BORROW: `interactionRef`: valid during the call
+    public static countCreated(interactionRef: Interaction): void {
         Interaction.numberOfInteractions++;
-        if (interaction.getReceiverElement().isCluster()) {
-            if (interaction.getSourceElement().isCluster()) {
+        if (interactionRef.getReceiverElement().isCluster()) {
+            if (interactionRef.getSourceElement().isCluster()) {
                 Interaction.numberOfClusterToClusterInteractions++;
             } else {
                 Interaction.numberOfSurfaceToClusterInteractions++;
             }
         } else {
-            if (interaction.getSourceElement().isCluster()) {
+            if (interactionRef.getSourceElement().isCluster()) {
                 Interaction.numberOfClusterToSurfaceInteractions++;
             } else {
                 Interaction.numberOfSurfaceToSurfaceInteractions++;
@@ -218,8 +236,10 @@ export class Interaction {
     /**
     A new row of the table of the interaction with the same data
     */
-    private static allocateLike(interaction: Interaction): Interaction {
-        if (interaction.getNumberOfReceiverCubaturePositions() > 1) {
+    /// BORROW: `interactionRef`: valid during the call
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with `Interaction.release`
+    private static allocateLike(interactionRef: Interaction): Interaction {
+        if (interactionRef.getNumberOfReceiverCubaturePositions() > 1) {
             VsdkLogger.reportMessage(
                 null,
                 VsdkLogger.FATAL_ERROR,
@@ -227,55 +247,64 @@ export class Interaction {
                 "Not yet implemented for higher order approximations",
             );
         }
-        const links = interaction.table!;
-        const newInteraction = links.allocate();
-        links.setReceiver(newInteraction.row, links.getReceiver(interaction.row));
-        links.setSource(newInteraction.row, links.getSource(interaction.row));
-        newInteraction.setNumberOfBasisFunctionsOnReceiver(interaction.getNumberOfBasisFunctionsOnReceiver());
-        newInteraction.setNumberOfBasisFunctionsOnSource(interaction.getNumberOfBasisFunctionsOnSource());
-        newInteraction.setNumberOfReceiverCubaturePositions(interaction.getNumberOfReceiverCubaturePositions());
-        newInteraction.setVisibility(interaction.getVisibility());
+        /// BORROW: attribute `tableRef`; valid in this function
+        const linksRef = interactionRef.tableRef!;
+        /// BORROW: result of `GalerkinLinkTable.allocate`; valid in this function
+        const newInteractionRef = linksRef.allocate();
+        linksRef.setReceiver(newInteractionRef.row, linksRef.getReceiver(interactionRef.row));
+        linksRef.setSource(newInteractionRef.row, linksRef.getSource(interactionRef.row));
+        newInteractionRef.setNumberOfBasisFunctionsOnReceiver(interactionRef.getNumberOfBasisFunctionsOnReceiver());
+        newInteractionRef.setNumberOfBasisFunctionsOnSource(interactionRef.getNumberOfBasisFunctionsOnSource());
+        newInteractionRef.setNumberOfReceiverCubaturePositions(interactionRef.getNumberOfReceiverCubaturePositions());
+        newInteractionRef.setVisibility(interactionRef.getVisibility());
         const size =
-            interaction.getNumberOfBasisFunctionsOnReceiver() * interaction.getNumberOfBasisFunctionsOnSource();
-        const K = interaction.getK();
-        const newK = newInteraction.getK();
+            interactionRef.getNumberOfBasisFunctionsOnReceiver() * interactionRef.getNumberOfBasisFunctionsOnSource();
+        const K = interactionRef.getK();
+        /// BORROW: result of `Interaction.getK`; valid in this function
+        const newKRef = newInteractionRef.getK();
         for (let i = 0; i < size; i++) {
-            newK[i] = K[i]!;
+            newKRef[i] = K[i]!;
         }
-        newInteraction.setDeltaK(interaction.getDeltaK());
-        return newInteraction;
+        newInteractionRef.setDeltaK(interactionRef.getDeltaK());
+        return newInteractionRef;
     }
 
     /**
     Same as interactionDuplicate, but the copy is not counted: for threads that
     create interactions which a single thread counts later (countCreated)
     */
-    public static uncountedDuplicate(interaction: Interaction): Interaction {
-        return Interaction.allocateLike(interaction);
+    /// BORROW: `interactionRef`: valid during the call
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with `Interaction.release`
+    public static uncountedDuplicate(interactionRef: Interaction): Interaction {
+        return Interaction.allocateLike(interactionRef);
     }
 
-    public static interactionDuplicate(interaction: Interaction): Interaction {
-        const newInteraction = Interaction.allocateLike(interaction);
-        Interaction.countCreated(newInteraction);
-        return newInteraction;
+    /// BORROW: `interactionRef`: valid during the call
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with `Interaction.release`
+    public static interactionDuplicate(interactionRef: Interaction): Interaction {
+        /// BORROW: result of `Interaction.allocateLike`; valid in this function
+        const newInteractionRef = Interaction.allocateLike(interactionRef);
+        Interaction.countCreated(newInteractionRef);
+        return newInteractionRef;
     }
 
     /** Uncounts the link and gives back its row */
-    public static interactionDestroy(interaction: Interaction): void {
+    /// BORROW: `interactionRef`: valid during the call
+    public static interactionDestroy(interactionRef: Interaction): void {
         Interaction.numberOfInteractions--;
-        if (interaction.getReceiverElement().isCluster()) {
-            if (interaction.getSourceElement().isCluster()) {
+        if (interactionRef.getReceiverElement().isCluster()) {
+            if (interactionRef.getSourceElement().isCluster()) {
                 Interaction.numberOfClusterToClusterInteractions--;
             } else {
                 Interaction.numberOfSurfaceToClusterInteractions--;
             }
         } else {
-            if (interaction.getSourceElement().isCluster()) {
+            if (interactionRef.getSourceElement().isCluster()) {
                 Interaction.numberOfClusterToSurfaceInteractions--;
             } else {
                 Interaction.numberOfSurfaceToSurfaceInteractions--;
             }
         }
-        interaction.table!.release(interaction);
+        interactionRef.tableRef!.release(interactionRef);
     }
 }

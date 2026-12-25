@@ -32,28 +32,34 @@ export class ClusterTransport {
     }
 
     private static sampleCount(endpoint: ClusterEndpoint): number {
-        const cluster = endpoint.getCluster();
-        return cluster !== null ? cluster.getNumberOfSamples() : 4;
+        /// ARENA: result of `ClusterEndpoint.getCluster`; valid in this function
+        const clusterRef = endpoint.getCluster();
+        return clusterRef !== null ? clusterRef.getNumberOfSamples() : 4;
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh
     private static sampleTriangle(endpoint: ClusterEndpoint, index: number): TriangleElement {
-        const cluster = endpoint.getCluster();
-        return cluster !== null ? cluster.getSample(index)! : endpoint.getTriangle()!;
+        /// ARENA: result of `ClusterEndpoint.getCluster`; valid in this function
+        const clusterRef = endpoint.getCluster();
+        return clusterRef !== null ? clusterRef.getSample(index)! : endpoint.getTriangle()!;
     }
 
     private static surfaceArea(endpoint: ClusterEndpoint): number {
-        const cluster = endpoint.getCluster();
-        return cluster !== null ? cluster.getArea() : endpoint.getTriangle()!.getArea();
+        /// ARENA: result of `ClusterEndpoint.getCluster`; valid in this function
+        const clusterRef = endpoint.getCluster();
+        return clusterRef !== null ? clusterRef.getArea() : endpoint.getTriangle()!.getArea();
     }
 
-    private static samplePoint(triangle: TriangleElement, index: number): Vector3Dd {
-        return triangle.spacePointAt(ClusterTransport.SAMPLE_U[index % 4]!, ClusterTransport.SAMPLE_V[index % 4]!);
+    /// BORROW: `triangleRef`: valid during the call
+    private static samplePoint(triangleRef: TriangleElement, index: number): Vector3Dd {
+        return triangleRef.spacePointAt(ClusterTransport.SAMPLE_U[index % 4]!, ClusterTransport.SAMPLE_V[index % 4]!);
     }
 
+    /// BORROW: `visibilityQueryRef`, `scratchRef`: valid during the call
     public evaluate(
         pair: ClusterPair,
-        visibilityQuery: GalerkinVisibilityQuery,
-        scratch: WorkerScratch,
+        visibilityQueryRef: GalerkinVisibilityQuery,
+        scratchRef: WorkerScratch,
         epsilon: number,
     ): void {
         const receiver = pair.getReceiver();
@@ -66,12 +72,14 @@ export class ClusterTransport {
             return;
         }
         for (let i = 0; i < nr; i++) {
-            const r = ClusterTransport.sampleTriangle(receiver, i);
-            const x = ClusterTransport.samplePoint(r, i);
+            /// BORROW: result of `ClusterTransport.sampleTriangle`; valid in this function
+            const rRef = ClusterTransport.sampleTriangle(receiver, i);
+            const x = ClusterTransport.samplePoint(rRef, i);
             let point = 0.0;
             for (let j = 0; j < ns; j++) {
-                const s = ClusterTransport.sampleTriangle(source, j);
-                const y = ClusterTransport.samplePoint(s, j);
+                /// BORROW: result of `ClusterTransport.sampleTriangle`; valid in this function
+                const sRef = ClusterTransport.sampleTriangle(source, j);
+                const y = ClusterTransport.samplePoint(sRef, j);
                 let direction = x.subtract(y);
                 const distance = direction.length();
                 if (distance < epsilon || distance === 0.0) {
@@ -83,12 +91,12 @@ export class ClusterTransport {
                 // [SILL1995a]: tried on the cube (decision 15), the isotropic term
                 // underestimates the error of the cluster links of flat clusters
                 // facing each other and stops their refinement early
-                const cs = direction.dotProduct(s.getMesh().getFrame().getNormal());
-                const cr = -direction.dotProduct(r.getMesh().getFrame().getNormal());
+                const cs = direction.dotProduct(sRef.getMesh().getFrame().getNormal());
+                const cr = -direction.dotProduct(rRef.getMesh().getFrame().getNormal());
                 if (cs <= 0.0 || cr <= 0.0) {
                     continue;
                 }
-                if (TriangleFormFactor.unoccluded(x, y, r, s, visibilityQuery, scratch, epsilon)) {
+                if (TriangleFormFactor.unoccluded(x, y, rRef, sRef, visibilityQueryRef, scratchRef, epsilon)) {
                     point += (cr * cs) / (Math.PI * distance * distance);
                 }
             }
@@ -125,14 +133,18 @@ export class ClusterTransport {
     public estimateError(pair: ClusterPair): ColorRgb {
         const receiver = pair.getReceiver();
         const source = pair.getSource();
-        const receiverCluster = receiver.getCluster();
-        const sourceCluster = source.getCluster();
+        /// ARENA: result of `ClusterEndpoint.getCluster`; valid in this function
+        const receiverClusterRef = receiver.getCluster();
+        /// ARENA: result of `ClusterEndpoint.getCluster`; valid in this function
+        const sourceClusterRef = source.getCluster();
         const rho =
-            receiverCluster !== null
-                ? receiverCluster.getMaximumReflectance()
+            receiverClusterRef !== null
+                ? receiverClusterRef.getMaximumReflectance()
                 : receiver.getTriangle()!.getMesh().getReflectance();
-        const low = sourceCluster !== null ? sourceCluster.getMinimumRadiance() : source.getTriangle()!.getRadiance();
-        const high = sourceCluster !== null ? sourceCluster.getMaximumRadiance() : source.getTriangle()!.getRadiance();
+        const low =
+            sourceClusterRef !== null ? sourceClusterRef.getMinimumRadiance() : source.getTriangle()!.getRadiance();
+        const high =
+            sourceClusterRef !== null ? sourceClusterRef.getMaximumRadiance() : source.getTriangle()!.getRadiance();
         // Sampled extrema are an estimate, not a guaranteed mathematical bound
         // on form-factor or visibility variation between samples.
         return rho

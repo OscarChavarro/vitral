@@ -121,13 +121,14 @@ export class AabbBinHierarchy {
         return this.binBounds.get(bin);
     }
 
-    /** Writes into `outIds` the ids of the members whose box passes the
+    /** Writes into `outIdsRef` the ids of the members whose box passes the
     forward slab test and returns their count, or -1 when more than
     `capacity` members pass. */
+    /// BORROW: `outIdsRef`: valid during the call
     public gatherCandidates(
         ray: Ray,
         reciprocals: RaySlabReciprocals,
-        outIds: Int32Array | number[],
+        outIdsRef: Int32Array | number[],
         capacity: number,
     ): number {
         let count = 0;
@@ -144,7 +145,7 @@ export class AabbBinHierarchy {
                 if (count >= capacity) {
                     return -1;
                 }
-                outIds[count++] = this.memberIds.get(m);
+                outIdsRef[count++] = this.memberIds.get(m);
             }
         }
         return count;

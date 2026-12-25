@@ -93,44 +93,46 @@ export class SimpleCorridorSample {
 
     /**
     Adds the tiles, as triangles, in the order of the class description.
-    @param out sink receiving the triangles
+    @param outRef sink receiving the triangles
     */
-    public paint(out: GizmoPrimitiveSink | null): void {
-        if (out === null) {
+    /// BORROW: `outRef`: valid during the call
+    public paint(outRef: GizmoPrimitiveSink | null): void {
+        if (outRef === null) {
             return;
         }
         const C = SimpleCorridorSample;
         const t: Vector3Dd[] = [];
 
         this.addTilesCenter(t, 0, false, 0);
-        C.flush(out, t, C.FLOOR_COLOR);
+        C.flush(outRef, t, C.FLOOR_COLOR);
         for (let i = 0; i < 4; i++) {
             this.addTilesLong(t, 90 * i, false, 0);
-            C.flush(out, t, C.FLOOR_COLOR);
+            C.flush(outRef, t, C.FLOOR_COLOR);
         }
 
         this.addTilesCenter(t, 0, true, this.height);
-        C.flush(out, t, C.CEILING_COLOR);
+        C.flush(outRef, t, C.CEILING_COLOR);
         for (let i = 0; i < 4; i++) {
             this.addTilesLong(t, 90 * i, true, this.height);
-            C.flush(out, t, C.CEILING_COLOR);
+            C.flush(outRef, t, C.CEILING_COLOR);
         }
 
         for (let i = 0; i < 4; i++) {
             this.addTilesWallA(t, 90 * i);
-            C.flush(out, t, C.END_WALL_COLORS[i]!);
+            C.flush(outRef, t, C.END_WALL_COLORS[i]!);
         }
 
         for (let i = 0; i < 4; i++) {
             this.addTilesWallB(t, 90 * i);
-            C.flush(out, t, C.SIDE_WALL_COLOR);
+            C.flush(outRef, t, C.SIDE_WALL_COLOR);
             this.addTilesWallC(t, 90 * i);
-            C.flush(out, t, C.SIDE_WALL_COLOR);
+            C.flush(outRef, t, C.SIDE_WALL_COLOR);
         }
     }
 
-    private static flush(out: GizmoPrimitiveSink, t: Vector3Dd[], color: ColorRgb): void {
-        out.addTriangles([...t], color, 1.0);
+    /// BORROW: `outRef`: valid during the call
+    private static flush(outRef: GizmoPrimitiveSink, t: Vector3Dd[], color: ColorRgb): void {
+        outRef.addTriangles([...t], color, 1.0);
         t.length = 0;
     }
 

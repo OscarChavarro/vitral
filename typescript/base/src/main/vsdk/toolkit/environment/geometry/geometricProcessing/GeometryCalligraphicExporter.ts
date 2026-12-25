@@ -65,19 +65,25 @@ export class GeometryCalligraphicExporter {
     triangles of the frame (see `Md2Mesh.exportToTriangleMesh`), or null if
     the model has no such frame.
     */
-    public static exportToCalligraphic3DBuffer(geometry: Geometry | null): Calligraphic3DBuffer | null;
+    /// BORROW: `geometryRef`: valid during the call
+    /// OWN (return): new buffer, null for a kind without lines; the caller owns it
+    public static exportToCalligraphic3DBuffer(geometryRef: Geometry | null): Calligraphic3DBuffer | null;
+    /// OWN (return): new buffer; the caller owns it
     public static exportToCalligraphic3DBuffer(plane: InfinitePlane, near: Vector3Dd): Calligraphic3DBuffer | null;
+    /// OWN (return): new buffer; the caller owns it
     public static exportToCalligraphic3DBuffer(model: Md2Mesh, frame: number): Calligraphic3DBuffer | null;
     public static exportToCalligraphic3DBuffer(
-        geometry: Geometry | Md2Mesh | null,
+        geometryRef: Geometry | Md2Mesh | null,
         second?: Vector3Dd | number,
     ): Calligraphic3DBuffer | null {
-        if (geometry instanceof Md2Mesh) {
-            const mesh = geometry.exportToTriangleMesh(second as number);
+        if (geometryRef instanceof Md2Mesh) {
+            /// OWN: released at the end of this function
+            const mesh = geometryRef.exportToTriangleMesh(second as number);
             return mesh !== null ? GeometryCalligraphicExporter.exportEdges(mesh) : null;
         }
-        if (geometry instanceof InfinitePlane && second instanceof Vector3Dd) {
-            const mesh = geometry.exportToQuadMesh(
+        if (geometryRef instanceof InfinitePlane && second instanceof Vector3Dd) {
+            /// OWN: released at the end of this function
+            const mesh = geometryRef.exportToQuadMesh(
                 second,
                 GeometryCalligraphicExporter.INFINITE_PLANE_SIZE,
                 GeometryCalligraphicExporter.INFINITE_PLANE_TILES,
@@ -85,50 +91,56 @@ export class GeometryCalligraphicExporter {
             return mesh !== null ? GeometryCalligraphicExporter.exportEdges(mesh) : null;
         }
 
-        if (geometry === null) {
+        if (geometryRef === null) {
             return null;
         }
-        if (geometry instanceof Curve) {
-            return geometry.exportToCalligraphic3DBuffer();
+        if (geometryRef instanceof Curve) {
+            return geometryRef.exportToCalligraphic3DBuffer();
         }
-        if (geometry instanceof ParametricBiCubicPatch) {
-            return GeometryCalligraphicExporter.exportEdges(geometry.exportToQuadMesh());
+        if (geometryRef instanceof ParametricBiCubicPatch) {
+            return GeometryCalligraphicExporter.exportEdges(geometryRef.exportToQuadMesh());
         }
-        if (geometry instanceof FunctionalExplicitSurface) {
-            const mesh = geometry.exportToQuadMesh();
+        if (geometryRef instanceof FunctionalExplicitSurface) {
+            /// OWN: released at the end of this function
+            const mesh = geometryRef.exportToQuadMesh();
             return mesh !== null ? GeometryCalligraphicExporter.exportEdges(mesh) : null;
         }
-        if (geometry instanceof SubdividedBezierPatch) {
+        if (geometryRef instanceof SubdividedBezierPatch) {
+            /// OWN: released at the end of this function
             const mesh = BezierPatchTessellator.tessellateQuads(
-                geometry,
+                geometryRef,
                 GeometryCalligraphicExporter.BEZIER_PATCH_STEPS,
                 GeometryCalligraphicExporter.BEZIER_PATCH_STEPS,
             );
             return mesh !== null ? GeometryCalligraphicExporter.exportEdges(mesh) : null;
         }
-        if (geometry instanceof InfinitePlane) {
-            return GeometryCalligraphicExporter.exportToCalligraphic3DBuffer(geometry, new Vector3Dd(0, 0, 0));
+        if (geometryRef instanceof InfinitePlane) {
+            return GeometryCalligraphicExporter.exportToCalligraphic3DBuffer(geometryRef, new Vector3Dd(0, 0, 0));
         }
-        if (geometry instanceof QuadMesh) {
-            return GeometryCalligraphicExporter.exportEdges(geometry);
+        if (geometryRef instanceof QuadMesh) {
+            return GeometryCalligraphicExporter.exportEdges(geometryRef);
         }
-        if (geometry instanceof TriangleStripMesh) {
-            const mesh = geometry.exportToTriangleMesh();
+        if (geometryRef instanceof TriangleStripMesh) {
+            /// OWN: released at the end of this function
+            const mesh = geometryRef.exportToTriangleMesh();
             return mesh !== null ? GeometryCalligraphicExporter.exportEdges(mesh) : null;
         }
 
-        const meshes: TriangleMeshGroup | null = GeometryTriangulator.exportToTriangleMeshGroup(geometry);
+        const meshes: TriangleMeshGroup | null = GeometryTriangulator.exportToTriangleMeshGroup(geometryRef);
         if (meshes === null) {
             return null;
         }
+        /// OWN: returned to the caller
         const lines = new Calligraphic3DBuffer();
-        for (const element of meshes.getMeshes()) {
-            const mesh = element as TriangleMesh;
+        /// BORROW: element of `meshes.getMeshes()`; valid in this function
+        for (const elementRef of meshes.getMeshes()) {
+            /// BORROW: `elementRef`; valid in this function
+            const meshRef = elementRef as TriangleMesh;
             GeometryCalligraphicExporter.addEdges(
                 lines,
-                mesh.getVertexPositions(),
-                mesh.getTriangleIndexes(),
-                mesh.getNumTriangles(),
+                meshRef.getVertexPositions(),
+                meshRef.getTriangleIndexes(),
+                meshRef.getNumTriangles(),
                 3,
             );
         }
@@ -141,9 +153,12 @@ export class GeometryCalligraphicExporter {
     `exportEdges(TriangleMesh mesh)` (the edges of the triangles of the mesh,
     each one once).
     */
+    /// OWN (return): new object; the caller owns it
     public static exportEdges(mesh: QuadMesh): Calligraphic3DBuffer;
+    /// OWN (return): new object; the caller owns it
     public static exportEdges(mesh: TriangleMesh): Calligraphic3DBuffer;
     public static exportEdges(mesh: QuadMesh | TriangleMesh): Calligraphic3DBuffer {
+        /// OWN: returned to the caller
         const lines = new Calligraphic3DBuffer();
 
         if (mesh instanceof QuadMesh) {
@@ -169,14 +184,15 @@ export class GeometryCalligraphicExporter {
     /**
     Adds the edges of the faces of a mesh, skipping the ones already added
     (by the vertex indexes of their ends, in any order).
-    @param lines buffer receiving the edges
+    @param linesRef buffer receiving the edges
     @param positions x, y, z of each vertex
     @param faces indexes of the vertices of each face, `sides` per face
     @param numFaces number of faces
     @param sides number of vertices of each face
     */
+    /// BORROW: `linesRef`: valid during the call
     private static addEdges(
-        lines: Calligraphic3DBuffer,
+        linesRef: Calligraphic3DBuffer,
         positions: Float64Array | null,
         faces: Int32Array | null,
         numFaces: number,
@@ -203,7 +219,7 @@ export class GeometryCalligraphicExporter {
                     continue;
                 }
                 added.add(key);
-                lines.add3DLine(
+                linesRef.add3DLine(
                     positions[3 * a]!,
                     positions[3 * a + 1]!,
                     positions[3 * a + 2]!,

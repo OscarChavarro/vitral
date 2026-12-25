@@ -27,16 +27,17 @@ export class SampledEnvelope {
     private readonly held: boolean;
 
     /**
-    @param inLevels the decibels that are lost in each level, from 0 to SILENCE
-    @param inSpeeds the decibels of a second in the way to each level
+    @param inLevelsRef the decibels that are lost in each level, from 0 to SILENCE
+    @param inSpeedsRef the decibels of a second in the way to each level
     */
-    public constructor(inLevels: number[], inSpeeds: number[], inHeld: boolean) {
+    /// BORROW: `inLevelsRef`, `inSpeedsRef`: valid during the call
+    public constructor(inLevelsRef: number[], inSpeedsRef: number[], inHeld: boolean) {
         this.levels = new Array<number>(SampledEnvelope.LEVELS).fill(0);
         this.speeds = new Array<number>(SampledEnvelope.LEVELS).fill(0);
         this.held = inHeld;
         for (let i = 0; i < SampledEnvelope.LEVELS; i++) {
-            this.levels[i] = inLevels[i]!;
-            this.speeds[i] = inSpeeds[i]!;
+            this.levels[i] = inLevelsRef[i]!;
+            this.speeds[i] = inSpeedsRef[i]!;
         }
     }
 

@@ -25,11 +25,12 @@ export class ConstantAmbientProvider extends IndirectIlluminationProvider {
         let g = 0.0;
         let b = 0.0;
         for (let i = 0; i < lights.size(); i++) {
-            const light: Light | null = lights.get(i);
-            if (light === null || !light.isAmbient()) {
+            /// BORROW: element of `lights`; valid in this function
+            const lightRef: Light | null = lights.get(i);
+            if (lightRef === null || !lightRef.isAmbient()) {
                 continue;
             }
-            const emission: ColorRgb = light.getEmission();
+            const emission: ColorRgb = lightRef.getEmission();
             r += emission.r();
             g += emission.g();
             b += emission.b();
@@ -49,6 +50,7 @@ export class ConstantAmbientProvider extends IndirectIlluminationProvider {
         return "constantAmbient";
     }
 
+    /// OWN (return): new object; the caller owns it
     public copy(): IndirectIlluminationProvider {
         return new ConstantAmbientProvider();
     }

@@ -348,35 +348,36 @@ export class DoomPlanarGeometry {
     /**
     Side of a line where the point (x, y) is: 0 (front) or 1 (back)
     */
-    public static pointOnDivlineSide(x: number, y: number, line: DoomDirectedLine): number {
-        if (!line.getDirectionX()) {
-            if (x <= line.getX()) {
-                return line.getDirectionY() > 0 ? 1 : 0;
+    /// BORROW: `lineRef`: valid during the call
+    public static pointOnDivlineSide(x: number, y: number, lineRef: DoomDirectedLine): number {
+        if (!lineRef.getDirectionX()) {
+            if (x <= lineRef.getX()) {
+                return lineRef.getDirectionY() > 0 ? 1 : 0;
             }
 
-            return line.getDirectionY() < 0 ? 1 : 0;
+            return lineRef.getDirectionY() < 0 ? 1 : 0;
         }
-        if (!line.getDirectionY()) {
-            if (y <= line.getY()) {
-                return line.getDirectionX() < 0 ? 1 : 0;
+        if (!lineRef.getDirectionY()) {
+            if (y <= lineRef.getY()) {
+                return lineRef.getDirectionX() < 0 ? 1 : 0;
             }
 
-            return line.getDirectionX() > 0 ? 1 : 0;
+            return lineRef.getDirectionX() > 0 ? 1 : 0;
         }
 
-        const dx = (x - line.getX()) | 0;
-        const dy = (y - line.getY()) | 0;
+        const dx = (x - lineRef.getX()) | 0;
+        const dy = (y - lineRef.getY()) | 0;
 
         // try to quickly decide by looking at sign bits
-        if (((line.getDirectionY() ^ line.getDirectionX() ^ dx ^ dy) & 0x80000000) !== 0) {
-            if (((line.getDirectionY() ^ dx) & 0x80000000) !== 0) {
+        if (((lineRef.getDirectionY() ^ lineRef.getDirectionX() ^ dx ^ dy) & 0x80000000) !== 0) {
+            if (((lineRef.getDirectionY() ^ dx) & 0x80000000) !== 0) {
                 return 1; // (left is negative)
             }
             return 0;
         }
 
-        const left = FixedPoint.fixedMul(line.getDirectionY() >> 8, dx >> 8);
-        const right = FixedPoint.fixedMul(dy >> 8, line.getDirectionX() >> 8);
+        const left = FixedPoint.fixedMul(lineRef.getDirectionY() >> 8, dx >> 8);
+        const right = FixedPoint.fixedMul(dy >> 8, lineRef.getDirectionX() >> 8);
 
         if (right < left) {
             return 0; // front side
@@ -388,10 +389,11 @@ export class DoomPlanarGeometry {
     The fraction of the first line where it crosses the second one; 0 when
     they are parallel
     */
-    public static interceptVector(v2: DoomDirectedLine, v1: DoomDirectedLine): number {
+    /// BORROW: `v2Ref`, `v1Ref`: valid during the call
+    public static interceptVector(v2Ref: DoomDirectedLine, v1Ref: DoomDirectedLine): number {
         const den =
-            (FixedPoint.fixedMul(v1.getDirectionY() >> 8, v2.getDirectionX()) -
-                FixedPoint.fixedMul(v1.getDirectionX() >> 8, v2.getDirectionY())) |
+            (FixedPoint.fixedMul(v1Ref.getDirectionY() >> 8, v2Ref.getDirectionX()) -
+                FixedPoint.fixedMul(v1Ref.getDirectionX() >> 8, v2Ref.getDirectionY())) |
             0;
 
         if (den === 0) {
@@ -400,8 +402,8 @@ export class DoomPlanarGeometry {
         //  I_Error ("P_InterceptVector: parallel");
 
         const num =
-            (FixedPoint.fixedMul(((v1.getX() - v2.getX()) | 0) >> 8, v1.getDirectionY()) +
-                FixedPoint.fixedMul(((v2.getY() - v1.getY()) | 0) >> 8, v1.getDirectionX())) |
+            (FixedPoint.fixedMul(((v1Ref.getX() - v2Ref.getX()) | 0) >> 8, v1Ref.getDirectionY()) +
+                FixedPoint.fixedMul(((v2Ref.getY() - v1Ref.getY()) | 0) >> 8, v1Ref.getDirectionX())) |
             0;
 
         const frac = FixedPoint.fixedDiv(num, den);

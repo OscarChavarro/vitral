@@ -25,11 +25,13 @@ export class RefinementWorkerRuntime {
     private constructor() {}
 
     /** Never returns: the worker ends with the program */
-    public static run(request: RefinementWorkerRequest, visibilityRestorer: GalerkinVisibilityRestorer): never {
-        RefinementWorkers.join(request);
-        const workers = RefinementWorkers.getCurrent()!;
-        const numberOfThreads = workers.getNumberOfWorkers();
-        return workers.serve(
+    /// BORROW: `requestRef`: valid during the call
+    public static run(requestRef: RefinementWorkerRequest, visibilityRestorer: GalerkinVisibilityRestorer): never {
+        RefinementWorkers.join(requestRef);
+        /// BORROW: result of `RefinementWorkers.getCurrent`; valid in this function
+        const workersRef = RefinementWorkers.getCurrent()!;
+        const numberOfThreads = workersRef.getNumberOfWorkers();
+        return workersRef.serve(
             (
                 input: RefinementWorkerInputData,
                 elements: GalerkinElementTable,
@@ -40,7 +42,7 @@ export class RefinementWorkerRuntime {
             (setup: RefinementWorkerSetup, _parentElement: GalerkinElement): void => {
                 HierarchicalRefinementStrategy.refinementPhase(
                     setup.galerkinState,
-                    workers,
+                    workersRef,
                     numberOfThreads,
                     setup.epsilon,
                 );

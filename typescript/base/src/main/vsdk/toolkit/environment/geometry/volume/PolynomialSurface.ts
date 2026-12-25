@@ -60,7 +60,8 @@ export class PolynomialSurface extends ImplicitSolid {
 
     // Substitutes the linear map q into the polynomial coeffs of the given order.
     // q is a one-element array (cpp Matrix4x4d*).
-    private static transform(order: number, coeffs: number[], q: Matrix4x4d[], cutoff: number): void {
+    /// BORROW: `coeffsRef`, `qRef`: valid during the call
+    private static transform(order: number, coeffsRef: number[], qRef: Matrix4x4d[], cutoff: number): void {
         const TERM_COUNTS = PolynomialSurface.TERM_COUNTS;
         const LIMIT = PolynomialSurface.COEFFICIENT_LIMIT;
         let termIndex: number;
@@ -92,8 +93,8 @@ export class PolynomialSurface extends ImplicitSolid {
 
         for (i = 0; i < 4; i++) {
             for (j = 0; j < 4; j++) {
-                if (q[0]!.get(i, j) > -LIMIT && q[0]!.get(i, j) < LIMIT) {
-                    q[0] = q[0]!.withVal(i, j, 0.0);
+                if (qRef[0]!.get(i, j) > -LIMIT && qRef[0]!.get(i, j) < LIMIT) {
+                    qRef[0] = qRef[0]!.withVal(i, j, 0.0);
                 }
             }
         }
@@ -102,25 +103,25 @@ export class PolynomialSurface extends ImplicitSolid {
             b[i] = 0.0;
         }
         for (termIndex = 0; termIndex < TERM_COUNTS[order]!; termIndex++) {
-            if (coeffs[termIndex] !== 0.0) {
+            if (coeffsRef[termIndex] !== 0.0) {
                 PolynomialSurface.getTermPowers(order, termIndex, ip, jp, kp, wp);
                 // Step through terms in: (q[0][0]*x+q[0][1]*y+q[0][2]*z+q[0][3])^i
                 for (i = 0; i < TERM_COUNTS[ip[0]!]!; i++) {
                     PolynomialSurface.getTermPowers(ip[0]!, i, i0, i1, i2, i3);
-                    tempx = PolynomialSurface.partialTerm(q[0]!, 0, ip[0]!, i0[0]!, i1[0]!, i2[0]!, i3[0]!);
+                    tempx = PolynomialSurface.partialTerm(qRef[0]!, 0, ip[0]!, i0[0]!, i1[0]!, i2[0]!, i3[0]!);
                     if (tempx !== 0.0) {
                         // Step through terms in:
                         // (q[1][0]*x+q[1][1]*y+q[1][2]*z+q[1][3])^j
                         for (j = 0; j < TERM_COUNTS[jp[0]!]!; j++) {
                             PolynomialSurface.getTermPowers(jp[0]!, j, j0, j1, j2, j3);
-                            tempy = PolynomialSurface.partialTerm(q[0]!, 1, jp[0]!, j0[0]!, j1[0]!, j2[0]!, j3[0]!);
+                            tempy = PolynomialSurface.partialTerm(qRef[0]!, 1, jp[0]!, j0[0]!, j1[0]!, j2[0]!, j3[0]!);
                             if (tempy !== 0.0) {
                                 // Step through terms in:
                                 // (q[2][0]*x+q[2][1]*y+q[2][2]*z+q[2][3])^k
                                 for (k = 0; k < TERM_COUNTS[kp[0]!]!; k++) {
                                     PolynomialSurface.getTermPowers(kp[0]!, k, k0, k1, k2, k3);
                                     tempz = PolynomialSurface.partialTerm(
-                                        q[0]!,
+                                        qRef[0]!,
                                         2,
                                         kp[0]!,
                                         k0[0]!,
@@ -137,7 +138,7 @@ export class PolynomialSurface extends ImplicitSolid {
                                             i1[0]! + j1[0]! + k1[0]!,
                                             i2[0]! + j2[0]! + k2[0]!,
                                         );
-                                        term = coeffs[termIndex]! * tempx * tempy * tempz;
+                                        term = coeffsRef[termIndex]! * tempx * tempy * tempz;
                                         b[partialIndex]! += term;
                                     }
                                 }
@@ -149,9 +150,9 @@ export class PolynomialSurface extends ImplicitSolid {
         }
         for (i = 0; i < TERM_COUNTS[order]!; i++) {
             if (b[i]! > -cutoff && b[i]! < cutoff) {
-                coeffs[i] = 0.0;
+                coeffsRef[i] = 0.0;
             } else {
-                coeffs[i] = b[i]!;
+                coeffsRef[i] = b[i]!;
             }
         }
     }
@@ -175,11 +176,12 @@ export class PolynomialSurface extends ImplicitSolid {
         return result;
     }
 
+    /// BORROW: `depthsRef`: valid during the call
     private intersectGeneral(
         origin: Vector3Dd,
         direction: Vector3Dd,
         minimumDistance: number,
-        depths: number[],
+        depthsRef: number[],
         cutoff: number,
     ): number {
         const t: number[] = new Array<number>(PolynomialSurface.MAXIMUM_ORDER + 1).fill(0);
@@ -199,39 +201,41 @@ export class PolynomialSurface extends ImplicitSolid {
         }
         if (j > 2) {
             const polynomialSolver = new PolynomialSolver(j, t, i);
-            return polynomialSolver.solve(depths, minimumDistance, PolynomialSurface.SOLVER_EPSILON);
+            return polynomialSolver.solve(depthsRef, minimumDistance, PolynomialSurface.SOLVER_EPSILON);
         }
         // The three lowest coefficients; leading entries are zero when j < 2.
         if (j > 0) {
-            return QuadraticSolver.solve(t, this.order - 2, depths);
+            return QuadraticSolver.solve(t, this.order - 2, depthsRef);
         }
         return 0;
     }
 
+    /// BORROW: `depthsRef`: valid during the call
     private intersectQuartic(
         origin: Vector3Dd,
         direction: Vector3Dd,
         minimumDistance: number,
-        depths: number[],
+        depthsRef: number[],
     ): number {
         const t: number[] = [0, 0, 0, 0, 0];
         this.getQuarticRayPolynomial(origin, direction, t);
         if (this.sturm) {
             if (t[0]! === 0.0) {
                 if (t[1]! === 0.0) {
-                    return QuadraticSolver.solve(t, 2, depths);
+                    return QuadraticSolver.solve(t, 2, depthsRef);
                 }
                 const cubicSolver = new PolynomialSolver(3, t, 1);
-                return cubicSolver.solve(depths, minimumDistance, PolynomialSurface.SOLVER_EPSILON);
+                return cubicSolver.solve(depthsRef, minimumDistance, PolynomialSurface.SOLVER_EPSILON);
             }
             const quarticSolver = new PolynomialSolver(4, t, 0);
-            return quarticSolver.solve(depths, minimumDistance, PolynomialSurface.SOLVER_EPSILON);
+            return quarticSolver.solve(depthsRef, minimumDistance, PolynomialSurface.SOLVER_EPSILON);
         }
-        return QuarticSolver.solve(t, depths, minimumDistance, PolynomialSurface.SOLVER_EPSILON);
+        return QuarticSolver.solve(t, depthsRef, minimumDistance, PolynomialSurface.SOLVER_EPSILON);
     }
 
     private quarticGradient(point: Vector3Dd): Vector3Dd {
-        const a = this.coefficients;
+        /// BORROW: attribute `coefficients`; valid in this function
+        const aRef = this.coefficients;
         const x = point.x();
         const y = point.y();
         const z = point.z();
@@ -242,40 +246,50 @@ export class PolynomialSurface extends ImplicitSolid {
         const y3 = y * y2;
         const z3 = z * z2;
         const nx =
-            4 * a[0]! * x3 +
-            3 * x2 * (a[1]! * y + a[2]! * z + a[3]!) +
-            2 * x * (a[4]! * y2 + y * (a[5]! * z + a[6]!) + a[7]! * z2 + a[8]! * z + a[9]!) +
-            a[10]! * y3 +
-            y2 * (a[11]! * z + a[12]!) +
-            y * (a[13]! * z2 + a[14]! * z + a[15]!) +
-            a[16]! * z3 +
-            a[17]! * z2 +
-            a[18]! * z +
-            a[19]!;
+            4 * aRef[0]! * x3 +
+            3 * x2 * (aRef[1]! * y + aRef[2]! * z + aRef[3]!) +
+            2 * x * (aRef[4]! * y2 + y * (aRef[5]! * z + aRef[6]!) + aRef[7]! * z2 + aRef[8]! * z + aRef[9]!) +
+            aRef[10]! * y3 +
+            y2 * (aRef[11]! * z + aRef[12]!) +
+            y * (aRef[13]! * z2 + aRef[14]! * z + aRef[15]!) +
+            aRef[16]! * z3 +
+            aRef[17]! * z2 +
+            aRef[18]! * z +
+            aRef[19]!;
 
         const ny =
-            a[1]! * x3 +
-            x2 * (2 * a[4]! * y + a[5]! * z + a[6]!) +
-            x * (3 * a[10]! * y2 + 2 * y * (a[11]! * z + a[12]!) + a[13]! * z2 + a[14]! * z + a[15]!) +
-            4 * a[20]! * y3 +
-            3 * y2 * (a[21]! * z + a[22]!) +
-            2 * y * (a[23]! * z2 + a[24]! * z + a[25]!) +
-            a[26]! * z3 +
-            a[27]! * z2 +
-            a[28]! * z +
-            a[29]!;
+            aRef[1]! * x3 +
+            x2 * (2 * aRef[4]! * y + aRef[5]! * z + aRef[6]!) +
+            x *
+                (3 * aRef[10]! * y2 +
+                    2 * y * (aRef[11]! * z + aRef[12]!) +
+                    aRef[13]! * z2 +
+                    aRef[14]! * z +
+                    aRef[15]!) +
+            4 * aRef[20]! * y3 +
+            3 * y2 * (aRef[21]! * z + aRef[22]!) +
+            2 * y * (aRef[23]! * z2 + aRef[24]! * z + aRef[25]!) +
+            aRef[26]! * z3 +
+            aRef[27]! * z2 +
+            aRef[28]! * z +
+            aRef[29]!;
 
         const nz =
-            a[2]! * x3 +
-            x2 * (a[5]! * y + 2 * a[7]! * z + a[8]!) +
-            x * (a[11]! * y2 + y * (2 * a[13]! * z + a[14]!) + 3 * a[16]! * z2 + 2 * a[17]! * z + a[18]!) +
-            a[21]! * y3 +
-            y2 * (2 * a[23]! * z + a[24]!) +
-            y * (3 * a[26]! * z2 + 2 * a[27]! * z + a[28]!) +
-            4 * a[30]! * z3 +
-            3 * a[31]! * z2 +
-            2 * a[32]! * z +
-            a[33]!;
+            aRef[2]! * x3 +
+            x2 * (aRef[5]! * y + 2 * aRef[7]! * z + aRef[8]!) +
+            x *
+                (aRef[11]! * y2 +
+                    y * (2 * aRef[13]! * z + aRef[14]!) +
+                    3 * aRef[16]! * z2 +
+                    2 * aRef[17]! * z +
+                    aRef[18]!) +
+            aRef[21]! * y3 +
+            y2 * (2 * aRef[23]! * z + aRef[24]!) +
+            y * (3 * aRef[26]! * z2 + 2 * aRef[27]! * z + aRef[28]!) +
+            4 * aRef[30]! * z3 +
+            3 * aRef[31]! * z2 +
+            2 * aRef[32]! * z +
+            aRef[33]!;
         return new Vector3Dd(nx, ny, nz);
     }
 
@@ -290,14 +304,16 @@ export class PolynomialSurface extends ImplicitSolid {
     // for an order outside [MINIMUM_ORDER, MAXIMUM_ORDER].
     public constructor(initialOrder: number, useSturmSequences: boolean);
     /** cpp implicit copy constructor. */
-    public constructor(other: PolynomialSurface);
+    /// BORROW: `otherRef`: valid during the call
+    public constructor(otherRef: PolynomialSurface);
     public constructor(initialOrderOrOther: number | PolynomialSurface, useSturmSequences?: boolean) {
         super();
         if (initialOrderOrOther instanceof PolynomialSurface) {
-            const other = initialOrderOrOther;
-            this.order = other.order;
-            this.sturm = other.sturm;
-            this.coefficients = other.coefficients.slice();
+            /// BORROW: parameter `initialOrderOrOther`; valid in this function
+            const otherRef = initialOrderOrOther;
+            this.order = otherRef.order;
+            this.sturm = otherRef.sturm;
+            this.coefficients = otherRef.coefficients.slice();
             return;
         }
         const initialOrder = initialOrderOrOther;
@@ -308,6 +324,7 @@ export class PolynomialSurface extends ImplicitSolid {
             throw new IllegalArgumentException("PolynomialSurface order must be in [2, 7]");
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copyGeometry(): Geometry {
         return new PolynomialSurface(this);
     }
@@ -399,6 +416,7 @@ export class PolynomialSurface extends ImplicitSolid {
         return this.sturm;
     }
 
+    /// BORROW (return): attribute `coefficients`
     public getCoefficients(): number[] {
         return this.coefficients;
     }
@@ -407,13 +425,19 @@ export class PolynomialSurface extends ImplicitSolid {
     // where the surface is crossed, in solver order; returns their count (at
     // most order). Orders other than 4 drop expanded coefficients below
     // POVRAY_EXPANSION_CUTOFF; the typed queries keep them.
-    public intersect(origin: Vector3Dd, unitDirection: Vector3Dd, minimumDistance: number, depths: number[]): number {
-        if (this.order === 4) return this.intersectQuartic(origin, unitDirection, minimumDistance, depths);
+    /// BORROW: `depthsRef`: valid during the call
+    public intersect(
+        origin: Vector3Dd,
+        unitDirection: Vector3Dd,
+        minimumDistance: number,
+        depthsRef: number[],
+    ): number {
+        if (this.order === 4) return this.intersectQuartic(origin, unitDirection, minimumDistance, depthsRef);
         return this.intersectGeneral(
             origin,
             unitDirection,
             minimumDistance,
-            depths,
+            depthsRef,
             PolynomialSurface.POVRAY_EXPANSION_CUTOFF,
         );
     }
@@ -421,7 +445,8 @@ export class PolynomialSurface extends ImplicitSolid {
     // Coefficients of t^order down to t^0 of F(origin + t*direction), by
     // general term expansion, zeroing those below cutoff in magnitude; the
     // quartic solver path uses its own expansion.
-    public getRayPolynomial(origin: Vector3Dd, direction: Vector3Dd, result: number[], cutoff: number): void {
+    /// BORROW: `resultRef`: valid during the call
+    public getRayPolynomial(origin: Vector3Dd, direction: Vector3Dd, resultRef: number[], cutoff: number): void {
         const a: number[] = new Array<number>(PolynomialSurface.MAXIMUM_TERMS).fill(0);
         for (let i = 0; i < PolynomialSurface.TERM_COUNTS[this.order]!; i++) a[i] = this.coefficients[i]!;
         let q = Matrix4x4d.identityMatrix().multiply(0.0);
@@ -434,11 +459,13 @@ export class PolynomialSurface extends ImplicitSolid {
         const qHolder: Matrix4x4d[] = [q];
         PolynomialSurface.transform(this.order, a, qHolder, cutoff);
         // The polynomial is now in x alone: x^(order-i) holds the t^(order-i) term.
-        for (let i = 0; i <= this.order; i++) result[i] = a[PolynomialSurface.BINOMIAL[3 + i]![4]! - 1]!;
+        for (let i = 0; i <= this.order; i++) resultRef[i] = a[PolynomialSurface.BINOMIAL[3 + i]![4]! - 1]!;
     }
 
-    public getQuarticRayPolynomial(origin: Vector3Dd, direction: Vector3Dd, result: number[]): void {
-        const a = this.coefficients;
+    /// BORROW: `resultRef`: valid during the call
+    public getQuarticRayPolynomial(origin: Vector3Dd, direction: Vector3Dd, resultRef: number[]): void {
+        /// BORROW: attribute `coefficients`; valid in this function
+        const aRef = this.coefficients;
         const x = origin.x();
         const y = origin.y();
         const z = origin.z();
@@ -480,154 +507,154 @@ export class PolynomialSurface extends ImplicitSolid {
     Determine the coefficients of t^n, where the line is represented
     as (x,y,z) + (xx,yy,zz)*t.
     */
-        let temp = a[0]! * xx4;
-        temp += a[1]! * xx3 * yy;
-        temp += a[2]! * xx3 * zz;
-        temp += a[4]! * xx2 * yy2;
-        temp += a[5]! * xx2 * yyZz;
-        temp += a[7]! * xx2 * zz2;
-        temp += a[10]! * xx * yy3;
-        temp += a[11]! * xxZz * yy2;
-        temp += a[13]! * xxYy * zz2;
-        temp += a[16]! * xx * zz3;
-        temp += a[20]! * yy4;
-        temp += a[21]! * yy3 * zz;
-        temp += a[23]! * yy2 * zz2;
-        temp += a[26]! * yy * zz3;
-        temp += a[30]! * zz4;
+        let temp = aRef[0]! * xx4;
+        temp += aRef[1]! * xx3 * yy;
+        temp += aRef[2]! * xx3 * zz;
+        temp += aRef[4]! * xx2 * yy2;
+        temp += aRef[5]! * xx2 * yyZz;
+        temp += aRef[7]! * xx2 * zz2;
+        temp += aRef[10]! * xx * yy3;
+        temp += aRef[11]! * xxZz * yy2;
+        temp += aRef[13]! * xxYy * zz2;
+        temp += aRef[16]! * xx * zz3;
+        temp += aRef[20]! * yy4;
+        temp += aRef[21]! * yy3 * zz;
+        temp += aRef[23]! * yy2 * zz2;
+        temp += aRef[26]! * yy * zz3;
+        temp += aRef[30]! * zz4;
 
-        result[0] = temp;
+        resultRef[0] = temp;
 
-        temp = 4 * a[0]! * x * xx3;
-        temp += a[1]! * (3 * xx2 * xYy + xx3 * y);
-        temp += a[2]! * (3 * xx2 * xZz + xx3 * z);
-        temp += a[3]! * xx3;
-        temp += a[4]! * (2 * x * xx * yy2 + 2 * xx2 * y * yy);
-        temp += a[5]! * (xx2 * (yZz + yyZ) + 2 * xYy * xxZz);
-        temp += a[6]! * xx2 * yy;
-        temp += a[7]! * (2 * x * xx * zz2 + 2 * xx2 * z * zz);
-        temp += a[8]! * xx2 * zz;
-        temp += a[10]! * (x * yy3 + 3 * xxY * yy2);
-        temp += a[11]! * (xx * (2 * y * yyZz + yy2 * z) + xZz * yy2);
-        temp += a[12]! * xx * yy2;
-        temp += a[13]! * (xx * (y * zz2 + 2 * yyZ * zz) + xYy * zz2);
-        temp += a[14]! * xxYy * zz;
-        temp += a[16]! * (x * zz3 + 3 * xxZ * zz2);
-        temp += a[17]! * xx * zz2;
-        temp += 4 * a[20]! * y * yy3;
-        temp += a[21]! * (3 * yy2 * yZz + yy3 * z);
-        temp += a[22]! * yy3;
+        temp = 4 * aRef[0]! * x * xx3;
+        temp += aRef[1]! * (3 * xx2 * xYy + xx3 * y);
+        temp += aRef[2]! * (3 * xx2 * xZz + xx3 * z);
+        temp += aRef[3]! * xx3;
+        temp += aRef[4]! * (2 * x * xx * yy2 + 2 * xx2 * y * yy);
+        temp += aRef[5]! * (xx2 * (yZz + yyZ) + 2 * xYy * xxZz);
+        temp += aRef[6]! * xx2 * yy;
+        temp += aRef[7]! * (2 * x * xx * zz2 + 2 * xx2 * z * zz);
+        temp += aRef[8]! * xx2 * zz;
+        temp += aRef[10]! * (x * yy3 + 3 * xxY * yy2);
+        temp += aRef[11]! * (xx * (2 * y * yyZz + yy2 * z) + xZz * yy2);
+        temp += aRef[12]! * xx * yy2;
+        temp += aRef[13]! * (xx * (y * zz2 + 2 * yyZ * zz) + xYy * zz2);
+        temp += aRef[14]! * xxYy * zz;
+        temp += aRef[16]! * (x * zz3 + 3 * xxZ * zz2);
+        temp += aRef[17]! * xx * zz2;
+        temp += 4 * aRef[20]! * y * yy3;
+        temp += aRef[21]! * (3 * yy2 * yZz + yy3 * z);
+        temp += aRef[22]! * yy3;
         temp +=
             zz *
-            (2 * a[23]! * yy * (yZz + yyZ) +
-                a[24]! * yy2 +
-                zz * (a[26]! * (yZz + 3 * yyZ) + a[27]! * yy + zz * (4 * a[30]! * z + a[31]!)));
-        result[1] = temp;
+            (2 * aRef[23]! * yy * (yZz + yyZ) +
+                aRef[24]! * yy2 +
+                zz * (aRef[26]! * (yZz + 3 * yyZ) + aRef[27]! * yy + zz * (4 * aRef[30]! * z + aRef[31]!)));
+        resultRef[1] = temp;
 
-        temp = 6 * a[0]! * x2 * xx2;
-        temp += 3 * a[1]! * x * xx * (xYy + xxY);
-        temp += 3 * a[2]! * x * xx * (xZz + xxZ);
-        temp += 3 * a[3]! * x * xx2;
-        temp += a[4]! * (x2 * yy2 + 4 * xYy * xxY + xx2 * y2);
-        temp += a[5]! * (x2 * yyZz + 2 * x * xx * (yZz + yyZ) + xx2 * yZ);
-        temp += a[6]! * (2 * x * xxYy + xx2 * y);
-        temp += a[7]! * (x2 * zz2 + 4 * xZz * xxZ + xx2 * z2);
-        temp += a[8]! * (2 * x * xxZz + xx2 * z);
-        temp += a[9]! * xx2;
-        temp += a[10]! * (3 * xY * yy2 + 3 * xxYy * y2);
-        temp += a[11]! * (xYy * (2 * yZz + yyZ) + xx * (y2 * zz + 2 * y * yyZ));
-        temp += a[12]! * (x * yy2 + 2 * xxY * yy);
-        temp += a[13]! * (xZz * (yZz + 2 * yyZ) + xx * (2 * yZ * zz + yy * z2));
-        temp += a[14]! * (xYy * zz + xx * (yZz + yyZ));
-        temp += a[15]! * xxYy;
-        temp += a[16]! * (3 * xZ * zz2 + 3 * xxZz * z2);
-        temp += a[17]! * (x * zz2 + 2 * xxZ * zz);
-        temp += a[18]! * xxZz;
-        temp += 6 * a[20]! * y2 * yy2;
-        temp += 3 * a[21]! * y * yy * (yZz + yyZ);
-        temp += 3 * a[22]! * y * yy2;
-        temp += a[23]! * (y2 * zz2 + 4 * yZz * yyZ + yy2 * z2);
-        temp += a[24]! * (2 * y * yyZz + yy2 * z);
-        temp += a[25]! * yy2;
+        temp = 6 * aRef[0]! * x2 * xx2;
+        temp += 3 * aRef[1]! * x * xx * (xYy + xxY);
+        temp += 3 * aRef[2]! * x * xx * (xZz + xxZ);
+        temp += 3 * aRef[3]! * x * xx2;
+        temp += aRef[4]! * (x2 * yy2 + 4 * xYy * xxY + xx2 * y2);
+        temp += aRef[5]! * (x2 * yyZz + 2 * x * xx * (yZz + yyZ) + xx2 * yZ);
+        temp += aRef[6]! * (2 * x * xxYy + xx2 * y);
+        temp += aRef[7]! * (x2 * zz2 + 4 * xZz * xxZ + xx2 * z2);
+        temp += aRef[8]! * (2 * x * xxZz + xx2 * z);
+        temp += aRef[9]! * xx2;
+        temp += aRef[10]! * (3 * xY * yy2 + 3 * xxYy * y2);
+        temp += aRef[11]! * (xYy * (2 * yZz + yyZ) + xx * (y2 * zz + 2 * y * yyZ));
+        temp += aRef[12]! * (x * yy2 + 2 * xxY * yy);
+        temp += aRef[13]! * (xZz * (yZz + 2 * yyZ) + xx * (2 * yZ * zz + yy * z2));
+        temp += aRef[14]! * (xYy * zz + xx * (yZz + yyZ));
+        temp += aRef[15]! * xxYy;
+        temp += aRef[16]! * (3 * xZ * zz2 + 3 * xxZz * z2);
+        temp += aRef[17]! * (x * zz2 + 2 * xxZ * zz);
+        temp += aRef[18]! * xxZz;
+        temp += 6 * aRef[20]! * y2 * yy2;
+        temp += 3 * aRef[21]! * y * yy * (yZz + yyZ);
+        temp += 3 * aRef[22]! * y * yy2;
+        temp += aRef[23]! * (y2 * zz2 + 4 * yZz * yyZ + yy2 * z2);
+        temp += aRef[24]! * (2 * y * yyZz + yy2 * z);
+        temp += aRef[25]! * yy2;
         temp +=
             zz *
-            (3 * a[26]! * z * (yZz + yyZ) +
-                a[27]! * (yZz + 2 * yyZ) +
-                a[28]! * yy +
-                6 * a[30]! * z2 * zz +
-                3 * a[31]! * z * zz +
-                a[32]! * zz);
-        result[2] = temp;
+            (3 * aRef[26]! * z * (yZz + yyZ) +
+                aRef[27]! * (yZz + 2 * yyZ) +
+                aRef[28]! * yy +
+                6 * aRef[30]! * z2 * zz +
+                3 * aRef[31]! * z * zz +
+                aRef[32]! * zz);
+        resultRef[2] = temp;
 
-        temp = 4 * a[0]! * x3 * xx;
-        temp += a[1]! * x2 * (xYy + 3 * xxY);
-        temp += a[2]! * x2 * (xZz + 3 * xxZ);
-        temp += 3 * a[3]! * x2 * xx;
-        temp += 2 * a[4]! * xY * (xYy + xxY);
-        temp += a[5]! * x * (x * (yZz + yyZ) + 2 * xxY * z);
-        temp += a[6]! * x * (xYy + 2 * xxY);
-        temp += 2 * a[7]! * xZ * (xZz + xxZ);
-        temp += a[8]! * x * (xZz + 2 * xxZ);
-        temp += 2 * a[9]! * x * xx;
-        temp += a[10]! * (3 * xYy * y2 + xx * y3);
-        temp += a[11]! * (xY * (yZz + 2 * yyZ) + xxZ * y2);
-        temp += a[12]! * (2 * xY * yy + xx * y2);
-        temp += a[13]! * (xZ * (2 * yZz + yyZ) + xxY * z2);
-        temp += a[14]! * (x * (yZz + yyZ) + xxY * z);
-        temp += a[15]! * (xYy + xxY);
-        temp += a[16]! * (3 * xZz * z2 + xx * z3);
-        temp += a[17]! * (2 * xZ * zz + xx * z2);
-        temp += a[18]! * (xZz + xxZ);
-        temp += a[19]! * xx;
-        temp += 4 * a[20]! * y3 * yy;
-        temp += a[21]! * y2 * (yZz + 3 * yyZ);
-        temp += 3 * a[22]! * y2 * yy;
-        temp += 2 * a[23]! * yZ * (yZz + yyZ);
-        temp += a[24]! * y * (yZz + 2 * yyZ);
-        temp += 2 * a[25]! * y * yy;
-        temp += a[26]! * (3 * yZz * z2 + yy * z3);
-        temp += a[27]! * (2 * yZ * zz + yy * z2);
-        temp += a[28]! * (yZz + yyZ);
-        temp += a[29]! * yy;
-        temp += zz * (4 * a[30]! * z3 + 3 * a[31]! * z2 + 2 * a[32]! * z + a[33]!);
-        result[3] = temp;
+        temp = 4 * aRef[0]! * x3 * xx;
+        temp += aRef[1]! * x2 * (xYy + 3 * xxY);
+        temp += aRef[2]! * x2 * (xZz + 3 * xxZ);
+        temp += 3 * aRef[3]! * x2 * xx;
+        temp += 2 * aRef[4]! * xY * (xYy + xxY);
+        temp += aRef[5]! * x * (x * (yZz + yyZ) + 2 * xxY * z);
+        temp += aRef[6]! * x * (xYy + 2 * xxY);
+        temp += 2 * aRef[7]! * xZ * (xZz + xxZ);
+        temp += aRef[8]! * x * (xZz + 2 * xxZ);
+        temp += 2 * aRef[9]! * x * xx;
+        temp += aRef[10]! * (3 * xYy * y2 + xx * y3);
+        temp += aRef[11]! * (xY * (yZz + 2 * yyZ) + xxZ * y2);
+        temp += aRef[12]! * (2 * xY * yy + xx * y2);
+        temp += aRef[13]! * (xZ * (2 * yZz + yyZ) + xxY * z2);
+        temp += aRef[14]! * (x * (yZz + yyZ) + xxY * z);
+        temp += aRef[15]! * (xYy + xxY);
+        temp += aRef[16]! * (3 * xZz * z2 + xx * z3);
+        temp += aRef[17]! * (2 * xZ * zz + xx * z2);
+        temp += aRef[18]! * (xZz + xxZ);
+        temp += aRef[19]! * xx;
+        temp += 4 * aRef[20]! * y3 * yy;
+        temp += aRef[21]! * y2 * (yZz + 3 * yyZ);
+        temp += 3 * aRef[22]! * y2 * yy;
+        temp += 2 * aRef[23]! * yZ * (yZz + yyZ);
+        temp += aRef[24]! * y * (yZz + 2 * yyZ);
+        temp += 2 * aRef[25]! * y * yy;
+        temp += aRef[26]! * (3 * yZz * z2 + yy * z3);
+        temp += aRef[27]! * (2 * yZ * zz + yy * z2);
+        temp += aRef[28]! * (yZz + yyZ);
+        temp += aRef[29]! * yy;
+        temp += zz * (4 * aRef[30]! * z3 + 3 * aRef[31]! * z2 + 2 * aRef[32]! * z + aRef[33]!);
+        resultRef[3] = temp;
 
-        temp = a[0]! * x4;
-        temp += a[1]! * x3 * y;
-        temp += a[2]! * x3 * z;
-        temp += a[3]! * x3;
-        temp += a[4]! * x2 * y2;
-        temp += a[5]! * x2 * yZ;
-        temp += a[6]! * x2 * y;
-        temp += a[7]! * x2 * z2;
-        temp += a[8]! * x2 * z;
-        temp += a[9]! * x2;
-        temp += a[10]! * x * y3;
-        temp += a[11]! * x * y2 * z;
-        temp += a[12]! * x * y2;
-        temp += a[13]! * xY * z2;
-        temp += a[14]! * xY * z;
-        temp += a[15]! * xY;
-        temp += a[16]! * x * z3;
-        temp += a[17]! * x * z2;
-        temp += a[18]! * xZ;
-        temp += a[19]! * x;
-        temp += a[20]! * y4;
-        temp += a[21]! * y3 * z;
-        temp += a[22]! * y3;
-        temp += a[23]! * y2 * z2;
-        temp += a[24]! * y2 * z;
-        temp += a[25]! * y2;
-        temp += a[26]! * y * z3;
-        temp += a[27]! * y * z2;
-        temp += a[28]! * yZ;
-        temp += a[29]! * y;
-        temp += a[30]! * z4;
-        temp += a[31]! * z3;
-        temp += a[32]! * z2;
-        temp += a[33]! * z;
-        temp += a[34]!;
-        result[4] = temp;
+        temp = aRef[0]! * x4;
+        temp += aRef[1]! * x3 * y;
+        temp += aRef[2]! * x3 * z;
+        temp += aRef[3]! * x3;
+        temp += aRef[4]! * x2 * y2;
+        temp += aRef[5]! * x2 * yZ;
+        temp += aRef[6]! * x2 * y;
+        temp += aRef[7]! * x2 * z2;
+        temp += aRef[8]! * x2 * z;
+        temp += aRef[9]! * x2;
+        temp += aRef[10]! * x * y3;
+        temp += aRef[11]! * x * y2 * z;
+        temp += aRef[12]! * x * y2;
+        temp += aRef[13]! * xY * z2;
+        temp += aRef[14]! * xY * z;
+        temp += aRef[15]! * xY;
+        temp += aRef[16]! * x * z3;
+        temp += aRef[17]! * x * z2;
+        temp += aRef[18]! * xZ;
+        temp += aRef[19]! * x;
+        temp += aRef[20]! * y4;
+        temp += aRef[21]! * y3 * z;
+        temp += aRef[22]! * y3;
+        temp += aRef[23]! * y2 * z2;
+        temp += aRef[24]! * y2 * z;
+        temp += aRef[25]! * y2;
+        temp += aRef[26]! * y * z3;
+        temp += aRef[27]! * y * z2;
+        temp += aRef[28]! * yZ;
+        temp += aRef[29]! * y;
+        temp += aRef[30]! * z4;
+        temp += aRef[31]! * z3;
+        temp += aRef[32]! * z2;
+        temp += aRef[33]! * z;
+        temp += aRef[34]!;
+        resultRef[4] = temp;
     }
 
     public evaluate(point: Vector3Dd): number {
@@ -679,20 +706,21 @@ export class PolynomialSurface extends ImplicitSolid {
             y[i] = point.y() * y[i - 1]!;
             z[i] = point.z() * z[i - 1]!;
         }
-        const a = this.coefficients;
+        /// BORROW: attribute `coefficients`; valid in this function
+        const aRef = this.coefficients;
         let rx = 0.0;
         let ry = 0.0;
         let rz = 0.0;
         for (let i = 0; i < PolynomialSurface.TERM_COUNTS[this.order]!; i++) {
             PolynomialSurface.getTermPowers(this.order, i, xp, yp, zp, wp);
             if (xp[0]! >= 1) {
-                rx += xp[0]! * a[i]! * x[xp[0]! - 1]! * y[yp[0]!]! * z[zp[0]!]!;
+                rx += xp[0]! * aRef[i]! * x[xp[0]! - 1]! * y[yp[0]!]! * z[zp[0]!]!;
             }
             if (yp[0]! >= 1) {
-                ry += yp[0]! * a[i]! * x[xp[0]!]! * y[yp[0]! - 1]! * z[zp[0]!]!;
+                ry += yp[0]! * aRef[i]! * x[xp[0]!]! * y[yp[0]! - 1]! * z[zp[0]!]!;
             }
             if (zp[0]! >= 1) {
-                rz += zp[0]! * a[i]! * x[xp[0]!]! * y[yp[0]!]! * z[zp[0]! - 1]!;
+                rz += zp[0]! * aRef[i]! * x[xp[0]!]! * y[yp[0]!]! * z[zp[0]! - 1]!;
             }
         }
         return new Vector3Dd(rx, ry, rz);

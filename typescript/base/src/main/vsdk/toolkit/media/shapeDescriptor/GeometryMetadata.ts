@@ -4,6 +4,7 @@ export class GeometryMetadata extends MediaEntity {
     private static lastId = 0;
     private id: number = ++GeometryMetadata.lastId;
     private filename: string | null = null;
+    /// OWN: elements are part of this object; released with it
     private readonly descriptors: ShapeDescriptor[] = [];
     public setId(id: number): void {
         this.id = id;
@@ -21,15 +22,19 @@ export class GeometryMetadata extends MediaEntity {
     public getDescriptors(): ShapeDescriptor[] {
         return this.descriptors;
     }
+    /// BORROW (return): descriptor owned by this object, or null; valid while it lives
     public getDescriptorByName(name: string): ShapeDescriptor | null {
         return this.descriptors.find((x) => x.getLabel() === name) ?? null;
     }
-    public doMinskowskiDistance(other: GeometryMetadata, s: number, subGroup: string): number {
-        const a = this.getDescriptorByName(subGroup),
-            b = other.getDescriptorByName(subGroup);
-        if (a === null || b === null) return Number.MAX_VALUE;
-        const av = a.getFeatureVector(),
-            bv = b.getFeatureVector();
+    /// BORROW: `otherRef`: valid during the call
+    public doMinskowskiDistance(otherRef: GeometryMetadata, s: number, subGroup: string): number {
+        /// BORROW: `aRef`, `bRef`: result of `GeometryMetadata.getDescriptorByName`; valid in this function
+        const aRef = this.getDescriptorByName(subGroup),
+            bRef = otherRef.getDescriptorByName(subGroup);
+        if (aRef === null || bRef === null) return Number.MAX_VALUE;
+        /// OWN: `av`, `bv`: released at the end of this function
+        const av = aRef.getFeatureVector(),
+            bv = bRef.getFeatureVector();
         if (av.length !== bv.length) return Number.MAX_VALUE;
         let sum = 0;
         for (let i = 0; i < av.length; i++) sum += Math.pow(Math.abs(av[i]! - bv[i]!), s);

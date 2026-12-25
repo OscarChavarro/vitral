@@ -58,16 +58,18 @@ export class CommandLineChoiceTable {
         out.append("\n");
     }
 
+    /// BORROW: `choicesRef`: valid during the call
     public static append(
         out: StringBuilder,
         indent: string,
         markdown: boolean,
-        choices: readonly CommandLineChoice[],
+        choicesRef: readonly CommandLineChoice[],
     ): void {
         let width = 0;
-        for (const choice of choices) {
-            if (choice.getName().length > width) {
-                width = choice.getName().length;
+        /// BORROW: element of `choicesRef`; valid in this function
+        for (const choiceRef of choicesRef) {
+            if (choiceRef.getName().length > width) {
+                width = choiceRef.getName().length;
             }
         }
         let descriptionColumn = indent.length + width + 2;
@@ -77,26 +79,27 @@ export class CommandLineChoiceTable {
         if (underName) {
             descriptionColumn = indent.length + CommandLineChoiceTable.DESCRIPTION_UNDER_NAME_INDENT;
         }
-        for (const choice of choices) {
-            const description = choice.getDescription();
+        /// BORROW: element of `choicesRef`; valid in this function
+        for (const choiceRef of choicesRef) {
+            const description = choiceRef.getDescription();
             const described = description.length > 0;
             out.append(indent);
             if (markdown) {
-                out.append("`" + choice.getName() + "`");
+                out.append("`" + choiceRef.getName() + "`");
                 if (described) {
                     out.append(": " + description);
                 }
                 out.append("\n");
                 continue;
             }
-            out.append(choice.getName());
+            out.append(choiceRef.getName());
             if (!described) {
                 out.append("\n");
             } else if (underName) {
                 out.append("\n" + " ".repeat(descriptionColumn));
                 CommandLineChoiceTable.appendDescription(out, description, descriptionColumn, descriptionColumn);
             } else {
-                out.append(" ".repeat(width + 2 - choice.getName().length));
+                out.append(" ".repeat(width + 2 - choiceRef.getName().length));
                 CommandLineChoiceTable.appendDescription(out, description, descriptionColumn, descriptionColumn);
             }
         }

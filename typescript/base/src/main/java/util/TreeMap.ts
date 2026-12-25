@@ -9,7 +9,9 @@ the natural order of the keys (`compareTo`, or the numeric and string orders);
 `undefined` stands for the Java null of an absent key.
 */
 export class TreeMap<K, V> {
+    /// OWN: part of this object; released with it
     private readonly comparator: _NaturalOrderComparator<K> = new _NaturalOrderComparator<K>();
+    /// OWN: elements are part of this object until `clear` or `remove`
     private readonly entries: _TreeMapEntry<K, V>[] = [];
 
     public constructor(other?: TreeMap<K, V>) {
@@ -19,8 +21,9 @@ export class TreeMap<K, V> {
     }
 
     private copyFrom(other: TreeMap<K, V>): void {
-        for (const entry of other.entries) {
-            this.entries.push(new _TreeMapEntry<K, V>(entry.getKey(), entry.getValue()));
+        /// BORROW: element of `other.entries`; valid in this function
+        for (const entryRef of other.entries) {
+            this.entries.push(new _TreeMapEntry<K, V>(entryRef.getKey(), entryRef.getValue()));
         }
     }
 
@@ -65,6 +68,7 @@ export class TreeMap<K, V> {
     }
 
     /** @return the value of the key, or undefined when the key is not present */
+    /// BORROW (return): value inside an entry of this map, or null; valid until its key is removed
     public get(key: K): V | undefined {
         const index = this.indexOf(key);
         return index < 0 ? undefined : this.entries[index]!.getValue();

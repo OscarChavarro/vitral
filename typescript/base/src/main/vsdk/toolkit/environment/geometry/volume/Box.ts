@@ -70,12 +70,14 @@ export class Box extends Solid {
     }
 
     /** C++ returns the two-element array itself; elements may be replaced in place. */
+    /// BORROW (return): attribute `bounds`
     public getRawBounds(): Vector3Dd[] {
         return this.bounds;
     }
     public getCenter(): Vector3Dd {
         return this.bounds[0]!.multiply(0.5).add(this.bounds[1]!.multiply(0.5));
     }
+    /// OWN (return): new object; the caller owns it
     public override copyGeometry(): Geometry | null {
         return new Box(this.bounds[0]!, this.bounds[1]!);
     }
@@ -270,14 +272,15 @@ export class Box extends Solid {
         return RayCrossingSupport.Supported;
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call
     public override queryFirstHit(
         ray: Ray,
         query: RayCrossingQuery,
-        result: RayHit | null,
-        boundary: RayBoundary | null = null,
+        resultRef: RayHit | null,
+        boundaryRef: RayBoundary | null = null,
     ): RayFirstHitStatus {
-        if (result) result.clear();
-        if (boundary) boundary.assign(new RayBoundary());
+        if (resultRef) resultRef.clear();
+        if (boundaryRef) boundaryRef.assign(new RayBoundary());
         const entry = [0],
             exit = [0];
         const status = this.clipRay(ray, query, entry, exit);
@@ -287,27 +290,32 @@ export class Box extends Solid {
         const point = ray.getOrigin().add(ray.getDirection().multiply(t));
         if (!Double.isFinite(point.x()) || !Double.isFinite(point.y()) || !Double.isFinite(point.z()))
             return RayFirstHitStatus.Indeterminate;
-        if (boundary) boundary.assign(new RayBoundary(t, this));
-        if (result) {
-            result.setHitDistance(t);
-            if (result.shouldStoreRay()) result.setRay(ray.withT(t));
-            if (result.needsAnySurfaceData()) this.doExtraInformation(ray, t, result);
+        if (boundaryRef) boundaryRef.assign(new RayBoundary(t, this));
+        if (resultRef) {
+            resultRef.setHitDistance(t);
+            if (resultRef.shouldStoreRay()) resultRef.setRay(ray.withT(t));
+            if (resultRef.needsAnySurfaceData()) this.doExtraInformation(ray, t, resultRef);
         }
         return RayFirstHitStatus.Hit;
     }
 
-    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit | null): RayFirstHitStatus {
-        if (hit) hit.clear();
-        if (!hit || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT()))
+    /// BORROW: `hitRef`: valid during the call
+    public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hitRef: RayHit | null): RayFirstHitStatus {
+        if (hitRef) hitRef.clear();
+        if (!hitRef || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT()))
             return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() !== 0) return RayFirstHitStatus.Unsupported;
         const status = this.queryFirstHit(ray, new RayCrossingQuery(boundary.getT(), boundary.getT()), null);
         if (status !== RayFirstHitStatus.Hit) return status;
-        hit.setHitDistance(boundary.getT());
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
-        this.doExtraInformation(ray, boundary.getT(), hit);
-        if (boundary.isNormalReversed() && hit.needsNormal() && hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL)
-            hit.setNormal(hit.getNormal().multiply(-1));
+        hitRef.setHitDistance(boundary.getT());
+        if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(boundary.getT()));
+        this.doExtraInformation(ray, boundary.getT(), hitRef);
+        if (
+            boundary.isNormalReversed() &&
+            hitRef.needsNormal() &&
+            hitRef.getAvailableDetailMask() & RayHit.DETAIL_NORMAL
+        )
+            hitRef.setNormal(hitRef.getNormal().multiply(-1));
         return RayFirstHitStatus.Hit;
     }
 
@@ -495,11 +503,14 @@ export class Box extends Solid {
     @param inOutRay
     @return true if given ray intersects current Box
     */
+    /// OWN (return): new object; the caller owns it
     public doIntersectionFirstHit(inOutRay: Ray): Ray | null;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit?: RayHit | null): Ray | null | boolean {
-        if (outHit === undefined) {
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit): boolean;
+    /// BORROW: `outHitRef`: valid during the call
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef: RayHit | null): boolean;
+    public override doIntersectionFirstHit(inRay: Ray, outHitRef?: RayHit | null): Ray | null | boolean {
+        if (outHitRef === undefined) {
             const hit = new RayHit();
             if (this.doIntersectionFirstHit(inRay, hit)) {
                 return hit.getRay();
@@ -594,56 +605,56 @@ export class Box extends Solid {
             return false;
         }
 
-        if (outHit !== null) {
-            if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
-                outHit.setRay(inRay.withT(minT));
+        if (outHitRef !== null) {
+            if (outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData()) {
+                outHitRef.setRay(inRay.withT(minT));
             } else {
-                outHit.setHitDistance(minT);
+                outHitRef.setHitDistance(minT);
             }
-            if (outHit.needsAnySurfaceData()) {
+            if (outHitRef.needsAnySurfaceData()) {
                 const hitX = ox + dx * minT;
                 const hitY = oy + dy * minT;
                 const hitZ = oz + dz * minT;
-                if (outHit.needsPoint()) {
-                    outHit.setPoint(new Vector3Dd(hitX, hitY, hitZ).add(center));
+                if (outHitRef.needsPoint()) {
+                    outHitRef.setPoint(new Vector3Dd(hitX, hitY, hitZ).add(center));
                 }
-                if (outHit.needsTextureCoordinates()) {
-                    outHit.setU(0);
-                    outHit.setV(0);
+                if (outHitRef.needsTextureCoordinates()) {
+                    outHitRef.setU(0);
+                    outHitRef.setV(0);
                     switch (hitPlane) {
                         case 1:
-                            outHit.setU(hitY / size.y() - 0.5);
-                            outHit.setV(1 - (hitX / size.x() - 0.5));
+                            outHitRef.setU(hitY / size.y() - 0.5);
+                            outHitRef.setV(1 - (hitX / size.x() - 0.5));
                             break;
                         case 2:
-                            outHit.setU(hitY / size.y() - 0.5);
-                            outHit.setV(hitX / size.x() - 0.5);
+                            outHitRef.setU(hitY / size.y() - 0.5);
+                            outHitRef.setV(hitX / size.x() - 0.5);
                             break;
                         case 3:
-                            outHit.setU(1 - (hitX / size.x() - 0.5));
-                            outHit.setV(hitZ / size.z() - 0.5);
+                            outHitRef.setU(1 - (hitX / size.x() - 0.5));
+                            outHitRef.setV(hitZ / size.z() - 0.5);
                             break;
                         case 4:
-                            outHit.setU(hitX / size.x() - 0.5);
-                            outHit.setV(hitZ / size.z() - 0.5);
+                            outHitRef.setU(hitX / size.x() - 0.5);
+                            outHitRef.setV(hitZ / size.z() - 0.5);
                             break;
                         case 5:
-                            outHit.setU(hitY / size.y() - 0.5);
-                            outHit.setV(hitZ / size.z() - 0.5);
+                            outHitRef.setU(hitY / size.y() - 0.5);
+                            outHitRef.setV(hitZ / size.z() - 0.5);
                             break;
                         case 6:
-                            outHit.setU(1 - (hitY / size.y() - 0.5));
-                            outHit.setV(hitZ / size.z() - 0.5);
+                            outHitRef.setU(1 - (hitY / size.y() - 0.5));
+                            outHitRef.setV(hitZ / size.z() - 0.5);
                             break;
                         default:
                             break;
                     }
                 }
-                if (outHit.needsNormal()) {
-                    outHit.setNormal(Box.planeNormal(hitPlane));
+                if (outHitRef.needsNormal()) {
+                    outHitRef.setNormal(Box.planeNormal(hitPlane));
                 }
-                if (outHit.needsTangent()) {
-                    outHit.setTangent(Box.planeTangent(hitPlane));
+                if (outHitRef.needsTangent()) {
+                    outHitRef.setTangent(Box.planeTangent(hitPlane));
                 }
             }
         }
@@ -655,61 +666,62 @@ export class Box extends Solid {
     Geometry.doExtraInformation.
     @param inRay
     @param inT
-    @param outData
+    @param outDataRef
     */
-    public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
-        if (!outData) return;
-        outData.beginDetailEvaluation();
+    /// BORROW: `outDataRef`: valid during the call
+    public override doExtraInformation(inRay: Ray, inT: number, outDataRef: RayHit): void {
+        if (!outDataRef) return;
+        outDataRef.beginDetailEvaluation();
         const hitX = inRay.getOrigin().x() + inRay.getDirection().x() * inT;
         const hitY = inRay.getOrigin().y() + inRay.getDirection().y() * inT;
         const hitZ = inRay.getOrigin().z() + inRay.getDirection().z() * inT;
         const center = this.getCenter();
         const hitPlane = this.classifyHitPlane(hitX - center.x(), hitY - center.y(), hitZ - center.z());
 
-        if (outData.needsPoint()) {
-            outData.setPoint(new Vector3Dd(hitX, hitY, hitZ));
-            outData.markDetailAvailable(RayHit.DETAIL_POINT);
+        if (outDataRef.needsPoint()) {
+            outDataRef.setPoint(new Vector3Dd(hitX, hitY, hitZ));
+            outDataRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
-        if (outData.needsNormal()) {
-            outData.setNormal(Box.planeNormal(hitPlane));
-            outData.markDetailAvailable(RayHit.DETAIL_NORMAL);
+        if (outDataRef.needsNormal()) {
+            outDataRef.setNormal(Box.planeNormal(hitPlane));
+            outDataRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
-        if (outData.needsTangent()) {
-            outData.setTangent(Box.planeTangent(hitPlane));
-            outData.markDetailAvailable(RayHit.DETAIL_TANGENT);
+        if (outDataRef.needsTangent()) {
+            outDataRef.setTangent(Box.planeTangent(hitPlane));
+            outDataRef.markDetailAvailable(RayHit.DETAIL_TANGENT);
         }
         // Java-port texture coordinates, kept from this port; the C++ port does
         // not compute them here and does not report them as available.
         const size = this.getSize();
-        if (outData.needsTextureCoordinates()) {
+        if (outDataRef.needsTextureCoordinates()) {
             switch (hitPlane) {
                 case 1:
-                    outData.setU(hitY / size.y() - 0.5);
-                    outData.setV(1 - (hitX / size.x() - 0.5));
+                    outDataRef.setU(hitY / size.y() - 0.5);
+                    outDataRef.setV(1 - (hitX / size.x() - 0.5));
                     break;
                 case 2:
-                    outData.setU(hitY / size.y() - 0.5);
-                    outData.setV(hitX / size.x() - 0.5);
+                    outDataRef.setU(hitY / size.y() - 0.5);
+                    outDataRef.setV(hitX / size.x() - 0.5);
                     break;
                 case 3:
-                    outData.setU(1 - (hitX / size.x() - 0.5));
-                    outData.setV(hitZ / size.z() - 0.5);
+                    outDataRef.setU(1 - (hitX / size.x() - 0.5));
+                    outDataRef.setV(hitZ / size.z() - 0.5);
                     break;
                 case 4:
-                    outData.setU(hitX / size.x() - 0.5);
-                    outData.setV(hitZ / size.z() - 0.5);
+                    outDataRef.setU(hitX / size.x() - 0.5);
+                    outDataRef.setV(hitZ / size.z() - 0.5);
                     break;
                 case 5:
-                    outData.setU(hitY / size.y() - 0.5);
-                    outData.setV(hitZ / size.z() - 0.5);
+                    outDataRef.setU(hitY / size.y() - 0.5);
+                    outDataRef.setV(hitZ / size.z() - 0.5);
                     break;
                 case 6:
-                    outData.setU(1 - (hitY / size.y() - 0.5));
-                    outData.setV(hitZ / size.z() - 0.5);
+                    outDataRef.setU(1 - (hitY / size.y() - 0.5));
+                    outDataRef.setV(hitZ / size.z() - 0.5);
                     break;
                 default:
-                    outData.setU(0);
-                    outData.setV(0);
+                    outDataRef.setU(0);
+                    outDataRef.setV(0);
                     break;
             }
         }
@@ -821,6 +833,7 @@ export class Box extends Solid {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller owns it
     public override getMinMax(): Float64Array {
         const minmax = new Float64Array(6);
 
@@ -875,6 +888,7 @@ export class Box extends Solid {
         this.setSize(this.getSize().withZ(dz));
     }
 
+    /// OWN (return): new solid or null; the caller owns it, except a `PolyhedralBoundedSolid`, which returns itself
     public override exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid {
         return this.buildPolyhedralBoundedSolid();
     }
@@ -886,7 +900,9 @@ export class Box extends Solid {
     figure [MANT1988].9.11. and following the structure of the program
     [MANT1988].12.4.
     */
+    /// OWN (return): new solid; the caller owns it
     private buildPolyhedralBoundedSolid(): PolyhedralBoundedSolid {
+        /// OWN: returned to the caller
         const solid = new PolyhedralBoundedSolid();
         PolyhedralBoundedSolidEulerOperators.mvfs(
             solid,

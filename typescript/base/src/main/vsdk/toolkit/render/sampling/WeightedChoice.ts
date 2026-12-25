@@ -32,17 +32,18 @@ export class WeightedChoice {
     }
 
     /**
-    @param inOutVariate uniform in [0, 1]; on return it holds a new uniform
+    @param inOutVariateRef uniform in [0, 1]; on return it holds a new uniform
     variate, that the caller can use to sample the chosen element
-    @param outProbability of the chosen element
+    @param outProbabilityRef of the chosen element
     @return the chosen element, or -1 (and nothing changes) if there is none
     */
-    public sample(inOutVariate: number[], outProbability: number[]): number {
+    /// BORROW: `inOutVariateRef`, `outProbabilityRef`: valid during the call
+    public sample(inOutVariateRef: number[], outProbabilityRef: number[]): number {
         const n = this.size();
         if (n === 0) {
             return -1;
         }
-        const target = inOutVariate[0]! * this.total;
+        const target = inOutVariateRef[0]! * this.total;
         let i = 0;
         let sum = this.weights.get(0);
         // The last element also takes the rounding error of the sums
@@ -51,8 +52,8 @@ export class WeightedChoice {
             sum += this.weights.get(i);
         }
         const probability = this.weights.get(i) / this.total;
-        inOutVariate[0] = (inOutVariate[0]! - (sum - this.weights.get(i)) / this.total) / probability;
-        outProbability[0] = probability;
+        inOutVariateRef[0] = (inOutVariateRef[0]! - (sum - this.weights.get(i)) / this.total) / probability;
+        outProbabilityRef[0] = probability;
         return i;
     }
 }

@@ -40,10 +40,13 @@ the new face:
 - if the next face is better, or there is not any, it goes after all of them.
 */
 export class _BadTriangleQueue {
+    /// ARENA: the same entries of `entries`; taken out here before `erase` releases them
     private readonly byPosition: _Treap<_BadTriangleQueue.Entry> = new _Treap();
+    /// ARENA: the same entries of `entries`; taken out here before `erase` releases them
     private readonly byQuality: _Treap<_BadTriangleQueue.Entry> = new _Treap();
 
     /** Null for the faces that are not in the queue. */
+    /// OWN: elements are part of this object until `_BadTriangleQueue.erase` or `clear`
     private readonly entries: _HandleMap<Face, _BadTriangleQueue.Entry | null> = new _HandleMap(
         (): _BadTriangleQueue.Entry | null => null,
     );
@@ -64,15 +67,17 @@ export class _BadTriangleQueue {
             return;
         }
 
+        /// OWN: handed to `entries`
         const entry = new _BadTriangleQueue.Entry(face, quality);
-        entry.positionNode = this.byPosition.add(entry, _BadTriangleQueue.positionLess);
-        const next = this.byPosition.next(entry.positionNode);
-        if (next === null || quality.isLess(next.getValue()!.quality)) {
-            entry.qualityNode = this.byQuality.add(entry, _BadTriangleQueue.isWorse);
-        } else if (next.getValue()!.quality.isLess(quality)) {
-            entry.qualityNode = this.byQuality.add(entry, _BadTriangleQueue.isNotBetter);
+        entry.setPositionNode(this.byPosition.add(entry, _BadTriangleQueue.positionLess));
+        /// ARENA: node of the treap `byPosition`; released by the treap
+        const nextRef = this.byPosition.next(entry.getPositionNode()!);
+        if (nextRef === null || quality.isLess(nextRef.getValue()!.getQuality())) {
+            entry.setQualityNode(this.byQuality.add(entry, _BadTriangleQueue.isWorse));
+        } else if (nextRef.getValue()!.getQuality().isLess(quality)) {
+            entry.setQualityNode(this.byQuality.add(entry, _BadTriangleQueue.isNotBetter));
         } else {
-            entry.qualityNode = this.byQuality.addBefore(entry, next.getValue()!.qualityNode!);
+            entry.setQualityNode(this.byQuality.addBefore(entry, nextRef.getValue()!.getQualityNode()!));
         }
         this.entries.set(face, entry);
     }
@@ -82,21 +87,22 @@ export class _BadTriangleQueue {
     be the ones that it had when it was inserted.
     */
     public erase(face: Face): void {
+        /// OWN: entry of `entries` for this face; taken out and released here
         const entry = this.entries.get(face);
         if (entry === null) {
             return;
         }
-        this.byPosition.remove(entry.positionNode!);
-        this.byQuality.remove(entry.qualityNode!);
+        this.byPosition.remove(entry.getPositionNode()!);
+        this.byQuality.remove(entry.getQualityNode()!);
         this.entries.set(face, null);
     }
 
     public front(): Face {
-        return this.byQuality.first().getValue()!.face;
+        return this.byQuality.first().getValue()!.getFace();
     }
 
     public frontQuality(): Quality {
-        return this.byQuality.first().getValue()!.quality;
+        return this.byQuality.first().getValue()!.getQuality();
     }
 
     public popFront(): void {
@@ -104,9 +110,13 @@ export class _BadTriangleQueue {
         this.erase(face);
     }
 
-    private static positionLess(a: _BadTriangleQueue.Entry, b: _BadTriangleQueue.Entry): boolean {
+    /// BORROW: `aRef`, `bRef`: valid during the call
+    private static positionLess(aRef: _BadTriangleQueue.Entry, bRef: _BadTriangleQueue.Entry): boolean {
         for (let i = 0; i < 3; ++i) {
-            const order = _PlanarPredicates.compareXY(a.face.vertex(i).point(), b.face.vertex(i).point());
+            const order = _PlanarPredicates.compareXY(
+                aRef.getFace().vertex(i).point(),
+                bRef.getFace().vertex(i).point(),
+            );
             if (order !== 0) {
                 return order < 0;
             }
@@ -114,25 +124,58 @@ export class _BadTriangleQueue {
         return false;
     }
 
-    private static isWorse(a: _BadTriangleQueue.Entry, b: _BadTriangleQueue.Entry): boolean {
-        return a.quality.isLess(b.quality);
+    /// BORROW: `aRef`, `bRef`: valid during the call
+    private static isWorse(aRef: _BadTriangleQueue.Entry, bRef: _BadTriangleQueue.Entry): boolean {
+        return aRef.getQuality().isLess(bRef.getQuality());
     }
 
-    private static isNotBetter(a: _BadTriangleQueue.Entry, b: _BadTriangleQueue.Entry): boolean {
-        return !b.quality.isLess(a.quality);
+    /// BORROW: `aRef`, `bRef`: valid during the call
+    private static isNotBetter(aRef: _BadTriangleQueue.Entry, bRef: _BadTriangleQueue.Entry): boolean {
+        return !bRef.getQuality().isLess(aRef.getQuality());
     }
 }
 
 export namespace _BadTriangleQueue {
     export class Entry {
-        public readonly face: Face;
-        public readonly quality: Quality;
-        public positionNode: _Treap.Node<Entry> | null = null;
-        public qualityNode: _Treap.Node<Entry> | null = null;
+        private readonly face: Face;
+        private readonly quality: Quality;
+        /// ARENA: node of the treap `byPosition`; released by the treap
+        private positionNodeRef: _Treap.Node<Entry> | null = null;
+        /// ARENA: node of the treap `byQuality`; released by the treap
+        private qualityNodeRef: _Treap.Node<Entry> | null = null;
 
-        public constructor(face: Face, quality: Quality) {
+        /// BORROW: `qualityRef`: kept in attribute `ownerRef`
+        public constructor(face: Face, qualityRef: Quality) {
             this.face = face;
-            this.quality = quality;
+            this.quality = qualityRef;
+        }
+
+        public getFace(): Face {
+            return this.face;
+        }
+
+        public getQuality(): Quality {
+            return this.quality;
+        }
+
+        /// ARENA (return): attribute `positionNodeRef`
+        public getPositionNode(): _Treap.Node<Entry> | null {
+            return this.positionNodeRef;
+        }
+
+        /// ARENA: `valueRef`: kept in attribute `positionNodeRef`
+        public setPositionNode(valueRef: _Treap.Node<Entry> | null): void {
+            this.positionNodeRef = valueRef;
+        }
+
+        /// ARENA (return): attribute `qualityNodeRef`
+        public getQualityNode(): _Treap.Node<Entry> | null {
+            return this.qualityNodeRef;
+        }
+
+        /// ARENA: `valueRef`: kept in attribute `qualityNodeRef`
+        public setQualityNode(valueRef: _Treap.Node<Entry> | null): void {
+            this.qualityNodeRef = valueRef;
         }
     }
 }

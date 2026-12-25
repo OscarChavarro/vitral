@@ -328,7 +328,9 @@ export class SolidBoundaryTessellator {
         }
     }
 
+    /// OWN (return): new object; the caller owns it
     private buildMesh(): TriangleMesh {
+        /// OWN: returned to the caller
         const mesh = new TriangleMesh();
         const vertexCount = this.vertexPoints.size();
         const triangleCount = Math.trunc(this.triangleIndices.size() / 3);
@@ -373,6 +375,7 @@ export class SolidBoundaryTessellator {
     // Returns a new mesh in world coordinates, or null when the region is not
     // finite and nonempty or the resolution is outside 1..MAXIMUM_RESOLUTION.
     // An empty mesh means no boundary was found.
+    /// OWN (return): new object; the caller owns it
     public static tessellate(
         body: SceneSolid,
         region: GeometryBounds,

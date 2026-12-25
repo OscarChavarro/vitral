@@ -49,19 +49,21 @@ export abstract class TriangleAccelerationStructure {
     // Allocates the arrays of `build` (those of the mesh, given by it).
     // TypeScript: null after a transfer to a worker (transient there), read
     // as `HeapArrayAllocator`
-    private arrayAllocator: ArrayAllocator | null = HeapArrayAllocator.getInstance();
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this object
+    private arrayAllocatorRef: ArrayAllocator | null = HeapArrayAllocator.getInstance();
 
     protected constructor();
     /** Copy of the base state, for the subclasses' `copy` (cpp implicit copy
     constructor) */
-    protected constructor(other: TriangleAccelerationStructure);
-    protected constructor(other?: TriangleAccelerationStructure) {
-        if (other !== undefined) {
-            this.arrayAllocator = other.arrayAllocator;
-            this.builtVertexCount = other.builtVertexCount;
-            this.builtTriangleCount = other.builtTriangleCount;
+    /// BORROW: `otherRef`: valid during the call
+    protected constructor(otherRef: TriangleAccelerationStructure);
+    protected constructor(otherRef?: TriangleAccelerationStructure) {
+        if (otherRef !== undefined) {
+            this.arrayAllocatorRef = otherRef.arrayAllocatorRef;
+            this.builtVertexCount = otherRef.builtVertexCount;
+            this.builtTriangleCount = otherRef.builtTriangleCount;
             for (let i = 0; i < 6; i++) {
-                this.vertexBounds[i] = other.vertexBounds[i]!;
+                this.vertexBounds[i] = otherRef.vertexBounds[i]!;
             }
             return;
         }
@@ -74,12 +76,14 @@ export abstract class TriangleAccelerationStructure {
     }
 
     /** The allocator of the arrays of the next `build` */
-    public setArrayAllocator(inArrayAllocator: ArrayAllocator): void {
-        this.arrayAllocator = inArrayAllocator;
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef`
+    public setArrayAllocator(inArrayAllocatorRef: ArrayAllocator): void {
+        this.arrayAllocatorRef = inArrayAllocatorRef;
     }
 
+    /// BORROW (return): attribute `arrayAllocatorRef`, result of `HeapArrayAllocator.getInstance`
     public getArrayAllocator(): ArrayAllocator {
-        return this.arrayAllocator ?? HeapArrayAllocator.getInstance();
+        return this.arrayAllocatorRef ?? HeapArrayAllocator.getInstance();
     }
 
     /**
@@ -135,9 +139,10 @@ export abstract class TriangleAccelerationStructure {
     (temporary scratch: for cold callers) and the same with a
     `RayQueryWorkspace`: the structure is only read, so threads with their
     own workspaces query it concurrently.
-    @param workspace scratch of the calling thread, or null (or omitted) for
+    @param workspaceRef scratch of the calling thread, or null (or omitted) for
     a temporary one
     */
+    /// BORROW: `workspaceRef`: valid during the call
     public abstract firstHit(
         ray: Ray,
         positions: ArrayLike<number>,
@@ -146,10 +151,11 @@ export abstract class TriangleAccelerationStructure {
         outU: number[],
         outV: number[],
         outTriangle: number[],
-        workspace?: RayQueryWorkspace | null,
+        workspaceRef?: RayQueryWorkspace | null,
     ): boolean;
 
     /** New copy */
+    /// OWN (return): new object; the caller owns it
     public abstract copy(): TriangleAccelerationStructure;
 
     /** Number of nodes, for reports */
@@ -169,9 +175,10 @@ export abstract class TriangleAccelerationStructure {
     on each call: callers testing a ray against the mesh bounds use this
     copy instead.
     */
-    public getVertexBounds(outMinMax: number[] | Float64Array): void {
+    /// BORROW: `outMinMaxRef`: valid during the call
+    public getVertexBounds(outMinMaxRef: number[] | Float64Array): void {
         for (let i = 0; i < 6; i++) {
-            outMinMax[i] = this.vertexBounds[i]!;
+            outMinMaxRef[i] = this.vertexBounds[i]!;
         }
     }
 
@@ -181,40 +188,44 @@ export abstract class TriangleAccelerationStructure {
 
     /** Enlarges `[lo, hi]` a little, so that rounding never hides a hit of
     `Triangle.intersectRay` inside it */
-    public static padBox(lo: number[], hi: number[]): void {
+    /// BORROW: `loRef`, `hiRef`: valid during the call
+    public static padBox(loRef: number[], hiRef: number[]): void {
         for (let a = 0; a < 3; a++) {
             const absoluteValue = TriangleAccelerationStructure.absoluteValue;
             const magnitude =
-                absoluteValue(lo[a]!) > absoluteValue(hi[a]!) ? absoluteValue(lo[a]!) : absoluteValue(hi[a]!);
+                absoluteValue(loRef[a]!) > absoluteValue(hiRef[a]!)
+                    ? absoluteValue(loRef[a]!)
+                    : absoluteValue(hiRef[a]!);
             const pad =
                 magnitude * TriangleAccelerationStructure.RELATIVE_BOX_PADDING +
                 TriangleAccelerationStructure.ABSOLUTE_BOX_PADDING;
-            lo[a] = lo[a]! - pad;
-            hi[a] = hi[a]! + pad;
+            loRef[a] = loRef[a]! - pad;
+            hiRef[a] = hiRef[a]! + pad;
         }
     }
 
     /** Box of one triangle, padded with `padBox` */
+    /// BORROW: `loRef`, `hiRef`: valid during the call
     public static triangleBox(
         positions: ArrayLike<number>,
         indexes: ArrayLike<number>,
         triangle: number,
-        lo: number[],
-        hi: number[],
+        loRef: number[],
+        hiRef: number[],
     ): void {
         for (let a = 0; a < 3; a++) {
-            lo[a] = 1e30;
-            hi[a] = -1e30;
+            loRef[a] = 1e30;
+            hiRef[a] = -1e30;
         }
         for (let k = 0; k < 3; k++) {
             const vertex = indexes[triangle * 3 + k]!;
             for (let a = 0; a < 3; a++) {
                 const c = positions[vertex * 3 + a]!;
-                lo[a] = c < lo[a]! ? c : lo[a]!;
-                hi[a] = c > hi[a]! ? c : hi[a]!;
+                loRef[a] = c < loRef[a]! ? c : loRef[a]!;
+                hiRef[a] = c > hiRef[a]! ? c : hiRef[a]!;
             }
         }
-        TriangleAccelerationStructure.padBox(lo, hi);
+        TriangleAccelerationStructure.padBox(loRef, hiRef);
     }
 
     /** `Triangle.intersectRay` over one triangle of the arrays */
@@ -240,9 +251,10 @@ export abstract class TriangleAccelerationStructure {
     The reference result: every triangle is tested. Java overloads the
     version without workspace and `firstHitBruteForce` counting into the
     statistics of the calling thread.
-    @param workspace scratch of the calling thread, or null (or omitted: the
+    @param workspaceRef scratch of the calling thread, or null (or omitted: the
     count then goes to `RaytraceStatistics`)
     */
+    /// BORROW: `workspaceRef`: valid during the call
     public static firstHitBruteForce(
         ray: Ray,
         positions: ArrayLike<number>,
@@ -251,12 +263,12 @@ export abstract class TriangleAccelerationStructure {
         outU: number[],
         outV: number[],
         outTriangle: number[],
-        workspace: RayQueryWorkspace | null = null,
+        workspaceRef: RayQueryWorkspace | null = null,
     ): boolean {
         const triangleCount = Math.trunc(indexes.length / 3);
         // No nodes: every triangle is a primitive test.
         RaytraceStatistics.recordPrimitiveLevelTraversal(
-            workspace !== null ? workspace.getStatistics() : null,
+            workspaceRef !== null ? workspaceRef.getStatistics() : null,
             0,
             triangleCount,
         );
@@ -286,6 +298,7 @@ export abstract class TriangleAccelerationStructure {
     }
 
     /** New, unbuilt structure for the method; null for `BRUTE_FORCE` */
+    /// OWN (return): new object; the caller owns it
     public static create(method: TriangleMeshAccelerationMethod): TriangleAccelerationStructure | null {
         switch (method) {
             case TriangleMeshAccelerationMethod.WALD2007_BINNED_SAH:

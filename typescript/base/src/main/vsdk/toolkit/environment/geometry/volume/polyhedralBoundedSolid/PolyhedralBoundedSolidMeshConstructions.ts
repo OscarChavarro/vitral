@@ -58,6 +58,7 @@ export class PolyhedralBoundedSolidMeshConstructions {
     @throws IllegalArgumentException if the mesh is not a closed oriented
     2-manifold
     */
+    /// OWN (return): new solid, null when it can not be built; the caller owns it
     public static createFromPolygonMesh(
         positions: List<Vector3Dd>,
         faces: List<number[]> | null,
@@ -65,6 +66,7 @@ export class PolyhedralBoundedSolidMeshConstructions {
         if (faces === null || faces.isEmpty()) {
             return null;
         }
+        /// OWN: returned to the caller
         const solid = new _MeshBuilder(positions, faces).build();
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
@@ -85,13 +87,16 @@ class _MeshBuilder {
     private readonly positions: List<Vector3Dd>;
     private readonly faces: List<number[]>;
     private readonly numberOfVertices: number;
+    /// OWN: returned by `build`; released with this object when `build` does not finish
     private readonly solid: PolyhedralBoundedSolid;
 
     /// Mesh face of each directed edge
     private readonly faceOfDirectedEdge: Map<number, number>;
     /// Half-edge of the solid along each directed edge already created
+    /// ARENA: half-edge of `solid`; released with the solid
     private readonly halfEdges: Map<number, _PolyhedralBoundedSolidHalfEdge>;
     /// Half-edges of the solid starting at each vertex
+    /// ARENA: half-edge of `solid`; released with the solid
     private readonly outgoing: ArrayList<ArrayList<_PolyhedralBoundedSolidHalfEdge>>;
     private readonly vertexCreated: boolean[];
     private readonly builtFaces: Set<_PolyhedralBoundedSolidFace>;
@@ -117,8 +122,9 @@ class _MeshBuilder {
         return from * this.numberOfVertices + to;
     }
 
-    private static meshIndex(vertex: _PolyhedralBoundedSolidVertex): number {
-        return vertex.getId() - 1;
+    /// BORROW: `vertexRef`: valid during the call
+    private static meshIndex(vertexRef: _PolyhedralBoundedSolidVertex): number {
+        return vertexRef.getId() - 1;
     }
 
     //= Mesh checks =====================================================
@@ -161,29 +167,35 @@ class _MeshBuilder {
     private registerNewEdges(): void {
         const edges = this.solid.getEdgesList();
         for (; this.registeredEdges < edges.size(); this.registeredEdges++) {
-            const edge = edges.get(this.registeredEdges)!;
-            this.registerHalfEdge(edge.getRightHalf()!);
-            this.registerHalfEdge(edge.getLeftHalf()!);
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const edgeRef = edges.get(this.registeredEdges)!;
+            this.registerHalfEdge(edgeRef.getRightHalf()!);
+            this.registerHalfEdge(edgeRef.getLeftHalf()!);
         }
     }
 
-    private registerHalfEdge(he: _PolyhedralBoundedSolidHalfEdge): void {
-        const from = _MeshBuilder.meshIndex(he.getStartingVertex());
-        const to = _MeshBuilder.meshIndex(he.mirrorHalfEdge()!.getStartingVertex());
-        this.halfEdges.set(this.key(from, to), he);
-        this.outgoing.get(from).add(he);
+    /// ARENA: `heRef`: half-edge of `solid`; released with the solid
+    private registerHalfEdge(heRef: _PolyhedralBoundedSolidHalfEdge): void {
+        const from = _MeshBuilder.meshIndex(heRef.getStartingVertex());
+        const to = _MeshBuilder.meshIndex(heRef.mirrorHalfEdge()!.getStartingVertex());
+        this.halfEdges.set(this.key(from, to), heRef);
+        this.outgoing.get(from).add(heRef);
     }
 
-    private isOpen(face: _PolyhedralBoundedSolidFace): boolean {
-        return !this.builtFaces.has(face);
+    /// BORROW: `faceRef`: valid during the call
+    private isOpen(faceRef: _PolyhedralBoundedSolidFace): boolean {
+        return !this.builtFaces.has(faceRef);
     }
 
-    private static faceOf(he: _PolyhedralBoundedSolidHalfEdge): _PolyhedralBoundedSolidFace {
-        return he.getParentLoop().getParentFace();
+    /// BORROW: `heRef`: valid during the call
+    /// ARENA (return): face of the solid's `polygonsList`; released with the solid
+    private static faceOf(heRef: _PolyhedralBoundedSolidHalfEdge): _PolyhedralBoundedSolidFace {
+        return heRef.getParentLoop().getParentFace();
     }
 
     //= Construction ====================================================
 
+    /// OWN (return): the solid built, taken out of `solid`; the caller owns it
     public build(): PolyhedralBoundedSolid {
         this.indexMesh();
 
@@ -325,65 +337,70 @@ class _MeshBuilder {
         b: number,
         afterB: number,
     ): void {
-        let corner = this.halfEdges.get(this.key(beforeA, a))!.next()!;
-        let target: _PolyhedralBoundedSolidHalfEdge;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`, element of `halfEdges`; valid in this function
+        let cornerRef = this.halfEdges.get(this.key(beforeA, a))!.next()!;
+        /// BORROW: element of `halfEdges`, result of `_MeshBuilder.findCorner`; valid in this function
+        let targetRef: _PolyhedralBoundedSolidHalfEdge;
         let last = a;
 
         if (this.edgeExists(b, afterB)) {
-            target = this.halfEdges.get(this.key(b, afterB))!;
+            targetRef = this.halfEdges.get(this.key(b, afterB))!;
         } else {
-            target = this.findCorner(b, f);
+            targetRef = this.findCorner(b, f);
         }
 
         for (const w of newVertices) {
-            PolyhedralBoundedSolidEulerOperators.lmev(this.solid, corner, corner, w + 1, this.positions.get(w));
+            PolyhedralBoundedSolidEulerOperators.lmev(this.solid, cornerRef, cornerRef, w + 1, this.positions.get(w));
             this.vertexCreated[w] = true;
             this.registerNewEdges();
             // The strut is last -> w -> last, before the corner: the
             // corner at w is its returning half-edge
-            corner = this.halfEdges.get(this.key(w, last))!;
+            cornerRef = this.halfEdges.get(this.key(w, last))!;
             last = w;
         }
-        this.connect(corner, target);
+        this.connect(cornerRef, targetRef);
         this.registerNewEdges();
     }
 
     /**
-    Adds the edge from the vertex of `corner` to the vertex of `target`,
+    Adds the edge from the vertex of `cornerRef` to the vertex of `targetRef`,
     before both half-edges.
     */
-    private connect(corner: _PolyhedralBoundedSolidHalfEdge, target: _PolyhedralBoundedSolidHalfEdge): void {
-        if (corner.getParentLoop() === target.getParentLoop()) {
+    /// ARENA: `cornerRef`, `targetRef`: half-edge of `solid`; released with the solid
+    private connect(cornerRef: _PolyhedralBoundedSolidHalfEdge, targetRef: _PolyhedralBoundedSolidHalfEdge): void {
+        if (cornerRef.getParentLoop() === targetRef.getParentLoop()) {
             // The new face is the one from target to corner
-            PolyhedralBoundedSolidEulerOperators.lmef(this.solid, target, corner, this.solid.getMaxFaceId() + 1);
+            PolyhedralBoundedSolidEulerOperators.lmef(this.solid, targetRef, cornerRef, this.solid.getMaxFaceId() + 1);
             return;
         }
 
-        const cornerFace = _MeshBuilder.faceOf(corner);
-        const targetFace = _MeshBuilder.faceOf(target);
+        /// BORROW: result of `_MeshBuilder.faceOf`; valid in this function
+        const cornerFaceRef = _MeshBuilder.faceOf(cornerRef);
+        /// BORROW: result of `_MeshBuilder.faceOf`; valid in this function
+        const targetFaceRef = _MeshBuilder.faceOf(targetRef);
 
-        if (cornerFace !== targetFace) {
-            if (!this.isOpen(cornerFace) || !this.isOpen(targetFace)) {
+        if (cornerFaceRef !== targetFaceRef) {
+            if (!this.isOpen(cornerFaceRef) || !this.isOpen(targetFaceRef)) {
                 throw new IllegalStateException("Mesh construction tried to merge a finished face");
             }
             // Both loops in one face: a ring of the other one
-            if (targetFace.getBoundariesList().size() === 1) {
-                PolyhedralBoundedSolidEulerOperators.lkfmrh(this.solid, cornerFace, targetFace);
-            } else if (cornerFace.getBoundariesList().size() === 1) {
-                PolyhedralBoundedSolidEulerOperators.lkfmrh(this.solid, targetFace, cornerFace);
+            if (targetFaceRef.getBoundariesList().size() === 1) {
+                PolyhedralBoundedSolidEulerOperators.lkfmrh(this.solid, cornerFaceRef, targetFaceRef);
+            } else if (cornerFaceRef.getBoundariesList().size() === 1) {
+                PolyhedralBoundedSolidEulerOperators.lkfmrh(this.solid, targetFaceRef, cornerFaceRef);
             } else {
-                while (targetFace.getBoundariesList().size() > 1) {
+                while (targetFaceRef.getBoundariesList().size() > 1) {
                     PolyhedralBoundedSolidEulerOperators.lringmv(
                         this.solid,
-                        targetFace.getBoundariesList().get(1),
-                        cornerFace,
+                        targetFaceRef.getBoundariesList().get(1),
+                        cornerFaceRef,
                         false,
                     );
                 }
-                PolyhedralBoundedSolidEulerOperators.lkfmrh(this.solid, cornerFace, targetFace);
+                PolyhedralBoundedSolidEulerOperators.lkfmrh(this.solid, cornerFaceRef, targetFaceRef);
             }
         }
-        PolyhedralBoundedSolidEulerOperators.lmekr(this.solid, corner, target);
+        PolyhedralBoundedSolidEulerOperators.lmekr(this.solid, cornerRef, targetRef);
     }
 
     /**
@@ -392,25 +409,28 @@ class _MeshBuilder {
     between its previous edge and its own edge contains `f` in the star of
     `x`.
     */
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid
     private findCorner(x: number, f: number): _PolyhedralBoundedSolidHalfEdge {
         const candidates = new ArrayList<_PolyhedralBoundedSolidHalfEdge>();
 
-        for (const he of this.outgoing.get(x)) {
-            if (this.isOpen(_MeshBuilder.faceOf(he))) {
-                candidates.add(he);
+        /// BORROW: element of `outgoing.get(x)`; valid in this function
+        for (const heRef of this.outgoing.get(x)) {
+            if (this.isOpen(_MeshBuilder.faceOf(heRef))) {
+                candidates.add(heRef);
             }
         }
         if (candidates.size() === 1) {
             return candidates.get(0);
         }
-        for (const he of candidates) {
-            const incoming = _MeshBuilder.meshIndex(he.previous()!.getStartingVertex());
-            const outgoingTo = _MeshBuilder.meshIndex(he.mirrorHalfEdge()!.getStartingVertex());
+        /// BORROW: element of `candidates`; valid in this function
+        for (const heRef of candidates) {
+            const incoming = _MeshBuilder.meshIndex(heRef.previous()!.getStartingVertex());
+            const outgoingTo = _MeshBuilder.meshIndex(heRef.mirrorHalfEdge()!.getStartingVertex());
             let g = this.faceOfDirectedEdge.get(this.key(incoming, x))!;
             const end = this.faceOfDirectedEdge.get(this.key(x, outgoingTo))!;
             for (let steps = 0; steps <= this.faces.size(); steps++) {
                 if (g === f) {
-                    return he;
+                    return heRef;
                 }
                 if (g === end) {
                     break;
@@ -436,18 +456,21 @@ class _MeshBuilder {
     its face becomes a mesh face.
     */
     private finishFace(polygon: number[]): void {
-        const he = this.halfEdges.get(this.key(polygon[0]!, polygon[1]!))!;
-        const loop = he.getParentLoop();
-        let face = loop.getParentFace();
+        /// BORROW: element of `halfEdges`; valid in this function
+        const heRef = this.halfEdges.get(this.key(polygon[0]!, polygon[1]!))!;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getParentLoop`; valid in this function
+        const loopRef = heRef.getParentLoop();
+        /// ARENA: face of `solid`; released with the solid
+        let faceRef = loopRef.getParentFace();
 
-        if (loop.getHalfEdgesList().size() !== polygon.length || !this.isOpen(face)) {
+        if (loopRef.getHalfEdgesList().size() !== polygon.length || !this.isOpen(faceRef)) {
             throw new IllegalStateException(
                 "Mesh construction could not close a face of " + polygon.length + " vertices",
             );
         }
-        if (face.getBoundariesList().size() > 1) {
-            face = PolyhedralBoundedSolidEulerOperators.lmfkrh(this.solid, loop, this.solid.getMaxFaceId() + 1);
+        if (faceRef.getBoundariesList().size() > 1) {
+            faceRef = PolyhedralBoundedSolidEulerOperators.lmfkrh(this.solid, loopRef, this.solid.getMaxFaceId() + 1);
         }
-        this.builtFaces.add(face);
+        this.builtFaces.add(faceRef);
     }
 }

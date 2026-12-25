@@ -12,25 +12,29 @@ player: the other players, the things of the map and the buttons of the
 commands are not played.
 */
 export class DoomDemoPlayback implements WalkCommandSource {
-    private readonly demo: DoomDemo;
+    /// BORROW: demo of the caller; must outlive this playback
+    private readonly demoRef: DoomDemo;
     private readonly playerIndex: number;
     private tic: number;
 
-    public constructor(inDemo: DoomDemo) {
-        this.demo = inDemo;
-        this.playerIndex = inDemo.getPlayerIndex(inDemo.getConsolePlayer());
+    /// BORROW: `inDemoRef`: demo of the caller; must outlive this playback
+    public constructor(inDemoRef: DoomDemo) {
+        this.demoRef = inDemoRef;
+        this.playerIndex = inDemoRef.getPlayerIndex(inDemoRef.getConsolePlayer());
         this.tic = 0;
     }
 
+    /// BORROW (return): command kept by the source, or null at the end; valid while the source lives
     public nextCommand(): WalkCommand | null {
-        if (this.tic >= this.demo.getTicCount()) {
+        if (this.tic >= this.demoRef.getTicCount()) {
             return null;
         }
-        return this.demo.getCommand(this.tic++, this.playerIndex);
+        return this.demoRef.getCommand(this.tic++, this.playerIndex);
     }
 
+    /// BORROW (return): demo of the caller of the constructor
     public getDemo(): DoomDemo {
-        return this.demo;
+        return this.demoRef;
     }
 
     /**
@@ -41,6 +45,6 @@ export class DoomDemoPlayback implements WalkCommandSource {
     }
 
     public isFinished(): boolean {
-        return this.tic >= this.demo.getTicCount();
+        return this.tic >= this.demoRef.getTicCount();
     }
 }

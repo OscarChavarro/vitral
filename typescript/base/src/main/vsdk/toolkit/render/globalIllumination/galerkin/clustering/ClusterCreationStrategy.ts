@@ -15,27 +15,33 @@ owned by the clusters: destroyClusterHierarchy deletes them with the clusters.
 */
 export class ClusterCreationStrategy {
     /** The irregular sub-element list of the cluster, created when it has none yet */
-    private static irregularSubElementsOf(galerkinElement: GalerkinElement): GalerkinElement[] {
-        if (galerkinElement.getIrregularSubElements() === null) {
-            galerkinElement.setIrregularSubElements([]);
+    /// BORROW: `galerkinElementRef`: valid during the call
+    /// BORROW (return): result of `GalerkinElement.getIrregularSubElements`
+    private static irregularSubElementsOf(galerkinElementRef: GalerkinElement): GalerkinElement[] {
+        if (galerkinElementRef.getIrregularSubElements() === null) {
+            galerkinElementRef.setIrregularSubElements([]);
         }
-        return galerkinElement.getIrregularSubElements()!;
+        return galerkinElementRef.getIrregularSubElements()!;
     }
 
     /**
     Creates a cluster hierarchy for the node and adds it to the sub-cluster list of the
     given parent cluster
     */
+    /// ARENA: `galerkinElementRef`: element of the `GalerkinElementTable` of the state; released with its tree by the
+    /// solver
+    /// BORROW: `galerkinStateRef`: kept in attribute `galerkinStateRef`
     private static nodeAddClusterChild(
         node: number,
-        galerkinElement: GalerkinElement,
-        galerkinState: GalerkinState,
+        galerkinElementRef: GalerkinElement,
+        galerkinStateRef: GalerkinState,
     ): void {
-        const cluster = ClusterCreationStrategy.createClusterHierarchy(node, galerkinState);
-        if (cluster !== null) {
+        /// ARENA: cluster of the tree of the top cluster; held until `ClusterCreationStrategy.destroyClusterHierarchy`
+        const clusterRef = ClusterCreationStrategy.createClusterHierarchy(node, galerkinStateRef);
+        if (clusterRef !== null) {
             // C++ adds a null cluster too; a node of the cluster hierarchy is never -1
-            ClusterCreationStrategy.irregularSubElementsOf(galerkinElement).push(cluster);
-            cluster.setParent(galerkinElement);
+            ClusterCreationStrategy.irregularSubElementsOf(galerkinElementRef).push(clusterRef);
+            clusterRef.setParent(galerkinElementRef);
         }
     }
 
@@ -43,70 +49,84 @@ export class ClusterCreationStrategy {
     Adds the toplevel (surface) element of the face to the list of irregular
     sub-elements of the galerkinElement
     */
-    private static faceAddClusterChild(face: number, galerkinElement: GalerkinElement): void {
-        const surfaceElement = galerkinElement.getGalerkinState().topLevelElement(face);
-        ClusterCreationStrategy.irregularSubElementsOf(galerkinElement).push(surfaceElement);
-        surfaceElement.setParent(galerkinElement);
+    /// ARENA: `galerkinElementRef`: element of the `GalerkinElementTable` of the state; released with its tree by the
+    /// solver
+    private static faceAddClusterChild(face: number, galerkinElementRef: GalerkinElement): void {
+        /// BORROW: result of `GalerkinState.topLevelElement`; valid in this function
+        const surfaceElementRef = galerkinElementRef.getGalerkinState().topLevelElement(face);
+        ClusterCreationStrategy.irregularSubElementsOf(galerkinElementRef).push(surfaceElementRef);
+        surfaceElementRef.setParent(galerkinElementRef);
     }
 
     /**
     Initializes the galerkinElement element. Called bottom-up: first the
     lowest level clusters and so up
     */
-    private static clusterInit(galerkinElement: GalerkinElement, galerkinState: GalerkinState): void {
-        galerkinElement.setArea(0.0);
-        galerkinElement.setNumberOfPatches(0);
-        galerkinElement.setMinimumArea(Double.MAX_VALUE);
-        ColorRgbMath.arrayClear(galerkinElement.getRadiance() as ColorRgbMutable[], galerkinElement.getBasisSize());
+    /// BORROW: `galerkinElementRef`, `galerkinStateRef`: valid during the call
+    private static clusterInit(galerkinElementRef: GalerkinElement, galerkinStateRef: GalerkinState): void {
+        galerkinElementRef.setArea(0.0);
+        galerkinElementRef.setNumberOfPatches(0);
+        galerkinElementRef.setMinimumArea(Double.MAX_VALUE);
+        ColorRgbMath.arrayClear(
+            galerkinElementRef.getRadiance() as ColorRgbMutable[],
+            galerkinElementRef.getBasisSize(),
+        );
 
         for (
             let i = 0;
-            galerkinElement.getIrregularSubElements() !== null && i < galerkinElement.getIrregularSubElements()!.length;
+            galerkinElementRef.getIrregularSubElements() !== null &&
+            i < galerkinElementRef.getIrregularSubElements()!.length;
             i++
         ) {
-            const subCluster = galerkinElement.getIrregularSubElements()![i]!;
-            galerkinElement.setArea(galerkinElement.getArea() + subCluster.getArea());
-            galerkinElement.setNumberOfPatches(galerkinElement.getNumberOfPatches() + subCluster.getNumberOfPatches());
-            (galerkinElement.getRadiance() as ColorRgbMutable[])[0]!.addScaled(
-                (galerkinElement.getRadiance() as ColorRgbMutable[])[0]!,
-                subCluster.getArea(),
-                (subCluster.getRadiance() as ColorRgbMutable[])[0]!,
+            /// BORROW: element of `galerkinElementRef.getIrregularSubElements()`; valid in this function
+            const subClusterRef = galerkinElementRef.getIrregularSubElements()![i]!;
+            galerkinElementRef.setArea(galerkinElementRef.getArea() + subClusterRef.getArea());
+            galerkinElementRef.setNumberOfPatches(
+                galerkinElementRef.getNumberOfPatches() + subClusterRef.getNumberOfPatches(),
             );
-            if (subCluster.getMinimumArea() < galerkinElement.getMinimumArea()) {
-                galerkinElement.setMinimumArea(subCluster.getMinimumArea());
+            (galerkinElementRef.getRadiance() as ColorRgbMutable[])[0]!.addScaled(
+                (galerkinElementRef.getRadiance() as ColorRgbMutable[])[0]!,
+                subClusterRef.getArea(),
+                (subClusterRef.getRadiance() as ColorRgbMutable[])[0]!,
+            );
+            if (subClusterRef.getMinimumArea() < galerkinElementRef.getMinimumArea()) {
+                galerkinElementRef.setMinimumArea(subClusterRef.getMinimumArea());
             }
-            galerkinElement.setFlags(
-                galerkinElement.getFlags() | (subCluster.getFlags() & GalerkinElementFlags.IS_LIGHT_SOURCE_MASK),
+            galerkinElementRef.setFlags(
+                galerkinElementRef.getFlags() | (subClusterRef.getFlags() & GalerkinElementFlags.IS_LIGHT_SOURCE_MASK),
             );
-            galerkinElement.getEd().addScaled(galerkinElement.getEd(), subCluster.getArea(), subCluster.getEd());
+            galerkinElementRef
+                .getEd()
+                .addScaled(galerkinElementRef.getEd(), subClusterRef.getArea(), subClusterRef.getEd());
         }
 
-        (galerkinElement.getRadiance() as ColorRgbMutable[])[0]!.scale(1.0 / galerkinElement.getArea());
-        const emittanceScale = 1.0 / galerkinElement.getArea();
-        galerkinElement.getEd().scale(emittanceScale);
+        (galerkinElementRef.getRadiance() as ColorRgbMutable[])[0]!.scale(1.0 / galerkinElementRef.getArea());
+        const emittanceScale = 1.0 / galerkinElementRef.getArea();
+        galerkinElementRef.getEd().scale(emittanceScale);
 
-        if (galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
+        if (galerkinStateRef.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
             ColorRgbMath.arrayClear(
-                galerkinElement.getUnShotRadiance() as ColorRgbMutable[],
-                galerkinElement.getBasisSize(),
+                galerkinElementRef.getUnShotRadiance() as ColorRgbMutable[],
+                galerkinElementRef.getBasisSize(),
             );
             for (
                 let i = 0;
-                galerkinElement.getIrregularSubElements() !== null &&
-                i < galerkinElement.getIrregularSubElements()!.length;
+                galerkinElementRef.getIrregularSubElements() !== null &&
+                i < galerkinElementRef.getIrregularSubElements()!.length;
                 i++
             ) {
-                const subCluster = galerkinElement.getIrregularSubElements()![i]!;
-                (galerkinElement.getUnShotRadiance() as ColorRgbMutable[])[0]!.addScaled(
-                    (galerkinElement.getUnShotRadiance() as ColorRgbMutable[])[0]!,
-                    subCluster.getArea(),
-                    (subCluster.getUnShotRadiance() as ColorRgbMutable[])[0]!,
+                /// BORROW: element of `galerkinElementRef.getIrregularSubElements()`; valid in this function
+                const subClusterRef = galerkinElementRef.getIrregularSubElements()![i]!;
+                (galerkinElementRef.getUnShotRadiance() as ColorRgbMutable[])[0]!.addScaled(
+                    (galerkinElementRef.getUnShotRadiance() as ColorRgbMutable[])[0]!,
+                    subClusterRef.getArea(),
+                    (subClusterRef.getUnShotRadiance() as ColorRgbMutable[])[0]!,
                 );
             }
-            (galerkinElement.getUnShotRadiance() as ColorRgbMutable[])[0]!.scale(1.0 / galerkinElement.getArea());
+            (galerkinElementRef.getUnShotRadiance() as ColorRgbMutable[])[0]!.scale(1.0 / galerkinElementRef.getArea());
         }
 
-        galerkinElement.setBlockerSize(galerkinElement.getClusterBounds().maxExtent());
+        galerkinElementRef.setBlockerSize(galerkinElementRef.getClusterBounds().maxExtent());
     }
 
     /**
@@ -114,46 +134,53 @@ export class ClusterCreationStrategy {
     returns the created cluster (null for node -1).
     Note that the node is always an aggregate or a face set.
     */
-    public static createClusterHierarchy(node: number, galerkinState: GalerkinState): GalerkinElement | null {
+    /// BORROW: `galerkinStateRef`: kept in attribute `galerkinStateRef`
+    /// ARENA (return): root of the new cluster tree, or null; held until
+    /// `ClusterCreationStrategy.destroyClusterHierarchy`
+    public static createClusterHierarchy(node: number, galerkinStateRef: GalerkinState): GalerkinElement | null {
         if (node < 0) {
             return null;
         }
 
-        RefinementWorkers.prepareAllocator(galerkinState); // TypeScript, see GalerkinSolver.createTopLevelElement
+        RefinementWorkers.prepareAllocator(galerkinStateRef); // TypeScript, see GalerkinSolver.createTopLevelElement
         // Parent element
-        const newGalerkinElement = GalerkinElement.createCluster(galerkinState, node);
-        galerkinState.setClusterElement(node, newGalerkinElement);
+        /// OWN: returned to the caller
+        const newGalerkinElement = GalerkinElement.createCluster(galerkinStateRef, node);
+        galerkinStateRef.setClusterElement(node, newGalerkinElement);
 
         // Recursively creates list of sub-clusters
-        const geometries = galerkinState.getGeometries()!;
-        if (geometries.isAggregate(node)) {
-            for (let i = 0; i < geometries.getNumberOfItems(node); i++) {
+        /// BORROW: result of `GalerkinState.getGeometries`; valid in this function
+        const geometriesRef = galerkinStateRef.getGeometries()!;
+        if (geometriesRef.isAggregate(node)) {
+            for (let i = 0; i < geometriesRef.getNumberOfItems(node); i++) {
                 ClusterCreationStrategy.nodeAddClusterChild(
-                    geometries.getItem(node, i),
+                    geometriesRef.getItem(node, i),
                     newGalerkinElement,
-                    galerkinState,
+                    galerkinStateRef,
                 );
             }
         } else {
-            for (let i = 0; i < geometries.getNumberOfItems(node); i++) {
-                ClusterCreationStrategy.faceAddClusterChild(geometries.getItem(node, i), newGalerkinElement);
+            for (let i = 0; i < geometriesRef.getNumberOfItems(node); i++) {
+                ClusterCreationStrategy.faceAddClusterChild(geometriesRef.getItem(node, i), newGalerkinElement);
             }
         }
 
-        ClusterCreationStrategy.clusterInit(newGalerkinElement, galerkinState);
+        ClusterCreationStrategy.clusterInit(newGalerkinElement, galerkinStateRef);
 
         return newGalerkinElement;
     }
 
     /** Deletes a cluster hierarchy, its clusters and their sub-element lists, not its surface elements */
+    /// OWN: `clusterElement`: the cluster and its sub-clusters are released by the callee; its surface elements are not
     public static destroyClusterHierarchy(clusterElement: GalerkinElement | null): void {
         if (clusterElement === null || !clusterElement.isCluster()) {
             return;
         }
 
-        const subElements = clusterElement.getIrregularSubElements();
-        for (let i = 0; subElements !== null && i < subElements.length; i++) {
-            ClusterCreationStrategy.destroyClusterHierarchy(subElements[i]!);
+        /// BORROW: result of `GalerkinElement.getIrregularSubElements`; valid in this function
+        const subElementsRef = clusterElement.getIrregularSubElements();
+        for (let i = 0; subElementsRef !== null && i < subElementsRef.length; i++) {
+            ClusterCreationStrategy.destroyClusterHierarchy(subElementsRef[i]!);
         }
         clusterElement.setIrregularSubElements(null);
         clusterElement.destroy();

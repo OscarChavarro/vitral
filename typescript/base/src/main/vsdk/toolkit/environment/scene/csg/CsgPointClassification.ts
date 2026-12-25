@@ -96,14 +96,15 @@ export class CsgPointClassification {
         return result;
     }
 
+    /// BORROW: `witnessRef`, `proofRef`, `attributionRef`: valid during the call
     private static classifyExpression(
         expression: CsgExpression,
         point: Vector3Dd,
         tolerance: number,
         path: ArrayList<CsgExpression>,
-        witness: CsgPointWitness | null,
-        proof: CsgPointProof | null,
-        attribution: CsgPointAttribution | null,
+        witnessRef: CsgPointWitness | null,
+        proofRef: CsgPointProof | null,
+        attributionRef: CsgPointAttribution | null,
     ): GeometryContainment {
         if (path.contains(expression)) return GeometryContainment.InvalidInput;
         const count = expression.getOperandCount();
@@ -139,19 +140,24 @@ export class CsgPointClassification {
         let hasConflict = false;
         const candidates = new ArrayList<CsgPointCandidate>();
         for (let i = 0; i < count; ++i) {
-            const operand = expression.getOperand(i);
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const operandRef = expression.getOperand(i);
             let result = GeometryContainment.InvalidInput;
             const candidate = new CsgPointWitness();
             const candidateProof = new CsgPointProof();
             const candidateAttribution = new CsgPointAttribution();
-            if (operand !== null) {
-                const child = operand.getChildExpression();
-                if (child !== null && (!operand.isStructuralTraversalSafe() || !child.isStructuralTraversalSafe())) {
+            if (operandRef !== null) {
+                /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this function
+                const childRef = operandRef.getChildExpression();
+                if (
+                    childRef !== null &&
+                    (!operandRef.isStructuralTraversalSafe() || !childRef.isStructuralTraversalSafe())
+                ) {
                     result = GeometryContainment.Unsupported;
-                } else if (child !== null) {
+                } else if (childRef !== null) {
                     const forward: Matrix4x4d[] = [new Matrix4x4d()];
                     const inverse: Matrix4x4d[] = [new Matrix4x4d()];
-                    const placement = operand.queryAffinePlacement(forward, inverse);
+                    const placement = operandRef.queryAffinePlacement(forward, inverse);
                     if (placement === AffinePlacementStatus.Invalid) result = GeometryContainment.InvalidInput;
                     else if (placement === AffinePlacementStatus.Unsupported) result = GeometryContainment.Unsupported;
                     else if (placement !== AffinePlacementStatus.Valid) result = GeometryContainment.Indeterminate;
@@ -162,7 +168,7 @@ export class CsgPointClassification {
                                 if (forward[0]!.get(row, column) !== (row === column ? 1.0 : 0.0)) identity = false;
                         if (identity)
                             result = CsgPointClassification.classifyExpression(
-                                child,
+                                childRef,
                                 point,
                                 tolerance,
                                 path,
@@ -188,7 +194,7 @@ export class CsgPointClassification {
                             else if (mapped !== AffinePlacementStatus.Valid) result = GeometryContainment.Indeterminate;
                             else {
                                 result = CsgPointClassification.classifyExpression(
-                                    child,
+                                    childRef,
                                     childPoint[0]!,
                                     childTolerance[0]!,
                                     path,
@@ -211,7 +217,7 @@ export class CsgPointClassification {
                                         const innerProof = new CsgPointProof();
                                         const innerAttribution = new CsgPointAttribution();
                                         const inner = CsgPointClassification.classifyExpression(
-                                            child,
+                                            childRef,
                                             childPoint[0]!,
                                             childInnerTolerance[0]!,
                                             path,
@@ -239,16 +245,16 @@ export class CsgPointClassification {
                     // Conservative culling: a solid whose certified bounds miss the
                     // tolerance ball is outside; uncertain bounds never cull.
                     const bounds = new GeometryBounds();
-                    operand.getSolidBounds(bounds);
+                    operandRef.getSolidBounds(bounds);
                     result = bounds.excludesBall(point, tolerance)
                         ? GeometryContainment.Outside
-                        : operand.classifyPointCertified(point, tolerance);
+                        : operandRef.classifyPointCertified(point, tolerance);
                     if (
                         result === GeometryContainment.Inside ||
                         result === GeometryContainment.Outside ||
                         result === GeometryContainment.Boundary
                     ) {
-                        if (candidate.prepend(operand)) {
+                        if (candidate.prepend(operandRef)) {
                             candidateProof.begin();
                             candidateProof.add(new CsgPointEvidence(candidate, result, point, tolerance));
                             if (result === GeometryContainment.Boundary) {
@@ -258,10 +264,10 @@ export class CsgPointClassification {
                         }
                     }
                 }
-                if (child !== null && candidate.isAvailable() && !candidate.prepend(operand)) candidate.clear();
-                if (child !== null && candidateProof.isAvailable() && !candidateProof.prepend(operand))
+                if (childRef !== null && candidate.isAvailable() && !candidate.prepend(operandRef)) candidate.clear();
+                if (childRef !== null && candidateProof.isAvailable() && !candidateProof.prepend(operandRef))
                     candidateProof.clear();
-                if (child !== null && candidateAttribution.isComplete() && !candidateAttribution.prepend(operand))
+                if (childRef !== null && candidateAttribution.isComplete() && !candidateAttribution.prepend(operandRef))
                     candidateAttribution.clear();
             }
             if (
@@ -297,51 +303,55 @@ export class CsgPointClassification {
         // must be independently resolved. Invalid or opaque views are never used.
         for (let i = 0; i < count; ++i) {
             const target = candidates.get(i);
-            const destination = expression.getOperand(i);
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const destinationRef = expression.getOperand(i);
             if (
                 (target.getResult() !== GeometryContainment.Unsupported &&
                     target.getResult() !== GeometryContainment.Indeterminate) ||
-                destination === null
+                destinationRef === null
             )
                 continue;
-            const destinationChild = destination.getChildExpression();
+            /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this function
+            const destinationChildRef = destinationRef.getChildExpression();
             if (
-                destinationChild !== null
-                    ? !destination.isStructuralTraversalSafe() || !destinationChild.isStructuralTraversalSafe()
-                    : destination.getGeometry() === null
+                destinationChildRef !== null
+                    ? !destinationRef.isStructuralTraversalSafe() || !destinationChildRef.isStructuralTraversalSafe()
+                    : destinationRef.getGeometry() === null
             )
                 continue;
             for (let j = 0; j < count; ++j) {
-                const source = expression.getOperand(j);
+                /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+                const sourceRef = expression.getOperand(j);
                 const known = candidates.get(j);
                 if (
                     i === j ||
-                    source === null ||
+                    sourceRef === null ||
                     (known.getResult() !== GeometryContainment.Inside &&
                         known.getResult() !== GeometryContainment.Outside &&
                         known.getResult() !== GeometryContainment.Boundary) ||
                     !known.getProof().isAvailable() ||
-                    !destination.isSameSolid(source) ||
-                    !source.isSameSolid(destination)
+                    !destinationRef.isSameSolid(sourceRef) ||
+                    !sourceRef.isSameSolid(destinationRef)
                 )
                     continue;
-                const sourceChild = source.getChildExpression();
+                /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this function
+                const sourceChildRef = sourceRef.getChildExpression();
                 if (
-                    sourceChild !== null
-                        ? !source.isStructuralTraversalSafe() || !sourceChild.isStructuralTraversalSafe()
-                        : source.getGeometry() === null
+                    sourceChildRef !== null
+                        ? !sourceRef.isStructuralTraversalSafe() || !sourceChildRef.isStructuralTraversalSafe()
+                        : sourceRef.getGeometry() === null
                 )
                     continue;
                 const sourceView = new CsgPointWitness();
                 const recipient = new CsgPointWitness();
-                if (!sourceView.prepend(source) || !recipient.prepend(destination)) break;
+                if (!sourceView.prepend(sourceRef) || !recipient.prepend(destinationRef)) break;
                 target.getProof().assign(known.getProof());
                 if (!target.getProof().add(new CsgPointEvidence(sourceView, recipient, point, tolerance))) {
                     target.getProof().clear();
                     break;
                 }
                 target.setResult(known.getResult());
-                if (destinationChild === null) {
+                if (destinationChildRef === null) {
                     target.getWitness().assign(recipient);
                     if (target.getResult() === GeometryContainment.Boundary) {
                         target.getAttribution().begin();
@@ -352,7 +362,8 @@ export class CsgPointClassification {
             }
         }
         for (let i = 0; i < count; ++i) {
-            const operand = expression.getOperand(i);
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const operandRef = expression.getOperand(i);
             let result = candidates.get(i).getResult();
             const candidate = new CsgPointWitness(candidates.get(i).getWitness());
             const candidateProof = new CsgPointProof(candidates.get(i).getProof());
@@ -366,12 +377,13 @@ export class CsgPointClassification {
             let samePriorBoundary = false;
             let matchesFirst = false;
             for (let j = 0; j < i; ++j) {
-                const earlier = expression.getOperand(j);
+                /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+                const earlierRef = expression.getOperand(j);
                 if (
-                    operand !== null &&
-                    earlier !== null &&
-                    operand.isSameSolid(earlier) &&
-                    earlier.isSameSolid(operand)
+                    operandRef !== null &&
+                    earlierRef !== null &&
+                    operandRef.isSameSolid(earlierRef) &&
+                    earlierRef.isSameSolid(operandRef)
                 ) {
                     if (priorResults.get(j) !== result) hasConflict = true;
                     if (result === GeometryContainment.Boundary && priorResults.get(j) === result)
@@ -441,25 +453,26 @@ export class CsgPointClassification {
         if (hasInvalid) return GeometryContainment.InvalidInput;
         if (hasConflict) return GeometryContainment.Indeterminate;
         if (subtractsSelf) {
-            if (proof !== null && selfProof.isAvailable()) proof.assign(selfProof);
+            if (proofRef !== null && selfProof.isAvailable()) proofRef.assign(selfProof);
             return GeometryContainment.Outside;
         }
         if (count === 1) {
-            if (witness !== null) witness.assign(firstWitness);
-            if (proof !== null) proof.assign(firstProof);
-            if (attribution !== null && first === GeometryContainment.Boundary) attribution.assign(firstAttribution);
+            if (witnessRef !== null) witnessRef.assign(firstWitness);
+            if (proofRef !== null) proofRef.assign(firstProof);
+            if (attributionRef !== null && first === GeometryContainment.Boundary)
+                attributionRef.assign(firstAttribution);
             return first;
         }
         // A definite result requires a full tolerance ball in or out of the solid.
         // A boundary of one operand need not be a boundary of the composition.
         if (operation === CsgOperation.UNION && hasInside) {
-            if (witness !== null) witness.assign(decisiveWitness);
-            if (proof !== null) proof.assign(decisiveProof);
+            if (witnessRef !== null) witnessRef.assign(decisiveWitness);
+            if (proofRef !== null) proofRef.assign(decisiveProof);
             return GeometryContainment.Inside;
         }
         if (operation !== CsgOperation.UNION && hasOutside) {
-            if (witness !== null) witness.assign(decisiveWitness);
-            if (proof !== null) proof.assign(decisiveProof);
+            if (witnessRef !== null) witnessRef.assign(decisiveWitness);
+            if (proofRef !== null) proofRef.assign(decisiveProof);
             return GeometryContainment.Outside;
         }
         if (hasUnsupported) return GeometryContainment.Unsupported;
@@ -469,13 +482,13 @@ export class CsgPointClassification {
         // boundary is exposed in the composite. Multiple boundaries can coincide
         // or hide one another, so their combination remains indeterminate.
         if (boundaryCount === 1) {
-            if (witness !== null) witness.assign(boundaryWitness);
-            if (proof !== null) proof.assign(allProof);
-            if (attribution !== null) attribution.assign(boundaryAttribution);
+            if (witnessRef !== null) witnessRef.assign(boundaryWitness);
+            if (proofRef !== null) proofRef.assign(allProof);
+            if (attributionRef !== null) attributionRef.assign(boundaryAttribution);
             return GeometryContainment.Boundary;
         }
         if (boundaryCount > 1) return GeometryContainment.Indeterminate;
-        if (proof !== null) proof.assign(allProof);
+        if (proofRef !== null) proofRef.assign(allProof);
         return operation === CsgOperation.UNION ? GeometryContainment.Outside : GeometryContainment.Inside;
     }
 
@@ -528,21 +541,23 @@ export class CsgPointClassification {
     }
 
     // Mirrors the operand step of classifyExpression.
+    /// BORROW: `operandRef`: valid during the call
     private static containmentOfOperand(
-        operand: CsgOperandView | null,
+        operandRef: CsgOperandView | null,
         point: Vector3Dd,
         tolerance: number,
         workspace: CsgPointWorkspace,
     ): GeometryContainment {
-        if (operand === null) return GeometryContainment.InvalidInput;
+        if (operandRef === null) return GeometryContainment.InvalidInput;
         let result = GeometryContainment.InvalidInput;
-        const child = operand.getChildExpression();
-        if (child !== null && (!operand.isStructuralTraversalSafe() || !child.isStructuralTraversalSafe()))
+        /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this function
+        const childRef = operandRef.getChildExpression();
+        if (childRef !== null && (!operandRef.isStructuralTraversalSafe() || !childRef.isStructuralTraversalSafe()))
             result = GeometryContainment.Unsupported;
-        else if (child !== null) {
+        else if (childRef !== null) {
             const forward: Matrix4x4d[] = [new Matrix4x4d()];
             const inverse: Matrix4x4d[] = [new Matrix4x4d()];
-            const placement = operand.queryAffinePlacement(forward, inverse);
+            const placement = operandRef.queryAffinePlacement(forward, inverse);
             if (placement === AffinePlacementStatus.Invalid) result = GeometryContainment.InvalidInput;
             else if (placement === AffinePlacementStatus.Unsupported) result = GeometryContainment.Unsupported;
             else if (placement !== AffinePlacementStatus.Valid) result = GeometryContainment.Indeterminate;
@@ -552,7 +567,7 @@ export class CsgPointClassification {
                     for (let column = 0; column < 4; ++column)
                         if (forward[0]!.get(row, column) !== (row === column ? 1.0 : 0.0)) identity = false;
                 if (identity)
-                    result = CsgPointClassification.containmentOfExpression(child, point, tolerance, workspace);
+                    result = CsgPointClassification.containmentOfExpression(childRef, point, tolerance, workspace);
                 else {
                     const childPoint: Vector3Dd[] = [new Vector3Dd()];
                     const childTolerance: number[] = [0];
@@ -570,7 +585,7 @@ export class CsgPointClassification {
                     else if (mapped !== AffinePlacementStatus.Valid) result = GeometryContainment.Indeterminate;
                     else {
                         result = CsgPointClassification.containmentOfExpression(
-                            child,
+                            childRef,
                             childPoint[0]!,
                             childTolerance[0]!,
                             workspace,
@@ -580,7 +595,7 @@ export class CsgPointClassification {
                         if (result === GeometryContainment.Boundary || result === GeometryContainment.Indeterminate) {
                             if (childInnerTolerance[0]! > 0) {
                                 const inner = CsgPointClassification.containmentOfExpression(
-                                    child,
+                                    childRef,
                                     childPoint[0]!,
                                     childInnerTolerance[0]!,
                                     workspace,
@@ -599,10 +614,10 @@ export class CsgPointClassification {
             }
         } else {
             const bounds = new GeometryBounds();
-            operand.getSolidBounds(bounds);
+            operandRef.getSolidBounds(bounds);
             result = bounds.excludesBall(point, tolerance)
                 ? GeometryContainment.Outside
-                : operand.classifyPointCertified(point, tolerance);
+                : operandRef.classifyPointCertified(point, tolerance);
         }
         if (
             result !== GeometryContainment.Inside &&
@@ -652,37 +667,41 @@ export class CsgPointClassification {
         const results = workspace.getResults();
         for (let i = 0; i < count; ++i) {
             const target = results.get(base + i);
-            const destination = expression.getOperand(i);
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const destinationRef = expression.getOperand(i);
             if (
                 (target !== GeometryContainment.Unsupported && target !== GeometryContainment.Indeterminate) ||
-                destination === null
+                destinationRef === null
             )
                 continue;
-            const destinationChild = destination.getChildExpression();
+            /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this function
+            const destinationChildRef = destinationRef.getChildExpression();
             if (
-                destinationChild !== null
-                    ? !destination.isStructuralTraversalSafe() || !destinationChild.isStructuralTraversalSafe()
-                    : destination.getGeometry() === null
+                destinationChildRef !== null
+                    ? !destinationRef.isStructuralTraversalSafe() || !destinationChildRef.isStructuralTraversalSafe()
+                    : destinationRef.getGeometry() === null
             )
                 continue;
             for (let j = 0; j < count; ++j) {
-                const source = expression.getOperand(j);
+                /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+                const sourceRef = expression.getOperand(j);
                 const known = results.get(base + j);
                 if (
                     i === j ||
-                    source === null ||
+                    sourceRef === null ||
                     (known !== GeometryContainment.Inside &&
                         known !== GeometryContainment.Outside &&
                         known !== GeometryContainment.Boundary) ||
-                    !destination.isSameSolid(source) ||
-                    !source.isSameSolid(destination)
+                    !destinationRef.isSameSolid(sourceRef) ||
+                    !sourceRef.isSameSolid(destinationRef)
                 )
                     continue;
-                const sourceChild = source.getChildExpression();
+                /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this function
+                const sourceChildRef = sourceRef.getChildExpression();
                 if (
-                    sourceChild !== null
-                        ? !source.isStructuralTraversalSafe() || !sourceChild.isStructuralTraversalSafe()
-                        : source.getGeometry() === null
+                    sourceChildRef !== null
+                        ? !sourceRef.isStructuralTraversalSafe() || !sourceChildRef.isStructuralTraversalSafe()
+                        : sourceRef.getGeometry() === null
                 )
                     continue;
                 results.set(base + i, known);
@@ -699,17 +718,19 @@ export class CsgPointClassification {
         let boundaryCount = 0;
         const first = results.get(base);
         for (let i = 0; i < count; ++i) {
-            const operand = expression.getOperand(i);
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+            const operandRef = expression.getOperand(i);
             let result = results.get(base + i);
             let samePriorBoundary = false;
             for (let j = 0; j < i; ++j) {
-                const earlier = expression.getOperand(j);
+                /// BORROW: result of `CsgExpression.getOperand`; valid in this function
+                const earlierRef = expression.getOperand(j);
                 const prior = results.get(base + j);
                 if (
-                    operand !== null &&
-                    earlier !== null &&
-                    operand.isSameSolid(earlier) &&
-                    earlier.isSameSolid(operand)
+                    operandRef !== null &&
+                    earlierRef !== null &&
+                    operandRef.isSameSolid(earlierRef) &&
+                    earlierRef.isSameSolid(operandRef)
                 ) {
                     if (prior !== result) hasConflict = true;
                     if (result === GeometryContainment.Boundary && prior === result) samePriorBoundary = true;

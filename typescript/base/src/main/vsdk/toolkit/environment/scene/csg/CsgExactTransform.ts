@@ -4,26 +4,28 @@ import { CsgExactArithmetic } from "./CsgExactArithmetic.js";
 
 // Homogeneous inverse numerator det(A) * [A^-1, -A^-1 t; 0, 1].
 export class CsgExactTransform {
+    /// BORROW: `aRef`, `bRef`: valid during the call
     public static exactSum(
-        a: readonly number[] | null,
-        b: readonly number[] | null,
+        aRef: readonly number[] | null,
+        bRef: readonly number[] | null,
         count: number,
         result: number[],
     ): boolean {
-        if (a === null || b === null || count <= 0 || count > 4) return false;
+        if (aRef === null || bRef === null || count <= 0 || count > 4) return false;
         let candidate = 0;
-        for (let i = 0; i < count; ++i) candidate += a[i]! * b[i]!;
+        for (let i = 0; i < count; ++i) candidate += aRef[i]! * bRef[i]!;
         if (!Double.isFinite(candidate)) return false;
         const c: number[] = [candidate, 0, 0, 0];
         const d: number[] = [1, 0, 0, 0];
-        if (!CsgExactArithmetic.equalSumProducts(a, b, c, d, count)) return false;
+        if (!CsgExactArithmetic.equalSumProducts(aRef, bRef, c, d, count)) return false;
         result[0] = candidate;
         return true;
     }
 
-    public static inverseNumerator(forward: Matrix4x4d, result: number[][] | null): boolean {
+    /// BORROW: `resultRef`: valid during the call
+    public static inverseNumerator(forward: Matrix4x4d, resultRef: number[][] | null): boolean {
         if (
-            result === null ||
+            resultRef === null ||
             forward.get(3, 0) !== 0 ||
             forward.get(3, 1) !== 0 ||
             forward.get(3, 2) !== 0 ||
@@ -63,7 +65,7 @@ export class CsgExactTransform {
             candidate[i]![3] = holder[0]!;
         }
         candidate[3]![3] = determinant[0]!;
-        for (let i = 0; i < 4; ++i) for (let j = 0; j < 4; ++j) result[i]![j] = candidate[i]![j]!;
+        for (let i = 0; i < 4; ++i) for (let j = 0; j < 4; ++j) resultRef[i]![j] = candidate[i]![j]!;
         return true;
     }
 }

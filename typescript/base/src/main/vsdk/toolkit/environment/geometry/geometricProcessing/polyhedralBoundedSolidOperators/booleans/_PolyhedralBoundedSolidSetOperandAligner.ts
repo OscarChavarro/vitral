@@ -48,16 +48,17 @@ export class _PolyhedralBoundedSolidSetOperandAligner extends _PolyhedralBounded
     }
 
     /**
-    Moves `solidB` so that its faces inside the band of a parallel face of
-    `solidA` lie on that face's plane.
+    Moves `solidBRef` so that its faces inside the band of a parallel face of
+    `solidARef` lie on that face's plane.
     @return the displacement applied, or null when nothing was moved
     */
-    public static align(solidA: PolyhedralBoundedSolid, solidB: PolyhedralBoundedSolid): Vector3Dd | null {
-        const context = PolyhedralBoundedSolidNumericPolicy.forSolids(solidA, solidB);
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call
+    public static align(solidARef: PolyhedralBoundedSolid, solidBRef: PolyhedralBoundedSolid): Vector3Dd | null {
+        const context = PolyhedralBoundedSolidNumericPolicy.forSolids(solidARef, solidBRef);
         const tolerance = context.bigEpsilon();
         const band = _PolyhedralBoundedSolidSetOperandAligner.BAND_IN_TOLERANCES * tolerance;
-        const facesA = PolyhedralBoundedSolidFaceGeometry.of(solidA);
-        const facesB = PolyhedralBoundedSolidFaceGeometry.of(solidB);
+        const facesA = PolyhedralBoundedSolidFaceGeometry.of(solidARef);
+        const facesB = PolyhedralBoundedSolidFaceGeometry.of(solidBRef);
         const basis: Vector3Dd[] = [];
         let displacement = new Vector3Dd(0, 0, 0);
         let found = false;
@@ -66,19 +67,23 @@ export class _PolyhedralBoundedSolidSetOperandAligner extends _PolyhedralBounded
         let k: number;
 
         for (i = 0; i < facesA.length; i++) {
-            const planeA = facesA[i]!.getPlane();
-            const pointA = _PolyhedralBoundedSolidSetOperandAligner.firstVertex(solidA.getPolygonsList().get(i)!);
-            if (planeA === null || pointA === null) {
+            /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry.getPlane`; valid in this function
+            const planeARef = facesA[i]!.getPlane();
+            const pointA = _PolyhedralBoundedSolidSetOperandAligner.firstVertex(solidARef.getPolygonsList().get(i)!);
+            if (planeARef === null || pointA === null) {
                 continue;
             }
-            const normalA = _PolyhedralBoundedSolidSetOperandAligner.unit(planeA.getNormal());
+            const normalA = _PolyhedralBoundedSolidSetOperandAligner.unit(planeARef.getNormal());
             for (j = 0; j < facesB.length; j++) {
-                const planeB = facesB[j]!.getPlane();
-                const pointB = _PolyhedralBoundedSolidSetOperandAligner.firstVertex(solidB.getPolygonsList().get(j)!);
-                if (planeB === null || pointB === null || facesA[i]!.boxSeparatedFrom(facesB[j]!, band)) {
+                /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry.getPlane`; valid in this function
+                const planeBRef = facesB[j]!.getPlane();
+                const pointB = _PolyhedralBoundedSolidSetOperandAligner.firstVertex(
+                    solidBRef.getPolygonsList().get(j)!,
+                );
+                if (planeBRef === null || pointB === null || facesA[i]!.boxSeparatedFrom(facesB[j]!, band)) {
                     continue;
                 }
-                const normalB = _PolyhedralBoundedSolidSetOperandAligner.unit(planeB.getNormal());
+                const normalB = _PolyhedralBoundedSolidSetOperandAligner.unit(planeBRef.getNormal());
                 if (normalA.crossProduct(normalB).length() > context.unitVectorTolerance()) {
                     continue;
                 }
@@ -113,21 +118,23 @@ export class _PolyhedralBoundedSolidSetOperandAligner extends _PolyhedralBounded
         if (!found) {
             return null;
         }
-        for (i = 0; i < solidB.getVerticesList().size(); i++) {
-            const vertex = solidB.getVerticesList().get(i)!;
-            vertex.setPosition(vertex.getPosition().add(displacement));
+        for (i = 0; i < solidBRef.getVerticesList().size(); i++) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this function
+            const vertexRef = solidBRef.getVerticesList().get(i)!;
+            vertexRef.setPosition(vertexRef.getPosition().add(displacement));
         }
         return displacement;
     }
 
-    private static firstVertex(face: _PolyhedralBoundedSolidFace): Vector3Dd | null {
+    /// BORROW: `faceRef`: valid during the call
+    private static firstVertex(faceRef: _PolyhedralBoundedSolidFace): Vector3Dd | null {
         if (
-            face.getBoundariesList().size() < 1 ||
-            face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge() === null
+            faceRef.getBoundariesList().size() < 1 ||
+            faceRef.getBoundariesList().get(0)!.getBoundaryStartHalfEdge() === null
         ) {
             return null;
         }
-        return face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
+        return faceRef.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
     }
 
     private static unit(vector: Vector3Dd): Vector3Dd {

@@ -11,10 +11,13 @@ always partially visible. Owns its polygons. Immutable once built.
 */
 export class ShadowRegions {
     private readonly classified: boolean;
+    /// OWN: part of this object; released with it
     private readonly umbra: Polygon2D | null; // Null when unclassified
+    /// OWN: part of this object; released with it
     private readonly penumbra: Polygon2D | null; // Null when unclassified
 
     /** Without arguments: unclassified regions. Otherwise takes the polygons */
+    /// OWN: `inUmbra`, `inPenumbra`: ownership passes to this object; released with it
     public constructor(inUmbra: Polygon2D | null = null, inPenumbra: Polygon2D | null = null) {
         this.classified = inUmbra !== null;
         this.umbra = inUmbra;
@@ -25,10 +28,12 @@ export class ShadowRegions {
         return this.classified;
     }
 
+    /// BORROW (return): attribute `umbra`
     public getUmbra(): Polygon2D | null {
         return this.umbra;
     }
 
+    /// BORROW (return): attribute `penumbra`
     public getPenumbra(): Polygon2D | null {
         return this.penumbra;
     }

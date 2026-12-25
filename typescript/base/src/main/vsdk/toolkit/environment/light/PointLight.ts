@@ -23,11 +23,14 @@ export class PointLight extends Light {
         );
     }
 
-    public override evaluateLightResponseFactor(_lightSourceRay: Ray): number {
+    /// BORROW: `_lightSourceRayRef`: valid during the call
+    public override evaluateLightResponseFactor(_lightSourceRayRef: Ray): number {
         return 1.0;
     }
 
+    /// OWN (return): new object; the caller owns it
     public override copy(): Light {
+        /// OWN: returned to the caller
         const copy = new PointLight(this.getPosition(), this.getEmission());
         copy.setId(this.getId());
         copy.setName(this.getName());
