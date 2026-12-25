@@ -109,7 +109,7 @@ TEST(PolyhedralBoundedSolidModelerTest, given_aContourWithAHole_when_extruded_th
     // Action
     SolidPtr solid(PolyhedralBoundedSolidModeler::createBrepFromParametricCurve(&curve));
     ASSERT_NE(nullptr, solid);
-    long loops = solid->getPolygonsList().get(0)->boundariesList.size();
+    long loops = solid->getPolygonsList().get(0)->getBoundariesList().size();
     PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlanar(
         solid.get(), solid->getPolygonsList().get(0),
         Matrix4x4d().translation(0, 0, 2));
@@ -146,7 +146,7 @@ TEST(PolyhedralBoundedSolidModelerTest, given_aBox_when_split_then_thePartsHaveT
     SolidPtr solid(box(0));
     double lowest = java::Double::POSITIVE_INFINITY;
     for ( int i = 0; i < solid->getVerticesList().size(); i++ ) {
-        lowest = java::Math::min(lowest, solid->getVerticesList().get(i)->position.z());
+        lowest = java::Math::min(lowest, solid->getVerticesList().get(i)->getPosition().z());
     }
     InfinitePlane plane(Vector3Dd(0, 0, 1), Vector3Dd(0, 0, lowest + 0.25));
 

@@ -1268,7 +1268,7 @@ private:
         DoomExample* app = changed(win);
         const KeyEvent event = GlfwSystem::glfw2vsdkKeyEvent(key, mods);
         if ( action == GLFW_PRESS || action == GLFW_REPEAT ) {
-            if ( event.keycode == KeyEvent::KEY_ESC ) {
+            if ( event.getKeycode() == KeyEvent::KEY_ESC ) {
                 if ( app->listener != nullptr ) {
                     app->listener->unselectAllElementsRequested();
                 }

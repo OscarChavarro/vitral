@@ -175,8 +175,8 @@ TEST_F(ProceduralNoiseTest, given_statistics_when_evaluated_then_callsAreCounted
     counted.differentialTurbulence(&ignored, 1, 2, 3, 2);
 
     // Assert
-    EXPECT_EQ(statistics.callsToNoise, 5L);
-    EXPECT_EQ(statistics.callsToDNoise, 3L);
+    EXPECT_EQ(statistics.getCallsToNoise(), 5L);
+    EXPECT_EQ(statistics.getCallsToDNoise(), 3L);
 }
 
 TEST_F(ProceduralNoiseTest, given_initializedNoise_when_hashTable_then_itIsAPermutation)

@@ -184,6 +184,6 @@ TEST(SolidExportTest, given_implicitSolids_when_exported_then_theVerticesAreOnTh
     EXPECT_GT(BrepMeasures(solid.get()).volume, 0);
     for ( int i = 0; i < solid->getVerticesList().size(); i++ ) {
         EXPECT_NEAR(0, blob.evaluateField(
-            solid->getVerticesList().get(i)->position), 0.05);
+            solid->getVerticesList().get(i)->getPosition()), 0.05);
     }
 }

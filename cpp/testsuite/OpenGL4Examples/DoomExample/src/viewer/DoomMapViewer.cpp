@@ -1114,7 +1114,7 @@ void DoomMapViewer::keyPressed(const KeyEvent& keyEvent)
         keyPressedInTheDemo(keyEvent);
         return;
     }
-    switch ( keyEvent.keycode ) {
+    switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_PAGEDOWN:
         show((current + 1) % static_cast<int>(maps.size()));
         break;
@@ -1123,7 +1123,7 @@ void DoomMapViewer::keyPressed(const KeyEvent& keyEvent)
         break;
       case KeyEvent::KEY_2:
         // Shift-2: the next map, none after the last one
-        if ( (keyEvent.modifierMask & KeyEvent::MASK_SHIFT) == 0 ) {
+        if ( (keyEvent.getModifierMask() & KeyEvent::MASK_SHIFT) == 0 ) {
             activeController().processKeyPressedEvent(keyEvent);
         }
         else if ( current + 1 < static_cast<int>(maps.size()) ) {
@@ -1132,7 +1132,7 @@ void DoomMapViewer::keyPressed(const KeyEvent& keyEvent)
         break;
       case KeyEvent::KEY_1:
         // Shift-1: the previous map, none before the first one
-        if ( (keyEvent.modifierMask & KeyEvent::MASK_SHIFT) == 0 ) {
+        if ( (keyEvent.getModifierMask() & KeyEvent::MASK_SHIFT) == 0 ) {
             activeController().processKeyPressedEvent(keyEvent);
         }
         else if ( current > 0 ) {
@@ -1166,7 +1166,7 @@ void DoomMapViewer::noteTheMove(bool moved)
 
 void DoomMapViewer::keyPressedInTheDemo(const KeyEvent& keyEvent)
 {
-    switch ( keyEvent.keycode ) {
+    switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_TAB:
         setMode(mode == GAME_MODE ? FREE_MODE : GAME_MODE);
         break;

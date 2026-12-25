@@ -13,13 +13,16 @@ class Ray;
 class RayHit;
 
 class ParametricBiCubicPatch : public Surface {
-public:
+private:
     Matrix4x4d geometryMatrixX;
     Matrix4x4d geometryMatrixY;
     Matrix4x4d geometryMatrixZ;
 
+public:
+
     static const int FERGUSON = 7;
 
+private:
     /// Note that the contourCurve must have 4 points with its respective
     /// control parameters.
     ParametricCurve* contourCurve;
@@ -54,8 +57,10 @@ private:
         const _ParametricBiCubicPatchIntersector::PatchHit& hit,
         const Ray& inRay, RayHit* outData);
 
-public:
+private:
     int type;
+
+public:
 
     ParametricBiCubicPatch();
 
@@ -110,6 +115,13 @@ private:
     void buildGeometryMatricesXYZ_Bezier();
     void buildGeometryMatricesXYZ_Hermite();
     void buildGeometryMatricesXYZ_Ferguson();
+
+public:
+    const Matrix4x4d &getGeometryMatrixX() const { return geometryMatrixX; }
+    const Matrix4x4d &getGeometryMatrixY() const { return geometryMatrixY; }
+    const Matrix4x4d &getGeometryMatrixZ() const { return geometryMatrixZ; }
+    ParametricCurve *getContourCurve() const { return contourCurve; }
+    void setContourCurve(ParametricCurve *value) { contourCurve = value; }
 };
 
 #endif

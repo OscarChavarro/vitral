@@ -223,9 +223,9 @@ TEST(Gizmo2DPaintersTest, given_inputGizmoWithDeletedText_when_painted_then_itsB
     // 1. Arrange
     InputGizmo gizmo(1);
     KeyEvent digit;
-    digit.unicodeId = '7';
+    digit.setUnicodeId('7');
     KeyEvent backspace;
-    backspace.keycode = KeyEvent::KEY_BACKSPACE;
+    backspace.setKeycode(KeyEvent::KEY_BACKSPACE);
     gizmo.processKeyPressedEvent(digit);
     gizmo.processKeyPressedEvent(backspace);
     ViewportElementScaler scaler;

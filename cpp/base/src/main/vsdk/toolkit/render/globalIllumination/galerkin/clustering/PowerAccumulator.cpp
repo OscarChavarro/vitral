@@ -51,7 +51,7 @@ PowerAccumulator::apply(
     }
 
     const auto *source =
-        galerkinState->galerkinIterationMethod == GalerkinIterationMethod::GAUSS_SEIDEL ||
+        galerkinState->getGalerkinIterationMethod() == GalerkinIterationMethod::GAUSS_SEIDEL ||
         galerkinState->isJacobi()
         ? &galerkinElement->getRadiance()[0]
         : &galerkinElement->getUnShotRadiance()[0];

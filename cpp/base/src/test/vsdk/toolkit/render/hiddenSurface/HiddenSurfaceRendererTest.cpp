@@ -150,7 +150,7 @@ protected:
                 }
                 java::ArrayList<VisiblePolygon*> covering;
                 for ( long i = 0; i < visible.size(); i++ ) {
-                    if ( contains(visible.get(i)->area, ndc.x(), ndc.y()) ) {
+                    if ( contains(visible.get(i)->getArea(), ndc.x(), ndc.y()) ) {
                         covering.add(visible.get(i));
                     }
                 }
@@ -158,7 +158,7 @@ protected:
                 if ( covering.size() > 1 ) {
                     overlaps++;
                 }
-                if ( covering.size() != 1 || covering.get(0)->body != nearest ) {
+                if ( covering.size() != 1 || covering.get(0)->getBody() != nearest ) {
                     mismatches++;
                 }
             }
@@ -199,7 +199,7 @@ protected:
                 }
                 VisiblePolygon* covering = nullptr;
                 for ( long i = 0; i < visible.size(); i++ ) {
-                    if ( contains(visible.get(i)->area, ndc.x(), ndc.y()) ) {
+                    if ( contains(visible.get(i)->getArea(), ndc.x(), ndc.y()) ) {
                         covering = visible.get(i);
                     }
                 }
@@ -217,7 +217,7 @@ protected:
                     else {
                         shadowed++;
                     }
-                    if ( covering->lights->contains(light) != expected ) {
+                    if ( covering->getLights()->contains(light) != expected ) {
                         mismatches++;
                     }
                 }
@@ -313,14 +313,14 @@ protected:
     static bool contains(Polygon2D* polygon, double x, double y)
     {
         bool inside = false;
-        for ( long l = 0; l < polygon->loops.size(); l++ ) {
-            _Polygon2DContour* loop = polygon->loops.get(l);
-            long n = loop->vertices.size();
+        for ( long l = 0; l < polygon->getLoops().size(); l++ ) {
+            _Polygon2DContour* loop = polygon->getLoops().get(l);
+            long n = loop->getVertices().size();
             for ( long i = 0, j = n - 1; i < n; j = i++ ) {
-                const Vertex2D& a = loop->vertices.get(i);
-                const Vertex2D& b = loop->vertices.get(j);
-                if ( (a.y > y) != (b.y > y) &&
-                     x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x ) {
+                const Vertex2D& a = loop->getVertices().get(i);
+                const Vertex2D& b = loop->getVertices().get(j);
+                if ( (a.getY() > y) != (b.getY() > y) &&
+                     x < (b.getX() - a.getX()) * (y - a.getY()) / (b.getY() - a.getY()) + a.getX() ) {
                     inside = !inside;
                 }
             }
@@ -332,13 +332,13 @@ protected:
                              double x, double y)
     {
         for ( long p = 0; p < visible.size(); p++ ) {
-            Polygon2D* area = visible.get(p)->area;
-            for ( long l = 0; l < area->loops.size(); l++ ) {
-                _Polygon2DContour* loop = area->loops.get(l);
-                long n = loop->vertices.size();
+            Polygon2D* area = visible.get(p)->getArea();
+            for ( long l = 0; l < area->getLoops().size(); l++ ) {
+                _Polygon2DContour* loop = area->getLoops().get(l);
+                long n = loop->getVertices().size();
                 for ( long i = 0; i < n; i++ ) {
-                    const Vertex2D& a = loop->vertices.get(i);
-                    const Vertex2D& b = loop->vertices.get((i + 1) % n);
+                    const Vertex2D& a = loop->getVertices().get(i);
+                    const Vertex2D& b = loop->getVertices().get((i + 1) % n);
                     if ( distanceToSegment(x, y, a, b) < EDGE_TOLERANCE ) {
                         return true;
                     }
@@ -351,13 +351,13 @@ protected:
     static double distanceToSegment(double x, double y, const Vertex2D& a,
                                     const Vertex2D& b)
     {
-        double dx = b.x - a.x;
-        double dy = b.y - a.y;
+        double dx = b.getX() - a.getX();
+        double dy = b.getY() - a.getY();
         double length2 = dx * dx + dy * dy;
         double t = length2 > 0.0 ?
-            java::Math::max(0.0, java::Math::min(1.0, ((x - a.x) * dx + (y - a.y) * dy) / length2)) : 0.0;
-        double px = a.x + t * dx - x;
-        double py = a.y + t * dy - y;
+            java::Math::max(0.0, java::Math::min(1.0, ((x - a.getX()) * dx + (y - a.getY()) * dy) / length2)) : 0.0;
+        double px = a.getX() + t * dx - x;
+        double py = a.getY() + t * dy - y;
         return std::sqrt(px * px + py * py);
     }
 };

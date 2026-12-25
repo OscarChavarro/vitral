@@ -89,7 +89,7 @@ void _StepTokenizer::parseDataSection(const java::String& section,
         }
         _StepEntity* entity = parseEntityString(trimmed);
         if ( entity != nullptr ) {
-            entities.put(entity->id, entity);
+            entities.put(entity->getId(), entity);
         }
     }
 }

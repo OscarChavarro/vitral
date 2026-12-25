@@ -22,19 +22,19 @@ public:
 
     void add(const E& data) {
         _DoubleLinkedListNode<E>* newNode = new _DoubleLinkedListNode<E>();
-        newNode->data = data;
+        newNode->setData(data);
         if (head == 0) {
-            newNode->previous = newNode;
-            newNode->next = newNode;
-            newNode->isHead = true;
+            newNode->setPrevious(newNode);
+            newNode->setNext(newNode);
+            newNode->setHead(true);
             head = newNode;
             currentSize = 1;
         }
         else {
-            newNode->previous = head->previous;
-            newNode->next = head;
-            head->previous->next = newNode;
-            head->previous = newNode;
+            newNode->setPrevious(head->getPrevious());
+            newNode->setNext(head);
+            head->getPrevious()->setNext(newNode);
+            head->setPrevious(newNode);
             ++currentSize;
         }
     }
@@ -42,24 +42,24 @@ public:
     void add(int ind, const E& data) {
         if (head == 0 || ind >= currentSize) { add(data); return; }
         _DoubleLinkedListNode<E>* newNode = new _DoubleLinkedListNode<E>();
-        newNode->data = data;
+        newNode->setData(data);
         if (ind == 0) {
-            head->previous->next = newNode;
-            newNode->previous = head->previous;
-            newNode->next = head;
-            newNode->isHead = true;
-            head->isHead = false;
-            head->previous = newNode;
+            head->getPrevious()->setNext(newNode);
+            newNode->setPrevious(head->getPrevious());
+            newNode->setNext(head);
+            newNode->setHead(true);
+            head->setHead(false);
+            head->setPrevious(newNode);
             head = newNode;
             ++currentSize;
             return;
         }
         _DoubleLinkedListNode<E>* iterator = head;
-        for (int i = 0; i < ind; ++i) iterator = iterator->next;
-        iterator->previous->next = newNode;
-        newNode->previous = iterator->previous;
-        newNode->next = iterator;
-        iterator->previous = newNode;
+        for (int i = 0; i < ind; ++i) iterator = iterator->getNext();
+        iterator->getPrevious()->setNext(newNode);
+        newNode->setPrevious(iterator->getPrevious());
+        newNode->setNext(iterator);
+        iterator->setPrevious(newNode);
         ++currentSize;
     }
 
@@ -81,43 +81,43 @@ public:
         _DoubleLinkedListNode<E>* target;
         if (ind == 0) {
             target = head;
-            head->previous->next = head->next;
-            head->next->previous = head->previous;
-            head = head->next;
-            head->isHead = true;
+            head->getPrevious()->setNext(head->getNext());
+            head->getNext()->setPrevious(head->getPrevious());
+            head = head->getNext();
+            head->setHead(true);
         }
         else {
             target = head;
-            for (int i = 0; i < ind; ++i) target = target->next;
-            target->previous->next = target->next;
-            target->next->previous = target->previous;
+            for (int i = 0; i < ind; ++i) target = target->getNext();
+            target->getPrevious()->setNext(target->getNext());
+            target->getNext()->setPrevious(target->getPrevious());
         }
         delete target;
         --currentSize;
     }
 
     _DoubleLinkedListNode<E>* insertBefore(const E& data, _DoubleLinkedListNode<E>* node) {
-        if (((node->isHead) && node != head) || head == 0) {
+        if (((node->isHead()) && node != head) || head == 0) {
             Logger::reportMessage("_CircularDoubleLinkedList", Logger::FATAL_ERROR,
                 "insertBefore", "Circ double linked list error: node not in this list.");
             return 0;
         }
         _DoubleLinkedListNode<E>* newNode = new _DoubleLinkedListNode<E>();
-        newNode->data = data;
+        newNode->setData(data);
         if (node == head) {
-            head->previous->next = newNode;
-            newNode->isHead = true;
-            newNode->previous = head->previous;
-            newNode->next = head;
-            head->isHead = false;
-            head->previous = newNode;
+            head->getPrevious()->setNext(newNode);
+            newNode->setHead(true);
+            newNode->setPrevious(head->getPrevious());
+            newNode->setNext(head);
+            head->setHead(false);
+            head->setPrevious(newNode);
             head = newNode;
         }
         else {
-            node->previous->next = newNode;
-            newNode->previous = node->previous;
-            newNode->next = node;
-            node->previous = newNode;
+            node->getPrevious()->setNext(newNode);
+            newNode->setPrevious(node->getPrevious());
+            newNode->setNext(node);
+            node->setPrevious(newNode);
         }
         ++currentSize;
         return newNode;

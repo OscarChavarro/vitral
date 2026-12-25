@@ -57,10 +57,10 @@ private:
       const Vector2Dd& first = forward ? p : q;
       const Vector2Dd& second = forward ? q : p;
       // HashMap hashes the key bytes: canonicalize signed zero.
-      firstX = first.x == 0 ? 0 : first.x;
-      firstY = first.y == 0 ? 0 : first.y;
-      secondX = second.x == 0 ? 0 : second.x;
-      secondY = second.y == 0 ? 0 : second.y;
+      firstX = first.x() == 0 ? 0 : first.x();
+      firstY = first.y() == 0 ? 0 : first.y();
+      secondX = second.x() == 0 ? 0 : second.x();
+      secondY = second.y() == 0 ? 0 : second.y();
     }
 
     bool operator==(const Subconstraint& other) const {
@@ -190,8 +190,8 @@ insertSubconstraint(VertexHandle vaa,
 
   while(! stack.isEmpty()){
     const VertexPair constraint = stack.pop();
-    vaa = constraint.first;
-    vbb = constraint.second;
+    vaa = constraint.getFirst();
+    vbb = constraint.getSecond();
     VertexHandle vi;
 
     FaceHandle fr;

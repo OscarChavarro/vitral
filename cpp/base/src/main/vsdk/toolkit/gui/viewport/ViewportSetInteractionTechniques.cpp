@@ -42,7 +42,7 @@ bool ViewportSetInteractionTechniques::processCommand(
 bool ViewportSetInteractionTechniques::processKeyPressedEvent(
     const KeyEvent& event)
 {
-    switch ( event.unicodeId ) {
+    switch ( event.getUnicodeId() ) {
       case ';':
         viewportSet->selectNextViewport();
         return true;
@@ -50,7 +50,7 @@ bool ViewportSetInteractionTechniques::processKeyPressedEvent(
         viewportSet->selectNextLayoutStyle();
         return true;
       case 'w':
-        if ( (event.modifierMask & KeyEvent::MASK_ALT) != 0 ) {
+        if ( (event.getModifierMask() & KeyEvent::MASK_ALT) != 0 ) {
             viewportSet->toggleFullViewport();
             return true;
         }
@@ -69,16 +69,16 @@ bool ViewportSetInteractionTechniques::processSelectedViewportCommand(
         return false;
     }
 
-    if ( event.keycode == KeyEvent::KEY_9 ) {
+    if ( event.getKeycode() == KeyEvent::KEY_9 ) {
         viewportSet->cycleRenderMode(viewport);
         return true;
     }
-    if ( event.keycode == KeyEvent::KEY_NUM0 ) {
+    if ( event.getKeycode() == KeyEvent::KEY_NUM0 ) {
         viewport->cycleRequestedSize();
         return true;
     }
 
-    switch ( event.unicodeId ) {
+    switch ( event.getUnicodeId() ) {
       case '.':
         viewportSet->cycleRenderMode(viewport);
         return true;

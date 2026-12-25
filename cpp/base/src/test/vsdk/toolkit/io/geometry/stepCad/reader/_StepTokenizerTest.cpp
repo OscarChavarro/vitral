@@ -63,10 +63,10 @@ TEST(_StepTokenizerTest, given_dataSection_when_parsing_then_splitsAtTopLevelOnl
     ASSERT_NE(nullptr, entities.get(1));
     ASSERT_NE(nullptr, entities.get(2));
     ASSERT_NE(nullptr, entities.get(7));
-    EXPECT_STREQ("NAME", entities.get(1)->name.c_str());
-    EXPECT_EQ("'a;b,(c''d)'|(#2,(#3))|.T.", joined(entities.get(1)->params));
-    EXPECT_STREQ(_StepEntity::COMPLEX_NAME, entities.get(2)->name.c_str());
-    EXPECT_EQ("( A() B('))') )", joined(entities.get(2)->params));
+    EXPECT_STREQ("NAME", entities.get(1)->getName().c_str());
+    EXPECT_EQ("'a;b,(c''d)'|(#2,(#3))|.T.", joined(entities.get(1)->getParams()));
+    EXPECT_STREQ(_StepEntity::COMPLEX_NAME, entities.get(2)->getName().c_str());
+    EXPECT_EQ("( A() B('))') )", joined(entities.get(2)->getParams()));
     EXPECT_STREQ("#7=LOWER[1.5E0, $]", entities.get(7)->toString().c_str());
 }
 

@@ -31,7 +31,7 @@ KeyEvent character(char unicode)
 {
     KeyEvent event;
 
-    event.unicodeId = unicode;
+    event.setUnicodeId(unicode);
     return event;
 }
 
@@ -39,7 +39,7 @@ KeyEvent key(int keycode)
 {
     KeyEvent event;
 
-    event.keycode = keycode;
+    event.setKeycode(keycode);
     return event;
 }
 
@@ -182,7 +182,7 @@ TEST(InputGizmoTest, given_tabKey_when_pressed_then_selectionCyclesForwardAndBac
 {
     // 1. Arrange
     KeyEvent shiftTab = key(KeyEvent::KEY_TAB);
-    shiftTab.modifierMask = KeyEvent::MASK_SHIFT;
+    shiftTab.setModifierMask(KeyEvent::MASK_SHIFT);
 
     // Action
     InputGizmo gizmo = createGizmo();
@@ -397,7 +397,7 @@ TEST(InputGizmoTest, given_keysWithControl_when_pressed_then_areNotConsumed)
     InputGizmo gizmo = createGizmo();
     KeyEvent ctrlOne = character('1');
 
-    ctrlOne.modifierMask = KeyEvent::MASK_CTRL;
+    ctrlOne.setModifierMask(KeyEvent::MASK_CTRL);
 
     // Action
     bool isFirstKeyConsumed = gizmo.consumesKey(ctrlOne);
@@ -480,7 +480,7 @@ TEST(InputGizmoTest, given_steppingKeyWithControl_when_pressed_then_isNotConsume
     InputGizmo gizmo = createGizmo();
     KeyEvent ctrlUp = key(KeyEvent::KEY_UP);
 
-    ctrlUp.modifierMask = KeyEvent::MASK_CTRL;
+    ctrlUp.setModifierMask(KeyEvent::MASK_CTRL);
 
     // Action
     bool isFirstKeyConsumed = gizmo.consumesKey(ctrlUp);

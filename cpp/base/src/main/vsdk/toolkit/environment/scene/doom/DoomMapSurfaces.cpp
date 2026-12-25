@@ -95,7 +95,7 @@ bool DoomMapSurfaces::ColumnRuns::sameRuns(int a, int b) const
 DoomMapSurfaces::SegFrame::SegFrame(const Vector2Dd &inStart, const Vector2Dd &inEnd, double inFirstColumn,
                                     int inLightLevel, bool inScrolling)
     : start(inStart), end(inEnd), firstColumn(inFirstColumn),
-      length(std::sqrt((inEnd.x - inStart.x) * (inEnd.x - inStart.x) + (inEnd.y - inStart.y) * (inEnd.y - inStart.y))),
+      length(std::sqrt((inEnd.x() - inStart.x()) * (inEnd.x() - inStart.x()) + (inEnd.y() - inStart.y()) * (inEnd.y() - inStart.y()))),
       lightLevel(inLightLevel), scrolling(inScrolling)
 {
 }
@@ -105,13 +105,13 @@ DoomSurface DoomMapSurfaces::SegFrame::quad(const java::String &image, double fr
 {
     const double a = length > 0.0 ? (from - firstColumn) / length : 0.0;
     const double b = length > 0.0 ? (to - firstColumn) / length : 0.0;
-    const Vector2Dd p(start.x + a * (end.x - start.x), start.y + a * (end.y - start.y));
-    const Vector2Dd q(start.x + b * (end.x - start.x), start.y + b * (end.y - start.y));
+    const Vector2Dd p(start.x() + a * (end.x() - start.x()), start.y() + a * (end.y() - start.y()));
+    const Vector2Dd q(start.x() + b * (end.x() - start.x()), start.y() + b * (end.y() - start.y()));
     java::ArrayList<Vector3Dd> vertices;
-    vertices.add(Vector3Dd(p.x, p.y, bottom));
-    vertices.add(Vector3Dd(q.x, q.y, bottom));
-    vertices.add(Vector3Dd(q.x, q.y, top));
-    vertices.add(Vector3Dd(p.x, p.y, top));
+    vertices.add(Vector3Dd(p.x(), p.y(), bottom));
+    vertices.add(Vector3Dd(q.x(), q.y(), bottom));
+    vertices.add(Vector3Dd(q.x(), q.y(), top));
+    vertices.add(Vector3Dd(p.x(), p.y(), top));
     java::ArrayList<Vector2Dd> texels;
     texels.add(Vector2Dd(from, middle - bottom));
     texels.add(Vector2Dd(to, middle - bottom));
@@ -318,12 +318,12 @@ void DoomMapSurfaces::addFlats(const DoomMap &map, const DoomMapDynamicState &st
     for (int j = 0; j < polygon.size(); j++)
     {
         const Vector2Dd &point = polygon.get(j);
-        floor.add(Vector3Dd(point.x, point.y, floorHeight));
-        floorTexels.add(Vector2Dd(point.x, -point.y));
+        floor.add(Vector3Dd(point.x(), point.y(), floorHeight));
+        floorTexels.add(Vector2Dd(point.x(), -point.y()));
         // Clockwise seen from above, so that it faces down
         const Vector2Dd &reversed = polygon.get(static_cast<int>(polygon.size()) - 1 - j);
-        ceiling.add(Vector3Dd(reversed.x, reversed.y, ceilingHeight));
-        ceilingTexels.add(Vector2Dd(reversed.x, -reversed.y));
+        ceiling.add(Vector3Dd(reversed.x(), reversed.y(), ceilingHeight));
+        ceilingTexels.add(Vector2Dd(reversed.x(), -reversed.y()));
     }
     if (!isSky(map, floorFlat))
     {

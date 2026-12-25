@@ -123,7 +123,7 @@ std::vector<std::vector<double>> positions(PolyhedralBoundedSolid *solid)
 {
     std::vector<std::vector<double>> corners;
     for ( long i = 0; i < solid->getVerticesList().size(); i++ ) {
-        const Vector3Dd p = solid->getVerticesList().get(i)->position;
+        const Vector3Dd p = solid->getVerticesList().get(i)->getPosition();
         corners.push_back({std::round(p.x() * 1e9) / 1e9 + 0.0, std::round(p.y() * 1e9) / 1e9 + 0.0,
             std::round(p.z() * 1e9) / 1e9 + 0.0});
     }
@@ -181,11 +181,11 @@ TEST(StepReaderTest, given_writtenBox_when_readingBack_then_numbersInTheOrderOfT
     // Assert
     for ( long i = 0; i < back->getVerticesList().size(); i++ ) {
         _PolyhedralBoundedSolidVertex *vertex = back->getVerticesList().get(i);
-        EXPECT_EQ(i + 1, vertex->id);
-        ASSERT_NE(nullptr, vertex->emanatingHalfEdge);
-        EXPECT_EQ(vertex, vertex->emanatingHalfEdge->startingVertex);
+        EXPECT_EQ(i + 1, vertex->getId());
+        ASSERT_NE(nullptr, vertex->getEmanatingHalfEdge());
+        EXPECT_EQ(vertex, vertex->getEmanatingHalfEdge()->getStartingVertex());
     }
-    EXPECT_EQ(1, back->getEdgesList().get(0)->rightHalf->startingVertex->id);
+    EXPECT_EQ(1, back->getEdgesList().get(0)->getRightHalf()->getStartingVertex()->getId());
     delete back;
 }
 
@@ -201,12 +201,12 @@ TEST(StepReaderTest, given_faceWithTheOppositeSense_when_reading_then_buildsTheS
     PolyhedralBoundedSolid *same = read(box());
     EXPECT_NE(std::string::npos, reversed.find(",.F.);"));
     EXPECT_EQ(positions(same), positions(back));
-    _PolyhedralBoundedSolidLoop *loop = back->getPolygonsList().get(0)->boundariesList.get(0);
-    _PolyhedralBoundedSolidLoop *sameLoop = same->getPolygonsList().get(0)->boundariesList.get(0);
-    ASSERT_EQ(sameLoop->halfEdgesList.size(), loop->halfEdgesList.size());
-    for ( long i = 0; i < loop->halfEdgesList.size(); i++ ) {
-        const Vector3Dd p = loop->halfEdgesList.get(i)->startingVertex->position;
-        const Vector3Dd q = sameLoop->halfEdgesList.get(i)->startingVertex->position;
+    _PolyhedralBoundedSolidLoop *loop = back->getPolygonsList().get(0)->getBoundariesList().get(0);
+    _PolyhedralBoundedSolidLoop *sameLoop = same->getPolygonsList().get(0)->getBoundariesList().get(0);
+    ASSERT_EQ(sameLoop->getHalfEdgesList().size(), loop->getHalfEdgesList().size());
+    for ( long i = 0; i < loop->getHalfEdgesList().size(); i++ ) {
+        const Vector3Dd p = loop->getHalfEdgesList().get(i)->getStartingVertex()->getPosition();
+        const Vector3Dd q = sameLoop->getHalfEdgesList().get(i)->getStartingVertex()->getPosition();
         EXPECT_EQ(q.x(), p.x()) << "corner " << i;
         EXPECT_EQ(q.y(), p.y()) << "corner " << i;
         EXPECT_EQ(q.z(), p.z()) << "corner " << i;
@@ -230,7 +230,7 @@ TEST(StepReaderTest, given_siPrefixes_when_reading_then_scalesToMetres)
         // Assert
         double top = 0;
         for ( long v = 0; v < back->getVerticesList().size(); v++ ) {
-            top = std::max(top, back->getVerticesList().get(v)->position.z());
+            top = std::max(top, back->getVerticesList().get(v)->getPosition().z());
         }
         EXPECT_EQ(3.0 * scales[i], top) << prefixes[i];
         delete back;

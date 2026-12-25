@@ -84,14 +84,14 @@ void OpenGL1Polygon2DRenderer::tessellatePolygonToTriangles(Polygon2D* polygon, 
     gluTessCallback(tess, GLU_TESS_COMBINE_DATA, (void (*)())tessCombine);
     gluTessCallback(tess, GLU_TESS_ERROR_DATA, (void (*)())tessError);
     gluTessBeginPolygon(tess, &c);
-    for (long int i = 0; i < polygon->loops.size(); ++i) {
-        _Polygon2DContour* contour = polygon->loops.get(i);
-        if (!contour || contour->vertices.size() < 3) continue;
+    for (long int i = 0; i < polygon->getLoops().size(); ++i) {
+        _Polygon2DContour* contour = polygon->getLoops().get(i);
+        if (!contour || contour->getVertices().size() < 3) continue;
         gluTessBeginContour(tess);
-        for (long int j = 0; j < contour->vertices.size(); ++j) {
-            Vertex2D v = contour->vertices.get(j);
+        for (long int j = 0; j < contour->getVertices().size(); ++j) {
+            Vertex2D v = contour->getVertices().get(j);
             double* p = new double[3];
-            Vector3Dd s = Polygon2DPainter::toSpace(v.x, v.y);
+            Vector3Dd s = Polygon2DPainter::toSpace(v.getX(), v.getY());
             p[0] = s.x(); p[1] = s.y(); p[2] = s.z();
             c.allocs.add(p);
             gluTessVertex(tess, p, p);

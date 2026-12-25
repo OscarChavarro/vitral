@@ -14,7 +14,7 @@ _Reader3dsMaterialMapping::_Reader3dsMaterialMapping() :
 int _Reader3dsMaterialMapping::read(const _Reader3dsChunk& chunk,
                                     _Reader3dsMaterialMapping* outMapping)
 {
-    PersistenceElement* data = chunk.data;
+    PersistenceElement* data = chunk.getData();
     int count = 0;
 
     PersistenceLabel* label = data->startLabel(MAPPING_TYPE,

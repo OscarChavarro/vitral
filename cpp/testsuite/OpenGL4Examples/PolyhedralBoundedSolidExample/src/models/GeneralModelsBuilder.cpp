@@ -802,12 +802,12 @@ void GeneralModelsBuilder::rotationalSweepVersion1(
     Vector3Dd v;
     Matrix4x4d M;
 
-    first = solid->getPolygonsList().get(0)->boundariesList.get(0)->boundaryStartHalfEdge;
-    while ( first->parentEdge != first->next()->parentEdge ) {
+    first = solid->getPolygonsList().get(0)->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
+    while ( first->getParentEdge() != first->next()->getParentEdge() ) {
         first = first->next();
     }
     last = first->next();
-    while ( last->parentEdge != last->next()->parentEdge ) {
+    while ( last->getParentEdge() != last->next()->getParentEdge() ) {
         last = last->next();
     }
     cfirst = first;
@@ -816,11 +816,11 @@ void GeneralModelsBuilder::rotationalSweepVersion1(
 
     int i;
     for ( i = 0; i < nfaces-1; i++ ) {
-        v = M.multiply(cfirst->next()->startingVertex->position);
+        v = M.multiply(cfirst->next()->getStartingVertex()->getPosition());
         EulerOps::lmev(solid, cfirst->next(), cfirst->next(), solid->getMaxVertexId()+1, v);
         scan = cfirst->next();
         while ( scan != last->next() ) {
-            v = M.multiply(scan->previous()->startingVertex->position);
+            v = M.multiply(scan->previous()->getStartingVertex()->getPosition());
             EulerOps::lmev(solid, scan->previous(), scan->previous(), solid->getMaxVertexId()+1, v);
             EulerOps::lmef(solid, scan->previous()->previous(), scan->next(), solid->getMaxFaceId()+1);
             scan = (scan->next()->next())->mirrorHalfEdge();
@@ -860,9 +860,9 @@ void GeneralModelsBuilder::rotationalSweepVersion2(
     if ( solid->getPolygonsList().size() > 1 ) {
         // Assume it's a lamina
         closedFigure = true;
-        h = solid->getPolygonsList().get(0)->boundariesList.get(0)->boundaryStartHalfEdge;
+        h = solid->getPolygonsList().get(0)->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
         EulerOps::lmev(solid, h, (h->mirrorHalfEdge())->next(),
-                   solid->getMaxVertexId()+1, h->startingVertex->position);
+                   solid->getMaxVertexId()+1, h->getStartingVertex()->getPosition());
 
         EulerOps::lkef(solid, h->previous(), (h->previous())->mirrorHalfEdge());
         headf = solid->getPolygonsList().get(0);
@@ -870,12 +870,12 @@ void GeneralModelsBuilder::rotationalSweepVersion2(
     }
 
     //-----------------------------------------------------------------
-    first = solid->getPolygonsList().get(0)->boundariesList.get(0)->boundaryStartHalfEdge;
-    while ( first->parentEdge != first->next()->parentEdge ) {
+    first = solid->getPolygonsList().get(0)->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
+    while ( first->getParentEdge() != first->next()->getParentEdge() ) {
         first = first->next();
     }
     last = first->next();
-    while ( last->parentEdge != last->next()->parentEdge ) {
+    while ( last->getParentEdge() != last->next()->getParentEdge() ) {
         last = last->next();
     }
     cfirst = first;
@@ -884,11 +884,11 @@ void GeneralModelsBuilder::rotationalSweepVersion2(
 
     int i;
     for ( i = 0; i < nfaces-1; i++ ) {
-        v = M.multiply(cfirst->next()->startingVertex->position);
+        v = M.multiply(cfirst->next()->getStartingVertex()->getPosition());
         EulerOps::lmev(solid, cfirst->next(), cfirst->next(), solid->getMaxVertexId()+1, v);
         scan = cfirst->next();
         while ( scan != last->next() ) {
-            v = M.multiply(scan->previous()->startingVertex->position);
+            v = M.multiply(scan->previous()->getStartingVertex()->getPosition());
             EulerOps::lmev(solid, scan->previous(), scan->previous(), solid->getMaxVertexId()+1, v);
             EulerOps::lmef(solid, scan->previous()->previous(), scan->next(), solid->getMaxFaceId()+1);
             scan = (scan->next()->next())->mirrorHalfEdge();
@@ -905,7 +905,7 @@ void GeneralModelsBuilder::rotationalSweepVersion2(
     //-----------------------------------------------------------------
     if ( closedFigure ) {
         EulerOps::lkfmrh(solid, headf, tailf);
-        PolyhedralBoundedSolidTopologyEditing::loopGlue(solid, headf->id);
+        PolyhedralBoundedSolidTopologyEditing::loopGlue(solid, headf->getId());
     }
 
     //-----------------------------------------------------------------

@@ -3,9 +3,14 @@
 
 // Orders points by x, and then by y. Positive and negative zeros are equal.
 class _PlanarPointKey {
-public:
+private:
     double x;
     double y;
+
+public:
+    // For the unused elements of java::ArrayList
+    _PlanarPointKey() : x(0.0), y(0.0) {}
+    _PlanarPointKey(double x, double y) : x(x), y(y) {}
 
     int compareTo(const _PlanarPointKey& other) const
     {
@@ -17,6 +22,9 @@ public:
         }
         return 0;
     }
+
+    double getX() const { return x; }
+    double getY() const { return y; }
 };
 
 #endif

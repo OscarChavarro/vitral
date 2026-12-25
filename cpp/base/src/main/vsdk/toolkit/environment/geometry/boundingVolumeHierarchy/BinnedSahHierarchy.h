@@ -185,16 +185,22 @@ class BinnedSahHierarchy {
 
     /** Slab entry parameters of a ray, shared by the traversals */
     class RaySlab {
-      public:
+      private:
         double origin[3];
         double inverse[3];
         bool parallel[3];
+
+      public:
         explicit RaySlab(const Ray &ray);
         /** Entry parameter of the ray in the box of a node clipped to
         [0, tMax], or -1 on a miss or an empty box (`casSlab`)
         @param bounds node boxes, six values per node (`getNodeBounds`)
         @param node index of the node */
         double entry(const double *bounds, int node, double tMax) const;
+
+        const double *getOrigin() const { return origin; }
+        const double *getInverse() const { return inverse; }
+        const bool *getParallel() const { return parallel; }
     };
 };
 

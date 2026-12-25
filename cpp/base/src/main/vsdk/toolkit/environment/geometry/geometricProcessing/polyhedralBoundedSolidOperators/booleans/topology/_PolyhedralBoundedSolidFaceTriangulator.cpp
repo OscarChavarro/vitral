@@ -25,7 +25,7 @@ int FaceTriangulator::triangulate(PolyhedralBoundedSolid* solid,
 {
     Vector3Dd normal;
 
-    if ( !meanNormal(face->boundariesList.get(0), &normal) ) {
+    if ( !meanNormal(face->getBoundariesList().get(0), &normal) ) {
         return 0;
     }
     _PolyhedralBoundedSolidFaceTriangulator triangulator(solid, face, normal);
@@ -42,15 +42,15 @@ Unit vector of the area of the loop (Newell).
 bool FaceTriangulator::meanNormal(_PolyhedralBoundedSolidLoop* loop,
     Vector3Dd* out)
 {
-    Vector3Dd origin = loop->boundaryStartHalfEdge->startingVertex->position;
+    Vector3Dd origin = loop->getBoundaryStartHalfEdge()->getStartingVertex()->getPosition();
     Vector3Dd area(0, 0, 0);
-    _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+    _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
 
     do {
         area = area.add(position(he).subtract(origin).crossProduct(
             position(he->next()).subtract(origin)));
         he = he->next();
-    } while ( he != loop->boundaryStartHalfEdge );
+    } while ( he != loop->getBoundaryStartHalfEdge() );
     if ( !(area.length() > 0.0) ) {
         return false;
     }
@@ -61,7 +61,7 @@ bool FaceTriangulator::meanNormal(_PolyhedralBoundedSolidLoop* loop,
 const Vector3Dd& FaceTriangulator::position(
     _PolyhedralBoundedSolidHalfEdge* he)
 {
-    return he->startingVertex->position;
+    return he->getStartingVertex()->getPosition();
 }
 
 /** Twice the area of the projected triangle, positive on the left. */
@@ -76,23 +76,23 @@ double FaceTriangulator::turn(const Vector3Dd& a, const Vector3Dd& b,
 /** Joins each ring with the outer loop by the shortest free segment. */
 bool FaceTriangulator::joinRings()
 {
-    while ( face->boundariesList.size() > 1 ) {
+    while ( face->getBoundariesList().size() > 1 ) {
         _PolyhedralBoundedSolidHalfEdge* bestOuter = nullptr;
         _PolyhedralBoundedSolidHalfEdge* bestInner = nullptr;
         double best = DBL_MAX;
-        _PolyhedralBoundedSolidLoop* outerLoop = face->boundariesList.get(0);
+        _PolyhedralBoundedSolidLoop* outerLoop = face->getBoundariesList().get(0);
         int i;
         int j;
         int k;
 
-        for ( i = 1; i < face->boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop* ring = face->boundariesList.get(i);
-            for ( j = 0; j < outerLoop->halfEdgesList.size(); j++ ) {
-                for ( k = 0; k < ring->halfEdgesList.size(); k++ ) {
+        for ( i = 1; i < face->getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop* ring = face->getBoundariesList().get(i);
+            for ( j = 0; j < outerLoop->getHalfEdgesList().size(); j++ ) {
+                for ( k = 0; k < ring->getHalfEdgesList().size(); k++ ) {
                     _PolyhedralBoundedSolidHalfEdge* outer =
-                        outerLoop->halfEdgesList.get(j);
+                        outerLoop->getHalfEdgesList().get(j);
                     _PolyhedralBoundedSolidHalfEdge* inner =
-                        ring->halfEdgesList.get(k);
+                        ring->getHalfEdgesList().get(k);
                     double length = position(outer).subtract(
                         position(inner)).length();
                     if ( length < best &&
@@ -137,10 +137,10 @@ bool FaceTriangulator::isFree(_PolyhedralBoundedSolidHalfEdge* outer,
     int i;
     int j;
 
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        for ( j = 0; j < loop->halfEdgesList.size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge* he = loop->halfEdgesList.get(j);
+    for ( i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        for ( j = 0; j < loop->getHalfEdgesList().size(); j++ ) {
+            _PolyhedralBoundedSolidHalfEdge* he = loop->getHalfEdgesList().get(j);
             if ( isEnd(he, outer, inner) ||
                  isEnd(he->next(), outer, inner) ) {
                 continue;
@@ -160,8 +160,8 @@ bool FaceTriangulator::isEnd(_PolyhedralBoundedSolidHalfEdge* he,
     _PolyhedralBoundedSolidHalfEdge* outer,
     _PolyhedralBoundedSolidHalfEdge* inner)
 {
-    return he->startingVertex == outer->startingVertex ||
-        he->startingVertex == inner->startingVertex;
+    return he->getStartingVertex() == outer->getStartingVertex() ||
+        he->getStartingVertex() == inner->getStartingVertex();
 }
 
 //= Ears ===================================================================
@@ -169,10 +169,10 @@ bool FaceTriangulator::isEnd(_PolyhedralBoundedSolidHalfEdge* he,
 int FaceTriangulator::cutEars()
 {
     _PolyhedralBoundedSolidHalfEdge* start =
-        face->boundariesList.get(0)->boundaryStartHalfEdge;
+        face->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
     int added = 0;
 
-    while ( start->parentLoop->halfEdgesList.size() > 3 ) {
+    while ( start->getParentLoop()->getHalfEdgesList().size() > 3 ) {
         _PolyhedralBoundedSolidHalfEdge* ear = findEar(start);
         if ( ear == nullptr ) {
             return added;
@@ -246,9 +246,9 @@ bool FaceTriangulator::isEmpty(_PolyhedralBoundedSolidHalfEdge* ear) const
     _PolyhedralBoundedSolidHalfEdge* he = next->next();
 
     for ( ; he != previous; he = he->next() ) {
-        if ( he->startingVertex != previous->startingVertex &&
-             he->startingVertex != ear->startingVertex &&
-             he->startingVertex != next->startingVertex &&
+        if ( he->getStartingVertex() != previous->getStartingVertex() &&
+             he->getStartingVertex() != ear->getStartingVertex() &&
+             he->getStartingVertex() != next->getStartingVertex() &&
              isLeftOrOn(previous, ear, he) && isLeftOrOn(ear, next, he) &&
              isLeftOrOn(next, previous, he) ) {
             return false;

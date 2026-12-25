@@ -40,7 +40,7 @@ TEST(CsgBodyTest, DifferenceHitsCarryLeafNormalsMaterialsAndPlacement) {
     // Assert
     ASSERT_TRUE(intersects1);
     EXPECT_NEAR(3,hit.getHitDistance(),1e-12);
-    EXPECT_NEAR(-1,hit.normal.x(),1e-12); EXPECT_NEAR(-2,hit.point.x(),1e-12);
+    EXPECT_NEAR(-1,hit.getNormal().x(),1e-12); EXPECT_NEAR(-2,hit.getPoint().x(),1e-12);
     EXPECT_EQ(outer->getMaterial(),body.getAppearance(hit.getMaterialIndex()).getMaterial());
 
     // Action
@@ -51,7 +51,7 @@ TEST(CsgBodyTest, DifferenceHitsCarryLeafNormalsMaterialsAndPlacement) {
     // Assert
     ASSERT_TRUE(intersects2);
     EXPECT_NEAR(4.5,hit.getHitDistance(),1e-12);
-    EXPECT_NEAR(1,hit.normal.x(),1e-12);
+    EXPECT_NEAR(1,hit.getNormal().x(),1e-12);
     EXPECT_EQ(hole->getMaterial(),body.getAppearance(hit.getMaterialIndex()).getMaterial());
 
     // Action
@@ -70,15 +70,15 @@ TEST(CsgBodyTest, DifferenceHitsCarryLeafNormalsMaterialsAndPlacement) {
     // Assert
     EXPECT_FALSE(intersects3);
     ASSERT_TRUE(intersects4);
-    EXPECT_NEAR(3,hit.getHitDistance(),1e-12); EXPECT_NEAR(10,hit.point.z(),1e-12);
+    EXPECT_NEAR(3,hit.getHitDistance(),1e-12); EXPECT_NEAR(10,hit.getPoint().z(),1e-12);
     ASSERT_EQ(GeometryBounds::Kind::Finite,bounds.getKind());
     EXPECT_LE(bounds.getMinimum().z(),8); EXPECT_GE(bounds.getMaximum().z(),12);
     EXPECT_EQ(GeometryContainment::Inside,containment1);
     EXPECT_EQ(GeometryContainment::Outside,containment2);
     ASSERT_EQ(RaySolidQueryStatus::Supported, status);
-    ASSERT_EQ(2,solid.boundaries.size());
-    EXPECT_NEAR(3,solid.boundaries.get(0).t,1e-12);
-    EXPECT_NEAR(5.5,solid.boundaries.get(1).t,1e-12);
+    ASSERT_EQ(2,solid.getBoundaries().size());
+    EXPECT_NEAR(3,solid.getBoundaries().get(0).getT(),1e-12);
+    EXPECT_NEAR(5.5,solid.getBoundaries().get(1).getT(),1e-12);
 }
 
 TEST(CsgBodyTest, EvaluatorsDifferOnNestedUnionInternalSurfaces) {
@@ -111,7 +111,7 @@ TEST(CsgBodyTest, EvaluatorsDifferOnNestedUnionInternalSurfaces) {
     ASSERT_TRUE(intersects2);
     EXPECT_NEAR(3,roth.getHitDistance(),1e-12);
     EXPECT_NEAR(1,pov.getHitDistance(),1e-12);
-    EXPECT_NEAR(-1,roth.normal.x(),1e-12);
-    EXPECT_NEAR(-1,pov.normal.x(),1e-12);
+    EXPECT_NEAR(-1,roth.getNormal().x(),1e-12);
+    EXPECT_NEAR(-1,pov.getNormal().x(),1e-12);
     delete bodies[0]; delete bodies[1];
 }

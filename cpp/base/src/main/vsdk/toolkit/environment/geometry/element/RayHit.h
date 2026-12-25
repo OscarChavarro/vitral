@@ -19,6 +19,7 @@ public:
     static const int DETAIL_TANGENT = SurfaceDetail::TANGENT;
     static const int DETAIL_ALL = SurfaceDetail::ALL;
 
+private:
     Vector3Dd point; // Intersection point coordinates
     Vector3Dd normal; // Surface normal at intersection point
     Vector3Dd tangent; // Surface tangent at intersection point
@@ -110,6 +111,18 @@ public:
     */
     bool isFrontFacing() const;
 
+    const Vector3Dd &getPoint() const { return point; }
+    void setPoint(const Vector3Dd &value) { point = value; }
+    const Vector3Dd &getNormal() const { return normal; }
+    void setNormal(const Vector3Dd &value) { normal = value; }
+    const Vector3Dd &getTangent() const { return tangent; }
+    void setTangent(const Vector3Dd &value) { tangent = value; }
+    double getU() const { return u; }
+    void setU(double value) { u = value; }
+    double getV() const { return v; }
+    void setV(double value) { v = value; }
+    const Vector3Dd &getObjectPoint() const { return objectPoint; }
+    void setObjectPoint(const Vector3Dd &value) { objectPoint = value; }
 };
 
 /*

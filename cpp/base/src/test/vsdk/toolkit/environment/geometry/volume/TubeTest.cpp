@@ -47,12 +47,12 @@ double signum(double v)
 Vector3Dd faceCentroid(_PolyhedralBoundedSolidFace* face)
 {
     _PolyhedralBoundedSolidHalfEdge* start =
-        face->boundariesList.get(0)->boundaryStartHalfEdge;
+        face->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
     _PolyhedralBoundedSolidHalfEdge* he = start;
     Vector3Dd sum(0, 0, 0);
     int count = 0;
     do {
-        sum = sum.add(he->startingVertex->position);
+        sum = sum.add(he->getStartingVertex()->getPosition());
         count++;
         he = he->next();
     } while ( he != start );
@@ -88,7 +88,7 @@ TEST(TubeTest, given_tube_when_rayFromOutsideHitsExternalWall_then_normalPointsO
     // Assert
     ASSERT_TRUE(intersects);
     EXPECT_NEAR(hit.getRay()->getT(), 3, EPS);
-    EXPECT_NEAR(hit.normal.x(), -1, EPS);
+    EXPECT_NEAR(hit.getNormal().x(), -1, EPS);
 }
 
 TEST(TubeTest, given_tube_when_rayStartsInHole_then_hitsInternalWallWithNormalToAxis)
@@ -103,7 +103,7 @@ TEST(TubeTest, given_tube_when_rayStartsInHole_then_hitsInternalWallWithNormalTo
     // Assert
     ASSERT_TRUE(intersects);
     EXPECT_NEAR(hit.getRay()->getT(), 1, EPS);
-    EXPECT_NEAR(hit.normal.x(), -1, EPS);
+    EXPECT_NEAR(hit.getNormal().x(), -1, EPS);
 }
 
 TEST(TubeTest, given_tube_when_verticalRayOverWallOrHole_then_capOrNothingIsHit)
@@ -122,7 +122,7 @@ TEST(TubeTest, given_tube_when_verticalRayOverWallOrHole_then_capOrNothingIsHit)
     // Assert
     ASSERT_TRUE(intersects1);
     EXPECT_NEAR(hit.getRay()->getT(), 7, EPS);
-    EXPECT_NEAR(hit.normal.z(), 1, EPS);
+    EXPECT_NEAR(hit.getNormal().z(), 1, EPS);
     EXPECT_FALSE(intersects2);
     EXPECT_FALSE(intersects3);
 }
@@ -139,9 +139,9 @@ TEST(TubeTest, given_solidCylinderTube_when_rayCrossesAxis_then_oneInterval)
 
     // Assert
     EXPECT_EQ(status, RaySolidQueryStatus::Supported);
-    ASSERT_EQ(c.boundaries.size(), 2);
-    EXPECT_NEAR(c.boundaries.get(0).t, 3, EPS);
-    EXPECT_NEAR(c.boundaries.get(1).t, 7, EPS);
+    ASSERT_EQ(c.getBoundaries().size(), 2);
+    EXPECT_NEAR(c.getBoundaries().get(0).getT(), 3, EPS);
+    EXPECT_NEAR(c.getBoundaries().get(1).getT(), 7, EPS);
 }
 
 TEST(TubeTest, given_tube_when_rayCrossesHole_then_twoInteriorIntervals)
@@ -157,11 +157,11 @@ TEST(TubeTest, given_tube_when_rayCrossesHole_then_twoInteriorIntervals)
 
     // Assert
     EXPECT_EQ(status, RaySolidQueryStatus::Supported);
-    EXPECT_FALSE(c.insideSegments.get(0));
-    ASSERT_EQ(c.boundaries.size(), 4);
+    EXPECT_FALSE(c.getInsideSegments().get(0));
+    ASSERT_EQ(c.getBoundaries().size(), 4);
     for ( int i = 0; i < 4; i++ ) {
-        EXPECT_NEAR(c.boundaries.get(i).t, expected[i], EPS);
-        EXPECT_EQ(c.insideSegments.get(i + 1), i % 2 == 0);
+        EXPECT_NEAR(c.getBoundaries().get(i).getT(), expected[i], EPS);
+        EXPECT_EQ(c.getInsideSegments().get(i + 1), i % 2 == 0);
     }
 }
 
@@ -175,9 +175,9 @@ TEST(TubeTest, given_tube_when_queryStartsInsideWall_then_startsInside)
     tube.classifyRay(ray(-5, 0, 1, 1, 0, 0), RayCrossingQuery(3.5, 100), c);
 
     // Assert
-    EXPECT_TRUE(c.insideSegments.get(0));
-    ASSERT_EQ(c.boundaries.size(), 3);
-    EXPECT_NEAR(c.boundaries.get(0).t, 4, EPS);
+    EXPECT_TRUE(c.getInsideSegments().get(0));
+    ASSERT_EQ(c.getBoundaries().size(), 3);
+    EXPECT_NEAR(c.getBoundaries().get(0).getT(), 4, EPS);
 }
 
 TEST(TubeTest, given_tube_when_pointsClassified_then_wallHoleAndCapsAreRespected)
@@ -223,18 +223,18 @@ TEST(TubeTest, given_washer_when_raysAndPointsTested_then_onlyTheAnnulusIsHit)
     EXPECT_TRUE(washer.isWasher());
     ASSERT_TRUE(intersects1);
     EXPECT_NEAR(hit.getRay()->getT(), 5, EPS);
-    EXPECT_NEAR(hit.normal.z(), 1, EPS);
+    EXPECT_NEAR(hit.getNormal().z(), 1, EPS);
 
     // Action
     const bool intersects3 = washer.doIntersectionFirstHit(ray(1.5, 0, -5, 0, 0, 1), &hit);
 
     // Assert
     ASSERT_TRUE(intersects3);
-    EXPECT_NEAR(hit.normal.z(), -1, EPS);
+    EXPECT_NEAR(hit.getNormal().z(), -1, EPS);
     EXPECT_FALSE(intersects2);
     EXPECT_EQ(containment1, Geometry::LIMIT);
     EXPECT_EQ(containment2, Geometry::OUTSIDE);
-    EXPECT_EQ(c.boundaries.size(), 0);
+    EXPECT_EQ(c.getBoundaries().size(), 0);
 }
 
 TEST(TubeTest, given_tube_when_exportedToBrep_then_isValidSolidOfGenusOne)
@@ -256,8 +256,8 @@ TEST(TubeTest, given_tube_when_exportedToBrep_then_isValidSolidOfGenusOne)
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
         Vector3Dd normal = face->containingPlaneNormal();
-        Vector3Dd p = face->boundariesList.get(0)->boundaryStartHalfEdge
-            ->startingVertex->position;
+        Vector3Dd p = face->getBoundariesList().get(0)->getBoundaryStartHalfEdge()
+            ->getStartingVertex()->getPosition();
         Vector3Dd centroid = faceCentroid(face);
         if ( std::fabs(normal.z()) > 0.5 ) {
             // Caps: outward along Z
@@ -289,7 +289,7 @@ TEST(TubeTest, given_washer_when_exportedToBrep_then_isLaminaWithHole)
     EXPECT_EQ(topology.getEdgeCount(), 2 * n);
     EXPECT_EQ(topology.getFaceCount(), 2);
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        EXPECT_EQ(solid->getPolygonsList().get(i)->boundariesList.size(), 2);
+        EXPECT_EQ(solid->getPolygonsList().get(i)->getBoundariesList().size(), 2);
     }
     delete solid;
 }

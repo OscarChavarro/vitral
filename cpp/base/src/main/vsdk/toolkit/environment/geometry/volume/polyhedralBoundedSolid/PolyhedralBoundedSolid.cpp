@@ -81,9 +81,9 @@ int testPointInsideForRayIntersection(
     Vertex2D projectedPoint2D(projectedPoint.x(), projectedPoint.y());
     insideLoopCount = 0;
 
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+    for ( i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* start;
         java::ArrayList<Vertex2D> projectedLoopVertices;
         signed char loopStatus;
@@ -94,18 +94,18 @@ int testPointInsideForRayIntersection(
         start = he;
 
         do {
-            if ( point.subtract(he->startingVertex->position).length()
+            if ( point.subtract(he->getStartingVertex()->getPosition()).length()
                  < 2 * tolerance ) {
                 return Geometry::LIMIT;
             }
             if ( ComputationalGeometry::lineSegmentContainmentTest(
-                     he->startingVertex->position,
-                     he->next()->startingVertex->position,
+                     he->getStartingVertex()->getPosition(),
+                     he->next()->getStartingVertex()->getPosition(),
                      point, tolerance) == Geometry::LIMIT ) {
                 return Geometry::LIMIT;
             }
 
-            projectedPoint = dropCoordinate(he->startingVertex->position,
+            projectedPoint = dropCoordinate(he->getStartingVertex()->getPosition(),
                 dominantCoordinate);
             projectedLoopVertices.add(
                 Vertex2D(projectedPoint.x(), projectedPoint.y()));
@@ -230,14 +230,14 @@ void PolyhedralBoundedSolid::unlistNodesOwnedBy(PolyhedralBoundedSolid* referenc
 void PolyhedralBoundedSolid::retireFace(_PolyhedralBoundedSolidFace* face)
 {
     if ( face == 0 ) return;
-    face->boundariesList.clear();
+    face->getBoundariesList().clear();
     retiredFaces.add(face);
 }
 
 void PolyhedralBoundedSolid::retireLoop(_PolyhedralBoundedSolidLoop* loop)
 {
     if ( loop == 0 ) return;
-    loop->halfEdgesList.clear();
+    loop->getHalfEdgesList().clear();
     retiredLoops.add(loop);
 }
 
@@ -262,7 +262,7 @@ void PolyhedralBoundedSolid::retireVertex(_PolyhedralBoundedSolidVertex* vertex)
 _PolyhedralBoundedSolidFace* PolyhedralBoundedSolid::findFace(int id)
 {
     for (long int i = 0; i < polygonsList.size(); ++i) {
-        if (polygonsList.get(i) != 0 && polygonsList.get(i)->id == id) {
+        if (polygonsList.get(i) != 0 && polygonsList.get(i)->getId() == id) {
             return polygonsList.get(i);
         }
     }
@@ -272,7 +272,7 @@ _PolyhedralBoundedSolidFace* PolyhedralBoundedSolid::findFace(int id)
 _PolyhedralBoundedSolidVertex* PolyhedralBoundedSolid::findVertex(int id)
 {
     for (long int i = 0; i < verticesList.size(); ++i) {
-        if (verticesList.get(i) != 0 && verticesList.get(i)->id == id) {
+        if (verticesList.get(i) != 0 && verticesList.get(i)->getId() == id) {
             return verticesList.get(i);
         }
     }
@@ -412,9 +412,9 @@ double* PolyhedralBoundedSolid::getMinMax() const
         if (v == 0) {
             continue;
         }
-        double x = v->position.x();
-        double y = v->position.y();
-        double z = v->position.z();
+        double x = v->getPosition().x();
+        double y = v->getPosition().y();
+        double z = v->getPosition().z();
 
         if ( x < minX ) minX = x;
         if ( y < minY ) minY = y;
@@ -444,11 +444,11 @@ void PolyhedralBoundedSolid::merge(PolyhedralBoundedSolid* other)
 
     while (other->getPolygonsList().size() != 0) {
         _PolyhedralBoundedSolidFace* f = other->getPolygonsList().get(0);
-        f->id += offsetFacesId;
+        f->setId(f->getId() + offsetFacesId);
         // The merged face now belongs to this solid: Euler operators
         // (i.e. `lkfmrh` when gluing) check `parentSolid`
-        f->parentSolid = this;
-        if (f->id > maxFaceId) maxFaceId = f->id;
+        f->setParentSolid(this);
+        if (f->getId() > maxFaceId) maxFaceId = f->getId();
         polygonsList.add(f);
         other->getPolygonsList().remove(0);
     }
@@ -458,8 +458,8 @@ void PolyhedralBoundedSolid::merge(PolyhedralBoundedSolid* other)
     }
     while (other->getVerticesList().size() != 0) {
         _PolyhedralBoundedSolidVertex* v = other->getVerticesList().get(0);
-        v->id += offsetVertexId;
-        if (v->id > maxVertexId) maxVertexId = v->id;
+        v->setId(v->getId() + offsetVertexId);
+        if (v->getId() > maxVertexId) maxVertexId = v->getId();
         verticesList.add(v);
         other->getVerticesList().remove(0);
     }
@@ -477,17 +477,17 @@ void PolyhedralBoundedSolid::computeFaceAabb(
     double maxZ = -DBL_MAX;
 
     if (face != 0) {
-        for (long int b = 0; b < face->boundariesList.size(); ++b) {
-            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(b);
-            if (loop == 0 || loop->boundaryStartHalfEdge == 0) {
+        for (long int b = 0; b < face->getBoundariesList().size(); ++b) {
+            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(b);
+            if (loop == 0 || loop->getBoundaryStartHalfEdge() == 0) {
                 continue;
             }
 
-            _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge* start = he;
             do {
-                if (he->startingVertex != 0) {
-                    Vector3Dd q = he->startingVertex->position;
+                if (he->getStartingVertex() != 0) {
+                    Vector3Dd q = he->getStartingVertex()->getPosition();
                     minX = java::Math::min(minX, q.x());
                     minY = java::Math::min(minY, q.y());
                     minZ = java::Math::min(minZ, q.z());
@@ -740,18 +740,18 @@ java::String PolyhedralBoundedSolid::toString()
     for ( i = 0; i < polygonsList.size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = polygonsList.get(i);
         msg.append("  - ").append(face->toString().c_str()).append("\n");
-        for ( j = 0; j < face->boundariesList.size(); j++ ) {
+        for ( j = 0; j < face->getBoundariesList().size(); j++ ) {
             _PolyhedralBoundedSolidLoop* loop;
             _PolyhedralBoundedSolidHalfEdge* he;
             _PolyhedralBoundedSolidHalfEdge* heStart;
 
             msg.append("    . Loop ").append(j).append(", with half-edges: \n");
-            loop = face->boundariesList.get(j);
+            loop = face->getBoundariesList().get(j);
 
             msg.append("      | HeID  | StartVertex | End Vertex | nccw He | pccw He | parentEdge | mirror He | neighbor face\n");
             msg.append("      +-------+-------------+------------+---------+---------+------------+-----------+-------------+\n");
 
-            he = loop->boundaryStartHalfEdge;
+            he = loop->getBoundaryStartHalfEdge();
             if ( he == 0 ) {
                 msg.append("<Loop without starting half-edge!>\n");
                 continue;
@@ -765,13 +765,13 @@ java::String PolyhedralBoundedSolid::toString()
                     break;
                 }
 
-                msg.append("      | ").append(intPreSpaces(he->id, 4).c_str()).append(((he == loop->boundaryStartHalfEdge) ? "*" : " ")).append(" | ").append(intPreSpaces(he->startingVertex->id, 11).c_str()).append(" | ").append(intPreSpaces(he->next()->startingVertex->id, 10).c_str()).append(" | ").append(intPreSpaces(he->next()->id, 7).c_str()).append(" | ").append(intPreSpaces(he->previous()->id, 7).c_str()).append(" | ");
-                msg.append(((he->parentEdge != 0) ?
-                    intPreSpaces(he->parentEdge->id, 10) :
+                msg.append("      | ").append(intPreSpaces(he->getId(), 4).c_str()).append(((he == loop->getBoundaryStartHalfEdge()) ? "*" : " ")).append(" | ").append(intPreSpaces(he->getStartingVertex()->getId(), 11).c_str()).append(" | ").append(intPreSpaces(he->next()->getStartingVertex()->getId(), 10).c_str()).append(" | ").append(intPreSpaces(he->next()->getId(), 7).c_str()).append(" | ").append(intPreSpaces(he->previous()->getId(), 7).c_str()).append(" | ");
+                msg.append(((he->getParentEdge() != 0) ?
+                    intPreSpaces(he->getParentEdge()->getId(), 10) :
                     java::String("    <null>")).c_str());
                 msg.append(" | ");
                 if ( he->mirrorHalfEdge() != 0 ) {
-                    msg.append(intPreSpaces(he->mirrorHalfEdge()->id, 9).c_str()).append(" | ").append(intPreSpaces(he->mirrorHalfEdge()->parentLoop->parentFace->id, 11).c_str()).append(" | ");
+                    msg.append(intPreSpaces(he->mirrorHalfEdge()->getId(), 9).c_str()).append(" | ").append(intPreSpaces(he->mirrorHalfEdge()->getParentLoop()->getParentFace()->getId(), 11).c_str()).append(" | ");
                 }
                 else {
                     msg.append(" No Mirror Half Edge!   | ");

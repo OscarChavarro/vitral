@@ -26,7 +26,7 @@ class FerwerdaToneMapTest : public ::testing::Test {
 TEST_F(FerwerdaToneMapTest, given_photopicWorldAdaptedAsTheDisplay_when_scaled_then_luminanceIsNotChanged) {
     // 1. Arrange
     const ColorRgb color = ColorRgb(0.1, 0.2, 0.3);
-    context.realWorldAdaptionLuminance = context.maximumDisplayLuminance / 2.0;
+    context.setRealWorldAdaptionLuminance(context.getMaximumDisplayLuminance() / 2.0);
     toneMap.init(context);
     const double efficacy = context.getColorSpace().getEfficacyInLumensPerWatt();
 
@@ -38,7 +38,7 @@ TEST_F(FerwerdaToneMapTest, given_photopicWorldAdaptedAsTheDisplay_when_scaled_t
     expectClose(luminance.getR(), 0.1 * efficacy);
     expectClose(luminance.getG(), 0.2 * efficacy);
     expectClose(luminance.getB(), 0.3 * efficacy);
-    expectClose(display.getG(), luminance.getG() / context.maximumDisplayLuminance);
+    expectClose(display.getG(), luminance.getG() / context.getMaximumDisplayLuminance());
 }
 
 /**
@@ -64,8 +64,8 @@ TEST_F(FerwerdaToneMapTest, given_worldAdaptation_when_scaled_then_scotopicPartF
         const double logRodThreshold = testCase.logRodThreshold;
         const double mesopicFactor = testCase.mesopicFactor;
         // 1. Arrange
-        context.maximumDisplayLuminance = 200.0;
-        context.realWorldAdaptionLuminance = std::pow(10.0, logAdaptation);
+        context.setMaximumDisplayLuminance(200.0);
+        context.setRealWorldAdaptionLuminance(std::pow(10.0, logAdaptation));
         toneMap.init(context);
         const double radiance = 0.01;
         const double scotopicLuminance =

@@ -232,7 +232,7 @@ _PointLocator<Tr>::
 hasInexactNegativeOrientation(const Point &p, const Point &q,
                               const Point &r) const
 {
-  return _PlanarConstructions::determinant(q.x - p.x, q.y - p.y, r.x - p.x, r.y - p.y) < 0;
+  return _PlanarConstructions::determinant(q.x() - p.x(), q.y() - p.y(), r.x() - p.x(), r.y() - p.y()) < 0;
 }
 
 /** Point location among collinear points: the edges are visited one by one. */
@@ -286,17 +286,17 @@ locateIn1D(const Point& t,
   FiniteEdgesIterator eit= triangulation.finiteEdgesBegin();
   VertexHandle u,v;
   for( ; eit != triangulation.finiteEdgesEnd() ; eit++) {
-    u = (*eit).first->vertex(0);
-    v = (*eit).first->vertex(1);
+    u = (*eit).getFirst()->vertex(0);
+    v = (*eit).getFirst()->vertex(1);
     if(triangulation.xyEqual(t,v->point())){
       lt = Tr::VERTEX;
       li = 1;
-      return (*eit).first;
+      return (*eit).getFirst();
     }
     if(triangulation.collinearBetween(u->point(), t, v->point())){
       lt = Tr::EDGE;
       li = 2;
-      return (*eit).first;
+      return (*eit).getFirst();
     }
   }
   return FaceHandle();

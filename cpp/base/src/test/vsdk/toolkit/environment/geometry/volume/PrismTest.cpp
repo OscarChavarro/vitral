@@ -104,13 +104,13 @@ TEST(PrismTest, given_squarePrism_when_randomRaysClassified_then_matchesBox)
             RaySolidQueryStatus::Supported);
         ASSERT_EQ(box.classifyRay(r, query, fromBox),
             RaySolidQueryStatus::Supported);
-        ASSERT_EQ(fromPrism.boundaries.size(), fromBox.boundaries.size());
-        ASSERT_EQ(fromPrism.insideSegments.size(), fromBox.insideSegments.size());
-        for ( long j = 0; j < fromBox.boundaries.size(); j++ ) {
-            EXPECT_NEAR(fromPrism.boundaries.get(j).t, fromBox.boundaries.get(j).t, 1e-9);
+        ASSERT_EQ(fromPrism.getBoundaries().size(), fromBox.getBoundaries().size());
+        ASSERT_EQ(fromPrism.getInsideSegments().size(), fromBox.getInsideSegments().size());
+        for ( long j = 0; j < fromBox.getBoundaries().size(); j++ ) {
+            EXPECT_NEAR(fromPrism.getBoundaries().get(j).getT(), fromBox.getBoundaries().get(j).getT(), 1e-9);
         }
-        for ( long j = 0; j < fromBox.insideSegments.size(); j++ ) {
-            EXPECT_EQ(fromPrism.insideSegments.get(j), fromBox.insideSegments.get(j));
+        for ( long j = 0; j < fromBox.getInsideSegments().size(); j++ ) {
+            EXPECT_EQ(fromPrism.getInsideSegments().get(j), fromBox.getInsideSegments().get(j));
         }
 
         RayHit prismHit(RayHit::DETAIL_ALL, true);
@@ -120,7 +120,7 @@ TEST(PrismTest, given_squarePrism_when_randomRaysClassified_then_matchesBox)
         ASSERT_EQ(prismStatus, boxStatus);
         if ( prismStatus == RayFirstHitStatus::Hit ) {
             EXPECT_NEAR(prismHit.getHitDistance(), boxHit.getHitDistance(), 1e-9);
-            EXPECT_NEAR(prismHit.normal.dotProduct(boxHit.normal), 1.0, 1e-9);
+            EXPECT_NEAR(prismHit.getNormal().dotProduct(boxHit.getNormal()), 1.0, 1e-9);
             compared++;
         }
     }
@@ -146,19 +146,19 @@ TEST(PrismTest, given_concavePrism_when_rayCrossesNotch_then_twoInteriorInterval
 
     // Assert
     ASSERT_EQ(status1, RaySolidQueryStatus::Supported);
-    ASSERT_EQ(result.boundaries.size(), 4);
-    EXPECT_NEAR(result.boundaries.get(0).t, 1.0, EPS);
-    EXPECT_NEAR(result.boundaries.get(1).t, 2.0, EPS);
-    EXPECT_NEAR(result.boundaries.get(2).t, 3.0, EPS);
-    EXPECT_NEAR(result.boundaries.get(3).t, 4.0, EPS);
-    EXPECT_FALSE(result.insideSegments.get(0));
-    EXPECT_TRUE(result.insideSegments.get(1));
-    EXPECT_FALSE(result.insideSegments.get(2));
-    EXPECT_TRUE(result.insideSegments.get(3));
-    EXPECT_FALSE(result.insideSegments.get(4));
+    ASSERT_EQ(result.getBoundaries().size(), 4);
+    EXPECT_NEAR(result.getBoundaries().get(0).getT(), 1.0, EPS);
+    EXPECT_NEAR(result.getBoundaries().get(1).getT(), 2.0, EPS);
+    EXPECT_NEAR(result.getBoundaries().get(2).getT(), 3.0, EPS);
+    EXPECT_NEAR(result.getBoundaries().get(3).getT(), 4.0, EPS);
+    EXPECT_FALSE(result.getInsideSegments().get(0));
+    EXPECT_TRUE(result.getInsideSegments().get(1));
+    EXPECT_FALSE(result.getInsideSegments().get(2));
+    EXPECT_TRUE(result.getInsideSegments().get(3));
+    EXPECT_FALSE(result.getInsideSegments().get(4));
     ASSERT_EQ(status2, RayFirstHitStatus::Hit);
     EXPECT_NEAR(hit.getHitDistance(), 0.5, EPS);
-    EXPECT_NEAR(hit.normal.x(), -1.0, EPS);
+    EXPECT_NEAR(hit.getNormal().x(), -1.0, EPS);
 }
 
 TEST(PrismTest, given_concavePrism_when_rayPassesThroughVertices_then_intervalsAreConsistent)
@@ -175,10 +175,10 @@ TEST(PrismTest, given_concavePrism_when_rayPassesThroughVertices_then_intervalsA
 
     // Assert
     ASSERT_EQ(status1, RaySolidQueryStatus::Supported);
-    ASSERT_EQ(result.boundaries.size(), 2);
+    ASSERT_EQ(result.getBoundaries().size(), 2);
     // (Ray normalizes its direction: t is a distance)
-    EXPECT_NEAR(result.boundaries.get(0).t, 1.0 * std::sqrt(2.0), EPS);
-    EXPECT_NEAR(result.boundaries.get(1).t, 3.0 * std::sqrt(2.0), EPS);
+    EXPECT_NEAR(result.getBoundaries().get(0).getT(), 1.0 * std::sqrt(2.0), EPS);
+    EXPECT_NEAR(result.getBoundaries().get(1).getT(), 3.0 * std::sqrt(2.0), EPS);
 
     // Action
     // Line y = x: inside from the corner (0,0) to the reflex corner (1,1),
@@ -188,9 +188,9 @@ TEST(PrismTest, given_concavePrism_when_rayPassesThroughVertices_then_intervalsA
 
     // Assert
     ASSERT_EQ(status2, RaySolidQueryStatus::Supported);
-    ASSERT_EQ(result.boundaries.size(), 2);
-    EXPECT_NEAR(result.boundaries.get(0).t, 1.0 * std::sqrt(2.0), EPS);
-    EXPECT_NEAR(result.boundaries.get(1).t, 2.0 * std::sqrt(2.0), EPS);
+    ASSERT_EQ(result.getBoundaries().size(), 2);
+    EXPECT_NEAR(result.getBoundaries().get(0).getT(), 1.0 * std::sqrt(2.0), EPS);
+    EXPECT_NEAR(result.getBoundaries().get(1).getT(), 2.0 * std::sqrt(2.0), EPS);
 
     // Action
     // Line touching the convex corner (3,0) only: no interior
@@ -199,9 +199,9 @@ TEST(PrismTest, given_concavePrism_when_rayPassesThroughVertices_then_intervalsA
 
     // Assert
     ASSERT_EQ(status3, RaySolidQueryStatus::Supported);
-    EXPECT_EQ(result.boundaries.size(), 0);
-    ASSERT_EQ(result.insideSegments.size(), 1);
-    EXPECT_FALSE(result.insideSegments.get(0));
+    EXPECT_EQ(result.getBoundaries().size(), 0);
+    ASSERT_EQ(result.getInsideSegments().size(), 1);
+    EXPECT_FALSE(result.getInsideSegments().get(0));
 }
 
 TEST(PrismTest, given_prism_when_rayRunsAlongAFace_then_isIndeterminate)
@@ -225,7 +225,7 @@ TEST(PrismTest, given_prism_when_rayRunsAlongAFace_then_isIndeterminate)
     EXPECT_EQ(status1, RaySolidQueryStatus::Indeterminate);
     EXPECT_EQ(status2, RaySolidQueryStatus::Indeterminate);
     EXPECT_EQ(status3, RaySolidQueryStatus::Supported);
-    EXPECT_EQ(result.boundaries.size(), 0);
+    EXPECT_EQ(result.getBoundaries().size(), 0);
 }
 
 TEST(PrismTest, given_prism_when_verticalRays_then_capsOrNothingAreHit)
@@ -241,7 +241,7 @@ TEST(PrismTest, given_prism_when_verticalRays_then_capsOrNothingAreHit)
     // Assert
     ASSERT_EQ(status1, RayFirstHitStatus::Hit);
     EXPECT_NEAR(hit.getHitDistance(), 4.0, EPS);
-    EXPECT_NEAR(hit.normal.z(), 1.0, EPS);
+    EXPECT_NEAR(hit.getNormal().z(), 1.0, EPS);
 
     // Action
     // Over the notch
@@ -255,7 +255,7 @@ TEST(PrismTest, given_prism_when_verticalRays_then_capsOrNothingAreHit)
     EXPECT_EQ(status2, RayFirstHitStatus::Miss);
     ASSERT_EQ(status3, RayFirstHitStatus::Hit);
     EXPECT_NEAR(hit.getHitDistance(), 1.0, EPS);
-    EXPECT_NEAR(hit.normal.z(), -1.0, EPS);
+    EXPECT_NEAR(hit.getNormal().z(), -1.0, EPS);
 }
 
 TEST(PrismTest, given_clockwiseBase_when_constructed_then_isStoredCounterclockwiseWithOutwardWalls)
@@ -277,7 +277,7 @@ TEST(PrismTest, given_clockwiseBase_when_constructed_then_isStoredCounterclockwi
     // Assert
     ASSERT_TRUE(intersects);
     EXPECT_NEAR(hit.getHitDistance(), 4.0, EPS);
-    EXPECT_NEAR(hit.normal.x(), 1.0, EPS);
+    EXPECT_NEAR(hit.getNormal().x(), 1.0, EPS);
 }
 
 TEST(PrismTest, given_invalidBases_when_constructed_then_haveNoValidParameters)
@@ -362,14 +362,14 @@ TEST(PrismTest, given_prismsAsCsgOperands_when_rothEvaluated_then_differenceHasT
 
     // Assert
     ASSERT_EQ(status, RaySolidQueryStatus::Supported);
-    ASSERT_EQ(result.boundaries.size(), 4);
-    EXPECT_NEAR(result.boundaries.get(0).t, 3.0, EPS);
-    EXPECT_NEAR(result.boundaries.get(1).t, 4.0, EPS);
-    EXPECT_NEAR(result.boundaries.get(2).t, 6.0, EPS);
-    EXPECT_NEAR(result.boundaries.get(3).t, 7.0, EPS);
+    ASSERT_EQ(result.getBoundaries().size(), 4);
+    EXPECT_NEAR(result.getBoundaries().get(0).getT(), 3.0, EPS);
+    EXPECT_NEAR(result.getBoundaries().get(1).getT(), 4.0, EPS);
+    EXPECT_NEAR(result.getBoundaries().get(2).getT(), 6.0, EPS);
+    EXPECT_NEAR(result.getBoundaries().get(3).getT(), 7.0, EPS);
     ASSERT_TRUE(intersects);
     EXPECT_NEAR(hit.getHitDistance(), 1.0, EPS);
-    EXPECT_LT(hit.normal.x(), 0.0);
+    EXPECT_LT(hit.getNormal().x(), 0.0);
 }
 
 TEST(PrismTest, given_starPrism_when_exportedToBrep_then_isValidSolid)
@@ -410,7 +410,7 @@ TEST(PrismTest, given_concaveBase_when_triangulated_then_trianglesCoverTheBase)
     for ( long i = 0; i < base.size(); i++ ) {
         const Vector2Dd& a = base.get(i);
         const Vector2Dd& b = base.get((i + 1) % base.size());
-        polygonArea += 0.5 * (a.x * b.y - b.x * a.y);
+        polygonArea += 0.5 * (a.x() * b.y() - b.x() * a.y());
     }
     double trianglesArea = 0;
 
@@ -424,7 +424,7 @@ TEST(PrismTest, given_concaveBase_when_triangulated_then_trianglesCoverTheBase)
         const Vector2Dd& a = base.get(triangles.get(i));
         const Vector2Dd& b = base.get(triangles.get(i + 1));
         const Vector2Dd& c = base.get(triangles.get(i + 2));
-        double area = 0.5 * ((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y));
+        double area = 0.5 * ((b.x() - a.x()) * (c.y() - a.y()) - (c.x() - a.x()) * (b.y() - a.y()));
         EXPECT_GT(area, 0.0);
         trianglesArea += area;
     }

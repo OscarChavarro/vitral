@@ -58,11 +58,11 @@ void expectVectorClose(const Vector3Dd& actual, const Vector3Dd& expected)
 
 bool loopStaysOnZ(_PolyhedralBoundedSolidLoop* loop, double z)
 {
-    _PolyhedralBoundedSolidHalfEdge* halfEdge = loop->boundaryStartHalfEdge;
+    _PolyhedralBoundedSolidHalfEdge* halfEdge = loop->getBoundaryStartHalfEdge();
     _PolyhedralBoundedSolidHalfEdge* start = halfEdge;
 
     do {
-        if ( std::fabs(halfEdge->startingVertex->position.z() - z) >
+        if ( std::fabs(halfEdge->getStartingVertex()->getPosition().z() - z) >
              TOP_MOUTH_TOLERANCE ) {
             return false;
         }
@@ -73,12 +73,12 @@ bool loopStaysOnZ(_PolyhedralBoundedSolidLoop* loop, double z)
 
 bool isTopFace(_PolyhedralBoundedSolidFace* face, double topZ)
 {
-    if ( face == 0 || face->boundariesList.size() < 1 ) {
+    if ( face == 0 || face->getBoundariesList().size() < 1 ) {
         return false;
     }
-    for ( long i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        if ( loop == 0 || loop->boundaryStartHalfEdge == 0 ||
+    for ( long i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        if ( loop == 0 || loop->getBoundaryStartHalfEdge() == 0 ||
              !loopStaysOnZ(loop, topZ) ) {
             return false;
         }
@@ -91,15 +91,15 @@ double findExtremeRadius(_PolyhedralBoundedSolidFace* face, bool minimum)
     double radius = minimum ? java::Double::POSITIVE_INFINITY :
         -java::Double::POSITIVE_INFINITY;
 
-    for ( long i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        _PolyhedralBoundedSolidHalfEdge* halfEdge = loop->boundaryStartHalfEdge;
+    for ( long i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        _PolyhedralBoundedSolidHalfEdge* halfEdge = loop->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* start = halfEdge;
 
         do {
             double currentRadius = std::hypot(
-                halfEdge->startingVertex->position.x(),
-                halfEdge->startingVertex->position.y());
+                halfEdge->getStartingVertex()->getPosition().x(),
+                halfEdge->getStartingVertex()->getPosition().y());
             radius = minimum ? std::fmin(radius, currentRadius) :
                 std::fmax(radius, currentRadius);
             halfEdge = halfEdge->next();
@@ -111,10 +111,10 @@ double findExtremeRadius(_PolyhedralBoundedSolidFace* face, bool minimum)
 int countHalfEdges(_PolyhedralBoundedSolidFace* face)
 {
     int count = 0;
-    for ( long i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
+    for ( long i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
         if ( loop != 0 ) {
-            count += (int)loop->halfEdgesList.size();
+            count += (int)loop->getHalfEdgesList().size();
         }
     }
     return count;
@@ -127,7 +127,7 @@ double findReferenceTopInnerMouthRadius(PolyhedralBoundedSolid* referenceBowl,
 
     for ( long i = 0; i < referenceBowl->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = referenceBowl->getPolygonsList().get(i);
-        if ( isTopFace(face, topZ) && face->boundariesList.size() > 1 ) {
+        if ( isTopFace(face, topZ) && face->getBoundariesList().size() > 1 ) {
             innerRadius = std::fmin(innerRadius, findExtremeRadius(face, true));
         }
     }
@@ -142,7 +142,7 @@ bool isTopMouthCapFace(_PolyhedralBoundedSolidFace* face, double topZ,
     double innerMouthRadius)
 {
     return isTopFace(face, topZ) &&
-           face->boundariesList.size() == 1 &&
+           face->getBoundariesList().size() == 1 &&
            countHalfEdges(face) >= 3 &&
            findExtremeRadius(face, false) <= innerMouthRadius +
                TOP_MOUTH_TOLERANCE;

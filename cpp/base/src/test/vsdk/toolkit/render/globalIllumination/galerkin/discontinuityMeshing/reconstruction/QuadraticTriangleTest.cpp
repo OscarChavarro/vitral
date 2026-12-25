@@ -11,7 +11,7 @@ namespace {
 
 double
 quadratic(const Vector2Dd &p) {
-    return 5.0 + 0.5 * p.x - 0.25 * p.y + 0.3 * p.x * p.x + 0.7 * p.x * p.y - 0.2 * p.y * p.y;
+    return 5.0 + 0.5 * p.x() - 0.25 * p.y() + 0.3 * p.x() * p.x() + 0.7 * p.x() * p.y() - 0.2 * p.y() * p.y();
 }
 
 } // namespace
@@ -49,7 +49,7 @@ TEST(QuadraticTriangleTest, aQuadraticFunctionIsReproduced) {
     }
     double outside[3];
     EXPECT_LT(triangle.barycentric(Vector2Dd(9, 9), outside), 0.0);
-    EXPECT_DOUBLE_EQ(3.0, triangle.getVertex(1).x);
+    EXPECT_DOUBLE_EQ(3.0, triangle.getVertex(1).x());
 }
 
 TEST(QuadraticTriangleTest, theRadianceIsNeverNegative) {

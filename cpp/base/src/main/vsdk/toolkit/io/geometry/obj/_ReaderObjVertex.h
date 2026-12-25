@@ -10,10 +10,12 @@ corner does not give the element. Two corners with the same indexes become
 one vertex of the mesh.
 */
 class _ReaderObjVertex {
-  public:
+  private:
     int position;
     int textureCoordinate;
     int normal;
+
+  public:
 
     // Only used by ArrayList
     _ReaderObjVertex();
@@ -33,6 +35,10 @@ class _ReaderObjVertex {
 
     /** The key of the corner, for the vertexes that the mesh shares. */
     java::String key() const;
+
+    int getPosition() const { return position; }
+    int getTextureCoordinate() const { return textureCoordinate; }
+    int getNormal() const { return normal; }
 };
 
 #endif

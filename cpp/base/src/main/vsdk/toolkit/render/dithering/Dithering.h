@@ -7,9 +7,15 @@ public:
     static constexpr unsigned MAX_COLORS = 256;
 
     class Palette {
-    public:
+    private:
         unsigned count;
         int rgb[MAX_COLORS * 3];
+
+    public:
+        unsigned int getCount() const { return count; }
+        void setCount(unsigned int value) { count = value; }
+        const int *getRgb() const { return rgb; }
+        int *getRgb() { return rgb; }
     };
 
     enum class Method { Nearest, Ordered, FloydSteinberg };

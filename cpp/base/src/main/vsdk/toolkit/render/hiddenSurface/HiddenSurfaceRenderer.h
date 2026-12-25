@@ -32,7 +32,7 @@ C++ port: it owns its polygon; the areas are owned by the
 `HiddenSurfaceRenderer` that creates them (see `HiddenSurfaceRenderer::newArea`).
 */
 class _WeilerAthertonArea : public RenderingElement {
-public:
+private:
     Polygon2D* const polygon;
     double minX;
     double minY;
@@ -43,6 +43,8 @@ public:
     /// Length of all the contours
     double perimeter;
 
+public:
+
     explicit _WeilerAthertonArea(Polygon2D* polygon);
     virtual ~_WeilerAthertonArea();
 
@@ -51,6 +53,15 @@ public:
 private:
     _WeilerAthertonArea(const _WeilerAthertonArea&);
     _WeilerAthertonArea& operator=(const _WeilerAthertonArea&);
+
+public:
+    Polygon2D *getPolygon() const { return polygon; }
+    double getMinX() const { return minX; }
+    double getMinY() const { return minY; }
+    double getMaxX() const { return maxX; }
+    double getMaxY() const { return maxY; }
+    double getArea() const { return area; }
+    double getPerimeter() const { return perimeter; }
 };
 
 /**
@@ -60,7 +71,7 @@ As noted in [WEIL1977].216, the clip template is always this copy of the
 original polygon, not the pieces left of it after previous clips.
 */
 class _WeilerAthertonSourcePolygon : public RenderingElement {
-public:
+private:
     /// Area of the polygon on the x-y plane of the viewing space
     _WeilerAthertonArea* templateArea;
     /// Plane of the polygon in the viewing space, as depth =
@@ -82,9 +93,32 @@ public:
     /// subdivision (itself if it was not clipped)
     _WeilerAthertonSourcePolygon* original;
 
+public:
+
     _WeilerAthertonSourcePolygon();
 
     double depthAt(double x, double y) const;
+
+    _WeilerAthertonArea *getTemplateArea() const { return templateArea; }
+    void setTemplateArea(_WeilerAthertonArea *value) { templateArea = value; }
+    double getDepthSlopeX() const { return depthSlopeX; }
+    void setDepthSlopeX(double value) { depthSlopeX = value; }
+    double getDepthSlopeY() const { return depthSlopeY; }
+    void setDepthSlopeY(double value) { depthSlopeY = value; }
+    double getDepthOffset() const { return depthOffset; }
+    void setDepthOffset(double value) { depthOffset = value; }
+    double getNearestDepth() const { return nearestDepth; }
+    void setNearestDepth(double value) { nearestDepth = value; }
+    SimpleBody *getBody() const { return body; }
+    void setBody(SimpleBody *value) { body = value; }
+    _PolyhedralBoundedSolidFace *getFace() const { return face; }
+    void setFace(_PolyhedralBoundedSolidFace *value) { face = value; }
+    InfinitePlane *getWorldPlane() const { return worldPlane; }
+    void setWorldPlane(InfinitePlane *value) { worldPlane = value; }
+    bool isComplete() const { return complete; }
+    void setComplete(bool value) { complete = value; }
+    _WeilerAthertonSourcePolygon *getOriginal() const { return original; }
+    void setOriginal(_WeilerAthertonSourcePolygon *value) { original = value; }
 };
 
 /**
@@ -92,12 +126,17 @@ Part of a `_WeilerAthertonSourcePolygon` left by the x-y clips: the
 elements of the inside and outside lists of [WEIL1977].216, figure 2.
 */
 class _WeilerAthertonPiece : public RenderingElement {
-public:
+private:
     _WeilerAthertonArea* const area;
     _WeilerAthertonSourcePolygon* const source;
 
+public:
+
     _WeilerAthertonPiece(_WeilerAthertonArea* area,
                          _WeilerAthertonSourcePolygon* source);
+
+    _WeilerAthertonArea *getArea() const { return area; }
+    _WeilerAthertonSourcePolygon *getSource() const { return source; }
 };
 
 /**
@@ -107,14 +146,21 @@ polygons of a view from the light, transformed back to the plane of their
 source face.
 */
 class _WeilerAthertonLitFace : public RenderingElement {
-public:
+private:
     /// The whole face is visible from the light
     bool whole;
     /// Otherwise, the lit regions: each one a list of contours (main
     /// contours and holes), each contour a list of points
     java::ArrayList<java::ArrayList<java::ArrayList<Vector3Dd> > > regions;
 
+public:
+
     _WeilerAthertonLitFace();
+
+    bool isWhole() const { return whole; }
+    void setWhole(bool value) { whole = value; }
+    const java::ArrayList<java::ArrayList<java::ArrayList<Vector3Dd>>> &getRegions() const { return regions; }
+    java::ArrayList<java::ArrayList<java::ArrayList<Vector3Dd>>> &getRegions() { return regions; }
 };
 
 /**
@@ -152,14 +198,19 @@ public:
 Part of a visible area of a face, with the lights that reach it.
 */
 class _WeilerAthertonShadedPart : public RenderingElement {
-public:
+private:
     _WeilerAthertonArea* area;
     java::ArrayList<Light*> lights;
+
+public:
 
     // Only used by ArrayList
     _WeilerAthertonShadedPart();
     _WeilerAthertonShadedPart(_WeilerAthertonArea* area,
                               const java::ArrayList<Light*>& lights);
+
+    _WeilerAthertonArea *getArea() const { return area; }
+    const java::ArrayList<Light *> &getLights() const { return lights; }
 };
 
 /**
@@ -259,7 +310,7 @@ public:
     C++ port: it owns its area and its list of lights.
     */
     class VisiblePolygon : public RenderingElement {
-    public:
+    private:
         /// Visible area, on the x-y plane of the normalized device coordinates
         /// of the camera (from <-1, -1> at the lower left corner of the view
         /// to <1, 1> at its upper right corner). Main contours are
@@ -275,6 +326,8 @@ public:
         /// shadows were not computed
         java::ArrayList<Light*>* const lights;
 
+    public:
+
         VisiblePolygon(Polygon2D* area, _WeilerAthertonSourcePolygon* source,
                        java::ArrayList<Light*>* lights);
         virtual ~VisiblePolygon();
@@ -282,6 +335,13 @@ public:
     private:
         VisiblePolygon(const VisiblePolygon&);
         VisiblePolygon& operator=(const VisiblePolygon&);
+
+    public:
+        Polygon2D *getArea() const { return area; }
+        SimpleBody *getBody() const { return body; }
+        _PolyhedralBoundedSolidFace *getFace() const { return face; }
+        const InfinitePlane &getWorldPlane() const { return worldPlane; }
+        java::ArrayList<Light *> *getLights() const { return lights; }
     };
 
 private:

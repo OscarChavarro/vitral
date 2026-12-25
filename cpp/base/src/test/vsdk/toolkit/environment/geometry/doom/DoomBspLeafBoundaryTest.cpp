@@ -42,8 +42,8 @@ TEST(DoomBspLeafBoundaryTest, given_leafSplitByAPartition_when_bounded_then_thre
         } else {
             EXPECT_EQ(boundary.getEdgeLineSegment(i), DoomBspLeafBoundary::NO_LINE_SEGMENT);
             EXPECT_EQ(boundary.getEdgePartitionNode(i), 0);
-            EXPECT_NEAR(boundary.getEdgeStart(i).x, 64.0, EPS);
-            EXPECT_NEAR(boundary.getEdgeEnd(i).x, 64.0, EPS);
+            EXPECT_NEAR(boundary.getEdgeStart(i).x(), 64.0, EPS);
+            EXPECT_NEAR(boundary.getEdgeEnd(i).x(), 64.0, EPS);
         }
     }
     EXPECT_EQ(walls, 3);
@@ -60,13 +60,13 @@ TEST(DoomBspLeafBoundaryTest, given_leaf_when_bounded_then_centerIsInsideAndEdge
     const Vector2Dd center = boundary.getCenter();
 
     // Assert
-    EXPECT_NEAR(center.x, 32.0, EPS);
-    EXPECT_NEAR(center.y, 64.0, EPS);
+    EXPECT_NEAR(center.x(), 32.0, EPS);
+    EXPECT_NEAR(center.y(), 64.0, EPS);
     for ( int i = 0; i < boundary.getEdgeCount(); i++ ) {
         const Vector2Dd& end = boundary.getEdgeEnd(i);
         const Vector2Dd& next = boundary.getEdgeStart((i + 1) % boundary.getEdgeCount());
-        EXPECT_NEAR(end.x, next.x, EPS);
-        EXPECT_NEAR(end.y, next.y, EPS);
+        EXPECT_NEAR(end.x(), next.x(), EPS);
+        EXPECT_NEAR(end.y(), next.y(), EPS);
     }
 }
 
@@ -81,5 +81,5 @@ TEST(DoomBspLeafBoundaryTest, given_leafWithoutArea_when_bounded_then_noEdges)
 
     // Assert
     EXPECT_EQ(boundary.getEdgeCount(), 0);
-    EXPECT_NEAR(boundary.getCenter().x, 0.0, EPS);
+    EXPECT_NEAR(boundary.getCenter().x(), 0.0, EPS);
 }

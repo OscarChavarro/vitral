@@ -1436,8 +1436,8 @@ private:
         sceneBridge->keyPressed(event);
 
         // Ctrl+Shift+F
-        if ((event.modifierMask & KeyEvent::MASK_CTRL) != 0 &&
-            event.keycode == KeyEvent::KEY_F) {
+        if ((event.getModifierMask() & KeyEvent::MASK_CTRL) != 0 &&
+            event.getKeycode() == KeyEvent::KEY_F) {
             fullScreenGuiToggleRequested();
         }
         requestFrame();

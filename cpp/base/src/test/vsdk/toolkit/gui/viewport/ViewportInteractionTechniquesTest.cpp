@@ -47,8 +47,8 @@ KeyEvent key(int keycode, char character)
 {
     KeyEvent event;
 
-    event.keycode = keycode;
-    event.unicodeId = character;
+    event.setKeycode(keycode);
+    event.setUnicodeId(character);
     return event;
 }
 

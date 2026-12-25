@@ -108,8 +108,8 @@ TEST(PredicatesQiScanTest, quantitativeInvisibility_matchesGroundTruthOutsideAmb
             Vector3Dd localEye = rotation.inverse().multiply(eye);
             for ( int e = 0; e < solid->getEdgesList().size(); e++ ) {
                 _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(e);
-                Vector3Dd a = edge->leftHalf->startingVertex->position;
-                Vector3Dd b = edge->rightHalf->startingVertex->position;
+                Vector3Dd a = edge->getLeftHalf()->getStartingVertex()->getPosition();
+                Vector3Dd b = edge->getRightHalf()->getStartingVertex()->getPosition();
                 for ( int k = 1; k <= 8; k++ ) {
                     double t = k / 9.0;
                     Vector3Dd p = a.multiply(1 - t).add(b.multiply(t));

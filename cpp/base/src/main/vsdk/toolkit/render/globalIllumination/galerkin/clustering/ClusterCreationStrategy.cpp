@@ -72,7 +72,7 @@ ClusterCreationStrategy::clusterInit(GalerkinElement *galerkinElement, const Gal
     galerkinElement->setEd(ColorRgb(emittance[0] * emittanceScale, emittance[1] * emittanceScale, emittance[2] * emittanceScale));
 
     // Also pull un-shot radiance for the "shooting" methods
-    if ( galerkinState->galerkinIterationMethod == GalerkinIterationMethod::SOUTH_WELL ) {
+    if ( galerkinState->getGalerkinIterationMethod() == GalerkinIterationMethod::SOUTH_WELL ) {
         for ( int i = 0; i < galerkinElement->getBasisSize(); i++ ) {
             galerkinElement->getUnShotRadiance()[i] = ColorRgb(0.0, 0.0, 0.0);
         }

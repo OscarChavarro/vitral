@@ -48,8 +48,8 @@ RasterizerDisplay::showExample(int which, int width, int height, const Dithering
                 dst[2] = (uint8_t)p.b;
             }
         }
-        if (standard->count > 256) {
-            if (standard->count == 65536 && colorMode != ColorMode::NEAREST) {
+        if (standard->getCount() > 256) {
+            if (standard->getCount() == 65536 && colorMode != ColorMode::NEAREST) {
                 Dithering::orderedRgb565(rgb, (unsigned)width, (unsigned)height);
                 shown->dithered = 2;
             }
@@ -60,7 +60,7 @@ RasterizerDisplay::showExample(int which, int width, int height, const Dithering
         }
         Dithering::Palette optimized;
         const Dithering::Palette *palette = standard;
-        if (RasterizerPalette::usesOptimizedPalette(colorMode) && standard->count == 256) {
+        if (RasterizerPalette::usesOptimizedPalette(colorMode) && standard->getCount() == 256) {
             if (Dithering::optimizePalette(rgb, (unsigned)width, (unsigned)height, 256, &optimized)) {
                 palette = &optimized;
             }
@@ -70,8 +70,8 @@ RasterizerDisplay::showExample(int which, int width, int height, const Dithering
             shown->palette = *palette;
             shown->dithered = 1;
             shown->custom = palette == &optimized;
-            if (palette->count == 256) {
-                vga_setpalvec(0, 256, (int *)palette->rgb);
+            if (palette->getCount() == 256) {
+                vga_setpalvec(0, 256, (int *)palette->getRgb());
             }
             int last = -1;
             for (int y = 0; y < height; y++) {

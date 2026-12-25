@@ -246,7 +246,7 @@ TEST_F(FramebufferFileDialogTest, given_theRootFolder_when_openingTheDialog_then
     dialog.setFolder("/");
     CountingListener owner;
     FramebufferEvent resized;
-    resized.type = FramebufferEvent::Type::Resized;
+    resized.setType(FramebufferEvent::Type::Resized);
     input.add(resized);
     check([this]() {
         EXPECT_EQ(nullptr, surface.find("../"));

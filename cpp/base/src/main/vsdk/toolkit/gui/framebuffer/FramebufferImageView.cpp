@@ -20,7 +20,7 @@ void
 FramebufferImageView::draw(Framebuffer &surface, const FramebufferTheme &theme, bool) {
     FramebufferPainter painter(surface, theme);
     surface.beginDrawing();
-    surface.fillRectangle(x, y, width, height, theme.face);
+    surface.fillRectangle(x, y, width, height, theme.getFace());
     int roomWidth = width - 4;
     int roomHeight = height - 4;
     if ((pixels.size() == 0) || roomWidth <= 0 || roomHeight <= 0) {

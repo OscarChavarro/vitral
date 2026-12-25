@@ -96,7 +96,7 @@ Vector3Dd* _PolyhedralBoundedSolidSetOperandAligner::align(
     for ( i = 0; i < solidB->getVerticesList().size(); i++ ) {
         _PolyhedralBoundedSolidVertex* vertex =
             solidB->getVerticesList().get(i);
-        vertex->position = vertex->position.add(displacement);
+        vertex->setPosition(vertex->getPosition().add(displacement));
     }
     return new Vector3Dd(displacement);
 }
@@ -107,12 +107,12 @@ C++ port note: the Java null answer is a false return value.
 bool _PolyhedralBoundedSolidSetOperandAligner::firstVertex(
     _PolyhedralBoundedSolidFace* face, Vector3Dd* out)
 {
-    if ( face->boundariesList.size() < 1 ||
-         face->boundariesList.get(0)->boundaryStartHalfEdge == nullptr ) {
+    if ( face->getBoundariesList().size() < 1 ||
+         face->getBoundariesList().get(0)->getBoundaryStartHalfEdge() == nullptr ) {
         return false;
     }
-    *out = face->boundariesList.get(0)->boundaryStartHalfEdge
-        ->startingVertex->position;
+    *out = face->getBoundariesList().get(0)->getBoundaryStartHalfEdge()
+        ->getStartingVertex()->getPosition();
     return true;
 }
 

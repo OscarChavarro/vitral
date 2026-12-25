@@ -15,7 +15,7 @@ static const double EPSILON = 1e-9;
 
 // The new polygons have an empty contour, that the first one uses
 static void startContour(Polygon2D &polygon) {
-    if ( !polygon.loops.get(polygon.loops.size() - 1)->vertices.isEmpty() ) {
+    if ( !polygon.getLoops().get(polygon.getLoops().size() - 1)->getVertices().isEmpty() ) {
         polygon.nextLoop();
     }
 }
@@ -30,12 +30,12 @@ static void addRectangle(Polygon2D &polygon, double x0, double y0, double x1, do
 
 static double areaOf(const Polygon2D &polygon) {
     double area = 0;
-    for ( int i = 0; i < polygon.loops.size(); i++ ) {
-        const java::ArrayList<Vertex2D> &v = polygon.loops.get(i)->vertices;
+    for ( int i = 0; i < polygon.getLoops().size(); i++ ) {
+        const java::ArrayList<Vertex2D> &v = polygon.getLoops().get(i)->getVertices();
         for ( int j = 0; j < v.size(); j++ ) {
             const Vertex2D &a = v.get(j);
             const Vertex2D &b = v.get((j + 1) % v.size());
-            area += (a.x*b.y - b.x*a.y)/2;
+            area += (a.getX()*b.getY() - b.getX()*a.getY())/2;
         }
     }
     return area;
@@ -43,12 +43,12 @@ static double areaOf(const Polygon2D &polygon) {
 
 static double lengthOf(const Polygon2D &polygon) {
     double length = 0;
-    for ( int i = 0; i < polygon.loops.size(); i++ ) {
-        const java::ArrayList<Vertex2D> &v = polygon.loops.get(i)->vertices;
+    for ( int i = 0; i < polygon.getLoops().size(); i++ ) {
+        const java::ArrayList<Vertex2D> &v = polygon.getLoops().get(i)->getVertices();
         for ( int j = 0; j < v.size(); j++ ) {
             const Vertex2D &a = v.get(j);
             const Vertex2D &b = v.get((j + 1) % v.size());
-            length += std::sqrt((a.x - b.x)*(a.x - b.x) + (a.y - b.y)*(a.y - b.y));
+            length += std::sqrt((a.getX() - b.getX())*(a.getX() - b.getX()) + (a.getY() - b.getY())*(a.getY() - b.getY()));
         }
     }
     return length;
@@ -64,7 +64,7 @@ TEST(PolygonTopologicalMergerTest, given_twoSquaresWithACommonEdge_when_merged_t
     PolygonTopologicalMerger().mergeInPlace(&polygon);
 
     // Assert
-    ASSERT_EQ(1, polygon.loops.size());
+    ASSERT_EQ(1, polygon.getLoops().size());
     EXPECT_NEAR(2, areaOf(polygon), EPSILON);
     EXPECT_NEAR(6, lengthOf(polygon), EPSILON);
 }
@@ -81,15 +81,15 @@ TEST(PolygonTopologicalMergerTest, given_edgesOfDifferentLength_when_merged_then
     PolygonTopologicalMerger().mergeInPlace(&polygon);
 
     // Assert
-    ASSERT_EQ(1, polygon.loops.size());
+    ASSERT_EQ(1, polygon.getLoops().size());
     EXPECT_NEAR(4, areaOf(polygon), EPSILON);
     EXPECT_NEAR(8, lengthOf(polygon), EPSILON);
 }
 
 static double minimumX(const Polygon2D &polygon, long int loop) {
     double minimum = 1e30;
-    for ( long int i = 0; i < polygon.loops.get(loop)->vertices.size(); i++ ) {
-        minimum = java::Math::min(minimum, polygon.loops.get(loop)->vertices.get(i).x);
+    for ( long int i = 0; i < polygon.getLoops().get(loop)->getVertices().size(); i++ ) {
+        minimum = java::Math::min(minimum, polygon.getLoops().get(loop)->getVertices().get(i).getX());
     }
     return minimum;
 }
@@ -116,7 +116,7 @@ TEST(PolygonTopologicalMergerTest, given_repeatedContours_when_merged_then_onlyO
         PolygonTopologicalMerger().mergeInPlace(&polygon);
 
         // Assert
-        ASSERT_EQ(2, polygon.loops.size());
+        ASSERT_EQ(2, polygon.getLoops().size());
         EXPECT_NEAR(8, lengthOf(polygon), 1e-6);
         // The order of the contours is not given
         const double first = minimumX(polygon, 0);
@@ -139,7 +139,7 @@ TEST(PolygonTopologicalMergerTest, given_contoursNearAndFarFromTheOrigin_when_me
     PolygonTopologicalMerger().mergeInPlace(&polygon);
 
     // Assert
-    EXPECT_EQ(3, polygon.loops.size());
+    EXPECT_EQ(3, polygon.getLoops().size());
     EXPECT_NEAR(12, lengthOf(polygon), 1e-6);
 }
 
@@ -157,8 +157,8 @@ TEST(PolygonTopologicalMergerTest, given_oppositeContours_when_merged_then_nothi
     PolygonTopologicalMerger().mergeInPlace(&polygon);
 
     // Assert
-    ASSERT_EQ(1, polygon.loops.size());
-    EXPECT_TRUE(polygon.loops.get(0)->vertices.isEmpty());
+    ASSERT_EQ(1, polygon.getLoops().size());
+    EXPECT_TRUE(polygon.getLoops().get(0)->getVertices().isEmpty());
 }
 
 TEST(PolygonTopologicalMergerTest, given_degeneratedContours_when_merged_then_theyAreCleanedOrRemoved) {
@@ -184,14 +184,14 @@ TEST(PolygonTopologicalMergerTest, given_degeneratedContours_when_merged_then_th
     PolygonTopologicalMerger().mergeInPlace(&polygon);
 
     // Assert
-    ASSERT_EQ(1, polygon.loops.size());
-    const java::ArrayList<Vertex2D> &vertices = polygon.loops.get(0)->vertices;
+    ASSERT_EQ(1, polygon.getLoops().size());
+    const java::ArrayList<Vertex2D> &vertices = polygon.getLoops().get(0)->getVertices();
     ASSERT_EQ(4, vertices.size());
     EXPECT_NEAR(4, areaOf(polygon), EPSILON);
     for ( int i = 0; i < 4; i++ ) {
-        EXPECT_EQ(0.25, vertices.get(i).color.r());
-        EXPECT_EQ(0.5, vertices.get(i).color.g());
-        EXPECT_EQ(0.75, vertices.get(i).color.b());
+        EXPECT_EQ(0.25, vertices.get(i).getColor().r());
+        EXPECT_EQ(0.5, vertices.get(i).getColor().g());
+        EXPECT_EQ(0.75, vertices.get(i).getColor().b());
     }
 }
 
@@ -204,8 +204,8 @@ TEST(PolygonTopologicalMergerTest, given_noContours_when_merged_then_thereIsAnEm
     PolygonTopologicalMerger().mergeInPlace(nullptr);
 
     // Assert
-    ASSERT_EQ(1, polygon.loops.size());
-    EXPECT_TRUE(polygon.loops.get(0)->vertices.isEmpty());
+    ASSERT_EQ(1, polygon.getLoops().size());
+    EXPECT_TRUE(polygon.getLoops().get(0)->getVertices().isEmpty());
 }
 
 TEST(PolygonTopologicalMergerTest, given_aGapSmallerThanTheTolerance_when_merged_then_itIsClosed) {
@@ -222,9 +222,9 @@ TEST(PolygonTopologicalMergerTest, given_aGapSmallerThanTheTolerance_when_merged
     PolygonTopologicalMerger().mergeInPlace(&separated);
 
     // Assert
-    EXPECT_EQ(1, polygon.loops.size());
+    EXPECT_EQ(1, polygon.getLoops().size());
     EXPECT_NEAR(2, areaOf(polygon), 0.01);
-    EXPECT_EQ(2, separated.loops.size());
+    EXPECT_EQ(2, separated.getLoops().size());
     EXPECT_NEAR(1.996, areaOf(separated), EPSILON);
 }
 

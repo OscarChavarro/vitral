@@ -17,7 +17,7 @@ MaximumRadianceAccumulator::apply(
     double /*epsilon*/)
 {
     const auto *sourceRadiance =
-        galerkinState->galerkinIterationMethod == GalerkinIterationMethod::GAUSS_SEIDEL ||
+        galerkinState->getGalerkinIterationMethod() == GalerkinIterationMethod::GAUSS_SEIDEL ||
         galerkinState->isJacobi()
         ? &galerkinElement->getRadiance()[0]
         : &galerkinElement->getUnShotRadiance()[0];

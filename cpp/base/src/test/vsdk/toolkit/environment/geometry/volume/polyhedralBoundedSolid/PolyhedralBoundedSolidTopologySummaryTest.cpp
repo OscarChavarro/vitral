@@ -78,7 +78,7 @@ TEST(PolyhedralBoundedSolidTopologySummaryTest, given_throughTube_when_summarize
 
     // Assert
     for ( int i = 0; i < tube->getPolygonsList().size(); i++ ) {
-        if ( tube->getPolygonsList().get(i)->boundariesList.size() > 1 ) {
+        if ( tube->getPolygonsList().get(i)->getBoundariesList().size() > 1 ) {
             hasFaceWithInnerLoop = true;
         }
     }

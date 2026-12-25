@@ -48,16 +48,16 @@ void initMesh(Md2Mesh& mesh)
     const int triangle[] = {0, 1, 2};
     const float texCoords[] = {0, 0, 1, 0, 0, 0.25f};
 
-    mesh.frameNames.add(java::String("run1"));
-    mesh.frameNames.add(java::String("run2"));
-    mesh.frameVertices.add(floats(frame0, 9));
-    mesh.frameVertices.add(floats(frame1, 9));
-    mesh.frameNormalIndices.add(shorts(0, 0, 0));
-    mesh.frameNormalIndices.add(shorts(2, 2, 2));
-    mesh.numTriangles = 1;
-    mesh.triangles.add(ints(triangle, 3));
-    mesh.triangles.add(ints(triangle, 3));
-    mesh.texCoords = floats(texCoords, 6);
+    mesh.getFrameNames().add(java::String("run1"));
+    mesh.getFrameNames().add(java::String("run2"));
+    mesh.getFrameVertices().add(floats(frame0, 9));
+    mesh.getFrameVertices().add(floats(frame1, 9));
+    mesh.getFrameNormalIndices().add(shorts(0, 0, 0));
+    mesh.getFrameNormalIndices().add(shorts(2, 2, 2));
+    mesh.setNumTriangles(1);
+    mesh.getTriangles().add(ints(triangle, 3));
+    mesh.getTriangles().add(ints(triangle, 3));
+    mesh.setTexCoords(floats(texCoords, 6));
     mesh.setFrameTimeSeg(0.25f);
 }
 
@@ -114,10 +114,10 @@ TEST(Md2FrameBuilderTest, given_stripsAndFans_when_built_then_theyAreTurnedToTri
     const float fanUv[] = {0, 1, 0, 0, 1, 0};
 
     initMesh(mesh);
-    mesh.glCmdVertIndexStrip.add(ints(strip, 4));
-    mesh.glCmdTexCoordsStrip.add(floats(stripUv, 8));
-    mesh.glCmdVertIndexFan.add(ints(fan, 3));
-    mesh.glCmdTexCoordsFan.add(floats(fanUv, 6));
+    mesh.getGlCmdVertIndexStrip().add(ints(strip, 4));
+    mesh.getGlCmdTexCoordsStrip().add(floats(stripUv, 8));
+    mesh.getGlCmdVertIndexFan().add(ints(fan, 3));
+    mesh.getGlCmdTexCoordsFan().add(floats(fanUv, 6));
 
     // Action
     Md2FrameBuilder::Frame* frame = Md2FrameBuilder::buildFrame(&mesh);

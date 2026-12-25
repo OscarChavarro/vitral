@@ -57,7 +57,6 @@ add_executable(DoomExample
     src/viewer/DoomMapNodeViewer.cpp
     src/viewer/DoomMapSectorReachViewer.cpp
     src/viewer/DoomMapSectorViewer.cpp
-    src/viewer/DoomMapThingViewer.cpp
     src/viewer/DoomMapVertexViewer.cpp
     src/viewer/DoomMapViewer.cpp
     src/viewer/DoomSoundBar.cpp

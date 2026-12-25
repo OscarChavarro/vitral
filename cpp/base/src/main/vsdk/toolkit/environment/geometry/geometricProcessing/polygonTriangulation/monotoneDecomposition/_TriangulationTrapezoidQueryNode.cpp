@@ -12,8 +12,8 @@ int _TriangulationTrapezoidQueryNode::locateEndpoint(Vector2Dd *queryPoint,
             isRight = _Construct::greaterThan(point, &node->splitPoint);
         } else {
             _TriangulationSegment *key = &_Construct::segmentAt(node->segmentIndex);
-            if (_Construct::equalTo(queryPoint, &key->startPoint) ||
-                _Construct::equalTo(queryPoint, &key->endPoint))
+            if (_Construct::equalTo(queryPoint, &key->getStartPoint()) ||
+                _Construct::equalTo(queryPoint, &key->getEndPoint()))
                 point = otherPoint;
             isRight = !_Construct::isLeftOf(node->segmentIndex, point);
         }

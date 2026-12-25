@@ -287,7 +287,7 @@ TEST(ScaleGizmoInteractionTechniqueTest, given_keyEvent_when_isInputGizmoKeyAske
     ScaleGizmoInteractionTechnique technique(&gizmo);
     KeyEvent digit;
 
-    digit.unicodeId = '5';
+    digit.setUnicodeId('5');
 
     // Action
     bool isInputGizmoKey = technique.isInputGizmoKey(digit);

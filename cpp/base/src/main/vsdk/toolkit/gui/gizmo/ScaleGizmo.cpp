@@ -642,8 +642,8 @@ bool ScaleGizmo::processKeyPressedEvent(const KeyEvent& keyEvent)
         return false;
     }
 
-    char unicodeId = keyEvent.unicodeId;
-    int keycode = keyEvent.keycode;
+    char unicodeId = keyEvent.getUnicodeId();
+    int keycode = keyEvent.getKeycode();
     double deltaMov = 1.1;
     bool updateNeeded = false;
     Vector3Dd s = scale;

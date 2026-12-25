@@ -157,9 +157,9 @@ TEST(TriangleStripMeshTest, given_twoStrips_when_aRayIsTraced_then_theNearestOne
         EXPECT_NEAR(4, hit.getHitDistance(), 1e-12);
         EXPECT_NEAR(4, onlyDistance.getHitDistance(), 1e-12);
         EXPECT_NEAR(4, hitRay->getT(), 1e-12);
-        EXPECT_NEAR(0, Vector3Dd::distance(target, hit.point), 1e-12);
-        EXPECT_NEAR(0, Vector3Dd::distance(target, extra.point), 1e-12);
-        EXPECT_NEAR(1, hit.normal.z()*hit.normal.z(), 1e-12);
+        EXPECT_NEAR(0, Vector3Dd::distance(target, hit.getPoint()), 1e-12);
+        EXPECT_NEAR(0, Vector3Dd::distance(target, extra.getPoint()), 1e-12);
+        EXPECT_NEAR(1, hit.getNormal().z()*hit.getNormal().z(), 1e-12);
         delete hitRay;
     }
 

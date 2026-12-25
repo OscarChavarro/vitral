@@ -10,11 +10,13 @@ A property of an element: a scalar of a type, or a list of values of a type
 preceded by their count, of the count type.
 */
 class _ReaderPlyProperty {
-  public:
+  private:
     java::String name;
     bool list;
     java::String countType;
     java::String type;
+
+  public:
 
     // Only used by ArrayList
     _ReaderPlyProperty();
@@ -26,17 +28,29 @@ class _ReaderPlyProperty {
 
     /** True for the list of vertex indices of a face. */
     bool isFaceIndexList() const;
+
+    const java::String &getName() const { return name; }
+    bool isList() const { return list; }
+    const java::String &getCountType() const { return countType; }
+    const java::String &getType() const { return type; }
 };
 
 class _ReaderPlyElement {
-  public:
+  private:
     java::String name;
     int count;
     java::ArrayList<_ReaderPlyProperty> properties;
 
+  public:
+
     // Only used by ArrayList
     _ReaderPlyElement();
     _ReaderPlyElement(const java::String& name, int count);
+
+    const java::String &getName() const { return name; }
+    int getCount() const { return count; }
+    const java::ArrayList<_ReaderPlyProperty> &getProperties() const { return properties; }
+    java::ArrayList<_ReaderPlyProperty> &getProperties() { return properties; }
 };
 
 /**
@@ -49,8 +63,11 @@ class _ReaderPlyHeader {
     static const int BINARY_LITTLE_ENDIAN = 1;
     static const int BINARY_BIG_ENDIAN = 2;
 
+  private:
     int format;
     java::ArrayList<_ReaderPlyElement> elements;
+
+  public:
 
     _ReaderPlyHeader();
 
@@ -71,6 +88,10 @@ class _ReaderPlyHeader {
     static bool readLine(java::InputStream& input, java::String* line);
 
     static java::ArrayList<java::String> splitWhitespace(const java::String& line);
+
+    int getFormat() const { return format; }
+    const java::ArrayList<_ReaderPlyElement> &getElements() const { return elements; }
+    java::ArrayList<_ReaderPlyElement> &getElements() { return elements; }
 };
 
 #endif

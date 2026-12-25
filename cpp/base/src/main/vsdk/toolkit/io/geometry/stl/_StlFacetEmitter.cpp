@@ -30,10 +30,10 @@ void _StlFacetEmitter::writeBinaryStl(java::OutputStream& outputStream,
 
     for ( i = 0; i < (int)facets.size(); i++ ) {
         const Facet& facet = facets.get(i);
-        writeVector(outputStream, facet.normal, 1.0, "normal", i);
-        writeVector(outputStream, facet.vertex0, scaleFactor, "vertex a", i);
-        writeVector(outputStream, facet.vertex1, scaleFactor, "vertex b", i);
-        writeVector(outputStream, facet.vertex2, scaleFactor, "vertex c", i);
+        writeVector(outputStream, facet.getNormal(), 1.0, "normal", i);
+        writeVector(outputStream, facet.getVertex0(), scaleFactor, "vertex a", i);
+        writeVector(outputStream, facet.getVertex1(), scaleFactor, "vertex b", i);
+        writeVector(outputStream, facet.getVertex2(), scaleFactor, "vertex c", i);
         FilePersistenceElement::writeSignedShortLE(outputStream, 0);
     }
 }

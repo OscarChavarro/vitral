@@ -146,11 +146,11 @@ RayFirstHitStatus Box::clipRay(const Ray& ray, const RayCrossingQuery& query,
     const double dimensions[3] = {size.x(), size.y(), size.z()};
     const double origins[3] = {ray.getOrigin().x(), ray.getOrigin().y(), ray.getOrigin().z()};
     const double directions[3] = {ray.getDirection().x(), ray.getDirection().y(), ray.getDirection().z()};
-    if (java::Double::isNaN(query.minT) || java::Double::isNaN(query.maxT) || query.minT > query.maxT ||
-        !java::Double::isFinite(query.minimumChordSquared) || query.minimumChordSquared < 0 ||
-        java::Double::isNaN(query.minimumExteriorApproach)) return RayFirstHitStatus::InvalidInput;
-    if (query.minimumChordSquared != 0 ||
-        query.minimumExteriorApproach != java::Double::NEGATIVE_INFINITY) return RayFirstHitStatus::Unsupported;
+    if (java::Double::isNaN(query.getMinT()) || java::Double::isNaN(query.getMaxT()) || query.getMinT() > query.getMaxT() ||
+        !java::Double::isFinite(query.getMinimumChordSquared()) || query.getMinimumChordSquared() < 0 ||
+        java::Double::isNaN(query.getMinimumExteriorApproach())) return RayFirstHitStatus::InvalidInput;
+    if (query.getMinimumChordSquared() != 0 ||
+        query.getMinimumExteriorApproach() != java::Double::NEGATIVE_INFINITY) return RayFirstHitStatus::Unsupported;
     if (directions[0] == 0 && directions[1] == 0 && directions[2] == 0) return RayFirstHitStatus::InvalidInput;
     for (int i = 0; i < 3; ++i) {
         if (!java::Double::isFinite(dimensions[i]) || dimensions[i] <= 0 ||
@@ -166,7 +166,7 @@ RayFirstHitStatus Box::clipRay(const Ray& ray, const RayCrossingQuery& query,
     const RayFirstHitStatus clipped = intersectBounds(ray.getOrigin(), ray.getDirection(),
         bounds[0], bounds[1], 0, true, entry, exit, faceOverlap);
     if (clipped != RayFirstHitStatus::Hit) return clipped;
-    if (exit < query.minT || entry > query.maxT) return RayFirstHitStatus::Miss;
+    if (exit < query.getMinT() || entry > query.getMaxT()) return RayFirstHitStatus::Miss;
     if (faceOverlap && entry < exit) return RayFirstHitStatus::Indeterminate;
     return RayFirstHitStatus::Hit;
 }
@@ -185,9 +185,9 @@ RayCrossingSupport Box::emitRayCrossings(const Ray& ray, const RayCrossingQuery&
         !java::Double::isFinite(first.z()) || !java::Double::isFinite(last.x()) ||
         !java::Double::isFinite(last.y()) || !java::Double::isFinite(last.z()))
         return RayCrossingSupport::Indeterminate;
-    if (entry >= query.minT && entry <= query.maxT)
+    if (entry >= query.getMinT() && entry <= query.getMaxT())
         sink.crossing(RayCrossing(entry, this, entry == exit ? RayCrossing::Kind::Tangent : RayCrossing::Kind::Entering));
-    if (exit != entry && exit >= query.minT && exit <= query.maxT)
+    if (exit != entry && exit >= query.getMinT() && exit <= query.getMaxT())
         sink.crossing(RayCrossing(exit, this, RayCrossing::Kind::Leaving));
     return RayCrossingSupport::Supported;
 }
@@ -199,8 +199,8 @@ RayFirstHitStatus Box::queryFirstHit(const Ray& ray, const RayCrossingQuery& que
     double entry, exit;
     const RayFirstHitStatus status = clipRay(ray, query, entry, exit);
     if (status != RayFirstHitStatus::Hit) return status;
-    const double t = entry >= query.minT ? entry : exit;
-    if (t > query.maxT) return RayFirstHitStatus::Miss;
+    const double t = entry >= query.getMinT() ? entry : exit;
+    if (t > query.getMaxT()) return RayFirstHitStatus::Miss;
     const Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(t));
     if (!java::Double::isFinite(point.x()) || !java::Double::isFinite(point.y()) ||
         !java::Double::isFinite(point.z())) return RayFirstHitStatus::Indeterminate;
@@ -216,39 +216,39 @@ RayFirstHitStatus Box::queryFirstHit(const Ray& ray, const RayCrossingQuery& que
 RayFirstHitStatus Box::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
     RayHit* hit) const {
     if (hit) hit->clear();
-    if (!hit || boundary.geometry != this || !java::Double::isFinite(boundary.t))
+    if (!hit || boundary.getGeometry() != this || !java::Double::isFinite(boundary.getT()))
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
-    const RayFirstHitStatus status = queryFirstHit(ray, RayCrossingQuery(boundary.t, boundary.t), nullptr);
+    const RayFirstHitStatus status = queryFirstHit(ray, RayCrossingQuery(boundary.getT(), boundary.getT()), nullptr);
     if (status != RayFirstHitStatus::Hit) return status;
-    hit->setHitDistance(boundary.t);
-    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.t));
-    doExtraInformation(ray, boundary.t, hit);
-    if (boundary.normalReversed && hit->needsNormal() &&
+    hit->setHitDistance(boundary.getT());
+    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.getT()));
+    doExtraInformation(ray, boundary.getT(), hit);
+    if (boundary.isNormalReversed() && hit->needsNormal() &&
         (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
-        hit->normal = hit->normal.multiply(-1);
+        hit->setNormal(hit->getNormal().multiply(-1));
     return RayFirstHitStatus::Hit;
 }
 
 RaySolidQueryStatus Box::classifyRay(const Ray& ray, const RayCrossingQuery& query,
     RaySolidClassification& result) const {
     result.clear();
-    if (query.minT >= query.maxT) return RaySolidQueryStatus::InvalidInput;
+    if (query.getMinT() >= query.getMaxT()) return RaySolidQueryStatus::InvalidInput;
     double entry, exit;
     const RayFirstHitStatus status = clipRay(ray, query, entry, exit);
     if (status == RayFirstHitStatus::Unsupported) return RaySolidQueryStatus::Unsupported;
     if (status == RayFirstHitStatus::InvalidInput) return RaySolidQueryStatus::InvalidInput;
     if (status == RayFirstHitStatus::Indeterminate) return RaySolidQueryStatus::Indeterminate;
     const bool intersectsInterior = status == RayFirstHitStatus::Hit && entry < exit;
-    if (!result.insideSegments.add(intersectsInterior && query.minT > entry && query.minT <= exit))
+    if (!result.getInsideSegments().add(intersectsInterior && query.getMinT() > entry && query.getMinT() <= exit))
         return RaySolidQueryStatus::Indeterminate;
-    if (intersectsInterior && entry >= query.minT && entry <= query.maxT) {
-        if (!result.boundaries.add(RaySolidBoundary(entry, this)) || !result.insideSegments.add(true)) {
+    if (intersectsInterior && entry >= query.getMinT() && entry <= query.getMaxT()) {
+        if (!result.getBoundaries().add(RaySolidBoundary(entry, this)) || !result.getInsideSegments().add(true)) {
             result.clear(); return RaySolidQueryStatus::Indeterminate;
         }
     }
-    if (intersectsInterior && exit >= query.minT && exit <= query.maxT) {
-        if (!result.boundaries.add(RaySolidBoundary(exit, this)) || !result.insideSegments.add(false)) {
+    if (intersectsInterior && exit >= query.getMinT() && exit <= query.getMaxT()) {
+        if (!result.getBoundaries().add(RaySolidBoundary(exit, this)) || !result.getInsideSegments().add(false)) {
             result.clear(); return RaySolidQueryStatus::Indeterminate;
         }
     }
@@ -323,20 +323,20 @@ bool Box::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
 
     if (outHit->needsAnySurfaceData()) {
         double hitX = ox + dx*minT, hitY = oy + dy*minT, hitZ = oz + dz*minT;
-        if (outHit->needsPoint()) outHit->point = Vector3Dd(hitX, hitY, hitZ).add(center);
+        if (outHit->needsPoint()) outHit->setPoint(Vector3Dd(hitX, hitY, hitZ).add(center));
         if (outHit->needsTextureCoordinates()) {
-            outHit->u = 0; outHit->v = 0;
+            outHit->setU(0); outHit->setV(0);
             switch (hitPlane) {
-                case 1: outHit->u = hitY / size.y() - 0.5; outHit->v = 1-(hitX / size.x() - 0.5); break;
-                case 2: outHit->u = hitY / size.y() - 0.5; outHit->v = hitX / size.x() - 0.5; break;
-                case 3: outHit->u = 1-(hitX / size.x() - 0.5); outHit->v = hitZ / size.z() - 0.5; break;
-                case 4: outHit->u = hitX / size.x() - 0.5; outHit->v = hitZ / size.z() - 0.5; break;
-                case 5: outHit->u = hitY / size.y() - 0.5; outHit->v = hitZ / size.z() - 0.5; break;
-                case 6: outHit->u = 1-(hitY / size.y() - 0.5); outHit->v = hitZ / size.z() - 0.5; break;
+                case 1: outHit->setU(hitY / size.y() - 0.5); outHit->setV(1-(hitX / size.x() - 0.5)); break;
+                case 2: outHit->setU(hitY / size.y() - 0.5); outHit->setV(hitX / size.x() - 0.5); break;
+                case 3: outHit->setU(1-(hitX / size.x() - 0.5)); outHit->setV(hitZ / size.z() - 0.5); break;
+                case 4: outHit->setU(hitX / size.x() - 0.5); outHit->setV(hitZ / size.z() - 0.5); break;
+                case 5: outHit->setU(hitY / size.y() - 0.5); outHit->setV(hitZ / size.z() - 0.5); break;
+                case 6: outHit->setU(1-(hitY / size.y() - 0.5)); outHit->setV(hitZ / size.z() - 0.5); break;
             }
         }
-        if (outHit->needsNormal()) outHit->normal = planeNormal(hitPlane);
-        if (outHit->needsTangent()) outHit->tangent = planeTangent(hitPlane);
+        if (outHit->needsNormal()) outHit->setNormal(planeNormal(hitPlane));
+        if (outHit->needsTangent()) outHit->setTangent(planeTangent(hitPlane));
     }
     return true;
 }
@@ -350,15 +350,15 @@ void Box::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) cons
     const Vector3Dd center = getCenter();
     int hitPlane = classifyHitPlane(hitX-center.x(), hitY-center.y(), hitZ-center.z());
     if (outData->needsPoint()) {
-        outData->point = Vector3Dd(hitX, hitY, hitZ);
+        outData->setPoint(Vector3Dd(hitX, hitY, hitZ));
         outData->markDetailAvailable(RayHit::DETAIL_POINT);
     }
     if (outData->needsNormal()) {
-        outData->normal = planeNormal(hitPlane);
+        outData->setNormal(planeNormal(hitPlane));
         outData->markDetailAvailable(RayHit::DETAIL_NORMAL);
     }
     if (outData->needsTangent()) {
-        outData->tangent = planeTangent(hitPlane);
+        outData->setTangent(planeTangent(hitPlane));
         outData->markDetailAvailable(RayHit::DETAIL_TANGENT);
     }
 }

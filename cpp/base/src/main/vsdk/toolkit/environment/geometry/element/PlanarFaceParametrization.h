@@ -14,7 +14,7 @@ point contraction, so each copy gives the same bits.
 */
 class PlanarFaceParametrization {
   private:
-    static double determinant(const Vector2Dd &a, const Vector2Dd &b) { return a.x * b.y - a.y * b.x; }
+    static double determinant(const Vector2Dd &a, const Vector2Dd &b) { return a.x() * b.y() - a.y() * b.x(); }
 
     static double clipToUnitInterval(const double x)
     {
@@ -51,23 +51,23 @@ PlanarFaceParametrization::triangle(const double pointA, const double pointB, co
 
     double alpha;
     double beta;
-    if ( p1.x < -EPSILON || p1.x > EPSILON ) {
-        beta = (p0.y * p1.x - p0.x * p1.y) / (p2.y * p1.x - p2.x * p1.y);
+    if ( p1.x() < -EPSILON || p1.x() > EPSILON ) {
+        beta = (p0.y() * p1.x() - p0.x() * p1.y()) / (p2.y() * p1.x() - p2.x() * p1.y());
         if ( beta >= 0.0 && beta <= 1.0 ) {
-            alpha = (p0.x - beta * p2.x) / p1.x;
+            alpha = (p0.x() - beta * p2.x()) / p1.x();
         } else {
             return false;
         }
     } else {
-        beta = p0.x / p2.x;
+        beta = p0.x() / p2.x();
         if ( beta >= 0.0 && beta <= 1.0 ) {
-            alpha = (p0.y - beta * p2.y) / p1.y;
+            alpha = (p0.y() - beta * p2.y()) / p1.y();
         } else {
             return false;
         }
     }
-    uv->x = alpha;
-    uv->y = beta;
+    uv->setX(alpha);
+    uv->setY(beta);
     return !(alpha < 0.0 || (alpha + beta) > 1.0);
 }
 
@@ -86,13 +86,13 @@ PlanarFaceParametrization::quadrilateral(const double pointA, const double point
     const Vector2Dd D(vertices[6], vertices[7]);
     const Vector2Dd M(pointA, pointB);
 
-    const Vector2Dd AB(B.x - A.x, B.y - A.y);
-    const Vector2Dd BC(C.x - B.x, C.y - B.y);
-    const Vector2Dd CD(D.x - C.x, D.y - C.y);
-    const Vector2Dd AD(D.x - A.x, D.y - A.y);
-    Vector2Dd AE(CD.x + AB.x, CD.y + AB.y);
-    AE = Vector2Dd(-AE.x, -AE.y);
-    const Vector2Dd AM(M.x - A.x, M.y - A.y);
+    const Vector2Dd AB(B.x() - A.x(), B.y() - A.y());
+    const Vector2Dd BC(C.x() - B.x(), C.y() - B.y());
+    const Vector2Dd CD(D.x() - C.x(), D.y() - C.y());
+    const Vector2Dd AD(D.x() - A.x(), D.y() - A.y());
+    Vector2Dd AE(CD.x() + AB.x(), CD.y() + AB.y());
+    AE = Vector2Dd(-AE.x(), -AE.y());
+    const Vector2Dd AM(M.x() - A.x(), M.y() - A.y());
 
     double u = -1.0;
     double v = -1.0;
@@ -103,7 +103,7 @@ PlanarFaceParametrization::quadrilateral(const double pointA, const double point
 
     if ( java::Math::abs(determinant(AB, CD)) < EPSILON ) {
         // AB parallel to CD
-        const Vector2Dd vector(AB.x - CD.x, AB.y - CD.y);
+        const Vector2Dd vector(AB.x() - CD.x(), AB.y() - CD.y());
         v = determinant(AM, vector) / determinant(AD, vector);
         if ( (v >= 0.0) && (v <= 1.0) ) {
             b = determinant(AB, AD) - determinant(AM, AE);
@@ -113,7 +113,7 @@ PlanarFaceParametrization::quadrilateral(const double pointA, const double point
         }
     } else if ( java::Math::abs(determinant(BC, AD)) < EPSILON ) {
         // AD parallel to BC
-        const Vector2Dd vector(AD.x + BC.x, AD.y + BC.y);
+        const Vector2Dd vector(AD.x() + BC.x(), AD.y() + BC.y());
         u = determinant(AM, vector) / determinant(AB, vector);
         if ( (u >= 0.0) && (u <= 1.0) ) {
             b = determinant(AD, AB) - determinant(AM, AE);
@@ -138,11 +138,11 @@ PlanarFaceParametrization::quadrilateral(const double pointA, const double point
                 u = b + sqrtDelta;
             }
             if ( (u >= 0.0) && (u <= 1.0) ) {
-                v = AD.x + u * AE.x;
+                v = AD.x() + u * AE.x();
                 if ( java::Math::abs(v) < EPSILON ) {
-                    v = (AM.y - u * AB.y) / (AD.y + u * AE.y);
+                    v = (AM.y() - u * AB.y()) / (AD.y() + u * AE.y());
                 } else {
-                    v = (AM.x - u * AB.x) / v;
+                    v = (AM.x() - u * AB.x()) / v;
                 }
                 isInside = ((v >= 0.0) && (v <= 1.0));
             }
@@ -151,8 +151,8 @@ PlanarFaceParametrization::quadrilateral(const double pointA, const double point
         }
     }
 
-    uv->x = clipToUnitInterval(u);
-    uv->y = clipToUnitInterval(v);
+    uv->setX(clipToUnitInterval(u));
+    uv->setY(clipToUnitInterval(v));
     return isInside;
 }
 

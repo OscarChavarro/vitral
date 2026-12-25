@@ -336,7 +336,7 @@ private:
         }
         KeyEvent event = GlfwSystem::glfw2vsdkKeyEvent(key, mods);
         if ( action == GLFW_PRESS || action == GLFW_REPEAT ) {
-            if ( event.keycode == KeyEvent::KEY_ESC ) {
+            if ( event.getKeycode() == KeyEvent::KEY_ESC ) {
                 glfwSetWindowShouldClose(win, GLFW_TRUE);
                 return;
             }

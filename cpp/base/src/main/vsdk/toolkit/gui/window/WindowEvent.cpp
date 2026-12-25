@@ -5,9 +5,9 @@ WindowEvent WindowEvent::key(bool down, const KeyEvent &pressedKey)
 {
     WindowEvent event(down ? +KEY_DOWN : +KEY_UP);
 
-    event.keyCode = pressedKey.keycode;
-    event.character = pressedKey.unicodeId;
-    event.modifierMask = pressedKey.modifierMask;
+    event.keyCode = pressedKey.getKeycode();
+    event.character = pressedKey.getUnicodeId();
+    event.modifierMask = pressedKey.getModifierMask();
     return event;
 }
 
@@ -15,8 +15,8 @@ KeyEvent WindowEvent::getKeyEvent() const
 {
     KeyEvent key;
 
-    key.keycode = keyCode;
-    key.unicodeId = static_cast<char>(character);
-    key.modifierMask = modifierMask;
+    key.setKeycode(keyCode);
+    key.setUnicodeId(static_cast<char>(character));
+    key.setModifierMask(modifierMask);
     return key;
 }

@@ -87,14 +87,14 @@ public:
   bool operator!=(decltype(nullptr)) const;
 
   Edge*  operator->() const {
-    edge.first=pos;
-    edge.second= edgeIndex;
+    edge.setFirst(pos);
+    edge.setSecond(edgeIndex);
     return &edge;
   }
 
   Edge& operator*() const {
-    edge.first=pos;
-    edge.second= edgeIndex;
+    edge.setFirst(pos);
+    edge.setSecond(edgeIndex);
     return edge;
   }
 };

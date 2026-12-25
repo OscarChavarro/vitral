@@ -26,23 +26,23 @@ SolidTextureKeyboardInteractionTechniques::~SolidTextureKeyboardInteractionTechn
 
 bool SolidTextureKeyboardInteractionTechniques::processKeyPressedEvent(const KeyEvent& event)
 {
-    if ( event.keycode == KeyEvent::KEY_ESC ) {
+    if ( event.getKeycode() == KeyEvent::KEY_ESC ) {
         if ( shouldClose != 0 ) *shouldClose = true;
         return true;
     }
-    if ( event.keycode == KeyEvent::KEY_1 ) { model->rotateOperationMode(); return true; }
-    if ( event.keycode == KeyEvent::KEY_2 ) { model->decreaseSolidTextureSize(); return true; }
-    if ( event.keycode == KeyEvent::KEY_3 ) { model->increaseSolidTextureSize(); return true; }
-    if ( event.keycode == KeyEvent::KEY_4 ) { model->selectPreviousSolidTexture(); return true; }
-    if ( event.keycode == KeyEvent::KEY_5 ) { model->selectNextSolidTexture(); return true; }
+    if ( event.getKeycode() == KeyEvent::KEY_1 ) { model->rotateOperationMode(); return true; }
+    if ( event.getKeycode() == KeyEvent::KEY_2 ) { model->decreaseSolidTextureSize(); return true; }
+    if ( event.getKeycode() == KeyEvent::KEY_3 ) { model->increaseSolidTextureSize(); return true; }
+    if ( event.getKeycode() == KeyEvent::KEY_4 ) { model->selectPreviousSolidTexture(); return true; }
+    if ( event.getKeycode() == KeyEvent::KEY_5 ) { model->selectNextSolidTexture(); return true; }
     if ( rayGizmoTechniques->processKeyPressedEvent(event) ) return true;
-    if ( event.keycode == KeyEvent::KEY_a || event.keycode == KeyEvent::KEY_A ) {
+    if ( event.getKeycode() == KeyEvent::KEY_a || event.getKeycode() == KeyEvent::KEY_A ) {
         model->toggleAnimationEnabled(); return true;
     }
-    if ( event.keycode == KeyEvent::KEY_h || event.keycode == KeyEvent::KEY_H ) {
+    if ( event.getKeycode() == KeyEvent::KEY_h || event.getKeycode() == KeyEvent::KEY_H ) {
         model->toggleHudVisible(); return true;
     }
-    if ( event.keycode == KeyEvent::KEY_I ) {
+    if ( event.getKeycode() == KeyEvent::KEY_I ) {
         std::printf("%s\n", model->getQualitySelection()->toString().c_str());
         return true;
     }

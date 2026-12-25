@@ -6,9 +6,9 @@
 
 class Dithering::Finder {
 public:
-    explicit Finder(const Palette &palette) : count(palette.count), cache(0) {
+    explicit Finder(const Palette &palette) : count(palette.getCount()), cache(0) {
         for (unsigned i = 0; i < count * 3; i++) {
-            int v = palette.rgb[i] & 63;
+            int v = palette.getRgb()[i] & 63;
             pal[i] = (v << 2) | (v >> 4);
         }
         cache = (uint16_t *)malloc(CACHE_SIZE * sizeof(uint16_t));
@@ -175,7 +175,7 @@ Dithering::convertFloydSteinberg(Finder &finder, const uint8_t *rgb, unsigned wi
 bool
 Dithering::convert(Method method, const uint8_t *rgb, unsigned width, unsigned height, const Palette &palette,
                    uint8_t *indices) {
-    if (palette.count == 0 || palette.count > MAX_COLORS) {
+    if (palette.getCount() == 0 || palette.getCount() > MAX_COLORS) {
         return false;
     }
     Finder finder(palette);
@@ -184,7 +184,7 @@ Dithering::convert(Method method, const uint8_t *rgb, unsigned width, unsigned h
         convertNearest(finder, rgb, width, height, indices);
         return true;
     case Method::Ordered:
-        convertOrdered(finder, rgb, width, height, spreadOf(palette.count), indices);
+        convertOrdered(finder, rgb, width, height, spreadOf(palette.getCount()), indices);
         return true;
     case Method::FloydSteinberg:
         return convertFloydSteinberg(finder, rgb, width, height, indices);
@@ -195,52 +195,52 @@ Dithering::convert(Method method, const uint8_t *rgb, unsigned width, unsigned h
 static const unsigned CUT_SHIFT[3] = {10, 5, 0};
 
 static unsigned
-cutChannel(const CutEntry &e, unsigned channel) { return (e.key >> CUT_SHIFT[channel]) & 31; }
+cutChannel(const CutEntry &e, unsigned channel) { return (e.getKey() >> CUT_SHIFT[channel]) & 31; }
 
 static void
 measureBox(const CutEntry *entries, CutBox *box) {
-    box->pixels = 0;
+    box->setPixels(0);
     for (unsigned c = 0; c < 3; c++) {
-        box->low[c] = 31;
-        box->high[c] = 0;
+        box->getLow()[c] = 31;
+        box->getHigh()[c] = 0;
     }
-    for (unsigned i = box->first; i < box->end; i++) {
-        box->pixels += entries[i].count;
+    for (unsigned i = box->getFirst(); i < box->getEnd(); i++) {
+        box->setPixels(box->getPixels() + (entries[i].getCount()));
         for (unsigned c = 0; c < 3; c++) {
             unsigned v = cutChannel(entries[i], c);
-            if (v < box->low[c]) {
-                box->low[c] = v;
+            if (v < box->getLow()[c]) {
+                box->getLow()[c] = v;
             }
-            if (v > box->high[c]) {
-                box->high[c] = v;
+            if (v > box->getHigh()[c]) {
+                box->getHigh()[c] = v;
             }
         }
     }
-    box->longest = 0;
+    box->setLongest(0);
     for (unsigned c = 1; c < 3; c++) {
-        if (box->high[c] - box->low[c] > box->high[box->longest] - box->low[box->longest]) {
-            box->longest = c;
+        if (box->getHigh()[c] - box->getLow()[c] > box->getHigh()[box->getLongest()] - box->getLow()[box->getLongest()]) {
+            box->setLongest(c);
         }
     }
-    unsigned side = box->high[box->longest] - box->low[box->longest];
-    uint64_t score = box->pixels * side;
-    box->score = side == 0 ? 0 : (score > 0xFFFFFFFFu ? 0xFFFFFFFFu : (unsigned)score);
+    unsigned side = box->getHigh()[box->getLongest()] - box->getLow()[box->getLongest()];
+    uint64_t score = box->getPixels() * side;
+    box->setScore(side == 0 ? 0 : (score > 0xFFFFFFFFu ? 0xFFFFFFFFu : (unsigned)score));
 }
 
 static void
 cutBox(CutEntry *entries, CutBox *box, CutBox *upper) {
-    unsigned c = box->longest;
+    unsigned c = box->getLongest();
     uint64_t perValue[32] = {};
-    for (unsigned i = box->first; i < box->end; i++) {
-        perValue[cutChannel(entries[i], c)] += entries[i].count;
+    for (unsigned i = box->getFirst(); i < box->getEnd(); i++) {
+        perValue[cutChannel(entries[i], c)] += entries[i].getCount();
     }
-    unsigned split = box->low[c];
+    unsigned split = box->getLow()[c];
     uint64_t seen = 0;
-    while (split < box->high[c] - 1 && (seen += perValue[split]) * 2 < box->pixels) {
+    while (split < box->getHigh()[c] - 1 && (seen += perValue[split]) * 2 < box->getPixels()) {
         split++;
     }
-    unsigned i = box->first;
-    unsigned j = box->end;
+    unsigned i = box->getFirst();
+    unsigned j = box->getEnd();
     while (i < j) {
         if (cutChannel(entries[i], c) <= split) {
             i++;
@@ -251,9 +251,9 @@ cutBox(CutEntry *entries, CutBox *box, CutBox *upper) {
             entries[j] = tmp;
         }
     }
-    upper->first = i;
-    upper->end = box->end;
-    box->end = i;
+    upper->setFirst(i);
+    upper->setEnd(box->getEnd());
+    box->setEnd(i);
     measureBox(entries, box);
     measureBox(entries, upper);
 }
@@ -282,7 +282,7 @@ Dithering::optimizePalette(const uint8_t *rgb, unsigned width, unsigned height, 
     unsigned distinct = 0;
     for (unsigned key = 0; key < KEYS; key++) {
         if (histogram[key]) {
-            entries[distinct++] = CutEntry{(uint16_t)key, histogram[key]};
+            entries[distinct++] = CutEntry((uint16_t)key, histogram[key]);
         }
     }
     free(histogram);
@@ -290,46 +290,46 @@ Dithering::optimizePalette(const uint8_t *rgb, unsigned width, unsigned height, 
     CutBox boxes[MAX_COLORS];
     unsigned boxCount = 0;
     if (distinct) {
-        boxes[0].first = 0;
-        boxes[0].end = distinct;
+        boxes[0].setFirst(0);
+        boxes[0].setEnd(distinct);
         measureBox(entries, &boxes[0]);
         boxCount = 1;
     }
     while (boxCount && boxCount < colors) {
         unsigned best = 0;
         for (unsigned b = 1; b < boxCount; b++) {
-            if (boxes[b].score > boxes[best].score) {
+            if (boxes[b].getScore() > boxes[best].getScore()) {
                 best = b;
             }
         }
-        if (boxes[best].score == 0) {
+        if (boxes[best].getScore() == 0) {
             break;
         }
         cutBox(entries, &boxes[best], &boxes[boxCount]);
         boxCount++;
     }
 
-    out->count = colors;
+    out->setCount(colors);
     for (unsigned b = 0; b < colors; b++) {
         int rgb6[3] = {0, 0, 0};
         if (b < boxCount) {
             uint64_t sum[3] = {0, 0, 0};
-            for (unsigned i = boxes[b].first; i < boxes[b].end; i++) {
+            for (unsigned i = boxes[b].getFirst(); i < boxes[b].getEnd(); i++) {
                 for (unsigned c = 0; c < 3; c++) {
                     unsigned v5 = cutChannel(entries[i], c);
-                    sum[c] += (uint64_t)((v5 << 3) | (v5 >> 2)) * entries[i].count;
+                    sum[c] += (uint64_t)((v5 << 3) | (v5 >> 2)) * entries[i].getCount();
                 }
             }
             for (unsigned c = 0; c < 3; c++) {
-                rgb6[c] = (int)((sum[c] / boxes[b].pixels) >> 2);
+                rgb6[c] = (int)((sum[c] / boxes[b].getPixels()) >> 2);
             }
         } else if (boxCount) {
             for (unsigned c = 0; c < 3; c++) {
-                rgb6[c] = out->rgb[c];
+                rgb6[c] = out->getRgb()[c];
             }
         }
         for (unsigned c = 0; c < 3; c++) {
-            out->rgb[b * 3 + c] = rgb6[c];
+            out->getRgb()[b * 3 + c] = rgb6[c];
         }
     }
     free(entries);

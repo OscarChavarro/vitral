@@ -75,8 +75,8 @@ HashMap<K, V>::HashMap(const HashMap &other):
     for ( long i = 0; i < other.bucketCount; i++ ) {
         Entry *current = other.buckets[i];
         while ( current != nullptr ) {
-            put(current->key, current->value);
-            current = current->next;
+            put(current->getKey(), current->getValue());
+            current = current->getNext();
         }
     }
 }
@@ -98,8 +98,8 @@ HashMap<K, V>::operator=(const HashMap &other) {
     for ( long i = 0; i < other.bucketCount; i++ ) {
         Entry *current = other.buckets[i];
         while ( current != nullptr ) {
-            put(current->key, current->value);
-            current = current->next;
+            put(current->getKey(), current->getValue());
+            current = current->getNext();
         }
     }
     return *this;
@@ -131,7 +131,7 @@ HashMap<K, V>::clear() {
         for ( long i = 0; i < bucketCount; i++ ) {
             Entry *current = buckets[i];
             while ( current != nullptr ) {
-                Entry *next = current->next;
+                Entry *next = current->getNext();
                 delete current;
                 current = next;
             }
@@ -183,10 +183,10 @@ HashMap<K, V>::get(const K &key) {
     const long index = bucketIndexFor(key);
     Entry *current = buckets[index];
     while ( current != nullptr ) {
-        if ( Objects::equals(current->key, key) ) {
-            return &current->value;
+        if ( Objects::equals(current->getKey(), key) ) {
+            return &current->getValue();
         }
-        current = current->next;
+        current = current->getNext();
     }
 
     return nullptr;
@@ -202,10 +202,10 @@ HashMap<K, V>::get(const K &key) const {
     const long index = bucketIndexFor(key);
     Entry *current = buckets[index];
     while ( current != nullptr ) {
-        if ( Objects::equals(current->key, key) ) {
-            return &current->value;
+        if ( Objects::equals(current->getKey(), key) ) {
+            return &current->getValue();
         }
-        current = current->next;
+        current = current->getNext();
     }
 
     return nullptr;
@@ -221,13 +221,13 @@ HashMap<K, V>::tryGet(const K &key, V *valueOut) const {
     const long index = bucketIndexFor(key);
     Entry *current = buckets[index];
     while ( current != nullptr ) {
-        if ( Objects::equals(current->key, key) ) {
+        if ( Objects::equals(current->getKey(), key) ) {
             if ( valueOut != nullptr ) {
-                *valueOut = current->value;
+                *valueOut = current->getValue();
             }
             return true;
         }
-        current = current->next;
+        current = current->getNext();
     }
 
     return false;
@@ -261,10 +261,10 @@ HashMap<K, V>::rehash(long newBucketCount) {
     for ( long i = 0; i < bucketCount; i++ ) {
         Entry *current = buckets[i];
         while ( current != nullptr ) {
-            Entry *next = current->next;
-            const size_t hashValue = hashKeyValue(current->key);
+            Entry *next = current->getNext();
+            const size_t hashValue = hashKeyValue(current->getKey());
             const long newIndex = static_cast<long>(hashValue % static_cast<size_t>(newBucketCount));
-            current->next = newBuckets[newIndex];
+            current->setNext(newBuckets[newIndex]);
             newBuckets[newIndex] = current;
             current = next;
         }
@@ -288,11 +288,11 @@ HashMap<K, V>::put(const K &key, const V &value) {
     const long index = bucketIndexFor(key);
     Entry *current = buckets[index];
     while ( current != nullptr ) {
-        if ( Objects::equals(current->key, key) ) {
-            current->value = value;
+        if ( Objects::equals(current->getKey(), key) ) {
+            current->setValue(value);
             return true;
         }
-        current = current->next;
+        current = current->getNext();
     }
 
     Entry *entry = new Entry(key, value, buckets[index]);
@@ -320,18 +320,18 @@ HashMap<K, V>::remove(const K &key) {
     Entry *current = buckets[index];
     Entry *previous = nullptr;
     while ( current != nullptr ) {
-        if ( Objects::equals(current->key, key) ) {
+        if ( Objects::equals(current->getKey(), key) ) {
             if ( previous == nullptr ) {
-                buckets[index] = current->next;
+                buckets[index] = current->getNext();
             } else {
-                previous->next = current->next;
+                previous->setNext(current->getNext());
             }
             delete current;
             elementCount--;
             return true;
         }
         previous = current;
-        current = current->next;
+        current = current->getNext();
     }
 
     return false;

@@ -81,12 +81,12 @@ RaytracerDisplay::showImage(const uint8_t *rgb, int width, int height, int text,
         *vgaSeconds = elapsedSeconds(started, finished);
         return 1;
     }
-    if (standard->count > 256) {
+    if (standard->getCount() > 256) {
         timespec started;
         clock_gettime(CLOCK_MONOTONIC, &started);
         uint8_t *converted = nullptr;
         const uint8_t *pixels = rgb;
-        if (standard->count == 65536 && colorMode != NEAREST) {
+        if (standard->getCount() == 65536 && colorMode != NEAREST) {
             size_t bytes = (size_t)width * (size_t)height * 3;
             converted = (uint8_t *)malloc(bytes);
             if (converted) {
@@ -109,7 +109,7 @@ RaytracerDisplay::showImage(const uint8_t *rgb, int width, int height, int text,
     if (ok) {
         Dithering::Palette optimized;
         const Dithering::Palette *palette = standard;
-        if (RaytracerPalette::usesOptimizedPalette(colorMode) && standard->count == 256) {
+        if (RaytracerPalette::usesOptimizedPalette(colorMode) && standard->getCount() == 256) {
             if (Dithering::optimizePalette(rgb, (unsigned)width, (unsigned)height, 256, &optimized)) {
                 palette = &optimized;
             }
@@ -122,8 +122,8 @@ RaytracerDisplay::showImage(const uint8_t *rgb, int width, int height, int text,
             shown->custom = palette == &optimized;
             timespec started;
             clock_gettime(CLOCK_MONOTONIC, &started);
-            if (palette->count == 256) {
-                vga_setpalvec(0, 256, (int *)palette->rgb);
+            if (palette->getCount() == 256) {
+                vga_setpalvec(0, 256, (int *)palette->getRgb());
             }
             int last = -1;
             for (int y = 0; y < height; y++) {

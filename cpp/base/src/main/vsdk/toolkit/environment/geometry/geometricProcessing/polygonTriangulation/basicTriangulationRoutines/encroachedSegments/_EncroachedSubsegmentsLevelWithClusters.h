@@ -96,8 +96,8 @@ public:
    */
   Point refinementPointImpl(const Edge& edge)
   {
-    this->startVertex = edge.first->vertex(Tr::cw (edge.second));
-    this->endVertex = edge.first->vertex(Tr::ccw(edge.second));
+    this->startVertex = edge.getFirst()->vertex(Tr::cw (edge.getSecond()));
+    this->endVertex = edge.getFirst()->vertex(Tr::ccw(edge.getSecond()));
 
     startVertexHasACluster = false;
     endVertexHasACluster = false;
@@ -176,12 +176,12 @@ public:
     _RefinementPointStatus status = PERMITTED;
 
     // r_g^2. p is the circumcenter of zone.parentFace.
-    const double& squaredRg = shortestEdgeSquaredLength(z.parentFace);
+    const double& squaredRg = shortestEdgeSquaredLength(z.getParentFace());
 
-    for(long k = 0; k < z.boundaryEdges.size(); ++k)
+    for(long k = 0; k < z.getBoundaryEdges().size(); ++k)
       {
-        const FaceHandle& fh = z.boundaryEdges.get(k).first;
-        const int& i = z.boundaryEdges.get(k).second;
+        const FaceHandle& fh = z.getBoundaryEdges().get(k).getFirst();
+        const int& i = z.getBoundaryEdges().get(k).getSecond();
 
         if(fh->isConstrained(i) &&
            this->encroachmentCriterion.isEncroached(this->constrainedTriangulation, fh, i, p))
@@ -235,7 +235,7 @@ private:
     if( conditionB || conditionsCOrE )
       return true;
 
-    const bool conditionA = cluster.squaredRmin >= squaredRg;
+    const bool conditionA = cluster.getSquaredRmin() >= squaredRg;
     return conditionA;
   }
 
@@ -283,7 +283,7 @@ private:
         const Point midpoint = _PlanarConstructions::midpoint(a, b);
 
         Vector2Dd shellRadiusVector = midpoint.subtract(a).multiply(
-            java::Math::sqrt(c.minimumSquaredLength /
+            java::Math::sqrt(c.getMinimumSquaredLength() /
                              _PlanarConstructions::squaredDistance(a, b)));
 
         Point innerShellPoint = a.add(shellRadiusVector), outerShellPoint(innerShellPoint);

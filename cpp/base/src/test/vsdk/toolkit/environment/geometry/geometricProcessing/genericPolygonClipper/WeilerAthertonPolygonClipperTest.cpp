@@ -44,8 +44,8 @@ TEST(WeilerAthertonPolygonClipperTest, HandlesCollapsedContours)
     degenerate.addVertex(0, 0);
     degenerate.addVertex(0, 0);
     clipper.clipPolygons(&clip, &degenerate, &inner, &outer);
-    for (long i = 0; i < inner.loops.size(); ++i) {
-        EXPECT_EQ(0, inner.loops.get(i)->vertices.size());
+    for (long i = 0; i < inner.getLoops().size(); ++i) {
+        EXPECT_EQ(0, inner.getLoops().get(i)->getVertices().size());
     }
 }
 
@@ -82,7 +82,7 @@ static void addStar(
     }
     for ( i = 0; i < n; i++ ) {
         const Vertex2D v = vertexes.get(hole ? n - 1 - i : i);
-        polygon.addVertex(v.x, v.y);
+        polygon.addVertex(v.getX(), v.getY());
     }
 }
 
@@ -139,13 +139,13 @@ static void addRectangle(Polygon2D &polygon, double x0, double y0, double x1, do
 static double areaOf(const Polygon2D &polygon)
 {
     double area = 0;
-    for ( long int i = 0; i < polygon.loops.size(); i++ ) {
-        const _Polygon2DContour *contour = polygon.loops.get(i);
-        const long int n = contour->vertices.size();
+    for ( long int i = 0; i < polygon.getLoops().size(); i++ ) {
+        const _Polygon2DContour *contour = polygon.getLoops().get(i);
+        const long int n = contour->getVertices().size();
         for ( long int j = 0; j < n; j++ ) {
-            const Vertex2D a = contour->vertices.get(j);
-            const Vertex2D b = contour->vertices.get((j + 1) % n);
-            area += (a.x*b.y - b.x*a.y)/2;
+            const Vertex2D a = contour->getVertices().get(j);
+            const Vertex2D b = contour->getVertices().get((j + 1) % n);
+            area += (a.getX()*b.getY() - b.getX()*a.getY())/2;
         }
     }
     return area;
@@ -173,13 +173,13 @@ TEST(WeilerAthertonPolygonClipperTest, ClipsRectanglesAtDifferentScales)
 static bool contains(const Polygon2D &polygon, double x, double y)
 {
     bool inside = false;
-    for ( long int i = 0; i < polygon.loops.size(); i++ ) {
-        const _Polygon2DContour *contour = polygon.loops.get(i);
-        const long int n = contour->vertices.size();
+    for ( long int i = 0; i < polygon.getLoops().size(); i++ ) {
+        const _Polygon2DContour *contour = polygon.getLoops().get(i);
+        const long int n = contour->getVertices().size();
         for ( long int j = 0; j < n; j++ ) {
-            const Vertex2D a = contour->vertices.get(j);
-            const Vertex2D b = contour->vertices.get((j + 1) % n);
-            if ( (a.y > y) != (b.y > y) && x < (b.x - a.x)*(y - a.y)/(b.y - a.y) + a.x ) {
+            const Vertex2D a = contour->getVertices().get(j);
+            const Vertex2D b = contour->getVertices().get((j + 1) % n);
+            if ( (a.getY() > y) != (b.getY() > y) && x < (b.getX() - a.getX())*(y - a.getY())/(b.getY() - a.getY()) + a.getX() ) {
                 inside = !inside;
             }
         }
@@ -189,18 +189,18 @@ static bool contains(const Polygon2D &polygon, double x, double y)
 
 static bool isNearBorder(const Polygon2D &polygon, double x, double y)
 {
-    for ( long int i = 0; i < polygon.loops.size(); i++ ) {
-        const _Polygon2DContour *contour = polygon.loops.get(i);
-        const long int n = contour->vertices.size();
+    for ( long int i = 0; i < polygon.getLoops().size(); i++ ) {
+        const _Polygon2DContour *contour = polygon.getLoops().get(i);
+        const long int n = contour->getVertices().size();
         for ( long int j = 0; j < n; j++ ) {
-            const Vertex2D a = contour->vertices.get(j);
-            const Vertex2D b = contour->vertices.get((j + 1) % n);
-            const double dx = b.x - a.x;
-            const double dy = b.y - a.y;
-            double t = ((x - a.x)*dx + (y - a.y)*dy)/(dx*dx + dy*dy);
+            const Vertex2D a = contour->getVertices().get(j);
+            const Vertex2D b = contour->getVertices().get((j + 1) % n);
+            const double dx = b.getX() - a.getX();
+            const double dy = b.getY() - a.getY();
+            double t = ((x - a.getX())*dx + (y - a.getY())*dy)/(dx*dx + dy*dy);
             t = t < 0 ? 0 : t > 1 ? 1 : t;
-            const double ex = a.x + t*dx - x;
-            const double ey = a.y + t*dy - y;
+            const double ex = a.getX() + t*dx - x;
+            const double ey = a.getY() + t*dy - y;
             if ( ex*ex + ey*ey < MARGIN*MARGIN ) {
                 return true;
             }
@@ -358,14 +358,14 @@ static double diagonalOf(const Polygon2D &a, const Polygon2D &b)
     double minX = 1e300, maxX = -1e300, minY = 1e300, maxY = -1e300;
     const Polygon2D *polygons[] = {&a, &b};
     for ( int p = 0; p < 2; p++ ) {
-        for ( long int i = 0; i < polygons[p]->loops.size(); i++ ) {
-            const _Polygon2DContour *contour = polygons[p]->loops.get(i);
-            for ( long int j = 0; j < contour->vertices.size(); j++ ) {
-                const Vertex2D v = contour->vertices.get(j);
-                minX = v.x < minX ? v.x : minX;
-                maxX = v.x > maxX ? v.x : maxX;
-                minY = v.y < minY ? v.y : minY;
-                maxY = v.y > maxY ? v.y : maxY;
+        for ( long int i = 0; i < polygons[p]->getLoops().size(); i++ ) {
+            const _Polygon2DContour *contour = polygons[p]->getLoops().get(i);
+            for ( long int j = 0; j < contour->getVertices().size(); j++ ) {
+                const Vertex2D v = contour->getVertices().get(j);
+                minX = v.getX() < minX ? v.getX() : minX;
+                maxX = v.getX() > maxX ? v.getX() : maxX;
+                minY = v.getY() < minY ? v.getY() : minY;
+                maxY = v.getY() > maxY ? v.getY() : maxY;
             }
         }
     }
@@ -375,19 +375,19 @@ static double diagonalOf(const Polygon2D &a, const Polygon2D &b)
 static double distanceToBorder(const Polygon2D &polygon, double x, double y)
 {
     double best = 1e300;
-    for ( long int i = 0; i < polygon.loops.size(); i++ ) {
-        const _Polygon2DContour *contour = polygon.loops.get(i);
-        const long int n = contour->vertices.size();
+    for ( long int i = 0; i < polygon.getLoops().size(); i++ ) {
+        const _Polygon2DContour *contour = polygon.getLoops().get(i);
+        const long int n = contour->getVertices().size();
         for ( long int j = 0; j < n; j++ ) {
-            const Vertex2D a = contour->vertices.get(j);
-            const Vertex2D b = contour->vertices.get((j + 1) % n);
-            const double dx = b.x - a.x;
-            const double dy = b.y - a.y;
+            const Vertex2D a = contour->getVertices().get(j);
+            const Vertex2D b = contour->getVertices().get((j + 1) % n);
+            const double dx = b.getX() - a.getX();
+            const double dy = b.getY() - a.getY();
             const double length2 = dx*dx + dy*dy;
-            double t = length2 > 0 ? ((x - a.x)*dx + (y - a.y)*dy)/length2 : 0;
+            double t = length2 > 0 ? ((x - a.getX())*dx + (y - a.getY())*dy)/length2 : 0;
             t = t < 0 ? 0 : t > 1 ? 1 : t;
-            const double ex = a.x + t*dx - x;
-            const double ey = a.y + t*dy - y;
+            const double ex = a.getX() + t*dx - x;
+            const double ey = a.getY() + t*dy - y;
             const double d = sqrt(ex*ex + ey*ey);
             best = d < best ? d : best;
         }
@@ -397,7 +397,7 @@ static double distanceToBorder(const Polygon2D &polygon, double x, double y)
 
 static double sideOf(const Vertex2D &a, const Vertex2D &b, const Vertex2D &c)
 {
-    return (b.x - a.x)*(c.y - a.y) - (b.y - a.y)*(c.x - a.x);
+    return (b.getX() - a.getX())*(c.getY() - a.getY()) - (b.getY() - a.getY())*(c.getX() - a.getX());
 }
 
 // Edges that cross at a point inside both; collinear ones do not count
@@ -405,12 +405,12 @@ static int countCrossings(const Polygon2D &polygon)
 {
     java::ArrayList<Vertex2D> starts;
     java::ArrayList<Vertex2D> ends;
-    for ( long int i = 0; i < polygon.loops.size(); i++ ) {
-        const _Polygon2DContour *contour = polygon.loops.get(i);
-        const long int n = contour->vertices.size();
+    for ( long int i = 0; i < polygon.getLoops().size(); i++ ) {
+        const _Polygon2DContour *contour = polygon.getLoops().get(i);
+        const long int n = contour->getVertices().size();
         for ( long int j = 0; j < n; j++ ) {
-            starts.add(contour->vertices.get(j));
-            ends.add(contour->vertices.get((j + 1) % n));
+            starts.add(contour->getVertices().get(j));
+            ends.add(contour->getVertices().get((j + 1) % n));
         }
     }
     int crossings = 0;
@@ -420,8 +420,8 @@ static int countCrossings(const Polygon2D &polygon)
             const Vertex2D &b = ends.get(i);
             const Vertex2D &c = starts.get(j);
             const Vertex2D &d = ends.get(j);
-            const double tolerance = 1.0e-12*sqrt((b.x - a.x)*(b.x - a.x) + (b.y - a.y)*(b.y - a.y))*
-                sqrt((d.x - c.x)*(d.x - c.x) + (d.y - c.y)*(d.y - c.y));
+            const double tolerance = 1.0e-12*sqrt((b.getX() - a.getX())*(b.getX() - a.getX()) + (b.getY() - a.getY())*(b.getY() - a.getY()))*
+                sqrt((d.getX() - c.getX())*(d.getX() - c.getX()) + (d.getY() - c.getY())*(d.getY() - c.getY()));
             const double s1 = sideOf(c, d, a);
             const double s2 = sideOf(c, d, b);
             const double s3 = sideOf(a, b, c);
@@ -461,14 +461,14 @@ static int checkOperations(Polygon2D &clip, Polygon2D &subject, int samples)
     double minX = 1e300, maxX = -1e300, minY = 1e300, maxY = -1e300;
     const Polygon2D *polygons[] = {&clip, &subject};
     for ( int p = 0; p < 2; p++ ) {
-        for ( long int i = 0; i < polygons[p]->loops.size(); i++ ) {
-            const _Polygon2DContour *contour = polygons[p]->loops.get(i);
-            for ( long int j = 0; j < contour->vertices.size(); j++ ) {
-                const Vertex2D v = contour->vertices.get(j);
-                minX = v.x < minX ? v.x : minX;
-                maxX = v.x > maxX ? v.x : maxX;
-                minY = v.y < minY ? v.y : minY;
-                maxY = v.y > maxY ? v.y : maxY;
+        for ( long int i = 0; i < polygons[p]->getLoops().size(); i++ ) {
+            const _Polygon2DContour *contour = polygons[p]->getLoops().get(i);
+            for ( long int j = 0; j < contour->getVertices().size(); j++ ) {
+                const Vertex2D v = contour->getVertices().get(j);
+                minX = v.getX() < minX ? v.getX() : minX;
+                maxX = v.getX() > maxX ? v.getX() : maxX;
+                minY = v.getY() < minY ? v.getY() : minY;
+                maxY = v.getY() > maxY ? v.getY() : maxY;
             }
         }
     }
@@ -641,15 +641,15 @@ TEST(WeilerAthertonPolygonClipperTest, JoinsPiecesOverAThinStrip)
         clipper.unionPolygons(&accumulated, piece, &joined);
         EXPECT_FALSE(clipper.isLastClipAbandoned());
         EXPECT_EQ(0, countCrossings(joined));
-        for ( long int i = 0; i < accumulated.loops.size(); i++ ) {
-            delete accumulated.loops.get(i);
+        for ( long int i = 0; i < accumulated.getLoops().size(); i++ ) {
+            delete accumulated.getLoops().get(i);
         }
-        accumulated.loops.clear();
-        for ( long int i = 0; i < joined.loops.size(); i++ ) {
+        accumulated.getLoops().clear();
+        for ( long int i = 0; i < joined.getLoops().size(); i++ ) {
             accumulated.nextLoop();
-            const _Polygon2DContour *contour = joined.loops.get(i);
-            for ( long int j = 0; j < contour->vertices.size(); j++ ) {
-                accumulated.addVertex(contour->vertices.get(j).x, contour->vertices.get(j).y);
+            const _Polygon2DContour *contour = joined.getLoops().get(i);
+            for ( long int j = 0; j < contour->getVertices().size(); j++ ) {
+                accumulated.addVertex(contour->getVertices().get(j).getX(), contour->getVertices().get(j).getY());
             }
         }
     }
@@ -724,9 +724,9 @@ TEST(WeilerAthertonPolygonClipperTest, SeparatesContoursTouchingAtAVertex)
     clipper.unionPolygons(&a, &b, &both);
 
     // Assert
-    ASSERT_EQ(2, both.loops.size());
-    EXPECT_EQ(4, both.loops.get(0)->vertices.size());
-    EXPECT_EQ(4, both.loops.get(1)->vertices.size());
+    ASSERT_EQ(2, both.getLoops().size());
+    EXPECT_EQ(4, both.getLoops().get(0)->getVertices().size());
+    EXPECT_EQ(4, both.getLoops().get(1)->getVertices().size());
     EXPECT_NEAR(2.0, areaOf(both), 1.0e-12);
 }
 

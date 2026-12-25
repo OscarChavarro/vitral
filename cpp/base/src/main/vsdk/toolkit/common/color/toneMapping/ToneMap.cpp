@@ -30,9 +30,9 @@ ToneMap::gammaTableEntry(double x) {
 ColorRgb
 ToneMap::toneMappingGammaCorrection(const ColorRgb &rgb, const ToneMappingContext &toneMapOptions) {
     return ColorRgb(
-        toneMapOptions.gammaTab[0][gammaTableEntry(static_cast<double>(rgb.getR()))],
-        toneMapOptions.gammaTab[1][gammaTableEntry(static_cast<double>(rgb.getG()))],
-        toneMapOptions.gammaTab[2][gammaTableEntry(static_cast<double>(rgb.getB()))]);
+        toneMapOptions.getGammaTab(0, gammaTableEntry(static_cast<double>(rgb.getR()))),
+        toneMapOptions.getGammaTab(1, gammaTableEntry(static_cast<double>(rgb.getG()))),
+        toneMapOptions.getGammaTab(2, gammaTableEntry(static_cast<double>(rgb.getB()))));
 }
 
 ColorRgb
@@ -59,9 +59,9 @@ ToneMap::recomputeGammaTable(ToneMappingContext &toneMapOptions, int index, doub
         gamma = 1.0;
     }
     for ( int i = 0; i <= (1 << ToneMappingContext::GAMMA_TABLE_BITS); i++ ) {
-        toneMapOptions.gammaTab[index][i] =
+        toneMapOptions.setGammaTab(index, i,
             static_cast<double>(java::Math::pow(static_cast<double>(i) / static_cast<double>(1 << ToneMappingContext::GAMMA_TABLE_BITS),
-            1.0 / gamma));
+            1.0 / gamma)));
     }
 }
 
@@ -82,7 +82,7 @@ ToneMap::setActiveToneMap(ToneMap *toneMap) {
 
 ColorRgb
 ToneMap::radianceToRgb(const ColorRgb &color, const ToneMappingContext &toneMapOptions) {
-    const ColorRgb scaled = toneMapScaleForDisplay(color.multiply(toneMapOptions.powBrightnessAdjust));
+    const ColorRgb scaled = toneMapScaleForDisplay(color.multiply(toneMapOptions.getPowBrightnessAdjust()));
     const double r = scaled.getR();
     const double g = scaled.getG();
     const double b = scaled.getB();

@@ -106,11 +106,11 @@ const java::ArrayList<ProjectedPolygon*>& ProjectedSurfacesViewBuilder::buildVie
         for ( long i = 0; i < visible.size(); i++ ) {
             HiddenSurfaceRenderer::VisiblePolygon* polygon = visible.get(i);
             java::ArrayList<const void*> key;
-            key.add(polygon->face);
-            key.add(polygon->body);
-            if ( polygon->lights != nullptr ) {
-                for ( long l = 0; l < polygon->lights->size(); l++ ) {
-                    key.add((*polygon->lights).get(l));
+            key.add(polygon->getFace());
+            key.add(polygon->getBody());
+            if ( polygon->getLights() != nullptr ) {
+                for ( long l = 0; l < polygon->getLights()->size(); l++ ) {
+                    key.add((*polygon->getLights()).get(l));
                 }
             }
             ColorRgb color;
@@ -124,13 +124,13 @@ const java::ArrayList<ProjectedPolygon*>& ProjectedSurfacesViewBuilder::buildVie
             }
             if ( !found ) {
                 color = shadeFace(polygon, scene, camera,
-                    polygon->lights != nullptr ? *polygon->lights : lights);
+                    polygon->getLights() != nullptr ? *polygon->getLights() : lights);
                 ColorEntry entry;
                 entry.key = key;
                 entry.color = color;
                 colors.add(entry);
             }
-            polygons.add(new ProjectedPolygon(polygon->area, color));
+            polygons.add(new ProjectedPolygon(polygon->getArea(), color));
         }
         for ( long i = 0; i < visible.size(); i++ ) {
             delete visible.get(i);
@@ -171,10 +171,10 @@ ColorRgb ProjectedSurfacesViewBuilder::shadeFace(
     Camera* camera, java::ArrayList<Light*>& lights)
 {
     (void)scene;
-    SimpleMaterial* material = polygon->body->getMaterial();
+    SimpleMaterial* material = polygon->getBody()->getMaterial();
     SimpleMaterial defaultMaterial = Scene::defaultMaterial();
-    Vector3Dd normal = polygon->worldPlane.getNormal();
-    Vector3Dd center = faceCenter(polygon->face, polygon->body);
+    Vector3Dd normal = polygon->getWorldPlane().getNormal();
+    Vector3Dd center = faceCenter(polygon->getFace(), polygon->getBody());
     Vector3Dd toEye;
 
     if ( material == nullptr ) {
@@ -186,7 +186,7 @@ ColorRgb ProjectedSurfacesViewBuilder::shadeFace(
     else {
         toEye = camera->getPosition().subtract(center).normalized();
     }
-    if ( polygon->lights == nullptr && lights.isEmpty() ) {
+    if ( polygon->getLights() == nullptr && lights.isEmpty() ) {
         // Without lights, a light at the eye
         double factor = std::fabs(normal.dotProduct(toEye));
         ColorRgb diffuse = material->getDiffuse();
@@ -196,11 +196,11 @@ ColorRgb ProjectedSurfacesViewBuilder::shadeFace(
     }
 
     RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
-    hit.point = center;
-    hit.normal = normal;
+    hit.setPoint(center);
+    hit.setNormal(normal);
     java::ArrayList<SimpleBody*> noBodies;
     ColorRgb color = shader.shadeLocal(&hit, toEye.x(), toEye.y(), toEye.z(),
-        lights, PreparedSimpleScene(noBodies), SurfaceAppearance(material), &workspace).color;
+        lights, PreparedSimpleScene(noBodies), SurfaceAppearance(material), &workspace).getColor();
     return ColorRgb(clamp(color.r()), clamp(color.g()), clamp(color.b()));
 }
 
@@ -215,20 +215,20 @@ Vector3Dd ProjectedSurfacesViewBuilder::faceCenter(
     double z = 0.0;
     int n = 0;
 
-    for ( long i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        if ( loop == nullptr || loop->boundaryStartHalfEdge == nullptr ) {
+    for ( long i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        if ( loop == nullptr || loop->getBoundaryStartHalfEdge() == nullptr ) {
             continue;
         }
-        _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* heStart = he;
         do {
-            if ( he == nullptr || he->startingVertex == nullptr ) {
+            if ( he == nullptr || he->getStartingVertex() == nullptr ) {
                 break;
             }
-            x += he->startingVertex->position.x();
-            y += he->startingVertex->position.y();
-            z += he->startingVertex->position.z();
+            x += he->getStartingVertex()->getPosition().x();
+            y += he->getStartingVertex()->getPosition().y();
+            z += he->getStartingVertex()->getPosition().z();
             n++;
             he = he->next();
         } while ( he != heStart );

@@ -374,25 +374,25 @@ Tube::fillSurfaceData(const Ray& ray, double t, int surface,
     }
 
     if ( outData->needsPoint() ) {
-        outData->point = p;
+        outData->setPoint(p);
         outData->markDetailAvailable(RayHit::DETAIL_POINT);
     }
     if ( outData->needsNormal() ) {
-        outData->normal = normal;
+        outData->setNormal(normal);
         outData->markDetailAvailable(RayHit::DETAIL_NORMAL);
     }
     if ( outData->needsTangent() ) {
-        outData->tangent = Vector3Dd(-s, c, 0);
+        outData->setTangent(Vector3Dd(-s, c, 0));
         outData->markDetailAvailable(RayHit::DETAIL_TANGENT);
     }
     if ( outData->needsTextureCoordinates() ) {
-        outData->u = angle / (2 * java::Math::PI);
+        outData->setU(angle / (2 * java::Math::PI));
         if ( surface == SURFACE_TOP || surface == SURFACE_BOTTOM ) {
-            outData->v = (rho - internalRadius) /
-                (externalRadius - internalRadius);
+            outData->setV((rho - internalRadius) /
+                (externalRadius - internalRadius));
         }
         else {
-            outData->v = height > 0 ? p.z() / height : 0;
+            outData->setV(height > 0 ? p.z() / height : 0);
         }
         outData->markDetailAvailable(RayHit::DETAIL_UV);
     }
@@ -404,16 +404,16 @@ bool
 Tube::validateQuery(const Ray& ray, const RayCrossingQuery& query,
     RayFirstHitStatus& failure) const
 {
-    if ( java::Double::isNaN(query.minT) || java::Double::isNaN(query.maxT) ||
-         query.minT > query.maxT ||
-         !java::Double::isFinite(query.minimumChordSquared) ||
-         query.minimumChordSquared < 0 ||
-         java::Double::isNaN(query.minimumExteriorApproach) ) {
+    if ( java::Double::isNaN(query.getMinT()) || java::Double::isNaN(query.getMaxT()) ||
+         query.getMinT() > query.getMaxT() ||
+         !java::Double::isFinite(query.getMinimumChordSquared()) ||
+         query.getMinimumChordSquared() < 0 ||
+         java::Double::isNaN(query.getMinimumExteriorApproach()) ) {
         failure = RayFirstHitStatus::InvalidInput;
         return true;
     }
-    if ( query.minimumChordSquared != 0 ||
-         query.minimumExteriorApproach != java::Double::NEGATIVE_INFINITY ) {
+    if ( query.getMinimumChordSquared() != 0 ||
+         query.getMinimumExteriorApproach() != java::Double::NEGATIVE_INFINITY ) {
         failure = RayFirstHitStatus::Unsupported;
         return true;
     }
@@ -447,7 +447,7 @@ Tube::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
 
     if ( isWasher() ) {
         double t = washerHit(ray.getOrigin(), ray.getDirection());
-        if ( !java::Double::isNaN(t) && t >= query.minT && t <= query.maxT ) {
+        if ( !java::Double::isNaN(t) && t >= query.getMinT() && t <= query.getMaxT() ) {
             sink.crossing(RayCrossing(t, this, RayCrossingKind::Tangent));
         }
         return RayCrossingSupport::Supported;
@@ -465,10 +465,10 @@ Tube::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
     for ( int i = 0; i < n; i++ ) {
         double entry = intervals[i].start;
         double exit = intervals[i].end;
-        if ( entry >= query.minT && entry <= query.maxT ) {
+        if ( entry >= query.getMinT() && entry <= query.getMaxT() ) {
             sink.crossing(RayCrossing(entry, this, RayCrossingKind::Entering));
         }
-        if ( exit >= query.minT && exit <= query.maxT ) {
+        if ( exit >= query.getMinT() && exit <= query.getMaxT() ) {
             sink.crossing(RayCrossing(exit, this, RayCrossingKind::Leaving));
         }
     }
@@ -494,10 +494,10 @@ Tube::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
     // strictly after a parameter slightly smaller than minT
     int surface = SURFACE_NONE;
     double t = firstSurfaceHit(ray,
-        java::Math::nextAfter(query.minT, java::Double::NEGATIVE_INFINITY),
+        java::Math::nextAfter(query.getMinT(), java::Double::NEGATIVE_INFINITY),
         surface);
 
-    if ( java::Double::isNaN(t) || t > query.maxT ) {
+    if ( java::Double::isNaN(t) || t > query.getMaxT() ) {
         return RayFirstHitStatus::Miss;
     }
     if ( boundary != nullptr ) {
@@ -522,26 +522,26 @@ Tube::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
     if ( hit != nullptr ) {
         hit->clear();
     }
-    if ( hit == nullptr || boundary.geometry != this ||
-         !java::Double::isFinite(boundary.t) ) {
+    if ( hit == nullptr || boundary.getGeometry() != this ||
+         !java::Double::isFinite(boundary.getT()) ) {
         return RayFirstHitStatus::InvalidInput;
     }
     if ( boundary.getInstanceCount() != 0 ) {
         return RayFirstHitStatus::Unsupported;
     }
     RayFirstHitStatus status = queryFirstHit(ray,
-        RayCrossingQuery(boundary.t, boundary.t), nullptr);
+        RayCrossingQuery(boundary.getT(), boundary.getT()), nullptr);
     if ( status != RayFirstHitStatus::Hit ) {
         return status;
     }
-    hit->setHitDistance(boundary.t);
+    hit->setHitDistance(boundary.getT());
     if ( hit->shouldStoreRay() ) {
-        hit->setRay(ray.withT(boundary.t));
+        hit->setRay(ray.withT(boundary.getT()));
     }
-    doExtraInformation(ray, boundary.t, hit);
-    if ( boundary.normalReversed && hit->needsNormal() &&
+    doExtraInformation(ray, boundary.getT(), hit);
+    if ( boundary.isNormalReversed() && hit->needsNormal() &&
          (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL) != 0 ) {
-        hit->normal = hit->normal.multiply(-1);
+        hit->setNormal(hit->getNormal().multiply(-1));
     }
     return RayFirstHitStatus::Hit;
 }
@@ -551,7 +551,7 @@ Tube::classifyRay(const Ray& ray, const RayCrossingQuery& query,
     RaySolidClassification& result) const
 {
     result.clear();
-    if ( query.minT >= query.maxT ) {
+    if ( query.getMinT() >= query.getMaxT() ) {
         return RaySolidQueryStatus::InvalidInput;
     }
     RayFirstHitStatus invalid;
@@ -568,22 +568,22 @@ Tube::classifyRay(const Ray& ray, const RayCrossingQuery& query,
     bool startsInside = false;
 
     for ( int i = 0; i < n; i++ ) {
-        if ( query.minT > intervals[i].start &&
-             query.minT <= intervals[i].end ) {
+        if ( query.getMinT() > intervals[i].start &&
+             query.getMinT() <= intervals[i].end ) {
             startsInside = true;
         }
     }
-    result.insideSegments.add(startsInside);
+    result.getInsideSegments().add(startsInside);
     for ( int i = 0; i < n; i++ ) {
         double entry = intervals[i].start;
         double exit = intervals[i].end;
-        if ( entry >= query.minT && entry <= query.maxT ) {
-            result.boundaries.add(RaySolidBoundary(entry, this));
-            result.insideSegments.add(true);
+        if ( entry >= query.getMinT() && entry <= query.getMaxT() ) {
+            result.getBoundaries().add(RaySolidBoundary(entry, this));
+            result.getInsideSegments().add(true);
         }
-        if ( exit >= query.minT && exit <= query.maxT ) {
-            result.boundaries.add(RaySolidBoundary(exit, this));
-            result.insideSegments.add(false);
+        if ( exit >= query.getMinT() && exit <= query.getMaxT() ) {
+            result.getBoundaries().add(RaySolidBoundary(exit, this));
+            result.getInsideSegments().add(false);
         }
     }
     return RaySolidQueryStatus::Supported;
@@ -722,12 +722,12 @@ int Tube::splitFaceIntoFan(PolyhedralBoundedSolid* solid, int faceId,
     const Vector3Dd& center)
 {
     _PolyhedralBoundedSolidFace* face = solid->findFace(faceId);
-    if ( face == nullptr || face->boundariesList.size() <= 0 ) {
+    if ( face == nullptr || face->getBoundariesList().size() <= 0 ) {
         return 0;
     }
 
-    _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(0);
-    _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+    _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(0);
+    _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
     if ( start == nullptr ) {
         return 0;
     }
@@ -735,7 +735,7 @@ int Tube::splitFaceIntoFan(PolyhedralBoundedSolid* solid, int faceId,
     java::ArrayList<int> ringVertexIds;
     _PolyhedralBoundedSolidHalfEdge* he = start;
     do {
-        ringVertexIds.add(he->startingVertex->id);
+        ringVertexIds.add(he->getStartingVertex()->getId());
         he = he->next();
     } while ( he != start );
 
@@ -779,11 +779,11 @@ int Tube::findFaceWithVertices(PolyhedralBoundedSolid* solid,
         if ( face == nullptr ) {
             continue;
         }
-        for ( j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(j);
+        for ( j = 0; j < face->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(j);
             if ( loop->firstHalfEdgeAtVertex(vertexId1) != nullptr &&
                  loop->firstHalfEdgeAtVertex(vertexId2) != nullptr ) {
-                return face->id;
+                return face->getId();
             }
         }
     }

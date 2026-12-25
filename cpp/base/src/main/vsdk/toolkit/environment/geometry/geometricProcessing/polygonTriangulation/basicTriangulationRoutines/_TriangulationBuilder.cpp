@@ -27,7 +27,7 @@ class TriangulationPieceIndex {
 
     double center(long index, bool x) const {
         const _ConstraintPiece& p = pieces.get(index);
-        return x ? p.getStart().x / 2 + p.getEnd().x / 2 : p.getStart().y / 2 + p.getEnd().y / 2;
+        return x ? p.getStart().x() / 2 + p.getEnd().x() / 2 : p.getStart().y() / 2 + p.getEnd().y() / 2;
     }
 
     int build(long begin, long end) {
@@ -40,16 +40,16 @@ class TriangulationPieceIndex {
             const _ConstraintPiece& p = pieces.get(order[i]);
             const Vector2Dd& a = p.getStart();
             const Vector2Dd& b = p.getEnd();
-            const double dx = b.x - a.x;
-            const double dy = b.y - a.y;
+            const double dx = b.x() - a.x();
+            const double dy = b.y() - a.y();
             const double length = java::Math::sqrt(dx * dx + dy * dy);
-            const double magnitude = java::Math::max(java::Math::max(java::Math::abs(a.x), java::Math::abs(a.y)),
-                java::Math::max(java::Math::abs(b.x), java::Math::abs(b.y)));
+            const double magnitude = java::Math::max(java::Math::max(java::Math::abs(a.x()), java::Math::abs(a.y())),
+                java::Math::max(java::Math::abs(b.x()), java::Math::abs(b.y())));
             const double margin = 2.0e-12 * (length + magnitude);
-            const double minX = java::Math::min(a.x, b.x) - margin;
-            const double maxX = java::Math::max(a.x, b.x) + margin;
-            const double minY = java::Math::min(a.y, b.y) - margin;
-            const double maxY = java::Math::max(a.y, b.y) + margin;
+            const double minX = java::Math::min(a.x(), b.x()) - margin;
+            const double maxX = java::Math::max(a.x(), b.x()) + margin;
+            const double minY = java::Math::min(a.y(), b.y()) - margin;
+            const double maxY = java::Math::max(a.y(), b.y()) + margin;
             if (i == begin) {
                 node.minX = minX; node.maxX = maxX; node.minY = minY; node.maxY = maxY;
             }
@@ -92,7 +92,7 @@ class TriangulationPieceIndex {
     bool empty() const { return count == 0; }
     bool contains(int index, const Vector2Dd& p) const {
         const Node& n = nodes[index];
-        return p.x >= n.minX && p.x <= n.maxX && p.y >= n.minY && p.y <= n.maxY;
+        return p.x() >= n.minX && p.x() <= n.maxX && p.y() >= n.minY && p.y() <= n.maxY;
     }
     int left(int index) const { return nodes[index].left; }
     int right(int index) const { return nodes[index].right; }
@@ -109,7 +109,7 @@ _TriangulationBuilder::_TriangulationBuilder(const Polygon2D& polygon,
 {
     for (long i = 0; i < result.getVertexCount(); ++i) {
         const Vector2Dd& vertex = result.getVertex(i);
-        indices.putIfAbsent(_PlanarPointKey{vertex.x, vertex.y}, static_cast<int>(i));
+        indices.putIfAbsent(_PlanarPointKey{vertex.x(), vertex.y()}, static_cast<int>(i));
     }
     const long firstConstraintVertex = result.getVertexCount();
     result.setConstraintCounts(constraints.getSegmentCount(), constraints.getPointCount());
@@ -136,7 +136,7 @@ int
 _TriangulationBuilder::indexOf(const Vector2Dd& position)
 {
     const int nextIndex = static_cast<int>(result.getVertexCount());
-    const int index = indices.putIfAbsent(_PlanarPointKey{position.x, position.y}, nextIndex);
+    const int index = indices.putIfAbsent(_PlanarPointKey{position.x(), position.y()}, nextIndex);
     if (index == nextIndex) {
         result.addVertex(position);
     }
@@ -175,18 +175,18 @@ _TriangulationBuilder::isOnPiece(const Vector2Dd& point, const _ConstraintPiece&
     if (point == start || point == end) {
         return true;
     }
-    const double dx = end.x - start.x;
-    const double dy = end.y - start.y;
+    const double dx = end.x() - start.x();
+    const double dy = end.y() - start.y();
     const double length = java::Math::sqrt(dx * dx + dy * dy);
     if (length == 0.0) {
         return false;
     }
     const double magnitude = java::Math::max(
-        java::Math::max(java::Math::abs(start.x), java::Math::abs(start.y)),
-        java::Math::max(java::Math::abs(end.x), java::Math::abs(end.y)));
+        java::Math::max(java::Math::abs(start.x()), java::Math::abs(start.y())),
+        java::Math::max(java::Math::abs(end.x()), java::Math::abs(end.y())));
     const double tolerance = PIECE_TOLERANCE * (length + magnitude);
-    const double px = point.x - start.x;
-    const double py = point.y - start.y;
+    const double px = point.x() - start.x();
+    const double py = point.y() - start.y();
     const double along = (px * dx + py * dy) / length;
     const double across = (dx * py - dy * px) / length;
     return java::Math::abs(across) <= tolerance && along >= -tolerance && along <= length + tolerance;

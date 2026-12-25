@@ -59,9 +59,11 @@ public:
   /** Quality of a face, and priority of its division. */
   class Quality
   {
-  public:
+  private:
     double squaredSine;   // of the minimum angle
     double relativeSize;  // squared, 1 is the bound
+
+  public:
 
     Quality() : squaredSine(0), relativeSize(0) {}
 
@@ -86,6 +88,11 @@ public:
           return false; // q is big but not *this
       return( sine() < q.sine() );
     }
+
+    double getSquaredSine() const { return squaredSine; }
+    void setSquaredSine(double value) { squaredSine = value; }
+    double getRelativeSize() const { return relativeSize; }
+    void setRelativeSize(double value) { relativeSize = value; }
   };
 
   class IsBad: public Base::IsBad
@@ -152,22 +159,22 @@ public:
           }
         }
 
-      q.relativeSize = 0;
+      q.setRelativeSize(0);
       if( squaredSizeBound != 0 )
         {
-          q.relativeSize = maximumSquaredLength / squaredSizeBound;
+          q.setRelativeSize(maximumSquaredLength / squaredSizeBound);
             // normalized by size bound to deal
             // with size field
           if( q.size() > 1 )
             {
-              q.squaredSine = 1; // (do not compute sine)
+              q.setSquaredSine(1); // (do not compute sine)
               return OVERSIZED;
             }
         }
 
       double area = 2*_PlanarConstructions::signedArea(pa, pb, pc);
 
-      q.squaredSine = (area * area) / (maximumSquaredLength * secondMaximumSquaredLength); // (sine)
+      q.setSquaredSine((area * area) / (maximumSquaredLength * secondMaximumSquaredLength)); // (sine)
 
       if( q.sine() < this->minimumSquaredSine )
         return SKINNY;

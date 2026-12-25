@@ -99,16 +99,16 @@ TEST(SimpleBodyTest, given_everyKindOfPlacement_when_intersected_then_thePointIs
         // Assert
         ASSERT_TRUE(found);
         expectVector(ray.getOrigin().add(
-            ray.getDirection().multiply(hit.getRay()->getT())), hit.point);
-        Vector3Dd local = body.getTransformationMatrix().inverse().multiply(hit.point);
+            ray.getDirection().multiply(hit.getRay()->getT())), hit.getPoint());
+        Vector3Dd local = body.getTransformationMatrix().inverse().multiply(hit.getPoint());
         EXPECT_NEAR(1, local.length(), TOLERANCE);
         // The nearest of the two points, with the normal outwards
-        EXPECT_GT(hit.point.z(), body.getPosition().z());
-        expectVector(body.transformNormalToWorld(local), hit.normal);
-        EXPECT_NEAR(1, hit.normal.length(), TOLERANCE);
-        EXPECT_LT(hit.normal.dotProduct(ray.getDirection()), 0);
+        EXPECT_GT(hit.getPoint().z(), body.getPosition().z());
+        expectVector(body.transformNormalToWorld(local), hit.getNormal());
+        EXPECT_NEAR(1, hit.getNormal().length(), TOLERANCE);
+        EXPECT_LT(hit.getNormal().dotProduct(ray.getDirection()), 0);
         // C++ note: `transformPointToWorld` exists only in Java
-        expectVector(hit.point, body.getTransformationMatrix().multiply(local));
+        expectVector(hit.getPoint(), body.getTransformationMatrix().multiply(local));
     }
 }
 

@@ -214,7 +214,7 @@ void MCPSceneSerializer::appendParameters(java::StringBuilder& sb,
             if ( i > 0 ) {
                 sb.append(',');
             }
-            sb.append('[').append(base.get(i).x).append(',').append(base.get(i).y)
+            sb.append('[').append(base.get(i).x()).append(',').append(base.get(i).y())
                 .append(']');
         }
         sb.append("]}");
@@ -416,10 +416,10 @@ void MCPSceneSerializer::appendPatch(java::StringBuilder& sb,
         .append(ferguson ? "FERGUSON" : "BEZIER").append('"')
         .append(",\"approximationSteps\":").append(patch.getApproximationSteps());
     if ( full ) {
-        if ( ferguson && patch.contourCurve != nullptr ) {
+        if ( ferguson && patch.getContourCurve() != nullptr ) {
             // ParametricBiCubicPatch::buildFergusonPatch(contourCurve)
             sb.append(",\"contourCurve\":");
-            appendCurve(sb, *patch.contourCurve);
+            appendCurve(sb, *patch.getContourCurve());
         }
         else {
             // ParametricBiCubicPatch::buildBezierPatch(controlMeshPoints)
@@ -468,8 +468,8 @@ void MCPSceneSerializer::appendSolid(java::StringBuilder& sb,
             if ( i > 0 ) {
                 sb.append(',');
             }
-            sb.append("{\"id\":").append(vertex->id)
-                .append(",\"position\":").append(MCPJson::vector(vertex->position))
+            sb.append("{\"id\":").append(vertex->getId())
+                .append(",\"position\":").append(MCPJson::vector(vertex->getPosition()))
                 .append('}');
         }
         sb.append("],\"faces\":[");
@@ -478,14 +478,14 @@ void MCPSceneSerializer::appendSolid(java::StringBuilder& sb,
             if ( i > 0 ) {
                 sb.append(',');
             }
-            sb.append("{\"id\":").append(face->id).append(",\"loops\":[");
-            for ( int j = 0; j < face->boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(j);
+            sb.append("{\"id\":").append(face->getId()).append(",\"loops\":[");
+            for ( int j = 0; j < face->getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(j);
                 if ( j > 0 ) {
                     sb.append(',');
                 }
                 sb.append('[');
-                _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+                _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
                 _PolyhedralBoundedSolidHalfEdge* he = start;
                 bool firstVertex = true;
                 while ( he != nullptr ) {
@@ -493,7 +493,7 @@ void MCPSceneSerializer::appendSolid(java::StringBuilder& sb,
                         sb.append(',');
                     }
                     firstVertex = false;
-                    sb.append(he->startingVertex->id);
+                    sb.append(he->getStartingVertex()->getId());
                     he = he->next();
                     if ( he == start ) {
                         break;

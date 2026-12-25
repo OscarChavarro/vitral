@@ -43,7 +43,7 @@ RaySolidQueryStatus CsgRothRayClassifier::classify(const CsgExpression& expressi
     result.clear();
     RaySolidQueryStatus status=CsgRayLeafQuery::query(expression,ray,query,workspace,result.getLeaves());
     if (status==RaySolidQueryStatus::Supported)
-        status=CsgRayEventQuery::validate(result.getLeaves(),workspace.cursors);
+        status=CsgRayEventQuery::validate(result.getLeaves(),workspace.getCursors());
     if (status==RaySolidQueryStatus::Supported) status=combine(expression,workspace,result);
     if (status==RaySolidQueryStatus::Supported && !result.getVersions().capture(expression))
         status=RaySolidQueryStatus::Indeterminate;
@@ -55,31 +55,31 @@ RaySolidQueryStatus CsgRothRayClassifier::combine(const CsgExpression& expressio
     CsgRayWorkspace& workspace, CsgRayClassification& result)
 {
     const CsgRayLeafBatch& leaves=result.getLeaves();
-    java::ArrayList<bool>& states=workspace.states;
-    java::ArrayList<bool>& previous=workspace.previous;
-    java::ArrayList<bool>& trial=workspace.trial;
+    java::ArrayList<bool>& states=workspace.getStates();
+    java::ArrayList<bool>& previous=workspace.getPrevious();
+    java::ArrayList<bool>& trial=workspace.getTrial();
     // Read several times per boundary: as postfix code, unless it is too deep
-    const bool compiled=workspace.membership.compile(expression);
+    const bool compiled=workspace.getMembership().compile(expression);
     const auto isInside=[&expression,&workspace,compiled](const java::ArrayList<bool>& leafStates) {
-        return compiled ? workspace.membership.isInside(leafStates) :
+        return compiled ? workspace.getMembership().isInside(leafStates) :
             CsgRothRayClassifier::isInside(expression,leafStates);
     };
     states.clear(); previous.clear(); trial.clear();
     for (long int i=0;i<leaves.size();++i) {
-        const bool initial=leaves.get(i)->getClassification().insideSegments.get(0);
+        const bool initial=leaves.get(i)->getClassification().getInsideSegments().get(0);
         if (!states.add(initial) || !previous.add(initial) || !trial.add(initial))
             return RaySolidQueryStatus::Indeterminate;
     }
     RaySolidClassification& solid=result.getSolid();
     bool inside=isInside(states);
-    if (!solid.insideSegments.add(inside)) return RaySolidQueryStatus::Indeterminate;
+    if (!solid.getInsideSegments().add(inside)) return RaySolidQueryStatus::Indeterminate;
     double t=0;
-    java::ArrayList<CsgRayEventReference>& group=workspace.group;
-    while (CsgRayEventQuery::nextGroup(leaves,workspace.cursors,t,group)) {
+    java::ArrayList<CsgRayEventReference>& group=workspace.getGroup();
+    while (CsgRayEventQuery::nextGroup(leaves,workspace.getCursors(),t,group)) {
         for (long int i=0;i<states.size();++i) previous.set(i,states.get(i));
         for (long int k=0;k<group.size();++k)
-            states.set(group.get(k).leafIndex,
-                leaves.get(group.get(k).leafIndex)->getClassification().insideSegments.get(group.get(k).boundaryIndex+1));
+            states.set(group.get(k).getLeafIndex(),
+                leaves.get(group.get(k).getLeafIndex())->getClassification().getInsideSegments().get(group.get(k).getBoundaryIndex()+1));
         const bool next=isInside(states);
         if (next==inside) continue;
         // Owners are the leaves whose transition in this group, applied alone
@@ -91,8 +91,8 @@ RaySolidQueryStatus CsgRothRayClassifier::combine(const CsgExpression& expressio
         long int source=0;
         for (int pass=0;pass<2 && ownerCount==0;++pass) {
             for (long int k=0;k<group.size();++k) {
-                const long int leaf=group.get(k).leafIndex;
-                if (k+1<group.size() && group.get(k+1).leafIndex==leaf) continue;
+                const long int leaf=group.get(k).getLeafIndex();
+                if (k+1<group.size() && group.get(k+1).getLeafIndex()==leaf) continue;
                 if (states.get(leaf)==previous.get(leaf)) continue;
                 if (pass==0) {
                     for (long int i=0;i<previous.size();++i) trial.set(i,previous.get(i));
@@ -107,10 +107,10 @@ RaySolidQueryStatus CsgRothRayClassifier::combine(const CsgExpression& expressio
         const CsgRayEventReference& reference=group.get(source);
         // Append an empty boundary and assign into it, so the slot's
         // provenance storage is reused instead of copied by value.
-        if (!solid.boundaries.add(RayBoundary()) || !solid.insideSegments.add(next))
+        if (!solid.getBoundaries().add(RayBoundary()) || !solid.getInsideSegments().add(next))
             return RaySolidQueryStatus::Indeterminate;
-        solid.boundaries.get(solid.boundaries.size()-1)=
-            leaves.get(reference.leafIndex)->getClassification().boundaries.get(reference.boundaryIndex);
+        solid.getBoundaries().get(solid.getBoundaries().size()-1)=
+            leaves.get(reference.getLeafIndex())->getClassification().getBoundaries().get(reference.getBoundaryIndex());
         inside=next;
     }
     return RaySolidQueryStatus::Supported;

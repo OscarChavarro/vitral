@@ -42,8 +42,8 @@ TreeMap<K, V>::copyFrom(const TreeMap<K, V> &other)
 {
     entries.ensureCapacity(other.entries.size());
     for ( long i = 0; i < other.entries.size(); i++ ) {
-        entries.add(new _TreeMapEntry<K, V>(other.entries.get(i)->key,
-            other.entries.get(i)->value));
+        entries.add(new _TreeMapEntry<K, V>(other.entries.get(i)->getKey(),
+            other.entries.get(i)->getValue()));
     }
 }
 
@@ -58,7 +58,7 @@ TreeMap<K, V>::lowerBound(const K &key) const
     long high = entries.size();
     while ( low < high ) {
         long middle = low + (high - low) / 2;
-        if ( _naturalOrderLess(entries.get(middle)->key, key) ) {
+        if ( _naturalOrderLess(entries.get(middle)->getKey(), key) ) {
             low = middle + 1;
         }
         else {
@@ -76,7 +76,7 @@ long
 TreeMap<K, V>::indexOf(const K &key) const
 {
     long index = lowerBound(key);
-    if ( index < entries.size() && !_naturalOrderLess(key, entries.get(index)->key) ) {
+    if ( index < entries.size() && !_naturalOrderLess(key, entries.get(index)->getKey()) ) {
         return index;
     }
     return -1;
@@ -121,7 +121,7 @@ TreeMap<K, V>::get(const K &key)
     if ( index < 0 ) {
         return nullptr;
     }
-    return &entries.get(index)->value;
+    return &entries.get(index)->getValue();
 }
 
 template <class K, class V>
@@ -132,7 +132,7 @@ TreeMap<K, V>::get(const K &key) const
     if ( index < 0 ) {
         return nullptr;
     }
-    return &entries.get(index)->value;
+    return &entries.get(index)->getValue();
 }
 
 template <class K, class V>
@@ -143,7 +143,7 @@ TreeMap<K, V>::getOrDefault(const K &key, const V &defaultValue) const
     if ( index < 0 ) {
         return defaultValue;
     }
-    return entries.get(index)->value;
+    return entries.get(index)->getValue();
 }
 
 template <class K, class V>
@@ -151,8 +151,8 @@ bool
 TreeMap<K, V>::put(const K &key, const V &value)
 {
     long index = lowerBound(key);
-    if ( index < entries.size() && !_naturalOrderLess(key, entries.get(index)->key) ) {
-        entries.get(index)->value = value;
+    if ( index < entries.size() && !_naturalOrderLess(key, entries.get(index)->getKey()) ) {
+        entries.get(index)->setValue(value);
         return false;
     }
     _TreeMapEntry<K, V> *entry = new _TreeMapEntry<K, V>(key, value);
@@ -170,8 +170,8 @@ V &
 TreeMap<K, V>::putIfAbsent(const K &key, const V &value)
 {
     long index = lowerBound(key);
-    if ( index < entries.size() && !_naturalOrderLess(key, entries.get(index)->key) ) {
-        return entries.get(index)->value;
+    if ( index < entries.size() && !_naturalOrderLess(key, entries.get(index)->getKey()) ) {
+        return entries.get(index)->getValue();
     }
     _TreeMapEntry<K, V> *entry = new _TreeMapEntry<K, V>(key, value);
     if ( index == entries.size() ) {
@@ -180,7 +180,7 @@ TreeMap<K, V>::putIfAbsent(const K &key, const V &value)
     else {
         entries.add(index, entry);
     }
-    return entry->value;
+    return entry->getValue();
 }
 
 template <class K, class V>
@@ -202,7 +202,7 @@ TreeMap<K, V>::keySet() const
 {
     TreeSet<K> keys;
     for ( long i = 0; i < entries.size(); i++ ) {
-        keys.add(entries.get(i)->key);
+        keys.add(entries.get(i)->getKey());
     }
     return keys;
 }
@@ -214,7 +214,7 @@ TreeMap<K, V>::values() const
     ArrayList<V> result;
     result.ensureCapacity(entries.size());
     for ( long i = 0; i < entries.size(); i++ ) {
-        result.add(entries.get(i)->value);
+        result.add(entries.get(i)->getValue());
     }
     return result;
 }

@@ -89,11 +89,11 @@ TEST(ParametricBiCubicPatchTest, RayHittingThePlanarPatchInteriorReportsExactHit
     // Assert
     ASSERT_TRUE(intersects);
     EXPECT_NEAR(hit.getHitDistance(), 5.0, EPS);
-    EXPECT_LT(hit.point.subtract(Vector3Dd(0.3, 0.6, 0)).length(), EPS);
-    EXPECT_NEAR(hit.normal.z(), 1.0, EPS);
-    EXPECT_NEAR(hit.u, 0.3, EPS);
-    EXPECT_NEAR(hit.v, 0.6, EPS);
-    EXPECT_NEAR(hit.tangent.x(), 1.0, EPS);
+    EXPECT_LT(hit.getPoint().subtract(Vector3Dd(0.3, 0.6, 0)).length(), EPS);
+    EXPECT_NEAR(hit.getNormal().z(), 1.0, EPS);
+    EXPECT_NEAR(hit.getU(), 0.3, EPS);
+    EXPECT_NEAR(hit.getV(), 0.6, EPS);
+    EXPECT_NEAR(hit.getTangent().x(), 1.0, EPS);
 }
 
 TEST(ParametricBiCubicPatchTest, RayMissingOrPointingAwayFromThePlanarPatchReportsNoHit) {
@@ -170,9 +170,9 @@ TEST(ParametricBiCubicPatchTest, RaysAimedAtSurfacePointsOfCurvedPatchesHitTheSu
                     // beyond the aimed point, and its (u, v) are coherent
                     ASSERT_TRUE(intersects);
                     EXPECT_LE(hit.getHitDistance(), targetDistance + 1.0e-6);
-                    Vector3Dd onSurface = evaluate(patch, hit.u, hit.v);
-                    EXPECT_LT(onSurface.subtract(hit.point).length(), 1.0e-6);
-                    EXPECT_LE(hit.normal.dotProduct(direction), 0.0);
+                    Vector3Dd onSurface = evaluate(patch, hit.getU(), hit.getV());
+                    EXPECT_LT(onSurface.subtract(hit.getPoint()).length(), 1.0e-6);
+                    EXPECT_LE(hit.getNormal().dotProduct(direction), 0.0);
                 }
             }
         }
@@ -376,10 +376,10 @@ TEST(ParametricBiCubicPatchTest, given_aRay_when_onlyTheDetailIsAsked_then_itIsT
     Ray* noHit = patch.doIntersectionFirstHit(missing);
 
     // Assert
-    EXPECT_LT(detail.point.subtract(Vector3Dd(0.3, 0.6, 0)).length(), 1e-6);
-    EXPECT_NEAR(1, std::fabs(detail.normal.z()), 1e-6);
+    EXPECT_LT(detail.getPoint().subtract(Vector3Dd(0.3, 0.6, 0)).length(), 1e-6);
+    EXPECT_NEAR(1, std::fabs(detail.getNormal().z()), 1e-6);
     // Without a hit, the point of the ray
-    EXPECT_LT(missingDetail.point.subtract(Vector3Dd(3, 0.6, 0)).length(), EPS);
+    EXPECT_LT(missingDetail.getPoint().subtract(Vector3Dd(3, 0.6, 0)).length(), EPS);
     EXPECT_TRUE(isHit);
     EXPECT_NEAR(2, distance.getHitDistance(), 1e-6);
     ASSERT_NE(nullptr, hit);

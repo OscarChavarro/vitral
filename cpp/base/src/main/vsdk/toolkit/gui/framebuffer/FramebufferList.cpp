@@ -106,7 +106,7 @@ FramebufferList::sliderGeometry(int &sliderY, int &sliderHeight) const {
 void
 FramebufferList::draw(Framebuffer &surface, const FramebufferTheme &theme, bool focused) {
     FramebufferPainter painter(surface, theme);
-    int t = theme.shadowThickness;
+    int t = theme.getShadowThickness();
     rowHeight = surface.fontHeight() + 2;
     indentWidth = 2 * surface.fontWidth();
     inset = t + 1;
@@ -114,18 +114,18 @@ FramebufferList::draw(Framebuffer &surface, const FramebufferTheme &theme, bool 
     setTop(top);
     int textRight = hasBar() ? x + width - barWidth : x + width;
     surface.beginDrawing();
-    surface.fillRectangle(x, y, width, height, theme.light);
+    surface.fillRectangle(x, y, width, height, theme.getLight());
     painter.bevel(x, y, width, height, false, false);
     surface.setClip(x + inset, y + inset, textRight - x - 2 * inset, height - 2 * inset);
     int shown = visibleRows();
     for (int i = 0; i < shown && top + i < count(); i++) {
         const Item &item = items.get(top + i);
         int rowY = y + inset + i * rowHeight;
-        uint32_t color = theme.text;
+        uint32_t color = theme.getText();
         if (item.selected) {
-            surface.fillRectangle(x + inset, rowY, textRight - x - 2 * inset, rowHeight, theme.shaded ? theme.activeFace
-                                                                                                      : theme.armedFace);
-            color = theme.shaded ? theme.text : theme.armedText;
+            surface.fillRectangle(x + inset, rowY, textRight - x - 2 * inset, rowHeight, theme.isShaded() ? theme.getActiveFace()
+                                                                                                      : theme.getArmedFace());
+            color = theme.isShaded() ? theme.getText() : theme.getArmedText();
         }
         if (focused && top + i == lead) {
             surface.rectangle(x + inset, rowY, textRight - x - 2 * inset, rowHeight, color);
@@ -136,9 +136,9 @@ FramebufferList::draw(Framebuffer &surface, const FramebufferTheme &theme, bool 
     surface.resetClip();
     if (hasBar()) {
         int barX = x + width - barWidth - inset + 1;
-        surface.fillRectangle(barX, y + inset, barWidth, height - 2 * inset, theme.shaded ? theme.shadow : theme.face);
-        if (!theme.shaded) {
-            surface.rectangle(barX, y + inset, barWidth, height - 2 * inset, theme.outline);
+        surface.fillRectangle(barX, y + inset, barWidth, height - 2 * inset, theme.isShaded() ? theme.getShadow() : theme.getFace());
+        if (!theme.isShaded()) {
+            surface.rectangle(barX, y + inset, barWidth, height - 2 * inset, theme.getOutline());
         }
         int sliderY;
         int sliderHeight;
@@ -170,8 +170,8 @@ FramebufferList::moveLead(int row, bool extend) {
 
 FramebufferResponse
 FramebufferList::keyPressed(const KeyEvent &event) {
-    int key = event.keycode;
-    bool extend = (event.modifierMask & KeyEvent::MASK_SHIFT) != 0;
+    int key = event.getKeycode();
+    bool extend = (event.getModifierMask() & KeyEvent::MASK_SHIFT) != 0;
     int page = visibleRows() > 1 ? visibleRows() - 1 : 1;
     switch (key) {
     case KeyEvent::KEY_UP:
@@ -202,13 +202,13 @@ FramebufferList::keyPressed(const KeyEvent &event) {
 
 FramebufferResponse
 FramebufferList::mouseEvent(const FramebufferEvent &event) {
-    int px = event.mouse.getX();
-    int py = event.mouse.getY();
-    if (event.type == FramebufferEvent::Type::MouseWheel) {
-        setTop(top + WHEEL_ROWS * event.mouse.getClicks());
+    int px = event.getMouse().getX();
+    int py = event.getMouse().getY();
+    if (event.getType() == FramebufferEvent::Type::MouseWheel) {
+        setTop(top + WHEEL_ROWS * event.getMouse().getClicks());
         return FramebufferResponse::Consumed;
     }
-    if (event.type == FramebufferEvent::Type::MouseMoved) {
+    if (event.getType() == FramebufferEvent::Type::MouseMoved) {
         if (dragOffset < 0) {
             return FramebufferResponse::Ignored;
         }
@@ -222,11 +222,11 @@ FramebufferList::mouseEvent(const FramebufferEvent &event) {
         }
         return FramebufferResponse::Consumed;
     }
-    if (event.type == FramebufferEvent::Type::MouseReleased) {
+    if (event.getType() == FramebufferEvent::Type::MouseReleased) {
         dragOffset = -1;
         return FramebufferResponse::Ignored;
     }
-    if (event.type != FramebufferEvent::Type::MousePressed || event.mouse.getButton() != MouseEvent::BUTTON1) {
+    if (event.getType() != FramebufferEvent::Type::MousePressed || event.getMouse().getButton() != MouseEvent::BUTTON1) {
         return FramebufferResponse::Ignored;
     }
     if (hasBar() && px >= x + width - barWidth - inset) {
@@ -246,11 +246,11 @@ FramebufferList::mouseEvent(const FramebufferEvent &event) {
     if (row < 0 || row >= count() || py < y + inset) {
         return FramebufferResponse::Consumed;
     }
-    if (event.mouse.getClicks() >= 2 && items.get(row).selected) {
+    if (event.getMouse().getClicks() >= 2 && items.get(row).selected) {
         lead = row;
         return FramebufferResponse::Activated;
     }
-    int modifiers = event.mouse.getModifiers();
+    int modifiers = event.getMouse().getModifiers();
     if (multiple && (modifiers & MouseEvent::CTRL_DOWN_MASK)) {
         items.get(row).selected = !items.get(row).selected;
         lead = row;

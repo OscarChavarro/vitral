@@ -116,7 +116,7 @@ bool Arrow::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
         outHit->clone(headHit);
         outHit->setRay(inRay.withT(headT));
         if (outHit->needsPoint()) {
-            outHit->point = Vector3Dd(outHit->point.x(), outHit->point.y(), outHit->point.z() + baseLength);
+            outHit->setPoint(Vector3Dd(outHit->getPoint().x(), outHit->getPoint().y(), outHit->getPoint().z() + baseLength));
         }
     }
     return true;

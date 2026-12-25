@@ -76,7 +76,7 @@ SolidPtr createMoon(const Divisions& d)
 
 bool samePosition(const Vertex* first, const Vertex* second)
 {
-    return first->position.subtract(second->position).length() <= TOLERANCE;
+    return first->getPosition().subtract(second->getPosition()).length() <= TOLERANCE;
 }
 
 void auditVertices(const SolidPtr& solid)
@@ -86,15 +86,15 @@ void auditVertices(const SolidPtr& solid)
     for ( int i = 0; i < n; i++ ) {
         Vertex* vertex = solid->getVerticesList().get(i);
         ASSERT_NE(nullptr, vertex);
-        EXPECT_TRUE(ids.insert(vertex->id).second)
-            << "vertex id " << vertex->id << " is repeated";
-        ASSERT_NE(nullptr, vertex->emanatingHalfEdge) << "vertex " << vertex->id;
-        EXPECT_EQ(vertex, vertex->emanatingHalfEdge->startingVertex)
-            << "vertex " << vertex->id;
+        EXPECT_TRUE(ids.insert(vertex->getId()).second)
+            << "vertex id " << vertex->getId() << " is repeated";
+        ASSERT_NE(nullptr, vertex->getEmanatingHalfEdge()) << "vertex " << vertex->getId();
+        EXPECT_EQ(vertex, vertex->getEmanatingHalfEdge()->getStartingVertex())
+            << "vertex " << vertex->getId();
         for ( int j = i + 1; j < n; j++ ) {
             EXPECT_FALSE(samePosition(vertex, solid->getVerticesList().get(j)))
-                << "vertices " << vertex->id << " and "
-                << solid->getVerticesList().get(j)->id;
+                << "vertices " << vertex->getId() << " and "
+                << solid->getVerticesList().get(j)->getId();
         }
     }
 }
@@ -105,17 +105,17 @@ void auditEdges(const SolidPtr& solid)
     for ( int i = 0; i < solid->getEdgesList().size(); i++ ) {
         Edge* edge = solid->getEdgesList().get(i);
         ASSERT_NE(nullptr, edge);
-        EXPECT_TRUE(ids.insert(edge->id).second)
-            << "edge id " << edge->id << " is repeated";
-        ASSERT_NE(nullptr, edge->rightHalf) << "edge " << edge->id;
-        ASSERT_NE(nullptr, edge->leftHalf) << "edge " << edge->id;
-        EXPECT_EQ(edge, edge->rightHalf->parentEdge);
-        EXPECT_EQ(edge, edge->leftHalf->parentEdge);
-        ASSERT_NE(nullptr, edge->rightHalf->startingVertex);
-        ASSERT_NE(nullptr, edge->leftHalf->startingVertex);
-        EXPECT_FALSE(samePosition(edge->rightHalf->startingVertex,
-            edge->leftHalf->startingVertex))
-            << "edge " << edge->id << " has no length";
+        EXPECT_TRUE(ids.insert(edge->getId()).second)
+            << "edge id " << edge->getId() << " is repeated";
+        ASSERT_NE(nullptr, edge->getRightHalf()) << "edge " << edge->getId();
+        ASSERT_NE(nullptr, edge->getLeftHalf()) << "edge " << edge->getId();
+        EXPECT_EQ(edge, edge->getRightHalf()->getParentEdge());
+        EXPECT_EQ(edge, edge->getLeftHalf()->getParentEdge());
+        ASSERT_NE(nullptr, edge->getRightHalf()->getStartingVertex());
+        ASSERT_NE(nullptr, edge->getLeftHalf()->getStartingVertex());
+        EXPECT_FALSE(samePosition(edge->getRightHalf()->getStartingVertex(),
+            edge->getLeftHalf()->getStartingVertex()))
+            << "edge " << edge->getId() << " has no length";
     }
 }
 
@@ -124,33 +124,33 @@ void auditVertexValence(const SolidPtr& solid)
     std::map<Vertex*, int> edgeValence;
     std::map<Vertex*, int> outgoingHalfEdges;
     for ( int i = 0; i < solid->getEdgesList().size(); i++ ) {
-        edgeValence[solid->getEdgesList().get(i)->rightHalf->startingVertex]++;
-        edgeValence[solid->getEdgesList().get(i)->leftHalf->startingVertex]++;
+        edgeValence[solid->getEdgesList().get(i)->getRightHalf()->getStartingVertex()]++;
+        edgeValence[solid->getEdgesList().get(i)->getLeftHalf()->getStartingVertex()]++;
     }
     for ( int i = 0; i < solid->getPolygonsList().size(); i++ ) {
         Face* face = solid->getPolygonsList().get(i);
-        for ( int j = 0; j < face->boundariesList.size(); j++ ) {
-            Loop* loop = face->boundariesList.get(j);
-            for ( int k = 0; k < loop->halfEdgesList.size(); k++ ) {
-                outgoingHalfEdges[loop->halfEdgesList.get(k)->startingVertex]++;
+        for ( int j = 0; j < face->getBoundariesList().size(); j++ ) {
+            Loop* loop = face->getBoundariesList().get(j);
+            for ( int k = 0; k < loop->getHalfEdgesList().size(); k++ ) {
+                outgoingHalfEdges[loop->getHalfEdgesList().get(k)->getStartingVertex()]++;
             }
         }
     }
     for ( int i = 0; i < solid->getVerticesList().size(); i++ ) {
         Vertex* vertex = solid->getVerticesList().get(i);
-        EXPECT_GE(edgeValence[vertex], 3) << "vertex " << vertex->id;
+        EXPECT_GE(edgeValence[vertex], 3) << "vertex " << vertex->getId();
         EXPECT_EQ(edgeValence[vertex], outgoingHalfEdges[vertex])
-            << "vertex " << vertex->id;
+            << "vertex " << vertex->getId();
     }
 }
 
 double loopAreaMagnitude(Loop* loop)
 {
     Vector3Dd normal;
-    for ( int i = 0; i < loop->halfEdgesList.size(); i++ ) {
-        HalfEdge* halfEdge = loop->halfEdgesList.get(i);
-        Vector3Dd p = halfEdge->startingVertex->position;
-        Vector3Dd q = halfEdge->next()->startingVertex->position;
+    for ( int i = 0; i < loop->getHalfEdgesList().size(); i++ ) {
+        HalfEdge* halfEdge = loop->getHalfEdgesList().get(i);
+        Vector3Dd p = halfEdge->getStartingVertex()->getPosition();
+        Vector3Dd q = halfEdge->next()->getStartingVertex()->getPosition();
         normal = normal.add(Vector3Dd(
             (p.y() - q.y()) * (p.z() + q.z()),
             (p.z() - q.z()) * (p.x() + q.x()),
@@ -162,17 +162,17 @@ double loopAreaMagnitude(Loop* loop)
 void auditHalfEdge(Loop* loop, HalfEdge* halfEdge)
 {
     ASSERT_NE(nullptr, halfEdge);
-    SCOPED_TRACE(::testing::Message() << "half-edge " << halfEdge->id);
-    EXPECT_EQ(loop, halfEdge->parentLoop);
-    ASSERT_NE(nullptr, halfEdge->parentEdge);
-    ASSERT_NE(nullptr, halfEdge->startingVertex);
+    SCOPED_TRACE(::testing::Message() << "half-edge " << halfEdge->getId());
+    EXPECT_EQ(loop, halfEdge->getParentLoop());
+    ASSERT_NE(nullptr, halfEdge->getParentEdge());
+    ASSERT_NE(nullptr, halfEdge->getStartingVertex());
     ASSERT_NE(nullptr, halfEdge->next());
     EXPECT_NE(nullptr, halfEdge->previous());
     HalfEdge* mirror = halfEdge->mirrorHalfEdge();
     ASSERT_NE(nullptr, mirror);
     EXPECT_EQ(halfEdge, mirror->mirrorHalfEdge());
-    EXPECT_FALSE(samePosition(halfEdge->startingVertex,
-        halfEdge->next()->startingVertex)) << "it has no length";
+    EXPECT_FALSE(samePosition(halfEdge->getStartingVertex(),
+        halfEdge->next()->getStartingVertex())) << "it has no length";
 }
 
 void auditFacesAndLoops(const SolidPtr& solid)
@@ -181,21 +181,21 @@ void auditFacesAndLoops(const SolidPtr& solid)
     for ( int i = 0; i < solid->getPolygonsList().size(); i++ ) {
         Face* face = solid->getPolygonsList().get(i);
         ASSERT_NE(nullptr, face);
-        SCOPED_TRACE(::testing::Message() << "face " << face->id);
-        EXPECT_TRUE(ids.insert(face->id).second) << "its id is repeated";
-        EXPECT_GT(face->boundariesList.size(), 0);
+        SCOPED_TRACE(::testing::Message() << "face " << face->getId());
+        EXPECT_TRUE(ids.insert(face->getId()).second) << "its id is repeated";
+        EXPECT_GT(face->getBoundariesList().size(), 0);
         java::ArrayList<Vertex*> vertices;
-        for ( int j = 0; j < face->boundariesList.size(); j++ ) {
+        for ( int j = 0; j < face->getBoundariesList().size(); j++ ) {
             SCOPED_TRACE(::testing::Message() << "loop " << j);
-            Loop* loop = face->boundariesList.get(j);
+            Loop* loop = face->getBoundariesList().get(j);
             ASSERT_NE(nullptr, loop);
-            EXPECT_EQ(face, loop->parentFace);
-            EXPECT_NE(nullptr, loop->boundaryStartHalfEdge);
-            EXPECT_GE(loop->halfEdgesList.size(), 3);
-            for ( int k = 0; k < loop->halfEdgesList.size(); k++ ) {
+            EXPECT_EQ(face, loop->getParentFace());
+            EXPECT_NE(nullptr, loop->getBoundaryStartHalfEdge());
+            EXPECT_GE(loop->getHalfEdgesList().size(), 3);
+            for ( int k = 0; k < loop->getHalfEdgesList().size(); k++ ) {
                 ASSERT_NO_FATAL_FAILURE(
-                    auditHalfEdge(loop, loop->halfEdgesList.get(k)));
-                vertices.add(loop->halfEdgesList.get(k)->startingVertex);
+                    auditHalfEdge(loop, loop->getHalfEdgesList().get(k)));
+                vertices.add(loop->getHalfEdgesList().get(k)->getStartingVertex());
             }
             EXPECT_GT(loopAreaMagnitude(loop), TOLERANCE);
         }
@@ -203,8 +203,8 @@ void auditFacesAndLoops(const SolidPtr& solid)
         for ( int j = 0; j < (int)vertices.size(); j++ ) {
             for ( int k = j + 1; k < (int)vertices.size(); k++ ) {
                 EXPECT_FALSE(samePosition(vertices.get(j), vertices.get(k)))
-                    << "vertices " << vertices.get(j)->id << " and "
-                    << vertices.get(k)->id;
+                    << "vertices " << vertices.get(j)->getId() << " and "
+                    << vertices.get(k)->getId();
             }
         }
     }

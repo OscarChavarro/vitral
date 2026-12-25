@@ -144,9 +144,9 @@ bool CsgBody::findBoundary(const Ray& localRay, bool firstVisible, double t, Ray
         CsgRayClassification classification;
         if (CsgRothRayClassifier::classify(getExpression(), localRay, query, classification) !=
             RaySolidQueryStatus::Supported) return false;
-        const java::ArrayList<RayBoundary>& boundaries = classification.getSolid().boundaries;
+        const java::ArrayList<RayBoundary>& boundaries = classification.getSolid().getBoundaries();
         for (long int i = 0; i < boundaries.size(); i++) {
-            const double candidate = boundaries.get(i).t;
+            const double candidate = boundaries.get(i).getT();
             if (firstVisible) { if (candidate > VSDK::EPSILON) { selected = i; break; } }
             else if (std::fabs(candidate - t) < bestDistance) { bestDistance = std::fabs(candidate - t); selected = i; }
         }
@@ -164,10 +164,10 @@ bool CsgBody::findBoundary(const Ray& localRay, bool firstVisible, double t, Ray
     }
     if (selected < 0) return false;
     const CsgRayEventReference* reference = events.get(selected);
-    const CsgRayLeaf* leaf = reference ? events.getLeaves().get(reference->leafIndex) : nullptr;
-    if (!leaf || reference->boundaryIndex < 0 ||
-        reference->boundaryIndex >= leaf->getClassification().boundaries.size()) return false;
-    result = leaf->getClassification().boundaries.get(reference->boundaryIndex);
+    const CsgRayLeaf* leaf = reference ? events.getLeaves().get(reference->getLeafIndex()) : nullptr;
+    if (!leaf || reference->getBoundaryIndex() < 0 ||
+        reference->getBoundaryIndex() >= leaf->getClassification().getBoundaries().size()) return false;
+    result = leaf->getClassification().getBoundaries().get(reference->getBoundaryIndex());
     return true;
 }
 
@@ -178,7 +178,7 @@ long int CsgBody::findLeaf(const RayBoundary& boundary) const
     RayInstanceStep step;
     if (!boundary.getInstance(0, step)) return -1;
     for (long int i = 0; i < leaves.size(); i++) {
-        if (static_cast<const Entity*>(leaves.get(i)) == step.instance) return i;
+        if (static_cast<const Entity*>(leaves.get(i)) == step.getInstance()) return i;
     }
     return -1;
 }
@@ -196,7 +196,7 @@ bool CsgBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const
     RayBoundary boundary;
     if (!toLocalRay(inOutRay, localRay, forward, inverse) ||
         !findBoundary(localRay, true, 0.0, boundary)) return false;
-    const double t = boundary.t;
+    const double t = boundary.getT();
     if (outHit) {
         if (outHit->shouldStoreRay() || outHit->needsAnySurfaceData()) {
             const Ray worldRay = inOutRay.withT(t);
@@ -223,15 +223,15 @@ void CsgBody::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) 
     outData->setRay(leafRay);
     leaf->doExtraInformation(leafRay, inT, outData);
     if (outData->needsNormal()) {
-        Vector3Dd n = outData->normal;
-        if (boundary.normalReversed) n = Vector3Dd(-n.x(), -n.y(), -n.z());
-        outData->normal = Vector3Dd(
+        Vector3Dd n = outData->getNormal();
+        if (boundary.isNormalReversed()) n = Vector3Dd(-n.x(), -n.y(), -n.z());
+        outData->setNormal(Vector3Dd(
             inverse.get(0,0)*n.x()+inverse.get(1,0)*n.y()+inverse.get(2,0)*n.z(),
             inverse.get(0,1)*n.x()+inverse.get(1,1)*n.y()+inverse.get(2,1)*n.z(),
-            inverse.get(0,2)*n.x()+inverse.get(1,2)*n.y()+inverse.get(2,2)*n.z()).normalized();
+            inverse.get(0,2)*n.x()+inverse.get(1,2)*n.y()+inverse.get(2,2)*n.z()).normalized());
     }
-    if (outData->needsPoint()) outData->point = forward.multiply(outData->point);
-    if (outData->needsTangent()) outData->tangent = forward.withoutTranslation().multiply(outData->tangent).normalized();
+    if (outData->needsPoint()) outData->setPoint(forward.multiply(outData->getPoint()));
+    if (outData->needsTangent()) outData->setTangent(forward.withoutTranslation().multiply(outData->getTangent()).normalized());
     int firstMaterialIndex = 1;
     for (long int i = 0; i < leafIndex; i++) firstMaterialIndex += leaves.get(i)->getNumberOfAppearances();
     const int leafMaterialIndex = outData->getMaterialIndex() > 0 ? outData->getMaterialIndex() : 0;
@@ -252,8 +252,8 @@ RaySolidQueryStatus CsgBody::classifyRay(const Ray& ray, const RayCrossingQuery&
     if (status != RaySolidQueryStatus::Supported) return status;
     result = classification.getSolid();
     const RayInstanceStep step(this, forward, inverse);
-    for (long int i = 0; i < result.boundaries.size(); i++) {
-        if (!result.boundaries.get(i).appendInstance(step)) {
+    for (long int i = 0; i < result.getBoundaries().size(); i++) {
+        if (!result.getBoundaries().get(i).appendInstance(step)) {
             result.clear();
             return RaySolidQueryStatus::Indeterminate;
         }

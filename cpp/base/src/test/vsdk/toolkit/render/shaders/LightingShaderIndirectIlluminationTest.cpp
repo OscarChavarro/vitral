@@ -32,14 +32,14 @@ class Fixture {
     {
         lights.add(&ambient);
         lights.add(&point);
-        hit.point = Vector3Dd(0, 0, 0);
-        hit.normal = Vector3Dd(0, 0, 1);
+        hit.setPoint(Vector3Dd(0, 0, 0));
+        hit.setNormal(Vector3Dd(0, 0, 1));
         material = material.withAmbient(ColorRgb(0.2, 0.4, 0.6)).withDiffuse(ColorRgb(0.5, 0.5, 0.5));
     }
 
     ColorRgb shade(Shader& shader)
     {
-        return shader.shadeLocal(&hit, 0, 0, 1, lights, PreparedSimpleScene(noBodies), SurfaceAppearance(&material), &workspace).color;
+        return shader.shadeLocal(&hit, 0, 0, 1, lights, PreparedSimpleScene(noBodies), SurfaceAppearance(&material), &workspace).getColor();
     }
 };
 

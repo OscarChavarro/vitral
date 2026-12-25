@@ -125,8 +125,8 @@ const WalkCommand *CameraControllerWalkerTest::ListSource::nextCommand()
 KeyEvent CameraControllerWalkerTest::key(int keycode, int modifierMask)
 {
     KeyEvent event;
-    event.keycode = keycode;
-    event.modifierMask = modifierMask;
+    event.setKeycode(keycode);
+    event.setModifierMask(modifierMask);
     return event;
 }
 

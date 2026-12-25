@@ -99,8 +99,8 @@ bool TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
     if (outHit != nullptr) {
         if (outHit->shouldStoreRay() || outHit->needsAnySurfaceData()) outHit->setRay(inRay.withT(bestT));
         else outHit->setHitDistance(bestT);
-        if (outHit->needsPoint()) outHit->point = inRay.getOrigin().add(inRay.getDirection().multiply(bestT));
-        if (outHit->needsNormal()) outHit->normal = bestN;
+        if (outHit->needsPoint()) outHit->setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(bestT)));
+        if (outHit->needsNormal()) outHit->setNormal(bestN);
     }
     return true;
 }
@@ -108,7 +108,7 @@ bool TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
 void TriangleStripMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     if (outData == nullptr) return;
-    outData->point = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
+    outData->setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(inT)));
 }
 
 TriangleMesh* TriangleStripMesh::exportToTriangleMesh()
@@ -130,9 +130,9 @@ TriangleMesh* TriangleStripMesh::exportToTriangleMesh()
     mesh->initVertexPositionsArray((int)vertexes.size());
     java::ArrayList<double>& positions = mesh->getVertexPositions();
     for ( i = 0; i < vertexes.size(); i++ ) {
-        positions.get(3*i) = vertexes.get(i).position.x();
-        positions.get(3*i+1) = vertexes.get(i).position.y();
-        positions.get(3*i+2) = vertexes.get(i).position.z();
+        positions.get(3*i) = vertexes.get(i).getPosition().x();
+        positions.get(3*i+1) = vertexes.get(i).getPosition().y();
+        positions.get(3*i+2) = vertexes.get(i).getPosition().z();
     }
     java::ArrayList<int> all;
     for ( i = 0; i < 3*count; i++ ) {

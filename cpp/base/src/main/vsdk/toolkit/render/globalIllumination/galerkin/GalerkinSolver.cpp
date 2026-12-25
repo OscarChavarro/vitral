@@ -22,7 +22,7 @@ GalerkinSolver::GalerkinSolver():
 }
 
 GalerkinSolver::~GalerkinSolver() {
-    if ( state.clusteringStrategy == GalerkinClusteringStrategy::Z_VISIBILITY ) {
+    if ( state.getClusteringStrategy() == GalerkinClusteringStrategy::Z_VISIBILITY ) {
         ScratchVisibilityStrategy::scratchTerminate(&state);
     }
     destroyClusters();
@@ -152,10 +152,10 @@ of an importance-driven one
 void
 GalerkinSolver::initializeFace(const int faceIndex) {
     GalerkinElement *element = state.topLevelElement(faceIndex);
-    const bool shooting = state.galerkinIterationMethod == GalerkinIterationMethod::SOUTH_WELL;
-    if ( state.useConstantRadiance ) {
+    const bool shooting = state.getGalerkinIterationMethod() == GalerkinIterationMethod::SOUTH_WELL;
+    if ( state.getUseConstantRadiance() ) {
         if ( shooting ) {
-            element->getUnShotRadiance()[0] = element->getRadiance()[0].subtract(state.constantRadiance);
+            element->getUnShotRadiance()[0] = element->getRadiance()[0].subtract(state.getConstantRadiance());
         }
     } else {
         element->getRadiance()[0] = element->getEd();
@@ -164,9 +164,9 @@ GalerkinSolver::initializeFace(const int faceIndex) {
         }
     }
 
-    if ( state.importanceDriven ) {
+    if ( state.getImportanceDriven() ) {
         const double potential = state.getDirectPotentials()->get(faceIndex);
-        switch ( state.galerkinIterationMethod ) {
+        switch ( state.getGalerkinIterationMethod() ) {
             case GalerkinIterationMethod::GAUSS_SEIDEL:
             case GalerkinIterationMethod::JACOBI:
             case GalerkinIterationMethod::PARALLEL_JACOBI:
@@ -204,10 +204,10 @@ GalerkinSolver::buildWorlds() {
 
 void
 GalerkinSolver::destroyClusters() {
-    if ( state.topCluster != nullptr ) {
+    if ( state.getTopCluster() != nullptr ) {
         // The whole cluster hierarchy, the top cluster included (not its surface elements)
-        ClusterCreationStrategy::destroyClusterHierarchy(state.topCluster);
-        state.topCluster = nullptr;
+        ClusterCreationStrategy::destroyClusterHierarchy(state.getTopCluster());
+        state.setTopCluster(nullptr);
     }
     state.clearClusterElements();
 }
@@ -225,24 +225,24 @@ GalerkinSolver::initialize() {
     }
 
     deleteGatheringStrategy();
-    if ( state.clustered ) {
+    if ( state.getClustered() ) {
         gatheringStrategy = new GatheringClusteredStrategy();
     } else {
         gatheringStrategy = new GatheringSimpleStrategy();
     }
 
-    state.iterationNumber = 0;
-    state.cpuSeconds = 0.0;
+    state.setIterationNumber(0);
+    state.setCpuSeconds(0.0);
 
     GalerkinElement::initializeBasis();
     state.prepareLinks();
 
     const ColorRgb &averageRadiance = state.getRadiometry().getEstimatedAverageRadiance();
-    state.constantRadiance = averageRadiance;
-    if ( state.useConstantRadiance ) {
-        state.ambientRadiance = ColorRgb(0.0, 0.0, 0.0);
+    state.setConstantRadiance(averageRadiance);
+    if ( state.getUseConstantRadiance() ) {
+        state.setAmbientRadiance(ColorRgb(0.0, 0.0, 0.0));
     } else {
-        state.ambientRadiance = averageRadiance;
+        state.setAmbientRadiance(averageRadiance);
     }
 
     for ( int k = 0; k < faces->getNumberOfOrderedFaces(); k++ ) {
@@ -256,11 +256,11 @@ GalerkinSolver::initialize() {
     destroyClusters();
     buildWorlds();
     const GalerkinGeometryTable *geometries = state.getGeometries();
-    state.topCluster = ClusterCreationStrategy::createClusterHierarchy(
-        geometries != nullptr ? geometries->getClusterRoot() : -1, &state);
+    state.setTopCluster(ClusterCreationStrategy::createClusterHierarchy(
+        geometries != nullptr ? geometries->getClusterRoot() : -1, &state));
 
     // A scratch software renderer for the operations on clusters
-    if ( state.clusteringStrategy == GalerkinClusteringStrategy::Z_VISIBILITY ) {
+    if ( state.getClusteringStrategy() == GalerkinClusteringStrategy::Z_VISIBILITY ) {
         ScratchVisibilityStrategy::scratchInit(&state);
     }
 }
@@ -268,22 +268,22 @@ GalerkinSolver::initialize() {
 void
 GalerkinSolver::updateCpuSeconds() {
     const long long t = java::System::nanoTime();
-    state.cpuSeconds += static_cast<double>(t - state.lastClock) / 1000000000.0;
-    state.lastClock = t;
+    state.setCpuSeconds(state.getCpuSeconds() + (static_cast<double>(t - state.getLastClock()) / 1000000000.0));
+    state.setLastClock(t);
 }
 
 bool
 GalerkinSolver::doStep(const bool directPotentialsUpdated, const double epsilon) {
-    if ( state.iterationNumber < 0 || gatheringStrategy == nullptr ) {
+    if ( state.getIterationNumber() < 0 || gatheringStrategy == nullptr ) {
         Logger::reportMessage("GalerkinSolver", Logger::ERROR, "doStep", "solver not initialized");
         return true; // Done, don't continue!
     }
 
-    state.iterationNumber++;
-    state.lastClock = java::System::nanoTime();
+    state.setIterationNumber(state.getIterationNumber() + 1);
+    state.setLastClock(java::System::nanoTime());
 
     bool done = true;
-    switch ( state.galerkinIterationMethod ) {
+    switch ( state.getGalerkinIterationMethod() ) {
         case GalerkinIterationMethod::JACOBI:
         case GalerkinIterationMethod::PARALLEL_JACOBI:
         case GalerkinIterationMethod::GAUSS_SEIDEL:
@@ -302,7 +302,7 @@ GalerkinSolver::doStep(const bool directPotentialsUpdated, const double epsilon)
 
 void
 GalerkinSolver::terminate() {
-    if ( state.clusteringStrategy == GalerkinClusteringStrategy::Z_VISIBILITY ) {
+    if ( state.getClusteringStrategy() == GalerkinClusteringStrategy::Z_VISIBILITY ) {
         ScratchVisibilityStrategy::scratchTerminate(&state);
     }
     destroyClusters();
@@ -315,12 +315,12 @@ GalerkinSolver::terminate() {
 
 int
 GalerkinSolver::getIterationNumber() const {
-    return state.iterationNumber;
+    return state.getIterationNumber();
 }
 
 double
 GalerkinSolver::getCpuSeconds() const {
-    return state.cpuSeconds;
+    return state.getCpuSeconds();
 }
 
 bool
@@ -343,7 +343,7 @@ GalerkinSolver::getTopLevelElement(const int faceIndex) const {
 
 const GalerkinElement *
 GalerkinSolver::getTopCluster() const {
-    return state.topCluster;
+    return state.getTopCluster();
 }
 
 ColorRgb
@@ -354,8 +354,8 @@ GalerkinSolver::getFaceRadiance(const int faceIndex) const {
 ColorRgb
 GalerkinSolver::getDisplayRadiance(const int faceIndex) const {
     const GalerkinElement *element = state.topLevelElement(faceIndex);
-    if ( state.useAmbientRadiance ) {
-        return element->getRd().multiply(state.ambientRadiance).add(element->getRadiance()[0]);
+    if ( state.getUseAmbientRadiance() ) {
+        return element->getRd().multiply(state.getAmbientRadiance()).add(element->getRadiance()[0]);
     }
     return element->getRadiance()[0];
 }
@@ -370,9 +370,9 @@ GalerkinSolver::radianceAt(const int faceIndex, double u, double v) const {
     const GalerkinElement *leaf = topLevelElement->regularLeafAtPoint(&u, &v);
     const ColorRgb radiance = GalerkinBasis::radianceAtPoint(leaf, leaf->getRadiance(), u, v);
 
-    if ( state.useAmbientRadiance ) {
+    if ( state.getUseAmbientRadiance() ) {
         const ColorRgb &reflectivity = topLevelElement->getRd();
-        const ColorRgb &ambient = state.ambientRadiance;
+        const ColorRgb &ambient = state.getAmbientRadiance();
         return ColorRgb(radiance.getR() + reflectivity.getR() * ambient.getR(),
                         radiance.getG() + reflectivity.getG() * ambient.getG(),
                         radiance.getB() + reflectivity.getB() * ambient.getB());

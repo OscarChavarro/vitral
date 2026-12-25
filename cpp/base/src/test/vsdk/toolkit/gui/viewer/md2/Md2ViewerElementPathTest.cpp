@@ -27,13 +27,13 @@ java::ArrayList<int> row(int a, int b, int c)
 
 void initMesh(Md2Mesh& mesh)
 {
-    mesh.numTriangles = 2;
-    mesh.triangles.add(row(0, 1, 2));
-    mesh.triangles.add(row(0, 1, 2));
-    mesh.triangles.add(row(2, 1, 3));
-    mesh.triangles.add(row(2, 1, 3));
-    mesh.glCmdIsStrip.add(true);
-    mesh.glCmdIsStrip.add(false);
+    mesh.setNumTriangles(2);
+    mesh.getTriangles().add(row(0, 1, 2));
+    mesh.getTriangles().add(row(0, 1, 2));
+    mesh.getTriangles().add(row(2, 1, 3));
+    mesh.getTriangles().add(row(2, 1, 3));
+    mesh.getGlCmdIsStrip().add(true);
+    mesh.getGlCmdIsStrip().add(false);
 }
 
 const char* kindName(Md2ViewerSelectionKind kind)
@@ -186,7 +186,7 @@ TEST(Md2ViewerElementPathTest, given_aModelWithoutTriangles_when_aTriangleIsPars
     Md2Mesh mesh;
     initMesh(mesh);
     // C++ port note: Java sets the triangles to null
-    mesh.triangles.clear();
+    mesh.getTriangles().clear();
 
     // Action
     Md2ViewerSelection* selection = Md2ViewerElementPath::parse("md2.triangles[0]", "int[][]", &mesh);

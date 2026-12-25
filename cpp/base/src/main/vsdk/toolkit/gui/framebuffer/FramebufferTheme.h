@@ -8,7 +8,7 @@ class Framebuffer;
 // Colors (0xRRGGBB) and metrics of the framebuffer GUI. Shaded themes draw Motif style three-dimensional shadows;
 // flat themes draw one pixel outlines and show the armed menu entry in inverse video.
 class FramebufferTheme {
-public:
+private:
     uint32_t desktop;
     uint32_t face;
     uint32_t light;
@@ -24,6 +24,8 @@ public:
     bool shaded;
     int shadowThickness;
 
+public:
+
     // DECwindows on OSF/1: tan faces on a slate blue desktop.
     static FramebufferTheme decwindows(int shadowThickness);
     // White background and black lines and text.
@@ -32,6 +34,21 @@ public:
     static FramebufferTheme forSurface(const Framebuffer &surface);
     // The colors of the theme, so that palette backends can reserve their entries before drawing.
     int colors(uint32_t *out, int size) const;
+
+    uint32_t getDesktop() const { return desktop; }
+    uint32_t getFace() const { return face; }
+    uint32_t getLight() const { return light; }
+    uint32_t getShadow() const { return shadow; }
+    uint32_t getOutline() const { return outline; }
+    uint32_t getActiveFace() const { return activeFace; }
+    uint32_t getActiveLight() const { return activeLight; }
+    uint32_t getActiveShadow() const { return activeShadow; }
+    uint32_t getText() const { return text; }
+    uint32_t getDisabledText() const { return disabledText; }
+    uint32_t getArmedFace() const { return armedFace; }
+    uint32_t getArmedText() const { return armedText; }
+    bool isShaded() const { return shaded; }
+    int getShadowThickness() const { return shadowThickness; }
 };
 
 #endif

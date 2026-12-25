@@ -23,8 +23,8 @@ DoomBspNode node(int x, int y, int dx, int dy)
 
 void expectPoint(const Vector2Dd &point, double expectedX, double expectedY)
 {
-    EXPECT_NEAR(point.x, expectedX, EPS);
-    EXPECT_NEAR(point.y, expectedY, EPS);
+    EXPECT_NEAR(point.x(), expectedX, EPS);
+    EXPECT_NEAR(point.y(), expectedY, EPS);
 }
 
 }

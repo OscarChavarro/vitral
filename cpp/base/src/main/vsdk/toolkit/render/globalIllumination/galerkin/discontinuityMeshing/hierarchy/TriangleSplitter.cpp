@@ -5,14 +5,14 @@
 double
 TriangleSplitter::signedDistance(const Vector2Dd &point, const Vector2Dd &origin, const Vector2Dd &direction) {
     const Vector2Dd p = point.subtract(origin);
-    return direction.x * p.y - direction.y * p.x;
+    return direction.x() * p.y() - direction.y() * p.x();
 }
 
 double
 TriangleSplitter::triangleArea(const Vector2Dd &a, const Vector2Dd &b, const Vector2Dd &c) {
     const Vector2Dd ab = b.subtract(a);
     const Vector2Dd ac = c.subtract(a);
-    return 0.5 * (ab.x * ac.y - ab.y * ac.x);
+    return 0.5 * (ab.x() * ac.y() - ab.y() * ac.x());
 }
 
 bool

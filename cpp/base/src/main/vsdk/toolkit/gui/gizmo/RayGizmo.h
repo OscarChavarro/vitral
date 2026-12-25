@@ -31,10 +31,12 @@ public:
     static const ColorRgb DEFAULT_NORMAL_COLOR;
 
     class RaySnapshot {
-    public:
+    private:
         double rotationAngleInRadians;
         java::ArrayList<Ray> rays;
         java::ArrayList<Intersection*> intersections;
+
+    public:
 
         RaySnapshot();
         RaySnapshot(
@@ -45,6 +47,12 @@ public:
         RaySnapshot& operator=(const RaySnapshot& other);
         ~RaySnapshot();
         void clear();
+
+        double getRotationAngleInRadians() const { return rotationAngleInRadians; }
+        const java::ArrayList<Ray> &getRays() const { return rays; }
+        java::ArrayList<Ray> &getRays() { return rays; }
+        const java::ArrayList<Intersection *> &getIntersections() const { return intersections; }
+        java::ArrayList<Intersection *> &getIntersections() { return intersections; }
     };
 
     RayGizmo(java::Function<const Ray&, Intersection*> intersectionCallback, int maxNumOfReflections);
@@ -170,13 +178,21 @@ public:
     of the arrow.
     */
     class RollIndicatorMesh {
-    public:
+    private:
         /// 3 vertexes (tip, base-left, base-right), 3 floats each
         float positions[9];
         /// one repeated flat normal, 3 floats each
         float normals[9];
         /// 3 texture coordinates, 2 floats each
         float uvs[6];
+
+    public:
+        const float *getPositions() const { return positions; }
+        float *getPositions() { return positions; }
+        const float *getNormals() const { return normals; }
+        float *getNormals() { return normals; }
+        const float *getUvs() const { return uvs; }
+        float *getUvs() { return uvs; }
     };
 
     /**

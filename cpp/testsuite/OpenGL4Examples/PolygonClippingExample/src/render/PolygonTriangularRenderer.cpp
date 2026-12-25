@@ -25,23 +25,23 @@ void PolygonTriangularRenderer::fillPolygonSurface(
 {
     if (!polygon || !config) return;
     if (!config->isSurfacesSet() && !config->isWiresSet() && !config->isPointsSet()) return;
-    if (polygon->loops.size() <= 0) return;
+    if (polygon->getLoops().size() <= 0) return;
 
     // Flatten polygon vertices into a lookup array.
     // Seidel 1-based indices: triangle.get(j) - 1 = 0-based flat index.
     int totalVertices = 0;
-    for (long int i = 0; i < polygon->loops.size(); ++i)
-        totalVertices += (int)polygon->loops.get(i)->vertices.size();
+    for (long int i = 0; i < polygon->getLoops().size(); ++i)
+        totalVertices += (int)polygon->getLoops().get(i)->getVertices().size();
     if (totalVertices <= 0) return;
 
     double* vx = new double[(size_t)totalVertices];
     double* vz = new double[(size_t)totalVertices];
     int vi = 0;
-    for (long int i = 0; i < polygon->loops.size(); ++i) {
-        _Polygon2DContour* loop = polygon->loops.get(i);
-        for (long int j = 0; j < loop->vertices.size(); ++j) {
-            vx[vi] = loop->vertices.get(j).x;
-            vz[vi] = loop->vertices.get(j).y;
+    for (long int i = 0; i < polygon->getLoops().size(); ++i) {
+        _Polygon2DContour* loop = polygon->getLoops().get(i);
+        for (long int j = 0; j < loop->getVertices().size(); ++j) {
+            vx[vi] = loop->getVertices().get(j).getX();
+            vz[vi] = loop->getVertices().get(j).getY();
             vi++;
         }
     }

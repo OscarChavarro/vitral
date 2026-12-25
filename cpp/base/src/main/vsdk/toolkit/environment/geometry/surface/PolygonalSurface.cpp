@@ -19,7 +19,7 @@ public:
     void crossing(const RayCrossing& event) override
     {
         RayCrossing relabeled(event);
-        relabeled.geometry = owner;
+        relabeled.setGeometry(owner);
         target.crossing(relabeled);
     }
 
@@ -80,10 +80,10 @@ PolygonalSurface::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
         return status;
     }
     if ( boundary != nullptr ) {
-        *boundary = RayBoundary(inner.t, this, false, inner.surfaceIndex);
+        *boundary = RayBoundary(inner.getT(), this, false, inner.getSurfaceIndex());
     }
     if ( result != nullptr && result->needsAnySurfaceData() ) {
-        refineDetail((int)inner.surfaceIndex, false, result);
+        refineDetail((int)inner.getSurfaceIndex(), false, result);
     }
     return status;
 }
@@ -92,17 +92,17 @@ RayFirstHitStatus
 PolygonalSurface::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
     RayHit* hit) const
 {
-    if ( boundary.geometry != this ) {
+    if ( boundary.getGeometry() != this ) {
         if ( hit != nullptr ) {
             hit->clear();
         }
         return RayFirstHitStatus::InvalidInput;
     }
     RayBoundary inner(boundary);
-    inner.geometry = &mesh;
+    inner.setGeometry(&mesh);
     RayFirstHitStatus status = mesh.querySurfaceDetail(ray, inner, hit);
     if ( status == RayFirstHitStatus::Hit ) {
-        refineDetail((int)boundary.surfaceIndex, boundary.normalReversed, hit);
+        refineDetail((int)boundary.getSurfaceIndex(), boundary.isNormalReversed(), hit);
     }
     return status;
 }

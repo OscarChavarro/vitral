@@ -619,8 +619,8 @@ TEST(ScaleGizmoTest, given_digitsTyped_when_enterPressed_then_scaleFactorIsUpdat
     KeyEvent digit;
     KeyEvent enter;
 
-    digit.unicodeId = '3';
-    enter.keycode = KeyEvent::KEY_ENTER;
+    digit.setUnicodeId('3');
+    enter.setKeycode(KeyEvent::KEY_ENTER);
 
     // Action
     gizmo.processKeyPressedEvent(digit);
@@ -641,7 +641,7 @@ TEST(ScaleGizmoTest, given_letterKeys_when_pressed_then_scaleSingleAxis)
     gizmo.setTransformationMatrix(Matrix4x4d());
     KeyEvent upperX;
 
-    upperX.unicodeId = 'X';
+    upperX.setUnicodeId('X');
 
     // Action
     bool changed = gizmo.processKeyPressedEvent(upperX);
@@ -663,7 +663,7 @@ TEST(ScaleGizmoTest, given_arrowKeys_when_pressedWithoutModifiers_then_theInputG
     gizmo.setTransformationMatrix(Matrix4x4d());
     KeyEvent up;
 
-    up.keycode = KeyEvent::KEY_UP;
+    up.setKeycode(KeyEvent::KEY_UP);
 
     // Action
     bool changed = gizmo.processKeyPressedEvent(up);
@@ -683,8 +683,8 @@ TEST(ScaleGizmoTest, given_arrowKeyWithControl_when_pressed_then_scalesEveryAxis
     gizmo.setTransformationMatrix(Matrix4x4d());
     KeyEvent up;
 
-    up.keycode = KeyEvent::KEY_UP;
-    up.modifierMask = KeyEvent::MASK_CTRL;
+    up.setKeycode(KeyEvent::KEY_UP);
+    up.setModifierMask(KeyEvent::MASK_CTRL);
 
     // Action
     bool changed = gizmo.processKeyPressedEvent(up);

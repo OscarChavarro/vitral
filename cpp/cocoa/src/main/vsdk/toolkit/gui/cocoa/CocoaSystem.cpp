@@ -88,45 +88,45 @@ KeyEvent CocoaSystem::cocoa2vsdkKeyEvent(const CocoaEvent &event)
     const bool option = (flags & CocoaEvent::FLAG_OPTION) != 0;
     if ((flags & CocoaEvent::FLAG_SHIFT) != 0)
     {
-        result.modifierMask |= KeyEvent::MASK_SHIFT;
+        result.setModifierMask(result.getModifierMask() | KeyEvent::MASK_SHIFT);
     }
     if (control)
     {
-        result.modifierMask |= KeyEvent::MASK_CTRL;
+        result.setModifierMask(result.getModifierMask() | KeyEvent::MASK_CTRL);
     }
     if (option)
     {
-        result.modifierMask |= KeyEvent::MASK_ALT;
+        result.setModifierMask(result.getModifierMask() | KeyEvent::MASK_ALT);
     }
     if ((flags & CocoaEvent::FLAG_COMMAND) != 0)
     {
-        result.modifierMask |= KeyEvent::MASK_WINKEY;
+        result.setModifierMask(result.getModifierMask() | KeyEvent::MASK_WINKEY);
     }
 
     const int position = CocoaKeyboard::getKey(event.getKeyCode());
     const unsigned int character = event.getFirstCharacter();
     if (isKeypad(position))
     {
-        result.keycode = position;
-        result.unicodeId = characterOf(character);
+        result.setKeycode(position);
+        result.setUnicodeId(characterOf(character));
         return result;
     }
     // The keys that are the same in every layout
     if (position != KeyEvent::KEY_NONE && KeyEvent::getKeyCharacter(position) == KeyEvent::KEY_NONE)
     {
-        result.keycode = position;
-        result.unicodeId = characterOfCommand(position);
+        result.setKeycode(position);
+        result.setUnicodeId(characterOfCommand(position));
         return result;
     }
     if (isAppKitFunction(character))
     {
         return result;
     }
-    result.unicodeId = characterOf(character);
-    result.keycode = keyOfCharacter(control ? event.getBaseCharacter() : character);
-    if (result.keycode == KeyEvent::KEY_NONE && option)
+    result.setUnicodeId(characterOf(character));
+    result.setKeycode(keyOfCharacter(control ? event.getBaseCharacter() : character));
+    if (result.getKeycode() == KeyEvent::KEY_NONE && option)
     {
-        result.keycode = keyOfCharacter(event.getBaseCharacter());
+        result.setKeycode(keyOfCharacter(event.getBaseCharacter()));
     }
     return result;
 }

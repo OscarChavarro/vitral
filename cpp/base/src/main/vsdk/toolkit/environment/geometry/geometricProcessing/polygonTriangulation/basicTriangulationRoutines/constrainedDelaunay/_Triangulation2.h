@@ -375,7 +375,7 @@ inline bool
 _Triangulation2<Tds>::
 isInfinite(const Edge& e) const
 {
-  return isInfinite(e.first,e.second);
+  return isInfinite(e.getFirst(),e.getSecond());
 }
 
 template < class Tds >
@@ -413,13 +413,13 @@ includesEdge(VertexHandle va, VertexHandle vb,
   if (ec != nullptr) {
     do {
       //find the index of the other vertex of *ec
-      indv = 3 - ((*ec).first)->index(va) - (*ec).second ;
-      v = ((*ec).first)->vertex(indv);
+      indv = 3 - ((*ec).getFirst())->index(va) - (*ec).getSecond() ;
+      v = ((*ec).getFirst())->vertex(indv);
       if (!isInfinite(v)) {
         if (v==vb) {
           vbb = vb;
-          fr=(*ec).first;
-          i= (*ec).second;
+          fr=(*ec).getFirst();
+          i= (*ec).getSecond();
           return true;
         }
         else {
@@ -431,8 +431,8 @@ includesEdge(VertexHandle va, VertexHandle vb,
                                  v->point(),
                                  vb->point()))) {
             vbb = v;
-            fr=(*ec).first;
-            i= (*ec).second;
+            fr=(*ec).getFirst();
+            i= (*ec).getSecond();
             return true;
           }
         }
@@ -455,8 +455,8 @@ _PlanarSegment
 _Triangulation2<Tds>::
 segment(const Edge& e) const
 {
-  return _PlanarSegment(e.first->vertex(ccw(e.second))->point(),
-                        e.first->vertex( cw(e.second))->point());
+  return _PlanarSegment(e.getFirst()->vertex(ccw(e.getSecond()))->point(),
+                        e.getFirst()->vertex( cw(e.getSecond()))->point());
 }
 
 template < class Tds >
@@ -610,7 +610,7 @@ insertOutsideAffineHull(const Point& p)
 {
   bool conform = false;
   if (dimension() == 1) {
-    FaceHandle f = (*finiteEdgesBegin()).first;
+    FaceHandle f = (*finiteEdgesBegin()).getFirst();
     _Orientation orient = orientation( f->vertex(0)->point(),
                                       f->vertex(1)->point(),
                                       p);

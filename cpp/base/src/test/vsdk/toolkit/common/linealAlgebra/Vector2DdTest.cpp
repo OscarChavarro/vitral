@@ -20,8 +20,8 @@ TEST(Vector2DdTest, SubtractAndLengthSquared) {
     const double lengthSquared = d.lengthSquared();
 
     // Assert
-    EXPECT_EQ(d.x, 3.0);
-    EXPECT_EQ(d.y, -4.0);
+    EXPECT_EQ(d.x(), 3.0);
+    EXPECT_EQ(d.y(), -4.0);
     EXPECT_EQ(lengthSquared, 25.0);
 }
 
@@ -108,8 +108,8 @@ TEST(Vector2DdTest, given_vectors_when_subtract_then_lengthSquaredIsExact) {
     const Vector2Dd d = Vector2Dd(4.0, -1.0).subtract(Vector2Dd(1.0, 3.0));
 
     // Assert
-    EXPECT_EQ(d.x, 3.0);
-    EXPECT_EQ(d.y, -4.0);
+    EXPECT_EQ(d.x(), 3.0);
+    EXPECT_EQ(d.y(), -4.0);
 
     // Action
     const double lengthSquared = d.lengthSquared();

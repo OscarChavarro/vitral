@@ -153,12 +153,22 @@ public:
     {
     }
 
+private:
     int keycode;
     char unicodeId;
     int modifierMask;
 
+public:
+
     static const char* getKeyName(int key);
     static char getKeyCharacter(int key);
+
+    int getKeycode() const { return keycode; }
+    void setKeycode(int value) { keycode = value; }
+    char getUnicodeId() const { return unicodeId; }
+    void setUnicodeId(char value) { unicodeId = value; }
+    int getModifierMask() const { return modifierMask; }
+    void setModifierMask(int value) { modifierMask = value; }
 };
 
 

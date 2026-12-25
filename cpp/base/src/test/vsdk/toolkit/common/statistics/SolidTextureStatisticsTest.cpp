@@ -4,8 +4,8 @@
 
 static SolidTextureStatistics part(long callsToNoise, long callsToDNoise) {
     SolidTextureStatistics part;
-    part.callsToNoise = callsToNoise;
-    part.callsToDNoise = callsToDNoise;
+    part.setCallsToNoise(callsToNoise);
+    part.setCallsToDNoise(callsToDNoise);
     return part;
 }
 
@@ -22,8 +22,8 @@ TEST(SolidTextureStatisticsTest, given_partsOfSeveralThreads_when_totaled_then_c
     const SolidTextureStatistics total(&parts);
 
     // Assert
-    EXPECT_EQ(total.callsToNoise, 5L);
-    EXPECT_EQ(total.callsToDNoise, 30L);
+    EXPECT_EQ(total.getCallsToNoise(), 5L);
+    EXPECT_EQ(total.getCallsToDNoise(), 30L);
 }
 
 TEST(SolidTextureStatisticsTest, given_noPartsOrReset_when_read_then_countersAreZero) {
@@ -35,6 +35,6 @@ TEST(SolidTextureStatisticsTest, given_noPartsOrReset_when_read_then_countersAre
     used.reset();
 
     // Assert
-    EXPECT_EQ(total.callsToNoise + total.callsToDNoise, 0L);
-    EXPECT_EQ(used.callsToNoise + used.callsToDNoise, 0L);
+    EXPECT_EQ(total.getCallsToNoise() + total.getCallsToDNoise(), 0L);
+    EXPECT_EQ(used.getCallsToNoise() + used.getCallsToDNoise(), 0L);
 }

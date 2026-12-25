@@ -23,8 +23,8 @@ TEST(PatchFrameTest, defaultFrameIsTheOneOfTheWorld) {
     const Vector3Dd q = frame.toSpace(Vector2Dd(3, 4));
 
     // Assert
-    EXPECT_DOUBLE_EQ(3.0, p.x);
-    EXPECT_DOUBLE_EQ(4.0, p.y);
+    EXPECT_DOUBLE_EQ(3.0, p.x());
+    EXPECT_DOUBLE_EQ(4.0, p.y());
     EXPECT_DOUBLE_EQ(3.0, q.x());
     EXPECT_DOUBLE_EQ(4.0, q.y());
     EXPECT_DOUBLE_EQ(0.0, q.z());

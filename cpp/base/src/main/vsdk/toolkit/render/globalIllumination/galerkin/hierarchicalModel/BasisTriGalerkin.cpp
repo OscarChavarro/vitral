@@ -78,8 +78,7 @@ BasisTriGalerkin::instance() {
             BasisTriGalerkin::tg7,
             BasisTriGalerkin::tg8,
             BasisTriGalerkin::tg9
-        }, // Functions
-        {} // regularFilter (computed later)
+        } // Functions
     };
 
     return triBasis;

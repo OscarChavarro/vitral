@@ -102,10 +102,10 @@ TEST(VoxelVolumeTest, RayEnteringTheTopFaceOfOneFilledVoxelHitsItWithItsNormal) 
     // Assert
     ASSERT_TRUE(intersects);
     EXPECT_NEAR(hit.getRay()->getT(), 5.0, EPS);
-    EXPECT_NEAR(hit.normal.x(), 0.0, EPS);
-    EXPECT_NEAR(hit.normal.y(), 0.0, EPS);
-    EXPECT_NEAR(hit.normal.z(), 1.0, EPS);
-    EXPECT_NEAR(hit.point.z(), 0.0, EPS);
+    EXPECT_NEAR(hit.getNormal().x(), 0.0, EPS);
+    EXPECT_NEAR(hit.getNormal().y(), 0.0, EPS);
+    EXPECT_NEAR(hit.getNormal().z(), 1.0, EPS);
+    EXPECT_NEAR(hit.getPoint().z(), 0.0, EPS);
 }
 
 TEST(VoxelVolumeTest, RayPassingBesideOneFilledVoxelMissesTheVolume) {
@@ -137,7 +137,7 @@ TEST(VoxelVolumeTest, RayFromOutsideHitsTheFaceOfAFullVolumeCube) {
     // Assert
     ASSERT_TRUE(intersects);
     EXPECT_NEAR(hit.getRay()->getT(), 4.0, EPS);
-    EXPECT_NEAR(hit.normal.x(), -1.0, EPS);
+    EXPECT_NEAR(hit.getNormal().x(), -1.0, EPS);
 }
 
 TEST(VoxelVolumeTest, RayStartingInsideFilledVoxelsHitsOnlyTheEnteredOnes) {
@@ -157,7 +157,7 @@ TEST(VoxelVolumeTest, RayStartingInsideFilledVoxelsHitsOnlyTheEnteredOnes) {
     // Assert
     ASSERT_TRUE(intersects);
     EXPECT_NEAR(hit.getRay()->getT(), 1.25, EPS);
-    EXPECT_NEAR(hit.normal.x(), -1.0, EPS);
+    EXPECT_NEAR(hit.getNormal().x(), -1.0, EPS);
 }
 
 TEST(VoxelVolumeTest, VolumeBelowThresholdIsMissed) {

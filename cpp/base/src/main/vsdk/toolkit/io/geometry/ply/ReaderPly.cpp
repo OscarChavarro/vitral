@@ -54,23 +54,23 @@ static Vector3Dd readVertex(const _ReaderPlyElement& element, _ReaderPlyRecords&
     double y = 0.0;
     double z = 0.0;
 
-    for ( long int i = 0; i < element.properties.size(); i++ ) {
-        const _ReaderPlyProperty& property = element.properties.get(i);
+    for ( long int i = 0; i < element.getProperties().size(); i++ ) {
+        const _ReaderPlyProperty& property = element.getProperties().get(i);
         if ( !records.hasMore() ) {
             break;
         }
-        if ( property.list ) {
+        if ( property.isList() ) {
             records.skipList(property);
             continue;
         }
-        double value = records.readDouble(property.type);
-        if ( property.name.equals("x") ) {
+        double value = records.readDouble(property.getType());
+        if ( property.getName().equals("x") ) {
             x = value;
         }
-        else if ( property.name.equals("y") ) {
+        else if ( property.getName().equals("y") ) {
             y = value;
         }
-        else if ( property.name.equals("z") ) {
+        else if ( property.getName().equals("z") ) {
             z = value;
         }
     }
@@ -83,24 +83,24 @@ static void readFace(
     _ReaderPlyRecords& records,
     java::ArrayList<ReaderPlyTriangleIndices>* triangles)
 {
-    for ( long int i = 0; i < element.properties.size(); i++ ) {
-        const _ReaderPlyProperty& property = element.properties.get(i);
+    for ( long int i = 0; i < element.getProperties().size(); i++ ) {
+        const _ReaderPlyProperty& property = element.getProperties().get(i);
         if ( !records.hasMore() ) {
             break;
         }
         if ( property.isFaceIndexList() ) {
-            int count = records.readInt(property.countType);
+            int count = records.readInt(property.getCountType());
             java::ArrayList<int> indices;
             for ( int j = 0; j < count && records.hasMore(); j++ ) {
-                indices.add(records.readInt(property.type));
+                indices.add(records.readInt(property.getType()));
             }
             addFaceTriangles(indices, triangles);
         }
-        else if ( property.list ) {
+        else if ( property.isList() ) {
             records.skipList(property);
         }
         else {
-            records.skip(property.type);
+            records.skip(property.getType());
         }
     }
 }
@@ -246,17 +246,17 @@ ReaderPlyResult* ReaderPly::importGeometry(java::InputStream& inputStream)
     java::ArrayList<ReaderPlyTriangleIndices> triangles;
 
     try {
-        for ( long int i = 0; i < header.elements.size(); i++ ) {
-            const _ReaderPlyElement& element = header.elements.get(i);
-            if ( element.name.equals("vertex") ) {
-                vertices.ensureCapacity(element.count);
+        for ( long int i = 0; i < header.getElements().size(); i++ ) {
+            const _ReaderPlyElement& element = header.getElements().get(i);
+            if ( element.getName().equals("vertex") ) {
+                vertices.ensureCapacity(element.getCount());
             }
-            for ( int j = 0; j < element.count; j++ ) {
+            for ( int j = 0; j < element.getCount(); j++ ) {
                 records->begin();
-                if ( element.name.equals("vertex") ) {
+                if ( element.getName().equals("vertex") ) {
                     vertices.add(readVertex(element, *records));
                 }
-                else if ( element.name.equals("face") ) {
+                else if ( element.getName().equals("face") ) {
                     readFace(element, *records, &triangles);
                 }
                 else {
@@ -274,8 +274,8 @@ ReaderPlyResult* ReaderPly::importGeometry(java::InputStream& inputStream)
     rotateLikeObj(vertices);
 
     ReaderPlyResult* result = new ReaderPlyResult();
-    result->pointCloud = vertices;
-    result->triangleMesh = buildTriangleMesh(vertices, triangles);
+    result->setPointCloud(vertices);
+    result->setTriangleMesh(buildTriangleMesh(vertices, triangles));
     return result;
 }
 

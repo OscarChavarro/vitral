@@ -22,7 +22,7 @@ bool RayInstancePath::setSurfaceIndex(long index)
 }
 long RayInstancePath::getSurfaceIndex() const { return surfaceIndex; }
 bool RayInstancePath::appendInstance(const RayInstanceStep& step)
-{ return step.instance != nullptr && instances.add(step); }
+{ return step.getInstance() != nullptr && instances.add(step); }
 long RayInstancePath::getInstanceCount() const { return instances.size(); }
 bool RayInstancePath::getInstance(long index, RayInstanceStep& result) const
 {

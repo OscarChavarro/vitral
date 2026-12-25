@@ -32,12 +32,12 @@ TEST(PolyhedralBoundedSolidIdNamespaceTest, TwoSolidsWithTheSameIdsUpdatedTheOne
 
     // Assert
     for ( long i = 0; i < updated->getVerticesList().size(); i++ ) {
-        int id = updated->getVerticesList().get(i)->id;
+        int id = updated->getVerticesList().get(i)->getId();
         EXPECT_GT(id, maxVertex);
         EXPECT_LE(id, updated->getMaxVertexId());
     }
     for ( long i = 0; i < updated->getPolygonsList().size(); i++ ) {
-        int id = updated->getPolygonsList().get(i)->id;
+        int id = updated->getPolygonsList().get(i)->getId();
         EXPECT_GT(id, maxFace);
         EXPECT_LE(id, updated->getMaxFaceId());
     }

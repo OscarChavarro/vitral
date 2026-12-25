@@ -29,12 +29,12 @@ const double EPSILON = 1.0e-6;
 /** The options that the tests vary from the defaults: coarse links, so that the solves stay small */
 void
 coarse(GalerkinState *state, double linkError, double minimumArea) {
-    state->relLinkErrorThreshold = linkError;
-    state->relMinElemArea = minimumArea;
-    state->basisType = GalerkinBasisType::GALERKIN_CONSTANT;
-    state->clustered = 0;
-    state->lazyLinking = 0;
-    state->scratchFrameBufferSize = 32;
+    state->setRelLinkErrorThreshold(linkError);
+    state->setRelMinElemArea(minimumArea);
+    state->setBasisType(GalerkinBasisType::GALERKIN_CONSTANT);
+    state->setClustered(0);
+    state->setLazyLinking(0);
+    state->setScratchFrameBufferSize(32);
 }
 
 /** A closed room where every face emits radiance 1 and reflects a half: the solution is 1 / (1 - 1/2) = 2 */
@@ -134,9 +134,9 @@ TEST(GalerkinSolverVariantsTest, everyBasisAndIterationMethodConvergesInAClosedR
         GalerkinTestScene scene;
         GalerkinSolver solver;
         furnace(&scene, &solver);
-        solver.getState()->galerkinIterationMethod = methods[b];
-        solver.getState()->basisType = bases[b];
-        solver.getState()->lazyLinking = b % 2;
+        solver.getState()->setGalerkinIterationMethod(methods[b]);
+        solver.getState()->setBasisType(bases[b]);
+        solver.getState()->setLazyLinking(b % 2);
 
         // Act
         solve(&solver, iterations[b]);
@@ -175,10 +175,10 @@ TEST(GalerkinSolverVariantsTest, aRoomOfTrianglesConvergesLikeOneOfSquares) {
             scene.groupFaces(4);
             scene.bind(&solver);
             coarse(solver.getState(), 0.02, 0.02);
-            solver.getState()->basisType = basis == 0
-                ? GalerkinBasisType::GALERKIN_CONSTANT : GalerkinBasisType::GALERKIN_LINEAR;
-            solver.getState()->clustered = clustered;
-            solver.getState()->galerkinIterationMethod = GalerkinIterationMethod::GAUSS_SEIDEL;
+            solver.getState()->setBasisType(basis == 0
+                ? GalerkinBasisType::GALERKIN_CONSTANT : GalerkinBasisType::GALERKIN_LINEAR);
+            solver.getState()->setClustered(clustered);
+            solver.getState()->setGalerkinIterationMethod(GalerkinIterationMethod::GAUSS_SEIDEL);
 
             // Act
             solve(&solver, 6);
@@ -197,7 +197,7 @@ TEST(GalerkinSolverVariantsTest, aSolverWithoutHierarchyKeepsTheInitialLinks) {
     GalerkinTestScene scene;
     GalerkinSolver solver;
     furnace(&scene, &solver);
-    solver.getState()->hierarchical = 0;
+    solver.getState()->setHierarchical(0);
 
     // Act
     solve(&solver, 8);
@@ -218,7 +218,7 @@ TEST(GalerkinSolverVariantsTest, exactVisibilityOfAnEmptyRoomChangesNothing) {
     GalerkinSolver exact;
     furnace(&plainScene, &plain);
     furnace(&exactScene, &exact);
-    exact.getState()->exactVisibility = 1;
+    exact.getState()->setExactVisibility(1);
 
     // Act
     solve(&plain, 3);
@@ -239,8 +239,8 @@ TEST(GalerkinSolverVariantsTest, clustersConvergeInAClosedRoom) {
         GalerkinTestScene scene;
         GalerkinSolver solver;
         furnace(&scene, &solver);
-        solver.getState()->clustered = 1;
-        solver.getState()->galerkinIterationMethod = methods[m];
+        solver.getState()->setClustered(1);
+        solver.getState()->setGalerkinIterationMethod(methods[m]);
 
         // Act
         solve(&solver, iterations[m]);
@@ -261,10 +261,10 @@ TEST(GalerkinSolverVariantsTest, theOtherInitialRadiancesConvergeToTheSameSoluti
         GalerkinTestScene scene;
         GalerkinSolver solver;
         furnace(&scene, &solver);
-        solver.getState()->galerkinIterationMethod = methods[m];
-        solver.getState()->useConstantRadiance = 1;
+        solver.getState()->setGalerkinIterationMethod(methods[m]);
+        solver.getState()->setUseConstantRadiance(1);
         coarse(solver.getState(), 0.1, 0.05);
-        solver.getState()->errorNorm = GalerkinErrorNorm::RADIANCE_ERROR;
+        solver.getState()->setErrorNorm(GalerkinErrorNorm::RADIANCE_ERROR);
 
         // Act
         solve(&solver, 8);
@@ -287,8 +287,8 @@ TEST(GalerkinSolverVariantsTest, theAmbientRadianceIsAddedReflectedToWhatIsShown
     scene.bind(&solver);
     solver.initialize();
     for ( int ambient = 0; ambient < 2; ambient++ ) {
-        solver.getState()->useAmbientRadiance = ambient;
-        solver.getState()->ambientRadiance = ColorRgb(4, 8, 12);
+        solver.getState()->setUseAmbientRadiance(ambient);
+        solver.getState()->setAmbientRadiance(ColorRgb(4, 8, 12));
 
         // Act
         ColorRgb quadRadiances[4];
@@ -327,11 +327,11 @@ TEST(GalerkinSolverVariantsTest, theImportanceIsTransportedAsTheRadiance) {
         furnace(&scene, &solver);
         potentials.setNumberOfFaces(6);
         solver.setDirectPotentials(&potentials);
-        solver.getState()->importanceDriven = 1;
-        solver.getState()->galerkinIterationMethod = methods[m];
+        solver.getState()->setImportanceDriven(1);
+        solver.getState()->setGalerkinIterationMethod(methods[m]);
         coarse(solver.getState(), m == 4 ? 0.02 : 0.05, 0.05);
-        solver.getState()->clustered = m < 2 || m == 4 ? 1 : 0;
-        solver.getState()->errorNorm = m % 3 == 1 ? GalerkinErrorNorm::RADIANCE_ERROR : GalerkinErrorNorm::POWER_ERROR;
+        solver.getState()->setClustered(m < 2 || m == 4 ? 1 : 0);
+        solver.getState()->setErrorNorm(m % 3 == 1 ? GalerkinErrorNorm::RADIANCE_ERROR : GalerkinErrorNorm::POWER_ERROR);
         solver.initialize();
 
         // Act: the potentials are known at the first step, as after a move of the camera
@@ -362,16 +362,16 @@ TEST(GalerkinSolverVariantsTest, shaftCullingDoesNotChangeTheSolution) {
         GalerkinTestScene plainScene;
         GalerkinSolver plain;
         tableScene(&plainScene, &plain);
-        plain.getState()->clustered = clustered;
+        plain.getState()->setClustered(clustered);
         solve(&plain, 3);
         for ( int m = 0; m < 2; m++ ) {
             for ( int s = 0; s < 2; s++ ) {
                 GalerkinTestScene scene;
                 GalerkinSolver solver;
                 tableScene(&scene, &solver);
-                solver.getState()->clustered = clustered;
-                solver.getState()->shaftCullMode = modes[m];
-                solver.getState()->shaftCullStrategy = strategies[s];
+                solver.getState()->setClustered(clustered);
+                solver.getState()->setShaftCullMode(modes[m]);
+                solver.getState()->setShaftCullStrategy(strategies[s]);
 
                 // Act
                 solve(&solver, 3);
@@ -394,12 +394,12 @@ TEST(GalerkinSolverVariantsTest, theParallelIterationsGiveTheBitsOfTheSerialOnes
         GalerkinSolver parallel;
         tableScene(&serialScene, &serial);
         tableScene(&parallelScene, &parallel);
-        serial.getState()->clustered = 1;
-        parallel.getState()->clustered = 1;
-        serial.getState()->clusteringStrategy = strategies[s];
-        parallel.getState()->clusteringStrategy = strategies[s];
-        parallel.getState()->galerkinIterationMethod = GalerkinIterationMethod::PARALLEL_JACOBI;
-        parallel.getState()->numberOfThreads = 4;
+        serial.getState()->setClustered(1);
+        parallel.getState()->setClustered(1);
+        serial.getState()->setClusteringStrategy(strategies[s]);
+        parallel.getState()->setClusteringStrategy(strategies[s]);
+        parallel.getState()->setGalerkinIterationMethod(GalerkinIterationMethod::PARALLEL_JACOBI);
+        parallel.getState()->setNumberOfThreads(4);
 
         // Act
         solve(&serial, 3);
@@ -424,8 +424,8 @@ TEST(GalerkinSolverVariantsTest, clustersApproximateTheSolutionWithoutThem) {
         GalerkinTestScene scene;
         GalerkinSolver solver;
         tableScene(&scene, &solver);
-        solver.getState()->clustered = 1;
-        solver.getState()->clusteringStrategy = strategies[s];
+        solver.getState()->setClustered(1);
+        solver.getState()->setClusteringStrategy(strategies[s]);
 
         // Act
         solve(&solver, 4);
@@ -454,10 +454,10 @@ TEST(GalerkinSolverVariantsTest, manyParallelTransportsGiveTheBitsOfTheSerialOne
     furnace(&parallelScene, &parallel);
     coarse(serial.getState(), 0.001, 0.004);
     coarse(parallel.getState(), 0.001, 0.004);
-    serial.getState()->clustered = 1; // One light transport over all the links
-    parallel.getState()->clustered = 1;
-    parallel.getState()->galerkinIterationMethod = GalerkinIterationMethod::PARALLEL_JACOBI;
-    parallel.getState()->numberOfThreads = 4;
+    serial.getState()->setClustered(1); // One light transport over all the links
+    parallel.getState()->setClustered(1);
+    parallel.getState()->setGalerkinIterationMethod(GalerkinIterationMethod::PARALLEL_JACOBI);
+    parallel.getState()->setNumberOfThreads(4);
     const int before = Interaction::getNumberOfInteractions();
 
     // Act
@@ -485,8 +485,8 @@ TEST(GalerkinSolverVariantsTest, crossingFacesGiveAFiniteSolutionWithAnyThreads)
         scenes[i].bind(&solvers[i]);
         coarse(solvers[i].getState(), 0.02, 0.02);
     }
-    solvers[1].getState()->galerkinIterationMethod = GalerkinIterationMethod::PARALLEL_JACOBI;
-    solvers[1].getState()->numberOfThreads = 3;
+    solvers[1].getState()->setGalerkinIterationMethod(GalerkinIterationMethod::PARALLEL_JACOBI);
+    solvers[1].getState()->setNumberOfThreads(3);
 
     // Act
     for ( int i = 0; i < 2; i++ ) {
@@ -506,15 +506,15 @@ TEST(GalerkinSolverVariantsTest, multiResolutionVisibilityApproximatesTheRays) {
     GalerkinTestScene plainScene;
     GalerkinSolver plain;
     tableScene(&plainScene, &plain);
-    plain.getState()->clustered = 1;
+    plain.getState()->setClustered(1);
     solve(&plain, 4);
     for ( int exact = 0; exact < 2; exact++ ) {
         GalerkinTestScene scene;
         GalerkinSolver solver;
         tableScene(&scene, &solver);
-        solver.getState()->clustered = 1;
-        solver.getState()->multiResolutionVisibility = 1;
-        solver.getState()->exactVisibility = exact;
+        solver.getState()->setClustered(1);
+        solver.getState()->setMultiResolutionVisibility(1);
+        solver.getState()->setExactVisibility(exact);
 
         // Act
         solve(&solver, 4);

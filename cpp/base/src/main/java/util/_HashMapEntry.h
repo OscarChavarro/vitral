@@ -8,10 +8,12 @@ template <class K, class V>
 An entry of a `HashMap` bucket (internal to `HashMap`).
 */
 class _HashMapEntry {
-  public:
+  private:
     K key;
     V value;
     _HashMapEntry *next;
+
+  public:
 
     _HashMapEntry(const K &inKey, const V &inValue, _HashMapEntry *inNext):
         key(inKey),
@@ -19,6 +21,13 @@ class _HashMapEntry {
         next(inNext)
     {
     }
+
+    const K &getKey() const { return key; }
+    const V &getValue() const { return value; }
+    V &getValue() { return value; }
+    void setValue(const V &value) { this->value = value; }
+    _HashMapEntry<K, V> *getNext() const { return next; }
+    void setNext(_HashMapEntry<K, V> *value) { next = value; }
 };
 
 }

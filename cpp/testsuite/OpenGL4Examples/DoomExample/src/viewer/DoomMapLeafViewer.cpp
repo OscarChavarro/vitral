@@ -162,10 +162,10 @@ void DoomMapLeafViewer::lookFromAbove(Camera *camera, const Vector3Dd &minimum, 
     double highY = -java::Double::MAX_VALUE;
     for ( int i = 0; i < boundary->getEdgeCount(); i++ ) {
         const Vector2Dd &corner = boundary->getEdgeStart(i);
-        lowX = java::Math::min(lowX, corner.x);
-        lowY = java::Math::min(lowY, corner.y);
-        highX = java::Math::max(highX, corner.x);
-        highY = java::Math::max(highY, corner.y);
+        lowX = java::Math::min(lowX, corner.x());
+        lowY = java::Math::min(lowY, corner.y());
+        highX = java::Math::max(highX, corner.x());
+        highY = java::Math::max(highY, corner.y());
     }
     DoomViewerPlanView::frame(camera, Vector3Dd(lowX - LEAF_MARGIN, lowY - LEAF_MARGIN, minimum.z()),
         Vector3Dd(highX + LEAF_MARGIN, highY + LEAF_MARGIN, maximum.z()));

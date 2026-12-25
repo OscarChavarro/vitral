@@ -135,10 +135,10 @@ TEST(ReaderPlyTest, given_polygons_when_reading_then_makesFansAndDropsOutOfRange
     ReaderPlyResult* result = read(source);
 
     // Assert
-    EXPECT_EQ(result->pointCloud.size(), 4);
-    EXPECT_EQ(result->pointCloud.get(2).z(), 1.0);
-    ASSERT_NE(result->triangleMesh, nullptr);
-    EXPECT_EQ(triangleIndexes(result->triangleMesh), std::vector<int>({0, 1, 2, 0, 2, 3}));
+    EXPECT_EQ(result->getPointCloud().size(), 4);
+    EXPECT_EQ(result->getPointCloud().get(2).z(), 1.0);
+    ASSERT_NE(result->getTriangleMesh(), nullptr);
+    EXPECT_EQ(triangleIndexes(result->getTriangleMesh()), std::vector<int>({0, 1, 2, 0, 2, 3}));
     delete result;
 }
 
@@ -161,10 +161,10 @@ TEST(ReaderPlyTest, given_asciiWithOtherProperties_when_reading_then_usesOnlyPos
     ReaderPlyResult* result = read(source);
 
     // Assert
-    EXPECT_EQ(result->pointCloud.size(), 4);
-    expectPoint(result->pointCloud.get(2), 1, 1, 0);
-    expectPoint(result->pointCloud.get(3), 0, 1, 0);
-    TriangleMesh* mesh = result->triangleMesh;
+    EXPECT_EQ(result->getPointCloud().size(), 4);
+    expectPoint(result->getPointCloud().get(2), 1, 1, 0);
+    expectPoint(result->getPointCloud().get(3), 0, 1, 0);
+    TriangleMesh* mesh = result->getTriangleMesh();
     ASSERT_NE(mesh, nullptr);
     EXPECT_EQ(triangleIndexes(mesh), std::vector<int>({0, 1, 2, 0, 2, 3}));
     EXPECT_STREQ(mesh->getName().c_str(), "PLY mesh");
@@ -185,12 +185,12 @@ TEST(ReaderPlyTest, given_binaryFiles_when_reading_then_decodesEachTypeInBothByt
         ReaderPlyResult* result = read(source);
 
         // Assert
-        ASSERT_EQ(result->pointCloud.size(), 5) << bigEndian;
+        ASSERT_EQ(result->getPointCloud().size(), 5) << bigEndian;
         for ( int i = 0; i < 5; i++ ) {
-            expectPoint(result->pointCloud.get(i), i, i * 0.5, -i * 0.25);
+            expectPoint(result->getPointCloud().get(i), i, i * 0.5, -i * 0.25);
         }
-        ASSERT_NE(result->triangleMesh, nullptr);
-        EXPECT_EQ(triangleIndexes(result->triangleMesh),
+        ASSERT_NE(result->getTriangleMesh(), nullptr);
+        EXPECT_EQ(triangleIndexes(result->getTriangleMesh()),
                   std::vector<int>({0, 1, 2, 0, 2, 3, 0, 3, 4}));
         delete result;
     }
@@ -213,11 +213,11 @@ TEST(ReaderPlyTest, given_noUsableFaces_when_reading_then_hasOnlyThePointCloud)
     ReaderPlyResult* outOfRangeResult = read(outOfRange);
 
     // Assert
-    EXPECT_EQ(pointsResult->pointCloud.size(), 2);
-    expectPoint(pointsResult->pointCloud.get(1), 4, 5, 6);
-    EXPECT_EQ(pointsResult->triangleMesh, nullptr);
-    EXPECT_EQ(outOfRangeResult->pointCloud.size(), 3);
-    EXPECT_EQ(outOfRangeResult->triangleMesh, nullptr);
+    EXPECT_EQ(pointsResult->getPointCloud().size(), 2);
+    expectPoint(pointsResult->getPointCloud().get(1), 4, 5, 6);
+    EXPECT_EQ(pointsResult->getTriangleMesh(), nullptr);
+    EXPECT_EQ(outOfRangeResult->getPointCloud().size(), 3);
+    EXPECT_EQ(outOfRangeResult->getTriangleMesh(), nullptr);
     delete pointsResult;
     delete outOfRangeResult;
 }

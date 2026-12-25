@@ -71,22 +71,22 @@ class ContentsLog : public PersistenceEventSink
 
     void accept(const PersistenceEvent &e) override
     {
-        if (e.operation != PERSISTENCE_OP_LABEL_START)
+        if (e.getOperation() != PERSISTENCE_OP_LABEL_START)
         {
             return;
         }
-        const long parent = labels.indexOf(e.parentLabelId);
-        if (e.labelName.equals("contents"))
+        const long parent = labels.indexOf(e.getParentLabelId());
+        if (e.getLabelName().equals("contents"))
         {
-            labels.add(e.labelId);
+            labels.add(e.getLabelId());
             depths.add(0);
         }
         else if (parent >= 0 && depths.get(parent) < 2)
         {
             const int depth = depths.get(parent) + 1;
-            labels.add(e.labelId);
+            labels.add(e.getLabelId());
             depths.add(depth);
-            contents = contents + (depth == 1 ? ">" : ">>") + e.labelName + ":" + e.labelType + " ";
+            contents = contents + (depth == 1 ? ">" : ">>") + e.getLabelName() + ":" + e.getLabelType() + " ";
         }
     }
 };
@@ -130,22 +130,22 @@ class MapsLog : public PersistenceEventSink
 
     void accept(const PersistenceEvent &e) override
     {
-        if (e.operation == PERSISTENCE_OP_READ)
+        if (e.getOperation() == PERSISTENCE_OP_READ)
         {
-            bytesRead += e.length;
+            bytesRead += e.getLength();
         }
-        if (e.operation != PERSISTENCE_OP_LABEL_START)
+        if (e.getOperation() != PERSISTENCE_OP_LABEL_START)
         {
             return;
         }
-        if (e.labelType.equals("map"))
+        if (e.getLabelType().equals("map"))
         {
-            maps.add(e.labelId);
+            maps.add(e.getLabelId());
         }
-        else if (maps.indexOf(e.parentLabelId) >= 0 &&
-                 (e.labelName.equals(DoomWadPersistence::GEOMETRY) || e.labelName.equals(DoomWadPersistence::BSP_2D)))
+        else if (maps.indexOf(e.getParentLabelId()) >= 0 &&
+                 (e.getLabelName().equals(DoomWadPersistence::GEOMETRY) || e.getLabelName().equals(DoomWadPersistence::BSP_2D)))
         {
-            labels = labels + e.labelName + " ";
+            labels = labels + e.getLabelName() + " ";
         }
     }
 };

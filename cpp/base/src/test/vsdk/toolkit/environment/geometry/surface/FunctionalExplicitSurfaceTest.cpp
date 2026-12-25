@@ -78,8 +78,8 @@ TEST(FunctionalExplicitSurfaceTest, given_aSurface_when_aRayHitsIt_then_itGivesT
     EXPECT_TRUE(found);
     EXPECT_NEAR(4.85, hitRay->getT(), EPSILON);
     for ( int i = 0; i < 2; i++ ) {
-        EXPECT_NEAR(0, Vector3Dd::distance(Vector3Dd(0.3, 0.1, 0.15), hits[i].point), EPSILON);
-        EXPECT_NEAR(0, Vector3Dd::distance(normal, hits[i].normal), EPSILON);
+        EXPECT_NEAR(0, Vector3Dd::distance(Vector3Dd(0.3, 0.1, 0.15), hits[i].getPoint()), EPSILON);
+        EXPECT_NEAR(0, Vector3Dd::distance(normal, hits[i].getNormal()), EPSILON);
     }
     EXPECT_EQ(nullptr, surface.doIntersectionFirstHit(away));
     EXPECT_EQ(Geometry::LIMIT, surface.doContainmentTest(Vector3Dd(0, 0, 0.05), 0.1));

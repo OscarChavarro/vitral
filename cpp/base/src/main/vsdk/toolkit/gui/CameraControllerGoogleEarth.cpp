@@ -163,7 +163,7 @@ bool CameraControllerGoogleEarth::processKeyPressedEvent(const KeyEvent& keyEven
 {
     double angleStep = angleStepForFov(camera->getFov());
 
-    switch ( keyEvent.keycode ) {
+    switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_UP:
         turn(0, -angleStep, 0);
         return true;
@@ -218,7 +218,7 @@ bool CameraControllerGoogleEarth::processKeyPressedEvent(const KeyEvent& keyEven
         return false;
 
       default:
-        return changeViewVolumeWithKey(camera, keyEvent.keycode);
+        return changeViewVolumeWithKey(camera, keyEvent.getKeycode());
     }
 }
 

@@ -17,9 +17,9 @@ int underlineOf(const char *text, char mnemonic) {
     MemoryFramebuffer surface(200, 40);
     FramebufferPainter(surface, theme).label(10, 10, text, mnemonic, true, false);
     for (int x = 0; x < 200; x++) {
-        if (surface.nativePixel(x, 24) == theme.text) {
+        if (surface.nativePixel(x, 24) == theme.getText()) {
             // As wide as the character, without the gap to the next one
-            EXPECT_EQ(7, surface.count(0, 24, 200, 1, theme.text));
+            EXPECT_EQ(7, surface.count(0, 24, 200, 1, theme.getText()));
             return x;
         }
     }
@@ -31,8 +31,8 @@ TEST(FramebufferPainterTest, given_aShadedTheme_when_drawingBevels_then_theLight
     // 1. Arrange
     const FramebufferTheme theme = FramebufferTheme::decwindows(2);
     for (int active = 0; active < 2; active++) {
-        const uint32_t light = active ? theme.activeLight : theme.light;
-        const uint32_t dark = active ? theme.activeShadow : theme.shadow;
+        const uint32_t light = active ? theme.getActiveLight() : theme.getLight();
+        const uint32_t dark = active ? theme.getActiveShadow() : theme.getShadow();
         for (int raised = 0; raised < 2; raised++) {
             MemoryFramebuffer surface(40, 40);
 
@@ -67,8 +67,8 @@ TEST(FramebufferPainterTest, given_aFlatTheme_when_drawingAPanel_then_isTheFaceI
     FramebufferPainter(surface, theme).panel(10, 10, 20, 12, false, false);
 
     // Assert
-    EXPECT_EQ(2 * 20 + 2 * 10, surface.count(10, 10, 20, 12, theme.outline));
-    EXPECT_EQ(18 * 10, surface.count(11, 11, 18, 10, theme.face));
+    EXPECT_EQ(2 * 20 + 2 * 10, surface.count(10, 10, 20, 12, theme.getOutline()));
+    EXPECT_EQ(18 * 10, surface.count(11, 11, 18, 10, theme.getFace()));
 }
 
 TEST(FramebufferPainterTest, given_bothThemes_when_drawingASeparator_then_isEtchedOrALine) {
@@ -82,9 +82,9 @@ TEST(FramebufferPainterTest, given_bothThemes_when_drawingASeparator_then_isEtch
     FramebufferPainter(surface, flat).separator(5, 20, 20);
 
     // Assert
-    EXPECT_EQ(20, surface.count(5, 10, 20, 1, shaded.shadow));
-    EXPECT_EQ(20, surface.count(5, 11, 20, 1, shaded.light));
-    EXPECT_EQ(20, surface.count(5, 20, 20, 1, flat.outline));
+    EXPECT_EQ(20, surface.count(5, 10, 20, 1, shaded.getShadow()));
+    EXPECT_EQ(20, surface.count(5, 11, 20, 1, shaded.getLight()));
+    EXPECT_EQ(20, surface.count(5, 20, 20, 1, flat.getOutline()));
     EXPECT_EQ(40 * 40 - 60, surface.count(0, 0, 40, 40, BACKGROUND));
 }
 
@@ -118,13 +118,13 @@ TEST(FramebufferPainterTest, given_disabledAndArmedLabels_when_drawingThem_then_
     ASSERT_EQ(4u, surface.getTexts().size());
     EXPECT_EQ(11, surface.getTexts()[0].x);
     EXPECT_EQ(11, surface.getTexts()[0].y);
-    EXPECT_EQ(shaded.light, surface.getTexts()[0].color);
+    EXPECT_EQ(shaded.getLight(), surface.getTexts()[0].color);
     EXPECT_EQ(10, surface.getTexts()[1].x);
-    EXPECT_EQ(shaded.disabledText, surface.getTexts()[1].color);
-    EXPECT_EQ(flat.armedText, surface.getTexts()[2].color);
-    EXPECT_EQ(flat.disabledText, surface.getTexts()[3].color);
+    EXPECT_EQ(shaded.getDisabledText(), surface.getTexts()[1].color);
+    EXPECT_EQ(flat.getArmedText(), surface.getTexts()[2].color);
+    EXPECT_EQ(flat.getDisabledText(), surface.getTexts()[3].color);
     // Only the enabled label shows its mnemonic
-    EXPECT_EQ(7, surface.count(60, 24, 8, 1, flat.armedText));
+    EXPECT_EQ(7, surface.count(60, 24, 8, 1, flat.getArmedText()));
     EXPECT_EQ(200 - 7, surface.count(0, 24, 200, 1, BACKGROUND));
 }
 
@@ -142,15 +142,15 @@ TEST(FramebufferPainterTest, given_bothThemes_when_drawingACascadeArrow_then_poi
     // Assert
     // The columns get shorter, 9, 7, 5, 3 and 1 pixels, around the middle row
     for (int column = 0; column < 5; column++) {
-        EXPECT_EQ(9 - 2 * column, surface.count(10 + column, 10 + column, 1, 9 - 2 * column, flat.armedText));
-        EXPECT_EQ(9 - 2 * column, surface.count(30 + column, 10 + column, 1, 9 - 2 * column, flat.text));
+        EXPECT_EQ(9 - 2 * column, surface.count(10 + column, 10 + column, 1, 9 - 2 * column, flat.getArmedText()));
+        EXPECT_EQ(9 - 2 * column, surface.count(30 + column, 10 + column, 1, 9 - 2 * column, flat.getText()));
         EXPECT_EQ(0, surface.count(50 + column, 10 + column, 1, 9 - 2 * column, BACKGROUND));
     }
-    EXPECT_EQ(25, surface.count(0, 0, 80, 40, flat.armedText));
-    EXPECT_EQ(25, surface.count(0, 0, 80, 40, flat.text));
+    EXPECT_EQ(25, surface.count(0, 0, 80, 40, flat.getArmedText()));
+    EXPECT_EQ(25, surface.count(0, 0, 80, 40, flat.getText()));
     // Light at the left, dark below
-    EXPECT_EQ(9, surface.count(50, 10, 1, 9, shaded.light));
-    EXPECT_EQ(shaded.outline, surface.nativePixel(54, 14));
+    EXPECT_EQ(9, surface.count(50, 10, 1, 9, shaded.getLight()));
+    EXPECT_EQ(shaded.getOutline(), surface.nativePixel(54, 14));
     EXPECT_EQ(25 * 40, surface.count(55, 0, 25, 40, BACKGROUND));
 }
 
@@ -167,13 +167,13 @@ TEST(FramebufferPainterTest, given_bothThemes_when_drawingToggles_then_theChecke
     FramebufferPainter(surface, flat).toggle(60, 0, 10, false);
 
     // Assert
-    EXPECT_EQ(shaded.shadow, surface.nativePixel(5, 5));
-    EXPECT_EQ(shaded.shadow, surface.nativePixel(0, 0));
-    EXPECT_EQ(shaded.light, surface.nativePixel(9, 9));
-    EXPECT_EQ(shaded.face, surface.nativePixel(25, 5));
-    EXPECT_EQ(shaded.light, surface.nativePixel(20, 0));
-    EXPECT_EQ(36 + 36, surface.count(40, 0, 10, 10, flat.text));
-    EXPECT_EQ(36, surface.count(60, 0, 10, 10, flat.outline));
+    EXPECT_EQ(shaded.getShadow(), surface.nativePixel(5, 5));
+    EXPECT_EQ(shaded.getShadow(), surface.nativePixel(0, 0));
+    EXPECT_EQ(shaded.getLight(), surface.nativePixel(9, 9));
+    EXPECT_EQ(shaded.getFace(), surface.nativePixel(25, 5));
+    EXPECT_EQ(shaded.getLight(), surface.nativePixel(20, 0));
+    EXPECT_EQ(36 + 36, surface.count(40, 0, 10, 10, flat.getText()));
+    EXPECT_EQ(36, surface.count(60, 0, 10, 10, flat.getOutline()));
     EXPECT_EQ(64, surface.count(60, 0, 10, 10, BACKGROUND));
 }
 
@@ -182,8 +182,8 @@ TEST(FramebufferWindowFrameTest, given_aFrame_when_drawingIt_then_theClientAreaI
     const FramebufferTheme themes[] = {FramebufferTheme::decwindows(2), FramebufferTheme::monochrome()};
     for (int i = 0; i < 2; i++) {
         const FramebufferTheme &theme = themes[i];
-        const int border = 2 * theme.shadowThickness + 2;
-        const int title = 16 + 2 * theme.shadowThickness + 4;
+        const int border = 2 * theme.getShadowThickness() + 2;
+        const int title = 16 + 2 * theme.getShadowThickness() + 4;
         MemoryFramebuffer surface(400, 300);
         FramebufferWindowFrame frame;
 
@@ -219,10 +219,10 @@ TEST(FramebufferWindowFrameTest, given_activeAndInactiveFrames_when_drawingThem_
 
     // Action / Assert
     frame.draw(surface, theme, "A", true);
-    EXPECT_EQ(theme.activeFace, surface.nativePixel(100, 3));
+    EXPECT_EQ(theme.getActiveFace(), surface.nativePixel(100, 3));
     frame.draw(surface, theme, "A", false);
-    EXPECT_EQ(theme.face, surface.nativePixel(100, 3));
-    EXPECT_EQ(0, surface.count(0, 0, 300, 30, theme.activeFace));
+    EXPECT_EQ(theme.getFace(), surface.nativePixel(100, 3));
+    EXPECT_EQ(0, surface.count(0, 0, 300, 30, theme.getActiveFace()));
 }
 
 TEST(FramebufferWindowFrameTest, given_narrowFrames_when_drawingThem_then_theTitleIsCutOrLeftOut) {
@@ -245,7 +245,7 @@ TEST(FramebufferWindowFrameTest, given_narrowFrames_when_drawingThem_then_theTit
     ASSERT_EQ(1u, drawn);
     // From its beginning, inside the title bar
     EXPECT_EQ(10 + 6 + 24 + 3, surface.getTexts()[0].x);
-    EXPECT_EQ(0, surface.count(10 + 6 + 24 + 40, 10, 48, 30, theme.text));
+    EXPECT_EQ(0, surface.count(10 + 6 + 24 + 40, 10, 48, 30, theme.getText()));
     EXPECT_EQ(1u, surface.getTexts().size());
     EXPECT_EQ(0, surface.getNesting());
 }

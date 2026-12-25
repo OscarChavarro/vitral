@@ -15,15 +15,15 @@ void
 PolygonRasterizer::projectPolygon(const Polygon2D& sourcePolygon, const RenderTransform& transform,
     Polygon2D& projectedPolygon)
 {
-    for (long int i = 0; i < sourcePolygon.loops.size(); ++i) {
+    for (long int i = 0; i < sourcePolygon.getLoops().size(); ++i) {
         // A new polygon already has its first loop
         if (i > 0) {
             projectedPolygon.nextLoop();
         }
-        const _Polygon2DContour* contour = sourcePolygon.loops.get(i);
-        for (long int j = 0; j < contour->vertices.size(); ++j) {
-            const Vertex2D& vertex = contour->vertices.get(j);
-            projectedPolygon.addVertex(transform.projectX(vertex.x), transform.projectY(vertex.y),
+        const _Polygon2DContour* contour = sourcePolygon.getLoops().get(i);
+        for (long int j = 0; j < contour->getVertices().size(); ++j) {
+            const Vertex2D& vertex = contour->getVertices().get(j);
+            projectedPolygon.addVertex(transform.projectX(vertex.getX()), transform.projectY(vertex.getY()),
                 0.2, 0.6, 1.0);
         }
     }

@@ -46,8 +46,8 @@ void insertSquare(_ConstrainedMesh& mesh, VertexHandle (&vertices)[GRID_SIZE + 1
 void checkConstraint(const _ConstrainedMesh& mesh, VertexHandle from, const VertexHandle to)
 {
     while (from != to) {
-        const double dx = to->point().x - from->point().x;
-        const double dy = to->point().y - from->point().y;
+        const double dx = to->point().x() - from->point().x();
+        const double dy = to->point().y() - from->point().y();
         const double length = java::Math::sqrt(dx * dx + dy * dy);
         double advance = length + 1e-12;
         VertexHandle next;
@@ -58,8 +58,8 @@ void checkConstraint(const _ConstrainedMesh& mesh, VertexHandle from, const Vert
                 if (!face->isConstrained(i) || !face->hasVertex(from) || face->vertex(i) == from) {
                     continue;
                 }
-                const double x = v->point().x - from->point().x;
-                const double y = v->point().y - from->point().y;
+                const double x = v->point().x() - from->point().x();
+                const double y = v->point().y() - from->point().y();
                 const double t = (x * dx + y * dy) / length;
                 if (java::Math::abs(x * dy - y * dx) / length < 1e-12 && t > 0 && t <= advance) {
                     next = v;

@@ -73,8 +73,8 @@ TEST(CommandLineParserTest, ValuesBySeparateArgumentsAndAfterEquals) {
     EXPECT_EQ(program.general.cameraPosition.getValue().x(), 1.0);
     EXPECT_EQ(program.general.cameraPosition.getValue().y(), -2.5);
     EXPECT_EQ(program.general.cameraPosition.getValue().z(), 300.0);
-    EXPECT_EQ(program.general.whitePoint.getValue().x, 0.31);
-    EXPECT_EQ(program.general.whitePoint.getValue().y, 0.33);
+    EXPECT_EQ(program.general.whitePoint.getValue().x(), 0.31);
+    EXPECT_EQ(program.general.whitePoint.getValue().y(), 0.33);
     EXPECT_STREQ(program.general.output.getValue().c_str(), "out.png");
     EXPECT_EQ(program.general.seed.getValue(), -7L);
     EXPECT_EQ(result.getOperandCount(), 1);
@@ -639,13 +639,13 @@ TEST(CommandLineParserTest, OptionalValuesEndAtTheNextOption) {
 
     // Assert
     EXPECT_EQ(oneResult.getStatus(), CommandLineParseResult::OK);
-    EXPECT_EQ(oneValue.warp.getValue().x, 5.0);
-    EXPECT_EQ(oneValue.warp.getValue().y, 1.0);
+    EXPECT_EQ(oneValue.warp.getValue().x(), 5.0);
+    EXPECT_EQ(oneValue.warp.getValue().y(), 1.0);
     EXPECT_EQ(oneValue.turbo.getValue(), 200);
     EXPECT_EQ(oneValue.skill.getValue(), 4);
     EXPECT_EQ(allResult.getStatus(), CommandLineParseResult::OK);
     EXPECT_EQ(allValues.turbo.getValue(), -50);
-    EXPECT_EQ(allValues.warp.getValue().y, -3.0);
+    EXPECT_EQ(allValues.warp.getValue().y(), -3.0);
     EXPECT_EQ(allResult.getOperandCount(), 1);
     EXPECT_EQ(endResult.getStatus(), CommandLineParseResult::OK);
     EXPECT_EQ(atTheEnd.turbo.getValue(), 200);

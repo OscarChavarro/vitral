@@ -13,9 +13,15 @@ class TraceWorkspace;
 class Shader {
 public:
     struct LocalShadingResult {
+    private:
         Vector3Dd normal;
         ColorRgb color;
+
+    public:
         LocalShadingResult(const Vector3Dd& n, const ColorRgb& c) : normal(n), color(c) {}
+
+        const Vector3Dd &getNormal() const { return normal; }
+        const ColorRgb &getColor() const { return color; }
     };
 
     virtual ~Shader() {}

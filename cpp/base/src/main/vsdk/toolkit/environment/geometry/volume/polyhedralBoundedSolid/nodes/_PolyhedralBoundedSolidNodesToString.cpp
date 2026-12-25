@@ -17,7 +17,7 @@ java::String _PolyhedralBoundedSolidEdge::toString() const
         msg += "null. ";
     }
     else {
-        msg += "vertex " + java::String::valueOf(leftHalf->startingVertex->id);
+        msg += "vertex " + java::String::valueOf(leftHalf->getStartingVertex()->getId());
     }
 
     msg += " / Half2: ";
@@ -26,7 +26,7 @@ java::String _PolyhedralBoundedSolidEdge::toString() const
         msg += "null. ";
     }
     else {
-        msg += "vertex " + java::String::valueOf(rightHalf->startingVertex->id);
+        msg += "vertex " + java::String::valueOf(rightHalf->getStartingVertex()->getId());
     }
     return java::String(msg.c_str());
 }
@@ -42,19 +42,19 @@ java::String _PolyhedralBoundedSolidHalfEdge::toString()
 {
     java::String msg = "HalfEdge id " + java::String::valueOf(id) + ". ";
 
-    msg += "From vertex [" + java::String::valueOf(startingVertex->id) + "] ";
-    msg += "to vertex [" + java::String::valueOf(next()->startingVertex->id) + "]. ";
+    msg += "From vertex [" + java::String::valueOf(startingVertex->getId()) + "] ";
+    msg += "to vertex [" + java::String::valueOf(next()->startingVertex->getId()) + "]. ";
 
-    msg += "Parent face [" + java::String::valueOf(parentLoop->parentFace->id) + "]. ";
+    msg += "Parent face [" + java::String::valueOf(parentLoop->getParentFace()->getId()) + "]. ";
     if ( parentEdge == nullptr ) {
         msg += "<without parent edge>. ";
     }
     else {
-        msg += "Parent edge " + java::String::valueOf(parentEdge->id) + " ";
-        if ( this == parentEdge->leftHalf ) {
+        msg += "Parent edge " + java::String::valueOf(parentEdge->getId()) + " ";
+        if ( this == parentEdge->getLeftHalf() ) {
             msg += "(left)";
         }
-        else if ( this == parentEdge->rightHalf ) {
+        else if ( this == parentEdge->getRightHalf() ) {
             msg += "(right)";
         }
         else {
@@ -68,7 +68,7 @@ java::String _PolyhedralBoundedSolidHalfEdge::toString()
 
 java::String _PolyhedralBoundedSolidLoop::toString() const
 {
-    java::String msg = "Loop, parent face " + java::String::valueOf(parentFace->id);
+    java::String msg = "Loop, parent face " + java::String::valueOf(parentFace->getId());
     return java::String(msg.c_str());
 }
 
@@ -82,7 +82,7 @@ java::String _PolyhedralBoundedSolidVertex::toString() const
         msg += "No associated half-edge.";
     }
     else {
-        msg += "H.E. " + java::String::valueOf(emanatingHalfEdge->id);
+        msg += "H.E. " + java::String::valueOf(emanatingHalfEdge->getId());
     }
     return java::String(msg.c_str());
 }

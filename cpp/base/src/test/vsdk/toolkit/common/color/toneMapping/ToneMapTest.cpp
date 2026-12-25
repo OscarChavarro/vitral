@@ -39,7 +39,7 @@ class ToneMapTest : public ::testing::Test {
 
 TEST_F(ToneMapTest, LightnessMapsReferenceWhiteAndKeepsChannelRatios) {
     ToneMappingContext context(1e-6);
-    context.referenceLuminance = context.getColorSpace().getEfficacyInLumensPerWatt();
+    context.setReferenceLuminance(context.getColorSpace().getEfficacyInLumensPerWatt());
     LightnessToneMap toneMap;
     toneMap.init(context);
     for (const ColorRgb& input : {ColorRgb(1, 0.5, 0.25), ColorRgb(0.25, 1, 0.5),
@@ -54,24 +54,24 @@ TEST_F(ToneMapTest, LightnessMapsReferenceWhiteAndKeepsChannelRatios) {
 TEST_F(ToneMapTest, LightnessUsesLinearToeAndReadsUpdatedReferenceLuminance) {
     ToneMappingContext context(1e-6);
     const double efficacy = context.getColorSpace().getEfficacyInLumensPerWatt();
-    context.referenceLuminance = efficacy;
+    context.setReferenceLuminance(efficacy);
     LightnessToneMap toneMap;
     toneMap.init(context);
     ColorRgb dim = toneMap.scaleForDisplay(ColorRgb(0.001, 0.0005, 0));
     EXPECT_NEAR(0.009033, dim.r(), 1e-12);
     EXPECT_NEAR(0.0045165, dim.g(), 1e-12);
-    context.referenceLuminance = 2 * efficacy;
+    context.setReferenceLuminance(2 * efficacy);
     EXPECT_NEAR(0.0045165, toneMap.scaleForDisplay(ColorRgb(0.001, 0, 0)).r(), 1e-12);
-    context.referenceLuminance = 0;
+    context.setReferenceLuminance(0);
     EXPECT_DOUBLE_EQ(0.001, toneMap.scaleForDisplay(ColorRgb(0.001, 0, 0)).r());
     EXPECT_DOUBLE_EQ(0, toneMap.scaleForDisplay(ColorRgb()).r());
 }
 
 TEST_F(ToneMapTest, TumblinRushmeierIsIdentityForEqualObserverAdaptation) {
     ToneMappingContext context(1e-6);
-    context.maximumDisplayLuminance = 100;
-    context.maximumDisplayContrast = 100;
-    context.realWorldAdaptionLuminance = 10; // Lmax / sqrt(contrast).
+    context.setMaximumDisplayLuminance(100);
+    context.setMaximumDisplayContrast(100);
+    context.setRealWorldAdaptionLuminance(10); // Lmax / sqrt(contrast).
     TumblinRushmeierToneMap toneMap;
     toneMap.init(context);
     const ColorRgb input(0.1, 0.2, 0.4);
@@ -104,7 +104,7 @@ namespace {
 ColorRgb
 displayValueOf(ToneMap &toneMap, double worldAdaptationLuminance, const ColorRgb &radiance) {
     ToneMappingContext context(1.0e-6);
-    context.realWorldAdaptionLuminance = worldAdaptationLuminance;
+    context.setRealWorldAdaptionLuminance(worldAdaptationLuminance);
     toneMap.init(context);
     return toneMap.scaleForDisplay(radiance);
 }
@@ -117,8 +117,8 @@ TEST_F(ToneMapTest, WardMatchesTheGemScalefactor) {
     ToneMappingContext context(1.0e-6);
     WardToneMap ward;
     ward.init(context);
-    const double ldMax = context.maximumDisplayLuminance;
-    const double lwa = context.realWorldAdaptionLuminance;
+    const double ldMax = context.getMaximumDisplayLuminance();
+    const double lwa = context.getRealWorldAdaptionLuminance();
     const double sf = java::Math::pow((1.219 + java::Math::pow(ldMax / 2.0, 0.4)) /
                                       (1.219 + java::Math::pow(lwa, 0.4)), 2.5) / ldMax;
     const double expected = 0.01 * context.getColorSpace().getEfficacyInLumensPerWatt() * sf;
@@ -226,7 +226,7 @@ TEST_F(ToneMapTest, given_activeToneMap_when_radianceToRgb_then_resultIsClippedT
 TEST_F(ToneMapTest, given_brightnessAdjustment_when_radianceToRgb_then_itScalesBeforeTheOperator) {
     // 1. Arrange
     ToneMappingContext context = ToneMappingContext(1.0e-6);
-    context.powBrightnessAdjust = 0.25;
+    context.setPowBrightnessAdjust(0.25);
     DoublingToneMap doubling;
     ToneMap::setActiveToneMap(&doubling);
 

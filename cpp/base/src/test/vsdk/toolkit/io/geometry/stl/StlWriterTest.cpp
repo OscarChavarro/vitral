@@ -238,7 +238,7 @@ TEST(StlWriterTest, given_rotatedSolid_when_exporting_then_preservesOriginalVert
     std::set<std::string> expectedVertices;
     int i;
     for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
-        expectedVertices.insert(asFloatKey(solid->getVerticesList().get(i)->position));
+        expectedVertices.insert(asFloatKey(solid->getVerticesList().get(i)->getPosition()));
     }
 
     size_t j;
@@ -336,9 +336,9 @@ TEST(StlWriterTest, given_solidWithCollapsedEdge_when_exporting_then_reportsDege
     // 1. Arrange
     PolyhedralBoundedSolid* solid = createUnitBox();
     _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(0);
-    _PolyhedralBoundedSolidVertex* start = edge->rightHalf->startingVertex;
-    _PolyhedralBoundedSolidVertex* end = edge->leftHalf->startingVertex;
-    end->position = start->position;
+    _PolyhedralBoundedSolidVertex* start = edge->getRightHalf()->getStartingVertex();
+    _PolyhedralBoundedSolidVertex* end = edge->getLeftHalf()->getStartingVertex();
+    end->setPosition(start->getPosition());
     java::ByteArrayOutputStream output;
 
     // Action / Assert
@@ -353,9 +353,9 @@ TEST(StlWriterTest, given_solidWithNonPlanarFace_when_exporting_then_reportsFace
     PolyhedralBoundedSolid* solid = createUnitBox();
     _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(0);
     _PolyhedralBoundedSolidHalfEdge* halfEdge =
-        face->boundariesList.get(0)->boundaryStartHalfEdge;
-    _PolyhedralBoundedSolidVertex* vertex = halfEdge->startingVertex;
-    vertex->position = vertex->position.withZ(vertex->position.z() + 0.25);
+        face->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
+    _PolyhedralBoundedSolidVertex* vertex = halfEdge->getStartingVertex();
+    vertex->setPosition(vertex->getPosition().withZ(vertex->getPosition().z() + 0.25));
     java::ByteArrayOutputStream output;
 
     // Action / Assert
@@ -370,7 +370,7 @@ TEST(StlWriterTest, given_faceWithTwoLoopsOnTheSameBoundary_when_exporting_then_
     PolyhedralBoundedSolid* solid = createUnitBox();
     _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(0);
     _PolyhedralBoundedSolidLoop* copy = new _PolyhedralBoundedSolidLoop(face);
-    copy->boundaryStartHalfEdge = face->boundariesList.get(0)->boundaryStartHalfEdge;
+    copy->setBoundaryStartHalfEdge(face->getBoundariesList().get(0)->getBoundaryStartHalfEdge());
     java::ByteArrayOutputStream output;
 
     // Action / Assert
@@ -389,7 +389,7 @@ TEST(StlWriterTest, given_solidThatIsNotClosed_when_exporting_then_reportsNonMan
     _PolyhedralBoundedSolidFace* removed = withoutFace->getPolygonsList().get(last);
     withoutFace->getPolygonsList().remove(last);
     PolyhedralBoundedSolid* withoutHalfEdge = createUnitBox();
-    withoutHalfEdge->getEdgesList().get(0)->leftHalf = 0;
+    withoutHalfEdge->getEdgesList().get(0)->setLeftHalf(0);
     java::ByteArrayOutputStream output;
 
     // Action / Assert

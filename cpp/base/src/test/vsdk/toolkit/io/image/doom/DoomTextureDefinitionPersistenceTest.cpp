@@ -25,25 +25,25 @@ class ReadLog : public PersistenceEventSink
 
     void accept(const PersistenceEvent &e) override
     {
-        if (e.operation == PERSISTENCE_OP_LABEL_START)
+        if (e.getOperation() == PERSISTENCE_OP_LABEL_START)
         {
-            read = types ? read + e.labelName + ":" + e.labelType + "@" + java::String::valueOf(e.offset) + " "
-                         : read + e.labelName + "( ";
+            read = types ? read + e.getLabelName() + ":" + e.getLabelType() + "@" + java::String::valueOf(e.getOffset()) + " "
+                         : read + e.getLabelName() + "( ";
         }
-        else if (e.operation == PERSISTENCE_OP_LABEL_END)
+        else if (e.getOperation() == PERSISTENCE_OP_LABEL_END)
         {
             if (!types)
             {
-                read = e.value.isEmpty() ? read + ") " : read + "'" + e.value + "' ) ";
+                read = e.getValue().isEmpty() ? read + ") " : read + "'" + e.getValue() + "' ) ";
             }
         }
-        else if (e.operation == PERSISTENCE_OP_READ)
+        else if (e.getOperation() == PERSISTENCE_OP_READ)
         {
-            read = read + java::String::valueOf(e.length) + "@" + java::String::valueOf(e.offset) + " ";
+            read = read + java::String::valueOf(e.getLength()) + "@" + java::String::valueOf(e.getOffset()) + " ";
         }
         else
         {
-            read = read + PersistenceEvent::operationName(e.operation) + " ";
+            read = read + PersistenceEvent::operationName(e.getOperation()) + " ";
         }
     }
 };

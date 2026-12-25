@@ -15,7 +15,7 @@
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Di.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector4Dd.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector4Df.h"
-Vector2Df::Vector2Df(const Vector2Dd& other) : x_((float)other.x), y_((float)other.y) {}
+Vector2Df::Vector2Df(const Vector2Dd& other) : x_((float)other.x()), y_((float)other.y()) {}
 
 bool Vector3Dd::epsilonEquals(const Vector3Dd& other, double epsilon) const
 {
@@ -125,7 +125,7 @@ bool Quaternionf::epsilonEquals(const Quaternionf& other, float epsilon) const
 
 java::String* Vector2Dd::toString() const
 {
-    return new java::String(("<" + VSDK::formatDouble(x) + ", " + VSDK::formatDouble(y) + ">").c_str());
+    return new java::String(("<" + VSDK::formatDouble(x_) + ", " + VSDK::formatDouble(y_) + ">").c_str());
 }
 
 java::String* Vector2Di::toString() const

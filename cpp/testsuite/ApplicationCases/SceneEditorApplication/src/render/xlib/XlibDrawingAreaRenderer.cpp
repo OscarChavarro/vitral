@@ -220,13 +220,13 @@ void drawContours(Display* display, Drawable frame, GC gc, Visual* visual,
             XSetForeground(display, gc, pixel(display, visual, polygon->getColor()));
         }
         const Polygon2D* area = polygon->getArea();
-        for (long l = 0; l < area->loops.size(); l++) {
-            const _Polygon2DContour* loop = area->loops.get(l);
+        for (long l = 0; l < area->getLoops().size(); l++) {
+            const _Polygon2DContour* loop = area->getLoops().get(l);
             path.clear();
-            for (long v = 0; v < loop->vertices.size(); v++) {
+            for (long v = 0; v < loop->getVertices().size(); v++) {
                 path.push_back(toPoint(
-                    x0 + (loop->vertices.get(v).x + 1.0) / 2.0 * width,
-                    y0 + (1.0 - loop->vertices.get(v).y) / 2.0 * height));
+                    x0 + (loop->getVertices().get(v).getX() + 1.0) / 2.0 * width,
+                    y0 + (1.0 - loop->getVertices().get(v).getY()) / 2.0 * height));
             }
             if (!path.empty()) {
                 // Closes the contour

@@ -52,8 +52,8 @@ KeyEvent key(int keycode, char character)
 {
     KeyEvent event;
 
-    event.keycode = keycode;
-    event.unicodeId = character;
+    event.setKeycode(keycode);
+    event.setUnicodeId(character);
     return event;
 }
 
@@ -241,8 +241,8 @@ TEST(TransformationGizmosCommandsTest, given_controlAndArrows_when_scaling_then_
     KeyEvent down = key(KeyEvent::KEY_DOWN, '\0');
     KeyEvent other = key(KeyEvent::KEY_F1, '\0');
 
-    left.modifierMask = KeyEvent::MASK_CTRL;
-    down.modifierMask = KeyEvent::MASK_CTRL;
+    left.setModifierMask(KeyEvent::MASK_CTRL);
+    down.setModifierMask(KeyEvent::MASK_CTRL);
 
     // Action
     bool changed = gizmo.processKeyPressedEvent(left) && gizmo.processKeyPressedEvent(down);

@@ -101,7 +101,7 @@ java::ArrayList<Vector2Dd> DoomBspLeafPolygons::cut(const java::ArrayList<Vector
     for (int i = 0; i < polygon.size(); i++)
     {
         const Vector2Dd relative = polygon.get(i).subtract(origin);
-        const double distance = (direction.x * relative.y - direction.y * relative.x) / length;
+        const double distance = (direction.x() * relative.y() - direction.y() * relative.x()) / length;
         distances.add(std::fabs(distance) < ON_LINE ? 0.0 : distance);
     }
     for (int i = 0; i < polygon.size(); i++)

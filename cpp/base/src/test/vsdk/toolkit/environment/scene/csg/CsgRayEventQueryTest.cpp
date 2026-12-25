@@ -37,16 +37,16 @@ TEST(CsgRayEventQueryTest, GroupsExactTiesWithoutMergingNearbyEvents) {
     ASSERT_EQ(4,groups.size());
     EXPECT_DOUBLE_EQ(2,groups.get(0)->getT()); EXPECT_DOUBLE_EQ(4,groups.get(2)->getT());
     ASSERT_EQ(2,groups.get(0)->size()); ASSERT_EQ(2,groups.get(2)->size());
-    EXPECT_EQ(0,groups.get(0)->get(0)->leafIndex);
-    EXPECT_EQ(0,groups.get(0)->get(0)->boundaryIndex);
-    EXPECT_EQ(1,groups.get(0)->get(1)->leafIndex);
-    EXPECT_EQ(0,groups.get(0)->get(1)->boundaryIndex);
-    EXPECT_EQ(2,groups.get(1)->get(0)->leafIndex);
+    EXPECT_EQ(0,groups.get(0)->get(0)->getLeafIndex());
+    EXPECT_EQ(0,groups.get(0)->get(0)->getBoundaryIndex());
+    EXPECT_EQ(1,groups.get(0)->get(1)->getLeafIndex());
+    EXPECT_EQ(0,groups.get(0)->get(1)->getBoundaryIndex());
+    EXPECT_EQ(2,groups.get(1)->get(0)->getLeafIndex());
     EXPECT_GT(groups.get(1)->getT(),groups.get(0)->getT());
     EXPECT_GT(groups.get(3)->getT(),groups.get(2)->getT());
 
     // Action
-    leaves.get(2)->getClassification().insideSegments.clear();
+    leaves.get(2)->getClassification().getInsideSegments().clear();
     const RaySolidQueryStatus status3 = CsgRayEventQuery::group(leaves,groups);
 
     // Assert
@@ -68,7 +68,7 @@ TEST(CsgRayEventQueryTest, EmptyLeafBoundariesProduceEmptyEventBatch) {
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported,status1);
     ASSERT_EQ(1,leaves.size());
-    EXPECT_TRUE(leaves.get(0)->getClassification().insideSegments.get(0));
+    EXPECT_TRUE(leaves.get(0)->getClassification().getInsideSegments().get(0));
 
     // Action
     const RaySolidQueryStatus status2 = CsgRayEventQuery::group(leaves,groups);

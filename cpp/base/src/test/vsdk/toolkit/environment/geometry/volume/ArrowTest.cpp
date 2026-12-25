@@ -22,13 +22,13 @@ static double brepVolume(PolyhedralBoundedSolid *solid, double *maximumZ) {
     *maximumZ = -1.0e300;
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace *face = solid->getPolygonsList().get(i);
-        for ( long j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge *first = face->boundariesList.get(j)->boundaryStartHalfEdge;
+        for ( long j = 0; j < face->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidHalfEdge *first = face->getBoundariesList().get(j)->getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge *he = first;
             do {
-                const Vector3Dd a = he->startingVertex->position;
-                const Vector3Dd b = he->next()->startingVertex->position;
-                sum += first->startingVertex->position.dotProduct(a.crossProduct(b)) / 6.0;
+                const Vector3Dd a = he->getStartingVertex()->getPosition();
+                const Vector3Dd b = he->next()->getStartingVertex()->getPosition();
+                sum += first->getStartingVertex()->getPosition().dotProduct(a.crossProduct(b)) / 6.0;
                 if ( a.z() > *maximumZ ) *maximumZ = a.z();
                 he = he->next();
             } while ( he != first );
@@ -99,9 +99,9 @@ TEST(ArrowTest, given_aRayToEachPart_when_intersected_then_hitsThatPart) {
         ASSERT_TRUE(hasHit && hasDistance && hasRay);
         ASSERT_NE(nullptr, hitRay);
         EXPECT_TRUE(arrow.doIntersectionFirstHit(ray, nullptr));
-        expectNear(point, hit.point);
-        expectNear(Vector3Dd(c[9], c[10], c[11]).normalized(), hit.normal);
-        expectNear(point, detail.point);
+        expectNear(point, hit.getPoint());
+        expectNear(Vector3Dd(c[9], c[10], c[11]).normalized(), hit.getNormal());
+        expectNear(point, detail.getPoint());
         EXPECT_NEAR(t, hit.getRay()->getT(), EPSILON);
         EXPECT_NEAR(t, distanceHit.getHitDistance(), EPSILON);
         EXPECT_NEAR(t, rayHit.getRay()->getT(), EPSILON);

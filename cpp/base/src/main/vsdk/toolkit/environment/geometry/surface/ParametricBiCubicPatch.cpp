@@ -274,7 +274,7 @@ Ray* ParametricBiCubicPatch::doIntersectionFirstHit(const Ray& r) const
     if ( !intersector || !intersector->intersect(r, hit) ) {
         return nullptr;
     }
-    return new Ray(r.withT(hit.t));
+    return new Ray(r.withT(hit.getT()));
 }
 
 bool ParametricBiCubicPatch::doIntersectionFirstHit(const Ray& inRay,
@@ -289,14 +289,14 @@ bool ParametricBiCubicPatch::doIntersectionFirstHit(const Ray& inRay,
 
     if ( outHit != nullptr ) {
         if ( outHit->shouldStoreRay() || outHit->needsAnySurfaceData() ) {
-            Ray hitRay = inRay.withT(hit.t);
+            Ray hitRay = inRay.withT(hit.getT());
             outHit->setRay(hitRay);
             if ( outHit->needsAnySurfaceData() ) {
                 fillHitInformation(*intersector, hit, inRay, outHit);
             }
         }
         else {
-            outHit->setHitDistance(hit.t);
+            outHit->setHitDistance(hit.getT());
         }
     }
     return true;
@@ -324,10 +324,10 @@ void ParametricBiCubicPatch::doExtraInformation(const Ray& inRay, double intT,
     _ParametricBiCubicPatchIntersector::PatchHit hit;
     if ( !intersector->intersect(inRay, hit) ) {
         if ( outData->needsPoint() ) {
-            outData->point = Vector3Dd(
+            outData->setPoint(Vector3Dd(
                 inRay.getOrigin().x() + intT*inRay.getDirection().x(),
                 inRay.getOrigin().y() + intT*inRay.getDirection().y(),
-                inRay.getOrigin().z() + intT*inRay.getDirection().z());
+                inRay.getOrigin().z() + intT*inRay.getDirection().z()));
         }
         return;
     }
@@ -345,7 +345,7 @@ void ParametricBiCubicPatch::fillHitInformation(
     const Ray& inRay, RayHit* outData)
 {
     if ( outData->needsPoint() ) {
-        outData->point = Vector3Dd(hit.pointX, hit.pointY, hit.pointZ);
+        outData->setPoint(Vector3Dd(hit.getPointX(), hit.getPointY(), hit.getPointZ()));
     }
     if ( !outData->needsNormal() && !outData->needsTangent() &&
          !outData->needsTextureCoordinates() ) {
@@ -353,10 +353,10 @@ void ParametricBiCubicPatch::fillHitInformation(
     }
 
     double derivatives[9];
-    intersector.evaluate(hit.u, hit.v, derivatives);
+    intersector.evaluate(hit.getU(), hit.getV(), derivatives);
     Vector3Dd dQds(derivatives[3], derivatives[4], derivatives[5]);
     Vector3Dd dQdt(derivatives[6], derivatives[7], derivatives[8]);
-    Vector3Dd triangleNormal(hit.triangleNx, hit.triangleNy, hit.triangleNz);
+    Vector3Dd triangleNormal(hit.getTriangleNx(), hit.getTriangleNy(), hit.getTriangleNz());
 
     Vector3Dd normal = dQds.crossProduct(dQdt);
     if ( normal.length() <= VSDK::EPSILON * VSDK::EPSILON ) {
@@ -369,18 +369,18 @@ void ParametricBiCubicPatch::fillHitInformation(
     }
 
     if ( outData->needsNormal() ) {
-        outData->normal = normal;
+        outData->setNormal(normal);
     }
     if ( outData->needsTangent() ) {
         Vector3Dd tangent = dQds;
         if ( tangent.length() <= VSDK::EPSILON * VSDK::EPSILON ) {
             tangent = dQdt;
         }
-        outData->tangent = tangent.normalized();
+        outData->setTangent(tangent.normalized());
     }
     if ( outData->needsTextureCoordinates() ) {
-        outData->u = hit.u;
-        outData->v = hit.v;
+        outData->setU(hit.getU());
+        outData->setV(hit.getV());
     }
 }
 

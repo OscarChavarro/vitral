@@ -33,21 +33,21 @@ java::ArrayList<T> listOf(std::initializer_list<T> values)
 
 void initMesh(Md2Mesh& mesh)
 {
-    mesh.frameNames.add(java::String("run1"));
-    mesh.frameNames.add(java::String("run2"));
-    mesh.frameVertices.add(listOf<float>({0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 2, 0, 0}));
-    mesh.frameVertices.add(listOf<float>({2, 0, 0, 3, 0, 0, 2, 1, 0, 3, 1, 0, 4, 0, 0}));
-    mesh.frameNormalIndices.add(listOf<short>({0, 0, 0, 0, 0}));
-    mesh.frameNormalIndices.add(listOf<short>({1, 1, 1, 1, 1}));
-    mesh.numTriangles = 1;
-    mesh.triangles.add(listOf<int>({0, 1, 2}));
-    mesh.triangles.add(listOf<int>({5, 6, 7}));
-    mesh.glCmdIsStrip.add(true);
-    mesh.glCmdVertIndexStrip.add(listOf<int>({0, 1, 2, 3}));
-    mesh.glCmdTexCoordsStrip.add(listOf<float>({0, 0, 0, 0, 0, 0, 0, 0}));
-    mesh.glCmdIsStrip.add(false);
-    mesh.glCmdVertIndexFan.add(listOf<int>({1, 3, 4}));
-    mesh.glCmdTexCoordsFan.add(listOf<float>({0, 0, 0, 0, 0, 0}));
+    mesh.getFrameNames().add(java::String("run1"));
+    mesh.getFrameNames().add(java::String("run2"));
+    mesh.getFrameVertices().add(listOf<float>({0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 2, 0, 0}));
+    mesh.getFrameVertices().add(listOf<float>({2, 0, 0, 3, 0, 0, 2, 1, 0, 3, 1, 0, 4, 0, 0}));
+    mesh.getFrameNormalIndices().add(listOf<short>({0, 0, 0, 0, 0}));
+    mesh.getFrameNormalIndices().add(listOf<short>({1, 1, 1, 1, 1}));
+    mesh.setNumTriangles(1);
+    mesh.getTriangles().add(listOf<int>({0, 1, 2}));
+    mesh.getTriangles().add(listOf<int>({5, 6, 7}));
+    mesh.getGlCmdIsStrip().add(true);
+    mesh.getGlCmdVertIndexStrip().add(listOf<int>({0, 1, 2, 3}));
+    mesh.getGlCmdTexCoordsStrip().add(listOf<float>({0, 0, 0, 0, 0, 0, 0, 0}));
+    mesh.getGlCmdIsStrip().add(false);
+    mesh.getGlCmdVertIndexFan().add(listOf<int>({1, 3, 4}));
+    mesh.getGlCmdTexCoordsFan().add(listOf<float>({0, 0, 0, 0, 0, 0}));
     mesh.setFrameTimeSeg(0.25f);
     mesh.setElapsedTimeSeg(0.125f);
 }
@@ -163,8 +163,8 @@ TEST(Md2ViewerSelectionGeometryTest, given_aModelWithoutFrames_when_built_then_t
 {
     // 1. Arrange
     Md2Mesh mesh;
-    mesh.glCmdIsStrip.add(true);
-    mesh.glCmdVertIndexStrip.add(listOf<int>({0, 1, 2}));
+    mesh.getGlCmdIsStrip().add(true);
+    mesh.getGlCmdVertIndexStrip().add(listOf<int>({0, 1, 2}));
 
     // Action
     Md2ViewerSelectionGeometry* geometry = Md2ViewerSelectionGeometry::build(&mesh, command(0));

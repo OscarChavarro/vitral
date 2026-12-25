@@ -47,7 +47,7 @@ bool RendererConfigurationController::processKeyPressedEvent(const KeyEvent& key
         return false;
     }
 
-    switch ( keyEvent.keycode ) {
+    switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_F1:
         qualitySelection->changePoints();
         return true;

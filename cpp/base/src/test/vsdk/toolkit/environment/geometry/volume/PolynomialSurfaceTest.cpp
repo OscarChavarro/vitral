@@ -68,16 +68,16 @@ TEST(PolynomialSurfaceTest, TorusCrossingsClassificationAndDetail) {
         }
         RaySolidClassification classification;
         ASSERT_EQ(solid.classifyRay(ray, query, classification), RaySolidQueryStatus::Supported);
-        ASSERT_EQ(classification.boundaries.size(), 4);
-        ASSERT_EQ(classification.insideSegments.size(), 5);
-        for (int i = 0; i < 5; ++i) EXPECT_EQ(classification.insideSegments.get(i), i % 2 == 1);
+        ASSERT_EQ(classification.getBoundaries().size(), 4);
+        ASSERT_EQ(classification.getInsideSegments().size(), 5);
+        for (int i = 0; i < 5; ++i) EXPECT_EQ(classification.getInsideSegments().get(i), i % 2 == 1);
 
         RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
         RayBoundary boundary;
         ASSERT_EQ(solid.queryFirstHit(ray, query, &hit, &boundary), RayFirstHitStatus::Hit);
-        EXPECT_NEAR(boundary.t, 1.25, 1e-9);
-        EXPECT_NEAR(hit.point.x(), -2.5, 1e-9);
-        EXPECT_NEAR(hit.normal.x(), -1, 1e-9);
+        EXPECT_NEAR(boundary.getT(), 1.25, 1e-9);
+        EXPECT_NEAR(hit.getPoint().x(), -2.5, 1e-9);
+        EXPECT_NEAR(hit.getNormal().x(), -1, 1e-9);
         EXPECT_EQ(solid.queryFirstHit(Ray(Vector3Dd(0, 0, 5), Vector3Dd(0, 0, -1)), query, nullptr),
             RayFirstHitStatus::Miss);
     }
@@ -131,9 +131,9 @@ TEST(PolynomialSurfaceTest, SexticUsesTheGeneralExpansion) {
 
     // Assert
     ASSERT_EQ(status1, RaySolidQueryStatus::Supported);
-    ASSERT_EQ(classification.boundaries.size(), 2);
-    EXPECT_NEAR(classification.boundaries.get(0).t, 2.2, 1e-8);
-    EXPECT_NEAR(classification.boundaries.get(1).t, 3.8, 1e-8);
+    ASSERT_EQ(classification.getBoundaries().size(), 2);
+    EXPECT_NEAR(classification.getBoundaries().get(0).getT(), 2.2, 1e-8);
+    EXPECT_NEAR(classification.getBoundaries().get(1).getT(), 3.8, 1e-8);
 
     // Action
     const RaySolidQueryStatus status2 = solid.classifyRay(Ray(Vector3Dd(-3, 0, 0), Vector3Dd(1, 0, 0)),

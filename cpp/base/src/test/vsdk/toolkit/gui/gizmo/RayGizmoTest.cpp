@@ -59,7 +59,7 @@ Intersection* hitWithoutNormal(const Ray& ray)
 int countRays(RayGizmo& gizmo)
 {
     gizmo.setRay(Ray(Vector3Dd(0, 0, 1), Vector3Dd(1, 0, -1)), 0.0);
-    return (int)gizmo.acquireSnapshot()->rays.size();
+    return (int)gizmo.acquireSnapshot()->getRays().size();
 }
 
 double colorDistance(const SimpleBody* body, const ColorRgb& color)
@@ -177,7 +177,7 @@ TEST(RayGizmoTest, given_aBouncingRay_when_reflected_then_theAngleIsKept)
 
     // Action
     countRays(gizmo);
-    Ray reflected = gizmo.getCurrentSnapshot()->rays.get(1);
+    Ray reflected = gizmo.getCurrentSnapshot()->getRays().get(1);
 
     // Assert
     // (it hits the floor at (1, 0, 0))
@@ -323,8 +323,8 @@ TEST(RayGizmoTest, given_theRollIndicator_when_built_then_isAFinWithAUnitNormalA
 {
     // Action
     RayGizmo::RollIndicatorMesh mesh = RayGizmo::buildRollIndicatorMesh();
-    const float* p = mesh.positions;
-    const float* n = mesh.normals;
+    const float* p = mesh.getPositions();
+    const float* n = mesh.getNormals();
     Vector3Dd tip(p[0], p[1], p[2]);
     Vector3Dd left(p[3], p[4], p[5]);
     Vector3Dd right(p[6], p[7], p[8]);
@@ -379,17 +379,17 @@ TEST(RayGizmoTest, given_aSnapshot_when_copiedOrAssigned_then_itsIntersectionsAr
     original.clear();
 
     // Assert
-    EXPECT_EQ(empty.rays.size(), 0);
-    EXPECT_EQ(original.rays.size(), 0);
+    EXPECT_EQ(empty.getRays().size(), 0);
+    EXPECT_EQ(original.getRays().size(), 0);
     const RayGizmo::RaySnapshot* const snapshots[] = {&copy, &assigned};
     for ( const RayGizmo::RaySnapshot* s : snapshots ) {
-        EXPECT_EQ(s->rotationAngleInRadians, 0.5);
-        ASSERT_EQ(s->rays.size(), 2);
-        ASSERT_EQ(s->intersections.size(), 2);
-        ASSERT_NE(s->intersections.get(0), nullptr);
-        EXPECT_NE(s->intersections.get(0), &hit);
-        EXPECT_EQ(s->intersections.get(0)->t, 2.5);
-        EXPECT_TRUE(s->intersections.get(0)->point.equals(Vector3Dd(1, 2, 3)));
-        EXPECT_EQ(s->intersections.get(1), nullptr);
+        EXPECT_EQ(s->getRotationAngleInRadians(), 0.5);
+        ASSERT_EQ(s->getRays().size(), 2);
+        ASSERT_EQ(s->getIntersections().size(), 2);
+        ASSERT_NE(s->getIntersections().get(0), nullptr);
+        EXPECT_NE(s->getIntersections().get(0), &hit);
+        EXPECT_EQ(s->getIntersections().get(0)->getT(), 2.5);
+        EXPECT_TRUE(s->getIntersections().get(0)->getPoint().equals(Vector3Dd(1, 2, 3)));
+        EXPECT_EQ(s->getIntersections().get(1), nullptr);
     }
 }

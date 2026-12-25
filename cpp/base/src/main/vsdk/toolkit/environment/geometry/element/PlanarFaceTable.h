@@ -98,7 +98,7 @@ PlanarFaceTable::faceHit(const double *value, const Vector3Dd &origin, const Vec
     hit->setSide(back ? PlanarFace::Side::BACK : PlanarFace::Side::FRONT);
     hit->setDistance(distance);
     hit->setPoint(x, y, z);
-    hit->setParameters(uv.x, uv.y);
+    hit->setParameters(uv.x(), uv.y());
     return true;
 }
 

@@ -100,9 +100,9 @@ void OpenGL1RayGizmoRenderer::drawIndicator(
 
     glBegin(GL_TRIANGLES);
     for ( int i = 0; i < 3; i++ ) {
-        glNormal3fv(&mesh.normals[3*i]);
-        glTexCoord2fv(&mesh.uvs[2*i]);
-        glVertex3fv(&mesh.positions[3*i]);
+        glNormal3fv(&mesh.getNormals()[3*i]);
+        glTexCoord2fv(&mesh.getUvs()[2*i]);
+        glVertex3fv(&mesh.getPositions()[3*i]);
     }
     glEnd();
 

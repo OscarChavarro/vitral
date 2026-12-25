@@ -100,9 +100,9 @@ TEST(TriangleQueriesTest, given_aRay_when_intersected_then_thePointIsOnTheTriang
             ASSERT_EQ(nullptr, hit);
         } else {
             ASSERT_NE(nullptr, hit);
-            EXPECT_NEAR(0, Vector3Dd::distance(target, hit->point), 1e-9);
-            EXPECT_NEAR(Vector3Dd::distance(target, origin), hit->t, 1e-9);
-            EXPECT_EQ(0, Vector3Dd::distance(Vector3Dd(0, 0, 1), hit->normal));
+            EXPECT_NEAR(0, Vector3Dd::distance(target, hit->getPoint()), 1e-9);
+            EXPECT_NEAR(Vector3Dd::distance(target, origin), hit->getT(), 1e-9);
+            EXPECT_EQ(0, Vector3Dd::distance(Vector3Dd(0, 0, 1), hit->getNormal()));
         }
         delete hit;
     }
@@ -132,13 +132,13 @@ TEST(TriangleQueriesTest, given_aWrongQuery_when_queried_then_itIsReported) {
     const Vector3Dd down(0, 0, -1);
     RayCrossingQuery wrong[5] = {all(), all(), all(), all(), all()};
     RayCrossingQuery chord = all();
-    wrong[0].minT = 6;
-    wrong[0].maxT = 5;
-    wrong[1].minT = java::Double::NaN;
-    wrong[2].maxT = java::Double::NaN;
-    wrong[3].minimumChordSquared = -1;
-    wrong[4].minimumExteriorApproach = java::Double::NaN;
-    chord.minimumChordSquared = 1;
+    wrong[0].setMinT(6);
+    wrong[0].setMaxT(5);
+    wrong[1].setMinT(java::Double::NaN);
+    wrong[2].setMaxT(java::Double::NaN);
+    wrong[3].setMinimumChordSquared(-1);
+    wrong[4].setMinimumExteriorApproach(java::Double::NaN);
+    chord.setMinimumChordSquared(1);
 
     // Action
     const RayFirstHitStatus valid = query(origin, down, A, B, C, all());

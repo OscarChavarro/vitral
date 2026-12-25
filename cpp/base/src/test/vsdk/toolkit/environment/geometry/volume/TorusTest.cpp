@@ -106,10 +106,10 @@ TEST(TorusTest, given_aHit_when_theTextureCoordinatesAreAsked_then_areTheTwoAngl
 
     // Assert
     ASSERT_TRUE(isOuterHit && isOverHit);
-    EXPECT_NEAR(0.5, outer.u, 1e-6);
-    EXPECT_NEAR(0.5, outer.v, 1e-6);
-    EXPECT_NEAR(0, outer.tangent.subtract(Vector3Dd(0, 1, 0)).length(), 1e-6);
-    EXPECT_NEAR(0.75, over.u, 1e-6);
-    EXPECT_NEAR(0.75, over.v, 1e-6);
-    EXPECT_NEAR(0, over.tangent.subtract(Vector3Dd(-1, 0, 0)).length(), 1e-6);
+    EXPECT_NEAR(0.5, outer.getU(), 1e-6);
+    EXPECT_NEAR(0.5, outer.getV(), 1e-6);
+    EXPECT_NEAR(0, outer.getTangent().subtract(Vector3Dd(0, 1, 0)).length(), 1e-6);
+    EXPECT_NEAR(0.75, over.getU(), 1e-6);
+    EXPECT_NEAR(0.75, over.getV(), 1e-6);
+    EXPECT_NEAR(0, over.getTangent().subtract(Vector3Dd(-1, 0, 0)).length(), 1e-6);
 }

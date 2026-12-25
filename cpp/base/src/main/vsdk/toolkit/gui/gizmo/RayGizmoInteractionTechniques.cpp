@@ -69,7 +69,7 @@ bool RayGizmoInteractionTechniques::processKeyPressedEvent(const KeyEvent& event
         return false;
     }
     active = gizmo->isVisible();
-    if ( isActivationKey(event) || event.keycode == KeyEvent::KEY_NUM5 ) {
+    if ( isActivationKey(event) || event.getKeycode() == KeyEvent::KEY_NUM5 ) {
         setActive(!active);
         return true;
     }
@@ -106,7 +106,7 @@ void RayGizmoInteractionTechniques::setRay(const Ray* ray)
 
 bool RayGizmoInteractionTechniques::processNumericPadCommand(const KeyEvent& event)
 {
-    switch ( event.keycode ) {
+    switch ( event.getKeycode() ) {
       case KeyEvent::KEY_NUM4:
         origin = origin.add(Vector3Dd(-ORIGIN_STEP, 0, 0));
         return true;
@@ -153,7 +153,7 @@ bool RayGizmoInteractionTechniques::processNumericPadCommand(const KeyEvent& eve
 bool RayGizmoInteractionTechniques::isActivationKey(const KeyEvent& event) const
 {
     for ( long i = 0; i < activationKeys.size(); i++ ) {
-        if ( event.keycode == activationKeys.get(i) ) {
+        if ( event.getKeycode() == activationKeys.get(i) ) {
             return true;
         }
     }

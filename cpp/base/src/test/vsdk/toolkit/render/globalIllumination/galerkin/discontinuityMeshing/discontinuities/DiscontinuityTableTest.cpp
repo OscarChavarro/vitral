@@ -59,8 +59,8 @@ TEST(DiscontinuityTableTest, withEndsKeepsWhatGeneratedTheSegment) {
     const DiscontinuitySegment moved = segment.withEnds(Vector2Dd(3, 4), Vector2Dd(5, 6));
 
     // Assert
-    EXPECT_DOUBLE_EQ(3.0, moved.getStart().x);
-    EXPECT_DOUBLE_EQ(6.0, moved.getEnd().y);
+    EXPECT_DOUBLE_EQ(3.0, moved.getStart().x());
+    EXPECT_DOUBLE_EQ(6.0, moved.getEnd().y());
     EXPECT_TRUE(moved.getType() == DiscontinuitySegment::Type::EV);
     EXPECT_EQ(2, moved.getLevel());
     EXPECT_EQ(5, moved.getSource());

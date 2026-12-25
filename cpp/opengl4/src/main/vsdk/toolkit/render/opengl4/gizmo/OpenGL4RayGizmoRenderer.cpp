@@ -123,9 +123,9 @@ void OpenGL4RayGizmoRenderer::uploadIndicatorMesh()
     glGenBuffers(1, &indicatorUvVbo);
 
     glBindVertexArray(indicatorVao);
-    uploadBuffer(indicatorPositionVbo, 0, 3, mesh.positions, 9);
-    uploadBuffer(indicatorNormalVbo, 1, 3, mesh.normals, 9);
-    uploadBuffer(indicatorUvVbo, 2, 2, mesh.uvs, 6);
+    uploadBuffer(indicatorPositionVbo, 0, 3, mesh.getPositions(), 9);
+    uploadBuffer(indicatorNormalVbo, 1, 3, mesh.getNormals(), 9);
+    uploadBuffer(indicatorUvVbo, 2, 2, mesh.getUvs(), 6);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
 }

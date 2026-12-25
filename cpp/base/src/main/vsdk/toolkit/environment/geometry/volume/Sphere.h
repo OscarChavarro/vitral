@@ -91,21 +91,21 @@ inline int Sphere::intersectionRoots(const Vector3Dd& p, const Vector3Dd& d,
     double radius, const RayCrossingQuery& query, double& nearT, double& farT)
 {
     const double lengthSquared = d.dotProduct(d);
-    if (!(lengthSquared > 0.0) || query.minT > query.maxT) return 0;
+    if (!(lengthSquared > 0.0) || query.getMinT() > query.getMaxT()) return 0;
     const double directionLength = std::sqrt(lengthSquared);
     const Vector3Dd unitDirection = d.multiply(1.0 / directionLength);
     const double radiusSquared = radius * radius;
     const double ocSquared = p.dotProduct(p);
     const bool inside = ocSquared < radiusSquared;
     const double closest = -p.dotProduct(unitDirection);
-    if (!inside && closest < query.minimumExteriorApproach) return 0;
+    if (!inside && closest < query.getMinimumExteriorApproach()) return 0;
     const double chordSquared = radiusSquared - ocSquared + closest * closest;
-    if (chordSquared < query.minimumChordSquared) return 0;
+    if (chordSquared < query.getMinimumChordSquared()) return 0;
     const double halfChord = std::sqrt(chordSquared);
     farT = (closest + halfChord) / directionLength;
     nearT = (closest - halfChord) / directionLength;
-    const bool nearValid = nearT >= query.minT && nearT <= query.maxT;
-    const bool farValid = farT >= query.minT && farT <= query.maxT;
+    const bool nearValid = nearT >= query.getMinT() && nearT <= query.getMaxT();
+    const bool farValid = farT >= query.getMinT() && farT <= query.getMaxT();
     if (!nearValid && !farValid) return 0;
     if (!nearValid) nearT = farT;
     if (!farValid) farT = nearT;

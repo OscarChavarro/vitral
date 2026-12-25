@@ -80,6 +80,7 @@ add_library(vitral_opengl4 SHARED
     src/main/vsdk/toolkit/render/opengl4/OpenGL4MediaPlayerBarRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomMapLineRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomMapThingRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomMapThingViewerRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4DoomMapVertexRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4VgaTextScreenDumpRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4RGBImageUncompressedRenderer.cpp

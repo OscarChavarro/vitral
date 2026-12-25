@@ -34,11 +34,11 @@ TEST(GeometryTest, DistinguishesUnsupportedMissAndInvalidInput) {
 
     // Assert
     EXPECT_EQ(RayFirstHitStatus::Hit, status1);
-    EXPECT_EQ(&sphere, firstBoundary.geometry);
-    EXPECT_DOUBLE_EQ(2, firstBoundary.t);
-    EXPECT_FALSE(firstBoundary.normalReversed);
+    EXPECT_EQ(&sphere, firstBoundary.getGeometry());
+    EXPECT_DOUBLE_EQ(2, firstBoundary.getT());
+    EXPECT_FALSE(firstBoundary.isNormalReversed());
     EXPECT_DOUBLE_EQ(2, hit.getHitDistance());
-    EXPECT_DOUBLE_EQ(1, hit.point.x());
+    EXPECT_DOUBLE_EQ(1, hit.getPoint().x());
     EXPECT_TRUE(hit.isDetailAvailabilityKnown());
     EXPECT_EQ(static_cast<int>(RayHit::DETAIL_POINT), hit.getAvailableDetailMask());
 
@@ -48,7 +48,7 @@ TEST(GeometryTest, DistinguishesUnsupportedMissAndInvalidInput) {
 
     // Assert
     EXPECT_EQ(RayFirstHitStatus::Miss, status2);
-    EXPECT_EQ(nullptr, firstBoundary.geometry);
+    EXPECT_EQ(nullptr, firstBoundary.getGeometry());
     EXPECT_FALSE(hit.hasHitDistance());
 
     // Action
@@ -84,19 +84,19 @@ TEST(GeometryTest, WorkspaceAndExtensibleProvenanceAreIndependent) {
 
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported, status);
-    ASSERT_EQ(2L, workspace.solidResult().boundaries.size());
+    ASSERT_EQ(2L, workspace.solidResult().getBoundaries().size());
 
     // Action
-    RaySolidBoundary& boundary = workspace.solidResult().boundaries.get(0);
+    RaySolidBoundary& boundary = workspace.solidResult().getBoundaries().get(0);
 
     // Assert
-    EXPECT_EQ(&sphere, boundary.geometry);
+    EXPECT_EQ(&sphere, boundary.getGeometry());
     EXPECT_EQ(-1, boundary.getProvenance().getSurfaceIndex());
 
     // Action
     const bool validIndexSet = boundary.getProvenance().setSurfaceIndex(7);
     const bool negativeIndexSet = boundary.getProvenance().setSurfaceIndex(-2);
-    boundary.normalReversed = true;
+    boundary.setNormalReversed(true);
 
     // Assert
     ASSERT_TRUE(validIndexSet);
@@ -120,18 +120,18 @@ TEST(GeometryTest, WorkspaceAndExtensibleProvenanceAreIndependent) {
     EXPECT_EQ(7, boundary.getProvenance().getSurfaceIndex());
     EXPECT_EQ(32L, copied.getInstanceCount());
     EXPECT_EQ(7, copied.getProvenance().getSurfaceIndex());
-    EXPECT_TRUE(copied.normalReversed);
+    EXPECT_TRUE(copied.isNormalReversed());
     ASSERT_TRUE(copied.getInstance(31, recovered));
-    EXPECT_EQ(&instance, recovered.instance);
-    EXPECT_DOUBLE_EQ(1, recovered.childToParent.multiply(Vector3Dd()).x());
-    EXPECT_DOUBLE_EQ(0, recovered.parentToChild.multiply(recovered.childToParent.multiply(Vector3Dd())).x());
+    EXPECT_EQ(&instance, recovered.getInstance());
+    EXPECT_DOUBLE_EQ(1, recovered.getChildToParent().multiply(Vector3Dd()).x());
+    EXPECT_DOUBLE_EQ(0, recovered.getParentToChild().multiply(recovered.getChildToParent().multiply(Vector3Dd())).x());
     EXPECT_FALSE(copied.getInstance(32, recovered));
 
     // Action
     workspace.clear();
 
     // Assert
-    EXPECT_TRUE(workspace.solidResult().boundaries.isEmpty());
+    EXPECT_TRUE(workspace.solidResult().getBoundaries().isEmpty());
     EXPECT_EQ(GeometryBounds::Kind::Unsupported, workspace.boundsResult().getKind());
     EXPECT_FALSE(workspace.hitResult().hasHitDistance());
     EXPECT_EQ(32L, copied.getInstanceCount());
@@ -155,15 +155,15 @@ TEST(GeometryTest, SceneInstancePreservesAffineParameterAndProvenance) {
 
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported, status1);
-    ASSERT_EQ(2L, workspace.solidResult().boundaries.size());
-    EXPECT_DOUBLE_EQ(2, workspace.solidResult().boundaries.get(0).t);
-    EXPECT_DOUBLE_EQ(4, workspace.solidResult().boundaries.get(1).t);
-    EXPECT_EQ(&sphere, workspace.solidResult().boundaries.get(0).geometry);
-    ASSERT_TRUE(workspace.solidResult().boundaries.get(0).getInstance(0, step));
-    EXPECT_EQ(&body, step.instance);
-    const Vector3Dd localPoint = step.parentToChild.multiply(worldPoint);
+    ASSERT_EQ(2L, workspace.solidResult().getBoundaries().size());
+    EXPECT_DOUBLE_EQ(2, workspace.solidResult().getBoundaries().get(0).getT());
+    EXPECT_DOUBLE_EQ(4, workspace.solidResult().getBoundaries().get(1).getT());
+    EXPECT_EQ(&sphere, workspace.solidResult().getBoundaries().get(0).getGeometry());
+    ASSERT_TRUE(workspace.solidResult().getBoundaries().get(0).getInstance(0, step));
+    EXPECT_EQ(&body, step.getInstance());
+    const Vector3Dd localPoint = step.getParentToChild().multiply(worldPoint);
     EXPECT_DOUBLE_EQ(1, localPoint.x());
-    EXPECT_DOUBLE_EQ(worldPoint.x(), step.childToParent.multiply(localPoint).x());
+    EXPECT_DOUBLE_EQ(worldPoint.x(), step.getChildToParent().multiply(localPoint).x());
 
     // Action
     body.setScale(Vector3Dd(0,3,1));
@@ -172,7 +172,7 @@ TEST(GeometryTest, SceneInstancePreservesAffineParameterAndProvenance) {
 
     // Assert
     EXPECT_EQ(RaySolidQueryStatus::InvalidInput, status2);
-    EXPECT_TRUE(workspace.solidResult().boundaries.isEmpty());
+    EXPECT_TRUE(workspace.solidResult().getBoundaries().isEmpty());
 }
 
 TEST(GeometryTest, PointContainmentSeparatesBoundaryAndUnsupported) {
@@ -242,7 +242,7 @@ TEST(GeometryTest, ShearRoundTripPreservesTheRayParameter) {
     const RayFirstHitStatus status1 = sphere.queryFirstHit(local, RayCrossingQuery(0,4), &localHit);
     const RayFirstHitStatus status2 =
         sphere.queryFirstHit(recovered, RayCrossingQuery(0,4), &recoveredHit);
-    const Vector3Dd expected = shear.multiply(localHit.point);
+    const Vector3Dd expected = shear.multiply(localHit.getPoint());
     const Vector3Dd worldAtT = world.getOrigin().add(world.getDirection().multiply(recoveredHit.getHitDistance()));
 
     // Assert
@@ -269,12 +269,12 @@ TEST(GeometryTest, SurfaceEventsUseTheSameExtensibleProvenanceModel) {
 
     // Action
     const bool instanceAppended = event.getProvenance().appendInstance(step);
-    event.normalReversed = true;
+    event.setNormalReversed(true);
     RayCrossing copy(event);
 
     // Assert
     ASSERT_TRUE(instanceAppended);
-    EXPECT_TRUE(copy.normalReversed);
+    EXPECT_TRUE(copy.isNormalReversed());
 
     // Action
     event.getProvenance().clear();
@@ -284,7 +284,7 @@ TEST(GeometryTest, SurfaceEventsUseTheSameExtensibleProvenanceModel) {
     EXPECT_EQ(3, copy.getProvenance().getSurfaceIndex());
     EXPECT_EQ(1L, copy.getProvenance().getInstanceCount());
     ASSERT_TRUE(copy.getProvenance().getInstance(0, restored));
-    EXPECT_EQ(&body, restored.instance);
+    EXPECT_EQ(&body, restored.getInstance());
 }
 
 TEST(GeometryTest, SeparateWorkerWorkspacesCanRunConcurrently) {
@@ -336,7 +336,7 @@ TEST(GeometryTest, NestedWorkspaceScratchIsStableAndRequiresLifoRelease) {
     for (int i = 0; i < 32; i++) {
         RaySolidClassification* slot = workspace.acquireSolidScratch();
         ASSERT_NE(nullptr, slot);
-        slot->insideSegments.add(true);
+        slot->getInsideSegments().add(true);
         acquired.add(slot);
     }
 
@@ -345,7 +345,7 @@ TEST(GeometryTest, NestedWorkspaceScratchIsStableAndRequiresLifoRelease) {
 
     // Assert
     EXPECT_FALSE(released1);
-    EXPECT_TRUE(acquired.get(0)->insideSegments.get(0));
+    EXPECT_TRUE(acquired.get(0)->getInsideSegments().get(0));
 
     // Action / Assert
     for (int i = 31; i >= 0; i--) ASSERT_TRUE(workspace.releaseSolidScratch(acquired.get(i)));
@@ -355,7 +355,7 @@ TEST(GeometryTest, NestedWorkspaceScratchIsStableAndRequiresLifoRelease) {
 
     // Assert
     EXPECT_EQ(acquired.get(0), reused);
-    EXPECT_TRUE(reused->insideSegments.isEmpty());
+    EXPECT_TRUE(reused->getInsideSegments().isEmpty());
 
     // Action
     workspace.clear();
@@ -858,7 +858,7 @@ TEST(GeometryTest, OpenSurfaceDoesNotAcquireFictitiousSolidInterior) {
     EXPECT_TRUE(intersects);
     EXPECT_EQ(RayFirstHitStatus::Hit, status1);
     EXPECT_EQ(RaySolidQueryStatus::Unsupported, status2);
-    EXPECT_TRUE(workspace.solidResult().insideSegments.isEmpty());
+    EXPECT_TRUE(workspace.solidResult().getInsideSegments().isEmpty());
 }
 
 TEST(GeometryTest, SmallSphereNormalIsUnitAndZeroNormalUnavailable) {
@@ -874,7 +874,7 @@ TEST(GeometryTest, SmallSphereNormalIsUnitAndZeroNormalUnavailable) {
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit, status);
-    EXPECT_NEAR(1, hit.normal.z(), 1e-12);
+    EXPECT_NEAR(1, hit.getNormal().z(), 1e-12);
     EXPECT_EQ(static_cast<int>(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL), hit.getAvailableDetailMask());
 
     // Action

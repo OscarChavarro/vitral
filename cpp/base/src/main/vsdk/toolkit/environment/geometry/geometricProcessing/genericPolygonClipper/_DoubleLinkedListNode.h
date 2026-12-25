@@ -3,13 +3,24 @@
 
 template <class E>
 class _DoubleLinkedListNode {
-public:
+private:
     E data;
     _DoubleLinkedListNode<E>* next;
     _DoubleLinkedListNode<E>* previous;
-    bool isHead;
+    bool head;
 
-    _DoubleLinkedListNode() : next(0), previous(0), isHead(false) {}
+public:
+    _DoubleLinkedListNode() : next(0), previous(0), head(false) {}
+
+    const E &getData() const { return data; }
+    E &getData() { return data; }
+    void setData(const E &value) { data = value; }
+    _DoubleLinkedListNode<E> *getNext() const { return next; }
+    void setNext(_DoubleLinkedListNode<E> *value) { next = value; }
+    _DoubleLinkedListNode<E> *getPrevious() const { return previous; }
+    void setPrevious(_DoubleLinkedListNode<E> *value) { previous = value; }
+    bool isHead() const { return head; }
+    void setHead(bool value) { head = value; }
 };
 
 #endif

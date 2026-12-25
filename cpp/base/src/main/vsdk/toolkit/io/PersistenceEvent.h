@@ -60,6 +60,7 @@ class PersistenceEvent {
     /// The longest text kept in `value`
     enum { MAXIMUM_VALUE_LENGTH = 64 };
 
+  private:
     /// 0, 1, 2... per monitor
     long long sequence;
     PersistenceOperation operation;
@@ -71,8 +72,9 @@ class PersistenceEvent {
     long length;
     /// For seeks, the new position; -1 otherwise
     long targetOffset;
+
     /// Whether `value` holds the decoded value (values are captured) or the text of a label
-    bool hasValue;
+    bool valuePresent;
     /// The decoded value as text, empty for bytes; for label ends, the text of the label (`PersistenceLabel::setText`)
     java::String value;
     /// For label starts and ends, the label; -1 otherwise
@@ -82,9 +84,12 @@ class PersistenceEvent {
     /// For label starts and ends, the type and the name of the label
     java::String labelType;
     java::String labelName;
+
     /// Whether `error` holds a message (errors, implicitly closed labels)
-    bool hasError;
+    bool errorPresent;
     java::String error;
+
+  public:
 
     PersistenceEvent();
 
@@ -94,6 +99,37 @@ class PersistenceEvent {
     static const char *operationName(PersistenceOperation operation);
     static const char *dataTypeName(PersistenceDataType dataType);
     static const char *byteOrderName(PersistenceByteOrder byteOrder);
+
+    long long getSequence() const { return sequence; }
+    void setSequence(long long value) { sequence = value; }
+    PersistenceOperation getOperation() const { return operation; }
+    void setOperation(PersistenceOperation value) { operation = value; }
+    PersistenceDataType getDataType() const { return dataType; }
+    void setDataType(PersistenceDataType value) { dataType = value; }
+    PersistenceByteOrder getByteOrder() const { return byteOrder; }
+    void setByteOrder(PersistenceByteOrder value) { byteOrder = value; }
+    long getOffset() const { return offset; }
+    void setOffset(long value) { offset = value; }
+    long getLength() const { return length; }
+    void setLength(long value) { length = value; }
+    long getTargetOffset() const { return targetOffset; }
+    void setTargetOffset(long value) { targetOffset = value; }
+    const java::String &getValue() const { return value; }
+    void setValue(const java::String &value) { this->value = value; }
+    int getLabelId() const { return labelId; }
+    void setLabelId(int value) { labelId = value; }
+    int getParentLabelId() const { return parentLabelId; }
+    void setParentLabelId(int value) { parentLabelId = value; }
+    const java::String &getLabelType() const { return labelType; }
+    void setLabelType(const java::String &value) { labelType = value; }
+    const java::String &getLabelName() const { return labelName; }
+    void setLabelName(const java::String &value) { labelName = value; }
+    const java::String &getError() const { return error; }
+    void setError(const java::String &value) { error = value; }
+    bool hasValue() const { return valuePresent; }
+    void setValuePresent(bool value) { valuePresent = value; }
+    bool hasError() const { return errorPresent; }
+    void setErrorPresent(bool value) { errorPresent = value; }
 };
 
 #endif

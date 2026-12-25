@@ -53,21 +53,21 @@ TEST(_PolyhedralBoundedSolidOperatorTest, given_aDamagedFace_when_moved_then_itS
     SolidPtr source(PolyhedralBoundedSolidTestFixtures::createBoxSolid(1, 2, 3, 0, 0, 0));
     SolidPtr target(new PolyhedralBoundedSolid());
     _PolyhedralBoundedSolidFace* face = source->getPolygonsList().get(0);
-    _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(0);
-    _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
-    _PolyhedralBoundedSolidEdge* edge = start->parentEdge;
+    _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(0);
+    _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
+    _PolyhedralBoundedSolidEdge* edge = start->getParentEdge();
 
     // Action
     OperatorServices::movefac(nullptr, target.get());
-    loop->boundaryStartHalfEdge = nullptr;
+    loop->setBoundaryStartHalfEdge(nullptr);
     OperatorServices::movefac(face, target.get());
-    loop->boundaryStartHalfEdge = start;
-    start->parentEdge = nullptr;
+    loop->setBoundaryStartHalfEdge(start);
+    start->setParentEdge(nullptr);
     OperatorServices::movefac(face, target.get());
-    start->parentEdge = edge;
+    start->setParentEdge(edge);
 
     // Assert
     EXPECT_EQ(0, target->getPolygonsList().size());
     EXPECT_EQ(6, source->getPolygonsList().size());
-    EXPECT_EQ(source.get(), face->parentSolid);
+    EXPECT_EQ(source.get(), face->getParentSolid());
 }

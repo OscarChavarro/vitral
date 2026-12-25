@@ -64,12 +64,12 @@ public:
     Entry* entry = new Entry{face, quality, nullptr, nullptr};
     entry->positionNode = byPosition.add(entry, PositionLess());
     Node* next = byPosition.next(entry->positionNode);
-    if(next == nullptr || quality < next->value->quality)
+    if(next == nullptr || quality < next->getValue()->quality)
       entry->qualityNode = byQuality.add(entry, IsWorse());
-    else if(next->value->quality < quality)
+    else if(next->getValue()->quality < quality)
       entry->qualityNode = byQuality.add(entry, IsNotBetter());
     else
-      entry->qualityNode = byQuality.addBefore(entry, next->value->qualityNode);
+      entry->qualityNode = byQuality.addBefore(entry, next->getValue()->qualityNode);
     entries.get(face) = entry;
   }
 
@@ -86,8 +86,8 @@ public:
     delete entry;
   }
 
-  const FaceHandle& front() const { return byQuality.first()->value->face; }
-  const Quality& frontQuality() const { return byQuality.first()->value->quality; }
+  const FaceHandle& front() const { return byQuality.first()->getValue()->face; }
+  const Quality& frontQuality() const { return byQuality.first()->getValue()->quality; }
 
   void popFront()
   {

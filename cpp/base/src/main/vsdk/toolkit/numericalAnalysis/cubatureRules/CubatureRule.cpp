@@ -5,6 +5,24 @@
 // Definitions of the constants, needed when they are bound to a reference (C++11)
 constexpr int CubatureRule::MAXIMUM_NODES;
 
+CubatureRule::RuleTable::RuleTable(
+    const char *description,
+    int degree,
+    int numberOfNodes,
+    const double (&inNodeU)[MAXIMUM_NODES],
+    const double (&inNodeV)[MAXIMUM_NODES],
+    const double (&inNodeT)[MAXIMUM_NODES],
+    const double (&inWeights)[MAXIMUM_NODES]):
+    description(description), degree(degree), numberOfNodes(numberOfNodes), nodeU(), nodeV(), nodeT(), weights()
+{
+    for ( int k = 0; k < MAXIMUM_NODES; k++ ) {
+        nodeU[k] = inNodeU[k];
+        nodeV[k] = inNodeV[k];
+        nodeT[k] = inNodeT[k];
+        weights[k] = inWeights[k];
+    }
+}
+
 CubatureRule::CubatureRule(): description(""), degree(0), numberOfNodes(0), nodeU(), nodeV(), nodeT(), weights() {
 }
 
@@ -27,7 +45,8 @@ CubatureRule::CubatureRule(
 
 void
 CubatureRule::setNodes(const RuleTable &rule) {
-    copyNodes(rule.description, rule.degree, rule.numberOfNodes, rule.nodeU, rule.nodeV, rule.nodeT, rule.weights);
+    copyNodes(rule.getDescription(), rule.getDegree(), rule.getNumberOfNodes(),
+        rule.getNodeU(), rule.getNodeV(), rule.getNodeT(), rule.getWeights());
 }
 
 void

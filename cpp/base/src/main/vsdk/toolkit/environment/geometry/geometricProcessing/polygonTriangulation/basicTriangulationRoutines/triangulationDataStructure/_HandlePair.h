@@ -6,9 +6,11 @@
 template <class First, class Second>
 class _HandlePair
 {
-public:
+private:
   First first;
   Second second;
+
+public:
 
   _HandlePair() : first(), second() {}
   _HandlePair(const First& f, const Second& s) : first(f), second(s) {}
@@ -19,6 +21,11 @@ public:
   }
 
   bool operator!=(const _HandlePair& other) const { return !(*this == other); }
+
+  const First &getFirst() const { return first; }
+  void setFirst(const First &value) { first = value; }
+  const Second &getSecond() const { return second; }
+  void setSecond(const Second &value) { second = value; }
 };
 
 #endif // CGAL_HANDLE_PAIR_H

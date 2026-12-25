@@ -121,22 +121,22 @@ TEST(SplitterConcaveSolidsTest, given_aSector_when_described_then_theTextHasItsC
     Tube tube(0.5, 1, 2);
     SolidPtr solid(tube.exportToPolyhedralBoundedSolid());
     _PolyhedralBoundedSolidSplitterSectorClassification sector;
-    sector.sector = solid->getPolygonsList().get(0)->boundariesList.get(0)->boundaryStartHalfEdge;
+    sector.setSector(solid->getPolygonsList().get(0)->getBoundariesList().get(0)->getBoundaryStartHalfEdge());
 
     // Action / Assert
-    sector.classification = _PolyhedralBoundedSolidSectorClassification::ABOVE;
-    sector.situation = _PolyhedralBoundedSolidSectorClassification::COPLANAR_FACE;
-    sector.isWide = false;
+    sector.setClassification(_PolyhedralBoundedSolidSectorClassification::ABOVE);
+    sector.setSituation(_PolyhedralBoundedSolidSectorClassification::COPLANAR_FACE);
+    sector.setWide(false);
     EXPECT_TRUE(sector.toString().contains(" ABOVE<COPLANAR_FACE>}"));
-    sector.classification = _PolyhedralBoundedSolidSectorClassification::BELOW;
-    sector.situation = _PolyhedralBoundedSolidSectorClassification::INPLANE_EDGE;
+    sector.setClassification(_PolyhedralBoundedSolidSectorClassification::BELOW);
+    sector.setSituation(_PolyhedralBoundedSolidSectorClassification::INPLANE_EDGE);
     EXPECT_TRUE(sector.toString().contains(" BELOW<INPLANE_EDGE>}"));
-    sector.classification = _PolyhedralBoundedSolidSectorClassification::ON;
-    sector.situation = _PolyhedralBoundedSolidSectorClassification::CROSSING_EDGE;
-    sector.isWide = true;
+    sector.setClassification(_PolyhedralBoundedSolidSectorClassification::ON);
+    sector.setSituation(_PolyhedralBoundedSolidSectorClassification::CROSSING_EDGE);
+    sector.setWide(true);
     EXPECT_TRUE(sector.toString().contains(" ON (W) <CROSSING_EDGE>}"));
-    sector.classification = 99;
-    sector.situation = _PolyhedralBoundedSolidSectorClassification::UNDEFINED;
-    sector.isWide = false;
+    sector.setClassification(99);
+    sector.setSituation(_PolyhedralBoundedSolidSectorClassification::UNDEFINED);
+    sector.setWide(false);
     EXPECT_TRUE(sector.toString().contains("<INVALID!><UNDEFINED>}"));
 }

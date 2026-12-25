@@ -107,7 +107,7 @@ double DoomBspLeafPolygonsTest::signedArea(const java::ArrayList<Vector2Dd> &pol
     {
         const Vector2Dd &a = polygon.get(i);
         const Vector2Dd &b = polygon.get((i + 1) % static_cast<int>(polygon.size()));
-        area += a.x * b.y - b.x * a.y;
+        area += a.x() * b.y() - b.x() * a.y();
     }
     return area / 2.0;
 }
@@ -119,7 +119,7 @@ double DoomBspLeafPolygonsTest::perimeter(const java::ArrayList<Vector2Dd> &poly
     {
         const Vector2Dd &a = polygon.get(i);
         const Vector2Dd &b = polygon.get((i + 1) % static_cast<int>(polygon.size()));
-        length += std::sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
+        length += std::sqrt((b.x() - a.x()) * (b.x() - a.x()) + (b.y() - a.y()) * (b.y() - a.y()));
     }
     return length;
 }
@@ -244,8 +244,8 @@ void DoomBspLeafPolygonsTest::checkPolygons(const DoomMap &map)
         }
         EXPECT_GT(signedArea(polygon), 0.0) << map.getName().c_str() << ", sub sector " << i;
         const Vector2Dd center = centroid(polygon);
-        const Vector2Di point(static_cast<int>(std::floor(center.x + 0.5)),
-                              static_cast<int>(std::floor(center.y + 0.5)));
+        const Vector2Di point(static_cast<int>(std::floor(center.x() + 0.5)),
+                              static_cast<int>(std::floor(center.y() + 0.5)));
         // The centroid rounded to integers is inside the polygons that are not slivers (about four units wide
         // at least: the node builders of some WADs leave slivers of one unit, and thin triangles)
         if (signedArea(polygon) > 64.0 && signedArea(polygon) > 2.0 * perimeter(polygon) && map.leafAt(point) != i)
@@ -270,8 +270,8 @@ TEST_F(DoomBspLeafPolygonsTest, CutsTheBoundsWithThePartitionsAndTheSegs)
     ASSERT_EQ(2, polygons.getPolygonCount());
     EXPECT_DOUBLE_EQ(64.0 * 128.0, signedArea(polygons.getPolygon(0)));
     EXPECT_DOUBLE_EQ(64.0 * 128.0, signedArea(polygons.getPolygon(1)));
-    EXPECT_DOUBLE_EQ(96.0, centroid(polygons.getPolygon(0)).x);
-    EXPECT_DOUBLE_EQ(32.0, centroid(polygons.getPolygon(1)).x);
+    EXPECT_DOUBLE_EQ(96.0, centroid(polygons.getPolygon(0)).x());
+    EXPECT_DOUBLE_EQ(32.0, centroid(polygons.getPolygon(1)).x());
 }
 
 void DoomBspLeafPolygonsTest::expectEachPolygonInItsSubSector(const char *fileName, int mapCount)

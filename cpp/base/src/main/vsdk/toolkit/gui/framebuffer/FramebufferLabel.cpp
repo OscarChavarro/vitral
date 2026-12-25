@@ -36,7 +36,7 @@ FramebufferLabel::preferredHeight(const Framebuffer &surface) const {
 void
 FramebufferLabel::draw(Framebuffer &surface, const FramebufferTheme &theme, bool) {
     surface.beginDrawing();
-    surface.fillRectangle(x, y, width, height, theme.face);
+    surface.fillRectangle(x, y, width, height, theme.getFace());
     surface.setClip(x, y, width, height);
     int start = 0;
     int row = 0;
@@ -52,7 +52,7 @@ FramebufferLabel::draw(Framebuffer &surface, const FramebufferTheme &theme, bool
                 }
                 line = shown;
             }
-            surface.text(x, y + row * surface.fontHeight(), line.c_str(), theme.text);
+            surface.text(x, y + row * surface.fontHeight(), line.c_str(), theme.getText());
             row++;
             start = i + 1;
         }

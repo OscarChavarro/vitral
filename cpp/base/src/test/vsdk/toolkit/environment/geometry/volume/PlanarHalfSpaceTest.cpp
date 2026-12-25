@@ -25,14 +25,14 @@ TEST(PlanarHalfSpaceTest, ReflectedInstanceKeepsBoundaryAndInterior) {
 
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported, status);
-    ASSERT_EQ(1, workspace.solidResult().boundaries.size());
-    EXPECT_DOUBLE_EQ(2, workspace.solidResult().boundaries.get(0).t);
-    EXPECT_EQ(&half, workspace.solidResult().boundaries.get(0).geometry);
-    ASSERT_EQ(2, workspace.solidResult().insideSegments.size());
-    EXPECT_FALSE(workspace.solidResult().insideSegments.get(0));
-    EXPECT_TRUE(workspace.solidResult().insideSegments.get(1));
-    ASSERT_TRUE(workspace.solidResult().boundaries.get(0).getInstance(0, step));
-    EXPECT_EQ(&body, step.instance);
+    ASSERT_EQ(1, workspace.solidResult().getBoundaries().size());
+    EXPECT_DOUBLE_EQ(2, workspace.solidResult().getBoundaries().get(0).getT());
+    EXPECT_EQ(&half, workspace.solidResult().getBoundaries().get(0).getGeometry());
+    ASSERT_EQ(2, workspace.solidResult().getInsideSegments().size());
+    EXPECT_FALSE(workspace.solidResult().getInsideSegments().get(0));
+    EXPECT_TRUE(workspace.solidResult().getInsideSegments().get(1));
+    ASSERT_TRUE(workspace.solidResult().getBoundaries().get(0).getInstance(0, step));
+    EXPECT_EQ(&body, step.getInstance());
 }
 
 TEST(PlanarHalfSpaceTest, DeferredDetailPreservesLeafAndOrientation) {
@@ -48,15 +48,15 @@ TEST(PlanarHalfSpaceTest, DeferredDetailPreservesLeafAndOrientation) {
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit,status1);
-    EXPECT_EQ(&solid,boundary.geometry); EXPECT_DOUBLE_EQ(5,boundary.t);
+    EXPECT_EQ(&solid,boundary.getGeometry()); EXPECT_DOUBLE_EQ(5,boundary.getT());
 
     // Action
-    boundary.normalReversed=true;
+    boundary.setNormalReversed(true);
     const RayFirstHitStatus status2 = solid.querySurfaceDetail(ray,boundary,&detail);
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit,status2);
-    EXPECT_DOUBLE_EQ(2,detail.point.x()); EXPECT_DOUBLE_EQ(-1,detail.normal.x());
+    EXPECT_DOUBLE_EQ(2,detail.getPoint().x()); EXPECT_DOUBLE_EQ(-1,detail.getNormal().x());
 }
 
 TEST(PlanarHalfSpaceTest, ContainmentBoundsAndIndependentCopy) {
@@ -126,14 +126,14 @@ TEST(PlanarHalfSpaceTest, OrderedCrossingAndEndpointStates) {
     EXPECT_EQ(RayCrossing::Kind::Leaving, crossings.kinds.get(0));
     EXPECT_EQ(&half, crossings.geometries.get(0));
     ASSERT_EQ(RayFirstHitStatus::Hit, status1);
-    EXPECT_EQ(&half, boundary.geometry);
-    EXPECT_DOUBLE_EQ(1, hit.point.x());
-    EXPECT_DOUBLE_EQ(1, hit.normal.x());
+    EXPECT_EQ(&half, boundary.getGeometry());
+    EXPECT_DOUBLE_EQ(1, hit.getPoint().x());
+    EXPECT_DOUBLE_EQ(1, hit.getNormal().x());
     ASSERT_EQ(RaySolidQueryStatus::Supported, status2);
-    ASSERT_EQ(1, solid.boundaries.size());
-    ASSERT_EQ(2, solid.insideSegments.size());
-    EXPECT_TRUE(solid.insideSegments.get(0));
-    EXPECT_FALSE(solid.insideSegments.get(1));
+    ASSERT_EQ(1, solid.getBoundaries().size());
+    ASSERT_EQ(2, solid.getInsideSegments().size());
+    EXPECT_TRUE(solid.getInsideSegments().get(0));
+    EXPECT_FALSE(solid.getInsideSegments().get(1));
     ASSERT_EQ(RayCrossingSupport::Supported, support2);
     ASSERT_EQ(1, opposite.roots.size());
     EXPECT_DOUBLE_EQ(1, opposite.roots.get(0));
@@ -144,9 +144,9 @@ TEST(PlanarHalfSpaceTest, OrderedCrossingAndEndpointStates) {
 
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported, status3);
-    ASSERT_EQ(2, solid.insideSegments.size());
-    EXPECT_FALSE(solid.insideSegments.get(0));
-    EXPECT_TRUE(solid.insideSegments.get(1));
+    ASSERT_EQ(2, solid.getInsideSegments().size());
+    EXPECT_FALSE(solid.getInsideSegments().get(0));
+    EXPECT_TRUE(solid.getInsideSegments().get(1));
 }
 
 TEST(PlanarHalfSpaceTest, ParallelAndClippedIntervalsRemainDistinct) {
@@ -160,8 +160,8 @@ TEST(PlanarHalfSpaceTest, ParallelAndClippedIntervalsRemainDistinct) {
 
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported, status1);
-    ASSERT_EQ(1, solid.insideSegments.size());
-    EXPECT_TRUE(solid.insideSegments.get(0));
+    ASSERT_EQ(1, solid.getInsideSegments().size());
+    EXPECT_TRUE(solid.getInsideSegments().get(0));
 
     // Action
     const RaySolidQueryStatus status2 = half.classifyRay(
@@ -169,8 +169,8 @@ TEST(PlanarHalfSpaceTest, ParallelAndClippedIntervalsRemainDistinct) {
 
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported, status2);
-    ASSERT_EQ(1, solid.insideSegments.size());
-    EXPECT_FALSE(solid.insideSegments.get(0));
+    ASSERT_EQ(1, solid.getInsideSegments().size());
+    EXPECT_FALSE(solid.getInsideSegments().get(0));
 
     // Action
     const RaySolidQueryStatus status3 = half.classifyRay(
@@ -178,7 +178,7 @@ TEST(PlanarHalfSpaceTest, ParallelAndClippedIntervalsRemainDistinct) {
 
     // Assert
     EXPECT_EQ(RaySolidQueryStatus::Indeterminate, status3);
-    EXPECT_TRUE(solid.insideSegments.isEmpty());
+    EXPECT_TRUE(solid.getInsideSegments().isEmpty());
 
     // Action
     const RaySolidQueryStatus status4 = half.classifyRay(
@@ -186,7 +186,7 @@ TEST(PlanarHalfSpaceTest, ParallelAndClippedIntervalsRemainDistinct) {
 
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported, status4);
-    ASSERT_EQ(1, solid.insideSegments.size());
-    EXPECT_TRUE(solid.insideSegments.get(0));
-    EXPECT_TRUE(solid.boundaries.isEmpty());
+    ASSERT_EQ(1, solid.getInsideSegments().size());
+    EXPECT_TRUE(solid.getInsideSegments().get(0));
+    EXPECT_TRUE(solid.getBoundaries().isEmpty());
 }

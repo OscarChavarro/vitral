@@ -115,15 +115,15 @@ bool TranslateGizmoInteractionTechnique::processKeyPressedEvent(
         return false;
     }
 
-    if ( keyEvent.unicodeId != KeyEvent::KEY_NONE ) {
+    if ( keyEvent.getUnicodeId() != KeyEvent::KEY_NONE ) {
         Vector3Dd p = gizmo->getPosition();
-        bool isMovementKey = std::strchr("xXyYzZ", keyEvent.unicodeId) != nullptr;
+        bool isMovementKey = std::strchr("xXyYzZ", keyEvent.getUnicodeId()) != nullptr;
 
         if ( isMovementKey ) {
             gizmo->getInputGizmo()->cancelEditing();
         }
 
-        switch ( keyEvent.unicodeId ) {
+        switch ( keyEvent.getUnicodeId() ) {
           case 'x':
             gizmo->setPosition(Vector3Dd(p.x() - KEY_MOVEMENT_STEP, p.y(), p.z()));
             updateNeeded = true;

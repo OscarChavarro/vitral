@@ -65,13 +65,13 @@ double brepVolume(PolyhedralBoundedSolid* solid) {
     double sum = 0;
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        for ( long j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge* first = face->boundariesList.get(j)->boundaryStartHalfEdge;
+        for ( long j = 0; j < face->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidHalfEdge* first = face->getBoundariesList().get(j)->getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge* he = first;
             do {
-                const Vector3Dd a = he->startingVertex->position;
-                const Vector3Dd b = he->next()->startingVertex->position;
-                sum += first->startingVertex->position.dotProduct(a.crossProduct(b)) / 6.0;
+                const Vector3Dd a = he->getStartingVertex()->getPosition();
+                const Vector3Dd b = he->next()->getStartingVertex()->getPosition();
+                sum += first->getStartingVertex()->getPosition().dotProduct(a.crossProduct(b)) / 6.0;
                 he = he->next();
             } while ( he != first );
         }
@@ -121,10 +121,10 @@ TEST(PolygonMeshTest, MeanValueCoordinatesInterpolateLinearAttributesExactly) {
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit, status);
-    EXPECT_EQ(0, boundary.surfaceIndex);
-    EXPECT_NEAR(0.15, hit.u, TOLERANCE);
-    EXPECT_NEAR(0.8, hit.v, TOLERANCE);
-    EXPECT_NEAR(0, hit.normal.subtract(Vector3Dd(-0.7, 0, 1).normalized()).length(), TOLERANCE);
+    EXPECT_EQ(0, boundary.getSurfaceIndex());
+    EXPECT_NEAR(0.15, hit.getU(), TOLERANCE);
+    EXPECT_NEAR(0.8, hit.getV(), TOLERANCE);
+    EXPECT_NEAR(0, hit.getNormal().subtract(Vector3Dd(-0.7, 0, 1).normalized()).length(), TOLERANCE);
     EXPECT_FALSE(mesh.isConvex());
     EXPECT_TRUE(mesh.isSolid());
     EXPECT_EQ(0.5, mesh.getCreaseAngle());
@@ -135,7 +135,7 @@ TEST(PolygonMeshTest, MeanValueCoordinatesInterpolateLinearAttributesExactly) {
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit, status2);
-    EXPECT_NEAR(0.15, detail.u, TOLERANCE);
+    EXPECT_NEAR(0.15, detail.getU(), TOLERANCE);
 }
 
 TEST(PolygonMeshTest, EmitsEveryFaceCrossedInOrder) {
@@ -242,17 +242,17 @@ TEST(PolygonMeshTest, given_aHit_when_askingItsDetailAgain_then_itIsTheSame) {
 
     // Action
     const RayFirstHitStatus status = cube.querySurfaceDetail(ray, boundary, &detail);
-    cube.doExtraInformation(ray, boundary.t, &extra);
+    cube.doExtraInformation(ray, boundary.getT(), &extra);
 
     // Assert
     EXPECT_EQ(RayFirstHitStatus::Hit, status);
-    EXPECT_EQ(1, boundary.surfaceIndex);
-    EXPECT_NEAR(0, hit.point.subtract(Vector3Dd(0.25, 0.5, 1)).length(), TOLERANCE);
-    EXPECT_NEAR(0, hit.normal.subtract(Vector3Dd(0, 0, 1)).length(), TOLERANCE);
-    EXPECT_NEAR(0, detail.point.subtract(hit.point).length(), TOLERANCE);
-    EXPECT_NEAR(0, detail.normal.subtract(hit.normal).length(), TOLERANCE);
-    EXPECT_NEAR(0, extra.point.subtract(hit.point).length(), TOLERANCE);
-    EXPECT_NEAR(0, extra.normal.subtract(hit.normal).length(), TOLERANCE);
+    EXPECT_EQ(1, boundary.getSurfaceIndex());
+    EXPECT_NEAR(0, hit.getPoint().subtract(Vector3Dd(0.25, 0.5, 1)).length(), TOLERANCE);
+    EXPECT_NEAR(0, hit.getNormal().subtract(Vector3Dd(0, 0, 1)).length(), TOLERANCE);
+    EXPECT_NEAR(0, detail.getPoint().subtract(hit.getPoint()).length(), TOLERANCE);
+    EXPECT_NEAR(0, detail.getNormal().subtract(hit.getNormal()).length(), TOLERANCE);
+    EXPECT_NEAR(0, extra.getPoint().subtract(hit.getPoint()).length(), TOLERANCE);
+    EXPECT_NEAR(0, extra.getNormal().subtract(hit.getNormal()).length(), TOLERANCE);
 }
 
 TEST(PolygonMeshTest, given_aBoundaryWhichIsNotOfTheMesh_when_askingItsDetail_then_itIsRejected) {
@@ -265,9 +265,9 @@ TEST(PolygonMeshTest, given_aBoundaryWhichIsNotOfTheMesh_when_askingItsDetail_th
     ASSERT_EQ(RayFirstHitStatus::Hit, cube.queryFirstHit(ray, RayCrossingQuery(0, 100), &hit, &good));
     RayBoundary wrongFace(good);
     RayBoundary otherFace(good);
-    wrongFace.surfaceIndex = 6;
+    wrongFace.setSurfaceIndex(6);
     // The ray does not cross the bottom at that distance
-    otherFace.surfaceIndex = 0;
+    otherFace.setSurfaceIndex(0);
 
     // Action
     const RayFirstHitStatus ofOtherMesh = other.querySurfaceDetail(ray, good, &hit);
@@ -285,7 +285,7 @@ TEST(PolygonMeshTest, given_aQueryWithChords_when_asked_then_itIsNotSupported) {
     const PolygonMesh cube(points(CUBE_POINTS, 8), polygons(CUBE_FACES, 30));
     RayCrossingQuery query(0, 100);
     RayCrossingTestCollector crossings;
-    query.minimumChordSquared = 0.5;
+    query.setMinimumChordSquared(0.5);
 
     // Action
     const RayFirstHitStatus first = cube.queryFirstHit(downAt(0.5, 0.5), query, nullptr);
@@ -325,8 +325,8 @@ TEST(PolygonMeshTest, given_aMesh_when_copied_then_theCopyIsTheSameMesh) {
     EXPECT_TRUE(copy->hasUvs());
     EXPECT_NEAR(0, copy->getNormal(3).subtract(Vector3Dd(0, 0, 1)).length(), TOLERANCE);
     EXPECT_EQ(0.375, copy->getColor(3).r());
-    EXPECT_EQ(3, copy->getUv(3).x);
-    EXPECT_EQ(-3, copy->getUv(3).y);
+    EXPECT_EQ(3, copy->getUv(3).x());
+    EXPECT_EQ(-3, copy->getUv(3).y());
     EXPECT_EQ(0.5, copy->getCreaseAngle());
     double* minMax = copy->getMinMax();
     for ( int i = 0; i < 6; i++ ) {

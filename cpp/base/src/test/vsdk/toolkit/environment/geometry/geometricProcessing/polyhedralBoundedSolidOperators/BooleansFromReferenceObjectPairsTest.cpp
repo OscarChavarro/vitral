@@ -124,7 +124,7 @@ TopologicalSummary summaryFrom(PolyhedralBoundedSolid* solid)
     s.multiLoopFaceCount = 0;
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        int loopsInFace = (int)face->boundariesList.size();
+        int loopsInFace = (int)face->getBoundariesList().size();
         s.loopsPerFaceSorted.add(loopsInFace);
         s.loopCount += loopsInFace;
         if ( loopsInFace > 1 ) {
@@ -132,7 +132,7 @@ TopologicalSummary summaryFrom(PolyhedralBoundedSolid* solid)
         }
         for ( int j = 0; j < loopsInFace; j++ ) {
             s.verticesPerLoopSorted.add(
-                (int)face->boundariesList.get(j)->halfEdgesList.size());
+                (int)face->getBoundariesList().get(j)->getHalfEdgesList().size());
         }
     }
     s.loopsPerFaceSorted.sort(nullptr);

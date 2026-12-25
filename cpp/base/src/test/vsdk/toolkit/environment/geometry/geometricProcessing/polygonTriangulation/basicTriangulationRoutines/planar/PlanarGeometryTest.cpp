@@ -116,7 +116,7 @@ static void checkCrossing(const _PlanarSegment& segment, const _PlanarSegment& o
     EXPECT_TRUE(_PlanarConstructions::closestToCrossing(segment, other) == expected) << message;
     EXPECT_TRUE(_PlanarConstructions::closestToCrossing(other, segment) == expected) << message;
     EXPECT_TRUE(_PlanarConstructions::closestToCrossing(
-        _PlanarSegment(segment.target, segment.source), other) == expected) << message;
+        _PlanarSegment(segment.getTarget(), segment.getSource()), other) == expected) << message;
 }
 
 TEST(PlanarGeometryTest, crossing)
@@ -172,8 +172,8 @@ TEST(PlanarGeometryTest, given_segments_when_intersected_then_onlyASinglePointIs
 
             // Assert
             EXPECT_EQ(k < 11, found) << k << " " << order;
-            EXPECT_NEAR(k < 11 ? v[8] : -7, point.x, 1e-15) << k << " " << order;
-            EXPECT_NEAR(k < 11 ? v[9] : -8, point.y, 1e-15) << k << " " << order;
+            EXPECT_NEAR(k < 11 ? v[8] : -7, point.x(), 1e-15) << k << " " << order;
+            EXPECT_NEAR(k < 11 ? v[9] : -8, point.y(), 1e-15) << k << " " << order;
         }
     }
 }
@@ -196,8 +196,8 @@ TEST(PlanarGeometryTest, given_lines_when_intersected_then_theParallelAndTheFarO
 
     // Assert
     EXPECT_TRUE(isFound);
-    EXPECT_NEAR(2, point.x, 1e-15);
-    EXPECT_NEAR(0, point.y, 1e-15);
+    EXPECT_NEAR(2, point.x(), 1e-15);
+    EXPECT_NEAR(0, point.y(), 1e-15);
     EXPECT_FALSE(isParallelFound);
     EXPECT_FALSE(isFarFound);
     EXPECT_TRUE(unchanged == Vector2Dd(-7, -8));

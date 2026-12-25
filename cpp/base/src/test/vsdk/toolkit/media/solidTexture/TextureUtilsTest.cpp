@@ -95,9 +95,9 @@ TEST(TextureUtilsTest, given_statistics_when_noiseIsUsed_then_callsAreCountedThe
     utils.getProceduralNoise().noise(1, 2, 3);
 
     // Assert
-    EXPECT_EQ(first.callsToDNoise, 5L);
-    EXPECT_EQ(first.callsToNoise, 0L);
-    EXPECT_EQ(second.callsToNoise, 1L);
+    EXPECT_EQ(first.getCallsToDNoise(), 5L);
+    EXPECT_EQ(first.getCallsToNoise(), 0L);
+    EXPECT_EQ(second.getCallsToNoise(), 1L);
 }
 
 TEST(TextureUtilsTest, given_noNoise_when_getProceduralNoise_then_itIsCreatedOnce) {

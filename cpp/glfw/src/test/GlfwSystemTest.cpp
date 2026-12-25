@@ -66,14 +66,14 @@ TEST(GlfwSystemTest, LettersDigitsAndModifiers)
         for (int i = 0; i < 26; ++i) {
             SCOPED_TRACE(i);
             KeyEvent event = GlfwSystem::glfw2vsdkKeyEvent(GLFW_KEY_A + i, mods);
-            EXPECT_EQ((mods & GLFW_MOD_SHIFT ? KeyEvent::KEY_A : KeyEvent::KEY_a) + i, event.keycode);
-            EXPECT_EQ((mods & GLFW_MOD_SHIFT ? 'A' : 'a') + i, event.unicodeId);
-            EXPECT_EQ(expectedModifiers, event.modifierMask);
+            EXPECT_EQ((mods & GLFW_MOD_SHIFT ? KeyEvent::KEY_A : KeyEvent::KEY_a) + i, event.getKeycode());
+            EXPECT_EQ((mods & GLFW_MOD_SHIFT ? 'A' : 'a') + i, event.getUnicodeId());
+            EXPECT_EQ(expectedModifiers, event.getModifierMask());
         }
         for (int i = 0; i < 10; ++i) {
             KeyEvent event = GlfwSystem::glfw2vsdkKeyEvent(GLFW_KEY_0 + i, mods);
-            EXPECT_EQ(KeyEvent::KEY_0 + i, event.keycode);
-            EXPECT_EQ('0' + i, event.unicodeId);
+            EXPECT_EQ(KeyEvent::KEY_0 + i, event.getKeycode());
+            EXPECT_EQ('0' + i, event.getUnicodeId());
         }
     }
 }
@@ -107,12 +107,12 @@ TEST(GlfwSystemTest, SpecialKeysAndPunctuation)
     for (const auto& key : keys) {
         SCOPED_TRACE(key[0]);
         KeyEvent event = GlfwSystem::glfw2vsdkSpecialKeyEvent(key[0], 0);
-        EXPECT_EQ(key[1], event.keycode);
-        EXPECT_EQ(key[2], event.unicodeId);
+        EXPECT_EQ(key[1], event.getKeycode());
+        EXPECT_EQ(key[2], event.getUnicodeId());
     }
     for (int i = 0; i < 12; ++i)
         EXPECT_EQ(KeyEvent::KEY_F1 + i,
-                  GlfwSystem::glfw2vsdkSpecialKeyEvent(GLFW_KEY_F1 + i, 0).keycode);
+                  GlfwSystem::glfw2vsdkSpecialKeyEvent(GLFW_KEY_F1 + i, 0).getKeycode());
 }
 
 TEST(GlfwSystemTest, MousePressReleaseMotionAndWheel)

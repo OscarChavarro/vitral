@@ -73,20 +73,20 @@ void _StlSolidValidator::validateNoDegenerateEdges(
     int i;
     for ( i = 0; i < (int)solid->getEdgesList().size(); i++ ) {
         _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(i);
-        if ( edge == nullptr || edge->rightHalf == nullptr ||
-             edge->leftHalf == nullptr ) {
+        if ( edge == nullptr || edge->getRightHalf() == nullptr ||
+             edge->getLeftHalf() == nullptr ) {
             continue;
         }
-        _PolyhedralBoundedSolidHalfEdge* rightHe = edge->rightHalf;
-        _PolyhedralBoundedSolidHalfEdge* leftHe = edge->leftHalf;
+        _PolyhedralBoundedSolidHalfEdge* rightHe = edge->getRightHalf();
+        _PolyhedralBoundedSolidHalfEdge* leftHe = edge->getLeftHalf();
         double length = Vector3Dd::distance(
-            rightHe->startingVertex->position, leftHe->startingVertex->position);
+            rightHe->getStartingVertex()->getPosition(), leftHe->getStartingVertex()->getPosition());
         if ( length <= numericContext.bigEpsilon() ) {
             throw java::IllegalStateException(
-                java::String("STL export rejected: edge ") + i2s(edge->id) +
+                java::String("STL export rejected: edge ") + i2s(edge->getId()) +
                 " is degenerate between vertices " +
-                i2s(rightHe->startingVertex->id) + " and " +
-                i2s(leftHe->startingVertex->id) + " (length " + d2s(length) + ")");
+                i2s(rightHe->getStartingVertex()->getId()) + " and " +
+                i2s(leftHe->getStartingVertex()->getId()) + " (length " + d2s(length) + ")");
         }
     }
 }
@@ -108,21 +108,21 @@ void _StlSolidValidator::validateFaceLoops(
 {
     if ( face->getContainingPlane() == nullptr ) {
         throw java::IllegalStateException(
-            java::String("STL export rejected: face ") + i2s(face->id) +
+            java::String("STL export rejected: face ") + i2s(face->getId()) +
             " has no containing plane");
     }
     int i;
-    for ( i = 0; i < (int)face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        if ( loop == nullptr || loop->boundaryStartHalfEdge == nullptr ) {
+    for ( i = 0; i < (int)face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        if ( loop == nullptr || loop->getBoundaryStartHalfEdge() == nullptr ) {
             throw java::IllegalStateException(
-                java::String("STL export rejected: face ") + i2s(face->id) +
+                java::String("STL export rejected: face ") + i2s(face->getId()) +
                 " loop " + i2s(i) + " has no traversable boundary");
         }
         java::ArrayList<Vector3Dd> points = collectLoopPoints(face, loop, i);
         if ( points.size() < 3 ) {
             throw java::IllegalStateException(
-                java::String("STL export rejected: face ") + i2s(face->id) +
+                java::String("STL export rejected: face ") + i2s(face->getId()) +
                 " loop " + i2s(i) + " has fewer than 3 vertices");
         }
         double areaTolerance = PolyhedralBoundedSolidNumericPolicy
@@ -130,7 +130,7 @@ void _StlSolidValidator::validateFaceLoops(
         double projectedArea = projectedLoopAreaMagnitude(points, face);
         if ( projectedArea <= areaTolerance ) {
             throw java::IllegalStateException(
-                java::String("STL export rejected: face ") + i2s(face->id) +
+                java::String("STL export rejected: face ") + i2s(face->getId()) +
                 " loop " + i2s(i) + " has near-zero area" +
                 buildLoopDiagnostics(face, loop, i, projectedArea,
                     areaTolerance));
@@ -144,19 +144,19 @@ java::ArrayList<Vector3Dd> _StlSolidValidator::collectLoopPoints(
     int loopIndex)
 {
     java::ArrayList<Vector3Dd> points;
-    _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+    _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
     _PolyhedralBoundedSolidHalfEdge* current = start;
     do {
-        if ( current == nullptr || current->startingVertex == nullptr ) {
+        if ( current == nullptr || current->getStartingVertex() == nullptr ) {
             throw java::IllegalStateException(
-                java::String("STL export rejected: face ") + i2s(face->id) +
+                java::String("STL export rejected: face ") + i2s(face->getId()) +
                 " loop " + i2s(loopIndex) + " is not traversable");
         }
-        points.add(current->startingVertex->position);
+        points.add(current->getStartingVertex()->getPosition());
         current = current->next();
         if ( current == nullptr ) {
             throw java::IllegalStateException(
-                java::String("STL export rejected: face ") + i2s(face->id) +
+                java::String("STL export rejected: face ") + i2s(face->getId()) +
                 " loop " + i2s(loopIndex) + " is not closed");
         }
     } while ( current != start );
@@ -215,7 +215,7 @@ java::String _StlSolidValidator::buildLoopDiagnostics(
     msg += java::String(" faceScale=") +
         d2s(PolyhedralBoundedSolidNumericPolicy::forFace(face).modelScale());
     msg += java::String(" solidScale=") +
-        d2s(PolyhedralBoundedSolidNumericPolicy::forSolid(face->parentSolid)
+        d2s(PolyhedralBoundedSolidNumericPolicy::forSolid(face->getParentSolid())
             .modelScale());
     if ( face->getContainingPlane() != nullptr ) {
         Vector3Dd normal = face->getContainingPlane()->getNormal();
@@ -224,13 +224,13 @@ java::String _StlSolidValidator::buildLoopDiagnostics(
     }
     msg += java::String("\n  loop ") + i2s(loopIndex) + " vertices:";
 
-    _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+    _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
     _PolyhedralBoundedSolidHalfEdge* current = start;
     do {
-        msg += java::String("\n    v") + i2s(current->startingVertex->id) + "=(" +
-            d2s(current->startingVertex->position.x()) + ", " +
-            d2s(current->startingVertex->position.y()) + ", " +
-            d2s(current->startingVertex->position.z()) + ")";
+        msg += java::String("\n    v") + i2s(current->getStartingVertex()->getId()) + "=(" +
+            d2s(current->getStartingVertex()->getPosition().x()) + ", " +
+            d2s(current->getStartingVertex()->getPosition().y()) + ", " +
+            d2s(current->getStartingVertex()->getPosition().z()) + ")";
         current = current->next();
     } while ( current != nullptr && current != start );
     return msg;

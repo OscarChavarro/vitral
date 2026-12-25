@@ -134,14 +134,14 @@ TEST(PolyhedralBoundedSolidPredicatesTest, given_aFaceWithoutBoundary_when_queri
     // 1. Arrange
     PolyhedralBoundedSolid* solid = PolyhedralBoundedSolidTestFixtures::createBoxSolid(1, 1, 1, 0, 0, 0);
     _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(0);
-    _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(0);
-    _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+    _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(0);
+    _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
 
     // Action
-    loop->boundaryStartHalfEdge = nullptr;
+    loop->setBoundaryStartHalfEdge(nullptr);
     _PolyhedralBoundedSolidHalfEdge* between = loop->halfEdgeVertices(1, 2);
     _PolyhedralBoundedSolidHalfEdge* first = loop->firstHalfEdgeAtVertex(1);
-    loop->boundaryStartHalfEdge = start;
+    loop->setBoundaryStartHalfEdge(start);
 
     // Assert
     EXPECT_EQ(nullptr, between);

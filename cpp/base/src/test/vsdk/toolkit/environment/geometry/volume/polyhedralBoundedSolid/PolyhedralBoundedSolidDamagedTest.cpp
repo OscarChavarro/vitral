@@ -32,7 +32,7 @@ static SolidPtr createBox()
 
 static _PolyhedralBoundedSolidLoop* outerLoop(const SolidPtr& solid, int face)
 {
-    return solid->getPolygonsList().get(face)->boundariesList.get(0);
+    return solid->getPolygonsList().get(face)->getBoundariesList().get(0);
 }
 
 static SolidPtr createLamina(const Vector3Dd& p0, const Vector3Dd& p1, const Vector3Dd& p2)
@@ -52,7 +52,7 @@ static int faceWithPlane(const SolidPtr& solid, double z, double normalZ)
         InfinitePlane* plane = face->getContainingPlane();
         const Vector3Dd normal = plane->getNormal();
         delete plane;
-        const Vector3Dd p = face->boundariesList.get(0)->boundaryStartHalfEdge->startingVertex->position;
+        const Vector3Dd p = face->getBoundariesList().get(0)->getBoundaryStartHalfEdge()->getStartingVertex()->getPosition();
         if ( normal.z() * normalZ > 0.5 && std::fabs(p.z() - z) < 1.0e-9 ) {
             return i;
         }
@@ -65,7 +65,7 @@ TEST(PolyhedralBoundedSolidDamagedTest, given_anEdgeBetweenTwoSolids_when_valida
     // 1. Arrange
     SolidPtr solid = createBox();
     SolidPtr other = createBox();
-    solid->getEdgesList().get(0)->leftHalf = other->getEdgesList().get(0)->leftHalf;
+    solid->getEdgesList().get(0)->setLeftHalf(other->getEdgesList().get(0)->getLeftHalf());
 
     // Action
     const bool valid = _PolyhedralBoundedSolidTopologicalValidator::validateTopologicalIntegrity(solid.get());
@@ -78,7 +78,7 @@ TEST(PolyhedralBoundedSolidDamagedTest, given_aLoopWithoutStart_when_validated_t
 {
     // 1. Arrange
     SolidPtr solid = createBox();
-    outerLoop(solid, 2)->boundaryStartHalfEdge = nullptr;
+    outerLoop(solid, 2)->setBoundaryStartHalfEdge(nullptr);
     java::String msg;
 
     // Action
@@ -97,9 +97,9 @@ TEST(PolyhedralBoundedSolidDamagedTest, given_aLoopWhichDoesNotClose_when_valida
     SolidPtr solid = createBox();
     _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(0);
     _PolyhedralBoundedSolidLoop* loop = outerLoop(solid, 0);
-    _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
-    loop->halfEdgesList.locateWindowAtElem(start);
-    loop->halfEdgesList.removeElemAtWindow();
+    _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
+    loop->getHalfEdgesList().locateWindowAtElem(start);
+    loop->getHalfEdgesList().removeElemAtWindow();
 
     // Action / Assert
     EXPECT_EQ(nullptr, start->next());
@@ -108,14 +108,14 @@ TEST(PolyhedralBoundedSolidDamagedTest, given_aLoopWhichDoesNotClose_when_valida
     EXPECT_TRUE(solid->toString().contains("(not closed loop)"));
 
     // The loop has its half-edge again
-    loop->halfEdgesList.add(start);
+    loop->getHalfEdgesList().add(start);
 }
 
 TEST(PolyhedralBoundedSolidDamagedTest, given_aHalfEdgeWithAnotherParentLoop_when_backPointersChecked_then_theFaceIsNamed)
 {
     // 1. Arrange
     SolidPtr solid = createBox();
-    outerLoop(solid, 0)->halfEdgesList.get(1)->parentLoop = outerLoop(solid, 1);
+    outerLoop(solid, 0)->getHalfEdgesList().get(1)->setParentLoop(outerLoop(solid, 1));
     java::String msg;
 
     // Action
@@ -130,8 +130,8 @@ TEST(PolyhedralBoundedSolidDamagedTest, given_aVertexWithAWrongHalfEdge_when_rep
 {
     // 1. Arrange
     SolidPtr solid = createBox();
-    solid->getVerticesList().get(0)->emanatingHalfEdge = solid->getVerticesList().get(1)->emanatingHalfEdge;
-    solid->getVerticesList().get(2)->emanatingHalfEdge = nullptr;
+    solid->getVerticesList().get(0)->setEmanatingHalfEdge(solid->getVerticesList().get(1)->getEmanatingHalfEdge());
+    solid->getVerticesList().get(2)->setEmanatingHalfEdge(nullptr);
     java::String msg;
 
     // Action
@@ -156,8 +156,8 @@ TEST(PolyhedralBoundedSolidDamagedTest, given_repeatedAndTooLargeIds_when_checke
     SolidPtr repeated = createBox();
     SolidPtr tooLarge = createBox();
     SolidPtr healthy = createBox();
-    repeated->getPolygonsList().get(3)->id = repeated->getPolygonsList().get(1)->id;
-    repeated->getVerticesList().get(5)->id = repeated->getVerticesList().get(4)->id;
+    repeated->getPolygonsList().get(3)->setId(repeated->getPolygonsList().get(1)->getId());
+    repeated->getVerticesList().get(5)->setId(repeated->getVerticesList().get(4)->getId());
     tooLarge->setMaxFaceId(5);
     tooLarge->setMaxVertexId(7);
     java::String msg;
@@ -186,7 +186,7 @@ TEST(PolyhedralBoundedSolidDamagedTest, given_aSecondOperandWithABrokenEdge_when
     // 1. Arrange
     SolidPtr healthy = createBox();
     SolidPtr broken = createBox();
-    broken->getEdgesList().get(0)->leftHalf = nullptr;
+    broken->getEdgesList().get(0)->setLeftHalf(nullptr);
     java::String msg;
 
     // Action
@@ -206,9 +206,9 @@ TEST(PolyhedralBoundedSolidDamagedTest, given_differentSolids_when_compared_then
     SolidPtr sameBox = createBox();
     SolidPtr largerBox(PolyhedralBoundedSolidTestFixtures::createBoxSolid(1.0, 1.0, 2.0, 0.0, 0.0, 0.0));
     SolidPtr splitBox = createBox();
-    _PolyhedralBoundedSolidHalfEdge* start = outerLoop(splitBox, 0)->boundaryStartHalfEdge;
-    PolyhedralBoundedSolidEulerOperators::smef(splitBox.get(), splitBox->getPolygonsList().get(0)->id,
-        start->startingVertex->id, start->next()->next()->startingVertex->id, 7);
+    _PolyhedralBoundedSolidHalfEdge* start = outerLoop(splitBox, 0)->getBoundaryStartHalfEdge();
+    PolyhedralBoundedSolidEulerOperators::smef(splitBox.get(), splitBox->getPolygonsList().get(0)->getId(),
+        start->getStartingVertex()->getId(), start->next()->next()->getStartingVertex()->getId(), 7);
 
     // Action / Assert
     EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::areGeometricallyIdentical(
@@ -333,7 +333,7 @@ TEST(PolyhedralBoundedSolidDamagedTest, given_pointsOnOnePlane_when_checked_then
     EXPECT_TRUE(PolyhedralBoundedSolidGeometricValidator::validateAllFacesPlanarityAndPlanes(box.get(), &msg));
 
     // Action
-    outerLoop(box, 0)->boundaryStartHalfEdge->startingVertex->position = Vector3Dd(3, 5, 7);
+    outerLoop(box, 0)->getBoundaryStartHalfEdge()->getStartingVertex()->setPosition(Vector3Dd(3, 5, 7));
 
     // Assert
     EXPECT_FALSE(PolyhedralBoundedSolidGeometricValidator::validateAllFacesPlanarityAndPlanes(box.get(), &msg));
@@ -344,39 +344,39 @@ TEST(PolyhedralBoundedSolidDamagedTest, given_nodes_when_described_then_theTextN
     // 1. Arrange
     SolidPtr solid = createBox();
     _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(0);
-    _PolyhedralBoundedSolidHalfEdge* right = edge->rightHalf;
-    _PolyhedralBoundedSolidHalfEdge* left = edge->leftHalf;
-    const java::String start = java::String::valueOf(right->startingVertex->id);
-    const java::String end = java::String::valueOf(left->startingVertex->id);
-    const java::String rightText = java::String("HalfEdge id ") + java::String::valueOf(right->id) +
+    _PolyhedralBoundedSolidHalfEdge* right = edge->getRightHalf();
+    _PolyhedralBoundedSolidHalfEdge* left = edge->getLeftHalf();
+    const java::String start = java::String::valueOf(right->getStartingVertex()->getId());
+    const java::String end = java::String::valueOf(left->getStartingVertex()->getId());
+    const java::String rightText = java::String("HalfEdge id ") + java::String::valueOf(right->getId()) +
         ". From vertex [" + start + "] to vertex [" + end + "]. Parent face [" +
-        java::String::valueOf(right->parentLoop->parentFace->id) + "]. ";
-    const java::String next = java::String(". Next halfedge: ") + java::String::valueOf(right->next()->id) + ".";
-    const java::String edgeName = java::String("Parent edge ") + java::String::valueOf(edge->id) + " ";
+        java::String::valueOf(right->getParentLoop()->getParentFace()->getId()) + "]. ";
+    const java::String next = java::String(". Next halfedge: ") + java::String::valueOf(right->next()->getId()) + ".";
+    const java::String edgeName = java::String("Parent edge ") + java::String::valueOf(edge->getId()) + " ";
 
     // Action / Assert
-    EXPECT_EQ(right->startingVertex->id, edge->getStartingVertexId());
-    EXPECT_EQ(left->startingVertex->id, edge->getEndingVertexId());
+    EXPECT_EQ(right->getStartingVertex()->getId(), edge->getStartingVertexId());
+    EXPECT_EQ(left->getStartingVertex()->getId(), edge->getEndingVertexId());
     EXPECT_STREQ((rightText + edgeName + "(right)" + next).c_str(), right->toString().c_str());
     EXPECT_TRUE(left->toString().contains(edgeName + "(left)"));
     EXPECT_STREQ((java::String("Loop, parent face ") +
-        java::String::valueOf(right->parentLoop->parentFace->id)).c_str(),
-        right->parentLoop->toString().c_str());
+        java::String::valueOf(right->getParentLoop()->getParentFace()->getId())).c_str(),
+        right->getParentLoop()->toString().c_str());
 
     // Action
-    edge->rightHalf = nullptr;
+    edge->setRightHalf(nullptr);
     const java::String inconsistent = right->toString();
-    right->parentEdge = nullptr;
+    right->setParentEdge(nullptr);
     const java::String withoutEdge = right->toString();
-    right->startingVertex->emanatingHalfEdge = nullptr;
+    right->getStartingVertex()->setEmanatingHalfEdge(nullptr);
 
     // Assert
     EXPECT_STREQ((rightText + edgeName + "(INCONSISTENT!)" + next).c_str(), inconsistent.c_str());
     EXPECT_STREQ((rightText + "<without parent edge>" + next).c_str(), withoutEdge.c_str());
-    EXPECT_TRUE(right->startingVertex->toString().contains("No associated half-edge."));
+    EXPECT_TRUE(right->getStartingVertex()->toString().contains("No associated half-edge."));
     EXPECT_EQ(-1, edge->getStartingVertexId());
     EXPECT_TRUE(edge->toString().contains(" / Half2: null. "));
-    edge->leftHalf = nullptr;
+    edge->setLeftHalf(nullptr);
     EXPECT_EQ(-1, edge->getEndingVertexId());
     EXPECT_TRUE(edge->toString().contains("Half1: null. "));
 }
@@ -388,7 +388,7 @@ TEST(PolyhedralBoundedSolidDamagedTest, given_nodesWhichAreMissing_when_asked_th
     _PolyhedralBoundedSolidLoop* loop = outerLoop(solid, 1);
 
     // Action
-    loop->boundaryStartHalfEdge = nullptr;
+    loop->setBoundaryStartHalfEdge(nullptr);
 
     // Assert
     EXPECT_EQ(nullptr, solid->findVertex(999));

@@ -38,14 +38,14 @@ TEST(PolyhedralBoundedSolidTopologyEditingTest, MaximizeFacesRemovesInessentialE
     // 1. Arrange
     PolyhedralBoundedSolid* solid = createBox();
     _PolyhedralBoundedSolidHalfEdge* he =
-        solid->getPolygonsList().get(0)->boundariesList.get(0)->boundaryStartHalfEdge;
+        solid->getPolygonsList().get(0)->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
     PolyhedralBoundedSolidEulerOperators::lmef(
         solid, he, he->next()->next(), solid->getMaxFaceId() + 1);
     _PolyhedralBoundedSolidEdge* e = solid->getEdgesList().get(0);
-    Vector3Dd mid = e->rightHalf->startingVertex->position.add(
-        e->leftHalf->startingVertex->position).multiply(0.5);
+    Vector3Dd mid = e->getRightHalf()->getStartingVertex()->getPosition().add(
+        e->getLeftHalf()->getStartingVertex()->getPosition()).multiply(0.5);
     PolyhedralBoundedSolidEulerOperators::lmev(
-        solid, e->rightHalf, e->leftHalf->next(), solid->getMaxVertexId() + 1, mid);
+        solid, e->getRightHalf(), e->getLeftHalf()->next(), solid->getMaxVertexId() + 1, mid);
     ASSERT_EQ(7, solid->getPolygonsList().size());
     ASSERT_EQ(14, solid->getEdgesList().size());
     ASSERT_EQ(9, solid->getVerticesList().size());
@@ -74,24 +74,24 @@ TEST(PolyhedralBoundedSolidTopologyEditingTest, MaximizeFacesRemovesAllTheRingsW
     // Three isolated vertices inside the same face
     PolyhedralBoundedSolid* solid = createBox();
     _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(0);
-    _PolyhedralBoundedSolidHalfEdge* start = face->boundariesList.get(0)->boundaryStartHalfEdge;
-    const int v = start->startingVertex->id;
-    const Vector3Dd p0 = start->startingVertex->position;
-    const Vector3Dd diagonal = start->next()->next()->startingVertex->position.subtract(p0);
+    _PolyhedralBoundedSolidHalfEdge* start = face->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
+    const int v = start->getStartingVertex()->getId();
+    const Vector3Dd p0 = start->getStartingVertex()->getPosition();
+    const Vector3Dd diagonal = start->next()->next()->getStartingVertex()->getPosition().subtract(p0);
     for ( int i = 1; i <= 3; i++ ) {
         PolyhedralBoundedSolidEulerOperators::smev(
-            solid, face->id, v, 100 + i, p0.add(diagonal.multiply(0.25 * i)));
+            solid, face->getId(), v, 100 + i, p0.add(diagonal.multiply(0.25 * i)));
         PolyhedralBoundedSolidEulerOperators::kemr(
-            solid, face->id, face->id, v, 100 + i, 100 + i, v);
+            solid, face->getId(), face->getId(), v, 100 + i, 100 + i, v);
     }
-    ASSERT_EQ(4, face->boundariesList.size());
+    ASSERT_EQ(4, face->getBoundariesList().size());
     ASSERT_EQ(11, solid->getVerticesList().size());
 
     // Action
     PolyhedralBoundedSolidTopologyEditing::maximizeFaces(solid);
 
     // Assert
-    EXPECT_EQ(1, face->boundariesList.size());
+    EXPECT_EQ(1, face->getBoundariesList().size());
     EXPECT_EQ(8, solid->getVerticesList().size());
     EXPECT_EQ(12, solid->getEdgesList().size());
     EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateStrict(solid));
@@ -102,9 +102,9 @@ TEST(PolyhedralBoundedSolidTopologyEditingTest, WeldCollapsesZeroLengthStrut) {
     // 1. Arrange
     PolyhedralBoundedSolid* solid = createBox();
     _PolyhedralBoundedSolidHalfEdge* he =
-        solid->getPolygonsList().get(2)->boundariesList.get(0)->boundaryStartHalfEdge;
+        solid->getPolygonsList().get(2)->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
     PolyhedralBoundedSolidEulerOperators::lmev(
-        solid, he, he, solid->getMaxVertexId() + 1, he->startingVertex->position);
+        solid, he, he, solid->getMaxVertexId() + 1, he->getStartingVertex()->getPosition());
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext context =
         PolyhedralBoundedSolidNumericPolicy::forSolid(solid);
     java::String msg;
@@ -148,17 +148,17 @@ TEST(PolyhedralBoundedSolidTopologyEditingTest, MefLooksUpBothFaces) {
     PolyhedralBoundedSolid* solid = createBox();
     _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(0);
     _PolyhedralBoundedSolidHalfEdge* he1 =
-        face->boundariesList.get(0)->boundaryStartHalfEdge;
+        face->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
     _PolyhedralBoundedSolidHalfEdge* he2 = he1->next()->next();
-    int v1 = he1->startingVertex->id;
-    int v2 = he1->next()->startingVertex->id;
-    int v3 = he2->startingVertex->id;
-    int v4 = he2->next()->startingVertex->id;
+    int v1 = he1->getStartingVertex()->getId();
+    int v2 = he1->next()->getStartingVertex()->getId();
+    int v3 = he2->getStartingVertex()->getId();
+    int v4 = he2->next()->getStartingVertex()->getId();
 
     // Action
     // As Java, `v1 -> v2` is searched in face `f1`, so an unknown `f1` fails
     const bool faceMade1 = PolyhedralBoundedSolidEulerOperators::mef(
-        solid, 99, face->id, v1, v2, v3, v4, 7);
+        solid, 99, face->getId(), v1, v2, v3, v4, 7);
 
     // Assert
     EXPECT_FALSE(faceMade1);
@@ -166,7 +166,7 @@ TEST(PolyhedralBoundedSolidTopologyEditingTest, MefLooksUpBothFaces) {
 
     // Action
     const bool faceMade2 = PolyhedralBoundedSolidEulerOperators::mef(
-        solid, face->id, face->id, v1, v2, v3, v4, 7);
+        solid, face->getId(), face->getId(), v1, v2, v3, v4, 7);
 
     // Assert
     EXPECT_TRUE(faceMade2);

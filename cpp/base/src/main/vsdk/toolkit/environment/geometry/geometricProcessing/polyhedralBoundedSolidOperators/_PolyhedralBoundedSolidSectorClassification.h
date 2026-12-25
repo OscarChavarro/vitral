@@ -33,20 +33,34 @@ public:
     static const int CROSSING_EDGE = 30;
     static const int UNDEFINED = 40;
 
+private:
     _PolyhedralBoundedSolidHalfEdge* sector;
     int classification;
 
     // Following attributes are not taken from [MANT1988], and all operations
     // on them are fine tunning options aditional to original algorithm.
-    bool isWide;
+    bool wide;
     Vector3Dd position;
     int situation;
 
+public:
+
     _PolyhedralBoundedSolidSectorClassification()
-        : sector(nullptr), classification(0), isWide(false),
+        : sector(nullptr), classification(0), wide(false),
           situation(UNDEFINED) {}
 
     virtual ~_PolyhedralBoundedSolidSectorClassification() {}
+
+    _PolyhedralBoundedSolidHalfEdge *getSector() const { return sector; }
+    void setSector(_PolyhedralBoundedSolidHalfEdge *value) { sector = value; }
+    int getClassification() const { return classification; }
+    void setClassification(int value) { classification = value; }
+    const Vector3Dd &getPosition() const { return position; }
+    void setPosition(const Vector3Dd &value) { position = value; }
+    int getSituation() const { return situation; }
+    void setSituation(int value) { situation = value; }
+    bool isWide() const { return wide; }
+    void setWide(bool value) { wide = value; }
 };
 
 #endif

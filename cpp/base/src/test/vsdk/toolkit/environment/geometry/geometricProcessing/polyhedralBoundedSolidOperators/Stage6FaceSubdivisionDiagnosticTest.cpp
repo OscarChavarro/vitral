@@ -50,7 +50,7 @@ std::vector<std::string> regionVertices(const SolidPtr& solid)
 {
     std::vector<std::string> lines;
     for ( int i = 0; i < solid->getVerticesList().size(); i++ ) {
-        Vector3Dd p = solid->getVerticesList().get(i)->position;
+        Vector3Dd p = solid->getVerticesList().get(i)->getPosition();
         double azimuth = java::Math::toDegrees(std::atan2(p.y(), p.x()));
         if ( azimuth >= 20.0 && azimuth <= 70.0 && p.z() >= 1.0 && p.z() <= 1.7 ) {
             char line[200];

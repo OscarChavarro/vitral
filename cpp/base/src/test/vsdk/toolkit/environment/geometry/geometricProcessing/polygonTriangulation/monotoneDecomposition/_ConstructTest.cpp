@@ -89,7 +89,7 @@ TEST(_ConstructTest, given_aContour_when_decomposed_then_thereAreTwoTrapezoidsPe
         int count = 0;
         for ( int i = 0; i < _Construct::trapezoids.size(); i++ ) {
             const _TriangulationTrapezoid *t = _Construct::trapezoids.get(i);
-            if ( t != nullptr && t->status == ST_VALID ) {
+            if ( t != nullptr && t->getStatus() == ST_VALID ) {
                 count++;
             }
         }

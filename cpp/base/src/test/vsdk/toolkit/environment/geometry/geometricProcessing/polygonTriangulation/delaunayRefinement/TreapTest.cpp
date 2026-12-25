@@ -29,12 +29,12 @@ TEST(TreapTest, hasTheSequenceOfASortedList)
         else if (operation == 1 && expected.size() > 0) {
             const long position = random.nextInt((int)expected.size());
             Node* node = expected.get(position);
-            expected.add(position, tree.addBefore(node->value, node));
+            expected.add(position, tree.addBefore(node->getValue(), node));
         }
         else {
             const int value = random.nextInt(50);
             long position = 0;
-            while (position < expected.size() && expected.get(position)->value <= value) {
+            while (position < expected.size() && expected.get(position)->getValue() <= value) {
                 ++position;
             }
             expected.add(position, tree.add(value, IsLess()));

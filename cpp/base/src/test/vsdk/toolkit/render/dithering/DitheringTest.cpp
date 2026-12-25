@@ -27,10 +27,10 @@ const Dithering::Method METHODS[3] = {
 /** A palette of the two extremes: black and white, with 6 bits by channel. */
 void initBlackAndWhite(Dithering::Palette& palette)
 {
-    palette.count = 2;
+    palette.setCount(2);
     for ( int c = 0; c < 3; c++ ) {
-        palette.rgb[c] = 0;
-        palette.rgb[3 + c] = 63;
+        palette.getRgb()[c] = 0;
+        palette.getRgb()[3 + c] = 63;
     }
 }
 
@@ -59,7 +59,7 @@ TEST(DitheringTest, matchesCppPaletteAndConversions)
         ASSERT_TRUE(Dithering::optimizePalette(rgb.data(), width, height, counts[t], &palette));
         uint32_t hash = 0x811c9dc5U;
         for ( unsigned i = 0; i < counts[t] * 3; i++ ) {
-            hash = (hash ^ (uint32_t)palette.rgb[i]) * 0x01000193U;
+            hash = (hash ^ (uint32_t)palette.getRgb()[i]) * 0x01000193U;
         }
         EXPECT_EQ(expected[t][0], hash);
         for ( int m = 0; m < 3; m++ ) {
@@ -79,7 +79,7 @@ TEST(DitheringTest, rejectsInvalidInputs)
 {
     // 1. Arrange
     Dithering::Palette palette;
-    palette.count = 0;
+    palette.setCount(0);
     const uint8_t rgb[3] = {0, 0, 0};
     uint8_t indices[1];
 
@@ -113,13 +113,13 @@ TEST(DitheringTest, given_imageOfFewColors_when_paletteOptimized_then_theyAreKep
     ASSERT_TRUE(Dithering::optimizePalette(rgb, 8, 8, 8, &palette));
 
     // Assert
-    EXPECT_EQ(8U, palette.count);
+    EXPECT_EQ(8U, palette.getCount());
     const Dithering::Method exact[2] = {Dithering::Method::Nearest, Dithering::Method::FloydSteinberg};
     for ( int m = 0; m < 2; m++ ) {
         ASSERT_TRUE(Dithering::convert(exact[m], rgb, 8, 8, palette, indices));
         for ( int i = 0; i < 64; i++ ) {
             for ( int c = 0; c < 3; c++ ) {
-                EXPECT_EQ(rgb[3 * i + c] == 255 ? 63 : 0, palette.rgb[3 * indices[i] + c]) << i;
+                EXPECT_EQ(rgb[3 * i + c] == 255 ? 63 : 0, palette.getRgb()[3 * indices[i] + c]) << i;
             }
         }
     }

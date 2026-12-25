@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 class CutBox {
-public:
+private:
     unsigned first;
     unsigned end;
     uint64_t pixels;
@@ -11,6 +11,22 @@ public:
     unsigned high[3];
     unsigned longest;
     unsigned score;
+
+public:
+    unsigned int getFirst() const { return first; }
+    void setFirst(unsigned int value) { first = value; }
+    unsigned int getEnd() const { return end; }
+    void setEnd(unsigned int value) { end = value; }
+    uint64_t getPixels() const { return pixels; }
+    void setPixels(uint64_t value) { pixels = value; }
+    const unsigned int *getLow() const { return low; }
+    unsigned int *getLow() { return low; }
+    const unsigned int *getHigh() const { return high; }
+    unsigned int *getHigh() { return high; }
+    unsigned int getLongest() const { return longest; }
+    void setLongest(unsigned int value) { longest = value; }
+    unsigned int getScore() const { return score; }
+    void setScore(unsigned int value) { score = value; }
 };
 
 #endif

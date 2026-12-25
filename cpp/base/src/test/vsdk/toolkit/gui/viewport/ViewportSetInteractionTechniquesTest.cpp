@@ -42,7 +42,7 @@ KeyEvent typed(char character)
 {
     KeyEvent event;
 
-    event.unicodeId = character;
+    event.setUnicodeId(character);
     return event;
 }
 
@@ -50,7 +50,7 @@ KeyEvent pressed(int keycode)
 {
     KeyEvent event;
 
-    event.keycode = keycode;
+    event.setKeycode(keycode);
     return event;
 }
 
@@ -135,7 +135,7 @@ TEST(ViewportSetInteractionTechniquesTest, given_arrangementKeys_when_typed_then
     ViewportSetInteractionTechniques techniques(&set);
     KeyEvent altW = typed('w');
 
-    altW.modifierMask = KeyEvent::MASK_ALT;
+    altW.setModifierMask(KeyEvent::MASK_ALT);
 
     // Action
     bool nextProcessed = techniques.processKeyPressedEvent(typed(';'));

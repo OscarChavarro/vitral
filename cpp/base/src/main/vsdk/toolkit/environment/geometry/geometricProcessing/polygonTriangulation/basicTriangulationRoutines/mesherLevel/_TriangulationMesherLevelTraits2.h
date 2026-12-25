@@ -39,6 +39,7 @@ struct _TriangulationMesherLevelTraits2 :
     typedef java::ArrayList<FaceHandle> Faces;
     typedef java::ArrayList<Edge> Edges;
 
+  private:
     typename Tr::LocateType locateType;
     FaceHandle locatedFace;
     int locatedIndex;
@@ -48,6 +49,22 @@ struct _TriangulationMesherLevelTraits2 :
     Faces faces;
     Edges boundaryEdges;
     Edges edgesToFlip;
+
+  public:
+    const typename Tr::LocateType &getLocateType() const { return locateType; }
+    void setLocateType(const typename Tr::LocateType &value) { locateType = value; }
+    const FaceHandle &getLocatedFace() const { return locatedFace; }
+    void setLocatedFace(const FaceHandle &value) { locatedFace = value; }
+    int getLocatedIndex() const { return locatedIndex; }
+    void setLocatedIndex(int value) { locatedIndex = value; }
+    const FaceHandle &getParentFace() const { return parentFace; }
+    void setParentFace(const FaceHandle &value) { parentFace = value; }
+    const Faces &getFaces() const { return faces; }
+    Faces &getFaces() { return faces; }
+    const Edges &getBoundaryEdges() const { return boundaryEdges; }
+    Edges &getBoundaryEdges() { return boundaryEdges; }
+    const Edges &getEdgesToFlip() const { return edgesToFlip; }
+    Edges &getEdgesToFlip() { return edgesToFlip; }
   };
 }; // end _TriangulationMesherLevelTraits2
 

@@ -13,16 +13,16 @@
 double _PolyhedralBoundedSolidFace::boundaryLoopAreaMagnitude(
     _PolyhedralBoundedSolidLoop* loop)
 {
-    if (loop == 0 || loop->boundaryStartHalfEdge == 0) {
+    if (loop == 0 || loop->getBoundaryStartHalfEdge() == 0) {
         return 0.0;
     }
 
-    _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+    _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
     _PolyhedralBoundedSolidHalfEdge* he = start;
     Vector3Dd normalAccumulator;
     do {
-        Vector3Dd p = he->startingVertex->position;
-        Vector3Dd q = he->next()->startingVertex->position;
+        Vector3Dd p = he->getStartingVertex()->getPosition();
+        Vector3Dd q = he->next()->getStartingVertex()->getPosition();
         normalAccumulator = normalAccumulator.add(Vector3Dd(
             (p.y() - q.y()) * (p.z() + q.z()),
             (p.z() - q.z()) * (p.x() + q.x()),
@@ -59,11 +59,11 @@ InfinitePlane* _PolyhedralBoundedSolidFace::calculatePlaneByNewell(
 {
     _PolyhedralBoundedSolidLoop* loop =
         selectLoopForPlaneCalculation(boundariesList);
-    if (loop == 0 || loop->boundaryStartHalfEdge == 0) {
+    if (loop == 0 || loop->getBoundaryStartHalfEdge() == 0) {
         return 0;
     }
 
-    _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+    _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
     _PolyhedralBoundedSolidHalfEdge* start = he;
     double nx = 0.0;
     double ny = 0.0;
@@ -74,8 +74,8 @@ InfinitePlane* _PolyhedralBoundedSolidFace::calculatePlaneByNewell(
     int count = 0;
 
     do {
-        Vector3Dd p = he->startingVertex->position;
-        Vector3Dd q = he->next()->startingVertex->position;
+        Vector3Dd p = he->getStartingVertex()->getPosition();
+        Vector3Dd q = he->next()->getStartingVertex()->getPosition();
         nx += (p.y() - q.y()) * (p.z() + q.z());
         ny += (p.z() - q.z()) * (p.x() + q.x());
         nz += (p.x() - q.x()) * (p.y() + q.y());
@@ -231,23 +231,23 @@ _PolyhedralBoundedSolidFace::testPointInsideDetailed(
     for (long int i = 0; i < boundariesList.size(); ++i) {
         _PolyhedralBoundedSolidLoop* loop = boundariesList.get(i);
         _PolyhedralBoundedSolidHalfEdge* he =
-            loop != 0 ? loop->boundaryStartHalfEdge : 0;
+            loop != 0 ? loop->getBoundaryStartHalfEdge() : 0;
         if (he == 0) {
             return PointInsideResult(Geometry::OUTSIDE);
         }
         _PolyhedralBoundedSolidHalfEdge* heStart = he;
 
         do {
-            if (p.subtract(he->startingVertex->position).length() <
+            if (p.subtract(he->getStartingVertex()->getPosition()).length() <
                 2 * tolerance) {
                 return PointInsideResult(Geometry::LIMIT);
             }
 
             projectedPoint = dropCoordinate(
-                he->startingVertex->position, dominantCoordinate);
+                he->getStartingVertex()->getPosition(), dominantCoordinate);
             polygon2Du.add(projectedPoint.x());
             polygon2Dv.add(projectedPoint.y());
-            polygon2Dvv.add(he->startingVertex);
+            polygon2Dvv.add(he->getStartingVertex());
 
             _PolyhedralBoundedSolidHalfEdge* heOld = he;
             he = he->next();
@@ -256,19 +256,19 @@ _PolyhedralBoundedSolidFace::testPointInsideDetailed(
             }
 
             projectedPoint = dropCoordinate(
-                he->startingVertex->position, dominantCoordinate);
+                he->getStartingVertex()->getPosition(), dominantCoordinate);
             polygon2Du.add(projectedPoint.x());
             polygon2Dv.add(projectedPoint.y());
-            polygon2Dvv.add(he->startingVertex);
+            polygon2Dvv.add(he->getStartingVertex());
 
-            if (p.subtract(he->startingVertex->position).length() <
+            if (p.subtract(he->getStartingVertex()->getPosition()).length() <
                 2 * tolerance) {
                 return PointInsideResult(Geometry::LIMIT);
             }
 
             if (ComputationalGeometry::lineSegmentContainmentTest(
-                    heOld->startingVertex->position,
-                    he->startingVertex->position,
+                    heOld->getStartingVertex()->getPosition(),
+                    he->getStartingVertex()->getPosition(),
                     p,
                     tolerance) == Geometry::LIMIT) {
                 return PointInsideResult(Geometry::LIMIT);
@@ -343,7 +343,7 @@ InfinitePlane* _PolyhedralBoundedSolidFace::calculatePlaneByCorner(
     if (loop == 0) {
         return 0;
     }
-    he = loop->boundaryStartHalfEdge;
+    he = loop->getBoundaryStartHalfEdge();
     if (he == 0) {
         return 0;
     }
@@ -353,8 +353,8 @@ InfinitePlane* _PolyhedralBoundedSolidFace::calculatePlaneByCorner(
     readyVecB = false;
 
     do {
-        p0 = he->startingVertex->position;
-        p1 = he->next()->startingVertex->position;
+        p0 = he->getStartingVertex()->getPosition();
+        p1 = he->next()->getStartingVertex()->getPosition();
         temp = p1.subtract(p0);
         if (!readyVecA) {
             if (temp.length() > tolerance) {
@@ -380,7 +380,7 @@ InfinitePlane* _PolyhedralBoundedSolidFace::calculatePlaneByCorner(
     }
 
     n1 = a.crossProduct(b);
-    if (loop->halfEdgesList.size() == 3) {
+    if (loop->getHalfEdgesList().size() == 3) {
         return new InfinitePlane(n1.normalized(), p0);
     }
 
@@ -399,24 +399,24 @@ InfinitePlane* _PolyhedralBoundedSolidFace::calculatePlaneByCorner(
         domPlane = 2;
     }
 
-    he = loop->boundaryStartHalfEdge;
+    he = loop->getBoundaryStartHalfEdge();
     heInferior = he;
     he = he->next();
     while (he != heStart) {
-        p0 = he->startingVertex->position;
+        p0 = he->getStartingVertex()->getPosition();
         switch (domPlane) {
           case 1:
-            if (p0.y() < heInferior->startingVertex->position.y()) {
+            if (p0.y() < heInferior->getStartingVertex()->getPosition().y()) {
                 heInferior = he;
             }
             break;
           case 2:
-            if (p0.z() < heInferior->startingVertex->position.z()) {
+            if (p0.z() < heInferior->getStartingVertex()->getPosition().z()) {
                 heInferior = he;
             }
             break;
           case 3:
-            if (p0.z() < heInferior->startingVertex->position.z()) {
+            if (p0.z() < heInferior->getStartingVertex()->getPosition().z()) {
                 heInferior = he;
             }
             break;
@@ -425,10 +425,10 @@ InfinitePlane* _PolyhedralBoundedSolidFace::calculatePlaneByCorner(
     }
 
     he = heInferior;
-    p0 = heInferior->startingVertex->position;
+    p0 = heInferior->getStartingVertex()->getPosition();
     do {
         he = he->next();
-        p1 = he->startingVertex->position;
+        p1 = he->getStartingVertex()->getPosition();
         vNext = p1.subtract(p0);
         if (vNext.length() > tolerance) {
             vNext = vNext.normalized();
@@ -439,7 +439,7 @@ InfinitePlane* _PolyhedralBoundedSolidFace::calculatePlaneByCorner(
     he = heInferior;
     do {
         he = he->previous();
-        p1 = he->startingVertex->position;
+        p1 = he->getStartingVertex()->getPosition();
         vPrev = p1.subtract(p0);
         if (vPrev.length() > tolerance) {
             vPrev = vPrev.normalized();

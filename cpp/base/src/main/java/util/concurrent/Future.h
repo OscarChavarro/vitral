@@ -23,13 +23,15 @@ class _FutureState {
 private:
     AtomicLong references;
 
-public:
+private:
     pthread_mutex_t mutex;
     pthread_cond_t cond;
     bool done;
     bool failed;
     java::String errorMessage;
     T value;
+
+public:
 
     /// Starts with one reference, owned by its creator.
     _FutureState() : references(1), done(false), failed(false), errorMessage(), value() {
@@ -53,6 +55,19 @@ public:
             delete this;
         }
     }
+
+    const pthread_mutex_t &getMutex() const { return mutex; }
+    pthread_mutex_t &getMutex() { return mutex; }
+    const pthread_cond_t &getCond() const { return cond; }
+    pthread_cond_t &getCond() { return cond; }
+    bool isDone() const { return done; }
+    void setDone(bool value) { done = value; }
+    bool isFailed() const { return failed; }
+    void setFailed(bool value) { failed = value; }
+    const java::String &getErrorMessage() const { return errorMessage; }
+    void setErrorMessage(const java::String &value) { errorMessage = value; }
+    const T &getValue() const { return value; }
+    void setValue(const T &value) { this->value = value; }
 };
 
 /**
@@ -92,9 +107,9 @@ public:
     */
     bool isDone() const
     {
-        pthread_mutex_lock(&state_->mutex);
-        bool done = state_->done;
-        pthread_mutex_unlock(&state_->mutex);
+        pthread_mutex_lock(&state_->getMutex());
+        bool done = state_->isDone();
+        pthread_mutex_unlock(&state_->getMutex());
         return done;
     }
 
@@ -104,14 +119,14 @@ public:
     */
     T get()
     {
-        pthread_mutex_lock(&state_->mutex);
-        while ( !state_->done ) {
-            pthread_cond_wait(&state_->cond, &state_->mutex);
+        pthread_mutex_lock(&state_->getMutex());
+        while ( !state_->isDone() ) {
+            pthread_cond_wait(&state_->getCond(), &state_->getMutex());
         }
-        bool failed = state_->failed;
-        java::String message = state_->errorMessage;
-        T value = state_->value;
-        pthread_mutex_unlock(&state_->mutex);
+        bool failed = state_->isFailed();
+        java::String message = state_->getErrorMessage();
+        T value = state_->getValue();
+        pthread_mutex_unlock(&state_->getMutex());
 
         if ( failed ) {
             throw ExecutionException(message.isEmpty() ? java::String("Task execution failed") : message);

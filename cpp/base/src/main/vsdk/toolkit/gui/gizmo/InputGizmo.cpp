@@ -226,14 +226,14 @@ void InputGizmo::cancelEditing()
 
 bool InputGizmo::consumesKey(const KeyEvent& event) const
 {
-    if ( (event.modifierMask & (KeyEvent::MASK_CTRL | KeyEvent::MASK_ALT)) != 0 ) {
+    if ( (event.getModifierMask() & (KeyEvent::MASK_CTRL | KeyEvent::MASK_ALT)) != 0 ) {
         return false;
     }
     if ( digitOf(event) >= 0 || isDecimalPoint(event) || isMinus(event) ||
          stepOf(event) != 0.0 ) {
         return true;
     }
-    switch ( event.keycode ) {
+    switch ( event.getKeycode() ) {
       case KeyEvent::KEY_TAB:
       case KeyEvent::KEY_BACKSPACE:
         return true;
@@ -267,9 +267,9 @@ bool InputGizmo::processKeyPressedEvent(const KeyEvent& event)
         stepSelected(stepOf(event));
     }
     else {
-        switch ( event.keycode ) {
+        switch ( event.getKeycode() ) {
           case KeyEvent::KEY_TAB:
-            if ( (event.modifierMask & KeyEvent::MASK_SHIFT) != 0 ) {
+            if ( (event.getModifierMask() & KeyEvent::MASK_SHIFT) != 0 ) {
                 selectPreviousField();
             }
             else {
@@ -340,15 +340,15 @@ bool InputGizmo::parse(const java::String& text, double* outValue)
 
 int InputGizmo::digitOf(const KeyEvent& event)
 {
-    if ( event.unicodeId >= '0' && event.unicodeId <= '9' ) {
-        return event.unicodeId - '0';
+    if ( event.getUnicodeId() >= '0' && event.getUnicodeId() <= '9' ) {
+        return event.getUnicodeId() - '0';
     }
-    if ( event.keycode >= KeyEvent::KEY_0 && event.keycode <= KeyEvent::KEY_9 ) {
-        return event.keycode - KeyEvent::KEY_0;
+    if ( event.getKeycode() >= KeyEvent::KEY_0 && event.getKeycode() <= KeyEvent::KEY_9 ) {
+        return event.getKeycode() - KeyEvent::KEY_0;
     }
-    if ( event.keycode >= KeyEvent::KEY_NUM0 &&
-         event.keycode <= KeyEvent::KEY_NUM9 ) {
-        return event.keycode - KeyEvent::KEY_NUM0;
+    if ( event.getKeycode() >= KeyEvent::KEY_NUM0 &&
+         event.getKeycode() <= KeyEvent::KEY_NUM9 ) {
+        return event.getKeycode() - KeyEvent::KEY_NUM0;
     }
     return -1;
 }
@@ -357,21 +357,21 @@ bool InputGizmo::isDecimalPoint(const KeyEvent& event)
 {
     // The comma is accepted too, as it is the decimal separator of many
     // keyboard layouts.
-    return event.unicodeId == '.' || event.unicodeId == ',' ||
-        event.keycode == KeyEvent::KEY_PERIOD ||
-        event.keycode == KeyEvent::KEY_NUMPERIOD ||
-        event.keycode == KeyEvent::KEY_COMMA;
+    return event.getUnicodeId() == '.' || event.getUnicodeId() == ',' ||
+        event.getKeycode() == KeyEvent::KEY_PERIOD ||
+        event.getKeycode() == KeyEvent::KEY_NUMPERIOD ||
+        event.getKeycode() == KeyEvent::KEY_COMMA;
 }
 
 bool InputGizmo::isMinus(const KeyEvent& event)
 {
-    return event.unicodeId == '-' || event.keycode == KeyEvent::KEY_MINUS ||
-        event.keycode == KeyEvent::KEY_NUMMINUS;
+    return event.getUnicodeId() == '-' || event.getKeycode() == KeyEvent::KEY_MINUS ||
+        event.getKeycode() == KeyEvent::KEY_NUMMINUS;
 }
 
 double InputGizmo::stepOf(const KeyEvent& event) const
 {
-    switch ( event.keycode ) {
+    switch ( event.getKeycode() ) {
       case KeyEvent::KEY_RIGHT: return valueChangeRules.getLevelOneStep();
       case KeyEvent::KEY_LEFT: return -valueChangeRules.getLevelOneStep();
       case KeyEvent::KEY_UP: return valueChangeRules.getLevelTwoStep();

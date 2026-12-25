@@ -54,13 +54,13 @@ double brepVolume(PolyhedralBoundedSolid* solid) {
     double sum = 0;
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        for ( long j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge* first = face->boundariesList.get(j)->boundaryStartHalfEdge;
+        for ( long j = 0; j < face->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidHalfEdge* first = face->getBoundariesList().get(j)->getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge* he = first;
             do {
-                const Vector3Dd a = he->startingVertex->position;
-                const Vector3Dd b = he->next()->startingVertex->position;
-                sum += first->startingVertex->position.dotProduct(a.crossProduct(b)) / 6.0;
+                const Vector3Dd a = he->getStartingVertex()->getPosition();
+                const Vector3Dd b = he->next()->getStartingVertex()->getPosition();
+                sum += first->getStartingVertex()->getPosition().dotProduct(a.crossProduct(b)) / 6.0;
                 he = he->next();
             } while ( he != first );
         }
@@ -85,16 +85,16 @@ TEST(ExtrusionSurfaceTest, TheDefaultIsACappedBoxLookingOut) {
 
     // Assert
     EXPECT_NEAR(4.0, sideT, TOLERANCE);
-    EXPECT_NEAR(0, side.normal.subtract(Vector3Dd(1, 0, 0)).length(), TOLERANCE);
+    EXPECT_NEAR(0, side.getNormal().subtract(Vector3Dd(1, 0, 0)).length(), TOLERANCE);
     // A quarter of the edge from (1, 1) to (1, -1), which is a quarter of the square's length
-    EXPECT_NEAR(0.25 / 4, side.u, TOLERANCE);
-    EXPECT_NEAR(0.25, side.v, TOLERANCE);
+    EXPECT_NEAR(0.25 / 4, side.getU(), TOLERANCE);
+    EXPECT_NEAR(0.25, side.getV(), TOLERANCE);
     EXPECT_NEAR(4.0, topT, TOLERANCE);
-    EXPECT_NEAR(0, top.normal.subtract(Vector3Dd(0, 1, 0)).length(), TOLERANCE);
-    EXPECT_NEAR(0.75, top.u, TOLERANCE);
-    EXPECT_NEAR(0.5, top.v, TOLERANCE);
+    EXPECT_NEAR(0, top.getNormal().subtract(Vector3Dd(0, 1, 0)).length(), TOLERANCE);
+    EXPECT_NEAR(0.75, top.getU(), TOLERANCE);
+    EXPECT_NEAR(0.5, top.getV(), TOLERANCE);
     EXPECT_NEAR(5.0, bottomT, TOLERANCE);
-    EXPECT_NEAR(0, bottom.normal.subtract(Vector3Dd(0, -1, 0)).length(), TOLERANCE);
+    EXPECT_NEAR(0, bottom.getNormal().subtract(Vector3Dd(0, -1, 0)).length(), TOLERANCE);
     // 8 side triangles and 2 caps
     EXPECT_EQ(10, box.getPolygonCount());
     ASSERT_NE(nullptr, solid);
@@ -126,7 +126,7 @@ TEST(ExtrusionSurfaceTest, ScaleOrientationAndAStraightSpineAlongX) {
 
     // Assert
     EXPECT_NEAR(5.0, endT, TOLERANCE);
-    EXPECT_NEAR(0, end.normal.subtract(Vector3Dd(1, 0, 0)).length(), TOLERANCE);
+    EXPECT_NEAR(0, end.getNormal().subtract(Vector3Dd(1, 0, 0)).length(), TOLERANCE);
     EXPECT_EQ(-1.0, outsideT);
 }
 

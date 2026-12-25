@@ -3,9 +3,11 @@
 
 #include "java/lang/String.h"
 class Complex {
-public:
+private:
     double r;
     double i;
+
+public:
 
     Complex(double real, double imag) : r(real), i(imag) {}
 
@@ -24,6 +26,9 @@ public:
     Complex tan() const;
     static Complex plus(const Complex& a, const Complex& b);
     java::String* toString() const;
+
+    double getR() const { return r; }
+    double getI() const { return i; }
 };
 
 #endif

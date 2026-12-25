@@ -36,7 +36,7 @@ TEST(PolyhedralBoundedSolidTopologicalValidatorTest, given_edgeWithMissingHalfEd
 {
     // 1. Arrange
     SolidPtr solid = createUnitBox();
-    solid->getEdgesList().get(0)->leftHalf = nullptr;
+    solid->getEdgesList().get(0)->setLeftHalf(nullptr);
 
     // Action
     bool result = Validator::validateTopologicalIntegrity(solid.get());

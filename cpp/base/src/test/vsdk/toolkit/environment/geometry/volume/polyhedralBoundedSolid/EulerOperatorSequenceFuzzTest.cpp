@@ -64,9 +64,9 @@ lies inside it or on its border.
 */
 bool isEar(_PolyhedralBoundedSolidHalfEdge* he, const Vector3Dd& normal)
 {
-    Vector3Dd a = he->startingVertex->position;
-    Vector3Dd b = he->next()->startingVertex->position;
-    Vector3Dd c = he->next()->next()->startingVertex->position;
+    Vector3Dd a = he->getStartingVertex()->getPosition();
+    Vector3Dd b = he->next()->getStartingVertex()->getPosition();
+    Vector3Dd c = he->next()->next()->getStartingVertex()->getPosition();
     double size = b.subtract(a).length() * c.subtract(b).length();
     if ( b.subtract(a).crossProduct(c.subtract(b)).dotProduct(normal) <=
          1.0e-6 * size ) {
@@ -74,7 +74,7 @@ bool isEar(_PolyhedralBoundedSolidHalfEdge* he, const Vector3Dd& normal)
     }
     _PolyhedralBoundedSolidHalfEdge* other = he->next()->next()->next();
     while ( other != he ) {
-        Vector3Dd p = other->startingVertex->position;
+        Vector3Dd p = other->getStartingVertex()->getPosition();
         if ( side(a, b, p, normal) >= -1.0e-9 * size &&
              side(b, c, p, normal) >= -1.0e-9 * size &&
              side(c, a, p, normal) >= -1.0e-9 * size ) {
@@ -90,9 +90,9 @@ int splitRandomEdge(PolyhedralBoundedSolid* solid, java::Random& random)
 {
     _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(
         random.nextInt(solid->getEdgesList().size()));
-    _PolyhedralBoundedSolidHalfEdge* he = edge->rightHalf;
-    Vector3Dd a = he->startingVertex->position;
-    Vector3Dd b = he->next()->startingVertex->position;
+    _PolyhedralBoundedSolidHalfEdge* he = edge->getRightHalf();
+    Vector3Dd a = he->getStartingVertex()->getPosition();
+    Vector3Dd b = he->next()->getStartingVertex()->getPosition();
     double t = 0.3 + 0.4 * random.nextDouble();
     int id = solid->getMaxVertexId() + 1;
     Euler::lmev(solid, he, he->mirrorHalfEdge()->next(), id,
@@ -111,11 +111,11 @@ _PolyhedralBoundedSolidEdge* splitRandomFace(PolyhedralBoundedSolid* solid,
 {
     _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(
         random.nextInt(solid->getPolygonsList().size()));
-    if ( face->boundariesList.size() != 1 ) {
+    if ( face->getBoundariesList().size() != 1 ) {
         return nullptr;
     }
     _PolyhedralBoundedSolidHalfEdge* start =
-        face->boundariesList.get(0)->boundaryStartHalfEdge;
+        face->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
     int count = 0;
     _PolyhedralBoundedSolidHalfEdge* he = start;
     do {
@@ -138,8 +138,8 @@ _PolyhedralBoundedSolidEdge* splitRandomFace(PolyhedralBoundedSolid* solid,
         _PolyhedralBoundedSolidFace* made = Euler::lmef(solid, he,
             he->next()->next(), solid->getMaxFaceId() + 1);
         EXPECT_EQ(faceCount + 1, solid->getPolygonsList().size());
-        return made->boundariesList.get(0)->boundaryStartHalfEdge
-            ->parentEdge == nullptr ? nullptr : newestEdge(solid);
+        return made->getBoundariesList().get(0)->getBoundaryStartHalfEdge()
+            ->getParentEdge() == nullptr ? nullptr : newestEdge(solid);
     }
     return nullptr;
 }
@@ -202,13 +202,13 @@ void exercise(const java::String& name, PolyhedralBoundedSolid* solid,
             // lkev removes the starting vertex of its first argument: the
             // vertex lmev made, along the edge lmev made.
             _PolyhedralBoundedSolidHalfEdge* he =
-                edge->rightHalf->startingVertex->id == vertexId ?
-                edge->rightHalf : edge->leftHalf;
+                edge->getRightHalf()->getStartingVertex()->getId() == vertexId ?
+                edge->getRightHalf() : edge->getLeftHalf();
             Euler::lkev(solid, he, he->mirrorHalfEdge());
             label += " lkev";
         }
         else {
-            Euler::lkef(solid, edge->rightHalf, edge->leftHalf);
+            Euler::lkef(solid, edge->getRightHalf(), edge->getLeftHalf());
             label += " lkef";
         }
         assertInvariants(label, solid, before, volume);

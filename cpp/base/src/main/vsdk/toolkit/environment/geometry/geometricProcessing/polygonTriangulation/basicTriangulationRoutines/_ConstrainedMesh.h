@@ -16,9 +16,17 @@ typedef _TriangulationDataStructure2<
 typedef _ConstrainedDelaunayTriangulation2<_ConstrainedMeshDataStructure> _ConstrainedMesh;
 
 class _BoundaryEdge {
-public:
+private:
     Vector2Dd start;
     Vector2Dd end;
+
+public:
+    // For the unused elements of java::ArrayList
+    _BoundaryEdge() : start(), end() {}
+    _BoundaryEdge(const Vector2Dd& start, const Vector2Dd& end) : start(start), end(end) {}
+
+    const Vector2Dd& getStart() const { return start; }
+    const Vector2Dd& getEnd() const { return end; }
 };
 
 class _InteriorConstraints;

@@ -58,7 +58,7 @@ struct _EncroachedSubsegmentsLevelBaseTypes
 
     bool operator()(const ConstrainedEdge& ce)
     {
-      return triangulation.isEdge(ce.first, ce.second, face,edgeIndex) &&
+      return triangulation.isEdge(ce.getFirst(), ce.getSecond(), face,edgeIndex) &&
         face->isConstrained(edgeIndex);
     }
 
@@ -200,10 +200,21 @@ public:
    * `_EncroachedSubsegmentsLevelVisitor` stores it here, because the visitors are copied.
    */
   struct SplitSubsegment {
+  private:
     VertexHandle startVertex, endVertex;
-    bool isLeftInDomain, isRightInDomain;
+    bool leftInDomain, rightInDomain;
 
-    SplitSubsegment() : startVertex(), endVertex(), isLeftInDomain(false), isRightInDomain(false) {}
+  public:
+    SplitSubsegment() : startVertex(), endVertex(), leftInDomain(false), rightInDomain(false) {}
+
+    const VertexHandle &getStartVertex() const { return startVertex; }
+    void setStartVertex(const VertexHandle &value) { startVertex = value; }
+    const VertexHandle &getEndVertex() const { return endVertex; }
+    void setEndVertex(const VertexHandle &value) { endVertex = value; }
+    bool isLeftInDomain() const { return leftInDomain; }
+    void setLeftInDomain(bool value) { leftInDomain = value; }
+    bool isRightInDomain() const { return rightInDomain; }
+    void setRightInDomain(bool value) { rightInDomain = value; }
   };
 
   const SplitSubsegment& getSplitSubsegment() const { return splitSubsegment; }
@@ -242,8 +253,8 @@ protected:
         ei != constrainedTriangulation.finiteEdgesEnd();
         ++ei)
     {
-      if(ei->first->isConstrained(ei->second) &&
-         encroachmentCriterion.isEncroached(constrainedTriangulation, ei->first, ei->second) )
+      if(ei->getFirst()->isConstrained(ei->getSecond()) &&
+         encroachmentCriterion.isEncroached(constrainedTriangulation, ei->getFirst(), ei->getSecond()) )
       {
         addEncroachedSubsegment(*ei);
       }
@@ -298,8 +309,8 @@ protected:
   {
     Zone zone;
 
-    const auto f = edge.first;
-    const auto i = edge.second;
+    const auto f = edge.getFirst();
+    const auto i = edge.getSecond();
     const auto va = f->vertex(Tr::ccw(i));
     const auto vb = f->vertex(Tr:: cw(i));
 
@@ -314,27 +325,30 @@ protected:
       for(int vertex = 0; vertex < 3; ++vertex) {
         const VertexHandle candidate = adjacent[side]->vertex(vertex);
         if(!triangulationRefImpl().isInfinite(candidate) && candidate->point() == p) {
-          zone.locatedFace = adjacent[side];
-          zone.locatedIndex = vertex;
-          zone.locateType = Tr::VERTEX;
+          zone.setLocatedFace(adjacent[side]);
+          zone.setLocatedIndex(vertex);
+          zone.setLocateType(Tr::VERTEX);
           foundVertex = true;
           break;
         }
       }
     }
     if(!foundVertex) {
-      zone.locatedFace = triangulationRefImpl().locate(p, zone.locateType,
-                                                       zone.locatedIndex, edge.first);
+      typename Tr::LocateType locateType = Tr::FACE;
+      int locatedIndex = 0;
+      zone.setLocatedFace(triangulationRefImpl().locate(p, locateType, locatedIndex, edge.getFirst()));
+      zone.setLocateType(locateType);
+      zone.setLocatedIndex(locatedIndex);
     }
 
-    const bool fDoesConflict = (zone.locateType == Tr::EDGE) ||
+    const bool fDoesConflict = (zone.getLocateType() == Tr::EDGE) ||
       triangulationRefImpl().testConflict(p, f);
 
-    const bool nDoesConflict = (zone.locateType == Tr::EDGE) ||
+    const bool nDoesConflict = (zone.getLocateType() == Tr::EDGE) ||
       triangulationRefImpl().testConflict(p, n);
 
-    if(zone.locateType == Tr::VERTEX) {
-      const auto v = zone.locatedFace->vertex(zone.locatedIndex);
+    if(zone.getLocateType() == Tr::VERTEX) {
+      const auto v = zone.getLocatedFace()->vertex(zone.getLocatedIndex());
       // restore the constrained Delaunay property by edge flips around v
       { // first: flip edges incident to v
         auto fh = v->face();
@@ -348,7 +362,7 @@ protected:
           }
           if(isFlippable(fh, i)) {
             triangulationRefImpl().flip(fh, i);
-            zone.edgesToFlip.add(Edge(fh, i));
+            zone.getEdgesToFlip().add(Edge(fh, i));
             fh = fh->neighbor(i);
             i = Tr::cw(fh->index(v));
           }
@@ -359,41 +373,41 @@ protected:
       java::ArrayDeque<Edge> edgesToFlip;
       auto circ = triangulationRefImpl().incidentFaces(v), done(circ);
       do {
-        zone.faces.add(circ);
+        zone.getFaces().add(circ);
         const int i = circ->index(v);
         if(isFlippable(circ, i)) {
           edgesToFlip.push(Edge(circ, i));
         } else {
-          zone.boundaryEdges.add(Edge(circ, i));
+          zone.getBoundaryEdges().add(Edge(circ, i));
         }
       } while(++circ != done);
 
       while(!edgesToFlip.isEmpty()) {
         const Edge edgeToFlip = edgesToFlip.peekFirst();
-        const FaceHandle f = edgeToFlip.first;
-        const int i = edgeToFlip.second;
+        const FaceHandle f = edgeToFlip.getFirst();
+        const int i = edgeToFlip.getSecond();
 
         const auto n = f->neighbor(i);
-        zone.faces.add(n);
+        zone.getFaces().add(n);
         triangulationRefImpl().flip(f, i);
-        zone.edgesToFlip.add(Edge(f, i));
+        zone.getEdgesToFlip().add(Edge(f, i));
         if(!isFlippable(f, i)) {
           edgesToFlip.pop();
         } else {
-          zone.boundaryEdges.add(Edge(f, i));
+          zone.getBoundaryEdges().add(Edge(f, i));
         }
 
         const auto ni = n->index(f->vertex(i));
         if(isFlippable(n, ni)) {
           edgesToFlip.push(Edge(n, ni));
         } else {
-          zone.boundaryEdges.add(Edge(n, ni));
+          zone.getBoundaryEdges().add(Edge(n, ni));
         }
       }
-      for(long k = zone.edgesToFlip.size() - 1; k >= 0; --k)
+      for(long k = zone.getEdgesToFlip().size() - 1; k >= 0; --k)
       {
-        const FaceHandle f = zone.edgesToFlip.get(k).first;
-        const int i = zone.edgesToFlip.get(k).second;
+        const FaceHandle f = zone.getEdgesToFlip().get(k).getFirst();
+        const int i = zone.getEdgesToFlip().get(k).getSecond();
         auto newI = i;
         for(int turn = 0; turn < 3 + 8; ++turn) {
           newI = Tr::ccw(newI);
@@ -408,28 +422,28 @@ protected:
     }
 
     if(fDoesConflict) {
-       zone.faces.add(f);
+       zone.getFaces().add(f);
     }
 
     const int ni = triangulationRefImpl().tds().mirrorIndex(f, i);
 
     if(nDoesConflict) {
-       zone.faces.add(n);
+       zone.getFaces().add(n);
        if(!fDoesConflict) {
-         zone.boundaryEdges.add(Edge(f, i));
+         zone.getBoundaryEdges().add(Edge(f, i));
        }
     } else {
-      zone.boundaryEdges.add(Edge(n, ni));
+      zone.getBoundaryEdges().add(Edge(n, ni));
     }
 
     if(fDoesConflict) {
-      triangulationRefImpl().propagateConflicts(p,f,Tr::ccw(i),zone.faces,zone.boundaryEdges);
-      triangulationRefImpl().propagateConflicts(p,f,Tr:: cw(i),zone.faces,zone.boundaryEdges);
+      triangulationRefImpl().propagateConflicts(p,f,Tr::ccw(i),zone.getFaces(),zone.getBoundaryEdges());
+      triangulationRefImpl().propagateConflicts(p,f,Tr:: cw(i),zone.getFaces(),zone.getBoundaryEdges());
     }
 
     if(nDoesConflict) {
-      triangulationRefImpl().propagateConflicts(p,n,Tr::ccw(ni),zone.faces,zone.boundaryEdges);
-      triangulationRefImpl().propagateConflicts(p,n,Tr:: cw(ni),zone.faces,zone.boundaryEdges);
+      triangulationRefImpl().propagateConflicts(p,n,Tr::ccw(ni),zone.getFaces(),zone.getBoundaryEdges());
+      triangulationRefImpl().propagateConflicts(p,n,Tr:: cw(ni),zone.getFaces(),zone.getBoundaryEdges());
     }
     return zone;
   }
@@ -437,14 +451,14 @@ protected:
   /** Second part of the Bowyer-Watson insertion: joins the boundary of the hole with p. */
   VertexHandle insertImpl(const Point& p, Zone& zone)
   {
-    if( zone.locateType == Tr::VERTEX ) {
-      for(long k = 0; k < zone.edgesToFlip.size(); ++k) {
-        const Edge& edgeToFlip = zone.edgesToFlip.get(k);
-        triangulationRefImpl().flip(edgeToFlip.first, edgeToFlip.second);
+    if( zone.getLocateType() == Tr::VERTEX ) {
+      for(long k = 0; k < zone.getEdgesToFlip().size(); ++k) {
+        const Edge& edgeToFlip = zone.getEdgesToFlip().get(k);
+        triangulationRefImpl().flip(edgeToFlip.getFirst(), edgeToFlip.getSecond());
       }
-      return zone.locatedFace->vertex(zone.locatedIndex);
+      return zone.getLocatedFace()->vertex(zone.getLocatedIndex());
     }
-    auto v = triangulationRefImpl().starHole(p, zone.boundaryEdges, zone.faces);
+    auto v = triangulationRefImpl().starHole(p, zone.getBoundaryEdges(), zone.getFaces());
     return v;
   }
 
@@ -475,8 +489,8 @@ protected:
   */
   Point refinementPointImpl(const Edge& edge)
   {
-    startVertex = edge.first->vertex(constrainedTriangulation.cw (edge.second));
-    endVertex = edge.first->vertex(constrainedTriangulation.ccw(edge.second));
+    startVertex = edge.getFirst()->vertex(constrainedTriangulation.cw (edge.getSecond()));
+    endVertex = edge.getFirst()->vertex(constrainedTriangulation.ccw(edge.getSecond()));
 
     auto p = _PlanarConstructions::midpoint(startVertex->point(), endVertex->point());
 
@@ -485,30 +499,40 @@ protected:
 
   // Vertex that encroaches an edge and its squared distance to it.
   struct EncroachingVertex {
+  private:
     VertexHandle vertex;
     double squaredDistance;
+
+  public:
+    const VertexHandle &getVertex() const { return vertex; }
+    void setVertex(const VertexHandle &value) { vertex = value; }
+    double getSquaredDistance() const { return squaredDistance; }
+    void setSquaredDistance(double value) { squaredDistance = value; }
   };
 
   // The vertex is null if the edge is not encroached by its neighbors.
   EncroachingVertex getClosestEncroachingVertex(Edge e) const {
-    EncroachingVertex result{VertexHandle(), 0};
+    EncroachingVertex result;
+    result.setVertex(VertexHandle());
+    result.setSquaredDistance(0);
     _DiametralCircleCriterion<Tr> diametralCircleCriterion{};
 
     for(int i = 0; i < 2; ++i, e = constrainedTriangulation.mirrorEdge(e)) {
-      const FaceHandle c = e.first;
-      const int index = e.second;
+      const FaceHandle c = e.getFirst();
+      const int index = e.getSecond();
       if(constrainedTriangulation.isInfinite(c))
         continue;
       auto v = c->vertex(index);
       auto p = v->point();
       if(!diametralCircleCriterion.isEncroached(constrainedTriangulation, c, index, p))
         continue;
-      auto va = e.first->vertex(constrainedTriangulation.cw (e.second));
-      auto vb = e.first->vertex(constrainedTriangulation.ccw(e.second));
+      auto va = e.getFirst()->vertex(constrainedTriangulation.cw (e.getSecond()));
+      auto vb = e.getFirst()->vertex(constrainedTriangulation.ccw(e.getSecond()));
       const _PlanarSegment ab(va->point(), vb->point());
       const double heightSquared = _PlanarConstructions::squaredDistance(p, ab);
-      if(result.vertex == VertexHandle() || heightSquared < result.squaredDistance) {
-        result = EncroachingVertex{c->vertex(index), heightSquared};
+      if(result.getVertex() == VertexHandle() || heightSquared < result.getSquaredDistance()) {
+        result.setVertex(c->vertex(index));
+        result.setSquaredDistance(heightSquared);
       }
     }
     return result;
@@ -521,15 +545,15 @@ protected:
    */
   Point maybeSnapToExistingVertex(const Edge& edge, Point p) const {
     {
-      auto va = edge.first->vertex(constrainedTriangulation.cw (edge.second));
-      auto vb = edge.first->vertex(constrainedTriangulation.ccw(edge.second));
+      auto va = edge.getFirst()->vertex(constrainedTriangulation.cw (edge.getSecond()));
+      auto vb = edge.getFirst()->vertex(constrainedTriangulation.ccw(edge.getSecond()));
 
       // When the split is only a few representable coordinates from an
       // opposite vertex, retain that vertex if it also lies on the segment
       // within the same rounding bound. Do not merge either endpoint.
       Edge side = edge;
-      const FaceHandle opposite = side.first->neighbor(side.second);
-      if(!constrainedTriangulation.testConflict(p, side.first) &&
+      const FaceHandle opposite = side.getFirst()->neighbor(side.getSecond());
+      if(!constrainedTriangulation.testConflict(p, side.getFirst()) &&
          !constrainedTriangulation.testConflict(p, opposite)) {
         double bestDistance = _PlanarConstructions::squaredDistance(p, va->point());
         const double endDistance = _PlanarConstructions::squaredDistance(p, vb->point());
@@ -537,8 +561,8 @@ protected:
         Point bestPoint = p;
         bool found = false;
         for(int i = 0; i < 2; ++i, side = constrainedTriangulation.mirrorEdge(side)) {
-          if(constrainedTriangulation.isInfinite(side.first)) continue;
-          const VertexHandle candidate = side.first->vertex(side.second);
+          if(constrainedTriangulation.isInfinite(side.getFirst())) continue;
+          const VertexHandle candidate = side.getFirst()->vertex(side.getSecond());
           if(candidate == va || candidate == vb || constrainedTriangulation.isInfinite(candidate)) continue;
           _PlanarBox candidateBox(candidate->point());
           candidateBox.dilate(4);
@@ -546,8 +570,8 @@ protected:
           pointBox.dilate(4);
           const double candidateDistance = _PlanarConstructions::squaredDistance(p, candidate->point());
           if(_PlanarPredicates::intersects(candidateBox, _PlanarSegment(va->point(), vb->point())) &&
-             pointBox.xMin <= candidateBox.xMax && pointBox.xMax >= candidateBox.xMin &&
-             pointBox.yMin <= candidateBox.yMax && pointBox.yMax >= candidateBox.yMin &&
+             pointBox.getXMin() <= candidateBox.getXMax() && pointBox.getXMax() >= candidateBox.getXMin() &&
+             pointBox.getYMin() <= candidateBox.getYMax() && pointBox.getYMax() >= candidateBox.getYMin() &&
              (candidateDistance < bestDistance || (found && candidateDistance == bestDistance &&
               _PlanarPredicates::compareXY(candidate->point(), bestPoint) < 0))) {
             bestDistance = candidateDistance;
@@ -559,22 +583,22 @@ protected:
       }
 
       const EncroachingVertex closestEncroachingVertex = getClosestEncroachingVertex(edge);
-      if(closestEncroachingVertex.vertex == VertexHandle()) {
+      if(closestEncroachingVertex.getVertex() == VertexHandle()) {
         return p;
       }
       const double edgeLengthSquared = _PlanarConstructions::squaredDistance(va->point(), vb->point());
-      if(closestEncroachingVertex.squaredDistance * 10000 > edgeLengthSquared) {
+      if(closestEncroachingVertex.getSquaredDistance() * 10000 > edgeLengthSquared) {
         return p;
       }
 
       // here, the angle is smaller than approx 0.5 degree, and the distance is very small
       // so we consider that the point is aligned with ab
 
-      _PlanarBox box(closestEncroachingVertex.vertex->point());
+      _PlanarBox box(closestEncroachingVertex.getVertex()->point());
       box.dilate(4);
       if(_PlanarPredicates::intersects(box, _PlanarSegment(va->point(), vb->point())))
       {
-        p = closestEncroachingVertex.vertex->point();
+        p = closestEncroachingVertex.getVertex()->point();
         return p;
       }
     }
@@ -660,15 +684,15 @@ protected:
   void setConstraintAtBothSides(const Edge& e, bool isConstrained)
   {
     const Edge mirror = triangulationRefImpl().mirrorEdge(e);
-    e.first->setConstraint(e.second, isConstrained);
-    mirror.first->setConstraint(mirror.second, isConstrained);
+    e.getFirst()->setConstraint(e.getSecond(), isConstrained);
+    mirror.getFirst()->setConstraint(mirror.getSecond(), isConstrained);
   }
 
   /** Add an edge `e` in the queue. */
   void addEncroachedSubsegment(const Edge& e)
   {
-    const VertexHandle& va = e.first->vertex(constrainedTriangulation. cw(e.second));
-    const VertexHandle& vb = e.first->vertex(constrainedTriangulation.ccw(e.second));
+    const VertexHandle& va = e.getFirst()->vertex(constrainedTriangulation. cw(e.getSecond()));
+    const VertexHandle& vb = e.getFirst()->vertex(constrainedTriangulation.ccw(e.getSecond()));
     this->addBadElement(ConstrainedEdge(va, vb)); // see the Container
   }
 

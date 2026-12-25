@@ -367,18 +367,18 @@ void FramebufferDrawingAreaRenderer::drawView(Framebuffer& surface,
                 }
                 else {
                     Dithering::Palette palette;
-                    palette.count = depth == 8 ? 256 : depth == 4 ? 16 : 2;
-                    for ( unsigned i = 0; i < palette.count; i++ ) {
-                        if ( palette.count == 256 && i < 216 ) {
-                            palette.rgb[i * 3] = (int)(i / 36 * 63 / 5);
-                            palette.rgb[i * 3 + 1] = (int)(i / 6 % 6 * 63 / 5);
-                            palette.rgb[i * 3 + 2] = (int)(i % 6 * 63 / 5);
+                    palette.setCount(depth == 8 ? 256 : depth == 4 ? 16 : 2);
+                    for ( unsigned i = 0; i < palette.getCount(); i++ ) {
+                        if ( palette.getCount() == 256 && i < 216 ) {
+                            palette.getRgb()[i * 3] = (int)(i / 36 * 63 / 5);
+                            palette.getRgb()[i * 3 + 1] = (int)(i / 6 % 6 * 63 / 5);
+                            palette.getRgb()[i * 3 + 2] = (int)(i % 6 * 63 / 5);
                         }
-                        else if ( palette.count == 256 ) {
-                            palette.rgb[i * 3] = palette.rgb[i * 3 + 1] = palette.rgb[i * 3 + 2] =
+                        else if ( palette.getCount() == 256 ) {
+                            palette.getRgb()[i * 3] = palette.getRgb()[i * 3 + 1] = palette.getRgb()[i * 3 + 2] =
                                 (int)((i - 216) * 63 / 39);
                         }
-                        else if ( palette.count == 16 ) {
+                        else if ( palette.getCount() == 16 ) {
                             int r = i & 4 ? 42 : 0;
                             int g = i & 2 ? 42 : 0;
                             int b = i & 1 ? 42 : 0;
@@ -388,12 +388,12 @@ void FramebufferDrawingAreaRenderer::drawView(Framebuffer& surface,
                                 g = g ? 63 : 21;
                                 b = b ? 63 : 21;
                             }
-                            palette.rgb[i * 3] = r;
-                            palette.rgb[i * 3 + 1] = g;
-                            palette.rgb[i * 3 + 2] = b;
+                            palette.getRgb()[i * 3] = r;
+                            palette.getRgb()[i * 3 + 1] = g;
+                            palette.getRgb()[i * 3 + 2] = b;
                         }
                         else {
-                            palette.rgb[i * 3] = palette.rgb[i * 3 + 1] = palette.rgb[i * 3 + 2] = i ? 63 : 0;
+                            palette.getRgb()[i * 3] = palette.getRgb()[i * 3 + 1] = palette.getRgb()[i * 3 + 2] = i ? 63 : 0;
                         }
                     }
                     if ( depth == 8 && ditheringMode >= 3 ) {
@@ -410,7 +410,7 @@ void FramebufferDrawingAreaRenderer::drawView(Framebuffer& surface,
                                                        palette, indices) ) {
                         for ( size_t i = 0; i < count; i++ ) {
                             for ( unsigned c = 0; c < 3; c++ ) {
-                                int value = palette.rgb[indices[i] * 3 + c];
+                                int value = palette.getRgb()[indices[i] * 3 + c];
                                 rgb[i * 3 + c] = (uint8_t)((value << 2) | (value >> 4));
                             }
                         }

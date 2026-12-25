@@ -26,7 +26,7 @@ KeyEvent key(int keycode)
 {
     KeyEvent event;
 
-    event.keycode = keycode;
+    event.setKeycode(keycode);
     return event;
 }
 
@@ -34,7 +34,7 @@ KeyEvent typed(char character)
 {
     KeyEvent event;
 
-    event.unicodeId = character;
+    event.setUnicodeId(character);
     return event;
 }
 

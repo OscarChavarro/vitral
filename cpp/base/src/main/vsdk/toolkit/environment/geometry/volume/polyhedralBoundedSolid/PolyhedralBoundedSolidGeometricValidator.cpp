@@ -70,13 +70,13 @@ Vector2Dd projectPointTo2D(const Vector3Dd& in, int dominantCoordinate)
 
 double orientation2D(const Vector2Dd& a, const Vector2Dd& b, const Vector2Dd& c)
 {
-    return (b.x-a.x)*(c.y-a.y) - (b.y-a.y)*(c.x-a.x);
+    return (b.x()-a.x())*(c.y()-a.y()) - (b.y()-a.y())*(c.x()-a.x());
 }
 
 double length2D(const Vector2Dd& a, const Vector2Dd& b)
 {
-    double dx = b.x - a.x;
-    double dy = b.y - a.y;
+    double dx = b.x() - a.x();
+    double dy = b.y() - a.y();
 
     return java::Math::sqrt(dx * dx + dy * dy);
 }
@@ -93,11 +93,11 @@ bool pointOnSegment2D(const Vector2Dd& p, const Vector2Dd& a, const Vector2Dd& b
          linearTolerance * length2D(a, b) ) {
         return false;
     }
-    double minX = java::Math::min(a.x, b.x) - linearTolerance;
-    double maxX = java::Math::max(a.x, b.x) + linearTolerance;
-    double minY = java::Math::min(a.y, b.y) - linearTolerance;
-    double maxY = java::Math::max(a.y, b.y) + linearTolerance;
-    return p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY;
+    double minX = java::Math::min(a.x(), b.x()) - linearTolerance;
+    double maxX = java::Math::max(a.x(), b.x()) + linearTolerance;
+    double minY = java::Math::min(a.y(), b.y()) - linearTolerance;
+    double maxY = java::Math::max(a.y(), b.y()) + linearTolerance;
+    return p.x() >= minX && p.x() <= maxX && p.y() >= minY && p.y() <= maxY;
 }
 
 /** True when the line from `a` to `b` separates `p` from `q` clearly. */
@@ -142,10 +142,10 @@ bool edgesMeetOnlyAtSharedVertex(_PolyhedralBoundedSolidHalfEdge* heA,
                                  int dominantCoordinate,
                                  const ToleranceContext& numericContext)
 {
-    _PolyhedralBoundedSolidVertex* a1 = heA->startingVertex;
-    _PolyhedralBoundedSolidVertex* a2 = heA->next()->startingVertex;
-    _PolyhedralBoundedSolidVertex* b1 = heB->startingVertex;
-    _PolyhedralBoundedSolidVertex* b2 = heB->next()->startingVertex;
+    _PolyhedralBoundedSolidVertex* a1 = heA->getStartingVertex();
+    _PolyhedralBoundedSolidVertex* a2 = heA->next()->getStartingVertex();
+    _PolyhedralBoundedSolidVertex* b1 = heB->getStartingVertex();
+    _PolyhedralBoundedSolidVertex* b2 = heB->next()->getStartingVertex();
     _PolyhedralBoundedSolidVertex* shared;
 
     if ( a1 == b1 || a1 == b2 ) {
@@ -157,11 +157,11 @@ bool edgesMeetOnlyAtSharedVertex(_PolyhedralBoundedSolidHalfEdge* heA,
     else {
         return false;
     }
-    Vector2Dd p = projectPointTo2D(shared->position, dominantCoordinate);
+    Vector2Dd p = projectPointTo2D(shared->getPosition(), dominantCoordinate);
     Vector2Dd a = projectPointTo2D(
-        (shared == a1 ? a2 : a1)->position, dominantCoordinate);
+        (shared == a1 ? a2 : a1)->getPosition(), dominantCoordinate);
     Vector2Dd b = projectPointTo2D(
-        (shared == b1 ? b2 : b1)->position, dominantCoordinate);
+        (shared == b1 ? b2 : b1)->getPosition(), dominantCoordinate);
     double linearTolerance =
         PolyhedralBoundedSolidNumericPolicy::linearTolerance2D(numericContext);
 
@@ -185,9 +185,9 @@ bool loopHasSelfIntersection(_PolyhedralBoundedSolidFace* face,
                              const ToleranceContext& numericContext,
                              java::String* msg)
 {
-    long int n = loop->halfEdgesList.size();
+    long int n = loop->getHalfEdgesList().size();
     if ( n < 3 ) {
-        append(msg, "  - Face [" + str(face->id) +
+        append(msg, "  - Face [" + str(face->getId()) +
             "] has a loop with fewer than 3 edges.\n");
         return true;
     }
@@ -196,34 +196,34 @@ bool loopHasSelfIntersection(_PolyhedralBoundedSolidFace* face,
     long int i;
     long int j;
     for ( i = 0; i < n; i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* heA = loop->halfEdgesList.get(i);
+        _PolyhedralBoundedSolidHalfEdge* heA = loop->getHalfEdgesList().get(i);
         _PolyhedralBoundedSolidHalfEdge* heANext = heA->next();
         if ( heANext == 0 ) {
-            append(msg, "  - Face [" + str(face->id) +
+            append(msg, "  - Face [" + str(face->getId()) +
                 "] has a non-closed loop during strict validation.\n");
             return true;
         }
-        Vector2Dd a1 = projectPointTo2D(heA->startingVertex->position, dominantCoordinate);
-        Vector2Dd a2 = projectPointTo2D(heANext->startingVertex->position, dominantCoordinate);
+        Vector2Dd a1 = projectPointTo2D(heA->getStartingVertex()->getPosition(), dominantCoordinate);
+        Vector2Dd a2 = projectPointTo2D(heANext->getStartingVertex()->getPosition(), dominantCoordinate);
 
         for ( j = i+1; j < n; j++ ) {
             if ( j == (i+1)%n || i == (j+1)%n ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge* heB = loop->halfEdgesList.get(j);
+            _PolyhedralBoundedSolidHalfEdge* heB = loop->getHalfEdgesList().get(j);
             _PolyhedralBoundedSolidHalfEdge* heBNext = heB->next();
             if ( heBNext == 0 ) {
-                append(msg, "  - Face [" + str(face->id) +
+                append(msg, "  - Face [" + str(face->getId()) +
                     "] has a non-closed loop during strict validation.\n");
                 return true;
             }
-            Vector2Dd b1 = projectPointTo2D(heB->startingVertex->position, dominantCoordinate);
-            Vector2Dd b2 = projectPointTo2D(heBNext->startingVertex->position, dominantCoordinate);
+            Vector2Dd b1 = projectPointTo2D(heB->getStartingVertex()->getPosition(), dominantCoordinate);
+            Vector2Dd b2 = projectPointTo2D(heBNext->getStartingVertex()->getPosition(), dominantCoordinate);
 
             if ( segmentsIntersect2D(a1, a2, b1, b2, numericContext) &&
                  !edgesMeetOnlyAtSharedVertex(heA, heB,
                      dominantCoordinate, numericContext) ) {
-                append(msg, "  - Face [" + str(face->id) +
+                append(msg, "  - Face [" + str(face->getId()) +
                     "] has a self-intersecting loop.\n");
                 return true;
             }
@@ -241,31 +241,31 @@ bool loopsIntersect(_PolyhedralBoundedSolidFace* face,
     int dominantCoordinate = dominantCoordinateForFace(face);
     long int i;
     long int j;
-    for ( i = 0; i < loopA->halfEdgesList.size(); i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* heA = loopA->halfEdgesList.get(i);
+    for ( i = 0; i < loopA->getHalfEdgesList().size(); i++ ) {
+        _PolyhedralBoundedSolidHalfEdge* heA = loopA->getHalfEdgesList().get(i);
         _PolyhedralBoundedSolidHalfEdge* heANext = heA->next();
         if ( heANext == 0 ) {
-            append(msg, "  - Face [" + str(face->id) +
+            append(msg, "  - Face [" + str(face->getId()) +
                 "] has a non-closed loop during strict validation.\n");
             return true;
         }
-        Vector2Dd a1 = projectPointTo2D(heA->startingVertex->position, dominantCoordinate);
-        Vector2Dd a2 = projectPointTo2D(heANext->startingVertex->position, dominantCoordinate);
+        Vector2Dd a1 = projectPointTo2D(heA->getStartingVertex()->getPosition(), dominantCoordinate);
+        Vector2Dd a2 = projectPointTo2D(heANext->getStartingVertex()->getPosition(), dominantCoordinate);
 
-        for ( j = 0; j < loopB->halfEdgesList.size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge* heB = loopB->halfEdgesList.get(j);
+        for ( j = 0; j < loopB->getHalfEdgesList().size(); j++ ) {
+            _PolyhedralBoundedSolidHalfEdge* heB = loopB->getHalfEdgesList().get(j);
             _PolyhedralBoundedSolidHalfEdge* heBNext = heB->next();
             if ( heBNext == 0 ) {
-                append(msg, "  - Face [" + str(face->id) +
+                append(msg, "  - Face [" + str(face->getId()) +
                     "] has a non-closed loop during strict validation.\n");
                 return true;
             }
-            Vector2Dd b1 = projectPointTo2D(heB->startingVertex->position, dominantCoordinate);
-            Vector2Dd b2 = projectPointTo2D(heBNext->startingVertex->position, dominantCoordinate);
+            Vector2Dd b1 = projectPointTo2D(heB->getStartingVertex()->getPosition(), dominantCoordinate);
+            Vector2Dd b2 = projectPointTo2D(heBNext->getStartingVertex()->getPosition(), dominantCoordinate);
             if ( segmentsIntersect2D(a1, a2, b1, b2, numericContext) &&
                  !edgesMeetOnlyAtSharedVertex(heA, heB,
                      dominantCoordinate, numericContext) ) {
-                append(msg, "  - Face [" + str(face->id) +
+                append(msg, "  - Face [" + str(face->getId()) +
                     "] has intersecting loops.\n");
                 return true;
             }
@@ -284,7 +284,7 @@ bool faceAgreesWithNeighbours(_PolyhedralBoundedSolidFace* face, java::String* m
     int anomalousCount;
     double worstDot;
 
-    if ( face == 0 || face->boundariesList.size() == 0 ) {
+    if ( face == 0 || face->getBoundariesList().size() == 0 ) {
         return true;
     }
     planeF = face->getContainingPlane();
@@ -296,19 +296,19 @@ bool faceAgreesWithNeighbours(_PolyhedralBoundedSolidFace* face, java::String* m
     neighbourCount = 0;
     anomalousCount = 0;
     worstDot = 1.0;
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
+    for ( i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
         if ( loop == 0 ) {
             continue;
         }
-        for ( j = 0; j < loop->halfEdgesList.size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge* he = loop->halfEdgesList.get(j);
+        for ( j = 0; j < loop->getHalfEdgesList().size(); j++ ) {
+            _PolyhedralBoundedSolidHalfEdge* he = loop->getHalfEdgesList().get(j);
             if ( he == 0 || he->mirrorHalfEdge() == 0 ||
-                 he->mirrorHalfEdge()->parentLoop == 0 ) {
+                 he->mirrorHalfEdge()->getParentLoop() == 0 ) {
                 continue;
             }
             _PolyhedralBoundedSolidFace* neighbour =
-                he->mirrorHalfEdge()->parentLoop->parentFace;
+                he->mirrorHalfEdge()->getParentLoop()->getParentFace();
             if ( neighbour == 0 || neighbour == face ) {
                 continue;
             }
@@ -333,7 +333,7 @@ bool faceAgreesWithNeighbours(_PolyhedralBoundedSolidFace* face, java::String* m
     if ( neighbourCount >= 2 && anomalousCount == neighbourCount ) {
         char worst[64];
         snprintf(worst, sizeof(worst), "%.3f", worstDot);
-        append(msg, "  - Face [" + str(face->id) + "] is opposed to all " +
+        append(msg, "  - Face [" + str(face->getId()) + "] is opposed to all " +
             str(neighbourCount) + " neighbours (worst cos=" + worst + ")\n");
         return false;
     }
@@ -347,11 +347,11 @@ bool faceIsOnPlane(_PolyhedralBoundedSolidFace* face, InfinitePlane* plane,
     int i;
     int j;
 
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        for ( j = 0; j < loop->halfEdgesList.size(); j++ ) {
+    for ( i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        for ( j = 0; j < loop->getHalfEdgesList().size(); j++ ) {
             if ( std::fabs(plane->pointDistance(
-                     loop->halfEdgesList.get(j)->startingVertex->position)) >
+                     loop->getHalfEdgesList().get(j)->getStartingVertex()->getPosition())) >
                  numericContext.bigEpsilon() ) {
                 return false;
             }
@@ -383,10 +383,10 @@ bool segmentSharesEndpoint(_PolyhedralBoundedSolidHalfEdge* a,
     if ( an == 0 || bn == 0 ) {
         return false;
     }
-    _PolyhedralBoundedSolidVertex* a0 = a->startingVertex;
-    _PolyhedralBoundedSolidVertex* a1 = an->startingVertex;
-    _PolyhedralBoundedSolidVertex* b0 = b->startingVertex;
-    _PolyhedralBoundedSolidVertex* b1 = bn->startingVertex;
+    _PolyhedralBoundedSolidVertex* a0 = a->getStartingVertex();
+    _PolyhedralBoundedSolidVertex* a1 = an->getStartingVertex();
+    _PolyhedralBoundedSolidVertex* b0 = b->getStartingVertex();
+    _PolyhedralBoundedSolidVertex* b1 = bn->getStartingVertex();
     return a0 == b0 || a0 == b1 || a1 == b0 || a1 == b1;
 }
 
@@ -396,15 +396,15 @@ bool vertexStrictlyInsideFace(_PolyhedralBoundedSolidVertex* v,
                               const ToleranceContext& numericContext)
 {
     InfinitePlane* plane = faceGeometry->getPlane();
-    if ( plane->doContainmentTest(v->position,
+    if ( plane->doContainmentTest(v->getPosition(),
         numericContext.bigEpsilon()) != Geometry::LIMIT ) {
         return false;
     }
-    if ( faceGeometry->projectionExcludes(v->position,
+    if ( faceGeometry->projectionExcludes(v->getPosition(),
              numericContext.bigEpsilon()) ) {
         return false;
     }
-    return face->testPointInside(v->position, numericContext.bigEpsilon(),
+    return face->testPointInside(v->getPosition(), numericContext.bigEpsilon(),
         plane) == Geometry::INSIDE;
 }
 
@@ -419,8 +419,8 @@ bool edgePiercesFaceInterior(_PolyhedralBoundedSolidHalfEdge* he,
         return false;
     }
 
-    Vector3Dd p0 = he->startingVertex->position;
-    Vector3Dd p1 = next->startingVertex->position;
+    Vector3Dd p0 = he->getStartingVertex()->getPosition();
+    Vector3Dd p1 = next->getStartingVertex()->getPosition();
     double d0 = plane->pointDistance(p0);
     double d1 = plane->pointDistance(p1);
 
@@ -453,7 +453,7 @@ bool edgePiercesFaceInterior(_PolyhedralBoundedSolidHalfEdge* he,
 void appendImproperIntersection(java::String* msg,
     _PolyhedralBoundedSolidFace* faceA, _PolyhedralBoundedSolidFace* faceB)
 {
-    append(msg, "  - Faces [" + str(faceA->id) + "] and [" + str(faceB->id) +
+    append(msg, "  - Faces [" + str(faceA->getId()) + "] and [" + str(faceB->getId()) +
         "] intersect improperly.\n");
 }
 
@@ -469,12 +469,12 @@ bool facesHaveImproperIntersection(_PolyhedralBoundedSolidFace* faceA,
     long int k;
     _PolyhedralBoundedSolidHalfEdge* he;
 
-    for ( i = 0; i < faceA->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = faceA->boundariesList.get(i);
-        for ( j = 0; j < loop->halfEdgesList.size(); j++ ) {
-            he = loop->halfEdgesList.get(j);
+    for ( i = 0; i < faceA->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = faceA->getBoundariesList().get(i);
+        for ( j = 0; j < loop->getHalfEdgesList().size(); j++ ) {
+            he = loop->getHalfEdgesList().get(j);
             if ( geometryB->getPlane() != 0 &&
-                 vertexStrictlyInsideFace(he->startingVertex, faceB,
+                 vertexStrictlyInsideFace(he->getStartingVertex(), faceB,
                                           geometryB, numericContext) ) {
                 appendImproperIntersection(msg, faceA, faceB);
                 return true;
@@ -487,12 +487,12 @@ bool facesHaveImproperIntersection(_PolyhedralBoundedSolidFace* faceA,
         }
     }
 
-    for ( i = 0; i < faceB->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = faceB->boundariesList.get(i);
-        for ( j = 0; j < loop->halfEdgesList.size(); j++ ) {
-            he = loop->halfEdgesList.get(j);
+    for ( i = 0; i < faceB->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = faceB->getBoundariesList().get(i);
+        for ( j = 0; j < loop->getHalfEdgesList().size(); j++ ) {
+            he = loop->getHalfEdgesList().get(j);
             if ( geometryA->getPlane() != 0 &&
-                 vertexStrictlyInsideFace(he->startingVertex, faceA,
+                 vertexStrictlyInsideFace(he->getStartingVertex(), faceA,
                                           geometryA, numericContext) ) {
                 appendImproperIntersection(msg, faceA, faceB);
                 return true;
@@ -508,30 +508,30 @@ bool facesHaveImproperIntersection(_PolyhedralBoundedSolidFace* faceA,
     if ( facesAreCoplanar(faceA, faceB, geometryA->getPlane(),
              geometryB->getPlane(), numericContext) ) {
         int dominantCoordinate = dominantCoordinateForFace(faceA);
-        for ( i = 0; i < faceA->boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop* loopA = faceA->boundariesList.get(i);
-            for ( j = 0; j < loopA->halfEdgesList.size(); j++ ) {
-                _PolyhedralBoundedSolidHalfEdge* heA = loopA->halfEdgesList.get(j);
+        for ( i = 0; i < faceA->getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop* loopA = faceA->getBoundariesList().get(i);
+            for ( j = 0; j < loopA->getHalfEdgesList().size(); j++ ) {
+                _PolyhedralBoundedSolidHalfEdge* heA = loopA->getHalfEdgesList().get(j);
                 _PolyhedralBoundedSolidHalfEdge* heANext = heA->next();
                 if ( heANext == 0 ) {
                     continue;
                 }
-                Vector2Dd a1 = projectPointTo2D(heA->startingVertex->position, dominantCoordinate);
-                Vector2Dd a2 = projectPointTo2D(heANext->startingVertex->position, dominantCoordinate);
+                Vector2Dd a1 = projectPointTo2D(heA->getStartingVertex()->getPosition(), dominantCoordinate);
+                Vector2Dd a2 = projectPointTo2D(heANext->getStartingVertex()->getPosition(), dominantCoordinate);
 
-                for ( k = 0; k < faceB->boundariesList.size(); k++ ) {
-                    _PolyhedralBoundedSolidLoop* loopB = faceB->boundariesList.get(k);
-                    for ( long int m = 0; m < loopB->halfEdgesList.size(); m++ ) {
-                        _PolyhedralBoundedSolidHalfEdge* heB = loopB->halfEdgesList.get(m);
+                for ( k = 0; k < faceB->getBoundariesList().size(); k++ ) {
+                    _PolyhedralBoundedSolidLoop* loopB = faceB->getBoundariesList().get(k);
+                    for ( long int m = 0; m < loopB->getHalfEdgesList().size(); m++ ) {
+                        _PolyhedralBoundedSolidHalfEdge* heB = loopB->getHalfEdgesList().get(m);
                         _PolyhedralBoundedSolidHalfEdge* heBNext = heB->next();
                         if ( heBNext == 0 ) {
                             continue;
                         }
-                        if ( heA->parentEdge == heB->parentEdge ) {
+                        if ( heA->getParentEdge() == heB->getParentEdge() ) {
                             continue;
                         }
-                        Vector2Dd b1 = projectPointTo2D(heB->startingVertex->position, dominantCoordinate);
-                        Vector2Dd b2 = projectPointTo2D(heBNext->startingVertex->position, dominantCoordinate);
+                        Vector2Dd b1 = projectPointTo2D(heB->getStartingVertex()->getPosition(), dominantCoordinate);
+                        Vector2Dd b2 = projectPointTo2D(heBNext->getStartingVertex()->getPosition(), dominantCoordinate);
                         if ( segmentsIntersect2D(a1, a2, b1, b2, numericContext) &&
                              !segmentSharesEndpoint(heA, heB) ) {
                             appendImproperIntersection(msg, faceA, faceB);
@@ -656,13 +656,13 @@ bool PolyhedralBoundedSolidGeometricValidator::extractPointsFromFace(
 {
     long int j;
 
-    for ( j = 0; j < face->boundariesList.size(); j++ ) {
+    for ( j = 0; j < face->getBoundariesList().size(); j++ ) {
         _PolyhedralBoundedSolidLoop* loop;
         _PolyhedralBoundedSolidHalfEdge* he;
         _PolyhedralBoundedSolidHalfEdge* heStart;
 
-        loop = face->boundariesList.get(j);
-        he = loop->boundaryStartHalfEdge;
+        loop = face->getBoundariesList().get(j);
+        he = loop->getBoundaryStartHalfEdge();
         if ( he == 0 ) {
             return false;
         }
@@ -672,7 +672,7 @@ bool PolyhedralBoundedSolidGeometricValidator::extractPointsFromFace(
             if ( he == 0 ) {
                 return false;
             }
-            outPoints.add(he->startingVertex->position);
+            outPoints.add(he->getStartingVertex()->getPosition());
         } while ( he != heStart );
     }
     return true;
@@ -734,14 +734,14 @@ bool PolyhedralBoundedSolidGeometricValidator::validateAllFacesPlanarityAndPlane
         if ( validateFaceIsPlanar(face, numericContext) ) {
             InfinitePlane* plane = face->getContainingPlane();
             if ( plane == 0 ) {
-                append(msg, "  - Face [" + str(face->id) +
+                append(msg, "  - Face [" + str(face->getId()) +
                     "] was not able to compute containing plane\n");
                 test = false;
             }
             delete plane;
         }
         else {
-            append(msg, "  - Face [" + str(face->id) + "] is not coplanar\n");
+            append(msg, "  - Face [" + str(face->getId()) + "] is not coplanar\n");
             test = false;
         }
     }
@@ -808,22 +808,22 @@ bool PolyhedralBoundedSolidGeometricValidator::validateLoopsStrict(
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
         InfinitePlane* plane = face->getContainingPlane();
         if ( plane == 0 ) {
-            append(msg, "  - Face [" + str(face->id) +
+            append(msg, "  - Face [" + str(face->getId()) +
                 "] has no containing plane for strict checks.\n");
             return false;
         }
         delete plane;
 
-        for ( j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(j);
+        for ( j = 0; j < face->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(j);
             if ( loopHasSelfIntersection(face, loop, contact, msg) ) {
                 return false;
             }
         }
-        for ( j = 0; j < face->boundariesList.size(); j++ ) {
-            for ( k = j+1; k < face->boundariesList.size(); k++ ) {
-                if ( loopsIntersect(face, face->boundariesList.get(j),
-                                    face->boundariesList.get(k),
+        for ( j = 0; j < face->getBoundariesList().size(); j++ ) {
+            for ( k = j+1; k < face->getBoundariesList().size(); k++ ) {
+                if ( loopsIntersect(face, face->getBoundariesList().get(j),
+                                    face->getBoundariesList().get(k),
                                     contact, msg) ) {
                     return false;
                 }
@@ -911,22 +911,22 @@ double PolyhedralBoundedSolidGeometricValidator::faceArea(
     double nz = 0.0;
     int i;
 
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
+    for ( i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
         _PolyhedralBoundedSolidHalfEdge* start;
         _PolyhedralBoundedSolidHalfEdge* he;
-        if ( loop == 0 || loop->boundaryStartHalfEdge == 0 ) {
+        if ( loop == 0 || loop->getBoundaryStartHalfEdge() == 0 ) {
             continue;
         }
-        start = loop->boundaryStartHalfEdge;
+        start = loop->getBoundaryStartHalfEdge();
         he = start;
         do {
             _PolyhedralBoundedSolidHalfEdge* next = he->next();
             if ( next == 0 ) {
                 break;
             }
-            Vector3Dd p = he->startingVertex->position;
-            Vector3Dd q = next->startingVertex->position;
+            Vector3Dd p = he->getStartingVertex()->getPosition();
+            Vector3Dd q = next->getStartingVertex()->getPosition();
             nx += (p.y() - q.y()) * (p.z() + q.z());
             ny += (p.z() - q.z()) * (p.x() + q.x());
             nz += (p.x() - q.x()) * (p.y() + q.y());
@@ -966,20 +966,20 @@ bool PolyhedralBoundedSolidGeometricValidator::validateNoCollapsedLaminae(
         while ( !pending.isEmpty() ) {
             _PolyhedralBoundedSolidFace* face = pending.pollFirst();
             shell.add(face);
-            for ( int j = 0; j < face->boundariesList.size(); j++ ) {
+            for ( int j = 0; j < face->getBoundariesList().size(); j++ ) {
                 _PolyhedralBoundedSolidLoop* loop =
-                    face->boundariesList.get(j);
-                for ( int k = 0; k < loop->halfEdgesList.size(); k++ ) {
+                    face->getBoundariesList().get(j);
+                for ( int k = 0; k < loop->getHalfEdgesList().size(); k++ ) {
                     _PolyhedralBoundedSolidHalfEdge* he =
-                        loop->halfEdgesList.get(k);
+                        loop->getHalfEdgesList().get(k);
                     _PolyhedralBoundedSolidHalfEdge* mate =
-                        he->parentEdge == 0 ? 0 :
+                        he->getParentEdge() == 0 ? 0 :
                         he->mirrorHalfEdge();
-                    if ( mate == 0 || mate->parentLoop == 0 ) {
+                    if ( mate == 0 || mate->getParentLoop() == 0 ) {
                         continue;
                     }
                     _PolyhedralBoundedSolidFace* other =
-                        mate->parentLoop->parentFace;
+                        mate->getParentLoop()->getParentFace();
                     if ( other != 0 && !shellOf.containsKey(other) ) {
                         shellOf.put(other, (int)shells.size());
                         pending.addLast(other);
@@ -999,7 +999,7 @@ bool PolyhedralBoundedSolidGeometricValidator::validateNoCollapsedLaminae(
         double area = faceArea(shell.get(0));
         if ( area < threshold ) {
             append(msg, java::String("  - Lamina of faces [") +
-                str(shell.get(0)->id) + "] and [" + str(shell.get(1)->id) +
+                str(shell.get(0)->getId()) + "] and [" + str(shell.get(1)->getId()) +
                 "] is collapsed: area " + java::Double::toString(area) +
                 " < " + java::Double::toString(threshold) + ".\n");
             ok = false;
@@ -1031,10 +1031,10 @@ bool PolyhedralBoundedSolidGeometricValidator::validateNoCoincidentVertices(
                 continue;
             }
             if ( PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
-                     vi->position, vj->position, context) ) {
-                java::String* position = vi->position.toString();
-                append(msg, "  coincident vertices: v" + str(vi->id) +
-                    " and v" + str(vj->id) + " at " + position->c_str() + "\n");
+                     vi->getPosition(), vj->getPosition(), context) ) {
+                java::String* position = vi->getPosition().toString();
+                append(msg, "  coincident vertices: v" + str(vi->getId()) +
+                    " and v" + str(vj->getId()) + " at " + position->c_str() + "\n");
                 delete position;
                 ok = false;
             }
@@ -1061,15 +1061,15 @@ bool PolyhedralBoundedSolidGeometricValidator::validateUniqueFaceAndVertexIds(
         if ( fi == 0 ) {
             continue;
         }
-        if ( fi->id > solid->getMaxFaceId() ) {
-            append(msg, "  face id " + str(fi->id) + " exceeds maxFaceId=" +
+        if ( fi->getId() > solid->getMaxFaceId() ) {
+            append(msg, "  face id " + str(fi->getId()) + " exceeds maxFaceId=" +
                 str(solid->getMaxFaceId()) + "\n");
             ok = false;
         }
         for ( j = i + 1; j < solid->getPolygonsList().size(); j++ ) {
             fj = solid->getPolygonsList().get(j);
-            if ( fj != 0 && fi->id == fj->id ) {
-                append(msg, "  duplicate face id=" + str(fi->id) + "\n");
+            if ( fj != 0 && fi->getId() == fj->getId() ) {
+                append(msg, "  duplicate face id=" + str(fi->getId()) + "\n");
                 ok = false;
             }
         }
@@ -1080,15 +1080,15 @@ bool PolyhedralBoundedSolidGeometricValidator::validateUniqueFaceAndVertexIds(
         if ( vi == 0 ) {
             continue;
         }
-        if ( vi->id > solid->getMaxVertexId() ) {
-            append(msg, "  vertex id " + str(vi->id) + " exceeds maxVertexId=" +
+        if ( vi->getId() > solid->getMaxVertexId() ) {
+            append(msg, "  vertex id " + str(vi->getId()) + " exceeds maxVertexId=" +
                 str(solid->getMaxVertexId()) + "\n");
             ok = false;
         }
         for ( j = i + 1; j < solid->getVerticesList().size(); j++ ) {
             vj = solid->getVerticesList().get(j);
-            if ( vj != 0 && vi->id == vj->id ) {
-                append(msg, "  duplicate vertex id=" + str(vi->id) + "\n");
+            if ( vj != 0 && vi->getId() == vj->getId() ) {
+                append(msg, "  duplicate vertex id=" + str(vi->getId()) + "\n");
                 ok = false;
             }
         }

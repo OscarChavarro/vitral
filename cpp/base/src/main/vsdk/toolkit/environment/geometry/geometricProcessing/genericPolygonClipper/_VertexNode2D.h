@@ -5,12 +5,14 @@
 template <class E> class _DoubleLinkedListNode;
 
 class _VertexNode2D {
-public:
+private:
     double x;
     double y;
     ColorRgb color;
     unsigned char flags;
     _DoubleLinkedListNode<_VertexNode2D>* pairNode;
+
+public:
 
     _VertexNode2D() : x(0), y(0), color(), flags(0), pairNode(0) {}
     _VertexNode2D(double x, double y) : x(x), y(y), color(), flags(0), pairNode(0) {}
@@ -28,6 +30,14 @@ public:
         pairNode = other.pairNode;
         return *this;
     }
+
+    double getX() const { return x; }
+    double getY() const { return y; }
+    const ColorRgb &getColor() const { return color; }
+    unsigned char getFlags() const { return flags; }
+    void setFlags(unsigned char value) { flags = value; }
+    _DoubleLinkedListNode<_VertexNode2D> *getPairNode() const { return pairNode; }
+    void setPairNode(_DoubleLinkedListNode<_VertexNode2D> *value) { pairNode = value; }
 };
 
 #endif

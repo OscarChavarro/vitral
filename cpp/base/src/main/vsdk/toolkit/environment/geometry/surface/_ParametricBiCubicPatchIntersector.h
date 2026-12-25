@@ -47,6 +47,7 @@ public:
     Result of a ray/patch query, in patch parameter space.
     */
     struct PatchHit {
+    private:
         double t;
         double u;
         double v;
@@ -57,7 +58,28 @@ public:
         double triangleNy;
         double triangleNz;
 
+    public:
+
         PatchHit();
+
+        double getT() const { return t; }
+        void setT(double value) { t = value; }
+        double getU() const { return u; }
+        void setU(double value) { u = value; }
+        double getV() const { return v; }
+        void setV(double value) { v = value; }
+        double getPointX() const { return pointX; }
+        void setPointX(double value) { pointX = value; }
+        double getPointY() const { return pointY; }
+        void setPointY(double value) { pointY = value; }
+        double getPointZ() const { return pointZ; }
+        void setPointZ(double value) { pointZ = value; }
+        double getTriangleNx() const { return triangleNx; }
+        void setTriangleNx(double value) { triangleNx = value; }
+        double getTriangleNy() const { return triangleNy; }
+        void setTriangleNy(double value) { triangleNy = value; }
+        double getTriangleNz() const { return triangleNz; }
+        void setTriangleNz(double value) { triangleNz = value; }
     };
 
     /**

@@ -22,10 +22,12 @@ class _CompiledExpression {
     java::AtomicLong references;
     ~_CompiledExpression();
 
-  public:
+  private:
     regex_t expression;
     /// Index 0 is the whole match, then one entry per Java group
     java::ArrayList<int> posixGroupOfJavaGroup;
+
+  public:
 
     /**
     @param javaRegex expression in Java syntax
@@ -43,6 +45,11 @@ class _CompiledExpression {
     */
     void
     release();
+
+    const regex_t &getExpression() const { return expression; }
+    regex_t &getExpression() { return expression; }
+    const java::ArrayList<int> &getPosixGroupOfJavaGroup() const { return posixGroupOfJavaGroup; }
+    java::ArrayList<int> &getPosixGroupOfJavaGroup() { return posixGroupOfJavaGroup; }
 };
 
 /**

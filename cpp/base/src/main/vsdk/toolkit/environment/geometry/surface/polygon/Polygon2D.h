@@ -11,7 +11,7 @@ template <class T> class BinaryTreeNode;
 
 class Polygon2D : public Surface
 {
-public:
+private:
     java::ArrayList<_Polygon2DContour*> loops;
 
 private:
@@ -49,6 +49,9 @@ public:
 
     BinaryTreeNode<_Polygon2DContour*>* getHeadNode();
     void setHeadNode(BinaryTreeNode<_Polygon2DContour*>* headNode);
+
+    const java::ArrayList<_Polygon2DContour *> &getLoops() const { return loops; }
+    java::ArrayList<_Polygon2DContour *> &getLoops() { return loops; }
 };
 
 #endif

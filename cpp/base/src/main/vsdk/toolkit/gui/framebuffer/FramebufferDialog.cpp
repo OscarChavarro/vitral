@@ -203,7 +203,7 @@ FramebufferDialog::drawAll() {
     FramebufferPainter painter(*surface, theme);
     surface->beginDrawing();
     frame.draw(*surface, theme, title.c_str(), true);
-    surface->fillRectangle(frame.clientX(), frame.clientY(), frame.clientWidth(), frame.clientHeight(), theme.face);
+    surface->fillRectangle(frame.clientX(), frame.clientY(), frame.clientWidth(), frame.clientHeight(), theme.getFace());
     if (buttons.size() > 0) {
         int m = margin();
         painter.separator(frame.clientX() + m / 2, buttonsY - spacing() - 2, frame.clientWidth() - m);
@@ -324,21 +324,21 @@ FramebufferDialog::respond(FramebufferControl *control, FramebufferResponse resp
 
 void
 FramebufferDialog::handle(const FramebufferEvent &event) {
-    switch (event.type) {
+    switch (event.getType()) {
     case FramebufferEvent::Type::Resized:
         refreshBehind();
         return;
     case FramebufferEvent::Type::KeyPressed: {
-        int key = event.key.keycode;
+        int key = event.getKey().getKeycode();
         if (key == KeyEvent::KEY_TAB) {
-            moveFocus(event.key.modifierMask & KeyEvent::MASK_SHIFT ? -1 : 1);
+            moveFocus(event.getKey().getModifierMask() & KeyEvent::MASK_SHIFT ? -1 : 1);
             return;
         }
         if (key == KeyEvent::KEY_ESC) {
             close(cancelButton);
             return;
         }
-        FramebufferResponse response = focus ? focus->keyPressed(event.key) : FramebufferResponse::Ignored;
+        FramebufferResponse response = focus ? focus->keyPressed(event.getKey()) : FramebufferResponse::Ignored;
         if (response != FramebufferResponse::Ignored) {
             drawControl(focus);
             respond(focus, response);
@@ -348,7 +348,7 @@ FramebufferDialog::handle(const FramebufferEvent &event) {
         return;
     }
     case FramebufferEvent::Type::MousePressed: {
-        FramebufferControl *control = controlAt(event.mouse.getX(), event.mouse.getY());
+        FramebufferControl *control = controlAt(event.getMouse().getX(), event.getMouse().getY());
         if (!control) {
             return;
         }
@@ -364,7 +364,7 @@ FramebufferDialog::handle(const FramebufferEvent &event) {
     case FramebufferEvent::Type::MouseMoved:
     case FramebufferEvent::Type::MouseReleased: {
         FramebufferControl *control = grab;
-        if (event.type == FramebufferEvent::Type::MouseReleased) {
+        if (event.getType() == FramebufferEvent::Type::MouseReleased) {
             grab = nullptr;
         }
         if (!control) {
@@ -378,7 +378,7 @@ FramebufferDialog::handle(const FramebufferEvent &event) {
         return;
     }
     case FramebufferEvent::Type::MouseWheel: {
-        FramebufferControl *control = controlAt(event.mouse.getX(), event.mouse.getY());
+        FramebufferControl *control = controlAt(event.getMouse().getX(), event.getMouse().getY());
         if (control && control->mouseEvent(event) != FramebufferResponse::Ignored) {
             drawControl(control);
         }

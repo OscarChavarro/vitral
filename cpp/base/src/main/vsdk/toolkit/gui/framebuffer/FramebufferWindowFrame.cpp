@@ -12,18 +12,18 @@ FramebufferWindowFrame::layout(const Framebuffer &surface, const FramebufferThem
     y = top;
     width = w;
     height = h;
-    border = 2 * theme.shadowThickness + 2;
-    titleHeight = surface.fontHeight() + 2 * theme.shadowThickness + 4;
+    border = 2 * theme.getShadowThickness() + 2;
+    titleHeight = surface.fontHeight() + 2 * theme.getShadowThickness() + 4;
 }
 
 void
 FramebufferWindowFrame::draw(Framebuffer &surface, const FramebufferTheme &theme, const char *title,
                              bool active) const {
     FramebufferPainter painter(surface, theme);
-    int t = theme.shadowThickness;
+    int t = theme.getShadowThickness();
     surface.beginDrawing();
     // The border only: the title bar is drawn below and the client area belongs to the application.
-    uint32_t face = active ? theme.activeFace : theme.face;
+    uint32_t face = active ? theme.getActiveFace() : theme.getFace();
     surface.fillRectangle(x, y, width, border, face);
     surface.fillRectangle(x, y + height - border, width, border, face);
     surface.fillRectangle(x, y + border, border, height - 2 * border, face);
@@ -32,9 +32,9 @@ FramebufferWindowFrame::draw(Framebuffer &surface, const FramebufferTheme &theme
 
     // The resize handles: etched cuts across the border, one title height away from each corner.
     int corner = border + titleHeight;
-    if (theme.shaded && width > 2 * corner && height > 2 * corner) {
-        uint32_t dark = active ? theme.activeShadow : theme.shadow;
-        uint32_t light = active ? theme.activeLight : theme.light;
+    if (theme.isShaded() && width > 2 * corner && height > 2 * corner) {
+        uint32_t dark = active ? theme.getActiveShadow() : theme.getShadow();
+        uint32_t light = active ? theme.getActiveLight() : theme.getLight();
         for (int side = 0; side < 2; side++) {
             int cutX = side == 0 ? x + corner : x + width - corner;
             int cutY = side == 0 ? y + corner : y + height - corner;
@@ -48,7 +48,7 @@ FramebufferWindowFrame::draw(Framebuffer &surface, const FramebufferTheme &theme
             surface.line(x + width - border, cutY, x + width - 1 - t, cutY, light);
         }
     }
-    if (theme.shaded) {
+    if (theme.isShaded()) {
         painter.bevel(x + border - t, y + border - t, width - 2 * (border - t), height - 2 * (border - t), false,
                       active);
     }
@@ -84,7 +84,7 @@ FramebufferWindowFrame::draw(Framebuffer &surface, const FramebufferTheme &theme
         textX = titleLeft;
     }
     surface.setClip(titleLeft, top, titleWidth, button);
-    surface.text(textX, top + (button - surface.fontHeight()) / 2, title, theme.text);
+    surface.text(textX, top + (button - surface.fontHeight()) / 2, title, theme.getText());
     surface.resetClip();
     surface.endDrawing();
 }

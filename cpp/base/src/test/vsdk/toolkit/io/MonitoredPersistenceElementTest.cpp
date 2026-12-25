@@ -28,23 +28,23 @@ class EventList : public PersistenceEventSink {
 static std::string
 describe(const PersistenceEvent &e)
 {
-    std::string text = std::to_string(e.sequence) + " " + PersistenceEvent::operationName(e.operation) + " " +
-                       PersistenceEvent::dataTypeName(e.dataType) + " " +
-                       PersistenceEvent::byteOrderName(e.byteOrder) + " " + std::to_string(e.offset) + "+" +
-                       std::to_string(e.length);
-    if ( e.operation == PERSISTENCE_OP_SEEK ) {
-        text += "->" + std::to_string(e.targetOffset);
+    std::string text = std::to_string(e.getSequence()) + " " + PersistenceEvent::operationName(e.getOperation()) + " " +
+                       PersistenceEvent::dataTypeName(e.getDataType()) + " " +
+                       PersistenceEvent::byteOrderName(e.getByteOrder()) + " " + std::to_string(e.getOffset()) + "+" +
+                       std::to_string(e.getLength());
+    if ( e.getOperation() == PERSISTENCE_OP_SEEK ) {
+        text += "->" + std::to_string(e.getTargetOffset());
     }
-    if ( e.hasValue ) {
-        text += std::string(" value=") + e.value.c_str();
+    if ( e.hasValue() ) {
+        text += std::string(" value=") + e.getValue().c_str();
     }
-    text += " label=" + std::to_string(e.labelId) + "/" + std::to_string(e.parentLabelId);
-    if ( e.operation == PERSISTENCE_OP_LABEL_START || e.operation == PERSISTENCE_OP_LABEL_END ) {
-        text += std::string(" ") + e.labelType.c_str() + ":" + e.labelName.c_str();
+    text += " label=" + std::to_string(e.getLabelId()) + "/" + std::to_string(e.getParentLabelId());
+    if ( e.getOperation() == PERSISTENCE_OP_LABEL_START || e.getOperation() == PERSISTENCE_OP_LABEL_END ) {
+        text += std::string(" ") + e.getLabelType().c_str() + ":" + e.getLabelName().c_str();
     }
-    if ( e.hasError ) {
-        text += e.operation == PERSISTENCE_OP_ERROR ? std::string(" error") :
-                                                             std::string(" error=") + e.error.c_str();
+    if ( e.hasError() ) {
+        text += e.getOperation() == PERSISTENCE_OP_ERROR ? std::string(" error") :
+                                                             std::string(" error=") + e.getError().c_str();
     }
     return text;
 }
@@ -114,7 +114,7 @@ TEST(MonitoredPersistenceElementTest, given_aReadSequenceWithLabels_when_monitor
         "15 LABEL_END NONE NOT_APPLICABLE 20+0 label=2/-1 Trailer:trailer error=implicitly closed",
         "16 CLOSE NONE NOT_APPLICABLE 20+0 label=-1/-1"};
     EXPECT_EQ(expected, describeAll(list));
-    EXPECT_STREQ("PERSISTENCE_END_OF_STREAM", list.events[13].error.c_str());
+    EXPECT_STREQ("PERSISTENCE_END_OF_STREAM", list.events[13].getError().c_str());
     delete bytes;
 }
 
@@ -165,11 +165,11 @@ TEST(MonitoredPersistenceElementTest, given_stackedMonitors_when_queryingPositio
     // Assert
     EXPECT_EQ(4, position);
     ASSERT_EQ(3u, innerList.events.size());
-    EXPECT_EQ(PERSISTENCE_OP_LABEL_START, innerList.events[0].operation);
-    EXPECT_EQ(PERSISTENCE_OP_READ, innerList.events[1].operation);
-    EXPECT_EQ(PERSISTENCE_OP_LABEL_END, innerList.events[2].operation);
+    EXPECT_EQ(PERSISTENCE_OP_LABEL_START, innerList.events[0].getOperation());
+    EXPECT_EQ(PERSISTENCE_OP_READ, innerList.events[1].getOperation());
+    EXPECT_EQ(PERSISTENCE_OP_LABEL_END, innerList.events[2].getOperation());
     ASSERT_EQ(4u, outerList.events.size());
-    EXPECT_EQ(PERSISTENCE_OP_SEEK, outerList.events[3].operation);
+    EXPECT_EQ(PERSISTENCE_OP_SEEK, outerList.events[3].getOperation());
     delete bytes;
 }
 
@@ -177,19 +177,19 @@ TEST(MonitoredPersistenceElementTest, given_events_when_writtenAsJson_then_follo
 {
     // 1. Arrange
     PersistenceEvent read;
-    read.sequence = 3;
-    read.operation = PERSISTENCE_OP_READ;
-    read.dataType = PERSISTENCE_ASCII_STRING;
-    read.offset = 16;
-    read.length = 5;
-    read.hasValue = true;
-    read.value = "a\"b\n";
-    read.parentLabelId = 2;
+    read.setSequence(3);
+    read.setOperation(PERSISTENCE_OP_READ);
+    read.setDataType(PERSISTENCE_ASCII_STRING);
+    read.setOffset(16);
+    read.setLength(5);
+    read.setValuePresent(true);
+    read.setValue("a\"b\n");
+    read.setParentLabelId(2);
     PersistenceEvent seek;
-    seek.sequence = 4;
-    seek.operation = PERSISTENCE_OP_SEEK;
-    seek.offset = 21;
-    seek.targetOffset = 100;
+    seek.setSequence(4);
+    seek.setOperation(PERSISTENCE_OP_SEEK);
+    seek.setOffset(21);
+    seek.setTargetOffset(100);
 
     // Action / Assert
     EXPECT_STREQ("{\"sequence\":3,\"operation\":\"READ\",\"dataType\":\"ASCII_STRING\","
@@ -434,7 +434,7 @@ TEST(MonitoredPersistenceElementTest, given_dataAtTheirEnd_when_readingEveryType
         EXPECT_EQ(PERSISTENCE_END_OF_STREAM, read.run()) << read.type;
     }
     EXPECT_EQ(expected, describeAll(list));
-    EXPECT_STREQ("PERSISTENCE_END_OF_STREAM", list.events[0].error.c_str());
+    EXPECT_STREQ("PERSISTENCE_END_OF_STREAM", list.events[0].getError().c_str());
     delete bytes;
 }
 
@@ -474,7 +474,7 @@ TEST(MonitoredPersistenceElementTest, given_anElementForReading_when_writingEver
         EXPECT_EQ(PERSISTENCE_IO_ERROR, write.run()) << write.type;
     }
     EXPECT_EQ(expected, describeAll(list));
-    EXPECT_STREQ("PERSISTENCE_IO_ERROR", list.events[0].error.c_str());
+    EXPECT_STREQ("PERSISTENCE_IO_ERROR", list.events[0].getError().c_str());
     delete bytes;
 }
 
@@ -502,8 +502,8 @@ TEST(MonitoredPersistenceElementTest, given_seeksThatFail_when_monitored_then_na
     EXPECT_FALSE(out.isSeekable());
     EXPECT_EQ(&file, out.getInner());
     ASSERT_EQ(2u, list.events.size());
-    EXPECT_STREQ("PERSISTENCE_NOT_SEEKABLE", list.events[0].error.c_str());
-    EXPECT_STREQ("PERSISTENCE_INVALID_ARGUMENT", list.events[1].error.c_str());
+    EXPECT_STREQ("PERSISTENCE_NOT_SEEKABLE", list.events[0].getError().c_str());
+    EXPECT_STREQ("PERSISTENCE_INVALID_ARGUMENT", list.events[1].getError().c_str());
 }
 
 TEST(MonitoredPersistenceElementTest, given_aLongText_when_monitored_then_reportsItsFirstCharacters)
@@ -520,8 +520,8 @@ TEST(MonitoredPersistenceElementTest, given_aLongText_when_monitored_then_report
 
     // Assert
     ASSERT_EQ(1u, list.events.size());
-    EXPECT_EQ(68, list.events[0].length);
-    EXPECT_EQ(std::string(60, 'a') + "bcde", list.events[0].value.c_str());
+    EXPECT_EQ(68, list.events[0].getLength());
+    EXPECT_EQ(std::string(60, 'a') + "bcde", list.events[0].getValue().c_str());
     EXPECT_EQ(68, bytes.size());
 }
 
@@ -546,15 +546,15 @@ TEST(MonitoredPersistenceElementTest, given_controlCharactersAndLabels_when_writ
 {
     // 1. Arrange
     PersistenceEvent label;
-    label.sequence = 5;
-    label.operation = PERSISTENCE_OP_LABEL_END;
-    label.offset = 1;
-    label.length = 2;
-    label.labelId = 7;
-    label.labelType = "a\\b";
-    label.labelName = "\r\t\x01";
-    label.hasError = true;
-    label.error = "implicitly closed";
+    label.setSequence(5);
+    label.setOperation(PERSISTENCE_OP_LABEL_END);
+    label.setOffset(1);
+    label.setLength(2);
+    label.setLabelId(7);
+    label.setLabelType("a\\b");
+    label.setLabelName("\r\t\x01");
+    label.setErrorPresent(true);
+    label.setError("implicitly closed");
 
     // Action
     const java::String json = label.toJson();
@@ -579,9 +579,9 @@ TEST(MonitoredPersistenceElementTest, given_aQueue_when_polling_then_givesTheOld
 
     // Action
     const bool first = queue.poll(&event);
-    const long firstOffset = event.offset;
+    const long firstOffset = event.getOffset();
     const bool second = queue.poll(&event);
-    const long secondOffset = event.offset;
+    const long secondOffset = event.getOffset();
     const bool third = queue.poll(&event);
 
     // Assert

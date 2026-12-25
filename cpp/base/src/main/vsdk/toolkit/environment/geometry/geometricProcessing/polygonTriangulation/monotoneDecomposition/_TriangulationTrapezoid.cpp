@@ -8,8 +8,8 @@ int _TriangulationTrapezoid::insidePolygon() {
         return 0;
     if (((upperLeftTrapezoidIndex <= 0) && (upperRightTrapezoidIndex <= 0)) || ((lowerLeftTrapezoidIndex <= 0) && (lowerRightTrapezoidIndex <= 0))) {
         return _Construct::greaterThan(
-            &_Construct::segmentAt(rightBoundarySegmentIndex).endPoint,
-            &_Construct::segmentAt(rightBoundarySegmentIndex).startPoint);
+            &_Construct::segmentAt(rightBoundarySegmentIndex).getEndPoint(),
+            &_Construct::segmentAt(rightBoundarySegmentIndex).getStartPoint());
     }
     return 0;
 }

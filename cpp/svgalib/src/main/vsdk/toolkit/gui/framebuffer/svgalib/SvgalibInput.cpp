@@ -162,14 +162,14 @@ SvgalibInput::readMouse() {
         }
     }
     FramebufferEvent event;
-    event.mouse.setX(x);
-    event.mouse.setY(y);
+    event.getMouse().setX(x);
+    event.getMouse().setY(y);
     if (x != lastX || y != lastY) {
         lastX = x;
         lastY = y;
         surface->movePointer(x, y);
-        event.type = FramebufferEvent::Type::MouseMoved;
-        event.mouse.setModifiers(modifiers);
+        event.setType(FramebufferEvent::Type::MouseMoved);
+        event.getMouse().setModifiers(modifiers);
         push(event);
     }
     for (int i = 0; i < 3; i++) {
@@ -177,10 +177,10 @@ SvgalibInput::readMouse() {
         if ((buttons ^ now) & bit) {
             bool down = (now & bit) != 0;
             modifiers = down ? modifiers | buttonMask(i + 1) : modifiers & ~buttonMask(i + 1);
-            event.type = down ? FramebufferEvent::Type::MousePressed : FramebufferEvent::Type::MouseReleased;
-            event.mouse.setButton(i + 1);
-            event.mouse.setModifiers(modifiers);
-            event.mouse.setClicks(down ? 1 : 0);
+            event.setType(down ? FramebufferEvent::Type::MousePressed : FramebufferEvent::Type::MouseReleased);
+            event.getMouse().setButton(i + 1);
+            event.getMouse().setModifiers(modifiers);
+            event.getMouse().setClicks(down ? 1 : 0);
             push(event);
         }
     }
@@ -243,11 +243,11 @@ SvgalibInput::keyFor(int c) {
 void
 SvgalibInput::modifiedKey(int modifiers, int code, KeyEvent &event) {
     int bits = modifiers - 1;
-    event.keycode = keyFor(code);
-    event.modifierMask = ((bits & 1) ? KeyEvent::MASK_SHIFT : 0) | ((bits & 2) ? KeyEvent::MASK_ALT : 0) |
-                         ((bits & 4) ? KeyEvent::MASK_CTRL : 0);
+    event.setKeycode(keyFor(code));
+    event.setModifierMask(((bits & 1) ? KeyEvent::MASK_SHIFT : 0) | ((bits & 2) ? KeyEvent::MASK_ALT : 0) |
+                         ((bits & 4) ? KeyEvent::MASK_CTRL : 0));
     if ((bits & 4) == 0 && code > 0 && code < 0x80) {
-        event.unicodeId = (char)code;
+        event.setUnicodeId((char)code);
     }
 }
 
@@ -264,56 +264,56 @@ SvgalibInput::readKey(KeyEvent &event) {
     c &= 0xFF;
     if (c != ESCAPE) {
         if (c >= 1 && c <= 26 && c != '\t' && c != '\n' && c != '\r' && c != '\b') {
-            event.keycode = KeyEvent::KEY_a + (c - 1);
-            event.modifierMask = KeyEvent::MASK_CTRL;
+            event.setKeycode(KeyEvent::KEY_a + (c - 1));
+            event.setModifierMask(KeyEvent::MASK_CTRL);
             return true;
         }
-        event.keycode = keyFor(c);
-        event.unicodeId = (char)c;
+        event.setKeycode(keyFor(c));
+        event.setUnicodeId((char)c);
         return true;
     }
     int next = vga_getkey() & 0xFF;
     if (next == 0) {
-        event.keycode = KeyEvent::KEY_ESC;
-        event.unicodeId = (char)ESCAPE;
+        event.setKeycode(KeyEvent::KEY_ESC);
+        event.setUnicodeId((char)ESCAPE);
         return true;
     }
     if (next != '[' && next != 'O') {
-        event.keycode = keyFor(next);
-        event.unicodeId = (char)next;
-        event.modifierMask = KeyEvent::MASK_ALT;
+        event.setKeycode(keyFor(next));
+        event.setUnicodeId((char)next);
+        event.setModifierMask(KeyEvent::MASK_ALT);
         return true;
     }
     int code = vga_getkey() & 0xFF;
     switch (code) {
     case 'A':
-        event.keycode = KeyEvent::KEY_UP;
+        event.setKeycode(KeyEvent::KEY_UP);
         return true;
     case 'B':
-        event.keycode = KeyEvent::KEY_DOWN;
+        event.setKeycode(KeyEvent::KEY_DOWN);
         return true;
     case 'C':
-        event.keycode = KeyEvent::KEY_RIGHT;
+        event.setKeycode(KeyEvent::KEY_RIGHT);
         return true;
     case 'D':
-        event.keycode = KeyEvent::KEY_LEFT;
+        event.setKeycode(KeyEvent::KEY_LEFT);
         return true;
     case 'H':
-        event.keycode = KeyEvent::KEY_HOME;
+        event.setKeycode(KeyEvent::KEY_HOME);
         return true;
     case 'F':
-        event.keycode = KeyEvent::KEY_END;
+        event.setKeycode(KeyEvent::KEY_END);
         return true;
     case 'P':
     case 'Q':
     case 'R':
     case 'S':
-        event.keycode = KeyEvent::KEY_F1 + (code - 'P');
+        event.setKeycode(KeyEvent::KEY_F1 + (code - 'P'));
         return true;
     case '[': {
         int function = vga_getkey() & 0xFF;
         if (function >= 'A' && function <= 'E') {
-            event.keycode = KeyEvent::KEY_F1 + (function - 'A');
+            event.setKeycode(KeyEvent::KEY_F1 + (function - 'A'));
         }
         return true;
     }
@@ -350,7 +350,7 @@ SvgalibInput::readKey(KeyEvent &event) {
     };
     for (const int *pair : TILDE_KEYS) {
         if (pair[0] == number) {
-            event.keycode = pair[1];
+            event.setKeycode(pair[1]);
         }
     }
     return true;
@@ -369,8 +369,10 @@ SvgalibInput::waitEventWithTimeout(FramebufferEvent &event, int timeoutMilliseco
             queued--;
             return true;
         }
-        if (readKey(event.key)) {
-            event.type = FramebufferEvent::Type::KeyPressed;
+        KeyEvent key = event.getKey();
+        if (readKey(key)) {
+            event.setKey(key);
+            event.setType(FramebufferEvent::Type::KeyPressed);
             return true;
         }
         if (attempt > 0) {
@@ -403,8 +405,10 @@ SvgalibInput::waitEvent(FramebufferEvent &event) {
             queued--;
             return true;
         }
-        if (readKey(event.key)) {
-            event.type = FramebufferEvent::Type::KeyPressed;
+        KeyEvent key = event.getKey();
+        if (readKey(key)) {
+            event.setKey(key);
+            event.setType(FramebufferEvent::Type::KeyPressed);
             return true;
         }
         if (attached) {

@@ -82,7 +82,7 @@ bool Reader3ds::read(PersistenceElement* source,
     PersistenceLabel* label = source->startLabel(_Reader3dsChunk::TYPE,
         "chunk");
     int status = _Reader3dsChunk::readMain(source, &main);
-    if ( status == PERSISTENCE_OK && main.id != _Reader3dsChunk::ID_MAIN ) {
+    if ( status == PERSISTENCE_OK && main.getId() != _Reader3dsChunk::ID_MAIN ) {
         status = _Reader3dsChunk::FORMAT_ERROR;
         problem = java::String("\"") + sourceName +
             "\" is not a 3DS format file, doesn't start with 0x4D4D " +
@@ -116,7 +116,7 @@ int Reader3ds::readMain(const _Reader3dsChunk& main,
                         _Reader3dsMaterialLibrary* materials,
                         SimpleScene* scene, java::String* outProblem)
 {
-    PersistenceElement* data = main.data;
+    PersistenceElement* data = main.getData();
     bool more = false;
 
     PersistenceLabel* label = data->startLabel(SCENE_TYPE, "scene");
@@ -126,7 +126,7 @@ int Reader3ds::readMain(const _Reader3dsChunk& main,
         _Reader3dsChunk chunk;
         status = main.nextSubChunk(&chunk);
         if ( status == PERSISTENCE_OK &&
-             chunk.id == _Reader3dsChunk::ID_MESH ) {
+             chunk.getId() == _Reader3dsChunk::ID_MESH ) {
             status = readMesh(chunk, materials, scene, outProblem);
         }
         if ( status == PERSISTENCE_OK ) {
@@ -145,7 +145,7 @@ int Reader3ds::readMesh(const _Reader3dsChunk& mesh,
                         _Reader3dsMaterialLibrary* materials,
                         SimpleScene* scene, java::String* outProblem)
 {
-    PersistenceElement* data = mesh.data;
+    PersistenceElement* data = mesh.getData();
     bool more = false;
 
     PersistenceLabel* label = data->startLabel(SCENE_TYPE, "editor");
@@ -155,11 +155,11 @@ int Reader3ds::readMesh(const _Reader3dsChunk& mesh,
         _Reader3dsChunk chunk;
         status = mesh.nextSubChunk(&chunk);
         if ( status == PERSISTENCE_OK &&
-             chunk.id == _Reader3dsChunk::ID_MATERIAL ) {
+             chunk.getId() == _Reader3dsChunk::ID_MATERIAL ) {
             status = materials->read(chunk);
         }
         else if ( status == PERSISTENCE_OK &&
-                  chunk.id == _Reader3dsChunk::ID_OBJECT_BLOCK ) {
+                  chunk.getId() == _Reader3dsChunk::ID_OBJECT_BLOCK ) {
             status = readObjectBlock(chunk, materials, scene, outProblem);
         }
         if ( status == PERSISTENCE_OK ) {
@@ -179,7 +179,7 @@ int Reader3ds::readObjectBlock(const _Reader3dsChunk& objectBlock,
                                _Reader3dsMaterialLibrary* materials,
                                SimpleScene* scene, java::String* outProblem)
 {
-    PersistenceElement* data = objectBlock.data;
+    PersistenceElement* data = objectBlock.getData();
     java::String name;
     bool more = false;
 
@@ -193,7 +193,7 @@ int Reader3ds::readObjectBlock(const _Reader3dsChunk& objectBlock,
         _Reader3dsChunk chunk;
         status = objectBlock.nextSubChunk(&chunk);
         if ( status == PERSISTENCE_OK &&
-             chunk.id == _Reader3dsChunk::ID_TRIANGLE_MESH ) {
+             chunk.getId() == _Reader3dsChunk::ID_TRIANGLE_MESH ) {
             TriangleMesh* mesh = new TriangleMesh();
             status = _Reader3dsMeshBuilder::read(chunk, materials, mesh,
                 outProblem);

@@ -108,7 +108,7 @@ FramebufferSidePanel::selectTab(int tab) {
 
 int
 FramebufferSidePanel::preferredWidth(const Framebuffer &surface, const FramebufferTheme &theme, int columns) {
-    int t = theme.shadowThickness;
+    int t = theme.getShadowThickness();
     int m = t + 2;
     // The margins of the panel and of the page, the bevels, and the scroll bar.
     return columns * surface.fontWidth() + 2 * m + 2 * t + 2 * (t + 1) + surface.fontWidth() + 2 * t + 2;
@@ -127,7 +127,7 @@ FramebufferSidePanel::layout(Framebuffer &target, const FramebufferTheme &style,
     pressed = hovered = -1;
     armed = false;
     dragOffset = -1;
-    int t = theme.shadowThickness;
+    int t = theme.getShadowThickness();
     int m = t + 2;
     int fw = surface->fontWidth();
     int tabHeight = surface->fontHeight() + 2 * t + 6;
@@ -167,7 +167,7 @@ FramebufferSidePanel::layoutPage() {
     if (!surface || !tab) {
         return;
     }
-    int t = theme.shadowThickness;
+    int t = theme.getShadowThickness();
     int fh = surface->fontHeight();
     int s = t + 2;
     int cy = s;
@@ -206,7 +206,7 @@ FramebufferSidePanel::layoutPage() {
 
 int
 FramebufferSidePanel::entryWidth() const {
-    int s = theme.shadowThickness + 2;
+    int s = theme.getShadowThickness() + 2;
     int w = pageWidth - 2 * s - (hasBar() ? barWidth : 0);
     return w < 1 ? 1 : w;
 }
@@ -253,7 +253,7 @@ FramebufferSidePanel::draw() {
         return;
     }
     FramebufferPainter painter(*surface, theme);
-    int t = theme.shadowThickness;
+    int t = theme.getShadowThickness();
     surface->beginDrawing();
     painter.panel(panelX, panelY, panelWidth, panelHeight, true, false);
     for (int i = 0; i < (int)tabs.size(); i++) {
@@ -270,11 +270,11 @@ FramebufferSidePanel::drawTab(int index) {
     FramebufferPainter painter(*surface, theme);
     bool current = index == selectedTab;
     surface->beginDrawing();
-    surface->fillRectangle(tab->x, tab->y, tab->width, tab->height, current ? theme.armedFace : theme.face);
+    surface->fillRectangle(tab->x, tab->y, tab->width, tab->height, current ? theme.getArmedFace() : theme.getFace());
     painter.bevel(tab->x, tab->y, tab->width, tab->height, !current, false);
     int textWidth = surface->textWidth(tab->label.c_str(), -1);
     surface->text(tab->x + (tab->width - textWidth) / 2, tab->y + (tab->height - surface->fontHeight()) / 2,
-                  tab->label.c_str(), current ? theme.armedText : theme.text);
+                  tab->label.c_str(), current ? theme.getArmedText() : theme.getText());
     surface->endDrawing();
 }
 
@@ -284,7 +284,7 @@ FramebufferSidePanel::drawPage() {
         return;
     }
     surface->beginDrawing();
-    surface->fillRectangle(pageX, pageY, pageWidth, pageHeight, theme.face);
+    surface->fillRectangle(pageX, pageY, pageWidth, pageHeight, theme.getFace());
     Tab *tab = page();
     if (tab) {
         for (int i = 0; i < (int)tab->entries.size(); i++) {
@@ -303,14 +303,14 @@ FramebufferSidePanel::drawEntry(int index) {
     }
     const Entry *entry = tab->entries.get(index);
     int roomWidth = pageWidth - (hasBar() ? barWidth : 0);
-    int ex = pageX + theme.shadowThickness + 2;
+    int ex = pageX + theme.getShadowThickness() + 2;
     int ey = pageY + entry->y - tab->scroll;
     int w = entryWidth();
     if (!entry->shown || ey >= pageY + pageHeight || ey + entry->height <= pageY) {
         return;
     }
     FramebufferPainter painter(*surface, theme);
-    int t = theme.shadowThickness;
+    int t = theme.getShadowThickness();
     int fh = surface->fontHeight();
     surface->beginDrawing();
     clipInside(*surface, ex, ey, w, entry->height, pageX, pageY, roomWidth, pageHeight);
@@ -324,11 +324,11 @@ FramebufferSidePanel::drawEntry(int index) {
         int shift = down ? 1 : 0;
         int tx = ex + (w - textWidth) / 2;
         tx = tx < ex + t + 2 ? ex + t + 2 : tx;
-        surface->text(tx + shift, ey + (entry->height - fh) / 2 + shift, entry->text.c_str(), theme.text);
+        surface->text(tx + shift, ey + (entry->height - fh) / 2 + shift, entry->text.c_str(), theme.getText());
         break;
     }
     case Kind::Section: {
-        surface->fillRectangle(ex, ey, w, entry->height, theme.face);
+        surface->fillRectangle(ex, ey, w, entry->height, theme.getFace());
         // A triangle pointing down when the section is expanded, right when it is collapsed.
         int size = fh / 2;
         int ax = ex + 2;
@@ -345,19 +345,19 @@ FramebufferSidePanel::drawEntry(int index) {
                 xy[i] = right[i];
             }
         }
-        surface->fillPolygon(xy, 3, theme.text);
-        surface->text(ex + size + surface->fontWidth(), ey + 3, entry->text.c_str(), theme.text);
+        surface->fillPolygon(xy, 3, theme.getText());
+        surface->text(ex + size + surface->fontWidth(), ey + 3, entry->text.c_str(), theme.getText());
         painter.separator(ex, ey + entry->height - 2, w);
         break;
     }
     case Kind::Text: {
-        surface->fillRectangle(ex, ey, w, entry->height, theme.face);
+        surface->fillRectangle(ex, ey, w, entry->height, theme.getFace());
         int start = 0;
         int line = 0;
         for (int c = 0; c <= entry->text.length(); c++) {
             if (c == entry->text.length() || entry->text.charAt(c) == '\n') {
                 java::String part = entry->text.substring(start, c);
-                surface->text(ex + 2, ey + 2 + line * fh, part.c_str(), theme.text);
+                surface->text(ex + 2, ey + 2 + line * fh, part.c_str(), theme.getText());
                 start = c + 1;
                 line++;
             }
@@ -377,9 +377,9 @@ FramebufferSidePanel::drawBar() {
     FramebufferPainter painter(*surface, theme);
     int barX = pageX + pageWidth - barWidth;
     surface->beginDrawing();
-    surface->fillRectangle(barX, pageY, barWidth, pageHeight, theme.shaded ? theme.shadow : theme.face);
-    if (!theme.shaded) {
-        surface->rectangle(barX, pageY, barWidth, pageHeight, theme.outline);
+    surface->fillRectangle(barX, pageY, barWidth, pageHeight, theme.isShaded() ? theme.getShadow() : theme.getFace());
+    if (!theme.isShaded()) {
+        surface->rectangle(barX, pageY, barWidth, pageHeight, theme.getOutline());
     }
     int sliderY;
     int sliderHeight;
@@ -408,7 +408,7 @@ FramebufferSidePanel::entryAt(int x, int y) const {
     if (!tab || x < pageX || y < pageY || x >= pageX + roomWidth || y >= pageY + pageHeight) {
         return -1;
     }
-    int ex = pageX + theme.shadowThickness + 2;
+    int ex = pageX + theme.getShadowThickness() + 2;
     if (x < ex || x >= ex + entryWidth()) {
         return -1;
     }
@@ -428,18 +428,18 @@ FramebufferSidePanel::mouseEvent(const FramebufferEvent &event) {
     if (!surface) {
         return false;
     }
-    int px = event.mouse.getX();
-    int py = event.mouse.getY();
+    int px = event.getMouse().getX();
+    int py = event.getMouse().getY();
     bool inside = px >= panelX && py >= panelY && px < panelX + panelWidth && py < panelY + panelHeight;
-    int t = theme.shadowThickness;
+    int t = theme.getShadowThickness();
     int step = surface->fontHeight() + 2 * t + 8 + t + 2;
-    switch (event.type) {
+    switch (event.getType()) {
     case FramebufferEvent::Type::MouseWheel:
         if (!inside) {
             return false;
         }
         if (tab && hasBar()) {
-            setScroll(tab->scroll + WHEEL_BUTTONS * step * event.mouse.getClicks());
+            setScroll(tab->scroll + WHEEL_BUTTONS * step * event.getMouse().getClicks());
             drawPage();
         }
         return true;
@@ -447,7 +447,7 @@ FramebufferSidePanel::mouseEvent(const FramebufferEvent &event) {
         if (!inside) {
             return false;
         }
-        if (event.mouse.getButton() != MouseEvent::BUTTON1) {
+        if (event.getMouse().getButton() != MouseEvent::BUTTON1) {
             return true;
         }
         int clickedTab = tabAt(px, py);
@@ -527,7 +527,7 @@ FramebufferSidePanel::mouseEvent(const FramebufferEvent &event) {
             return inside;
         }
         int was = pressed;
-        bool fire = armed && event.mouse.getButton() == MouseEvent::BUTTON1;
+        bool fire = armed && event.getMouse().getButton() == MouseEvent::BUTTON1;
         pressed = -1;
         armed = false;
         drawEntry(was);

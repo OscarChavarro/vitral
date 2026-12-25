@@ -87,16 +87,16 @@ void PolyhedralBoundedSolidDebugPainter::paintEdges(Gizmo3DDrawList* out,
 {
     for ( long i = 0; i < solid->getEdgesList().size(); i++ ) {
         _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(i);
-        if ( edge->rightHalf == nullptr || edge->leftHalf == nullptr ) {
+        if ( edge->getRightHalf() == nullptr || edge->getLeftHalf() == nullptr ) {
             continue;
         }
-        if ( edge->rightHalf->startingVertex == nullptr ||
-             edge->leftHalf->startingVertex == nullptr ) {
+        if ( edge->getRightHalf()->getStartingVertex() == nullptr ||
+             edge->getLeftHalf()->getStartingVertex() == nullptr ) {
             continue;
         }
-        const Vector3Dd& start = edge->rightHalf->startingVertex->position;
-        const Vector3Dd& end = edge->leftHalf->startingVertex->position;
-        const ColorRgb& c = edge->debugColor;
+        const Vector3Dd& start = edge->getRightHalf()->getStartingVertex()->getPosition();
+        const Vector3Dd& end = edge->getLeftHalf()->getStartingVertex()->getPosition();
+        const ColorRgb& c = edge->getDebugColor();
         bool white = c.r() >= 1 - VSDK::EPSILON &&
             c.g() >= 1 - VSDK::EPSILON && c.b() >= 1 - VSDK::EPSILON;
         out->addSegment(start, end, c,
@@ -111,10 +111,10 @@ void PolyhedralBoundedSolidDebugPainter::paintVertices(Gizmo3DDrawList* out,
     for ( long i = 0; i < solid->getVerticesList().size(); i++ ) {
         _PolyhedralBoundedSolidVertex* vertex =
             solid->getVerticesList().get(i);
-        const ColorRgb& c = vertex->debugColor;
+        const ColorRgb& c = vertex->getDebugColor();
         bool red = c.r() >= 1 - VSDK::EPSILON && c.g() <= VSDK::EPSILON &&
             c.b() <= VSDK::EPSILON;
-        out->addPoint(vertex->position, c,
+        out->addPoint(vertex->getPosition(), c,
             red ? VERTEX_POINT_SIZE : MARKED_VERTEX_POINT_SIZE,
             POINTS_DEPTH_BIAS);
     }
@@ -132,19 +132,19 @@ void PolyhedralBoundedSolidDebugPainter::paintVertexNormals(
         Vector3Dd normal = plane->getNormal().normalized();
         delete plane;
 
-        for ( long j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(j);
-            if ( loop == nullptr || loop->boundaryStartHalfEdge == nullptr ) {
+        for ( long j = 0; j < face->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(j);
+            if ( loop == nullptr || loop->getBoundaryStartHalfEdge() == nullptr ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge* start = he;
             do {
                 he = he->next();
                 if ( he == nullptr ) {
                     break;
                 }
-                const Vector3Dd& p = he->startingVertex->position;
+                const Vector3Dd& p = he->getStartingVertex()->getPosition();
                 out->addSegment(
                     p.add(normal.multiply(NORMAL_LINE_LENGTH / 100.0)),
                     p.add(normal.multiply(NORMAL_LINE_LENGTH)),
@@ -177,20 +177,20 @@ void PolyhedralBoundedSolidDebugPainter::paintFaceBoundary(
     if ( face == nullptr ) {
         return;
     }
-    for ( long j = 0; j < face->boundariesList.size(); j++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(j);
-        if ( loop == nullptr || loop->boundaryStartHalfEdge == nullptr ) {
+    for ( long j = 0; j < face->getBoundariesList().size(); j++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(j);
+        if ( loop == nullptr || loop->getBoundaryStartHalfEdge() == nullptr ) {
             continue;
         }
-        _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* start = he;
         do {
             _PolyhedralBoundedSolidHalfEdge* next = he->next();
             if ( next == nullptr ) {
                 break;
             }
-            out->addSegment(he->startingVertex->position,
-                next->startingVertex->position, DEGENERATE_FACE_COLOR,
+            out->addSegment(he->getStartingVertex()->getPosition(),
+                next->getStartingVertex()->getPosition(), DEGENERATE_FACE_COLOR,
                 DEGENERATE_FACE_LINE_WIDTH, HIGHLIGHT_DEPTH_BIAS);
             he = next;
         } while ( he != start );
@@ -226,12 +226,12 @@ void PolyhedralBoundedSolidDebugPainter::paintFaceBoundaries(
             FACE_LINE_WIDTH;
         ColorRgb color = colorForFaceIndex((int)i);
 
-        for ( long j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(j);
-            if ( loop == nullptr || loop->boundaryStartHalfEdge == nullptr ) {
+        for ( long j = 0; j < face->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(j);
+            if ( loop == nullptr || loop->getBoundaryStartHalfEdge() == nullptr ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge* start = he;
             do {
                 _PolyhedralBoundedSolidHalfEdge* next = he->next();
@@ -257,19 +257,19 @@ void PolyhedralBoundedSolidDebugPainter::addHalfEdgeArrow(
     _PolyhedralBoundedSolidHalfEdge* next, double invert,
     const ColorRgb& color, double width)
 {
-    if ( he->startingVertex == nullptr || next->startingVertex == nullptr ) {
+    if ( he->getStartingVertex() == nullptr || next->getStartingVertex() == nullptr ) {
         return;
     }
-    Vector3Dd startPoint = he->startingVertex->position;
-    Vector3Dd endPoint = next->startingVertex->position;
+    Vector3Dd startPoint = he->getStartingVertex()->getPosition();
+    Vector3Dd endPoint = next->getStartingVertex()->getPosition();
     _PolyhedralBoundedSolidHalfEdge* nextNext = next->next();
 
-    if ( nextNext == nullptr || nextNext->startingVertex == nullptr ) {
+    if ( nextNext == nullptr || nextNext->getStartingVertex() == nullptr ) {
         out->addSegment(startPoint, endPoint, color, width,
             HIGHLIGHT_DEPTH_BIAS);
         return;
     }
-    Vector3Dd thirdPoint = nextNext->startingVertex->position;
+    Vector3Dd thirdPoint = nextNext->getStartingVertex()->getPosition();
     Vector3Dd a = endPoint.subtract(startPoint);
     Vector3Dd b = thirdPoint.subtract(startPoint);
     if ( a.length() <= VSDK::EPSILON || b.length() <= VSDK::EPSILON ) {
@@ -280,9 +280,9 @@ void PolyhedralBoundedSolidDebugPainter::addHalfEdgeArrow(
 
     Vector3Dd planeNormal = a.normalized().crossProduct(b.normalized());
     if ( planeNormal.length() <= VSDK::EPSILON ) {
-        InfinitePlane* containingPlane = he->parentLoop != nullptr &&
-            he->parentLoop->parentFace != nullptr
-            ? he->parentLoop->parentFace->getContainingPlane()
+        InfinitePlane* containingPlane = he->getParentLoop() != nullptr &&
+            he->getParentLoop()->getParentFace() != nullptr
+            ? he->getParentLoop()->getParentFace()->getContainingPlane()
             : nullptr;
         if ( containingPlane == nullptr ||
              containingPlane->getNormal().length() <= VSDK::EPSILON ) {
@@ -317,19 +317,19 @@ void PolyhedralBoundedSolidDebugPainter::paintEdgeVisibility(
         }
 
         _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(i);
-        if ( edge->leftHalf == nullptr || edge->rightHalf == nullptr ) {
+        if ( edge->getLeftHalf() == nullptr || edge->getRightHalf() == nullptr ) {
             continue;
         }
-        if ( edge->rightHalf->startingVertex == nullptr ||
-             edge->leftHalf->startingVertex == nullptr ) {
+        if ( edge->getRightHalf()->getStartingVertex() == nullptr ||
+             edge->getLeftHalf()->getStartingVertex() == nullptr ) {
             continue;
         }
-        Vector3Dd start = edge->rightHalf->startingVertex->position;
-        Vector3Dd end = edge->leftHalf->startingVertex->position;
+        Vector3Dd start = edge->getRightHalf()->getStartingVertex()->getPosition();
+        Vector3Dd end = edge->getLeftHalf()->getStartingVertex()->getPosition();
         _PolyhedralBoundedSolidFace* face1 =
-            edge->leftHalf->parentLoop->parentFace;
+            edge->getLeftHalf()->getParentLoop()->getParentFace();
         _PolyhedralBoundedSolidFace* face2 =
-            edge->rightHalf->parentLoop->parentFace;
+            edge->getRightHalf()->getParentLoop()->getParentFace();
 
         ColorRgb color = VISIBLE_EDGE_COLOR;
         double width = VISIBLE_EDGE_LINE_WIDTH;

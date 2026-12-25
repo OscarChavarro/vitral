@@ -95,13 +95,13 @@ TEST_P(PolyhedralBoundedSolidStructuralCopyTest, CorpusSolidCopiedIsEqualAndInde
     for ( i = 0; i < source->getVerticesList().size(); i++ ) {
         EXPECT_NE(source->getVerticesList().get(i),
             copy->getVerticesList().get(i));
-        EXPECT_NE(&source->getVerticesList().get(i)->position,
-            &copy->getVerticesList().get(i)->position);
-        EXPECT_EQ(source->getVerticesList().get(i)->id,
-            copy->getVerticesList().get(i)->id);
+        EXPECT_NE(&source->getVerticesList().get(i)->getPosition(),
+            &copy->getVerticesList().get(i)->getPosition());
+        EXPECT_EQ(source->getVerticesList().get(i)->getId(),
+            copy->getVerticesList().get(i)->getId());
     }
     for ( i = 0; i < source->getPolygonsList().size(); i++ ) {
-        EXPECT_EQ(copy, copy->getPolygonsList().get(i)->parentSolid);
+        EXPECT_EQ(copy, copy->getPolygonsList().get(i)->getParentSolid());
     }
     delete copy;
     delete source;
@@ -127,13 +127,13 @@ TEST(PolyhedralBoundedSolidStructuralCopyTest, CopySourceChangedCopyIsUntouched)
     double volume = PolyhedralBoundedSolidVolumeOracle::solidVolume(copy);
     int faces = copy->getPolygonsList().size();
     for ( i = 0; i < source->getVerticesList().size(); i++ ) {
-        source->getVerticesList().get(i)->position = source
-            ->getVerticesList().get(i)->position.multiply(3.0);
+        source->getVerticesList().get(i)->setPosition(source
+            ->getVerticesList().get(i)->getPosition().multiply(3.0));
     }
     _PolyhedralBoundedSolidHalfEdge* he = source->getPolygonsList().get(0)
-        ->boundariesList.get(0)->halfEdgesList.get(0);
-    _PolyhedralBoundedSolidVertex* startingVertex = he->startingVertex;
-    he->startingVertex = nullptr;
+        ->getBoundariesList().get(0)->getHalfEdgesList().get(0);
+    _PolyhedralBoundedSolidVertex* startingVertex = he->getStartingVertex();
+    he->setStartingVertex(nullptr);
     const double solidVolume = PolyhedralBoundedSolidVolumeOracle::solidVolume(copy);
 
     // Assert
@@ -144,7 +144,7 @@ TEST(PolyhedralBoundedSolidStructuralCopyTest, CopySourceChangedCopyIsUntouched)
     const bool strictlyValid = PolyhedralBoundedSolidValidationEngine::validateStrict(
         copy, &message);
     // C++ ownership: the source is restored before it is released
-    he->startingVertex = startingVertex;
+    he->setStartingVertex(startingVertex);
 
     // Assert
     EXPECT_TRUE(strictlyValid);

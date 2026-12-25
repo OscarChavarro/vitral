@@ -41,20 +41,20 @@ ColorRgb CubemapBackground::colorInDireccion(const Vector3Dd& direction)
     if ( !boundingCube->doIntersectionFirstHit(r, &hit) ) {
         return ColorRgb();
     }
-    int plane = classifyPlane(hit.normal);
+    int plane = classifyPlane(hit.getNormal());
 
-    u = 1 - hit.u;
-    v = 1 - hit.v;
+    u = 1 - hit.getU();
+    v = 1 - hit.getV();
     switch ( plane ) {
       case 1: // Top
         img = images[5];
-        u = 1 - hit.v;
-        v = hit.u;
+        u = 1 - hit.getV();
+        v = hit.getU();
         break;
       case 2: // Down
         img = images[4];
-        u = hit.v;
-        v = 1 - hit.u;
+        u = hit.getV();
+        v = 1 - hit.getU();
         break;
       case 3: // Front
         img = images[0];

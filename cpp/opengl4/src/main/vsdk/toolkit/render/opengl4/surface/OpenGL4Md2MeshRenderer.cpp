@@ -229,12 +229,12 @@ void OpenGL4Md2MeshRenderer::configureProgram(unsigned int program,
 
 int OpenGL4Md2MeshRenderer::updateTexture(Md2Mesh* md2Mesh)
 {
-    if ( md2Mesh->skins.isEmpty() || md2Mesh->skins.get(0) == nullptr ) {
+    if ( md2Mesh->getSkins().isEmpty() || md2Mesh->getSkins().get(0) == nullptr ) {
         textureOwner = nullptr;
         textureId = 0;
         return 0;
     }
-    Image* current = md2Mesh->skins.get(0);
+    Image* current = md2Mesh->getSkins().get(0);
     if ( current != textureOwner ) {
         textureOwner = current;
         textureId = OpenGL4ImageRenderer::activate(current);

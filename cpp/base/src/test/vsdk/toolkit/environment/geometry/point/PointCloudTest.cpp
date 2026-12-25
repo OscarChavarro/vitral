@@ -43,9 +43,9 @@ TEST(PointCloudTest, RaysHitTheSpheresAroundThePoints) {
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit, status);
-    EXPECT_NEAR(2.9, boundary.t, TOLERANCE);
-    EXPECT_EQ(2, boundary.surfaceIndex);
-    EXPECT_NEAR(0, hit.normal.subtract(Vector3Dd(0, 0, -1)).length(), TOLERANCE);
+    EXPECT_NEAR(2.9, boundary.getT(), TOLERANCE);
+    EXPECT_EQ(2, boundary.getSurfaceIndex());
+    EXPECT_NEAR(0, hit.getNormal().subtract(Vector3Dd(0, 0, -1)).length(), TOLERANCE);
     ASSERT_EQ(2, crossings.roots.size());
     EXPECT_NEAR(0.9, crossings.roots.get(0), TOLERANCE);
     EXPECT_NEAR(1.25, crossings.roots.get(1), TOLERANCE);
@@ -102,17 +102,17 @@ TEST(PointCloudTest, given_aBoundaryOfTheCloud_when_askingItsDetail_then_itIsThe
     // Action
     const RayFirstHitStatus status = cloud.querySurfaceDetail(ray, boundary, &detail);
     const RayFirstHitStatus ofOther = other.querySurfaceDetail(ray, boundary, &extra);
-    cloud.doExtraInformation(ray, boundary.t, &extra);
+    cloud.doExtraInformation(ray, boundary.getT(), &extra);
 
     // Assert
     EXPECT_EQ(RayFirstHitStatus::Hit, status);
     EXPECT_EQ(RayFirstHitStatus::InvalidInput, ofOther);
-    EXPECT_NEAR(0, hit.point.subtract(detail.point).length(), TOLERANCE);
-    EXPECT_NEAR(0, hit.normal.subtract(detail.normal).length(), TOLERANCE);
-    EXPECT_NEAR(0, hit.point.subtract(extra.point).length(), TOLERANCE);
-    EXPECT_NEAR(0, hit.normal.subtract(extra.normal).length(), TOLERANCE);
+    EXPECT_NEAR(0, hit.getPoint().subtract(detail.getPoint()).length(), TOLERANCE);
+    EXPECT_NEAR(0, hit.getNormal().subtract(detail.getNormal()).length(), TOLERANCE);
+    EXPECT_NEAR(0, hit.getPoint().subtract(extra.getPoint()).length(), TOLERANCE);
+    EXPECT_NEAR(0, hit.getNormal().subtract(extra.getNormal()).length(), TOLERANCE);
     // On the sphere of radius 0.1 around (4, 0, 0)
-    EXPECT_NEAR(0.1, hit.point.subtract(Vector3Dd(4, 0, 0)).length(), TOLERANCE);
+    EXPECT_NEAR(0.1, hit.getPoint().subtract(Vector3Dd(4, 0, 0)).length(), TOLERANCE);
 }
 
 TEST(PointCloudTest, given_aCloud_when_copied_then_theCopyIsTheSameCloud) {

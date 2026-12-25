@@ -81,17 +81,17 @@ CameraFaceFocusInteraction::collectFaceVertices(_PolyhedralBoundedSolidFace* fac
     java::ArrayList<int> visitedIds;
 
     long int i;
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        if ( loop == nullptr || loop->boundaryStartHalfEdge == nullptr ) {
+    for ( i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        if ( loop == nullptr || loop->getBoundaryStartHalfEdge() == nullptr ) {
             continue;
         }
-        _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* he = start;
         do {
-            _PolyhedralBoundedSolidVertex* v = he->startingVertex;
-            if ( v != nullptr && !visitedIds.contains(v->id) ) {
-                visitedIds.add(v->id);
+            _PolyhedralBoundedSolidVertex* v = he->getStartingVertex();
+            if ( v != nullptr && !visitedIds.contains(v->getId()) ) {
+                visitedIds.add(v->getId());
                 vertices.add(v);
             }
             he = he->next();
@@ -109,7 +109,7 @@ Vector3Dd CameraFaceFocusInteraction::computeCentroid(
 
     long int i;
     for ( i = 0; i < vertices.size(); i++ ) {
-        Vector3Dd p = vertices.get(i)->position;
+        Vector3Dd p = vertices.get(i)->getPosition();
         sx += p.x();
         sy += p.y();
         sz += p.z();
@@ -172,7 +172,7 @@ double CameraFaceFocusInteraction::computeFramingDistance(Camera* camera,
 
     long int i;
     for ( i = 0; i < vertices.size(); i++ ) {
-        Vector3Dd rel = vertices.get(i)->position.subtract(center);
+        Vector3Dd rel = vertices.get(i)->getPosition().subtract(center);
         double x = rel.dotProduct(right);
         double y = rel.dotProduct(up);
         double z = rel.dotProduct(front);

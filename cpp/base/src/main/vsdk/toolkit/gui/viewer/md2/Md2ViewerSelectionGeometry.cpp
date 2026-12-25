@@ -97,8 +97,8 @@ const Vector3Dd* Md2ViewerSelectionGeometry::getNormal() const
 Md2ViewerSelectionGeometry* Md2ViewerSelectionGeometry::build(Md2Mesh* mesh,
     const Md2ViewerSelection& selection)
 {
-    if ( mesh->frameVertices.isEmpty() ||
-         mesh->frameNormalIndices.isEmpty() ) {
+    if ( mesh->getFrameVertices().isEmpty() ||
+         mesh->getFrameNormalIndices().isEmpty() ) {
         return nullptr;
     }
     Pose* current = pose(mesh);
@@ -113,10 +113,10 @@ Md2ViewerSelectionGeometry* Md2ViewerSelectionGeometry::build(Md2Mesh* mesh,
 Md2ViewerSelectionGeometry::CommandList
 Md2ViewerSelectionGeometry::commandList(const Md2Mesh* mesh, int command)
 {
-    bool strip = mesh->glCmdIsStrip.get(command);
+    bool strip = mesh->getGlCmdIsStrip().get(command);
     int index = 0;
     for ( int i = 0; i < command; i++ ) {
-        if ( mesh->glCmdIsStrip.get(i) == strip ) {
+        if ( mesh->getGlCmdIsStrip().get(i) == strip ) {
             index++;
         }
     }
@@ -130,10 +130,10 @@ Md2ViewerSelectionGeometry::Pose* Md2ViewerSelectionGeometry::pose(
     Md2FrameBuilder::selectFrames(mesh, frames);
     int frame = (int)frames[0];
     int nextFrame = (int)frames[1];
-    return new Pose(mesh->frameVertices.get(frame),
-        mesh->frameVertices.get(nextFrame),
-        mesh->frameNormalIndices.get(frame),
-        mesh->frameNormalIndices.get(nextFrame), frames[2]);
+    return new Pose(mesh->getFrameVertices().get(frame),
+        mesh->getFrameVertices().get(nextFrame),
+        mesh->getFrameNormalIndices().get(frame),
+        mesh->getFrameNormalIndices().get(nextFrame), frames[2]);
 }
 
 Md2ViewerSelectionGeometry* Md2ViewerSelectionGeometry::triangle(
@@ -141,9 +141,9 @@ Md2ViewerSelectionGeometry* Md2ViewerSelectionGeometry::triangle(
     const Pose& pose)
 {
     const java::ArrayList<int>& vertices =
-        mesh->triangles.get(2 * selection.getIndex());
+        mesh->getTriangles().get(2 * selection.getIndex());
     const java::ArrayList<int>& texCoords =
-        mesh->triangles.get(2 * selection.getIndex() + 1);
+        mesh->getTriangles().get(2 * selection.getIndex() + 1);
     java::ArrayList<Md2ViewerCornerLabel> corners;
     for ( int j = 0; j < (int)vertices.size(); j++ ) {
         corners.add(Md2ViewerCornerLabel(pose.position(vertices.get(j)),
@@ -166,7 +166,7 @@ Md2ViewerSelectionGeometry* Md2ViewerSelectionGeometry::command(
 {
     CommandList list = commandList(mesh, selection.getIndex());
     const java::ArrayList<int>& indices = (list.isStrip() ?
-        mesh->glCmdVertIndexStrip : mesh->glCmdVertIndexFan)
+        mesh->getGlCmdVertIndexStrip() : mesh->getGlCmdVertIndexFan())
         .get(list.getIndex());
     java::ArrayList< java::ArrayList<int> > triangles;
     for ( int j = 2; j < (int)indices.size(); j++ ) {

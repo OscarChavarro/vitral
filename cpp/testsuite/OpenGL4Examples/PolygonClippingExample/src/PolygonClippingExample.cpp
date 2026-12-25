@@ -140,8 +140,8 @@ static GLuint buildConstantProgram()
 static Polygon2D* buildPolygonFromEncoded(const char* loopsEncoded)
 {
     Polygon2D* p = new Polygon2D();
-    for (long int i = 0; i < p->loops.size(); ++i) delete p->loops.get(i);
-    p->loops.clear();
+    for (long int i = 0; i < p->getLoops().size(); ++i) delete p->getLoops().get(i);
+    p->getLoops().clear();
     if (!loopsEncoded || !(*loopsEncoded)) { p->nextLoop(); return p; }
 
     long int len = (long int)std::strlen(loopsEncoded);
@@ -188,9 +188,9 @@ static Polygon2D* buildPolygonFromEncoded(const char* loopsEncoded)
 static Polygon2D* buildPolygonFromEncoded(const char* loopsEncoded, double yOffset)
 {
     Polygon2D* p = buildPolygonFromEncoded(loopsEncoded);
-    for (long int i = 0; i < p->loops.size(); ++i) {
-        _Polygon2DContour* c = p->loops.get(i);
-        for (long int j = 0; j < c->vertices.size(); ++j) c->vertices.get(j).y += yOffset;
+    for (long int i = 0; i < p->getLoops().size(); ++i) {
+        _Polygon2DContour* c = p->getLoops().get(i);
+        for (long int j = 0; j < c->getVertices().size(); ++j) c->getVertices().get(j).setY(c->getVertices().get(j).getY() + yOffset);
     }
     return p;
 }
@@ -214,8 +214,8 @@ static void rebuildScene(App* a)
     }
     else if (a->operation == UNION) {
         a->clipper->unionPolygons(a->clipPolygon, a->subjectPolygon, a->innerPolygon);
-        for (long int i = 0; i < a->outerPolygon->loops.size(); ++i) delete a->outerPolygon->loops.get(i);
-        a->outerPolygon->loops.clear();
+        for (long int i = 0; i < a->outerPolygon->getLoops().size(); ++i) delete a->outerPolygon->getLoops().get(i);
+        a->outerPolygon->getLoops().clear();
         a->outerPolygon->nextLoop();
     }
     else if (a->operation == A_MINUS_B) {
@@ -231,13 +231,13 @@ static void rebuildScene(App* a)
 static void includePoly(Polygon2D* p, double& minX, double& minY, double& maxX, double& maxY, bool& init)
 {
     if (!p) return;
-    for (long int i = 0; i < p->loops.size(); ++i) {
-        _Polygon2DContour* c = p->loops.get(i);
-        for (long int j = 0; j < c->vertices.size(); ++j) {
-            Vertex2D v = c->vertices.get(j);
-            if (!init) { minX=maxX=v.x; minY=maxY=v.y; init=true; }
-            if (v.x < minX) minX = v.x; if (v.x > maxX) maxX = v.x;
-            if (v.y < minY) minY = v.y; if (v.y > maxY) maxY = v.y;
+    for (long int i = 0; i < p->getLoops().size(); ++i) {
+        _Polygon2DContour* c = p->getLoops().get(i);
+        for (long int j = 0; j < c->getVertices().size(); ++j) {
+            Vertex2D v = c->getVertices().get(j);
+            if (!init) { minX=maxX=v.getX(); minY=maxY=v.getY(); init=true; }
+            if (v.getX() < minX) minX = v.getX(); if (v.getX() > maxX) maxX = v.getX();
+            if (v.getY() < minY) minY = v.getY(); if (v.getY() > maxY) maxY = v.getY();
         }
     }
 }
@@ -273,8 +273,8 @@ static void focusCameraOnCurrentScene(App* a)
 static void drawReference(App* a, const Matrix4x4d& mvp)
 {
     Polygon2D axis;
-    for (long int i = 0; i < axis.loops.size(); ++i) delete axis.loops.get(i);
-    axis.loops.clear();
+    for (long int i = 0; i < axis.getLoops().size(); ++i) delete axis.getLoops().get(i);
+    axis.getLoops().clear();
     axis.nextLoop(); axis.addVertex(0,0); axis.addVertex(3,0);
     OpenGL4Polygon2DRenderer::draw(mvp, &axis, &a->quality, 0.4f,0.1f,0.1f, 1.0f,0.2f,0.2f, a->lineProg, a->constantProg, a->vao, a->vboP, a->vboC);
 }
@@ -312,7 +312,7 @@ static java::String operationName(Operation op)
 static int loopCount(Polygon2D* p)
 {
     if (!p) return 0;
-    return (int)p->loops.size();
+    return (int)p->getLoops().size();
 }
 
 static java::String buildHudLine1(const App* a)
@@ -357,17 +357,17 @@ static int countPairedVertices(_Polygon2DWA* polygon)
 {
     if (!polygon) return 0;
     int paired = 0;
-    for (long int i = 0; i < polygon->loops.size(); ++i) {
-        _Polygon2DContourWA* loop = polygon->loops.get(i);
-        if (!loop || !loop->vertices.getHead()) continue;
-        _DoubleLinkedListNode<_VertexNode2D>* head = loop->vertices.getHead();
+    for (long int i = 0; i < polygon->getLoops().size(); ++i) {
+        _Polygon2DContourWA* loop = polygon->getLoops().get(i);
+        if (!loop || !loop->getVertices().getHead()) continue;
+        _DoubleLinkedListNode<_VertexNode2D>* head = loop->getVertices().getHead();
         _DoubleLinkedListNode<_VertexNode2D>* cursor = head;
         int guard = 0;
         do {
-            if (cursor->data.pairNode != 0) paired++;
-            cursor = cursor->next;
+            if (cursor->getData().getPairNode() != 0) paired++;
+            cursor = cursor->getNext();
             guard++;
-        } while (cursor != head && guard <= loop->vertices.size() + 1);
+        } while (cursor != head && guard <= loop->getVertices().size() + 1);
     }
     return paired / 2;
 }
@@ -386,25 +386,25 @@ static void drawPolygonWA(App* a, const Matrix4x4d& mvp, _Polygon2DWA* polygon,
         glUniformMatrix4fv(mvpLoc, 1, GL_FALSE, mm);
     }
     glBindVertexArray(a->vao);
-    for (long int i = 0; i < polygon->loops.size(); ++i) {
-        _Polygon2DContourWA* contour = polygon->loops.get(i);
-        if (!contour || !contour->vertices.getHead()) continue;
+    for (long int i = 0; i < polygon->getLoops().size(); ++i) {
+        _Polygon2DContourWA* contour = polygon->getLoops().get(i);
+        if (!contour || !contour->getVertices().getHead()) continue;
         java::ArrayList<float> linePos, lineCol, pointPos, pointCol;
-        _DoubleLinkedListNode<_VertexNode2D>* head = contour->vertices.getHead();
+        _DoubleLinkedListNode<_VertexNode2D>* head = contour->getVertices().getHead();
         _DoubleLinkedListNode<_VertexNode2D>* cursor = head;
         do {
-            _DoubleLinkedListNode<_VertexNode2D>* next = cursor->next;
-            push3(linePos, (float)(cursor->data.x + tx), 0.0f, (float)(cursor->data.y + tz));
+            _DoubleLinkedListNode<_VertexNode2D>* next = cursor->getNext();
+            push3(linePos, (float)(cursor->getData().getX() + tx), 0.0f, (float)(cursor->getData().getY() + tz));
             push3(lineCol, lineR, lineG, lineB);
-            push3(linePos, (float)(next->data.x + tx), 0.0f, (float)(next->data.y + tz));
+            push3(linePos, (float)(next->getData().getX() + tx), 0.0f, (float)(next->getData().getY() + tz));
             push3(lineCol, lineR, lineG, lineB);
 
-            float pr = (cursor->data.pairNode == 0) ? pointR : 0.15f;
-            float pg = (cursor->data.pairNode == 0) ? pointG : 0.85f;
-            float pb = (cursor->data.pairNode == 0) ? 0.45f : 0.25f;
-            push3(pointPos, (float)(cursor->data.x + tx), 0.0f, (float)(cursor->data.y + tz));
+            float pr = (cursor->getData().getPairNode() == 0) ? pointR : 0.15f;
+            float pg = (cursor->getData().getPairNode() == 0) ? pointG : 0.85f;
+            float pb = (cursor->getData().getPairNode() == 0) ? 0.45f : 0.25f;
+            push3(pointPos, (float)(cursor->getData().getX() + tx), 0.0f, (float)(cursor->getData().getY() + tz));
             push3(pointCol, pr, pg, pb);
-            cursor = cursor->next;
+            cursor = cursor->getNext();
         } while (cursor != head);
 
         glBindBuffer(GL_ARRAY_BUFFER, a->vboP);

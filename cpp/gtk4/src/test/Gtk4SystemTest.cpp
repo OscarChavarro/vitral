@@ -6,17 +6,17 @@ TEST(Gtk4SystemTest, LettersDigitsUnicodeAndModifiers)
     const auto mods = static_cast<GdkModifierType>(GDK_CONTROL_MASK | GDK_ALT_MASK | GDK_SHIFT_MASK);
     for (int i = 0; i < 26; ++i) {
         KeyEvent lower = Gtk4System::keyEvent(GDK_KEY_a + i, mods);
-        EXPECT_EQ(KeyEvent::KEY_a + i, lower.keycode);
-        EXPECT_EQ('a' + i, lower.unicodeId);
-        EXPECT_EQ(KeyEvent::MASK_CTRL | KeyEvent::MASK_ALT | KeyEvent::MASK_SHIFT, lower.modifierMask);
-        EXPECT_EQ(KeyEvent::KEY_A + i, Gtk4System::keyEvent(GDK_KEY_A + i, static_cast<GdkModifierType>(0)).keycode);
+        EXPECT_EQ(KeyEvent::KEY_a + i, lower.getKeycode());
+        EXPECT_EQ('a' + i, lower.getUnicodeId());
+        EXPECT_EQ(KeyEvent::MASK_CTRL | KeyEvent::MASK_ALT | KeyEvent::MASK_SHIFT, lower.getModifierMask());
+        EXPECT_EQ(KeyEvent::KEY_A + i, Gtk4System::keyEvent(GDK_KEY_A + i, static_cast<GdkModifierType>(0)).getKeycode());
     }
     for (int i = 0; i < 10; ++i)
-        EXPECT_EQ(KeyEvent::KEY_0 + i, Gtk4System::keyEvent(GDK_KEY_0 + i, mods).keycode);
+        EXPECT_EQ(KeyEvent::KEY_0 + i, Gtk4System::keyEvent(GDK_KEY_0 + i, mods).getKeycode());
     KeyEvent unicode = Gtk4System::keyEvent(GDK_KEY_eacute, static_cast<GdkModifierType>(0));
-    EXPECT_EQ(int(KeyEvent::KEY_NONE), unicode.keycode);
-    EXPECT_EQ(0, unicode.unicodeId); // KeyEvent stores an ASCII char.
-    EXPECT_EQ(0, unicode.modifierMask);
+    EXPECT_EQ(int(KeyEvent::KEY_NONE), unicode.getKeycode());
+    EXPECT_EQ(0, unicode.getUnicodeId()); // KeyEvent stores an ASCII char.
+    EXPECT_EQ(0, unicode.getModifierMask());
 }
 
 TEST(Gtk4SystemTest, FunctionNavigationAndEditingKeys)
@@ -24,7 +24,7 @@ TEST(Gtk4SystemTest, FunctionNavigationAndEditingKeys)
     const auto mods = static_cast<GdkModifierType>(0);
     for (int i = 0; i < 12; ++i) {
         SCOPED_TRACE(i);
-        EXPECT_EQ(KeyEvent::KEY_F1 + i, Gtk4System::keyEvent(GDK_KEY_F1 + i, mods).keycode);
+        EXPECT_EQ(KeyEvent::KEY_F1 + i, Gtk4System::keyEvent(GDK_KEY_F1 + i, mods).getKeycode());
     }
     const int keys[][2] = {
         {GDK_KEY_Escape, KeyEvent::KEY_ESC}, {GDK_KEY_Delete, KeyEvent::KEY_DELETE},
@@ -50,7 +50,7 @@ TEST(Gtk4SystemTest, FunctionNavigationAndEditingKeys)
     };
     for (const auto& key : keys) {
         SCOPED_TRACE(key[0]);
-        EXPECT_EQ(key[1], Gtk4System::keyEvent(key[0], mods).keycode);
+        EXPECT_EQ(key[1], Gtk4System::keyEvent(key[0], mods).getKeycode());
     }
 }
 

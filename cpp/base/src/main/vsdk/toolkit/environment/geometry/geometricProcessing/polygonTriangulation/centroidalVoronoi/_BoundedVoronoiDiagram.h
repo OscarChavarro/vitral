@@ -151,7 +151,7 @@ private:
    */
   void tagNeighborsBlind(const Edge& constraint)
   {
-    FaceHandle seed = constraint.first;
+    FaceHandle seed = constraint.getFirst();
 
     if(!cdt.isInfinite(seed)
        && !seed->isBlind()
@@ -262,7 +262,7 @@ private:
   {
     const _PlanarSegment segment = cdt.segment(constraint);
     Point point;
-    _PlanarConstructions::intersect(line, _PlanarLine(segment.source, segment.target), point);
+    _PlanarConstructions::intersect(line, _PlanarLine(segment.getSource(), segment.getTarget()), point);
     return point;
   }
 

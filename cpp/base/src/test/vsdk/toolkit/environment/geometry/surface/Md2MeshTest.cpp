@@ -10,7 +10,7 @@ static void buildAnimated(Md2Mesh &mesh) {
     // text of java::String ends at the first zero
     static const char *const NAMES[6] = {"stand1\0\0ab", "stand2", "stand10", "run1", "run2 ", "death"};
     for ( int i = 0; i < 6; i++ ) {
-        mesh.frameNames.add(NAMES[i]);
+        mesh.getFrameNames().add(NAMES[i]);
     }
 }
 
@@ -106,14 +106,14 @@ TEST(Md2MeshTest, given_aFrame_when_exported_then_itIsAMeshWithItsPositions) {
         textureIndexes.add(7 + i);
     }
     Md2Mesh mesh;
-    mesh.frameVertices.add(zeros);
-    mesh.frameVertices.add(positions);
-    mesh.numTriangles = 1;
+    mesh.getFrameVertices().add(zeros);
+    mesh.getFrameVertices().add(positions);
+    mesh.setNumTriangles(1);
 
     // Action
     TriangleMesh *withoutTriangles = mesh.exportToTriangleMesh(1);
-    mesh.triangles.add(vertexIndexes);
-    mesh.triangles.add(textureIndexes);
+    mesh.getTriangles().add(vertexIndexes);
+    mesh.getTriangles().add(textureIndexes);
     TriangleMesh *exported = mesh.exportToTriangleMesh(1);
     TriangleMesh *before = mesh.exportToTriangleMesh(-1);
     TriangleMesh *after = mesh.exportToTriangleMesh(2);

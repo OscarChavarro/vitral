@@ -29,13 +29,13 @@ MeshKeyboardInteractionTechniques::~MeshKeyboardInteractionTechniques()
 
 bool MeshKeyboardInteractionTechniques::processKeyPressedEvent(const KeyEvent& event)
 {
-    if ( event.keycode == KeyEvent::KEY_ESC ) {
+    if ( event.getKeycode() == KeyEvent::KEY_ESC ) {
         if ( shouldClose != 0 ) {
             *shouldClose = true;
         }
         return true;
     }
-    if ( event.keycode == KeyEvent::KEY_I ) {
+    if ( event.getKeycode() == KeyEvent::KEY_I ) {
         std::printf("%s\n", model->getQualitySelection()->toString().c_str());
         return true;
     }

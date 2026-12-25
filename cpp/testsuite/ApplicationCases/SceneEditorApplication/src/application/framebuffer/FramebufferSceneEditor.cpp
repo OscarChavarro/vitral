@@ -465,7 +465,7 @@ void FramebufferSceneEditor::layout()
     if ( !model->getGuiState()->isFullScreenGuiMode() ) {
         top = menuBar.layout(surface, theme, 0, 0, width);
         top += toolBar.layout(surface, theme, 0, top, width);
-        statusHeight = surface.fontHeight() + 2 * theme.shadowThickness + 8;
+        statusHeight = surface.fontHeight() + 2 * theme.getShadowThickness() + 8;
     }
     else {
         menuBar.deactivate();
@@ -511,7 +511,7 @@ void FramebufferSceneEditor::drawStatus()
         return;
     }
     FramebufferPainter painter(surface, theme);
-    int t = theme.shadowThickness;
+    int t = theme.getShadowThickness();
     int width = surface.width();
     surface.beginDrawing();
     painter.panel(0, statusY, width, statusHeight, true, false);
@@ -520,7 +520,7 @@ void FramebufferSceneEditor::drawStatus()
     surface.setClip(2 * t + 2, statusY, width - 4 * t - 4, statusHeight);
     surface.text(2 * t + 2 + surface.fontWidth() / 2,
                  statusY + (statusHeight - surface.fontHeight()) / 2,
-                 status.c_str(), theme.text);
+                 status.c_str(), theme.getText());
     surface.resetClip();
     surface.endDrawing();
 }
@@ -641,7 +641,7 @@ int FramebufferSceneEditor::run()
     redrawAll();
     FramebufferEvent event;
     while ( running && waitEvent(event) ) {
-        if ( event.type != FramebufferEvent::Type::NoEvent ) {
+        if ( event.getType() != FramebufferEvent::Type::NoEvent ) {
             handle(event);
         }
         // Quitting does not draw the pending repaint.
@@ -709,37 +709,37 @@ void FramebufferSceneEditor::updateInteractiveGesture()
 void FramebufferSceneEditor::handle(const FramebufferEvent& event)
 {
     bool fullScreen = model->getGuiState()->isFullScreenGuiMode();
-    if ( event.message != nullptr ) {
-        if ( event.type == FramebufferEvent::Type::Resized ) {
+    if ( event.getMessage() != nullptr ) {
+        if ( event.getType() == FramebufferEvent::Type::Resized ) {
             // redrawAll() draws it on the new surface.
-            status = java::String(event.message);
+            status = java::String(event.getMessage());
         }
         else {
-            showStatus(java::String(event.message));
+            showStatus(java::String(event.getMessage()));
         }
     }
-    switch ( event.type ) {
+    switch ( event.getType() ) {
       case FramebufferEvent::Type::Resized:
         layout();
         redrawAll();
         return;
       case FramebufferEvent::Type::KeyPressed:
         if ( (menuBar.isActive() || !fullScreen) &&
-             menuBar.keyPressed(event.key) ) {
+             menuBar.keyPressed(event.getKey()) ) {
             chosen(menuBar.takeChosen());
             return;
         }
-        if ( !menuBar.isActive() && event.key.keycode == KeyEvent::KEY_SPACE && event.key.modifierMask == 0 ) {
+        if ( !menuBar.isActive() && event.getKey().getKeycode() == KeyEvent::KEY_SPACE && event.getKey().getModifierMask() == 0 ) {
             showStatus(java::String(renderer->nextDitheringMode(surface.bitsPerPixel())));
             repaintPending = true;
             drawViewports();
             return;
         }
-        techniques->processKeyPressedEvent(event.key);
+        techniques->processKeyPressedEvent(event.getKey());
         return;
       case FramebufferEvent::Type::KeyReleased:
         if ( !menuBar.isActive() ) {
-            techniques->processKeyReleasedEvent(event.key);
+            techniques->processKeyReleasedEvent(event.getKey());
         }
         return;
       default:
@@ -764,7 +764,7 @@ void FramebufferSceneEditor::handleMouse(const FramebufferEvent& event)
         if ( tag >= 0 && tag < panelCommands.size() ) {
             executeCommand(panelCommands.get(tag)->getId());
         }
-        else if ( event.type == FramebufferEvent::Type::MouseMoved &&
+        else if ( event.getType() == FramebufferEvent::Type::MouseMoved &&
                   sidePanel.getHovered() >= 0 ) {
             WidgetCommand* command = panelCommands.get(sidePanel.getHovered());
             java::String text = command->getBriefDescription();
@@ -777,7 +777,7 @@ void FramebufferSceneEditor::handleMouse(const FramebufferEvent& event)
         if ( index >= 0 && index < static_cast<int>(toolCommands.size()) ) {
             executeCommand(toolCommands.get(index)->getId());
         }
-        else if ( event.type == FramebufferEvent::Type::MouseMoved &&
+        else if ( event.getType() == FramebufferEvent::Type::MouseMoved &&
                   toolBar.getHovered() >= 0 ) {
             WidgetCommand* command = toolCommands.get(toolBar.getHovered());
             java::String text = command->getBriefDescription();
@@ -785,27 +785,27 @@ void FramebufferSceneEditor::handleMouse(const FramebufferEvent& event)
         }
         return;
     }
-    int x = event.mouse.getX();
-    int y = event.mouse.getY();
+    int x = event.getMouse().getX();
+    int y = event.getMouse().getY();
     bool inside = x >= areaX && y >= areaY && x < areaX + areaWidth &&
         y < areaY + areaHeight;
     if ( !inside && !buttonDown ) {
         return;
     }
     // The drawing area takes canvas coordinates.
-    MouseEvent canvas = event.mouse;
+    MouseEvent canvas = event.getMouse();
     canvas.setX(x - areaX);
     canvas.setY(y - areaY);
     int buttons = MouseEvent::BUTTON1_DOWN_MASK | MouseEvent::BUTTON2_DOWN_MASK |
         MouseEvent::BUTTON3_DOWN_MASK;
-    switch ( event.type ) {
+    switch ( event.getType() ) {
       case FramebufferEvent::Type::MousePressed:
         buttonDown = true;
         pressMoved = false;
         techniques->processMousePressedEvent(canvas);
         return;
       case FramebufferEvent::Type::MouseMoved:
-        if ( event.mouse.getModifiers() & buttons ) {
+        if ( event.getMouse().getModifiers() & buttons ) {
             pressMoved = true;
             techniques->processMouseDraggedEvent(canvas);
         }
@@ -820,7 +820,7 @@ void FramebufferSceneEditor::handleMouse(const FramebufferEvent& event)
         if ( !pressMoved ) {
             techniques->processMouseClickedEvent(canvas);
         }
-        buttonDown = (event.mouse.getModifiers() & buttons) != 0;
+        buttonDown = (event.getMouse().getModifiers() & buttons) != 0;
         return;
       case FramebufferEvent::Type::MouseWheel:
         techniques->processMouseWheelEvent(canvas);

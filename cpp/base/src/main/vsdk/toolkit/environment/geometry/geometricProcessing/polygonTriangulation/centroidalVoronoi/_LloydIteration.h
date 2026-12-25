@@ -106,7 +106,7 @@ public:
   {
     frozenPoints.clear();
     for(long i = 0; i < points.size(); ++i)
-      frozenPoints.add(_PlanarPointKey{points.get(i).x, points.get(i).y});
+      frozenPoints.add(_PlanarPointKey{points.get(i).x(), points.get(i).y()});
   }
 
   /**
@@ -130,7 +130,7 @@ public:
       ++vit )
     {
       if(!cdt.areThereIncidentConstraints(vit) &&
-         !frozenPoints.contains(_PlanarPointKey{vit->point().x, vit->point().y}))
+         !frozenPoints.contains(_PlanarPointKey{vit->point().x(), vit->point().y()}))
         movingVertices.add(vit);
     }
 

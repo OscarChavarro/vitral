@@ -24,10 +24,22 @@ public:
                type == Type::MouseWheel;
     }
 
+private:
     Type type;
     KeyEvent key;
     MouseEvent mouse;
     const char *message;
+
+public:
+    Type getType() const { return type; }
+    void setType(Type value) { type = value; }
+    const KeyEvent &getKey() const { return key; }
+    void setKey(const KeyEvent &value) { key = value; }
+    const MouseEvent &getMouse() const { return mouse; }
+    MouseEvent &getMouse() { return mouse; }
+    void setMouse(const MouseEvent &value) { mouse = value; }
+    const char *getMessage() const { return message; }
+    void setMessage(const char *value) { message = value; }
 };
 
 #endif

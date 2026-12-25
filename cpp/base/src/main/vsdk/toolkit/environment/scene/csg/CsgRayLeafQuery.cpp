@@ -25,11 +25,11 @@ RaySolidQueryStatus CsgRayLeafQuery::query(const CsgExpression& expression, cons
         !java::Double::isFinite(origin.z()) || !java::Double::isFinite(direction.x()) ||
         !java::Double::isFinite(direction.y()) || !java::Double::isFinite(direction.z()) ||
         (direction.x()==0 && direction.y()==0 && direction.z()==0) ||
-        java::Double::isNaN(query.minT) || java::Double::isNaN(query.maxT) || query.minT>=query.maxT ||
-        query.minimumChordSquared!=0 || query.minimumExteriorApproach!=java::Double::NEGATIVE_INFINITY)
+        java::Double::isNaN(query.getMinT()) || java::Double::isNaN(query.getMaxT()) || query.getMinT()>=query.getMaxT() ||
+        query.getMinimumChordSquared()!=0 || query.getMinimumExteriorApproach()!=java::Double::NEGATIVE_INFINITY)
         return RaySolidQueryStatus::InvalidInput;
-    workspace.path.clear();
-    const RaySolidQueryStatus status=collect(expression,ray,query,workspace.path,result);
+    workspace.getPath().clear();
+    const RaySolidQueryStatus status=collect(expression,ray,query,workspace.getPath(),result);
     if (status!=RaySolidQueryStatus::Supported) result.clear();
     return status;
 }
@@ -73,13 +73,13 @@ RaySolidQueryStatus CsgRayLeafQuery::collect(const CsgExpression& expression, co
             else status=operand->classifyRay(ray,query,leaf->getClassification());
             if (status==RaySolidQueryStatus::Supported) {
                 const RaySolidClassification& classification=leaf->getClassification();
-                if (classification.insideSegments.size()!=classification.boundaries.size()+1)
+                if (classification.getInsideSegments().size()!=classification.getBoundaries().size()+1)
                     status=RaySolidQueryStatus::Indeterminate;
-                for (long int k=0;status==RaySolidQueryStatus::Supported && k<classification.boundaries.size();++k) {
-                    const double t=classification.boundaries.get(k).t;
-                    if (!classification.boundaries.get(k).geometry || !java::Double::isFinite(t) ||
-                        t<query.minT || t>query.maxT || (k>0 && t<classification.boundaries.get(k-1).t) ||
-                        classification.insideSegments.get(k)==classification.insideSegments.get(k+1))
+                for (long int k=0;status==RaySolidQueryStatus::Supported && k<classification.getBoundaries().size();++k) {
+                    const double t=classification.getBoundaries().get(k).getT();
+                    if (!classification.getBoundaries().get(k).getGeometry() || !java::Double::isFinite(t) ||
+                        t<query.getMinT() || t>query.getMaxT() || (k>0 && t<classification.getBoundaries().get(k-1).getT()) ||
+                        classification.getInsideSegments().get(k)==classification.getInsideSegments().get(k+1))
                         status=RaySolidQueryStatus::Indeterminate;
                 }
             }

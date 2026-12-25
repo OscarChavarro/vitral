@@ -62,7 +62,7 @@ TEST(CsgCrossingMembershipFilterTest, PovHeuristicKeepsUnionInternalSurfaces) {
     ASSERT_EQ(RaySolidQueryStatus::Supported, status2);
     ASSERT_EQ(2,events.size());
     EXPECT_DOUBLE_EQ(3.5,events.getT(0)); EXPECT_DOUBLE_EQ(4,events.getT(1));
-    EXPECT_EQ(1,events.get(0)->leafIndex); EXPECT_EQ(0,events.get(1)->leafIndex);
+    EXPECT_EQ(1,events.get(0)->getLeafIndex()); EXPECT_EQ(0,events.get(1)->getLeafIndex());
 
     // Action
     const RaySolidQueryStatus status3 = CsgCrossingMembershipFilter::select(
@@ -73,7 +73,7 @@ TEST(CsgCrossingMembershipFilterTest, PovHeuristicKeepsUnionInternalSurfaces) {
     ASSERT_EQ(2,events.size());
     EXPECT_DOUBLE_EQ(2,events.getT(0)); EXPECT_DOUBLE_EQ(3.5,events.getT(1));
     const CsgRayEventReference* hole=events.get(1);
-    EXPECT_TRUE(events.getLeaves().get(hole->leafIndex)->getClassification().boundaries.get(hole->boundaryIndex).normalReversed);
+    EXPECT_TRUE(events.getLeaves().get(hole->getLeafIndex())->getClassification().getBoundaries().get(hole->getBoundaryIndex()).isNormalReversed());
 }
 
 TEST(CsgCrossingMembershipFilterTest, BoundaryMembershipKeepsCoincidentFacesAndUncertaintyFails) {
@@ -112,7 +112,7 @@ TEST(CsgCrossingMembershipFilterTest, BoundaryMembershipKeepsCoincidentFacesAndU
     ASSERT_EQ(RaySolidQueryStatus::Supported, status1);
     ASSERT_EQ(4,events.size());
     EXPECT_DOUBLE_EQ(2,events.getT(0)); EXPECT_DOUBLE_EQ(2,events.getT(1));
-    EXPECT_EQ(0,events.get(0)->leafIndex); EXPECT_EQ(1,events.get(1)->leafIndex);
+    EXPECT_EQ(0,events.get(0)->getLeafIndex()); EXPECT_EQ(1,events.get(1)->getLeafIndex());
 
     // Action
     const RaySolidQueryStatus status2 = CsgCrossingMembershipFilter::select(

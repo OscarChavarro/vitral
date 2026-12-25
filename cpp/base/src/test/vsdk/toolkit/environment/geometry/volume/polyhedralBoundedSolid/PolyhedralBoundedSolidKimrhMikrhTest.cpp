@@ -29,13 +29,13 @@ TEST(PolyhedralBoundedSolidKimrhMikrhTest, given_boxSolid_when_lkimrh_then_faceI
     SolidPtr solid = createUnitBox();
     _PolyhedralBoundedSolidFace* face1 = solid->getPolygonsList().get(0);
     _PolyhedralBoundedSolidFace* face2 = solid->getPolygonsList().get(1);
-    _PolyhedralBoundedSolidLoop* migratedLoop = face2->boundariesList.get(0);
+    _PolyhedralBoundedSolidLoop* migratedLoop = face2->getBoundariesList().get(0);
     _PolyhedralBoundedSolidHalfEdge* migratedHalfEdge =
-        migratedLoop->boundaryStartHalfEdge;
+        migratedLoop->getBoundaryStartHalfEdge();
     int faceCountBefore = solid->getPolygonsList().size();
-    int face1LoopsBefore = face1->boundariesList.size();
-    int face2LoopsBefore = face2->boundariesList.size();
-    int removedFaceId = face2->id;
+    int face1LoopsBefore = face1->getBoundariesList().size();
+    int face2LoopsBefore = face2->getBoundariesList().size();
+    int removedFaceId = face2->getId();
 
     // Action
     Euler::lkimrh(solid.get(), face1, face2);
@@ -43,10 +43,10 @@ TEST(PolyhedralBoundedSolidKimrhMikrhTest, given_boxSolid_when_lkimrh_then_faceI
     // Assert
     EXPECT_EQ(faceCountBefore - 1, solid->getPolygonsList().size());
     EXPECT_EQ(nullptr, solid->findFace(removedFaceId));
-    EXPECT_EQ(face1LoopsBefore + face2LoopsBefore, face1->boundariesList.size());
-    EXPECT_EQ(face1, migratedHalfEdge->parentLoop->parentFace);
-    EXPECT_NE(migratedLoop, migratedHalfEdge->parentLoop);
-    EXPECT_TRUE(face1->boundariesList.contains(migratedHalfEdge->parentLoop));
+    EXPECT_EQ(face1LoopsBefore + face2LoopsBefore, face1->getBoundariesList().size());
+    EXPECT_EQ(face1, migratedHalfEdge->getParentLoop()->getParentFace());
+    EXPECT_NE(migratedLoop, migratedHalfEdge->getParentLoop());
+    EXPECT_TRUE(face1->getBoundariesList().contains(migratedHalfEdge->getParentLoop()));
 }
 
 TEST(PolyhedralBoundedSolidKimrhMikrhTest, given_faceWithInnerLoop_when_lmikrh_then_innerLoopBecomesNewFaceOuterLoop)
@@ -59,7 +59,7 @@ TEST(PolyhedralBoundedSolidKimrhMikrhTest, given_faceWithInnerLoop_when_lmikrh_t
     // C++ note: Java promotes the former loop of the second face, which it
     // keeps alive; here that loop is retired, so its replacement is used
     _PolyhedralBoundedSolidLoop* loopToPromote =
-        face1->boundariesList.get(face1->boundariesList.size() - 1);
+        face1->getBoundariesList().get(face1->getBoundariesList().size() - 1);
     int facesAfterLkimrh = solid->getPolygonsList().size();
     int newFaceId = solid->getMaxFaceId() + 1;
 
@@ -69,10 +69,10 @@ TEST(PolyhedralBoundedSolidKimrhMikrhTest, given_faceWithInnerLoop_when_lmikrh_t
 
     // Assert
     ASSERT_NE(nullptr, newFace);
-    EXPECT_EQ(newFaceId, newFace->id);
+    EXPECT_EQ(newFaceId, newFace->getId());
     EXPECT_EQ(facesAfterLkimrh + 1, solid->getPolygonsList().size());
-    EXPECT_EQ(newFace, loopToPromote->parentFace);
-    ASSERT_EQ(1, newFace->boundariesList.size());
-    EXPECT_EQ(loopToPromote, newFace->boundariesList.get(0));
-    EXPECT_FALSE(face1->boundariesList.contains(loopToPromote));
+    EXPECT_EQ(newFace, loopToPromote->getParentFace());
+    ASSERT_EQ(1, newFace->getBoundariesList().size());
+    EXPECT_EQ(loopToPromote, newFace->getBoundariesList().get(0));
+    EXPECT_FALSE(face1->getBoundariesList().contains(loopToPromote));
 }

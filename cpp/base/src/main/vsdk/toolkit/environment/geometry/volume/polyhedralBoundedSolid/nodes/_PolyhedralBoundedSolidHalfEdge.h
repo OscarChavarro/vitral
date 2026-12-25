@@ -28,11 +28,13 @@ public:
         listIndex = index;
     }
 
-public:
+private:
     _PolyhedralBoundedSolidLoop* parentLoop;
     _PolyhedralBoundedSolidEdge* parentEdge;
     _PolyhedralBoundedSolidVertex* startingVertex;
     int id;
+
+public:
 
     _PolyhedralBoundedSolidHalfEdge(_PolyhedralBoundedSolidVertex* v, _PolyhedralBoundedSolidLoop* parentLoop);
 
@@ -45,6 +47,15 @@ public:
     @return a description of the node, as Java `toString`
     */
     java::String toString();
+
+    _PolyhedralBoundedSolidLoop *getParentLoop() const { return parentLoop; }
+    void setParentLoop(_PolyhedralBoundedSolidLoop *value) { parentLoop = value; }
+    _PolyhedralBoundedSolidEdge *getParentEdge() const { return parentEdge; }
+    void setParentEdge(_PolyhedralBoundedSolidEdge *value) { parentEdge = value; }
+    _PolyhedralBoundedSolidVertex *getStartingVertex() const { return startingVertex; }
+    void setStartingVertex(_PolyhedralBoundedSolidVertex *value) { startingVertex = value; }
+    int getId() const { return id; }
+    void setId(int value) { id = value; }
 };
 
 #endif

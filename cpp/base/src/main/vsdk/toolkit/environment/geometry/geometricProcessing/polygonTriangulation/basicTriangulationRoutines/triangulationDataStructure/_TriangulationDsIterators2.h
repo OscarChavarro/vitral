@@ -49,13 +49,13 @@ _TriangulationDsEdgeIterator2<Tds>::
 _TriangulationDsEdgeIterator2(const Tds * tds)
  :  dataStructure(tds)
 {
-  edge.second = 0;
+  edge.setSecond(0);
   if (dataStructure->dimension()<= 0) {
     pos = dataStructure->faces().end();       // there is no edge
     return;
   }
   pos = dataStructure->faces().begin();
-  if (dataStructure->dimension() == 1) edge.second = 2;
+  if (dataStructure->dimension() == 1) edge.setSecond(2);
     while ( pos != dataStructure->faces().end() && !associatedEdge())
       increment();
 }
@@ -66,8 +66,8 @@ _TriangulationDsEdgeIterator2(const Tds * tds, int )
   : dataStructure(tds)
 {
   pos = tds->faces().end();
-  edge.second = 0;
-  if (dataStructure->dimension() == 1) {edge.second = 2;}
+  edge.setSecond(0);
+  if (dataStructure->dimension() == 1) {edge.setSecond(2);}
 }
 
 template<class Tds>
@@ -76,7 +76,7 @@ bool
 _TriangulationDsEdgeIterator2<Tds>::
 operator==(const EdgeIterator& fi) const
 {
-  return dataStructure == fi.dataStructure  && pos == fi.pos  && edge.second == fi.edge.second;
+  return dataStructure == fi.dataStructure  && pos == fi.pos  && edge.getSecond() == fi.edge.getSecond();
 }
 
 template<class Tds>
@@ -86,8 +86,8 @@ _TriangulationDsEdgeIterator2<Tds>::
 increment()
 {
   if (dataStructure->dimension() == 1) ++pos;
-  else  if (edge.second == 2) {edge.second =  0; ++pos;}
-  else       edge.second += 1;
+  else  if (edge.getSecond() == 2) {edge.setSecond(0); ++pos;}
+  else       edge.setSecond(edge.getSecond() + 1);
   return;
 }
 
@@ -98,7 +98,7 @@ _TriangulationDsEdgeIterator2<Tds>::
 associatedEdge()
 {
   if (dataStructure->dimension() == 1) {return true;}
-  return FaceHandle(pos) < pos->neighbor(edge.second);
+  return FaceHandle(pos) < pos->neighbor(edge.getSecond());
 }
 
 template<class Tds>
@@ -118,7 +118,7 @@ typename _TriangulationDsEdgeIterator2<Tds>::Edge&
 _TriangulationDsEdgeIterator2<Tds>::
 operator*() const
 {
-  edge.first = pos;
+  edge.setFirst(pos);
   return edge;
 }
 

@@ -44,8 +44,8 @@ twoFaces(GalerkinTestScene *scene, GalerkinSolver *solver, GalerkinBasisType bas
     scene->addRectangle(Vector3Dd(0, 0, 1), Vector3Dd(2, 0, 0), Vector3Dd(1, 2, 0), 0.5, M_PI);
     scene->groupFaces(1);
     scene->bind(solver);
-    solver->getState()->basisType = basis;
-    solver->getState()->clustered = 1;
+    solver->getState()->setBasisType(basis);
+    solver->getState()->setClustered(1);
     solver->initialize();
 }
 
@@ -132,7 +132,7 @@ TEST(GalerkinElementTest, pushToTheChildrenKeepsTheRadianceOfEveryPoint) {
                 for ( int i = 0; i < 4; i++ ) {
                     const Vector2Dd p(0.1 + 0.2 * i, 0.3 - 0.05 * i);
                     const Vector2Dd q = child->getTransformToParent()->transformPoint(p);
-                    EXPECT_NEAR(valueAt(element, q.x, q.y), valueAt(child, p.x, p.y), 1.0e-6);
+                    EXPECT_NEAR(valueAt(element, q.x(), q.y()), valueAt(child, p.x(), p.y()), 1.0e-6);
                 }
             }
         }
@@ -184,8 +184,8 @@ TEST(GalerkinElementTest, aSubdividedElementIsFourQuartersOfIt) {
 
             // The leaf that holds the point (0.3, 0.2) of the child is the child
             const Vector2Dd inParent = child->getTransformToParent()->transformPoint(Vector2Dd(0.3, 0.2));
-            double u = inParent.x;
-            double v = inParent.y;
+            double u = inParent.x();
+            double v = inParent.y();
             EXPECT_TRUE(element->regularLeafAtPoint(&u, &v) == child);
             EXPECT_NEAR(0.3, u, 1.0e-12);
             EXPECT_NEAR(0.2, v, 1.0e-12);
@@ -201,7 +201,7 @@ TEST(GalerkinElementTest, aClusterHasTheCornersOfItsBox) {
     GalerkinTestScene scene;
     GalerkinSolver solver;
     twoFaces(&scene, &solver, GalerkinBasisType::GALERKIN_CONSTANT);
-    GalerkinElement *cluster = solver.getState()->topCluster;
+    GalerkinElement *cluster = solver.getState()->getTopCluster();
 
     // Act
     Vector3Dd corners[8];
@@ -231,7 +231,7 @@ TEST(GalerkinElementTest, theLinksAreCountedByTheKindOfTheirEnds) {
     GalerkinSolver solver;
     twoFaces(&scene, &solver, GalerkinBasisType::GALERKIN_CONSTANT);
     GalerkinState *state = solver.getState();
-    GalerkinElement *cluster = state->topCluster;
+    GalerkinElement *cluster = state->getTopCluster();
     GalerkinElement *surface = state->topLevelElement(0);
     const int all = Interaction::getNumberOfInteractions();
     const int clusterToCluster = Interaction::getNumberOfClusterToClusterInteractions();
@@ -267,7 +267,7 @@ TEST(GalerkinElementTest, theBasisChangesOnlyWithoutElements) {
     GalerkinTestScene scene;
     GalerkinSolver solver;
     twoFaces(&scene, &solver, GalerkinBasisType::GALERKIN_CONSTANT);
-    solver.getState()->basisType = GalerkinBasisType::GALERKIN_LINEAR;
+    solver.getState()->setBasisType(GalerkinBasisType::GALERKIN_LINEAR);
 
     // Act / Assert
     EXPECT_ANY_THROW(solver.getState()->prepareElements());

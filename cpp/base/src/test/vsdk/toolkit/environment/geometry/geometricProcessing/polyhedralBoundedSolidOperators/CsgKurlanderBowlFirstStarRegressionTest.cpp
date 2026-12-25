@@ -90,13 +90,13 @@ PolyhedralBoundedSolid* createClosedDoubleWalkStarLamina()
 
 double loopAreaMagnitude(_PolyhedralBoundedSolidLoop* loop)
 {
-    _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+    _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
     _PolyhedralBoundedSolidHalfEdge* start = he;
     Vector3Dd normalAccumulator;
 
     do {
-        Vector3Dd p = he->startingVertex->position;
-        Vector3Dd q = he->next()->startingVertex->position;
+        Vector3Dd p = he->getStartingVertex()->getPosition();
+        Vector3Dd q = he->next()->getStartingVertex()->getPosition();
         normalAccumulator = normalAccumulator.add(Vector3Dd(
             (p.y() - q.y()) * (p.z() + q.z()),
             (p.z() - q.z()) * (p.x() + q.x()),
@@ -111,10 +111,10 @@ bool hasPreviousMatchingPosition(_PolyhedralBoundedSolidLoop* loop,
     const ToleranceContext& numericContext)
 {
     for ( long i = 0; i < currentIndex; i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* previous = loop->halfEdgesList.get(i);
+        _PolyhedralBoundedSolidHalfEdge* previous = loop->getHalfEdgesList().get(i);
         if ( PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
-                 previous->startingVertex->position,
-                 current->startingVertex->position, numericContext) ) {
+                 previous->getStartingVertex()->getPosition(),
+                 current->getStartingVertex()->getPosition(), numericContext) ) {
             return true;
         }
     }
@@ -125,8 +125,8 @@ int countUniqueLoopPositions(_PolyhedralBoundedSolidLoop* loop,
     const ToleranceContext& numericContext)
 {
     int uniqueCount = 0;
-    for ( long i = 0; i < loop->halfEdgesList.size(); i++ ) {
-        if ( !hasPreviousMatchingPosition(loop, i, loop->halfEdgesList.get(i),
+    for ( long i = 0; i < loop->getHalfEdgesList().size(); i++ ) {
+        if ( !hasPreviousMatchingPosition(loop, i, loop->getHalfEdgesList().get(i),
                  numericContext) ) {
             uniqueCount++;
         }
@@ -137,8 +137,8 @@ int countUniqueLoopPositions(_PolyhedralBoundedSolidLoop* loop,
 bool isZeroAreaClosedStarDoubleWalkLoop(_PolyhedralBoundedSolidLoop* loop,
     const ToleranceContext& numericContext)
 {
-    if ( loop == 0 || loop->boundaryStartHalfEdge == 0 ||
-         loop->halfEdgesList.size() < (STAR_VERTEX_COUNT - 1) * 2 ) {
+    if ( loop == 0 || loop->getBoundaryStartHalfEdge() == 0 ||
+         loop->getHalfEdgesList().size() < (STAR_VERTEX_COUNT - 1) * 2 ) {
         return false;
     }
     if ( loopAreaMagnitude(loop) > numericContext.bigEpsilon() ) {
@@ -153,8 +153,8 @@ int countZeroAreaClosedStarDoubleWalkLoops(PolyhedralBoundedSolid* solid,
     int count = 0;
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        for ( long j = 0; j < face->boundariesList.size(); j++ ) {
-            if ( isZeroAreaClosedStarDoubleWalkLoop(face->boundariesList.get(j),
+        for ( long j = 0; j < face->getBoundariesList().size(); j++ ) {
+            if ( isZeroAreaClosedStarDoubleWalkLoop(face->getBoundariesList().get(j),
                      numericContext) ) {
                 count++;
             }

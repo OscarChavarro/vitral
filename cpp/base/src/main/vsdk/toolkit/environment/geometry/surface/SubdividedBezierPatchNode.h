@@ -7,16 +7,31 @@
 // a leaf holds the four corners of a flat piece, an interior node the indices
 // of its two or four children in the tree's node list.
 class SubdividedBezierPatchNode {
-public:
+private:
     bool leaf;
     Vector3Dd center;
     double radiusSquared;
     Vector3Dd corners[4];
     long children[4];
     int childCount;
+
+public:
     SubdividedBezierPatchNode() : leaf(true), center(), radiusSquared(0), childCount(0)
     {
         for (int i = 0; i < 4; i++) children[i] = -1;
     }
+
+    bool isLeaf() const { return leaf; }
+    void setLeaf(bool value) { leaf = value; }
+    const Vector3Dd &getCenter() const { return center; }
+    void setCenter(const Vector3Dd &value) { center = value; }
+    double getRadiusSquared() const { return radiusSquared; }
+    void setRadiusSquared(double value) { radiusSquared = value; }
+    const Vector3Dd *getCorners() const { return corners; }
+    Vector3Dd *getCorners() { return corners; }
+    const long *getChildren() const { return children; }
+    long *getChildren() { return children; }
+    int getChildCount() const { return childCount; }
+    void setChildCount(int value) { childCount = value; }
 };
 #endif

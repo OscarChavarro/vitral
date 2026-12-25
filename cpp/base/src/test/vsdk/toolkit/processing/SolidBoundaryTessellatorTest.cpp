@@ -41,17 +41,17 @@ TEST(SolidBoundaryTessellatorTest, SphereMeshIsClosedOutwardAndOnTheSurface) {
     EXPECT_EQ(2, eulerCharacteristic);
     EXPECT_NEAR(4.0*M_PI/3.0, enclosedVolume, 0.03*4.0*M_PI/3.0);
     EXPECT_NEAR(4.0*M_PI, area, 0.05*4.0*M_PI);
-    EXPECT_EQ(0, report.midpointCrossings);
-    EXPECT_EQ(0, report.regionCrossings);
-    EXPECT_EQ(0, report.pointClassifiedLines);
-    EXPECT_EQ(report.triangles, mesh->getNumTriangles());
-    EXPECT_EQ(report.boundaryVertices + report.cellVertices, mesh->getNumVertices());
-    EXPECT_GT(report.boundaryVertices, 0.95*mesh->getNumVertices());
+    EXPECT_EQ(0, report.getMidpointCrossings());
+    EXPECT_EQ(0, report.getRegionCrossings());
+    EXPECT_EQ(0, report.getPointClassifiedLines());
+    EXPECT_EQ(report.getTriangles(), mesh->getNumTriangles());
+    EXPECT_EQ(report.getBoundaryVertices() + report.getCellVertices(), mesh->getNumVertices());
+    EXPECT_GT(report.getBoundaryVertices(), 0.95*mesh->getNumVertices());
 
     // Action / Assert
     for (int v = 0; v < mesh->getNumVertices(); v++) {
         const Vector3Dd p = TessellationMeshCheck::vertex(*mesh, v).subtract(ball.getPosition());
-        EXPECT_NEAR(1.0, p.length(), report.cellSize);
+        EXPECT_NEAR(1.0, p.length(), report.getCellSize());
         if (std::fabs(p.length() - 1.0) < 1e-9) onSurface++;
         // Vertex normals are the sphere's outward normals.
         const Vector3Dd n(normals.get(v*3), normals.get(v*3 + 1), normals.get(v*3 + 2));
@@ -59,7 +59,7 @@ TEST(SolidBoundaryTessellatorTest, SphereMeshIsClosedOutwardAndOnTheSurface) {
     }
 
     // Assert
-    EXPECT_EQ(report.boundaryVertices, onSurface);
+    EXPECT_EQ(report.getBoundaryVertices(), onSurface);
     delete mesh;
 }
 
@@ -84,8 +84,8 @@ TEST(SolidBoundaryTessellatorTest, CsgDifferenceKeepsTheCavity) {
         EXPECT_EQ(4, TessellationMeshCheck::eulerCharacteristic(*mesh)) << e;
         const double expected = 8.0 - 4.0*M_PI*0.216/3.0;
         EXPECT_NEAR(expected, TessellationMeshCheck::enclosedVolume(*mesh), 0.04*expected) << e;
-        EXPECT_EQ(0, report.regionCrossings) << e;
-        EXPECT_GT(report.exactCrossings, 0) << e;
+        EXPECT_EQ(0, report.getRegionCrossings()) << e;
+        EXPECT_GT(report.getExactCrossings(), 0) << e;
         delete mesh;
     }
 }
@@ -117,7 +117,7 @@ TEST(SolidBoundaryTessellatorTest, MergedBlobIsOneShell) {
     // Assert
     EXPECT_EQ(2, eulerCharacteristic);
     EXPECT_GT(enclosedVolume, 0);
-    EXPECT_EQ(0, report.regionCrossings);
+    EXPECT_EQ(0, report.getRegionCrossings());
 
     // Action / Assert
     for (int v = 0; v < mesh->getNumVertices(); v++) {
@@ -149,8 +149,8 @@ TEST(SolidBoundaryTessellatorTest, RegionClosesASolidThatLeavesIt) {
 
     // Assert
     EXPECT_NEAR(8.0, enclosedVolume, 1e-9);
-    EXPECT_GT(report.regionCrossings, 0);
-    EXPECT_EQ(0, report.exactCrossings);
+    EXPECT_GT(report.getRegionCrossings(), 0);
+    EXPECT_EQ(0, report.getExactCrossings());
     delete mesh;
 }
 
@@ -246,8 +246,8 @@ TEST(SolidBoundaryTessellatorTest, given_aBodyWithoutRayClassification_when_tess
 
         // Assert
         ASSERT_NE(nullptr, mesh);
-        EXPECT_EQ((report.nodeCounts[1] - 2)*(report.nodeCounts[2] - 2), report.pointClassifiedLines);
-        EXPECT_EQ(0, report.unknownNodes);
+        EXPECT_EQ((report.getNodeCounts()[1] - 2)*(report.getNodeCounts()[2] - 2), report.getPointClassifiedLines());
+        EXPECT_EQ(0, report.getUnknownNodes());
         ASSERT_EQ(expected->getNumVertices(), mesh->getNumVertices());
         ASSERT_EQ(expected->getNumTriangles(), mesh->getNumTriangles());
         for ( int k = 0; k < 3*mesh->getNumVertices(); k++ ) {
@@ -271,7 +271,7 @@ TEST(SolidBoundaryTessellatorTest, given_aBodyOfUnknownContainment_when_tessella
 
     // Assert
     ASSERT_NE(nullptr, mesh);
-    EXPECT_EQ((report.nodeCounts[0] - 2)*(report.nodeCounts[1] - 2)*(report.nodeCounts[2] - 2), report.unknownNodes);
+    EXPECT_EQ((report.getNodeCounts()[0] - 2)*(report.getNodeCounts()[1] - 2)*(report.getNodeCounts()[2] - 2), report.getUnknownNodes());
     EXPECT_EQ(0, mesh->getNumTriangles());
     delete mesh;
 }

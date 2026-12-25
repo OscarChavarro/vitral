@@ -92,7 +92,7 @@ TEST_F(FramebufferMenuBarTest, given_aMenubar_when_layingItOut_then_wrapsAndTheL
     EXPECT_EQ(3 + 48 + 8, surface.find("Edit")->x);
     EXPECT_EQ(3 + 48 + 48 + 8, surface.find("Empty")->x);
     EXPECT_EQ(640 - 3 - 48 + 8, surface.find("Help")->x);
-    EXPECT_EQ(FramebufferTheme::decwindows(2).disabledText, surface.find("Empty")->color);
+    EXPECT_EQ(FramebufferTheme::decwindows(2).getDisabledText(), surface.find("Empty")->color);
     EXPECT_EQ(480 * 640 - 640 * 30, surface.count(0, 0, 640, 480, BACKGROUND));
     // In a narrow bar, Empty and Help go to a second row; the last one keeps its place at the right
     EXPECT_EQ(3 + 24 + 24 + 3, bar.layout(surface, FramebufferTheme::decwindows(2), 0, 0, 140));
@@ -411,13 +411,13 @@ TEST_F(FramebufferMenuBarTest, given_theFlatTheme_when_armingAnEntry_then_isInIn
     key(KeyEvent::KEY_F10);
 
     // Assert
-    EXPECT_EQ(flat.armedText, surface.find("File")->color);
-    EXPECT_EQ(flat.armedText, surface.find("Open")->color);
-    EXPECT_EQ(flat.armedText, surface.find("Ctrl+O")->color);
-    EXPECT_EQ(flat.text, surface.find("Grid")->color);
+    EXPECT_EQ(flat.getArmedText(), surface.find("File")->color);
+    EXPECT_EQ(flat.getArmedText(), surface.find("Open")->color);
+    EXPECT_EQ(flat.getArmedText(), surface.find("Ctrl+O")->color);
+    EXPECT_EQ(flat.getText(), surface.find("Grid")->color);
     // Laying the bar out again forgets the menu, without restoring what it covers
     bar.draw();
-    EXPECT_EQ(flat.armedText, surface.find("Open")->color);
+    EXPECT_EQ(flat.getArmedText(), surface.find("Open")->color);
     bar.layout(surface, flat, 0, 0, 640);
     EXPECT_FALSE(bar.isActive());
     EXPECT_NE(before, surface.getPixels());

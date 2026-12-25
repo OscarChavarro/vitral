@@ -265,7 +265,7 @@ TEST(PolyhedralBoundedSolidSetOperatorTest, given_mant1988Section15_2HoledUnion_
     expectIntermediateValid(result);
     EXPECT_TRUE(Engine::validateStrict(result.get()));
     ASSERT_NE(nullptr, result->findFace(1));
-    EXPECT_EQ(2, result->findFace(1)->boundariesList.size());
+    EXPECT_EQ(2, result->findFace(1)->getBoundariesList().size());
     expectBounds(result, { 0.0, 0.0, 0.0, 0.775, 1.0, 0.6 }, 0.0);
 }
 

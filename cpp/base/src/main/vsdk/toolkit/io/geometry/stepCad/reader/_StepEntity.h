@@ -28,9 +28,12 @@ class _StepEntity {
 public:
     static const char* const COMPLEX_NAME;
 
+private:
     const int id;
     const java::String name;
     const java::ArrayList<java::String> params;
+
+public:
 
     _StepEntity(int id, const java::String& name,
                 const java::ArrayList<java::String>& params)
@@ -56,6 +59,10 @@ public:
         out += "]";
         return out;
     }
+
+    int getId() const { return id; }
+    const java::String &getName() const { return name; }
+    const java::ArrayList<java::String> &getParams() const { return params; }
 };
 
 /**

@@ -34,7 +34,7 @@ XlibInput::translate(XEvent &native, FramebufferEvent &event) {
         if (!surface.resize(native.xconfigure.width, native.xconfigure.height)) {
             return false;
         }
-        event.type = FramebufferEvent::Type::Resized;
+        event.setType(FramebufferEvent::Type::Resized);
         return true;
     }
     case ClientMessage:
@@ -43,24 +43,24 @@ XlibInput::translate(XEvent &native, FramebufferEvent &event) {
         }
         return false;
     case KeyPress:
-        event.type = FramebufferEvent::Type::KeyPressed;
-        event.key = XlibSystem::xlib2vsdkKeyEvent(native.xkey);
+        event.setType(FramebufferEvent::Type::KeyPressed);
+        event.setKey(XlibSystem::xlib2vsdkKeyEvent(native.xkey));
         return true;
     case KeyRelease:
         if (XlibSystem::isAutoRepeatRelease(native.xkey)) {
             return false;
         }
-        event.type = FramebufferEvent::Type::KeyReleased;
-        event.key = XlibSystem::xlib2vsdkKeyEvent(native.xkey);
+        event.setType(FramebufferEvent::Type::KeyReleased);
+        event.setKey(XlibSystem::xlib2vsdkKeyEvent(native.xkey));
         return true;
     case ButtonPress:
     case ButtonRelease: {
         bool press = native.type == ButtonPress;
         if (XlibSystem::isWheelButton(native)) {
             // Releases and the horizontal wheel are ignored.
-            event.type = FramebufferEvent::Type::MouseWheel;
-            event.mouse = XlibSystem::xlib2vsdkWheelEvent(native);
-            return press && event.mouse.getClicks() != 0;
+            event.setType(FramebufferEvent::Type::MouseWheel);
+            event.setMouse(XlibSystem::xlib2vsdkWheelEvent(native));
+            return press && event.getMouse().getClicks() != 0;
         }
         unsigned int button = native.xbutton.button;
         if (press) {
@@ -74,9 +74,9 @@ XlibInput::translate(XEvent &native, FramebufferEvent &event) {
             clickX = native.xbutton.x;
             clickY = native.xbutton.y;
         }
-        event.type = press ? FramebufferEvent::Type::MousePressed : FramebufferEvent::Type::MouseReleased;
-        event.mouse = XlibSystem::xlib2vsdkMouseEvent(native);
-        event.mouse.setClicks(button == clickButton && clicks > 0 ? clicks : 1);
+        event.setType(press ? FramebufferEvent::Type::MousePressed : FramebufferEvent::Type::MouseReleased);
+        event.setMouse(XlibSystem::xlib2vsdkMouseEvent(native));
+        event.getMouse().setClicks(button == clickButton && clicks > 0 ? clicks : 1);
         return true;
     }
     case MotionNotify: {
@@ -90,13 +90,13 @@ XlibInput::translate(XEvent &native, FramebufferEvent &event) {
                 return false;
             }
         }
-        event.type = FramebufferEvent::Type::MouseMoved;
-        event.mouse = XlibSystem::xlib2vsdkMouseEvent(native);
+        event.setType(FramebufferEvent::Type::MouseMoved);
+        event.setMouse(XlibSystem::xlib2vsdkMouseEvent(native));
         return true;
     }
     case EnterNotify:
-        event.type = FramebufferEvent::Type::MouseMoved;
-        event.mouse = XlibSystem::xlib2vsdkMouseEvent(native);
+        event.setType(FramebufferEvent::Type::MouseMoved);
+        event.setMouse(XlibSystem::xlib2vsdkMouseEvent(native));
         return true;
     default:
         return false;

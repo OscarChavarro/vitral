@@ -30,16 +30,16 @@ RasterizerHud::toggle() {
 
 void
 RasterizerHud::selectColor(const Dithering::Palette *palette, int red, int green, int blue) {
-    if (palette->count > 256) {
+    if (palette->getCount() > 256) {
         vga_setrgbcolor(red, green, blue);
         return;
     }
     int best = 0;
     long bestDistance = -1;
-    for (int i = 0; i < (int)palette->count; i++) {
-        long dr = palette->rgb[i * 3] * 4 - red;
-        long dg = palette->rgb[i * 3 + 1] * 4 - green;
-        long db = palette->rgb[i * 3 + 2] * 4 - blue;
+    for (int i = 0; i < (int)palette->getCount(); i++) {
+        long dr = palette->getRgb()[i * 3] * 4 - red;
+        long dg = palette->getRgb()[i * 3 + 1] * 4 - green;
+        long db = palette->getRgb()[i * 3 + 2] * 4 - blue;
         long distance = dr * dr + dg * dg + db * db;
         if (bestDistance < 0 || distance < bestDistance) {
             best = i;
@@ -96,7 +96,7 @@ RasterizerHud::draw(const RasterizerShown *shown, ColorMode colorMode, int width
     const Dithering::Palette *palette = &shown->palette;
     char lines[LINES][64];
     int bitsPerPixel = 0;
-    while ((1L << bitsPerPixel) < (long)palette->count) {
+    while ((1L << bitsPerPixel) < (long)palette->getCount()) {
         bitsPerPixel++;
     }
     snprintf(lines[0], sizeof(lines[0]), "Resolution: %dx%d / %dbpp", width, height, bitsPerPixel);

@@ -149,8 +149,8 @@ SceneEditor::run(int argc, char *argv[]) {
 bool
 SceneEditor::isModeKey(const KeyEvent &key) {
     int others = KeyEvent::MASK_ALT | KeyEvent::MASK_LALT | KeyEvent::MASK_RALT | KeyEvent::MASK_ALTGR;
-    return (key.modifierMask & KeyEvent::MASK_CTRL) != 0 && (key.modifierMask & others) == 0 &&
-           (key.keycode == KeyEvent::KEY_r || key.keycode == KeyEvent::KEY_R);
+    return (key.getModifierMask() & KeyEvent::MASK_CTRL) != 0 && (key.getModifierMask() & others) == 0 &&
+           (key.getKeycode() == KeyEvent::KEY_r || key.getKeycode() == KeyEvent::KEY_R);
 }
 
 bool
@@ -174,17 +174,17 @@ SceneEditor::waitEventWithTimeout(FramebufferEvent &event, int timeoutMillisecon
 // mode can be shown.
 bool
 SceneEditor::processModeKey(FramebufferEvent &event) {
-    event.message = nullptr;
-    if (event.type != FramebufferEvent::Type::KeyPressed || !isModeKey(event.key)) {
+    event.setMessage(nullptr);
+    if (event.getType() != FramebufferEvent::Type::KeyPressed || !isModeKey(event.getKey())) {
         return true;
     }
     // As in vitral_rasterizer: R goes to the next mode of the list, r to the previous one.
-    if (!changeMode(event.key.keycode == KeyEvent::KEY_R ? 1 : -1)) {
+    if (!changeMode(event.getKey().getKeycode() == KeyEvent::KEY_R ? 1 : -1)) {
         return false;
     }
     event = FramebufferEvent();
-    event.type = FramebufferEvent::Type::Resized;
-    event.message = message;
+    event.setType(FramebufferEvent::Type::Resized);
+    event.setMessage(message);
     return true;
 }
 

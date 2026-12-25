@@ -4,9 +4,11 @@
 #include "java/util/ArrayList.h"
 
 class SolidTextureStatistics {
-  public:
+  private:
     long callsToNoise = 0;
     long callsToDNoise = 0;
+
+  public:
 
     SolidTextureStatistics() = default;
 
@@ -19,6 +21,11 @@ class SolidTextureStatistics {
         java::ArrayList<SolidTextureStatistics *> *partsPerThread);
 
     void reset() { callsToNoise = 0L; callsToDNoise = 0L; }
+
+    long getCallsToNoise() const { return callsToNoise; }
+    void setCallsToNoise(long value) { callsToNoise = value; }
+    long getCallsToDNoise() const { return callsToDNoise; }
+    void setCallsToDNoise(long value) { callsToDNoise = value; }
 };
 
 #endif

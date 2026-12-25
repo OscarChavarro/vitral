@@ -33,7 +33,7 @@ void Jogl4DebuggerRenderer::display()
     Md2ViewerSelection* selection = model->selection;
     Md2ViewerSelectionGeometry* geometry = selection == nullptr ? nullptr :
         Md2ViewerSelectionGeometry::build(model->md2Mesh, *selection);
-    if ( !model->lights.isEmpty() && model->md2Mesh->numFrames > 0 ) {
+    if ( !model->lights.isEmpty() && model->md2Mesh->getNumFrames() > 0 ) {
         if ( geometry != nullptr ) {
             Jogl4Md2ViewerSelectionRenderer::drawUnderlay(&model->camera,
                 *geometry);

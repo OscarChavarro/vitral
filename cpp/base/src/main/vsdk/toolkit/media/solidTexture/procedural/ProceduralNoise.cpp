@@ -203,7 +203,7 @@ ProceduralNoise::noise(double x, double y, double z) const
     short m;
 
     if (solidTextureStatistics != nullptr) {
-        solidTextureStatistics->callsToNoise++;
+        solidTextureStatistics->setCallsToNoise(solidTextureStatistics->getCallsToNoise() + 1);
     }
 
     setupLattice(
@@ -272,7 +272,7 @@ ProceduralNoise::differentialNoise(Vector3Dd *result, double x, double y, double
     short m;
 
     if (solidTextureStatistics != nullptr) {
-        solidTextureStatistics->callsToDNoise++;
+        solidTextureStatistics->setCallsToDNoise(solidTextureStatistics->getCallsToDNoise() + 1);
     }
 
     setupLattice(

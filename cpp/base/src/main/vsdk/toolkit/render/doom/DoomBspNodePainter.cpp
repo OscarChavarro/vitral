@@ -62,10 +62,10 @@ void DoomBspNodePainter::paintNode(Gizmo3DDrawList* out,
     const double half =
         ORIGIN_SIZE / 2.0 * unitsPerPixel(origin, height, view, near);
     addQuadrilateral(&triangles, height,
-        Vector2Dd(origin.x - half, origin.y - half),
-        Vector2Dd(origin.x + half, origin.y - half),
-        Vector2Dd(origin.x + half, origin.y + half),
-        Vector2Dd(origin.x - half, origin.y + half));
+        Vector2Dd(origin.x() - half, origin.y() - half),
+        Vector2Dd(origin.x() + half, origin.y() - half),
+        Vector2Dd(origin.x() + half, origin.y() + half),
+        Vector2Dd(origin.x() - half, origin.y() + half));
     addAll(out, &triangles, MAGENTA);
 }
 
@@ -160,7 +160,7 @@ void DoomBspNodePainter::addArrow(java::ArrayList<Vector3Dd>* triangles,
         return;
     }
     const Vector2Dd along = tip.subtract(origin).multiply(1.0 / length);
-    const Vector2Dd across(-along.y, along.x);
+    const Vector2Dd across(-along.y(), along.x());
     const double headLength = java::Math::min(
         HEAD_LENGTH * unitsPerPixel(tip, height, view, near),
         HEAD_PROPORTION * length);
@@ -183,7 +183,7 @@ void DoomBspNodePainter::addBand(java::ArrayList<Vector3Dd>* triangles,
         return;
     }
     const Vector2Dd along = to.subtract(from).multiply(1.0 / length);
-    const Vector2Dd across(-along.y, along.x);
+    const Vector2Dd across(-along.y(), along.x());
     const double fromHalf =
         width / 2.0 * unitsPerPixel(from, height, view, near);
     const double toHalf = width / 2.0 * unitsPerPixel(to, height, view, near);
@@ -227,5 +227,5 @@ double DoomBspNodePainter::unitsPerPixel(const Vector2Dd& point,
 
 Vector3Dd DoomBspNodePainter::at(const Vector2Dd& point, double height)
 {
-    return Vector3Dd(point.x, point.y, height);
+    return Vector3Dd(point.x(), point.y(), height);
 }

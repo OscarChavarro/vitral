@@ -48,7 +48,7 @@ void Polygon2D::eraseLastLoop()
 void Polygon2D::invert()
 {
     for (long int i = 0; i < loops.size(); i++) {
-        java::ArrayList<Vertex2D>& verts = loops.get(i)->vertices;
+        java::ArrayList<Vertex2D>& verts = loops.get(i)->getVertices();
         long int _n = verts.size();
         for (long int _i = 0; _i < _n / 2; _i++) {
             auto _tmp = verts.get(_i); verts.get(_i) = verts.get(_n - 1 - _i); verts.get(_n - 1 - _i) = _tmp;
@@ -63,12 +63,12 @@ double* Polygon2D::getMinMax() const
     double maxX = -1e308, maxY = -1e308;
 
     for (long int i = 0; i < loops.size(); i++) {
-        for (long int j = 0; j < loops.get(i)->vertices.size(); j++) {
-            const Vertex2D& v = loops.get(i)->vertices.get(j);
-            if (v.x > maxX) maxX = v.x;
-            if (v.x < minX) minX = v.x;
-            if (v.y > maxY) maxY = v.y;
-            if (v.y < minY) minY = v.y;
+        for (long int j = 0; j < loops.get(i)->getVertices().size(); j++) {
+            const Vertex2D& v = loops.get(i)->getVertices().get(j);
+            if (v.getX() > maxX) maxX = v.getX();
+            if (v.getX() < minX) minX = v.getX();
+            if (v.getY() > maxY) maxY = v.getY();
+            if (v.getY() < minY) minY = v.getY();
         }
     }
 
@@ -80,12 +80,12 @@ double* Polygon2D::getMinMax() const
 static bool pointInLoop(const _Polygon2DContour* loop, double x, double y)
 {
     bool inside = false;
-    java::ArrayList<Vertex2D>& v = const_cast<_Polygon2DContour*>(loop)->vertices;
+    java::ArrayList<Vertex2D>& v = const_cast<_Polygon2DContour*>(loop)->getVertices();
     long int n = v.size();
     if (n < 3) return false;
     for (long int i = 0, j = n - 1; i < n; j = i++) {
-        bool inter = ((v.get(i).y > y) != (v.get(j).y > y)) &&
-                     (x < (v.get(j).x - v.get(i).x) * (y - v.get(i).y) / ((v.get(j).y - v.get(i).y) + 1e-30) + v.get(i).x);
+        bool inter = ((v.get(i).getY() > y) != (v.get(j).getY() > y)) &&
+                     (x < (v.get(j).getX() - v.get(i).getX()) * (y - v.get(i).getY()) / ((v.get(j).getY() - v.get(i).getY()) + 1e-30) + v.get(i).getX());
         if (inter) inside = !inside;
     }
     return inside;
@@ -119,8 +119,8 @@ bool Polygon2D::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
     if (outHit != nullptr) {
         if (outHit->shouldStoreRay() || outHit->needsAnySurfaceData()) outHit->setRay(inRay.withT(t));
         else outHit->setHitDistance(t);
-        if (outHit->needsPoint()) outHit->point = p;
-        if (outHit->needsNormal()) outHit->normal = Vector3Dd(0,0,1);
+        if (outHit->needsPoint()) outHit->setPoint(p);
+        if (outHit->needsNormal()) outHit->setNormal(Vector3Dd(0,0,1));
     }
     return true;
 }
@@ -128,19 +128,19 @@ bool Polygon2D::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 void Polygon2D::doExtraInformation(const Ray& inRay, double intT, RayHit* outData) const
 {
     if (outData == nullptr) return;
-    outData->point = inRay.getOrigin().add(inRay.getDirection().multiply(intT));
-    outData->normal = Vector3Dd(0,0,1);
+    outData->setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(intT)));
+    outData->setNormal(Vector3Dd(0,0,1));
 }
 
 BinaryTreeNode<_Polygon2DContour*>* Polygon2D::getHeadNode() { return headNode; }
 
 bool Polygon2D::isPointOnSegment(const Vertex2D& p, const Vertex2D& a, const Vertex2D& b)
 {
-    double cross = (p.y-a.y)*(b.x-a.x) - (p.x-a.x)*(b.y-a.y);
+    double cross = (p.getY()-a.getY())*(b.getX()-a.getX()) - (p.getX()-a.getX())*(b.getY()-a.getY());
     if (std::fabs(cross) > 1e-12) return false;
-    double dot = (p.x-a.x)*(b.x-a.x) + (p.y-a.y)*(b.y-a.y);
+    double dot = (p.getX()-a.getX())*(b.getX()-a.getX()) + (p.getY()-a.getY())*(b.getY()-a.getY());
     if (dot < 0) return false;
-    double len2 = (b.x-a.x)*(b.x-a.x) + (b.y-a.y)*(b.y-a.y);
+    double len2 = (b.getX()-a.getX())*(b.getX()-a.getX()) + (b.getY()-a.getY())*(b.getY()-a.getY());
     return dot <= len2;
 }
 
@@ -153,8 +153,8 @@ signed char Polygon2D::isPointInsideContour(const Vertex2D& point, const java::A
         Vertex2D vi = polygon.get(i);
         Vertex2D vj = polygon.get(j);
         if (isPointOnSegment(point, vj, vi)) return 0;
-        bool intersect = ((vi.y > point.y) != (vj.y > point.y)) &&
-                         (point.x < (vj.x - vi.x) * (point.y - vi.y) / ((vj.y - vi.y) + 1e-30) + vi.x);
+        bool intersect = ((vi.getY() > point.getY()) != (vj.getY() > point.getY())) &&
+                         (point.getX() < (vj.getX() - vi.getX()) * (point.getY() - vi.getY()) / ((vj.getY() - vi.getY()) + 1e-30) + vi.getX());
         if (intersect) inside = !inside;
     }
     return inside ? 1 : -1;
@@ -192,7 +192,7 @@ BinaryTreeNode<_Polygon2DContour*>* Polygon2D::findContainingContourNode(
     level = 0;
     BinaryTreeNode<_Polygon2DContour*>* child = node->getChild();
     while (child != nullptr) {
-        if (isContourInsideContour(contour->vertices, child->getData()->vertices)) {
+        if (isContourInsideContour(contour->getVertices(), child->getData()->getVertices())) {
             node = child;
             ++level;
             child = node->getChild();
@@ -215,7 +215,7 @@ void Polygon2D::insertListInBinaryTree(
         // The contours of the even levels are the holes
         if (level % 2 == 0) contour->setExteriorContour(container->getData());
         // Indicates that the contour is in the binary tree
-        contour->fleetingFlag = true;
+        contour->setFleetingFlag(true);
         BinaryTreeNode<_Polygon2DContour*>* last = container->getChild();
         if (last == nullptr) container->setChild(node);
         else {
@@ -229,7 +229,7 @@ void Polygon2D::insertListInBinaryTree(
 void Polygon2D::classifyContourHoles()
 {
     for (long int i = 0; i < loops.size(); ++i) {
-        loops.get(i)->fleetingFlag = false;
+        loops.get(i)->setFleetingFlag(false);
         // The contour could be a hole in a previous classification
         loops.get(i)->setExteriorContour(nullptr);
     }
@@ -238,12 +238,12 @@ void Polygon2D::classifyContourHoles()
     for (long int i = 0; i < loops.size(); ++i) {
         _Polygon2DContour* contour = loops.get(i);
         // Already in the tree, with one of the contours it contains
-        if (contour->fleetingFlag) continue;
+        if (contour->isFleetingFlag()) continue;
         java::ArrayList<_Polygon2DContour*> containers;
         containers.add(contour);
         for (long int j = i + 1; j < loops.size(); ++j) {
             _Polygon2DContour* other = loops.get(j);
-            if (!other->fleetingFlag && isContourInsideContour(contour->vertices, other->vertices)) {
+            if (!other->isFleetingFlag() && isContourInsideContour(contour->getVertices(), other->getVertices())) {
                 containers.add(other);
             }
         }

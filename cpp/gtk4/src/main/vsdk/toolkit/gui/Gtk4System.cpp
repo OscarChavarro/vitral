@@ -93,11 +93,11 @@ KeyEvent Gtk4System::keyEvent(guint keyval, GdkModifierType state)
         }
     }
 
-    event.keycode = code;
-    event.unicodeId = unicode <= 0x7f ? static_cast<char>(unicode) : 0;
-    event.modifierMask = 0;
-    if ( state & GDK_CONTROL_MASK ) event.modifierMask |= KeyEvent::MASK_CTRL;
-    if ( state & GDK_ALT_MASK ) event.modifierMask |= KeyEvent::MASK_ALT;
-    if ( state & GDK_SHIFT_MASK ) event.modifierMask |= KeyEvent::MASK_SHIFT;
+    event.setKeycode(code);
+    event.setUnicodeId(unicode <= 0x7f ? static_cast<char>(unicode) : 0);
+    event.setModifierMask(0);
+    if ( state & GDK_CONTROL_MASK ) event.setModifierMask(event.getModifierMask() | (KeyEvent::MASK_CTRL));
+    if ( state & GDK_ALT_MASK ) event.setModifierMask(event.getModifierMask() | (KeyEvent::MASK_ALT));
+    if ( state & GDK_SHIFT_MASK ) event.setModifierMask(event.getModifierMask() | (KeyEvent::MASK_SHIFT));
     return event;
 }

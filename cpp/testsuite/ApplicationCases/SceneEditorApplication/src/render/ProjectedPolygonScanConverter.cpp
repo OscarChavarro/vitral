@@ -16,12 +16,12 @@ void ProjectedPolygonScanConverter::fill(const ProjectedPolygon& polygon,
     bool first = true;
 
     // Vertices in pixel coordinates, as AwtProjectedPolygonRenderer maps them
-    for ( long l = 0; l < area->loops.size(); l++ ) {
-        const _Polygon2DContour* loop = area->loops.get(l);
+    for ( long l = 0; l < area->getLoops().size(); l++ ) {
+        const _Polygon2DContour* loop = area->getLoops().get(l);
         starts.add((int)px.size());
-        for ( long i = 0; i < loop->vertices.size(); i++ ) {
-            double vx = x0 + (loop->vertices.get(i).x + 1.0) / 2.0 * width;
-            double vy = y0 + (1.0 - loop->vertices.get(i).y) / 2.0 * height;
+        for ( long i = 0; i < loop->getVertices().size(); i++ ) {
+            double vx = x0 + (loop->getVertices().get(i).getX() + 1.0) / 2.0 * width;
+            double vy = y0 + (1.0 - loop->getVertices().get(i).getY()) / 2.0 * height;
             px.add(vx);
             py.add(vy);
             if ( first || vy < minY ) minY = vy;

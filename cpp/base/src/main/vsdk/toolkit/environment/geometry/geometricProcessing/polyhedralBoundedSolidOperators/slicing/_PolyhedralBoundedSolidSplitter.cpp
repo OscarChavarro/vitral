@@ -45,19 +45,19 @@ struct _ShellPoint
 java::String _PolyhedralBoundedSolidSplitterSectorClassification::toString() const
 {
     java::String msg = "{";
-    msg += sector->toString().c_str();
-    switch ( classification ) {
+    msg += getSector()->toString().c_str();
+    switch ( getClassification() ) {
       case ABOVE: msg += " ABOVE"; break;
       case BELOW: msg += " BELOW"; break;
       case ON: msg += " ON"; break;
       default: msg += "<INVALID!>"; break;
     }
-    if ( isWide ) {
+    if ( isWide() ) {
         msg += " (W) ";
     }
     //msg = msg + ", pos: " + position;
 
-    switch ( situation ) {
+    switch ( getSituation() ) {
       case COPLANAR_FACE: msg += "<COPLANAR_FACE>"; break;
       case INPLANE_EDGE: msg += "<INPLANE_EDGE>"; break;
       case CROSSING_EDGE: msg += "<CROSSING_EDGE>"; break;
@@ -86,8 +86,8 @@ int _PolyhedralBoundedSolidSplitterNullEdge::compareTo(
     Vector3Dd a;
     Vector3Dd b;
 
-    a = this->e->rightHalf->startingVertex->position;
-    b = other.e->rightHalf->startingVertex->position;
+    a = this->e->getRightHalf()->getStartingVertex()->getPosition();
+    b = other.e->getRightHalf()->getStartingVertex()->getPosition();
 
     if ( PolyhedralBoundedSolidNumericPolicy
         ::compare(a.x(), b.x(), numericContext.bigEpsilon()) != 0 ) {
@@ -166,19 +166,19 @@ void _PolyhedralBoundedSolidSplitter::splitGenerate(_SplitContext& ctx,
 
     for ( i = 0; i < inSolid->getEdgesList().size(); i++ ) {
         e = inSolid->getEdgesList().get(i);
-        v1 = e->rightHalf->startingVertex;
-        v2 = e->leftHalf->startingVertex;
-        d1 = inSplittingPlane.pointDistance(v1->position);
-        d2 = inSplittingPlane.pointDistance(v2->position);
+        v1 = e->getRightHalf()->getStartingVertex();
+        v2 = e->getLeftHalf()->getStartingVertex();
+        d1 = inSplittingPlane.pointDistance(v1->getPosition());
+        d2 = inSplittingPlane.pointDistance(v2->getPosition());
         s1 = compareToZero(d1);
         s2 = compareToZero(d2);
         if ( (s1 == -1 && s2 == 1) || (s1 == 1 && s2 == -1) ) {
             t = d1 / (d1 - d2);
-            p = v1->position.add((v2->position.subtract(v1->position)).multiply(t));
-            he = e->leftHalf->next();
-            PolyhedralBoundedSolidEulerOperators::lmev(inSolid, e->rightHalf, he,
+            p = v1->getPosition().add((v2->getPosition().subtract(v1->getPosition())).multiply(t));
+            he = e->getLeftHalf()->next();
+            PolyhedralBoundedSolidEulerOperators::lmev(inSolid, e->getRightHalf(), he,
                 inSolid->getMaxVertexId()+1, p);
-            addsoov(ctx, he->previous()->startingVertex);
+            addsoov(ctx, he->previous()->getStartingVertex());
         }
         else {
             if ( s1 == 0 ) {
@@ -199,7 +199,7 @@ program [MANT1988].14.4.
 
 Vitral SDK's implementation of this procedure extends the original from
 [MANT1988] by adding extra information flags to sector classifications
-`.isWide`, `.position` and `.situation`, as a debugging aid.
+`.wide`, `.position` and `.situation`, as a debugging aid.
 
 Sector convention. Entries follow the half-edges `he_k` leaving `vtx`,
 with `he_(k+1) = mirror(he_k).next()`. Entry k classifies the edge `e_k`
@@ -242,7 +242,7 @@ void _PolyhedralBoundedSolidSplitter::reclassifyOnSectors(
 
     for ( i = 0; i < nbr.size(); i++ ) {
         SectorClassification& l = nbr.get(i);
-        f = l.sector->parentLoop->parentFace;
+        f = l.getSector()->getParentLoop()->getParentFace();
         InfinitePlane* facePlane = f->getContainingPlane();
         c = facePlane->getNormal().crossProduct(inSplittingPlane.getNormal());
         d = c.dotProduct(c);
@@ -250,14 +250,14 @@ void _PolyhedralBoundedSolidSplitter::reclassifyOnSectors(
             // Entering this means "faces are coplanar"
             d = facePlane->getNormal().dotProduct(inSplittingPlane.getNormal());
             if ( compareToZero(d) == 1 ) {
-                l.classification = SectorClassification::BELOW;
-                l.situation = SectorClassification::COPLANAR_FACE;
-                nbr.get((i+nbr.size()-1)%nbr.size()).classification = SectorClassification::BELOW;
+                l.setClassification(SectorClassification::BELOW);
+                l.setSituation(SectorClassification::COPLANAR_FACE);
+                nbr.get((i+nbr.size()-1)%nbr.size()).setClassification(SectorClassification::BELOW);
             }
             else {
-                l.classification = SectorClassification::ABOVE;
-                l.situation = SectorClassification::COPLANAR_FACE;
-                nbr.get((i+nbr.size()-1)%nbr.size()).classification = SectorClassification::ABOVE;
+                l.setClassification(SectorClassification::ABOVE);
+                l.setSituation(SectorClassification::COPLANAR_FACE);
+                nbr.get((i+nbr.size()-1)%nbr.size()).setClassification(SectorClassification::ABOVE);
             }
         }
         delete facePlane;
@@ -296,21 +296,21 @@ void _PolyhedralBoundedSolidSplitter::reclassifyOnEdges(
 
     for ( i = 0; i < n; i++ ) {
         SectorClassification& l = nbr.get(i);
-        if ( l.classification != SectorClassification::ON ) {
+        if ( l.getClassification() != SectorClassification::ON ) {
             continue;
         }
-        prev = nbr.get((n+i-1) % n).classification;
-        next = nbr.get((i+1) % n).classification;
-        if ( prev == next && !l.isWide &&
-             isConvexEdge(l.sector) ) {
-            l.classification = prev;
+        prev = nbr.get((n+i-1) % n).getClassification();
+        next = nbr.get((i+1) % n).getClassification();
+        if ( prev == next && !l.isWide() &&
+             isConvexEdge(l.getSector()) ) {
+            l.setClassification(prev);
         }
         else if ( prev == SectorClassification::BELOW &&
                   next == SectorClassification::BELOW ) {
-            l.classification = SectorClassification::ABOVE;
+            l.setClassification(SectorClassification::ABOVE);
         }
         else {
-            l.classification = SectorClassification::BELOW;
+            l.setClassification(SectorClassification::BELOW);
         }
     }
 }
@@ -331,18 +331,18 @@ bool _PolyhedralBoundedSolidSplitter::isConvexEdge(
     Vector3Dd t;
     double s;
 
-    if ( he == nullptr || he->parentEdge == nullptr ) {
+    if ( he == nullptr || he->getParentEdge() == nullptr ) {
         return false;
     }
-    pa = he->parentLoop->parentFace->getContainingPlane();
-    pb = he->mirrorHalfEdge()->parentLoop->parentFace->getContainingPlane();
+    pa = he->getParentLoop()->getParentFace()->getContainingPlane();
+    pb = he->mirrorHalfEdge()->getParentLoop()->getParentFace()->getContainingPlane();
     if ( pa == nullptr || pb == nullptr ) {
         delete pa;
         delete pb;
         return false;
     }
-    t = he->next()->startingVertex->position.subtract(
-        he->startingVertex->position);
+    t = he->next()->getStartingVertex()->getPosition().subtract(
+        he->getStartingVertex()->getPosition());
     if ( t.length() <= numericContext.unitVectorTolerance() ) {
         delete pa;
         delete pb;
@@ -386,24 +386,24 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
 
     //- Locate the head of an ABOVE-sequence --------------------------
     i = 0;
-    while ( !( nbr.get(i).classification == SectorClassification::BELOW &&
-               nbr.get((i+1)%nnbr).classification == SectorClassification::ABOVE )  ) {
+    while ( !( nbr.get(i).getClassification() == SectorClassification::BELOW &&
+               nbr.get((i+1)%nnbr).getClassification() == SectorClassification::ABOVE )  ) {
         i++;
         if ( i >= nnbr ) {
             return;
         }
     }
     start = i;
-    head = nbr.get((i+1) % nnbr).sector;
+    head = nbr.get((i+1) % nnbr).getSector();
 
     //-----------------------------------------------------------------
     while ( true ) {
         //- Locate the final sector of the sequence ------------------
-        while ( !( nbr.get(i).classification == SectorClassification::ABOVE &&
-                   nbr.get((i+1)%nnbr).classification == SectorClassification::BELOW ) ) {
+        while ( !( nbr.get(i).getClassification() == SectorClassification::ABOVE &&
+                   nbr.get((i+1)%nnbr).getClassification() == SectorClassification::BELOW ) ) {
             i = (i+1) % nnbr;
         }
-        tail = nbr.get((i+1) % nnbr).sector;
+        tail = nbr.get((i+1) % nnbr).getSector();
 
         //- Insert null edge -----------------------------------------
         // Always the same orientation, so that the two null-edge halves
@@ -415,30 +415,30 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
         // sector of two runs. After the first null edge split the
         // vertex, the corner left for the second crossing starts at
         // the null half inserted just before the sector half-edge.
-        if ( tail->startingVertex != head->startingVertex ) {
-            if ( tail->previous()->startingVertex == head->startingVertex ) {
+        if ( tail->getStartingVertex() != head->getStartingVertex() ) {
+            if ( tail->previous()->getStartingVertex() == head->getStartingVertex() ) {
                 tail = tail->previous();
             }
-            else if ( head->previous()->startingVertex ==
-                      tail->startingVertex ) {
+            else if ( head->previous()->getStartingVertex() ==
+                      tail->getStartingVertex() ) {
                 head = head->previous();
             }
         }
         PolyhedralBoundedSolidEulerOperators::lmev(inSolid, tail, head,
-            inSolid->getMaxVertexId()+1, head->startingVertex->position);
+            inSolid->getMaxVertexId()+1, head->getStartingVertex()->getPosition());
         if ( head == tail ) {
             // A run made of one wide (bisector) entry only: the plane
             // enters and leaves the same reflex face corner at the
             // vertex. lmev(he, he) inserts a strut edge with both
             // halves in that face ([MANT1988] Sec. 14.6.2).
-            ctx.struts.put(tail->previous()->parentEdge, true);
+            ctx.struts.put(tail->previous()->getParentEdge(), true);
         }
         ctx.sone.add(_PolyhedralBoundedSolidSplitterNullEdge(
-            tail->previous()->parentEdge, &numericContext));
+            tail->previous()->getParentEdge(), &numericContext));
 
         //- Locate the start of the next sequence --------------------
-        while ( !( nbr.get(i).classification == SectorClassification::BELOW &&
-                   nbr.get((i+1) % nnbr).classification == SectorClassification::ABOVE ) ) {
+        while ( !( nbr.get(i).getClassification() == SectorClassification::BELOW &&
+                   nbr.get((i+1) % nnbr).getClassification() == SectorClassification::ABOVE ) ) {
             i = (i+1) % nnbr;
             if ( i == start ) {
                 return;
@@ -447,7 +447,7 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
         // Program 14.7 starts every ABOVE run at its own head. This
         // code used to keep the head of the first run, so a vertex
         // with two runs got its second null edge in the wrong sector.
-        head = nbr.get((i+1) % nnbr).sector;
+        head = nbr.get((i+1) % nnbr).getSector();
     }
 }
 
@@ -504,15 +504,15 @@ void _PolyhedralBoundedSolidSplitter::cut(_SplitContext& ctx,
 {
     PolyhedralBoundedSolid* s;
 
-    s = he->parentLoop->parentFace->parentSolid;
+    s = he->getParentLoop()->getParentFace()->getParentSolid();
 
-    if ( he->parentEdge->rightHalf->parentLoop ==
-         he->parentEdge->leftHalf->parentLoop ) {
-        ctx.sonf.add(he->parentLoop->parentFace);
-        PolyhedralBoundedSolidEulerOperators::lkemr(s, he->parentEdge->rightHalf, he->parentEdge->leftHalf);
+    if ( he->getParentEdge()->getRightHalf()->getParentLoop() ==
+         he->getParentEdge()->getLeftHalf()->getParentLoop() ) {
+        ctx.sonf.add(he->getParentLoop()->getParentFace());
+        PolyhedralBoundedSolidEulerOperators::lkemr(s, he->getParentEdge()->getRightHalf(), he->getParentEdge()->getLeftHalf());
     }
     else {
-        PolyhedralBoundedSolidEulerOperators::lkef(s, he->parentEdge->rightHalf, he->parentEdge->leftHalf);
+        PolyhedralBoundedSolidEulerOperators::lkef(s, he->getParentEdge()->getRightHalf(), he->getParentEdge()->getLeftHalf());
     }
 }
 
@@ -545,28 +545,28 @@ void _PolyhedralBoundedSolidSplitter::splitConnect(_SplitContext& ctx)
         });
 
     for ( i = 0; i < ctx.sone.size(); i++ ) {
-        nextedge = ctx.sone.get(i).e;
+        nextedge = ctx.sone.get(i).getE();
         if ( ctx.struts.containsKey(nextedge) ) {
             orientStrut(ctx, nextedge);
         }
-        h1 = canJoin(ctx, nextedge->rightHalf);
+        h1 = canJoin(ctx, nextedge->getRightHalf());
         if ( h1 != nullptr ) {
-            join(h1, nextedge->rightHalf, false);
-            ctx.tieds.add(nextedge->rightHalf);
+            join(h1, nextedge->getRightHalf(), false);
+            ctx.tieds.add(nextedge->getRightHalf());
             if ( !isLoose(ctx, h1->mirrorHalfEdge()) ) {
                 cut(ctx, h1);
             }
         }
-        h2 = canJoin(ctx, nextedge->leftHalf);
+        h2 = canJoin(ctx, nextedge->getLeftHalf());
         if ( h2 != nullptr ) {
-            join(h2, nextedge->leftHalf, false);
-            ctx.tieds.add(nextedge->leftHalf);
+            join(h2, nextedge->getLeftHalf(), false);
+            ctx.tieds.add(nextedge->getLeftHalf());
             if ( !isLoose(ctx, h2->mirrorHalfEdge()) ) {
                 cut(ctx, h2);
             }
         }
         if ( h1 != nullptr && h2 != nullptr ) {
-            cut(ctx, nextedge->rightHalf);
+            cut(ctx, nextedge->getRightHalf());
         }
     }
 }
@@ -599,12 +599,12 @@ void _PolyhedralBoundedSolidSplitter::orientStrut(_SplitContext& ctx,
     Vector3Dd n;
     int i;
 
-    s1 = strut->rightHalf->next() == strut->leftHalf ?
-        strut->rightHalf : strut->leftHalf;
+    s1 = strut->getRightHalf()->next() == strut->getLeftHalf() ?
+        strut->getRightHalf() : strut->getLeftHalf();
     s2 = s1->next();
-    face = s1->parentLoop->parentFace;
+    face = s1->getParentLoop()->getParentFace();
     for ( i = 0; i < ctx.ends.size(); i++ ) {
-        if ( ctx.ends.get(i)->parentLoop->parentFace == face ) {
+        if ( ctx.ends.get(i)->getParentLoop()->getParentFace() == face ) {
             e = ctx.ends.get(i);
             break;
         }
@@ -614,9 +614,9 @@ void _PolyhedralBoundedSolidSplitter::orientStrut(_SplitContext& ctx,
         delete facePlane;
         return;
     }
-    v = s1->startingVertex->position;
-    a = s2->next()->next()->startingVertex->position.subtract(v);
-    d = e->startingVertex->position.subtract(v);
+    v = s1->getStartingVertex()->getPosition();
+    a = s2->next()->next()->getStartingVertex()->getPosition().subtract(v);
+    d = e->getStartingVertex()->getPosition().subtract(v);
     n = facePlane->getNormal();
     delete facePlane;
     if ( d.length() <= numericContext.unitVectorTolerance() ) {
@@ -624,12 +624,12 @@ void _PolyhedralBoundedSolidSplitter::orientStrut(_SplitContext& ctx,
     }
     wanted = ccwAngle(a, d, n) > ccwAngle(a, d.multiply(-1.0), n) ?
         s1 : s2;
-    bool eIsRight = e == e->parentEdge->rightHalf;
-    bool wantedIsRight = wanted == strut->rightHalf;
+    bool eIsRight = e == e->getParentEdge()->getRightHalf();
+    bool wantedIsRight = wanted == strut->getRightHalf();
     if ( eIsRight == wantedIsRight ) {
-        _PolyhedralBoundedSolidHalfEdge* tmp = strut->rightHalf;
-        strut->rightHalf = strut->leftHalf;
-        strut->leftHalf = tmp;
+        _PolyhedralBoundedSolidHalfEdge* tmp = strut->getRightHalf();
+        strut->setRightHalf(strut->getLeftHalf());
+        strut->setLeftHalf(tmp);
     }
 }
 
@@ -673,11 +673,11 @@ bool _PolyhedralBoundedSolidSplitter::faceInsideFace(
     _PolyhedralBoundedSolidHalfEdge* he;
     _PolyhedralBoundedSolidHalfEdge* heStart;
 
-    for ( i = 0; i < b->boundariesList.size(); i++ ) {
-        heStart = b->boundariesList.get(i)->boundaryStartHalfEdge;
+    for ( i = 0; i < b->getBoundariesList().size(); i++ ) {
+        heStart = b->getBoundariesList().get(i)->getBoundaryStartHalfEdge();
         he = heStart;
         do {
-            if ( a->testPointInside(he->startingVertex->position,
+            if ( a->testPointInside(he->getStartingVertex()->getPosition(),
                     numericContext.bigEpsilon()) == Geometry::OUTSIDE ) {
                 return false;
             }
@@ -703,7 +703,7 @@ void _PolyhedralBoundedSolidSplitter::fixNullFaces(
             if ( i == j ) continue;
             if ( faceInsideFace(l.get(j), l.get(i)) ) {
                 PolyhedralBoundedSolidEulerOperators::lkfmrh(
-                    l.get(i)->parentSolid, l.get(i), l.get(j));
+                    l.get(i)->getParentSolid(), l.get(i), l.get(j));
                 l.remove((long int)j);
                 // Repeat he process with remaining list
                 fixNullFaces(l);
@@ -735,7 +735,7 @@ void _PolyhedralBoundedSolidSplitter::splitFinish(_SplitContext& ctx,
     firstHalfSize = ctx.sonf.size();
     for ( i = 0; i < firstHalfSize; i++ ) {
         newface = PolyhedralBoundedSolidEulerOperators::lmfkrh(inSolid,
-            ctx.sonf.get(i)->boundariesList.get(1),
+            ctx.sonf.get(i)->getBoundariesList().get(1),
             inSolid->getMaxFaceId()+1);
         ctx.sonf.add(newface);
     }
@@ -807,10 +807,10 @@ void _PolyhedralBoundedSolidSplitter::resolvePinchedLoops(
             _PolyhedralBoundedSolidFace* face =
                 piece->getPolygonsList().get(f);
             int l;
-            for ( l = 0; l < face->boundariesList.size() && !changed;
+            for ( l = 0; l < face->getBoundariesList().size() && !changed;
                   l++ ) {
                 changed = resolveOnePinch(piece,
-                    face->boundariesList.get(l));
+                    face->getBoundariesList().get(l));
             }
         }
     }
@@ -819,7 +819,7 @@ void _PolyhedralBoundedSolidSplitter::resolvePinchedLoops(
 bool _PolyhedralBoundedSolidSplitter::resolveOnePinch(
     PolyhedralBoundedSolid* piece, _PolyhedralBoundedSolidLoop* loop)
 {
-    int n = loop->halfEdgesList.size();
+    int n = loop->getHalfEdgesList().size();
     int a;
     int b;
 
@@ -831,10 +831,10 @@ bool _PolyhedralBoundedSolidSplitter::resolveOnePinch(
             if ( a == 0 && b == n - 1 ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge* ha = loop->halfEdgesList.get(a);
-            _PolyhedralBoundedSolidHalfEdge* hb = loop->halfEdgesList.get(b);
-            _PolyhedralBoundedSolidVertex* va = ha->startingVertex;
-            _PolyhedralBoundedSolidVertex* vb = hb->startingVertex;
+            _PolyhedralBoundedSolidHalfEdge* ha = loop->getHalfEdgesList().get(a);
+            _PolyhedralBoundedSolidHalfEdge* hb = loop->getHalfEdgesList().get(b);
+            _PolyhedralBoundedSolidVertex* va = ha->getStartingVertex();
+            _PolyhedralBoundedSolidVertex* vb = hb->getStartingVertex();
 
             if ( va == vb ) {
                 if ( !rotatesInto(ha, hb) ) {
@@ -842,22 +842,22 @@ bool _PolyhedralBoundedSolidSplitter::resolveOnePinch(
                 }
                 PolyhedralBoundedSolidEulerOperators::lmev(piece, ha, hb,
                     piece->getMaxVertexId() + 1,
-                    Vector3Dd(va->position));
+                    Vector3Dd(va->getPosition()));
                 // lmev put the new edge before ha and before hb, both
                 // in this loop: it is a bridge.
                 _PolyhedralBoundedSolidHalfEdge* bridgeA = ha->previous();
                 _PolyhedralBoundedSolidHalfEdge* bridgeB = hb->previous();
                 PolyhedralBoundedSolidEulerOperators::lkemr(piece,
                     bridgeA, bridgeB);
-                _PolyhedralBoundedSolidFace* face = loop->parentFace;
+                _PolyhedralBoundedSolidFace* face = loop->getParentFace();
                 PolyhedralBoundedSolidEulerOperators::lmfkrh(piece,
-                    face->boundariesList.get(
-                        face->boundariesList.size() - 1),
+                    face->getBoundariesList().get(
+                        face->getBoundariesList().size() - 1),
                     piece->getMaxFaceId() + 1);
                 return true;
             }
             if ( PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
-                     va->position, vb->position, numericContext) ) {
+                     va->getPosition(), vb->getPosition(), numericContext) ) {
                 if ( PolyhedralBoundedSolidEulerOperators::lmef(piece, ha,
                          hb, piece->getMaxFaceId() + 1) == nullptr ) {
                     continue;
@@ -953,13 +953,13 @@ bool _PolyhedralBoundedSolidSplitter::hasTouchingShells(
             _PolyhedralBoundedSolidFace* f = stack.get(stack.size() - 1);
             stack.remove(stack.size() - 1);
             int j;
-            for ( j = 0; j < f->boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidLoop* l = f->boundariesList.get(j);
+            for ( j = 0; j < f->getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidLoop* l = f->getBoundariesList().get(j);
                 int k;
-                for ( k = 0; k < l->halfEdgesList.size(); k++ ) {
+                for ( k = 0; k < l->getHalfEdgesList().size(); k++ ) {
                     _PolyhedralBoundedSolidHalfEdge* he =
-                        l->halfEdgesList.get(k);
-                    Vector3Dd p = he->startingVertex->position;
+                        l->getHalfEdgesList().get(k);
+                    Vector3Dd p = he->getStartingVertex()->getPosition();
                     _ShellPoint entry;
                     entry.x = p.x();
                     entry.y = p.y();
@@ -967,11 +967,11 @@ bool _PolyhedralBoundedSolidSplitter::hasTouchingShells(
                     entry.shell = shells;
                     points.add(entry);
                     _PolyhedralBoundedSolidHalfEdge* m = he->mirrorHalfEdge();
-                    if ( m != nullptr && m->parentLoop != nullptr &&
-                         m->parentLoop->parentFace != nullptr &&
-                         !shellOf.containsKey(m->parentLoop->parentFace) ) {
-                        shellOf.put(m->parentLoop->parentFace, shells);
-                        stack.add(m->parentLoop->parentFace);
+                    if ( m != nullptr && m->getParentLoop() != nullptr &&
+                         m->getParentLoop()->getParentFace() != nullptr &&
+                         !shellOf.containsKey(m->getParentLoop()->getParentFace()) ) {
+                        shellOf.put(m->getParentLoop()->getParentFace(), shells);
+                        stack.add(m->getParentLoop()->getParentFace());
                     }
                 }
             }
@@ -1011,10 +1011,10 @@ void _PolyhedralBoundedSolidSplitter::updateMaximumIds(
 
     for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
         maxVertex = java::Math::max(maxVertex,
-            solid->getVerticesList().get(i)->id);
+            solid->getVerticesList().get(i)->getId());
     }
     for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        maxFace = java::Math::max(maxFace, solid->getPolygonsList().get(i)->id);
+        maxFace = java::Math::max(maxFace, solid->getPolygonsList().get(i)->getId());
     }
     solid->setMaxVertexId(maxVertex);
     solid->setMaxFaceId(maxFace);
@@ -1036,7 +1036,7 @@ bool _PolyhedralBoundedSolidSplitter::straddles(PolyhedralBoundedSolid* solid,
 
     for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
         int side = compareToZero(plane.pointDistance(
-            solid->getVerticesList().get(i)->position));
+            solid->getVerticesList().get(i)->getPosition()));
         above |= side > 0;
         below |= side < 0;
         if ( above && below ) {
@@ -1059,7 +1059,7 @@ int _PolyhedralBoundedSolidSplitter::sideOf(PolyhedralBoundedSolid* piece,
 
     for ( i = 0; i < piece->getVerticesList().size(); i++ ) {
         double d = plane.pointDistance(
-            piece->getVerticesList().get(i)->position);
+            piece->getVerticesList().get(i)->getPosition());
         if ( java::Math::abs(d) > java::Math::abs(best) ) {
             best = d;
         }

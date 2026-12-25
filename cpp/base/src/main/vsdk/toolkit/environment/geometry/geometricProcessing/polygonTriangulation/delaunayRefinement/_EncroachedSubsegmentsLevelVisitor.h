@@ -68,22 +68,22 @@ public:
    */
   void beforeConflicts(const Edge& e, const Point&)
   {
-    const FaceHandle& fh = e.first;
-    const int edgeIndex = e.second;
+    const FaceHandle& fh = e.getFirst();
+    const int edgeIndex = e.getSecond();
 
     typename EdgesMesher::SplitSubsegment subsegment;
-    subsegment.startVertex = fh->vertex(Tr::cw (edgeIndex));
-    subsegment.endVertex = fh->vertex(Tr::ccw(edgeIndex));
-    subsegment.isRightInDomain = fh->isInDomain();
-    subsegment.isLeftInDomain = fh->neighbor(edgeIndex)->isInDomain();
+    subsegment.setStartVertex(fh->vertex(Tr::cw (edgeIndex)));
+    subsegment.setEndVertex(fh->vertex(Tr::ccw(edgeIndex)));
+    subsegment.setRightInDomain(fh->isInDomain());
+    subsegment.setLeftInDomain(fh->neighbor(edgeIndex)->isInDomain());
     edgesMesher.setSplitSubsegment(subsegment);
   }
 
   void beforeInsertion(const Edge&, const Point& p, Zone& z)
   {
     facesMesher.beforeInsertionImpl(FaceHandle(), p, z);
-    if(z.locateType == Tr::VERTEX) {
-      zoneFaces = z.faces;
+    if(z.getLocateType() == Tr::VERTEX) {
+      zoneFaces = z.getFaces();
     } else {
       zoneFaces.clear();
     }
@@ -100,7 +100,7 @@ public:
     // a matching function for isEdge
     FaceHandle fh;
 
-    tr.isEdge(subsegment.startVertex, v, fh, dummy);
+    tr.isEdge(subsegment.getStartVertex(), v, fh, dummy);
     // set fh to the face at the right of [va,v]
 
     typename Tr::FaceCirculator fc = tr.incidentFaces(v, fh), fcbegin(fc);
@@ -108,13 +108,13 @@ public:
     // [va,v]
     do {
       if( !tr.isInfinite(fc) )
-        fc->setInDomain(subsegment.isRightInDomain);
+        fc->setInDomain(subsegment.isRightInDomain());
       ++fc;
-    } while ( fc->vertex(tr.ccw(fc->index(v))) != subsegment.endVertex );
+    } while ( fc->vertex(tr.ccw(fc->index(v))) != subsegment.getEndVertex() );
     // we are now at the left of [va,vb]
     do {
       if( !tr.isInfinite(fc) )
-        fc->setInDomain(subsegment.isLeftInDomain);
+        fc->setInDomain(subsegment.isLeftInDomain());
       ++fc;
     } while ( fc != fcbegin );
 

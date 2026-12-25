@@ -39,7 +39,7 @@ java::ArrayList<_StlFacetEmitter::Facet> _StlFaceTriangulator::triangulateFace(
     InfinitePlane* plane = face->getContainingPlane();
     if ( plane == nullptr ) {
         throw java::IllegalStateException(
-            java::String("STL export rejected: face ") + i2s(face->id) +
+            java::String("STL export rejected: face ") + i2s(face->getId()) +
             " has no containing plane");
     }
 
@@ -56,7 +56,7 @@ java::ArrayList<_StlFacetEmitter::Facet> _StlFaceTriangulator::triangulateFace(
     triangulator.triangulate(polygon, triangles, triangleCount);
     if ( triangleCount <= 0 || triangles.isEmpty() ) {
         throw java::IllegalStateException(
-            java::String("STL export rejected: face ") + i2s(face->id) +
+            java::String("STL export rejected: face ") + i2s(face->getId()) +
             " triangulation produced no triangles");
     }
 
@@ -92,17 +92,17 @@ void _StlFaceTriangulator::buildProjectedPolygon(
     // Java: `polygon.loops.clear()` (C++ port: the contour the constructor
     // created is deleted)
     long int k;
-    for ( k = 0; k < polygon.loops.size(); k++ ) {
-        delete polygon.loops.get(k);
+    for ( k = 0; k < polygon.getLoops().size(); k++ ) {
+        delete polygon.getLoops().get(k);
     }
-    polygon.loops.clear();
+    polygon.getLoops().clear();
 
     int i;
-    for ( i = 0; i < (int)face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        if ( loop == nullptr || loop->boundaryStartHalfEdge == nullptr ) {
+    for ( i = 0; i < (int)face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        if ( loop == nullptr || loop->getBoundaryStartHalfEdge() == nullptr ) {
             throw java::IllegalStateException(
-                java::String("STL export rejected: face ") + i2s(face->id) +
+                java::String("STL export rejected: face ") + i2s(face->getId()) +
                 " loop " + i2s(i) + " has no traversable half-edge");
         }
 
@@ -110,7 +110,7 @@ void _StlFaceTriangulator::buildProjectedPolygon(
             collectLoopVertices(face, i, loop, basis);
         if ( loopVertices.size() < 3 ) {
             throw java::IllegalStateException(
-                java::String("STL export rejected: face ") + i2s(face->id) +
+                java::String("STL export rejected: face ") + i2s(face->getId()) +
                 " loop " + i2s(i) + " has fewer than 3 vertices");
         }
 
@@ -119,7 +119,7 @@ void _StlFaceTriangulator::buildProjectedPolygon(
              PolyhedralBoundedSolidNumericPolicy::areaTolerance2D(
                  numericContext) ) {
             throw java::IllegalStateException(
-                java::String("STL export rejected: face ") + i2s(face->id) +
+                java::String("STL export rejected: face ") + i2s(face->getId()) +
                 " loop " + i2s(i) + " has near-zero projected area");
         }
 
@@ -133,7 +133,7 @@ void _StlFaceTriangulator::buildProjectedPolygon(
         }
     }
 
-    if ( !polygon.loops.isEmpty() && polygon.loops.get(0)->vertices.isEmpty() ) {
+    if ( !polygon.getLoops().isEmpty() && polygon.getLoops().get(0)->getVertices().isEmpty() ) {
         polygon.eraseLastLoop();
     }
 }
@@ -146,22 +146,22 @@ _StlFaceTriangulator::collectLoopVertices(
     const FaceBasis& basis)
 {
     java::ArrayList<ProjectedVertex> vertices;
-    _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+    _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
     _PolyhedralBoundedSolidHalfEdge* current = start;
     do {
-        if ( current == nullptr || current->startingVertex == nullptr ) {
+        if ( current == nullptr || current->getStartingVertex() == nullptr ) {
             throw java::IllegalStateException(
-                java::String("STL export rejected: face ") + i2s(face->id) +
+                java::String("STL export rejected: face ") + i2s(face->getId()) +
                 " loop " + i2s(loopIndex) + " is not traversable");
         }
-        Vector3Dd point = current->startingVertex->position;
+        Vector3Dd point = current->getStartingVertex()->getPosition();
         Vector3Dd delta = point.subtract(basis.origin);
         vertices.add(ProjectedVertex(point,
             delta.dotProduct(basis.u), delta.dotProduct(basis.v)));
         current = current->next();
         if ( current == nullptr ) {
             throw java::IllegalStateException(
-                java::String("STL export rejected: face ") + i2s(face->id) +
+                java::String("STL export rejected: face ") + i2s(face->getId()) +
                 " loop " + i2s(loopIndex) + " is not closed");
         }
     } while ( current != start );
@@ -186,7 +186,7 @@ _StlFacetEmitter::Facet _StlFaceTriangulator::buildFacet(
          !PolyhedralBoundedSolidNumericPolicy::pointsSeparated(b, c, numericContext) ||
          !PolyhedralBoundedSolidNumericPolicy::pointsSeparated(a, c, numericContext) ) {
         throw java::IllegalStateException(
-            java::String("STL export rejected: face ") + i2s(face->id) +
+            java::String("STL export rejected: face ") + i2s(face->getId()) +
             " triangulation produced " +
             "a repeated-vertex triangle at index " + i2s(triangleIndex));
     }
@@ -197,7 +197,7 @@ _StlFacetEmitter::Facet _StlFaceTriangulator::buildFacet(
          PolyhedralBoundedSolidNumericPolicy::areaTolerance2D(
              numericContext) ) {
         throw java::IllegalStateException(
-            java::String("STL export rejected: face ") + i2s(face->id) +
+            java::String("STL export rejected: face ") + i2s(face->getId()) +
             " triangulation produced " +
             "a zero-area triangle at index " + i2s(triangleIndex));
     }
@@ -228,7 +228,7 @@ void _StlFaceTriangulator::validateTriangleIndices(
          p1 < 0 || p1 >= vertexCount ||
          p2 < 0 || p2 >= vertexCount ) {
         throw java::IllegalStateException(
-            java::String("STL export rejected: face ") + i2s(face->id) +
+            java::String("STL export rejected: face ") + i2s(face->getId()) +
             " triangulation returned an out-of-range index");
     }
 }
@@ -250,15 +250,15 @@ double _StlFaceTriangulator::signedArea(
 Vector3Dd _StlFaceTriangulator::chooseFaceAnchor(_PolyhedralBoundedSolidFace* face)
 {
     int i;
-    for ( i = 0; i < (int)face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        if ( loop != nullptr && loop->boundaryStartHalfEdge != nullptr &&
-             loop->boundaryStartHalfEdge->startingVertex != nullptr ) {
-            return loop->boundaryStartHalfEdge->startingVertex->position;
+    for ( i = 0; i < (int)face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        if ( loop != nullptr && loop->getBoundaryStartHalfEdge() != nullptr &&
+             loop->getBoundaryStartHalfEdge()->getStartingVertex() != nullptr ) {
+            return loop->getBoundaryStartHalfEdge()->getStartingVertex()->getPosition();
         }
     }
     throw java::IllegalStateException(
-        java::String("STL export rejected: face ") + i2s(face->id) +
+        java::String("STL export rejected: face ") + i2s(face->getId()) +
         " has no anchor vertex");
 }
 

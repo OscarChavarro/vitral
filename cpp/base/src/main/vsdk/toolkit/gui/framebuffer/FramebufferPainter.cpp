@@ -7,15 +7,15 @@ FramebufferPainter::FramebufferPainter(Framebuffer &target, const FramebufferThe
 
 void
 FramebufferPainter::bevel(int x, int y, int width, int height, bool raised, bool active) {
-    if (!theme.shaded) {
-        surface.rectangle(x, y, width, height, theme.outline);
+    if (!theme.isShaded()) {
+        surface.rectangle(x, y, width, height, theme.getOutline());
         return;
     }
-    uint32_t light = active ? theme.activeLight : theme.light;
-    uint32_t dark = active ? theme.activeShadow : theme.shadow;
+    uint32_t light = active ? theme.getActiveLight() : theme.getLight();
+    uint32_t dark = active ? theme.getActiveShadow() : theme.getShadow();
     uint32_t topLeft = raised ? light : dark;
     uint32_t bottomRight = raised ? dark : light;
-    for (int i = 0; i < theme.shadowThickness && 2 * i < width && 2 * i < height; i++) {
+    for (int i = 0; i < theme.getShadowThickness() && 2 * i < width && 2 * i < height; i++) {
         int right = x + width - 1 - i;
         int bottom = y + height - 1 - i;
         surface.line(x + i, y + i, right - 1, y + i, topLeft);
@@ -27,18 +27,18 @@ FramebufferPainter::bevel(int x, int y, int width, int height, bool raised, bool
 
 void
 FramebufferPainter::panel(int x, int y, int width, int height, bool raised, bool active) {
-    surface.fillRectangle(x, y, width, height, active ? theme.activeFace : theme.face);
+    surface.fillRectangle(x, y, width, height, active ? theme.getActiveFace() : theme.getFace());
     bevel(x, y, width, height, raised, active);
 }
 
 void
 FramebufferPainter::separator(int x, int y, int width) {
-    if (!theme.shaded) {
-        surface.line(x, y, x + width - 1, y, theme.outline);
+    if (!theme.isShaded()) {
+        surface.line(x, y, x + width - 1, y, theme.getOutline());
         return;
     }
-    surface.line(x, y, x + width - 1, y, theme.shadow);
-    surface.line(x, y + 1, x + width - 1, y + 1, theme.light);
+    surface.line(x, y, x + width - 1, y, theme.getShadow());
+    surface.line(x, y + 1, x + width - 1, y + 1, theme.getLight());
 }
 
 int
@@ -62,10 +62,10 @@ FramebufferPainter::mnemonicOffset(const char *text, char mnemonic) {
 
 void
 FramebufferPainter::label(int x, int y, const char *text, char mnemonic, bool enabled, bool armed) {
-    uint32_t color = armed ? theme.armedText : theme.text;
-    if (!enabled && theme.shaded) {
-        surface.text(x + 1, y + 1, text, theme.light);
-        color = theme.disabledText;
+    uint32_t color = armed ? theme.getArmedText() : theme.getText();
+    if (!enabled && theme.isShaded()) {
+        surface.text(x + 1, y + 1, text, theme.getLight());
+        color = theme.getDisabledText();
     }
     surface.text(x, y, text, color);
     int offset = mnemonicOffset(text, mnemonic);
@@ -79,8 +79,8 @@ FramebufferPainter::label(int x, int y, const char *text, char mnemonic, bool en
 
 void
 FramebufferPainter::cascadeArrow(int x, int y, int size, bool armed) {
-    if (!theme.shaded) {
-        uint32_t color = armed ? theme.armedText : theme.text;
+    if (!theme.isShaded()) {
+        uint32_t color = armed ? theme.getArmedText() : theme.getText();
         for (int column = 0; column < size / 2 + 1; column++) {
             surface.line(x + column, y + column, x + column, y + size - 1 - column, color);
         }
@@ -88,22 +88,22 @@ FramebufferPainter::cascadeArrow(int x, int y, int size, bool armed) {
     }
     int half = size / 2;
     for (int column = 0; column <= half; column++) {
-        surface.line(x + column, y + column, x + column, y + size - 1 - column, theme.shadow);
+        surface.line(x + column, y + column, x + column, y + size - 1 - column, theme.getShadow());
     }
-    surface.line(x, y, x, y + size - 1, theme.light);
-    surface.line(x, y, x + half, y + half, theme.light);
-    surface.line(x + 1, y + size - 1, x + half, y + size - 1 - half, theme.outline);
+    surface.line(x, y, x, y + size - 1, theme.getLight());
+    surface.line(x, y, x + half, y + half, theme.getLight());
+    surface.line(x + 1, y + size - 1, x + half, y + size - 1 - half, theme.getOutline());
 }
 
 void
 FramebufferPainter::toggle(int x, int y, int size, bool checked) {
-    if (!theme.shaded) {
-        surface.rectangle(x, y, size, size, theme.outline);
+    if (!theme.isShaded()) {
+        surface.rectangle(x, y, size, size, theme.getOutline());
         if (checked) {
-            surface.fillRectangle(x + 2, y + 2, size - 4, size - 4, theme.text);
+            surface.fillRectangle(x + 2, y + 2, size - 4, size - 4, theme.getText());
         }
         return;
     }
-    surface.fillRectangle(x, y, size, size, checked ? theme.shadow : theme.face);
+    surface.fillRectangle(x, y, size, size, checked ? theme.getShadow() : theme.getFace());
     bevel(x, y, size, size, !checked, false);
 }

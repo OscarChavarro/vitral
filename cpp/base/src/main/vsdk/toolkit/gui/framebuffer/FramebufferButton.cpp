@@ -21,9 +21,9 @@ FramebufferButton::preferredHeight(const Framebuffer &surface) const {
 void
 FramebufferButton::draw(Framebuffer &surface, const FramebufferTheme &theme, bool focused) {
     FramebufferPainter painter(surface, theme);
-    int t = theme.shadowThickness;
+    int t = theme.getShadowThickness();
     surface.beginDrawing();
-    surface.fillRectangle(x, y, width, height, theme.face);
+    surface.fillRectangle(x, y, width, height, theme.getFace());
     // The default button's frame, then the location cursor of the focus, then the button.
     int inset = 0;
     if (defaultButton) {
@@ -31,7 +31,7 @@ FramebufferButton::draw(Framebuffer &surface, const FramebufferTheme &theme, boo
         inset += t + 1;
     }
     if (focused) {
-        surface.rectangle(x + inset, y + inset, width - 2 * inset, height - 2 * inset, theme.text);
+        surface.rectangle(x + inset, y + inset, width - 2 * inset, height - 2 * inset, theme.getText());
     }
     inset += 2;
     int bx = x + inset;
@@ -39,21 +39,21 @@ FramebufferButton::draw(Framebuffer &surface, const FramebufferTheme &theme, boo
     int bw = width - 2 * inset;
     int bh = height - 2 * inset;
     painter.panel(bx, by, bw, bh, !armed, false);
-    if (armed && !theme.shaded) {
-        surface.fillRectangle(bx + 1, by + 1, bw - 2, bh - 2, theme.armedFace);
+    if (armed && !theme.isShaded()) {
+        surface.fillRectangle(bx + 1, by + 1, bw - 2, bh - 2, theme.getArmedFace());
     }
     int textWidth = surface.textWidth(label.c_str(), -1);
-    int shift = armed && theme.shaded ? 1 : 0;
+    int shift = armed && theme.isShaded() ? 1 : 0;
     surface.setClip(bx + t, by + t, bw - 2 * t, bh - 2 * t);
     surface.text(bx + (bw - textWidth) / 2 + shift, by + (bh - surface.fontHeight()) / 2 + shift, label.c_str(),
-                 armed && !theme.shaded ? theme.armedText : theme.text);
+                 armed && !theme.isShaded() ? theme.getArmedText() : theme.getText());
     surface.resetClip();
     surface.endDrawing();
 }
 
 FramebufferResponse
 FramebufferButton::keyPressed(const KeyEvent &event) {
-    int key = event.keycode;
+    int key = event.getKeycode();
     if (key == KeyEvent::KEY_ENTER || key == KeyEvent::KEY_NUMENTER || key == KeyEvent::KEY_SPACE) {
         return FramebufferResponse::Activated;
     }
@@ -62,10 +62,10 @@ FramebufferButton::keyPressed(const KeyEvent &event) {
 
 FramebufferResponse
 FramebufferButton::mouseEvent(const FramebufferEvent &event) {
-    bool inside = contains(event.mouse.getX(), event.mouse.getY());
-    switch (event.type) {
+    bool inside = contains(event.getMouse().getX(), event.getMouse().getY());
+    switch (event.getType()) {
     case FramebufferEvent::Type::MousePressed:
-        if (event.mouse.getButton() != MouseEvent::BUTTON1) {
+        if (event.getMouse().getButton() != MouseEvent::BUTTON1) {
             return FramebufferResponse::Ignored;
         }
         pressed = true;
@@ -78,7 +78,7 @@ FramebufferButton::mouseEvent(const FramebufferEvent &event) {
         armed = inside;
         return FramebufferResponse::Consumed;
     case FramebufferEvent::Type::MouseReleased:
-        if (!pressed || event.mouse.getButton() != MouseEvent::BUTTON1) {
+        if (!pressed || event.getMouse().getButton() != MouseEvent::BUTTON1) {
             return FramebufferResponse::Ignored;
         }
         pressed = false;

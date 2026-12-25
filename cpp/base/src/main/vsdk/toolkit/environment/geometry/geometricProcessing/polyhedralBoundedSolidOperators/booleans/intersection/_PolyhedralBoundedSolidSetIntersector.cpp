@@ -79,14 +79,14 @@ void Intersector::selectElements()
         for ( i = 0; i < solids[k]->getVerticesList().size(); i++ ) {
             _PolyhedralBoundedSolidVertex* v =
                 solids[k]->getVerticesList().get(i);
-            if ( boxesTouch(v->position, v->position, box[0], box[1]) ) {
+            if ( boxesTouch(v->getPosition(), v->getPosition(), box[0], box[1]) ) {
                 vertices[k].add(v);
             }
         }
         for ( i = 0; i < solids[k]->getEdgesList().size(); i++ ) {
             _PolyhedralBoundedSolidEdge* e =
                 solids[k]->getEdgesList().get(i);
-            if ( boxesTouch(start(e)->position, end(e)->position, box[0],
+            if ( boxesTouch(start(e)->getPosition(), end(e)->getPosition(), box[0],
                      box[1]) ) {
                 edges[k].add(e);
             }
@@ -106,12 +106,12 @@ void Intersector::box(PolyhedralBoundedSolid* solid, Vector3Dd corners[2])
 _PolyhedralBoundedSolidVertex* Intersector::start(
     _PolyhedralBoundedSolidEdge* e)
 {
-    return e->rightHalf->startingVertex;
+    return e->getRightHalf()->getStartingVertex();
 }
 
 _PolyhedralBoundedSolidVertex* Intersector::end(_PolyhedralBoundedSolidEdge* e)
 {
-    return e->leftHalf->startingVertex;
+    return e->getLeftHalf()->getStartingVertex();
 }
 
 /** Each box is given by two opposite corners, in any order. */
@@ -164,13 +164,13 @@ bool Intersector::touches(_PolyhedralBoundedSolidVertex* v,
     if ( other == nullptr ) {
         return faceContactOf(v) == face;
     }
-    _PolyhedralBoundedSolidHalfEdge* he = other->emanatingHalfEdge;
+    _PolyhedralBoundedSolidHalfEdge* he = other->getEmanatingHalfEdge();
     do {
-        if ( he->parentLoop->parentFace == face ) {
+        if ( he->getParentLoop()->getParentFace() == face ) {
             return true;
         }
         he = he->mirrorHalfEdge()->next();
-    } while ( he != other->emanatingHalfEdge );
+    } while ( he != other->getEmanatingHalfEdge() );
     return false;
 }
 
@@ -180,9 +180,9 @@ void Intersector::join(int solid, _PolyhedralBoundedSolidVertex* v,
 {
     _PolyhedralBoundedSolidSetOperatorVertexVertex contact;
 
-    contact.va = solid == A ? v : other;
-    contact.vb = solid == A ? other : v;
-    v->position = other->position;
+    contact.setVa(solid == A ? v : other);
+    contact.setVb(solid == A ? other : v);
+    v->setPosition(other->getPosition());
     vertexContacts.put(v, other);
     vertexContacts.put(other, v);
     result.sonvv().add(contact);
@@ -193,8 +193,8 @@ void Intersector::join(int solid, _PolyhedralBoundedSolidVertex* v,
 {
     _PolyhedralBoundedSolidSetOperatorVertexFace contact;
 
-    contact.v = v;
-    contact.f = face;
+    contact.setV(v);
+    contact.setF(face);
     faceContacts.put(v, face);
     (solid == A ? result.sonva() : result.sonvb()).add(contact);
 }
@@ -208,10 +208,10 @@ _PolyhedralBoundedSolidVertex* Intersector::divide(int solid,
         java::Math::max(solids[A]->getMaxVertexId(), solids[B]->getMaxVertexId()) +
             1;
 
-    PolyhedralBoundedSolidEulerOperators::lmev(solids[solid], e->rightHalf,
-        e->leftHalf->next(), id, position);
-    edges[solid].add(e->rightHalf->previous()->parentEdge);
-    return e->rightHalf->startingVertex;
+    PolyhedralBoundedSolidEulerOperators::lmev(solids[solid], e->getRightHalf(),
+        e->getLeftHalf()->next(), id, position);
+    edges[solid].add(e->getRightHalf()->previous()->getParentEdge());
+    return e->getRightHalf()->getStartingVertex();
 }
 
 //= Vertices ===============================================================
@@ -227,11 +227,11 @@ void Intersector::joinVerticesWithVertices()
         double best = reachDistance;
         for ( j = 0; j < vertices[A].size(); j++ ) {
             _PolyhedralBoundedSolidVertex* other = vertices[A].get(j);
-            if ( !boxesTouch(v->position, v->position, other->position,
-                     other->position) || !isFree(other) ) {
+            if ( !boxesTouch(v->getPosition(), v->getPosition(), other->getPosition(),
+                     other->getPosition()) || !isFree(other) ) {
                 continue;
             }
-            double distance = v->position.subtract(other->position)
+            double distance = v->getPosition().subtract(other->getPosition())
                 .length();
             if ( distance <= best ) {
                 best = distance;
@@ -259,26 +259,26 @@ void Intersector::joinVerticesWithEdges(int solid)
         }
         for ( j = 0; j < others.size(); j++ ) {
             _PolyhedralBoundedSolidEdge* e = others.get(j);
-            Vector3Dd p = start(e)->position;
-            Vector3Dd q = end(e)->position;
-            if ( !boxesTouch(v->position, v->position, p, q) ) {
+            Vector3Dd p = start(e)->getPosition();
+            Vector3Dd q = end(e)->getPosition();
+            if ( !boxesTouch(v->getPosition(), v->getPosition(), p, q) ) {
                 continue;
             }
             Vector3Dd along = q.subtract(p);
-            double t = v->position.subtract(p).dotProduct(along) /
+            double t = v->getPosition().subtract(p).dotProduct(along) /
                 along.dotProduct(along);
             if ( !(t > 0.0 && t < 1.0) ) {
                 continue;
             }
             double distance = p.add(along.multiply(t)).subtract(
-                v->position).length();
+                v->getPosition()).length();
             if ( distance <= best ) {
                 best = distance;
                 nearest = e;
             }
         }
         if ( nearest != nullptr ) {
-            join(solid, v, divide(1 - solid, nearest, v->position));
+            join(solid, v, divide(1 - solid, nearest, v->getPosition()));
         }
     }
 }
@@ -300,17 +300,17 @@ void Intersector::joinVerticesWithFaces(int solid)
         for ( j = 0; j < faces.size(); j++ ) {
             InfinitePlane* plane = faces.get(j)->getPlane();
             if ( plane == nullptr ||
-                 std::fabs(plane->pointDistance(v->position)) > best ||
+                 std::fabs(plane->pointDistance(v->getPosition())) > best ||
                  !isInside(other->getPolygonsList().get(j), faces.get(j),
-                     plane->projectPoint(v->position)) ) {
+                     plane->projectPoint(v->getPosition())) ) {
                 continue;
             }
-            best = std::fabs(plane->pointDistance(v->position));
+            best = std::fabs(plane->pointDistance(v->getPosition()));
             nearest = j;
         }
         if ( nearest >= 0 ) {
-            v->position = faces.get(nearest)->getPlane()->projectPoint(
-                v->position);
+            v->setPosition(faces.get(nearest)->getPlane()->projectPoint(
+                v->getPosition()));
             join(solid, v, other->getPolygonsList().get(nearest));
         }
     }
@@ -337,8 +337,8 @@ void Intersector::joinEdgesWithEdges()
         for ( j = 0; j < edges[B].size(); j++ ) {
             _PolyhedralBoundedSolidEdge* a = edges[A].get(i);
             _PolyhedralBoundedSolidEdge* b = edges[B].get(j);
-            if ( boxesTouch(start(a)->position, end(a)->position,
-                     start(b)->position, end(b)->position) ) {
+            if ( boxesTouch(start(a)->getPosition(), end(a)->getPosition(),
+                     start(b)->getPosition(), end(b)->getPosition()) ) {
                 joinEdges(a, b);
             }
         }
@@ -351,10 +351,10 @@ void Intersector::joinEdges(_PolyhedralBoundedSolidEdge* a,
     if ( shareContact(a, b) ) {
         return;
     }
-    Vector3Dd p = start(a)->position;
-    Vector3Dd q = start(b)->position;
-    Vector3Dd alongA = end(a)->position.subtract(p);
-    Vector3Dd alongB = end(b)->position.subtract(q);
+    Vector3Dd p = start(a)->getPosition();
+    Vector3Dd q = start(b)->getPosition();
+    Vector3Dd alongA = end(a)->getPosition().subtract(p);
+    Vector3Dd alongB = end(b)->getPosition().subtract(q);
     Vector3Dd normal = alongA.crossProduct(alongB);
     double area = normal.dotProduct(normal);
 
@@ -395,8 +395,8 @@ void Intersector::joinEdgesWithFaces(int solid)
         _PolyhedralBoundedSolidEdge* e = edges[solid].get(i);
         for ( j = 0; j < faces.size(); j++ ) {
             if ( faces.get(j)->getPlane() != nullptr &&
-                 !faces.get(j)->segmentSeparatedFrom(start(e)->position,
-                     end(e)->position, reachDistance) ) {
+                 !faces.get(j)->segmentSeparatedFrom(start(e)->getPosition(),
+                     end(e)->getPosition(), reachDistance) ) {
                 joinEdgeWithFace(solid, e,
                     other->getPolygonsList().get(j), faces.get(j));
             }
@@ -409,8 +409,8 @@ void Intersector::joinEdgeWithFace(int solid, _PolyhedralBoundedSolidEdge* e,
     _PolyhedralBoundedSolidFace* face,
     PolyhedralBoundedSolidFaceGeometry* geometry)
 {
-    Vector3Dd p = start(e)->position;
-    Vector3Dd q = end(e)->position;
+    Vector3Dd p = start(e)->getPosition();
+    Vector3Dd q = end(e)->getPosition();
     double before = geometry->getPlane()->pointDistance(p);
     double after = geometry->getPlane()->pointDistance(q);
 

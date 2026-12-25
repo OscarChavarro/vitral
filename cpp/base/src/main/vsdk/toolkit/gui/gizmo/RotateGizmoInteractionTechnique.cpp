@@ -87,7 +87,7 @@ bool RotateGizmoInteractionTechnique::processKeyPressedEvent(
 
     Vector3Dd axis;
 
-    switch ( keyEvent.unicodeId ) {
+    switch ( keyEvent.getUnicodeId() ) {
       case 'x': case 'X':
         axis = Vector3Dd(1, 0, 0);
         break;
@@ -101,7 +101,7 @@ bool RotateGizmoInteractionTechnique::processKeyPressedEvent(
         return false;
     }
 
-    double angle = std::isupper((unsigned char)keyEvent.unicodeId) ?
+    double angle = std::isupper((unsigned char)keyEvent.getUnicodeId()) ?
         KEY_ROTATION_STEP : -KEY_ROTATION_STEP;
     Matrix4x4d delta = Matrix4x4d().axisRotation(angle, axis);
 

@@ -16,14 +16,14 @@ TEST(GlutSystemTest, LettersDigitsAndModifiers)
         for (int i = 0; i < 26; ++i) {
             KeyEvent lower = GlutSystem::glut2vsdkKeyEvent('a' + i, mods);
             KeyEvent upper = GlutSystem::glut2vsdkKeyEvent('A' + i, mods);
-            EXPECT_EQ(KeyEvent::KEY_a + i, lower.keycode);
-            EXPECT_EQ(KeyEvent::KEY_A + i, upper.keycode);
-            EXPECT_EQ('a' + i, lower.unicodeId);
-            EXPECT_EQ('A' + i, upper.unicodeId);
-            EXPECT_EQ(expected, lower.modifierMask);
+            EXPECT_EQ(KeyEvent::KEY_a + i, lower.getKeycode());
+            EXPECT_EQ(KeyEvent::KEY_A + i, upper.getKeycode());
+            EXPECT_EQ('a' + i, lower.getUnicodeId());
+            EXPECT_EQ('A' + i, upper.getUnicodeId());
+            EXPECT_EQ(expected, lower.getModifierMask());
         }
         for (int i = 0; i < 10; ++i)
-            EXPECT_EQ(KeyEvent::KEY_0 + i, GlutSystem::glut2vsdkKeyEvent('0' + i, mods).keycode);
+            EXPECT_EQ(KeyEvent::KEY_0 + i, GlutSystem::glut2vsdkKeyEvent('0' + i, mods).getKeycode());
     }
 }
 
@@ -44,7 +44,7 @@ TEST(GlutSystemTest, ControlCharactersAndPunctuation)
     };
     for (const auto& key : keys) {
         SCOPED_TRACE(key[0]);
-        EXPECT_EQ(key[1], GlutSystem::glut2vsdkKeyEvent(key[0], 0).keycode);
+        EXPECT_EQ(key[1], GlutSystem::glut2vsdkKeyEvent(key[0], 0).getKeycode());
     }
 }
 
@@ -53,11 +53,11 @@ TEST(GlutSystemTest, FunctionAndNavigationKeys)
     for (int mods = 0; mods < 8; ++mods) {
         for (int i = 0; i < 12; ++i) {
             KeyEvent event = GlutSystem::glut2vsdkSpecialKeyEvent(GLUT_KEY_F1 + i, mods);
-            EXPECT_EQ(KeyEvent::KEY_F1 + i, event.keycode);
-            EXPECT_EQ(0, event.unicodeId);
-            EXPECT_EQ(bool(mods & GLUT_ACTIVE_CTRL), bool(event.modifierMask & KeyEvent::MASK_CTRL));
-            EXPECT_EQ(bool(mods & GLUT_ACTIVE_ALT), bool(event.modifierMask & KeyEvent::MASK_ALT));
-            EXPECT_EQ(bool(mods & GLUT_ACTIVE_SHIFT), bool(event.modifierMask & KeyEvent::MASK_SHIFT));
+            EXPECT_EQ(KeyEvent::KEY_F1 + i, event.getKeycode());
+            EXPECT_EQ(0, event.getUnicodeId());
+            EXPECT_EQ(bool(mods & GLUT_ACTIVE_CTRL), bool(event.getModifierMask() & KeyEvent::MASK_CTRL));
+            EXPECT_EQ(bool(mods & GLUT_ACTIVE_ALT), bool(event.getModifierMask() & KeyEvent::MASK_ALT));
+            EXPECT_EQ(bool(mods & GLUT_ACTIVE_SHIFT), bool(event.getModifierMask() & KeyEvent::MASK_SHIFT));
         }
     }
     const int keys[][2] = {
@@ -68,7 +68,7 @@ TEST(GlutSystemTest, FunctionAndNavigationKeys)
         {GLUT_KEY_INSERT, KeyEvent::KEY_INSERT}, {-1, KeyEvent::KEY_NONE}
     };
     for (const auto& key : keys)
-        EXPECT_EQ(key[1], GlutSystem::glut2vsdkSpecialKeyEvent(key[0], 0).keycode);
+        EXPECT_EQ(key[1], GlutSystem::glut2vsdkSpecialKeyEvent(key[0], 0).getKeycode());
 }
 
 TEST(GlutSystemTest, MousePressReleaseMotionAndWheel)

@@ -207,7 +207,7 @@ bool DoomBspLeafPainter::isWideOnTheScreen(const DoomBspLeafBoundary& boundary,
     for ( int i = 0; i < boundary.getEdgeCount(); i++ ) {
         const Vector2Dd& corner = boundary.getEdgeStart(i);
         Vector3Dd pixel;
-        if ( !camera->projectPoint(Vector3Dd(corner.x, corner.y, height),
+        if ( !camera->projectPoint(Vector3Dd(corner.x(), corner.y(), height),
                                    &pixel) ) {
             return false;
         }
@@ -226,7 +226,7 @@ void DoomBspLeafPainter::addLabel(Gizmo2DDrawList* out, const Vector2Dd& point,
                                   const ColorRgb& color)
 {
     Vector3Dd pixel;
-    if ( camera->projectPoint(Vector3Dd(point.x, point.y, height), &pixel) ) {
+    if ( camera->projectPoint(Vector3Dd(point.x(), point.y(), height), &pixel) ) {
         out->addOverlayLabel(pixel.x(), pixel.y(), text, color, FONT_SIZE,
             Gizmo2DDrawList::Alignment::CENTER);
     }
@@ -290,7 +290,7 @@ Vector2Dd DoomBspLeafPainter::rightOf(const Vector2Dd& start,
     const Vector2Dd direction = end.subtract(start);
     const double length = direction.length();
     return length == 0.0 ? Vector2Dd(0.0, 0.0) :
-        Vector2Dd(direction.y / length, -direction.x / length);
+        Vector2Dd(direction.y() / length, -direction.x() / length);
 }
 
 Vector2Dd DoomBspLeafPainter::startOf(const DoomMap& map, int lineSegment)

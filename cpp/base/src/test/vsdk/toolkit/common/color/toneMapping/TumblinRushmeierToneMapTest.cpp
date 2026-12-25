@@ -33,14 +33,14 @@ class TumblinRushmeierToneMapTest : public ::testing::Test {
 
     void SetUp() override
     {
-        context.realWorldAdaptionLuminance = 500.0;
+        context.setRealWorldAdaptionLuminance(500.0);
         toneMap.init(context);
         efficacy = context.getColorSpace().getEfficacyInLumensPerWatt();
     }
 
     double displayAdaptation()
     {
-        return context.maximumDisplayLuminance / std::sqrt(context.maximumDisplayContrast);
+        return context.getMaximumDisplayLuminance() / std::sqrt(context.getMaximumDisplayContrast());
     }
 };
 
@@ -56,7 +56,7 @@ TEST_F(TumblinRushmeierToneMapTest, given_grayRadiance_when_scaleForComputations
         // Assert
         const double displayLuminance = efficacy * scaled.getG();
         EXPECT_NEAR(logBrightness(displayLuminance, displayAdaptation()), logBrightness(worldLuminance,
-            context.realWorldAdaptionLuminance), 1.0e-9);
+            context.getRealWorldAdaptionLuminance()), 1.0e-9);
     }
 }
 
@@ -73,17 +73,17 @@ TEST_F(TumblinRushmeierToneMapTest, given_grayRadiance_when_scaleForDisplay_then
         toneMap.scaleForDisplay(ColorRgb(radiance, radiance, radiance));
 
     // Assert
-    const double displayLuminance = context.maximumDisplayLuminance *
-        (display.getG() + 1.0 / context.maximumDisplayContrast);
+    const double displayLuminance = context.getMaximumDisplayLuminance() *
+        (display.getG() + 1.0 / context.getMaximumDisplayContrast());
     EXPECT_GT(display.getG(), 0);
     EXPECT_NEAR(logBrightness(displayLuminance, displayAdaptation()), logBrightness(worldLuminance,
-        context.realWorldAdaptionLuminance), 1.0e-9);
+        context.getRealWorldAdaptionLuminance()), 1.0e-9);
 }
 
 TEST_F(TumblinRushmeierToneMapTest, given_worldAdaptationEqualToTheDisplayOne_when_scaleForComputations_then_colorIsKept) {
     // 1. Arrange
     const ColorRgb color = ColorRgb(0.1, 0.2, 0.3);
-    context.realWorldAdaptionLuminance = displayAdaptation();
+    context.setRealWorldAdaptionLuminance(displayAdaptation());
     toneMap.init(context);
 
     // Action

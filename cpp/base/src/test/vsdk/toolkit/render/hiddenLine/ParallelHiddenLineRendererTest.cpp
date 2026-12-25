@@ -288,27 +288,27 @@ void expectSameDump(const java::String& what,
                     const HiddenLineRenderer::AppelAlgorithmDump& expected,
                     const HiddenLineRenderer::AppelAlgorithmDump& actual)
 {
-    ASSERT_EQ(expected.edges.size(), actual.edges.size()) << what.c_str();
-    for ( long int i = 0; i < expected.edges.size(); i++ ) {
-        const HiddenLineRenderer::AppelEdgeDump& e = expected.edges.get(i);
-        const HiddenLineRenderer::AppelEdgeDump& a = actual.edges.get(i);
+    ASSERT_EQ(expected.getEdges().size(), actual.getEdges().size()) << what.c_str();
+    for ( long int i = 0; i < expected.getEdges().size(); i++ ) {
+        const HiddenLineRenderer::AppelEdgeDump& e = expected.getEdges().get(i);
+        const HiddenLineRenderer::AppelEdgeDump& a = actual.getEdges().get(i);
         java::String edge = what + java::String::format(", edge dump %ld", i);
-        ASSERT_EQ(e.edgeIndex, a.edgeIndex) << edge.c_str();
-        ASSERT_TRUE(e.edgeTypeName.equals(a.edgeTypeName)) << edge.c_str();
-        ASSERT_EQ(e.face1Id, a.face1Id) << edge.c_str();
-        ASSERT_EQ(e.face2Id, a.face2Id) << edge.c_str();
-        expectSameVector(edge, e.start, a.start);
-        expectSameVector(edge, e.end, a.end);
-        ASSERT_EQ(e.segments.size(), a.segments.size()) << edge.c_str();
-        for ( long int j = 0; j < e.segments.size(); j++ ) {
-            const HiddenLineRenderer::AppelSegmentDump& es = e.segments.get(j);
-            const HiddenLineRenderer::AppelSegmentDump& as = a.segments.get(j);
-            ASSERT_EQ(bitsOf(es.tStart), bitsOf(as.tStart)) << edge.c_str();
-            ASSERT_EQ(bitsOf(es.tEnd), bitsOf(as.tEnd)) << edge.c_str();
-            expectSameVector(edge, es.midpoint, as.midpoint);
-            ASSERT_EQ(es.midpointQuantitativeInvisibility,
-                as.midpointQuantitativeInvisibility) << edge.c_str();
-            ASSERT_TRUE(es.classification.equals(as.classification)) <<
+        ASSERT_EQ(e.getEdgeIndex(), a.getEdgeIndex()) << edge.c_str();
+        ASSERT_TRUE(e.getEdgeTypeName().equals(a.getEdgeTypeName())) << edge.c_str();
+        ASSERT_EQ(e.getFace1Id(), a.getFace1Id()) << edge.c_str();
+        ASSERT_EQ(e.getFace2Id(), a.getFace2Id()) << edge.c_str();
+        expectSameVector(edge, e.getStart(), a.getStart());
+        expectSameVector(edge, e.getEnd(), a.getEnd());
+        ASSERT_EQ(e.getSegments().size(), a.getSegments().size()) << edge.c_str();
+        for ( long int j = 0; j < e.getSegments().size(); j++ ) {
+            const HiddenLineRenderer::AppelSegmentDump& es = e.getSegments().get(j);
+            const HiddenLineRenderer::AppelSegmentDump& as = a.getSegments().get(j);
+            ASSERT_EQ(bitsOf(es.getTStart()), bitsOf(as.getTStart())) << edge.c_str();
+            ASSERT_EQ(bitsOf(es.getTEnd()), bitsOf(as.getTEnd())) << edge.c_str();
+            expectSameVector(edge, es.getMidpoint(), as.getMidpoint());
+            ASSERT_EQ(es.getMidpointQuantitativeInvisibility(),
+                as.getMidpointQuantitativeInvisibility()) << edge.c_str();
+            ASSERT_TRUE(es.getClassification().equals(as.getClassification())) <<
                 edge.c_str();
         }
     }

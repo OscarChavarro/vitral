@@ -9,11 +9,11 @@ static void addVertices(Polygon2D &polygon, const double *v, int n) {
 }
 
 static void expectContour(const double *v, int n, _Polygon2DContourWA *contour) {
-    ASSERT_EQ(n, contour->vertices.size());
-    _DoubleLinkedListNode<_VertexNode2D> *node = contour->vertices.getHead();
-    for ( int i = 0; i < n; i++, node = node->next ) {
-        EXPECT_EQ(v[2*i], node->data.x) << i;
-        EXPECT_EQ(v[2*i + 1], node->data.y) << i;
+    ASSERT_EQ(n, contour->getVertices().size());
+    _DoubleLinkedListNode<_VertexNode2D> *node = contour->getVertices().getHead();
+    for ( int i = 0; i < n; i++, node = node->getNext() ) {
+        EXPECT_EQ(v[2*i], node->getData().getX()) << i;
+        EXPECT_EQ(v[2*i + 1], node->getData().getY()) << i;
     }
 }
 
@@ -34,24 +34,24 @@ TEST(_Polygon2DWATest, given_repeatedAndCollinearVertices_when_copiedClean_then_
     const _Polygon2DWA all(polygon, false);
 
     // Assert
-    ASSERT_EQ(2, clean.loops.size());
-    expectContour(CORNERS, 4, clean.loops.get(0));
-    ASSERT_EQ(4, clean.loops.get(1)->vertices.size());
+    ASSERT_EQ(2, clean.getLoops().size());
+    expectContour(CORNERS, 4, clean.getLoops().get(0));
+    ASSERT_EQ(4, clean.getLoops().get(1)->getVertices().size());
     double area = 0;
-    _DoubleLinkedListNode<_VertexNode2D> *node = clean.loops.get(1)->vertices.getHead();
-    for ( int i = 0; i < 4; i++, node = node->next ) {
-        area += 0.5*(node->data.x*node->next->data.y - node->data.y*node->next->data.x);
+    _DoubleLinkedListNode<_VertexNode2D> *node = clean.getLoops().get(1)->getVertices().getHead();
+    for ( int i = 0; i < 4; i++, node = node->getNext() ) {
+        area += 0.5*(node->getData().getX()*node->getNext()->getData().getY() - node->getData().getY()*node->getNext()->getData().getX());
         bool isCorner = false;
         for ( int k = 0; k < 4; k++ ) {
-            isCorner = isCorner || (SHIFTED_CORNERS[2*k] == node->data.x && SHIFTED_CORNERS[2*k + 1] == node->data.y);
+            isCorner = isCorner || (SHIFTED_CORNERS[2*k] == node->getData().getX() && SHIFTED_CORNERS[2*k + 1] == node->getData().getY());
         }
         EXPECT_TRUE(isCorner) << i;
     }
     EXPECT_NEAR(12, area, 1e-12);
-    ASSERT_EQ(2, all.loops.size());
-    expectContour(RECTANGLE, 6, all.loops.get(0));
-    expectContour(SHIFTED, 5, all.loops.get(1));
-    EXPECT_EQ(0.25, all.loops.get(0)->vertices.getHead()->next->data.color.r());
+    ASSERT_EQ(2, all.getLoops().size());
+    expectContour(RECTANGLE, 6, all.getLoops().get(0));
+    expectContour(SHIFTED, 5, all.getLoops().get(1));
+    EXPECT_EQ(0.25, all.getLoops().get(0)->getVertices().getHead()->getNext()->getData().getColor().r());
 }
 
 TEST(_Polygon2DWATest, given_contoursWithoutArea_when_copiedClean_then_theyAreNotCopied) {
@@ -75,13 +75,13 @@ TEST(_Polygon2DWATest, given_contoursWithoutArea_when_copiedClean_then_theyAreNo
     const _Polygon2DWA all(polygon, false);
 
     // Assert
-    ASSERT_EQ(1, clean.loops.size());
-    expectContour(SQUARE, 4, clean.loops.get(0));
-    ASSERT_EQ(5, all.loops.size());
-    EXPECT_EQ(0, all.loops.get(0)->vertices.size());
-    expectContour(SEGMENT, 3, all.loops.get(2));
-    expectContour(REPEATED, 3, all.loops.get(3));
-    expectContour(SQUARE, 1, all.loops.get(4));
+    ASSERT_EQ(1, clean.getLoops().size());
+    expectContour(SQUARE, 4, clean.getLoops().get(0));
+    ASSERT_EQ(5, all.getLoops().size());
+    EXPECT_EQ(0, all.getLoops().get(0)->getVertices().size());
+    expectContour(SEGMENT, 3, all.getLoops().get(2));
+    expectContour(REPEATED, 3, all.getLoops().get(3));
+    expectContour(SQUARE, 1, all.getLoops().get(4));
 }
 
 // The distance to merge two vertices is a fraction of the scale
@@ -97,6 +97,6 @@ TEST(_Polygon2DWATest, given_aLargeScale_when_copiedClean_then_theNearVerticesAr
     const _Polygon2DWA largeScale(polygon, true, 1000);
 
     // Assert
-    expectContour(PENTAGON, 5, unitScale.loops.get(0));
-    expectContour(MERGED, 4, largeScale.loops.get(0));
+    expectContour(PENTAGON, 5, unitScale.getLoops().get(0));
+    expectContour(MERGED, 4, largeScale.getLoops().get(0));
 }

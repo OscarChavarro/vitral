@@ -56,10 +56,10 @@ RayFirstHitStatus InfinitePlane::evaluateRay(const Ray& ray, const RayCrossingQu
         !java::Double::isFinite(origin.z()) || !java::Double::isFinite(direction.x()) ||
         !java::Double::isFinite(direction.y()) || !java::Double::isFinite(direction.z()) ||
         (direction.x() == 0 && direction.y() == 0 && direction.z() == 0) ||
-        java::Double::isNaN(query.minT) || java::Double::isNaN(query.maxT) || query.minT > query.maxT ||
-        !java::Double::isFinite(query.minimumChordSquared) || query.minimumChordSquared < 0 ||
-        java::Double::isNaN(query.minimumExteriorApproach)) return RayFirstHitStatus::InvalidInput;
-    if (query.minimumChordSquared != 0 || query.minimumExteriorApproach != java::Double::NEGATIVE_INFINITY)
+        java::Double::isNaN(query.getMinT()) || java::Double::isNaN(query.getMaxT()) || query.getMinT() > query.getMaxT() ||
+        !java::Double::isFinite(query.getMinimumChordSquared()) || query.getMinimumChordSquared() < 0 ||
+        java::Double::isNaN(query.getMinimumExteriorApproach())) return RayFirstHitStatus::InvalidInput;
+    if (query.getMinimumChordSquared() != 0 || query.getMinimumExteriorApproach() != java::Double::NEGATIVE_INFINITY)
         return RayFirstHitStatus::Unsupported;
     const Vector3Dd normal(a,b,c);
     const double squared = normal.dotProduct(normal);
@@ -74,7 +74,7 @@ RayFirstHitStatus InfinitePlane::evaluateRay(const Ray& ray, const RayCrossingQu
          (c != 0 && direction.z() != 0 && c * direction.z() == 0)))
         return RayFirstHitStatus::Indeterminate;
     const RayFirstHitStatus status = intersectionDepth(numerator, denominator, 0,
-        query.minT, query.maxT, true, depth);
+        query.getMinT(), query.getMaxT(), true, depth);
     if (status != RayFirstHitStatus::Hit) return status;
     const Vector3Dd point = origin.add(direction.multiply(depth));
     if (!java::Double::isFinite(point.x()) || !java::Double::isFinite(point.y()) ||
@@ -116,17 +116,17 @@ RayFirstHitStatus InfinitePlane::querySurfaceDetail(const Ray& ray, const RayBou
     RayHit* hit) const
 {
     if (hit) hit->clear();
-    if (!hit || boundary.geometry != this || !java::Double::isFinite(boundary.t))
+    if (!hit || boundary.getGeometry() != this || !java::Double::isFinite(boundary.getT()))
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
-    const RayFirstHitStatus status = queryFirstHit(ray, RayCrossingQuery(boundary.t, boundary.t), nullptr);
+    const RayFirstHitStatus status = queryFirstHit(ray, RayCrossingQuery(boundary.getT(), boundary.getT()), nullptr);
     if (status != RayFirstHitStatus::Hit) return status;
-    hit->setHitDistance(boundary.t);
-    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.t));
-    doExtraInformation(ray, boundary.t, hit);
-    if (boundary.normalReversed && hit->needsNormal() &&
+    hit->setHitDistance(boundary.getT());
+    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.getT()));
+    doExtraInformation(ray, boundary.getT(), hit);
+    if (boundary.isNormalReversed() && hit->needsNormal() &&
         (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
-        hit->normal = hit->normal.multiply(-1);
+        hit->setNormal(hit->getNormal().multiply(-1));
     return RayFirstHitStatus::Hit;
 }
 
@@ -198,11 +198,11 @@ void InfinitePlane::doExtraInformation(const Ray& inRay, double inT, RayHit* out
 {
     if (outData == nullptr) return;
     outData->beginDetailEvaluation();
-    outData->point = Vector3Dd(
+    outData->setPoint(Vector3Dd(
         inRay.getOrigin().x() + inT*inRay.getDirection().x(),
         inRay.getOrigin().y() + inT*inRay.getDirection().y(),
-        inRay.getOrigin().z() + inT*inRay.getDirection().z());
-    outData->normal = surfaceNormal();
+        inRay.getOrigin().z() + inT*inRay.getDirection().z()));
+    outData->setNormal(surfaceNormal());
     if (outData->needsPoint()) outData->markDetailAvailable(RayHit::DETAIL_POINT);
     if (outData->needsNormal()) outData->markDetailAvailable(RayHit::DETAIL_NORMAL);
 }

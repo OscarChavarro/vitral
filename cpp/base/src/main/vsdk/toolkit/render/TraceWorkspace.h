@@ -10,6 +10,7 @@ class TraceWorkspace {
 public:
     static const int DEFAULT_MAX_RECURSION_LEVEL = 8;
 
+private:
     RayHit traversalCandidateHit;
     RayHit nearestHit;
     RayHit shadowCandidateHitObj;
@@ -24,10 +25,29 @@ public:
     /** Rays traced with this workspace, by purpose (always counted) */
     RenderRayStatistics rayStatistics;
 
+public:
+
     TraceWorkspace();
     explicit TraceWorkspace(int maxRecursionLevel);
 
     RayHit* shadowCandidateHit();
+
+    const RayHit &getTraversalCandidateHit() const { return traversalCandidateHit; }
+    RayHit &getTraversalCandidateHit() { return traversalCandidateHit; }
+    const RayHit &getNearestHit() const { return nearestHit; }
+    RayHit &getNearestHit() { return nearestHit; }
+    const RayHit &getShadowCandidateHitObj() const { return shadowCandidateHitObj; }
+    const java::ArrayList<RayHit> &getReflectionHits() const { return reflectionHits; }
+    java::ArrayList<RayHit> &getReflectionHits() { return reflectionHits; }
+    const java::ArrayList<RayHit> &getShadingHits() const { return shadingHits; }
+    java::ArrayList<RayHit> &getShadingHits() { return shadingHits; }
+    const java::ArrayList<ColorRgb> &getReflectionColors() const { return reflectionColors; }
+    const java::ArrayList<double> &getMediumIndices() const { return mediumIndices; }
+    java::ArrayList<double> &getMediumIndices() { return mediumIndices; }
+    const RayQueryWorkspace &getRayQuery() const { return rayQuery; }
+    RayQueryWorkspace &getRayQuery() { return rayQuery; }
+    const RenderRayStatistics &getRayStatistics() const { return rayStatistics; }
+    RenderRayStatistics &getRayStatistics() { return rayStatistics; }
 };
 
 #endif

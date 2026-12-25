@@ -147,8 +147,8 @@ TEST(TriangleMeshGroupTest, MeshHierarchyHitsMatchLinearLoop) {
         EXPECT_EQ(found0, hit0.getTriangleIndex() >= 0) << "ray " << k;
         if (found0) {
             hits++;
-            EXPECT_EQ(hit0.point, hit1.point) << "ray " << k;
-            EXPECT_EQ(hit0.normal, hit1.normal) << "ray " << k;
+            EXPECT_EQ(hit0.getPoint(), hit1.getPoint()) << "ray " << k;
+            EXPECT_EQ(hit0.getNormal(), hit1.getNormal()) << "ray " << k;
         }
     }
 
@@ -287,10 +287,10 @@ TEST(TriangleMeshGroupTest, given_aHit_when_itsDetailIsAsked_then_itIsTheOneOfIt
 
     // Assert
     EXPECT_EQ(1, hit.getMeshIndex());
-    EXPECT_LT(hit.point.subtract(Vector3Dd(0.2, 0.3, 1)).length(), 1e-12);
-    EXPECT_LT(hit.normal.subtract(Vector3Dd(0, 0, 1)).length(), 1e-12);
+    EXPECT_LT(hit.getPoint().subtract(Vector3Dd(0.2, 0.3, 1)).length(), 1e-12);
+    EXPECT_LT(hit.getNormal().subtract(Vector3Dd(0, 0, 1)).length(), 1e-12);
     EXPECT_EQ(1, withoutMesh.getMeshIndex());
-    EXPECT_LT(withoutMesh.point.subtract(hit.point).length(), 1e-12);
+    EXPECT_LT(withoutMesh.getPoint().subtract(hit.getPoint()).length(), 1e-12);
 }
 
 TEST(TriangleMeshGroupTest, given_sharedResources_when_theGroupOwnsThem_then_eachOneIsDeletedOnce) {

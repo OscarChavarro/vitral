@@ -13,11 +13,13 @@ Writes the facets of a binary STL file. Internal collaborator of
 class _StlFacetEmitter {
 public:
     class Facet {
-    public:
+    private:
         Vector3Dd normal;
         Vector3Dd vertex0;
         Vector3Dd vertex1;
         Vector3Dd vertex2;
+
+    public:
 
         // Only used by ArrayList
         Facet() {}
@@ -27,6 +29,11 @@ public:
             : normal(normal), vertex0(a), vertex1(b), vertex2(c)
         {
         }
+
+        const Vector3Dd &getNormal() const { return normal; }
+        const Vector3Dd &getVertex0() const { return vertex0; }
+        const Vector3Dd &getVertex1() const { return vertex1; }
+        const Vector3Dd &getVertex2() const { return vertex2; }
     };
 
     /**

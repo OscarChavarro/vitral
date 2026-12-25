@@ -48,14 +48,14 @@ int Connector::getLastLooseEndCount()
 
 void Connector::connect(_SetOperationContext& ctx)
 {
-    java::ArrayList<_SetOperationCurveRay*> rays(ctx.rays);
+    java::ArrayList<_SetOperationCurveRay*> rays(ctx.getRays());
     java::ArrayList<_SetOperationCurveRay*> loose;
     java::ArrayList<_SetOperationCurveRay*> joined;
     int i;
 
     rays.sort(CurveSegmentOrder());
-    ctx.sonfa.clear();
-    ctx.sonfb.clear();
+    ctx.getSonfa().clear();
+    ctx.getSonfb().clear();
 
     i = 0;
     while ( i < rays.size() ) {
@@ -81,21 +81,21 @@ void Connector::connect(_SetOperationContext& ctx)
             java::String::valueOf((int)loose.size()) + " of " +
             java::String::valueOf((int)rays.size()) +
             " ends are loose, the first one at " +
-            positionText(loose.get(0)->position);
+            positionText(loose.get(0)->getPosition());
         throw SolidOperationFailedException(message);
     }
     for ( i = 0; i < joined.size(); i += 2 ) {
         joinOn(_SetOperationCurveRay::A, joined.get(i), joined.get(i + 1));
         joinOn(_SetOperationCurveRay::B, joined.get(i), joined.get(i + 1));
     }
-    for ( i = 0; i < ctx.sonea.size(); i++ ) {
-        cut(ctx.sonea.get(i), ctx.sonfa);
-        cut(ctx.soneb.get(i), ctx.sonfb);
-        if ( ctx.sonfa.size() != ctx.sonfb.size() ) {
+    for ( i = 0; i < ctx.getSonea().size(); i++ ) {
+        cut(ctx.getSonea().get(i), ctx.getSonfa());
+        cut(ctx.getSoneb().get(i), ctx.getSonfb());
+        if ( ctx.getSonfa().size() != ctx.getSonfb().size() ) {
             java::String message =
                 java::String("Boolean operation: the intersection curve "
                     "closes on one solid only, at ") +
-                positionText(ctx.rays.get(2 * i)->position);
+                positionText(ctx.getRays().get(2 * i)->getPosition());
             throw SolidOperationFailedException(message);
         }
     }
@@ -106,23 +106,23 @@ void Connector::connect(_SetOperationContext& ctx)
 int Connector::compareSegments(_SetOperationCurveRay* r,
     _SetOperationCurveRay* s)
 {
-    if ( r->segmentKind != s->segmentKind ) {
-        return r->segmentKind < s->segmentKind ? -1 : 1;
+    if ( r->getSegmentKind() != s->getSegmentKind() ) {
+        return r->getSegmentKind() < s->getSegmentKind() ? -1 : 1;
     }
-    if ( r->segmentId1 != s->segmentId1 ) {
-        return r->segmentId1 < s->segmentId1 ? -1 : 1;
+    if ( r->getSegmentId1() != s->getSegmentId1() ) {
+        return r->getSegmentId1() < s->getSegmentId1() ? -1 : 1;
     }
-    if ( r->segmentId2 != s->segmentId2 ) {
-        return r->segmentId2 < s->segmentId2 ? -1 : 1;
+    if ( r->getSegmentId2() != s->getSegmentId2() ) {
+        return r->getSegmentId2() < s->getSegmentId2() ? -1 : 1;
     }
     // Same line: along the greater component of its direction
-    int axis = greatestComponent(r->direction);
-    double order = component(r->position, axis) -
-        component(s->position, axis);
-    if ( r->position == s->position ) {
+    int axis = greatestComponent(r->getDirection());
+    double order = component(r->getPosition(), axis) -
+        component(s->getPosition(), axis);
+    if ( r->getPosition() == s->getPosition() ) {
         // Two rays of one point: first the one that comes from behind
-        order = component(r->direction, axis) -
-            component(s->direction, axis);
+        order = component(r->getDirection(), axis) -
+            component(s->getDirection(), axis);
     }
     return order < 0.0 ? -1 : (order > 0.0 ? 1 : 0);
 }
@@ -147,10 +147,10 @@ double Connector::component(const Vector3Dd& v, int axis)
 bool Connector::areEndsOfASegment(_SetOperationCurveRay* r,
     _SetOperationCurveRay* s)
 {
-    return r->segmentKind == s->segmentKind &&
-        r->segmentId1 == s->segmentId1 && r->segmentId2 == s->segmentId2 &&
-        r->direction.dotProduct(s->direction) < 0.0 &&
-        s->position.subtract(r->position).dotProduct(r->direction) > 0.0;
+    return r->getSegmentKind() == s->getSegmentKind() &&
+        r->getSegmentId1() == s->getSegmentId1() && r->getSegmentId2() == s->getSegmentId2() &&
+        r->getDirection().dotProduct(s->getDirection()) < 0.0 &&
+        s->getPosition().subtract(r->getPosition()).dotProduct(r->getDirection()) > 0.0;
 }
 
 //= Null edges =============================================================
@@ -158,13 +158,13 @@ bool Connector::areEndsOfASegment(_SetOperationCurveRay* r,
 void Connector::joinOn(int solid, _SetOperationCurveRay* r,
     _SetOperationCurveRay* s)
 {
-    _PolyhedralBoundedSolidHalfEdge* first = r->end[solid];
-    _PolyhedralBoundedSolidHalfEdge* second = s->end[solid];
+    _PolyhedralBoundedSolidHalfEdge* first = r->getEnd()[solid];
+    _PolyhedralBoundedSolidHalfEdge* second = s->getEnd()[solid];
 
-    if ( first->parentLoop->parentFace != second->parentLoop->parentFace ) {
+    if ( first->getParentLoop()->getParentFace() != second->getParentLoop()->getParentFace() ) {
         java::String message =
             java::String("Boolean operation: the ends ") +
-            positionText(r->position) + " and " + positionText(s->position) +
+            positionText(r->getPosition()) + " and " + positionText(s->getPosition()) +
             " of a segment of the intersection curve are in different "
             "faces of solid " +
             (solid == _SetOperationCurveRay::A ? "A" : "B");
@@ -180,16 +180,16 @@ one of a closed curve leaves the null face between its two copies.
 void Connector::cut(_PolyhedralBoundedSolidEdge* e,
     java::ArrayList<_PolyhedralBoundedSolidFace*>& nullFaces)
 {
-    _PolyhedralBoundedSolidFace* face = e->rightHalf->parentLoop->parentFace;
-    PolyhedralBoundedSolid* solid = face->parentSolid;
+    _PolyhedralBoundedSolidFace* face = e->getRightHalf()->getParentLoop()->getParentFace();
+    PolyhedralBoundedSolid* solid = face->getParentSolid();
 
-    if ( e->rightHalf->parentLoop == e->leftHalf->parentLoop ) {
+    if ( e->getRightHalf()->getParentLoop() == e->getLeftHalf()->getParentLoop() ) {
         nullFaces.add(face);
-        PolyhedralBoundedSolidEulerOperators::lkemr(solid, e->rightHalf,
-            e->leftHalf);
+        PolyhedralBoundedSolidEulerOperators::lkemr(solid, e->getRightHalf(),
+            e->getLeftHalf());
     }
     else {
-        PolyhedralBoundedSolidEulerOperators::lkef(solid, e->rightHalf,
-            e->leftHalf);
+        PolyhedralBoundedSolidEulerOperators::lkef(solid, e->getRightHalf(),
+            e->getLeftHalf());
     }
 }

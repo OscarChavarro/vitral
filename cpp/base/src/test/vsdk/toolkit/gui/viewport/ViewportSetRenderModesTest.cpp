@@ -76,7 +76,7 @@ TEST_F(ViewportSetRenderModesTest,
     KeyEvent dot;
     set->setAvailableRenderModes(cpuOnlyModes());
     ViewportSetInteractionTechniques techniques(set);
-    dot.unicodeId = '.';
+    dot.setUnicodeId('.');
     Viewport* selected = set->getSelectedViewport();
 
     // Action

@@ -37,9 +37,9 @@ RayFirstHitStatus Triangle::queryIntersection(const Ray& ray, const Vector3Dd& v
 {
     const Vector3Dd& p = ray.getOrigin();
     const Vector3Dd& d = ray.getDirection();
-    if (java::Double::isNaN(query.minT) || java::Double::isNaN(query.maxT) || query.minT > query.maxT ||
-        !java::Double::isFinite(query.minimumChordSquared) || query.minimumChordSquared < 0 ||
-        java::Double::isNaN(query.minimumExteriorApproach) ||
+    if (java::Double::isNaN(query.getMinT()) || java::Double::isNaN(query.getMaxT()) || query.getMinT() > query.getMaxT() ||
+        !java::Double::isFinite(query.getMinimumChordSquared()) || query.getMinimumChordSquared() < 0 ||
+        java::Double::isNaN(query.getMinimumExteriorApproach()) ||
         !java::Double::isFinite(p.x()) || !java::Double::isFinite(p.y()) || !java::Double::isFinite(p.z()) ||
         !java::Double::isFinite(d.x()) || !java::Double::isFinite(d.y()) || !java::Double::isFinite(d.z()) ||
         (d.x() == 0 && d.y() == 0 && d.z() == 0) ||
@@ -47,11 +47,11 @@ RayFirstHitStatus Triangle::queryIntersection(const Ray& ray, const Vector3Dd& v
         !java::Double::isFinite(v1.x()) || !java::Double::isFinite(v1.y()) || !java::Double::isFinite(v1.z()) ||
         !java::Double::isFinite(v2.x()) || !java::Double::isFinite(v2.y()) || !java::Double::isFinite(v2.z()))
         return RayFirstHitStatus::InvalidInput;
-    if (query.minimumChordSquared != 0 || query.minimumExteriorApproach != java::Double::NEGATIVE_INFINITY)
+    if (query.getMinimumChordSquared() != 0 || query.getMinimumExteriorApproach() != java::Double::NEGATIVE_INFINITY)
         return RayFirstHitStatus::Unsupported;
     const double lengthSquared = d.dotProduct(d);
     if (!java::Double::isFinite(lengthSquared) || lengthSquared == 0) return RayFirstHitStatus::Indeterminate;
-    return intersectRayCore(ray, v0, v1, v2, query.minT, query.maxT, 0, true, true, t, u, v);
+    return intersectRayCore(ray, v0, v1, v2, query.getMinT(), query.getMaxT(), 0, true, true, t, u, v);
 }
 
 Intersection* Triangle::doIntersectionWithTriangle(const Ray& ray, const Vector3Dd& v0, const Vector3Dd& v1, const Vector3Dd& v2)

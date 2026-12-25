@@ -42,7 +42,7 @@ class GalerkinSquareSolve {
             Vector3Dd(0, 0, 0), Vector3Dd(1, 0, 0), Vector3Dd(1, 1, 0), Vector3Dd(0, 1, 0)
         };
         faces.addFace(0, PlanarFace(4, corners), rd, ed, lightSource, -1);
-        state.basisType = GalerkinBasisType::GALERKIN_CONSTANT;
+        state.setBasisType(GalerkinBasisType::GALERKIN_CONSTANT);
         state.setFaces(&faces);
         element = GalerkinElement::createTopLevel(&state, 0);
         state.setTopLevelElement(0, element);
@@ -61,7 +61,7 @@ class GalerkinSquareSolve {
 ColorRgb evaluateAtCenter(const GalerkinIndirectIlluminationProvider &provider) {
     java::ArrayList<Light *> lights;
     RayHit hit;
-    hit.point = Vector3Dd(0.5, 0.5, 0.0);
+    hit.setPoint(Vector3Dd(0.5, 0.5, 0.0));
     return provider.evaluateIrradiance(IndirectIlluminationQuery(lights, &hit, Vector3Dd(0, 0, 1), nullptr));
 }
 
@@ -88,8 +88,8 @@ TEST(GalerkinIndirectIlluminationProviderTest, given_reflectingFace_when_evaluat
 TEST(GalerkinIndirectIlluminationProviderTest, given_lightSourceAndAmbient_when_evaluating_then_excludesEmissionAndAddsAmbient) {
     // 1. Arrange: the face emits pi * 0.1 (its self-emitted radiance is 0.1)
     GalerkinSquareSolve solve(ColorRgb(0.5, 0.5, 0.5), ColorRgb(M_PI * 0.1, M_PI * 0.1, M_PI * 0.1), true, ColorRgb(0.3, 0.3, 0.3));
-    solve.getState().useAmbientRadiance = true;
-    solve.getState().ambientRadiance = ColorRgb(0.01, 0.02, 0.03);
+    solve.getState().setUseAmbientRadiance(true);
+    solve.getState().setAmbientRadiance(ColorRgb(0.01, 0.02, 0.03));
     FixedFaceLocator locator(0);
     GalerkinIndirectIlluminationProvider provider(&solve.getState(), &locator);
 

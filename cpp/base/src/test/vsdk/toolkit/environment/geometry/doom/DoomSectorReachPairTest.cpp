@@ -38,10 +38,10 @@ TEST(DoomSectorReachPairTest, given_twoRooms_when_pairMade_then_itsCentersAreTho
     // Assert
     EXPECT_EQ(pair.getFrom(), 0);
     EXPECT_EQ(pair.getTo(), 1);
-    EXPECT_NEAR(pair.getFromCenter().x, 32.0, EPS);
-    EXPECT_NEAR(pair.getFromCenter().y, 64.0, EPS);
-    EXPECT_NEAR(pair.getToCenter().x, 96.0, EPS);
-    EXPECT_NEAR(pair.getToCenter().y, 64.0, EPS);
+    EXPECT_NEAR(pair.getFromCenter().x(), 32.0, EPS);
+    EXPECT_NEAR(pair.getFromCenter().y(), 64.0, EPS);
+    EXPECT_NEAR(pair.getToCenter().x(), 96.0, EPS);
+    EXPECT_NEAR(pair.getToCenter().y(), 64.0, EPS);
 }
 
 TEST(DoomSectorReachPairTest, given_twoRooms_when_sightLineMade_then_itGoesFromTheMiddleOfOneRoomToTheOther)
@@ -120,8 +120,8 @@ TEST(DoomSectorReachPairTest, given_aMapWithoutLeaves_when_pairMade_then_itsCent
     const DoomSectorReachPair pair(map, 0, 1);
 
     // Assert: the only line goes from (64, 0) to (64, 128)
-    EXPECT_NEAR(pair.getFromCenter().x, 64.0, EPS);
-    EXPECT_NEAR(pair.getFromCenter().y, 64.0, EPS);
-    EXPECT_NEAR(pair.getToCenter().x, 64.0, EPS);
-    EXPECT_NEAR(pair.getToCenter().y, 64.0, EPS);
+    EXPECT_NEAR(pair.getFromCenter().x(), 64.0, EPS);
+    EXPECT_NEAR(pair.getFromCenter().y(), 64.0, EPS);
+    EXPECT_NEAR(pair.getToCenter().x(), 64.0, EPS);
+    EXPECT_NEAR(pair.getToCenter().y(), 64.0, EPS);
 }

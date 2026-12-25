@@ -267,7 +267,7 @@ TEST_F(FramebufferDialogTest, given_aResizedSurface_when_theDialogIsOpen_then_th
     // 1. Arrange
     const uint32_t other = 0x654321;
     FramebufferEvent resized;
-    resized.type = FramebufferEvent::Type::Resized;
+    resized.setType(FramebufferEvent::Type::Resized);
     listener.behind = [&]() { surface.resize(800, 600, other); };
     input.add(resized);
     check([this]() {

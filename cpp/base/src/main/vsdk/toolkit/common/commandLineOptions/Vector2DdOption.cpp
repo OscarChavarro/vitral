@@ -50,7 +50,7 @@ Vector2DdOption::getDefaultValue() const {
 
 void
 Vector2DdOption::appendValue(java::StringBuilder &out, const Vector2Dd &vector) {
-    const double components[2] = {vector.x, vector.y};
+    const double components[2] = {vector.x(), vector.y()};
     for ( int i = 0; i < 2; i++ ) {
         if ( i > 0 ) {
             out.append(' ');
@@ -83,7 +83,7 @@ Vector2DdOption::appendHelpDetails(java::StringBuilder &out, const java::String 
 
 java::String
 Vector2DdOption::checkDeclaration() const {
-    const double components[2] = {defaultValue.x, defaultValue.y};
+    const double components[2] = {defaultValue.x(), defaultValue.y()};
     for ( int i = 0; ranged && i < 2; i++ ) {
         if ( components[i] < minimum || components[i] > maximum ) {
             return java::String("default value outside its range");

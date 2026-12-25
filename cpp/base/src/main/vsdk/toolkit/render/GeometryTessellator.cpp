@@ -415,7 +415,7 @@ java::String GeometryTessellator::prismMeshKey(const Prism* prism)
         "/" + java::String::valueOf((long)base.size());
 
     for ( long i = 0; i < base.size(); i++ ) {
-        key = key + "/" + keyOf(base.get(i).x) + "/" + keyOf(base.get(i).y);
+        key = key + "/" + keyOf(base.get(i).x()) + "/" + keyOf(base.get(i).y());
     }
     return key;
 }
@@ -437,15 +437,15 @@ TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellatePrism(
 
     // Texture coordinates as `Prism::doExtraInformation`: the caps are
     // mapped from the box of the base, the walls around the perimeter
-    double minX = base.get(0).x;
-    double minY = base.get(0).y;
+    double minX = base.get(0).x();
+    double minY = base.get(0).y();
     double maxX = minX;
     double maxY = minY;
     for ( long i = 1; i < n; i++ ) {
-        minX = java::Math::min(minX, base.get(i).x);
-        minY = java::Math::min(minY, base.get(i).y);
-        maxX = java::Math::max(maxX, base.get(i).x);
-        maxY = java::Math::max(maxY, base.get(i).y);
+        minX = java::Math::min(minX, base.get(i).x());
+        minY = java::Math::min(minY, base.get(i).y());
+        maxX = java::Math::max(maxX, base.get(i).x());
+        maxY = java::Math::max(maxY, base.get(i).y());
     }
     double width = maxX - minX;
     double depth = maxY - minY;
@@ -454,17 +454,17 @@ TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellatePrism(
     for ( long i = 0; i < n; i++ ) {
         const Vector2Dd& a = base.get(i);
         const Vector2Dd& b = base.get((i + 1) % n);
-        double ex = b.x - a.x;
-        double ey = b.y - a.y;
+        double ex = b.x() - a.x();
+        double ey = b.y() - a.y();
         double length = java::Math::sqrt(ex * ex + ey * ey);
         Vector3Dd normal(ey / length, -ex / length, 0);
         double u0 = ((double)i) / ((double)n);
         double u1 = ((double)(i + 1)) / ((double)n);
         builder.addQuad(
-            Vector3Dd(a.x, a.y, 0), normal, u0, 0,
-            Vector3Dd(b.x, b.y, 0), normal, u1, 0,
-            Vector3Dd(b.x, b.y, h), normal, u1, 1,
-            Vector3Dd(a.x, a.y, h), normal, u0, 1);
+            Vector3Dd(a.x(), a.y(), 0), normal, u0, 0,
+            Vector3Dd(b.x(), b.y(), 0), normal, u1, 0,
+            Vector3Dd(b.x(), b.y(), h), normal, u1, 1,
+            Vector3Dd(a.x(), a.y(), h), normal, u0, 1);
     }
 
     //- Caps -------------------------------------------------------------
@@ -474,20 +474,20 @@ TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellatePrism(
         const Vector2Dd& a = base.get(triangles.get(i));
         const Vector2Dd& b = base.get(triangles.get(i + 1));
         const Vector2Dd& c = base.get(triangles.get(i + 2));
-        double ua = (a.x - minX) / width;
-        double va = (a.y - minY) / depth;
-        double ub = (b.x - minX) / width;
-        double vb = (b.y - minY) / depth;
-        double uc = (c.x - minX) / width;
-        double vc = (c.y - minY) / depth;
+        double ua = (a.x() - minX) / width;
+        double va = (a.y() - minY) / depth;
+        double ub = (b.x() - minX) / width;
+        double vb = (b.y() - minY) / depth;
+        double uc = (c.x() - minX) / width;
+        double vc = (c.y() - minY) / depth;
         builder.addTriangle(
-            Vector3Dd(a.x, a.y, h), up, ua, va,
-            Vector3Dd(b.x, b.y, h), up, ub, vb,
-            Vector3Dd(c.x, c.y, h), up, uc, vc);
+            Vector3Dd(a.x(), a.y(), h), up, ua, va,
+            Vector3Dd(b.x(), b.y(), h), up, ub, vb,
+            Vector3Dd(c.x(), c.y(), h), up, uc, vc);
         builder.addTriangle(
-            Vector3Dd(a.x, a.y, 0), down, ua, va,
-            Vector3Dd(c.x, c.y, 0), down, uc, vc,
-            Vector3Dd(b.x, b.y, 0), down, ub, vb);
+            Vector3Dd(a.x(), a.y(), 0), down, ua, va,
+            Vector3Dd(c.x(), c.y(), 0), down, uc, vc,
+            Vector3Dd(b.x(), b.y(), 0), down, ub, vb);
     }
     return newArrays(builder);
 }
@@ -813,7 +813,7 @@ GeometryTessellator::tessellateTriangleStripMesh(TriangleStripMesh* strips,
             int i = idx.get(t + k);
             pos[k] = Vector3Dd(p.get(3 * i), p.get(3 * i + 1),
                 p.get(3 * i + 2));
-            nor[k] = strips->getVertexAt(i).normal;
+            nor[k] = strips->getVertexAt(i).getNormal();
         }
         Vector3Dd face = pos[1].subtract(pos[0]).crossProduct(
             pos[2].subtract(pos[0]));
@@ -928,9 +928,9 @@ java::String GeometryTessellator::parametricBiCubicPatchMeshKey(
     double hash = 0;
     for ( int i = 0; i < 4; i++ ) {
         for ( int j = 0; j < 4; j++ ) {
-            hash += (i * 4 + j + 1) * (patch->geometryMatrixX.get(i, j) +
-                3 * patch->geometryMatrixY.get(i, j) +
-                7 * patch->geometryMatrixZ.get(i, j));
+            hash += (i * 4 + j + 1) * (patch->getGeometryMatrixX().get(i, j) +
+                3 * patch->getGeometryMatrixY().get(i, j) +
+                7 * patch->getGeometryMatrixZ().get(i, j));
         }
     }
     return java::String("parametricbicubicpatch/") + identityOf(patch) + "/" +

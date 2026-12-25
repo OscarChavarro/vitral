@@ -105,11 +105,11 @@ void SetOperator::setOpGenerate(_SetOperationContext& ctx,
 {
     _PolyhedralBoundedSolidSetIntersector::GenerationResult generation =
         _PolyhedralBoundedSolidSetIntersector::setOpGenerate(inSolidA,
-            inSolidB, ctx.reachFactor);
+            inSolidB, ctx.getReachFactor());
 
-    ctx.sonvv = generation.sonvv();
-    ctx.sonva = generation.sonva();
-    ctx.sonvb = generation.sonvb();
+    ctx.setSonvv(generation.sonvv());
+    ctx.setSonva(generation.sonva());
+    ctx.setSonvb(generation.sonvb());
 }
 
 void SetOperator::weldCoincidentVerticesOfOperand(
@@ -208,10 +208,10 @@ java::ArrayList<java::String> SetOperator::checkConnectInvariant(
 {
     java::ArrayList<java::String> violations;
 
-    collectNullFaceViolations("A", ctx.sonfa, violations);
-    collectNullFaceViolations("B", ctx.sonfb, violations);
-    collectCoincidentLoopViolations("A", inSolidA, ctx.sonfa, violations);
-    collectCoincidentLoopViolations("B", inSolidB, ctx.sonfb, violations);
+    collectNullFaceViolations("A", ctx.getSonfa(), violations);
+    collectNullFaceViolations("B", ctx.getSonfb(), violations);
+    collectCoincidentLoopViolations("A", inSolidA, ctx.getSonfa(), violations);
+    collectCoincidentLoopViolations("B", inSolidB, ctx.getSonfb(), violations);
     return violations;
 }
 
@@ -227,9 +227,9 @@ void SetOperator::collectNullFaceViolations(const char* label,
         // strut rings, left where the section curve runs straight
         // through a vertex of one face) bounds no section and is
         // discarded by finish; it is not a section-curve face.
-        if ( f->boundariesList.size() != 2 && !isPointLikeFace(f) ) {
+        if ( f->getBoundariesList().size() != 2 && !isPointLikeFace(f) ) {
             violations.add(java::String(label) + ": null face " +
-                str(f->id) + " has " + str(f->boundariesList.size()) +
+                str(f->getId()) + " has " + str(f->getBoundariesList().size()) +
                 " loops instead of 2");
         }
     }
@@ -241,15 +241,15 @@ bool SetOperator::isPointLikeFace(_PolyhedralBoundedSolidFace* f)
     bool hasFirst = false;
     int i;
 
-    for ( i = 0; i < f->boundariesList.size(); i++ ) {
+    for ( i = 0; i < f->getBoundariesList().size(); i++ ) {
         _PolyhedralBoundedSolidHalfEdge* start =
-            f->boundariesList.get(i)->boundaryStartHalfEdge;
+            f->getBoundariesList().get(i)->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* he = start;
         if ( start == nullptr ) {
             continue;
         }
         do {
-            Vector3Dd p = he->startingVertex->position;
+            Vector3Dd p = he->getStartingVertex()->getPosition();
             if ( !hasFirst ) {
                 first = p;
                 hasFirst = true;
@@ -275,15 +275,15 @@ void SetOperator::collectCoincidentLoopViolations(const char* label,
 
     for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* f = solid->getPolygonsList().get(i);
-        if ( f->boundariesList.size() < 2 || nullFaces.contains(f) ) {
+        if ( f->getBoundariesList().size() < 2 || nullFaces.contains(f) ) {
             continue;
         }
-        for ( j = 0; j < f->boundariesList.size(); j++ ) {
-            for ( k = j + 1; k < f->boundariesList.size(); k++ ) {
-                if ( loopsCoincide(f->boundariesList.get(j),
-                         f->boundariesList.get(k)) ) {
+        for ( j = 0; j < f->getBoundariesList().size(); j++ ) {
+            for ( k = j + 1; k < f->getBoundariesList().size(); k++ ) {
+                if ( loopsCoincide(f->getBoundariesList().get(j),
+                         f->getBoundariesList().get(k)) ) {
                     violations.add(java::String(label) + ": face " +
-                        str(f->id) + " has coincident loops " + str(j) +
+                        str(f->getId()) + " has coincident loops " + str(j) +
                         " and " + str(k));
                 }
             }
@@ -297,16 +297,16 @@ bool SetOperator::loopsCoincide(_PolyhedralBoundedSolidLoop* a,
     int i;
     int j;
 
-    if ( a->halfEdgesList.size() != b->halfEdgesList.size() ||
-         a->halfEdgesList.size() < 3 ) {
+    if ( a->getHalfEdgesList().size() != b->getHalfEdgesList().size() ||
+         a->getHalfEdgesList().size() < 3 ) {
         return false;
     }
-    for ( i = 0; i < a->halfEdgesList.size(); i++ ) {
-        Vector3Dd p = a->halfEdgesList.get(i)->startingVertex->position;
+    for ( i = 0; i < a->getHalfEdgesList().size(); i++ ) {
+        Vector3Dd p = a->getHalfEdgesList().get(i)->getStartingVertex()->getPosition();
         bool found = false;
-        for ( j = 0; j < b->halfEdgesList.size() && !found; j++ ) {
+        for ( j = 0; j < b->getHalfEdgesList().size() && !found; j++ ) {
             found = PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
-                p, b->halfEdgesList.get(j)->startingVertex->position,
+                p, b->getHalfEdgesList().get(j)->getStartingVertex()->getPosition(),
                 numericContext);
         }
         if ( !found ) {
@@ -335,14 +335,14 @@ bool SetOperator::findNonManifoldContact(PolyhedralBoundedSolid* result,
     int j;
 
     for ( i = 0; i < nv; i++ ) {
-        Vector3Dd p = result->getVerticesList().get(i)->position;
+        Vector3Dd p = result->getVerticesList().get(i)->getPosition();
         for ( j = i + 1; j < nv; j++ ) {
             if ( Vector3Dd::distance(p,
-                     result->getVerticesList().get(j)->position) <=
+                     result->getVerticesList().get(j)->getPosition()) <=
                  tolerance ) {
                 *description = java::String("vertices ") +
-                    str(result->getVerticesList().get(i)->id) + " and " +
-                    str(result->getVerticesList().get(j)->id) +
+                    str(result->getVerticesList().get(i)->getId()) + " and " +
+                    str(result->getVerticesList().get(j)->getId()) +
                     " coincide at " + positionText(p);
                 return true;
             }
@@ -353,11 +353,11 @@ bool SetOperator::findNonManifoldContact(PolyhedralBoundedSolid* result,
         for ( j = i + 1; j < ne; j++ ) {
             _PolyhedralBoundedSolidEdge* f = result->getEdgesList().get(j);
             if ( sameEndpoints(e, f) ) {
-                *description = java::String("edges ") + str(e->id) +
-                    " and " + str(f->id) + " join the same points " +
-                    positionText(e->rightHalf->startingVertex->position) +
+                *description = java::String("edges ") + str(e->getId()) +
+                    " and " + str(f->getId()) + " join the same points " +
+                    positionText(e->getRightHalf()->getStartingVertex()->getPosition()) +
                     " - " +
-                    positionText(e->leftHalf->startingVertex->position);
+                    positionText(e->getLeftHalf()->getStartingVertex()->getPosition());
                 return true;
             }
         }
@@ -368,10 +368,10 @@ bool SetOperator::findNonManifoldContact(PolyhedralBoundedSolid* result,
 bool SetOperator::sameEndpoints(_PolyhedralBoundedSolidEdge* e,
     _PolyhedralBoundedSolidEdge* f)
 {
-    _PolyhedralBoundedSolidVertex* e1 = e->rightHalf->startingVertex;
-    _PolyhedralBoundedSolidVertex* e2 = e->leftHalf->startingVertex;
-    _PolyhedralBoundedSolidVertex* f1 = f->rightHalf->startingVertex;
-    _PolyhedralBoundedSolidVertex* f2 = f->leftHalf->startingVertex;
+    _PolyhedralBoundedSolidVertex* e1 = e->getRightHalf()->getStartingVertex();
+    _PolyhedralBoundedSolidVertex* e2 = e->getLeftHalf()->getStartingVertex();
+    _PolyhedralBoundedSolidVertex* f1 = f->getRightHalf()->getStartingVertex();
+    _PolyhedralBoundedSolidVertex* f2 = f->getLeftHalf()->getStartingVertex();
 
     return (e1 == f1 && e2 == f2) || (e1 == f2 && e2 == f1);
 }
@@ -712,7 +712,7 @@ const char* SetOperator::buildResult(
     // [MANT1988] Sec. 15.4: without null edges the surfaces do not cross
     // and there is nothing to connect. The result has whole shells of
     // the operands, or none.
-    if ( ctx.sonea.isEmpty() ) {
+    if ( ctx.getSonea().isEmpty() ) {
         setLastResultPath("no-intersection-after-classify");
         PolyhedralBoundedSolid* shellsA =
             PolyhedralBoundedSolidStructuralCopy::copy(untouchedA);

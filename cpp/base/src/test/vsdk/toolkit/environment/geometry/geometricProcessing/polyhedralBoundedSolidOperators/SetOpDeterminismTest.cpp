@@ -58,7 +58,7 @@ java::String run(PolyhedralBoundedSolid* a, PolyhedralBoundedSolid* b,
         .toString();
     int i;
     for ( i = 0; i < result->getVerticesList().size(); i++ ) {
-        Vector3Dd p = result->getVerticesList().get(i)->position;
+        Vector3Dd p = result->getVerticesList().get(i)->getPosition();
         text += java::String("\n") +
             java::String::format("%lld", doubleToLongBits(p.x())) + " " +
             java::String::format("%lld", doubleToLongBits(p.y())) + " " +
@@ -66,7 +66,7 @@ java::String run(PolyhedralBoundedSolid* a, PolyhedralBoundedSolid* b,
     }
     for ( i = 0; i < result->getPolygonsList().size(); i++ ) {
         text += java::String("\n") + java::String::valueOf(
-            (int)result->getPolygonsList().get(i)->boundariesList.size());
+            (int)result->getPolygonsList().get(i)->getBoundariesList().size());
     }
     delete result;
     return text;

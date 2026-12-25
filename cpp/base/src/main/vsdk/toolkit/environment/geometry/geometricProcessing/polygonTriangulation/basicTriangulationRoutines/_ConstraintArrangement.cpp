@@ -24,8 +24,8 @@ public:
         if (!arrangement.isConstrained(edge)) {
             return false;
         }
-        const Arrangement::VertexHandle a = edge.first->vertex(Arrangement::ccw(edge.second));
-        const Arrangement::VertexHandle b = edge.first->vertex(Arrangement::cw(edge.second));
+        const Arrangement::VertexHandle a = edge.getFirst()->vertex(Arrangement::ccw(edge.getSecond()));
+        const Arrangement::VertexHandle b = edge.getFirst()->vertex(Arrangement::cw(edge.getSecond()));
         return arrangement.numberOfEnclosingConstraints(a, b) % 2 == 1;
     }
 
@@ -34,8 +34,8 @@ public:
         if (!arrangement.isConstrained(edge)) {
             return -1;
         }
-        const Arrangement::VertexHandle a = edge.first->vertex(Arrangement::ccw(edge.second));
-        const Arrangement::VertexHandle b = edge.first->vertex(Arrangement::cw(edge.second));
+        const Arrangement::VertexHandle a = edge.getFirst()->vertex(Arrangement::ccw(edge.getSecond()));
+        const Arrangement::VertexHandle b = edge.getFirst()->vertex(Arrangement::cw(edge.getSecond()));
         return arrangement.lowestEnclosingSegment(a, b);
     }
 
@@ -50,11 +50,11 @@ public:
 
 static void insertContours(const Polygon2D& polygon, Arrangement& arrangement)
 {
-    for (long i = 0; i < polygon.loops.size(); ++i) {
-        const java::ArrayList<Vertex2D>& loop = polygon.loops.get(i)->vertices;
+    for (long i = 0; i < polygon.getLoops().size(); ++i) {
+        const java::ArrayList<Vertex2D>& loop = polygon.getLoops().get(i)->getVertices();
         java::ArrayList<Arrangement::VertexHandle> handles;
         for (long j = 0; j < loop.size(); ++j) {
-            handles.add(arrangement.insert(Vector2Dd(loop.get(j).x, loop.get(j).y)));
+            handles.add(arrangement.insert(Vector2Dd(loop.get(j).getX(), loop.get(j).getY())));
         }
         for (long j = 0; j < handles.size(); ++j) {
             const Arrangement::VertexHandle next = handles.get((j + 1) % handles.size());
@@ -138,15 +138,15 @@ _ConstraintArrangement::_ConstraintArrangement(const Polygon2D& polygon,
     }
 
     for (const Arrangement::Edge& edge : arrangement.finiteEdges()) {
-        const Vector2Dd& a = edge.first->vertex(Arrangement::ccw(edge.second))->point();
-        const Vector2Dd& b = edge.first->vertex(Arrangement::cw(edge.second))->point();
+        const Vector2Dd& a = edge.getFirst()->vertex(Arrangement::ccw(edge.getSecond()))->point();
+        const Vector2Dd& b = edge.getFirst()->vertex(Arrangement::cw(edge.getSecond()))->point();
         const bool isBorder = borders.isBorder(edge);
         if (isBorder) {
             boundary.add(_BoundaryEdge{a, b});
         }
         const int segment = borders.segmentOf(edge);
-        const Arrangement::FaceHandle neighbor = edge.first->neighbor(edge.second);
-        if (segment >= 0 && (edge.first->isInDomain() || neighbor->isInDomain())) {
+        const Arrangement::FaceHandle neighbor = edge.getFirst()->neighbor(edge.getSecond());
+        if (segment >= 0 && (edge.getFirst()->isInDomain() || neighbor->isInDomain())) {
             pieces.add(_ConstraintPiece(a, b, segment, isBorder));
             if (!isBorder) {
                 interiorEdges.add(_BoundaryEdge{a, b});
@@ -266,7 +266,7 @@ _ConstraintArrangement::buildFacePolygon(long faceIndex, Polygon2D& polygon) con
         }
         const int firstVertex = loop == 0 ? 0 : loopEnds.get(loop - 1);
         for (int i = firstVertex; i < loopEnds.get(loop); ++i) {
-            polygon.addVertex(loopVertices.get(i).x, loopVertices.get(i).y);
+            polygon.addVertex(loopVertices.get(i).x(), loopVertices.get(i).y());
         }
     }
 }

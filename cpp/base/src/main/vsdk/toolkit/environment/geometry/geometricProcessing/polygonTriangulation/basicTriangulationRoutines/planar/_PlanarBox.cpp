@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarBox.h"
 
 _PlanarBox::_PlanarBox(const Vector2Dd& point)
-    : xMin(point.x), yMin(point.y), xMax(point.x), yMax(point.y)
+    : xMin(point.x()), yMin(point.y()), xMax(point.x()), yMax(point.y())
 {
 }
 
@@ -19,10 +19,10 @@ double _PlanarBox::advance(double value, int steps)
 
 void _PlanarBox::include(const Vector2Dd& point)
 {
-    xMin = java::Math::min(xMin, point.x);
-    yMin = java::Math::min(yMin, point.y);
-    xMax = java::Math::max(xMax, point.x);
-    yMax = java::Math::max(yMax, point.y);
+    xMin = java::Math::min(xMin, point.x());
+    yMin = java::Math::min(yMin, point.y());
+    xMax = java::Math::max(xMax, point.x());
+    yMax = java::Math::max(yMax, point.y());
 }
 
 void _PlanarBox::dilate(int steps)
@@ -35,7 +35,7 @@ void _PlanarBox::dilate(int steps)
 
 bool _PlanarBox::contains(const Vector2Dd& point) const
 {
-    return xMin <= point.x && point.x <= xMax && yMin <= point.y && point.y <= yMax;
+    return xMin <= point.x() && point.x() <= xMax && yMin <= point.y() && point.y() <= yMax;
 }
 
 bool _PlanarBox::isWithin(int steps) const

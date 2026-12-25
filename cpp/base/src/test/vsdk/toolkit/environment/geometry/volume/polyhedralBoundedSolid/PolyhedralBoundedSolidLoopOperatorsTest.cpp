@@ -32,7 +32,7 @@ static SolidPtr createBox()
 
 static _PolyhedralBoundedSolidLoop* outerLoop(const SolidPtr& solid, int face)
 {
-    return solid->getPolygonsList().get(face)->boundariesList.get(0);
+    return solid->getPolygonsList().get(face)->getBoundariesList().get(0);
 }
 
 static void expectBox(const SolidPtr& solid)
@@ -51,7 +51,7 @@ static _PolyhedralBoundedSolidFace* faceWithPlane(const SolidPtr& solid, double 
         InfinitePlane* plane = face->getContainingPlane();
         const Vector3Dd normal = plane->getNormal();
         delete plane;
-        const Vector3Dd p = face->boundariesList.get(0)->boundaryStartHalfEdge->startingVertex->position;
+        const Vector3Dd p = face->getBoundariesList().get(0)->getBoundaryStartHalfEdge()->getStartingVertex()->getPosition();
         if ( normal.z() * normalZ > 0.5 && std::fabs(p.z() - z) < 1.0e-9 ) {
             if ( left == 0 ) {
                 return face;
@@ -66,9 +66,9 @@ static _PolyhedralBoundedSolidFace* faceWithPlane(const SolidPtr& solid, double 
 static void addVertexRing(const SolidPtr& solid, _PolyhedralBoundedSolidFace* face, int vertexId,
     const Vector3Dd& position)
 {
-    const int start = outerLoop(solid, 0)->boundaryStartHalfEdge->startingVertex->id;
-    PolyhedralBoundedSolidEulerOperators::smev(solid.get(), face->id, start, vertexId, position);
-    PolyhedralBoundedSolidEulerOperators::kemr(solid.get(), face->id, face->id, start, vertexId, vertexId, start);
+    const int start = outerLoop(solid, 0)->getBoundaryStartHalfEdge()->getStartingVertex()->getId();
+    PolyhedralBoundedSolidEulerOperators::smev(solid.get(), face->getId(), start, vertexId, position);
+    PolyhedralBoundedSolidEulerOperators::kemr(solid.get(), face->getId(), face->getId(), start, vertexId, vertexId, start);
 }
 
 TEST(PolyhedralBoundedSolidLoopOperatorsTest, given_loopsWhichCanNotMove_when_lringmv_then_isRejected)
@@ -95,19 +95,19 @@ TEST(PolyhedralBoundedSolidLoopOperatorsTest, given_aRing_when_lringmv_then_itsP
     // 1. Arrange
     SolidPtr solid = createBox();
     _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(0);
-    _PolyhedralBoundedSolidHalfEdge* start = outerLoop(solid, 0)->boundaryStartHalfEdge;
-    const Vector3Dd center = start->startingVertex->position.add(
-        start->next()->next()->startingVertex->position).multiply(0.5);
+    _PolyhedralBoundedSolidHalfEdge* start = outerLoop(solid, 0)->getBoundaryStartHalfEdge();
+    const Vector3Dd center = start->getStartingVertex()->getPosition().add(
+        start->next()->next()->getStartingVertex()->getPosition()).multiply(0.5);
     addVertexRing(solid, face, 100, center);
-    _PolyhedralBoundedSolidLoop* outer = face->boundariesList.get(0);
-    _PolyhedralBoundedSolidLoop* ring = face->boundariesList.get(1);
+    _PolyhedralBoundedSolidLoop* outer = face->getBoundariesList().get(0);
+    _PolyhedralBoundedSolidLoop* ring = face->getBoundariesList().get(1);
 
     // Action / Assert
     EXPECT_TRUE(PolyhedralBoundedSolidEulerOperators::lringmv(solid.get(), ring, face, false));
-    EXPECT_EQ(outer, face->boundariesList.get(0));
+    EXPECT_EQ(outer, face->getBoundariesList().get(0));
     EXPECT_TRUE(PolyhedralBoundedSolidEulerOperators::lringmv(solid.get(), ring, face, true));
-    EXPECT_EQ(ring, face->boundariesList.get(0));
-    EXPECT_EQ(2, face->boundariesList.size());
+    EXPECT_EQ(ring, face->getBoundariesList().get(0));
+    EXPECT_EQ(2, face->getBoundariesList().size());
 }
 
 TEST(PolyhedralBoundedSolidLoopOperatorsTest, given_aSolidWhichIsNotASkeleton_when_kvfs_then_itFails)
@@ -129,8 +129,8 @@ TEST(PolyhedralBoundedSolidLoopOperatorsTest, given_halfEdgesOfOtherPlaces_when_
 {
     // 1. Arrange
     SolidPtr solid = createBox();
-    _PolyhedralBoundedSolidHalfEdge* first = outerLoop(solid, 0)->boundaryStartHalfEdge;
-    _PolyhedralBoundedSolidHalfEdge* other = outerLoop(solid, 1)->boundaryStartHalfEdge;
+    _PolyhedralBoundedSolidHalfEdge* first = outerLoop(solid, 0)->getBoundaryStartHalfEdge();
+    _PolyhedralBoundedSolidHalfEdge* other = outerLoop(solid, 1)->getBoundaryStartHalfEdge();
 
     // Action / Assert
     EXPECT_THROW(PolyhedralBoundedSolidEulerOperators::lmev(
@@ -145,17 +145,17 @@ TEST(PolyhedralBoundedSolidLoopOperatorsTest, given_halfEdgesWithoutLoopOrVertex
     // 1. Arrange
     SolidPtr solid = createBox();
     _PolyhedralBoundedSolidLoop* loop = outerLoop(solid, 0);
-    _PolyhedralBoundedSolidHalfEdge* first = loop->boundaryStartHalfEdge;
+    _PolyhedralBoundedSolidHalfEdge* first = loop->getBoundaryStartHalfEdge();
     _PolyhedralBoundedSolidHalfEdge* opposite = first->next()->next();
-    _PolyhedralBoundedSolidVertex* vertex = first->startingVertex;
+    _PolyhedralBoundedSolidVertex* vertex = first->getStartingVertex();
 
     // Action / Assert
-    first->startingVertex = nullptr;
+    first->setStartingVertex(nullptr);
     EXPECT_EQ(nullptr, PolyhedralBoundedSolidEulerOperators::lmef(solid.get(), first, opposite, 100));
-    first->startingVertex = vertex;
-    first->parentLoop = nullptr;
+    first->setStartingVertex(vertex);
+    first->setParentLoop(nullptr);
     EXPECT_EQ(nullptr, PolyhedralBoundedSolidEulerOperators::lmef(solid.get(), first, opposite, 100));
-    first->parentLoop = loop;
+    first->setParentLoop(loop);
     expectBox(solid);
 }
 
@@ -164,9 +164,9 @@ TEST(PolyhedralBoundedSolidLoopOperatorsTest, given_aFaceWithARing_when_joinedAs
     // 1. Arrange
     SolidPtr solid = createBox();
     _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(0);
-    _PolyhedralBoundedSolidHalfEdge* start = outerLoop(solid, 0)->boundaryStartHalfEdge;
-    addVertexRing(solid, face, 100, start->startingVertex->position.add(
-        start->next()->next()->startingVertex->position).multiply(0.5));
+    _PolyhedralBoundedSolidHalfEdge* start = outerLoop(solid, 0)->getBoundaryStartHalfEdge();
+    addVertexRing(solid, face, 100, start->getStartingVertex()->getPosition().add(
+        start->next()->next()->getStartingVertex()->getPosition()).multiply(0.5));
 
     // Action
     const bool joined = PolyhedralBoundedSolidEulerOperators::lkfmrh(
@@ -175,17 +175,17 @@ TEST(PolyhedralBoundedSolidLoopOperatorsTest, given_aFaceWithARing_when_joinedAs
     // Assert
     EXPECT_FALSE(joined);
     EXPECT_EQ(6, solid->getPolygonsList().size());
-    EXPECT_EQ(2, face->boundariesList.size());
+    EXPECT_EQ(2, face->getBoundariesList().size());
 
     // Action: the ring becomes the outer loop of a new face
-    _PolyhedralBoundedSolidLoop* ring = face->boundariesList.get(1);
+    _PolyhedralBoundedSolidLoop* ring = face->getBoundariesList().get(1);
     _PolyhedralBoundedSolidFace* created =
         PolyhedralBoundedSolidEulerOperators::lmikrh(solid.get(), ring, 50);
 
     // Assert
-    EXPECT_EQ(50, created->id);
-    EXPECT_EQ(ring, created->boundariesList.get(0));
-    EXPECT_EQ(1, face->boundariesList.size());
+    EXPECT_EQ(50, created->getId());
+    EXPECT_EQ(ring, created->getBoundariesList().get(0));
+    EXPECT_EQ(1, face->getBoundariesList().size());
     EXPECT_EQ(7, solid->getPolygonsList().size());
 }
 
@@ -195,20 +195,20 @@ TEST(PolyhedralBoundedSolidLoopOperatorsTest, given_facesWithoutTwoLoopsThatMatc
     SolidPtr solid = createBox();
     SolidPtr withRing = createBox();
     _PolyhedralBoundedSolidFace* face = withRing->getPolygonsList().get(0);
-    _PolyhedralBoundedSolidHalfEdge* start = outerLoop(withRing, 0)->boundaryStartHalfEdge;
-    addVertexRing(withRing, face, 100, start->startingVertex->position.add(
-        start->next()->next()->startingVertex->position).multiply(0.5));
+    _PolyhedralBoundedSolidHalfEdge* start = outerLoop(withRing, 0)->getBoundaryStartHalfEdge();
+    addVertexRing(withRing, face, 100, start->getStartingVertex()->getPosition().add(
+        start->next()->next()->getStartingVertex()->getPosition()).multiply(0.5));
     _PolyhedralBoundedSolidFace* none = nullptr;
 
     // Action
     PolyhedralBoundedSolidTopologyEditing::loopGlue(solid.get(), 999);
     PolyhedralBoundedSolidTopologyEditing::loopGlue(solid.get(), none);
-    PolyhedralBoundedSolidTopologyEditing::loopGlue(solid.get(), solid->getPolygonsList().get(0)->id);
+    PolyhedralBoundedSolidTopologyEditing::loopGlue(solid.get(), solid->getPolygonsList().get(0)->getId());
     PolyhedralBoundedSolidTopologyEditing::loopGlue(withRing.get(), face);
 
     // Assert
     expectBox(solid);
-    EXPECT_EQ(2, face->boundariesList.size());
+    EXPECT_EQ(2, face->getBoundariesList().size());
     EXPECT_EQ(9, withRing->getVerticesList().size());
 }
 
@@ -218,19 +218,19 @@ TEST(PolyhedralBoundedSolidLoopOperatorsTest, given_ringsOfOneVertex_when_glued_
     // Two rings on the same place, a ring on a corner, and the same one as the first loop
     SolidPtr twoRings = createBox();
     _PolyhedralBoundedSolidFace* face1 = twoRings->getPolygonsList().get(0);
-    _PolyhedralBoundedSolidHalfEdge* start = outerLoop(twoRings, 0)->boundaryStartHalfEdge;
-    const Vector3Dd center = start->startingVertex->position.add(
-        start->next()->next()->startingVertex->position).multiply(0.5);
+    _PolyhedralBoundedSolidHalfEdge* start = outerLoop(twoRings, 0)->getBoundaryStartHalfEdge();
+    const Vector3Dd center = start->getStartingVertex()->getPosition().add(
+        start->next()->next()->getStartingVertex()->getPosition()).multiply(0.5);
     addVertexRing(twoRings, face1, 100, center);
     addVertexRing(twoRings, face1, 101, center);
     SolidPtr corner = createBox();
     _PolyhedralBoundedSolidFace* face2 = corner->getPolygonsList().get(0);
-    addVertexRing(corner, face2, 100, start->startingVertex->position);
+    addVertexRing(corner, face2, 100, start->getStartingVertex()->getPosition());
     SolidPtr cornerFirst = createBox();
     _PolyhedralBoundedSolidFace* face3 = cornerFirst->getPolygonsList().get(0);
-    addVertexRing(cornerFirst, face3, 100, start->startingVertex->position);
+    addVertexRing(cornerFirst, face3, 100, start->getStartingVertex()->getPosition());
     PolyhedralBoundedSolidEulerOperators::lringmv(
-        cornerFirst.get(), face3->boundariesList.get(1), face3, true);
+        cornerFirst.get(), face3->getBoundariesList().get(1), face3, true);
 
     // Action
     PolyhedralBoundedSolidTopologyEditing::loopGlue(twoRings.get(), face1);
@@ -238,12 +238,12 @@ TEST(PolyhedralBoundedSolidLoopOperatorsTest, given_ringsOfOneVertex_when_glued_
     PolyhedralBoundedSolidTopologyEditing::loopGlue(cornerFirst.get(), face3);
 
     // Assert
-    EXPECT_EQ(1, face1->boundariesList.size());
-    EXPECT_EQ(4, face1->boundariesList.get(0)->halfEdgesList.size());
-    EXPECT_EQ(1, face2->boundariesList.size());
-    EXPECT_EQ(4, face2->boundariesList.get(0)->halfEdgesList.size());
-    EXPECT_EQ(1, face3->boundariesList.size());
-    EXPECT_EQ(4, face3->boundariesList.get(0)->halfEdgesList.size());
+    EXPECT_EQ(1, face1->getBoundariesList().size());
+    EXPECT_EQ(4, face1->getBoundariesList().get(0)->getHalfEdgesList().size());
+    EXPECT_EQ(1, face2->getBoundariesList().size());
+    EXPECT_EQ(4, face2->getBoundariesList().get(0)->getHalfEdgesList().size());
+    EXPECT_EQ(1, face3->getBoundariesList().size());
+    EXPECT_EQ(4, face3->getBoundariesList().get(0)->getHalfEdgesList().size());
 }
 
 TEST(PolyhedralBoundedSolidLoopOperatorsTest, given_aColumnThroughAFace_when_maximized_then_theColumnIsAShellOfItsOwn)
@@ -261,7 +261,7 @@ TEST(PolyhedralBoundedSolidLoopOperatorsTest, given_aColumnThroughAFace_when_max
     _PolyhedralBoundedSolidFace* top = faceWithPlane(solid, 0.5, 1.0, 0);
     PolyhedralBoundedSolidEulerOperators::lkfmrh(solid.get(), top, faceWithPlane(solid, 0.5, 1.0, 1));
     PolyhedralBoundedSolidEulerOperators::lkfmrh(solid.get(), top, faceWithPlane(solid, 0.5, -1.0, 0));
-    ASSERT_EQ(3, top->boundariesList.size());
+    ASSERT_EQ(3, top->getBoundariesList().size());
 
     // Action
     PolyhedralBoundedSolidTopologyEditing::maximizeFaces(solid.get());

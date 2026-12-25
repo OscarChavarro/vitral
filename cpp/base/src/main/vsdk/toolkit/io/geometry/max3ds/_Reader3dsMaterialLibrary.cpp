@@ -72,7 +72,7 @@ int _Reader3dsMaterialLibrary::read(const _Reader3dsChunk& materialChunk)
 {
     SimpleMaterial material = SimpleMaterial().withDoubleSided(false);
     java::String textureFilename;
-    PersistenceElement* data = materialChunk.data;
+    PersistenceElement* data = materialChunk.getData();
     bool more = false;
 
     PersistenceLabel* label = data->startLabel(MATERIAL_TYPE, "material");
@@ -110,7 +110,7 @@ int _Reader3dsMaterialLibrary::readProperty(const _Reader3dsChunk& chunk,
     ColorRgb color;
     int percentage = 0;
 
-    switch ( chunk.id ) {
+    switch ( chunk.getId() ) {
       case _Reader3dsChunk::ID_MATERIAL_NAME:
         status = readName(chunk, &name);
         *material = material->withName(name);
@@ -210,9 +210,9 @@ bool _Reader3dsMaterialLibrary::reportOnce(bool reported, const char* feature)
 int _Reader3dsMaterialLibrary::readName(const _Reader3dsChunk& chunk,
                                         java::String* outName)
 {
-    PersistenceLabel* label = chunk.data->startLabel(STRING_TYPE, "name");
-    int status = chunk.data->readAsciiString(outName);
-    chunk.data->endLabel(label);
+    PersistenceLabel* label = chunk.getData()->startLabel(STRING_TYPE, "name");
+    int status = chunk.getData()->readAsciiString(outName);
+    chunk.getData()->endLabel(label);
     return status;
 }
 
@@ -220,7 +220,7 @@ int _Reader3dsMaterialLibrary::readName(const _Reader3dsChunk& chunk,
 int _Reader3dsMaterialLibrary::readColor(const _Reader3dsChunk& colorChunk,
                                          const char* role, ColorRgb* outColor)
 {
-    PersistenceElement* data = colorChunk.data;
+    PersistenceElement* data = colorChunk.getData();
     bool more = false;
 
     *outColor = ColorRgb();
@@ -232,7 +232,7 @@ int _Reader3dsMaterialLibrary::readColor(const _Reader3dsChunk& colorChunk,
         _Reader3dsChunk chunk;
         status = colorChunk.nextSubChunk(&chunk);
         if ( status == PERSISTENCE_OK &&
-             chunk.id == _Reader3dsChunk::ID_COLOR_BYTES ) {
+             chunk.getId() == _Reader3dsChunk::ID_COLOR_BYTES ) {
             int rgb[3] = {0, 0, 0};
             PersistenceLabel* l = data->startLabel(COLOR_TYPE, "color");
             for ( int i = 0; i < 3 && status == PERSISTENCE_OK; i++ ) {
@@ -243,7 +243,7 @@ int _Reader3dsMaterialLibrary::readColor(const _Reader3dsChunk& colorChunk,
                 rgb[2] / 255.0);
         }
         else if ( status == PERSISTENCE_OK &&
-                  chunk.id == _Reader3dsChunk::ID_COLOR_FLOAT ) {
+                  chunk.getId() == _Reader3dsChunk::ID_COLOR_FLOAT ) {
             float rgb[3] = {0, 0, 0};
             PersistenceLabel* l = data->startLabel(COLOR_TYPE, "color");
             for ( int i = 0; i < 3 && status == PERSISTENCE_OK; i++ ) {
@@ -269,7 +269,7 @@ int _Reader3dsMaterialLibrary::readPercentage(
     const _Reader3dsChunk& percentageChunk, const char* role,
     int* outPercentage)
 {
-    PersistenceElement* data = percentageChunk.data;
+    PersistenceElement* data = percentageChunk.getData();
     bool more = false;
 
     *outPercentage = 0;
@@ -281,7 +281,7 @@ int _Reader3dsMaterialLibrary::readPercentage(
         _Reader3dsChunk chunk;
         status = percentageChunk.nextSubChunk(&chunk);
         if ( status == PERSISTENCE_OK &&
-             chunk.id == _Reader3dsChunk::ID_PERCENTAGE ) {
+             chunk.getId() == _Reader3dsChunk::ID_PERCENTAGE ) {
             PersistenceLabel* l = data->startLabel(INTEGER_TYPE,
                 "percentage");
             status = data->readUInt16LE(outPercentage);
@@ -302,7 +302,7 @@ int _Reader3dsMaterialLibrary::readPercentage(
 int _Reader3dsMaterialLibrary::readMapFilename(
     const _Reader3dsChunk& mapChunk, java::String* outFilename)
 {
-    PersistenceElement* data = mapChunk.data;
+    PersistenceElement* data = mapChunk.getData();
     bool more = false;
 
     *outFilename = java::String();
@@ -314,7 +314,7 @@ int _Reader3dsMaterialLibrary::readMapFilename(
         _Reader3dsChunk chunk;
         status = mapChunk.nextSubChunk(&chunk);
         if ( status == PERSISTENCE_OK &&
-             chunk.id == _Reader3dsChunk::ID_MATERIAL_MAP_FILENAME ) {
+             chunk.getId() == _Reader3dsChunk::ID_MATERIAL_MAP_FILENAME ) {
             PersistenceLabel* l = data->startLabel(STRING_TYPE, "filename");
             status = data->readAsciiString(outFilename);
             data->endLabel(l);

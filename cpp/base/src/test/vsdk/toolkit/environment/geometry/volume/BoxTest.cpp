@@ -38,12 +38,12 @@ TEST(BoxTest, InstancePreservesAffineParameterAndProvenance) {
 
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported, status);
-    ASSERT_EQ(2, workspace.solidResult().boundaries.size());
-    EXPECT_DOUBLE_EQ(2, workspace.solidResult().boundaries.get(0).t);
-    EXPECT_DOUBLE_EQ(4, workspace.solidResult().boundaries.get(1).t);
-    EXPECT_EQ(&box, workspace.solidResult().boundaries.get(0).geometry);
-    ASSERT_TRUE(workspace.solidResult().boundaries.get(0).getInstance(0, step));
-    EXPECT_EQ(&body, step.instance);
+    ASSERT_EQ(2, workspace.solidResult().getBoundaries().size());
+    EXPECT_DOUBLE_EQ(2, workspace.solidResult().getBoundaries().get(0).getT());
+    EXPECT_DOUBLE_EQ(4, workspace.solidResult().getBoundaries().get(1).getT());
+    EXPECT_EQ(&box, workspace.solidResult().getBoundaries().get(0).getGeometry());
+    ASSERT_TRUE(workspace.solidResult().getBoundaries().get(0).getInstance(0, step));
+    EXPECT_EQ(&body, step.getInstance());
     EXPECT_EQ(GeometryContainment::Inside, containment1);
     EXPECT_EQ(GeometryContainment::Boundary, containment2);
     EXPECT_EQ(GeometryContainment::Boundary, containment3);
@@ -68,28 +68,28 @@ TEST(BoxTest, ArbitraryBoundsSupportSharedSolidQueriesAndDeferredDetail) {
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit,status1);
-    EXPECT_DOUBLE_EQ(2,boundary.t); EXPECT_EQ(&box,boundary.geometry);
-    EXPECT_DOUBLE_EQ(-2,hit.point.x()); EXPECT_DOUBLE_EQ(-1,hit.normal.x());
+    EXPECT_DOUBLE_EQ(2,boundary.getT()); EXPECT_EQ(&box,boundary.getGeometry());
+    EXPECT_DOUBLE_EQ(-2,hit.getPoint().x()); EXPECT_DOUBLE_EQ(-1,hit.getNormal().x());
 
     // Action
-    boundary.normalReversed=true;
+    boundary.setNormalReversed(true);
     const RayFirstHitStatus status3 = box.querySurfaceDetail(ray,boundary,&deferred);
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit,status3);
-    EXPECT_DOUBLE_EQ(1,deferred.normal.x());
+    EXPECT_DOUBLE_EQ(1,deferred.getNormal().x());
     ASSERT_EQ(RaySolidQueryStatus::Supported,status2);
-    ASSERT_EQ(2,result.boundaries.size()); ASSERT_EQ(3,result.insideSegments.size());
-    EXPECT_DOUBLE_EQ(2,result.boundaries.get(0).t); EXPECT_DOUBLE_EQ(8,result.boundaries.get(1).t);
-    EXPECT_FALSE(result.insideSegments.get(0)); EXPECT_TRUE(result.insideSegments.get(1));
-    EXPECT_FALSE(result.insideSegments.get(2));
+    ASSERT_EQ(2,result.getBoundaries().size()); ASSERT_EQ(3,result.getInsideSegments().size());
+    EXPECT_DOUBLE_EQ(2,result.getBoundaries().get(0).getT()); EXPECT_DOUBLE_EQ(8,result.getBoundaries().get(1).getT());
+    EXPECT_FALSE(result.getInsideSegments().get(0)); EXPECT_TRUE(result.getInsideSegments().get(1));
+    EXPECT_FALSE(result.getInsideSegments().get(2));
     EXPECT_EQ(GeometryContainment::Inside,containment);
 
     // Action
     const bool intersects = box.doIntersectionFirstHit(ray,&hit);
 
     // Assert
-    ASSERT_TRUE(intersects); EXPECT_DOUBLE_EQ(-2,hit.point.x()); ASSERT_NE(nullptr,clone);
+    ASSERT_TRUE(intersects); EXPECT_DOUBLE_EQ(-2,hit.getPoint().x()); ASSERT_NE(nullptr,clone);
 
     // Action
     clone->getBounds(copied);
@@ -106,7 +106,7 @@ TEST(BoxTest, ArbitraryBoundsSupportSharedSolidQueriesAndDeferredDetail) {
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit,status4);
-    EXPECT_DOUBLE_EQ(3,boundary.t);
+    EXPECT_DOUBLE_EQ(3,boundary.getT());
 }
 
 TEST(BoxTest, FirstHitCrossingsAndClippedSolidShareAffineParameters) {
@@ -133,9 +133,9 @@ TEST(BoxTest, FirstHitCrossingsAndClippedSolidShareAffineParameters) {
     EXPECT_EQ(RayCrossing::Kind::Leaving, hits.kinds.get(1));
     ASSERT_EQ(RayFirstHitStatus::Hit, status1);
     EXPECT_DOUBLE_EQ(1, hit.getHitDistance());
-    EXPECT_DOUBLE_EQ(-1, hit.point.x());
-    EXPECT_DOUBLE_EQ(-1, hit.normal.x());
-    EXPECT_EQ(&box, boundary.geometry);
+    EXPECT_DOUBLE_EQ(-1, hit.getPoint().x());
+    EXPECT_DOUBLE_EQ(-1, hit.getNormal().x());
+    EXPECT_EQ(&box, boundary.getGeometry());
     EXPECT_TRUE(hit.isDetailAvailabilityKnown());
     EXPECT_EQ(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, hit.getAvailableDetailMask());
 
@@ -145,20 +145,20 @@ TEST(BoxTest, FirstHitCrossingsAndClippedSolidShareAffineParameters) {
     // Assert
     EXPECT_EQ(RayFirstHitStatus::Miss, status3);
     ASSERT_EQ(RaySolidQueryStatus::Supported, status2);
-    ASSERT_EQ(1, solid.insideSegments.size());
-    EXPECT_TRUE(solid.insideSegments.get(0));
-    EXPECT_TRUE(solid.boundaries.isEmpty());
+    ASSERT_EQ(1, solid.getInsideSegments().size());
+    EXPECT_TRUE(solid.getInsideSegments().get(0));
+    EXPECT_TRUE(solid.getBoundaries().isEmpty());
 
     // Action
     const RaySolidQueryStatus status4 = box.classifyRay(ray, RayCrossingQuery(1,2), solid);
 
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported, status4);
-    ASSERT_EQ(2, solid.boundaries.size());
-    ASSERT_EQ(3, solid.insideSegments.size());
-    EXPECT_FALSE(solid.insideSegments.get(0));
-    EXPECT_TRUE(solid.insideSegments.get(1));
-    EXPECT_FALSE(solid.insideSegments.get(2));
+    ASSERT_EQ(2, solid.getBoundaries().size());
+    ASSERT_EQ(3, solid.getInsideSegments().size());
+    EXPECT_FALSE(solid.getInsideSegments().get(0));
+    EXPECT_TRUE(solid.getInsideSegments().get(1));
+    EXPECT_FALSE(solid.getInsideSegments().get(2));
 }
 
 TEST(BoxTest, TangencyOverlapAndNumericalFailuresAreExplicit) {
@@ -196,8 +196,8 @@ TEST(BoxTest, TangencyOverlapAndNumericalFailuresAreExplicit) {
     EXPECT_DOUBLE_EQ(1, tangent.roots.get(0));
     EXPECT_EQ(RayCrossing::Kind::Tangent, tangent.kinds.get(0));
     ASSERT_EQ(RaySolidQueryStatus::Supported, status1);
-    ASSERT_EQ(1, solid.insideSegments.size());
-    EXPECT_FALSE(solid.insideSegments.get(0));
+    ASSERT_EQ(1, solid.getInsideSegments().size());
+    EXPECT_FALSE(solid.getInsideSegments().get(0));
     EXPECT_EQ(RayCrossingSupport::Indeterminate, support2);
 
     // Action
@@ -205,7 +205,7 @@ TEST(BoxTest, TangencyOverlapAndNumericalFailuresAreExplicit) {
 
     // Assert
     EXPECT_EQ(RaySolidQueryStatus::Indeterminate, status6);
-    EXPECT_TRUE(solid.insideSegments.isEmpty());
+    EXPECT_TRUE(solid.getInsideSegments().isEmpty());
     EXPECT_EQ(RayFirstHitStatus::InvalidInput, status2);
     EXPECT_EQ(RayFirstHitStatus::Unsupported, status3);
     EXPECT_EQ(RayFirstHitStatus::Indeterminate, status4);

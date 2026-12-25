@@ -121,11 +121,11 @@ bool Md2Persistence::read(PersistenceElement* source, Image* skin,
             java::String("The MD2 data cannot be read"));
         return false;
     }
-    outMd2Mesh->skins.clear();
-    for ( int i = 0; i < java::Math::max(outMd2Mesh->numSkins, 1); i++ ) {
-        outMd2Mesh->skins.add(nullptr);
+    outMd2Mesh->getSkins().clear();
+    for ( int i = 0; i < java::Math::max(outMd2Mesh->getNumSkins(), 1); i++ ) {
+        outMd2Mesh->getSkins().add(nullptr);
     }
-    outMd2Mesh->skins.set(0, skin);
+    outMd2Mesh->getSkins().set(0, skin);
     return true;
 }
 
@@ -137,7 +137,7 @@ bool Md2Persistence::read(const java::String& inFileName,
         return false;
     }
     RGBImageUncompressed* rgb =
-        dynamic_cast<RGBImageUncompressed*>(outMd2Mesh->skins.get(0));
+        dynamic_cast<RGBImageUncompressed*>(outMd2Mesh->getSkins().get(0));
     if ( rgb != nullptr ) {
         ImageProcessing::gammaCorrection(rgb, gammaCorrection);
     }
@@ -157,27 +157,36 @@ int Md2Persistence::readHeader(PersistenceElement* data, Md2Mesh* mesh,
 int Md2Persistence::readHeaderFields(PersistenceElement* data, Md2Mesh* mesh,
                                      bool* outIsMd2)
 {
-    int* fields[] = {
-        &mesh->skinWidth, &mesh->skinHeight, &mesh->frameSize,
-        &mesh->numSkins, &mesh->numVertices, &mesh->numTexCoords,
-        &mesh->numTriangles, &mesh->numGlCommands, &mesh->numFrames,
-        &mesh->offsetSkins, &mesh->offsetTexCoords, &mesh->offsetTriangles,
-        &mesh->offsetFrames, &mesh->offsetGlCommands, &mesh->offsetEnd
-    };
-    int status = data->readInt32LE(&mesh->ident);
+    int ident = mesh->getIdent();
+    int status = data->readInt32LE(&ident);
 
+    mesh->setIdent(ident);
     *outIsMd2 = false;
     if ( status == PERSISTENCE_OK ) {
-        status = data->readInt32LE(&mesh->version);
+        int version = mesh->getVersion();
+        status = data->readInt32LE(&version);
+        mesh->setVersion(version);
     }
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
-    if ( mesh->ident != MD2_IDENT || mesh->version != MD2_VERSION ) {
+    if ( mesh->getIdent() != MD2_IDENT || mesh->getVersion() != MD2_VERSION ) {
         return PERSISTENCE_OK;
     }
+
+    void (Md2Mesh::*setters[])(int) = {
+        &Md2Mesh::setSkinWidth, &Md2Mesh::setSkinHeight, &Md2Mesh::setFrameSize,
+        &Md2Mesh::setNumSkins, &Md2Mesh::setNumVertices, &Md2Mesh::setNumTexCoords,
+        &Md2Mesh::setNumTriangles, &Md2Mesh::setNumGlCommands, &Md2Mesh::setNumFrames,
+        &Md2Mesh::setOffsetSkins, &Md2Mesh::setOffsetTexCoords, &Md2Mesh::setOffsetTriangles,
+        &Md2Mesh::setOffsetFrames, &Md2Mesh::setOffsetGlCommands, &Md2Mesh::setOffsetEnd
+    };
     for ( int i = 0; i < 15 && status == PERSISTENCE_OK; i++ ) {
-        status = data->readInt32LE(fields[i]);
+        int value = 0;
+        status = data->readInt32LE(&value);
+        if ( status == PERSISTENCE_OK ) {
+            (mesh->*setters[i])(value);
+        }
     }
     *outIsMd2 = status == PERSISTENCE_OK;
     return status;
@@ -197,16 +206,16 @@ int Md2Persistence::readName(PersistenceElement* data, int size,
 
 int Md2Persistence::readSkinNames(PersistenceElement* data, Md2Mesh* mesh)
 {
-    int status = data->seek(mesh->offsetSkins);
+    int status = data->seek(mesh->getOffsetSkins());
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
     PersistenceLabel* label = data->startLabel(STRINGS_TYPE, "skinNames");
-    for ( int i = 0; i < mesh->numSkins && status == PERSISTENCE_OK; i++ ) {
+    for ( int i = 0; i < mesh->getNumSkins() && status == PERSISTENCE_OK; i++ ) {
         java::String name;
         status = readName(data, SKIN_NAME_SIZE, "skinName", &name);
         if ( status == PERSISTENCE_OK ) {
-            mesh->skinNames.add(name);
+            mesh->getSkinNames().add(name);
         }
     }
     data->endLabel(label);
@@ -216,17 +225,17 @@ int Md2Persistence::readSkinNames(PersistenceElement* data, Md2Mesh* mesh)
 /// Pixel positions in the skin, as fractions of its size
 int Md2Persistence::readTexCoords(PersistenceElement* data, Md2Mesh* mesh)
 {
-    mesh->texCoords.clear();
-    mesh->texCoords.ensureCapacity(2L * java::Math::max(mesh->numTexCoords, 0));
-    for ( int i = 0; i < 2 * mesh->numTexCoords; i++ ) {
-        mesh->texCoords.add(0.0f);
+    mesh->getTexCoords().clear();
+    mesh->getTexCoords().ensureCapacity(2L * java::Math::max(mesh->getNumTexCoords(), 0));
+    for ( int i = 0; i < 2 * mesh->getNumTexCoords(); i++ ) {
+        mesh->getTexCoords().add(0.0f);
     }
-    int status = data->seek(mesh->offsetTexCoords);
+    int status = data->seek(mesh->getOffsetTexCoords());
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
     PersistenceLabel* label = data->startLabel(VECTORS2D_TYPE, "texCoords");
-    for ( int i = 0; i < mesh->numTexCoords && status == PERSISTENCE_OK;
+    for ( int i = 0; i < mesh->getNumTexCoords() && status == PERSISTENCE_OK;
           i++ ) {
         PersistenceLabel* l = data->startLabel(VECTOR2D_TYPE, "texCoord");
         int s = 0;
@@ -236,8 +245,8 @@ int Md2Persistence::readTexCoords(PersistenceElement* data, Md2Mesh* mesh)
             status = data->readInt16LE(&t);
         }
         if ( status == PERSISTENCE_OK ) {
-            mesh->texCoords.set(2 * i, s / (float)mesh->skinWidth);
-            mesh->texCoords.set(2 * i + 1, t / (float)mesh->skinHeight);
+            mesh->getTexCoords().set(2 * i, s / (float)mesh->getSkinWidth());
+            mesh->getTexCoords().set(2 * i + 1, t / (float)mesh->getSkinHeight());
         }
         data->endLabel(l);
     }
@@ -251,26 +260,26 @@ coordinate indices in `triangles[2 * i + 1]`.
 */
 int Md2Persistence::readTriangles(PersistenceElement* data, Md2Mesh* mesh)
 {
-    mesh->triangles.clear();
-    for ( int i = 0; i < 2 * mesh->numTriangles; i++ ) {
+    mesh->getTriangles().clear();
+    for ( int i = 0; i < 2 * mesh->getNumTriangles(); i++ ) {
         java::ArrayList<int> row;
         row.add(0);
         row.add(0);
         row.add(0);
-        mesh->triangles.add(row);
+        mesh->getTriangles().add(row);
     }
-    int status = data->seek(mesh->offsetTriangles);
+    int status = data->seek(mesh->getOffsetTriangles());
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
     PersistenceLabel* label = data->startLabel(INT_MATRIX_TYPE, "triangles");
-    for ( int i = 0; i < mesh->numTriangles && status == PERSISTENCE_OK;
+    for ( int i = 0; i < mesh->getNumTriangles() && status == PERSISTENCE_OK;
           i++ ) {
         PersistenceLabel* l = data->startLabel(INT_MATRIX_TYPE, "triangle");
-        status = readIndices(data, mesh->triangles.get(2 * i),
+        status = readIndices(data, mesh->getTriangles().get(2 * i),
             "vertexIndices");
         if ( status == PERSISTENCE_OK ) {
-            status = readIndices(data, mesh->triangles.get(2 * i + 1),
+            status = readIndices(data, mesh->getTriangles().get(2 * i + 1),
                 "texCoordIndices");
         }
         data->endLabel(l);
@@ -301,12 +310,12 @@ int Md2Persistence::readFrames(PersistenceElement* data, Md2Mesh* mesh)
     float scale[3];
     float translate[3];
 
-    int status = data->seek(mesh->offsetFrames);
+    int status = data->seek(mesh->getOffsetFrames());
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
     PersistenceLabel* label = data->startLabel(FRAMES_TYPE, "frames");
-    for ( int i = 0; i < mesh->numFrames && status == PERSISTENCE_OK; i++ ) {
+    for ( int i = 0; i < mesh->getNumFrames() && status == PERSISTENCE_OK; i++ ) {
         PersistenceLabel* l = data->startLabel(FRAME_TYPE, "frame");
         status = readFrame(data, mesh, scale, translate);
         data->endLabel(l);
@@ -334,8 +343,8 @@ int Md2Persistence::readFrame(PersistenceElement* data, Md2Mesh* mesh,
     java::ArrayList<short> normalIndices;
     java::String name;
 
-    vertices.ensureCapacity(3L * java::Math::max(mesh->numVertices, 0));
-    normalIndices.ensureCapacity(java::Math::max(mesh->numVertices, 0));
+    vertices.ensureCapacity(3L * java::Math::max(mesh->getNumVertices(), 0));
+    normalIndices.ensureCapacity(java::Math::max(mesh->getNumVertices(), 0));
     int status = readVector(data, scale, "scale");
     if ( status == PERSISTENCE_OK ) {
         status = readVector(data, translate, "translate");
@@ -346,9 +355,9 @@ int Md2Persistence::readFrame(PersistenceElement* data, Md2Mesh* mesh,
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
-    mesh->frameNames.add(name);
+    mesh->getFrameNames().add(name);
     PersistenceLabel* label = data->startLabel(VECTORS3D_TYPE, "vertices");
-    for ( int j = 0; j < mesh->numVertices && status == PERSISTENCE_OK;
+    for ( int j = 0; j < mesh->getNumVertices() && status == PERSISTENCE_OK;
           j++ ) {
         PersistenceLabel* l = data->startLabel(VECTOR3D_TYPE, "vertex");
         for ( int k = 0; k < 3 && status == PERSISTENCE_OK; k++ ) {
@@ -369,8 +378,8 @@ int Md2Persistence::readFrame(PersistenceElement* data, Md2Mesh* mesh,
     }
     data->endLabel(label);
     if ( status == PERSISTENCE_OK ) {
-        mesh->frameVertices.add(vertices);
-        mesh->frameNormalIndices.add(normalIndices);
+        mesh->getFrameVertices().add(vertices);
+        mesh->getFrameNormalIndices().add(normalIndices);
     }
     return status;
 }
@@ -382,7 +391,7 @@ each vertex. A count of zero ends the list.
 */
 int Md2Persistence::readGlCommands(PersistenceElement* data, Md2Mesh* mesh)
 {
-    int status = data->seek(mesh->offsetGlCommands);
+    int status = data->seek(mesh->getOffsetGlCommands());
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
@@ -437,11 +446,11 @@ int Md2Persistence::readGlCommand(PersistenceElement* data, Md2Mesh* mesh,
         }
     }
     if ( status == PERSISTENCE_OK ) {
-        (strip ? mesh->glCmdTexCoordsStrip : mesh->glCmdTexCoordsFan)
+        (strip ? mesh->getGlCmdTexCoordsStrip() : mesh->getGlCmdTexCoordsFan())
             .add(texCoords);
-        (strip ? mesh->glCmdVertIndexStrip : mesh->glCmdVertIndexFan)
+        (strip ? mesh->getGlCmdVertIndexStrip() : mesh->getGlCmdVertIndexFan())
             .add(vertIndices);
-        mesh->glCmdIsStrip.add(strip);
+        mesh->getGlCmdIsStrip().add(strip);
         *outMore = true;
     }
     data->endLabel(label);

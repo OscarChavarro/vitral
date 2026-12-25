@@ -97,9 +97,9 @@ markDomainInTriangulation(CT& cdt, const Border& borders)
   markDomainInTriangulation(cdt, nestingLevel, cdt.infiniteFace(), 0, border, borders);
   while(! border.isEmpty()){
     Edge e = border.removeFirst();
-    FaceHandle n = e.first->neighbor(e.second);
+    FaceHandle n = e.getFirst()->neighbor(e.getSecond());
     if(nestingLevel.get(n) == -1){
-      markDomainInTriangulation(cdt, nestingLevel, n, nestingLevel.get(e.first)+1, border, borders);
+      markDomainInTriangulation(cdt, nestingLevel, n, nestingLevel.get(e.getFirst())+1, border, borders);
     }
   }
 }

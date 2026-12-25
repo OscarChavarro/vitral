@@ -27,7 +27,7 @@ namespace {
 
 int loopSize(_PolyhedralBoundedSolidLoop* loop)
 {
-    _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+    _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
     _PolyhedralBoundedSolidHalfEdge* he = start;
     int count = 0;
     do {
@@ -40,12 +40,12 @@ int loopSize(_PolyhedralBoundedSolidLoop* loop)
 Vector3Dd faceCentroid(_PolyhedralBoundedSolidFace* face)
 {
     _PolyhedralBoundedSolidHalfEdge* start =
-        face->boundariesList.get(0)->boundaryStartHalfEdge;
+        face->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
     _PolyhedralBoundedSolidHalfEdge* he = start;
     Vector3Dd sum(0, 0, 0);
     int count = 0;
     do {
-        sum = sum.add(he->startingVertex->position);
+        sum = sum.add(he->getStartingVertex()->getPosition());
         count++;
         he = he->next();
     } while ( he != start );
@@ -73,15 +73,15 @@ void expectOpenLaminaSides(PolyhedralBoundedSolid* solid, int n,
 {
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        EXPECT_EQ(face->boundariesList.size(), 1);
-        EXPECT_EQ(loopSize(face->boundariesList.get(0)), verticesPerFace);
+        EXPECT_EQ(face->getBoundariesList().size(), 1);
+        EXPECT_EQ(loopSize(face->getBoundariesList().get(0)), verticesPerFace);
         EXPECT_TRUE(PolyhedralBoundedSolidGeometricValidator::
             validateFaceIsPlanar(face));
         Vector3Dd normal = face->containingPlaneNormal();
         Vector3Dd centroid = faceCentroid(face);
         double radial = normal.x() * centroid.x() + normal.y() * centroid.y();
-        bool outer = face->id == 1 || (face->id >= 3 && face->id <= n + 1);
-        EXPECT_EQ(radial > 0, outer) << "face " << face->id;
+        bool outer = face->getId() == 1 || (face->getId() >= 3 && face->getId() <= n + 1);
+        EXPECT_EQ(radial > 0, outer) << "face " << face->getId();
     }
 }
 
@@ -106,7 +106,7 @@ TEST(BrepExportVariantsTest, given_sphere_when_exported_then_onlyTheFacesAtThePo
         double topZ = std::fabs(faceCentroid(face).z());
 
         // Action
-        int size = loopSize(face->boundariesList.get(0));
+        int size = loopSize(face->getBoundariesList().get(0));
 
         // Assert
         // The centroids of the fans are the farthest from the equator
@@ -137,7 +137,7 @@ TEST(BrepExportVariantsTest, given_sphere_when_exported_then_bandsArePlanarQuads
     // Action / Assert
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        int size = loopSize(face->boundariesList.get(0));
+        int size = loopSize(face->getBoundariesList().get(0));
         if ( size == 3 ) {
             triangles++;
         }
@@ -194,7 +194,7 @@ TEST(BrepExportVariantsTest, given_cylinder_when_exportedWithoutCaps_then_isOpen
     expectTopology(solid, 2 * n, 4 * n, 2 * n);
     expectOpenLaminaSides(solid, n, 4);
     for ( long i = 0; i < solid->getVerticesList().size(); i++ ) {
-        Vector3Dd p = solid->getVerticesList().get(i)->position;
+        Vector3Dd p = solid->getVerticesList().get(i)->getPosition();
         EXPECT_NEAR(std::hypot(p.x(), p.y()), 1.5, 1e-9);
         EXPECT_TRUE(p.z() == 0.0 || p.z() == 3.0);
     }
@@ -222,7 +222,7 @@ TEST(BrepExportVariantsTest, given_frustum_when_exportedWithoutCaps_then_isOpenL
     expectTopology(solid, 2 * n, 4 * n, 2 * n);
     expectOpenLaminaSides(solid, n, 4);
     for ( long i = 0; i < solid->getVerticesList().size(); i++ ) {
-        Vector3Dd p = solid->getVerticesList().get(i)->position;
+        Vector3Dd p = solid->getVerticesList().get(i)->getPosition();
         double expectedRadius = p.z() == 0.0 ? 2.0 : 0.5;
         EXPECT_NEAR(std::hypot(p.x(), p.y()), expectedRadius, 1e-9);
     }
@@ -264,14 +264,14 @@ static void expectFlatLaminaSides(PolyhedralBoundedSolid* solid, int n,
 {
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        EXPECT_EQ(face->boundariesList.size(), 1);
-        EXPECT_EQ(loopSize(face->boundariesList.get(0)), verticesPerFace);
+        EXPECT_EQ(face->getBoundariesList().size(), 1);
+        EXPECT_EQ(loopSize(face->getBoundariesList().get(0)), verticesPerFace);
         EXPECT_TRUE(PolyhedralBoundedSolidGeometricValidator::
             validateFaceIsPlanar(face));
         EXPECT_NEAR(faceCentroid(face).z(), h, 1e-12);
-        bool up = face->id == 1 || (face->id >= 3 && face->id <= n + 1);
+        bool up = face->getId() == 1 || (face->getId() >= 3 && face->getId() <= n + 1);
         EXPECT_NEAR(face->containingPlaneNormal().z(), up ? 1.0 : -1.0,
-            1e-9) << "face " << face->id;
+            1e-9) << "face " << face->getId();
     }
 }
 
@@ -291,9 +291,9 @@ TEST(BrepExportVariantsTest, given_washer_when_builtWithQuadrilaterals_then_isLa
 
     // Action / Assert
     for ( int k = 0; k < n; k++ ) {
-        Vector3Dd external = solid->findVertex(k + 1)->position;
+        Vector3Dd external = solid->findVertex(k + 1)->getPosition();
         Vector3Dd internal =
-            solid->findVertex(n + 1 + ((n - k) % n))->position;
+            solid->findVertex(n + 1 + ((n - k) % n))->getPosition();
         EXPECT_NEAR(internal.x(), external.x() * 0.25, 1e-12);
         EXPECT_NEAR(internal.y(), external.y() * 0.25, 1e-12);
     }
@@ -327,8 +327,8 @@ TEST(BrepExportVariantsTest, given_disk_when_builtWithQuadrilaterals_then_isLami
         solid, false);
 
     // Assert
-    EXPECT_EQ(vertex1->position.x(), 0.0);
-    EXPECT_EQ(vertex2->position.z(), -1.0);
+    EXPECT_EQ(vertex1->getPosition().x(), 0.0);
+    EXPECT_EQ(vertex2->getPosition().z(), -1.0);
     EXPECT_TRUE(intermediatelyValid);
     delete solid;
 }
@@ -347,7 +347,7 @@ TEST(BrepExportVariantsTest, given_washer_when_builtByDefault_then_hasTwoFacesWi
     _PolyhedralBoundedSolidFace* face2 = solid->findFace(2);
 
     // Assert
-    EXPECT_EQ(face1->boundariesList.size(), 2);
-    EXPECT_EQ(face2->boundariesList.size(), 2);
+    EXPECT_EQ(face1->getBoundariesList().size(), 2);
+    EXPECT_EQ(face2->getBoundariesList().size(), 2);
     delete solid;
 }

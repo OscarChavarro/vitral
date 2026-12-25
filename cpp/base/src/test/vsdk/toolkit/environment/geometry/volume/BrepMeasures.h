@@ -28,8 +28,8 @@ public:
         }
         for ( int i = 0; i < solid->getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-            for ( int j = 0; j < face->boundariesList.size(); j++ ) {
-                addLoop(face->boundariesList.get(j)->boundaryStartHalfEdge);
+            for ( int j = 0; j < face->getBoundariesList().size(); j++ ) {
+                addLoop(face->getBoundariesList().get(j)->getBoundaryStartHalfEdge());
             }
         }
     }
@@ -37,11 +37,11 @@ public:
 private:
     void addLoop(_PolyhedralBoundedSolidHalfEdge* first)
     {
-        const Vector3Dd loopStart = first->startingVertex->position;
+        const Vector3Dd loopStart = first->getStartingVertex()->getPosition();
         _PolyhedralBoundedSolidHalfEdge* he = first;
         do {
-            const Vector3Dd start = he->startingVertex->position;
-            const Vector3Dd end = he->next()->startingVertex->position;
+            const Vector3Dd start = he->getStartingVertex()->getPosition();
+            const Vector3Dd end = he->next()->getStartingVertex()->getPosition();
             const double p[3] = { start.x(), start.y(), start.z() };
             volume += loopStart.dotProduct(start.crossProduct(end)) / 6;
             for ( int i = 0; i < 3; i++ ) {

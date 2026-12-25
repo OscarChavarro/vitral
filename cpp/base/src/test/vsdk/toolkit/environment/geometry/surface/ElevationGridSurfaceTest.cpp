@@ -50,14 +50,14 @@ TEST(ElevationGridSurfaceTest, HitsTheTrianglesOfEachCell) {
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit, status);
-    EXPECT_NEAR(10 - 1.75, boundary.t, TOLERANCE);
-    EXPECT_EQ(&plane, boundary.geometry);
+    EXPECT_NEAR(10 - 1.75, boundary.getT(), TOLERANCE);
+    EXPECT_EQ(&plane, boundary.getGeometry());
     // Cell (1, 0), its first triangle (below the diagonal from (2, 0) to (1, 1))
-    EXPECT_EQ(2, boundary.surfaceIndex);
-    EXPECT_NEAR(0, hit.normal.subtract(Vector3Dd(-1, 1, -1).normalized()).length(), TOLERANCE);
+    EXPECT_EQ(2, boundary.getSurfaceIndex());
+    EXPECT_NEAR(0, hit.getNormal().subtract(Vector3Dd(-1, 1, -1).normalized()).length(), TOLERANCE);
     // Default texture coordinates: s along +X, t along +Z, 0 to 1
-    EXPECT_NEAR(0.625, hit.u, TOLERANCE);
-    EXPECT_NEAR(0.25, hit.v, TOLERANCE);
+    EXPECT_NEAR(0.625, hit.getU(), TOLERANCE);
+    EXPECT_NEAR(0.25, hit.getV(), TOLERANCE);
     EXPECT_EQ(8, plane.getPolygonCount());
 
     // The bump: on cell (0, 0) the second triangle holds the middle point
@@ -86,10 +86,10 @@ TEST(ElevationGridSurfaceTest, CcwAndNormalsPerCellOrientTheFront) {
     const RayFirstHitStatus status = perCell.querySurfaceDetail(downAt(1.9, 0.1), boundary, &detail);
 
     // Assert
-    EXPECT_LT(a.normal.y(), 0);
-    EXPECT_NEAR(0, b.normal.subtract(Vector3Dd(1, 1, 0).normalized()).length(), TOLERANCE);
+    EXPECT_LT(a.getNormal().y(), 0);
+    EXPECT_NEAR(0, b.getNormal().subtract(Vector3Dd(1, 1, 0).normalized()).length(), TOLERANCE);
     ASSERT_EQ(RayFirstHitStatus::Hit, status);
-    EXPECT_NEAR(0, detail.normal.subtract(Vector3Dd(1, 1, 0).normalized()).length(), TOLERANCE);
+    EXPECT_NEAR(0, detail.getNormal().subtract(Vector3Dd(1, 1, 0).normalized()).length(), TOLERANCE);
 }
 
 TEST(ElevationGridSurfaceTest, CrossingsAndBoundsAreThoseOfTheSurface) {
@@ -172,8 +172,8 @@ TEST(ElevationGridSurfaceTest, given_aGridWithAllItsData_when_copied_then_theCop
     // The texture coordinates given are interpolated in the hits
     RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_UV, false);
     ASSERT_EQ(RayFirstHitStatus::Hit, same->queryFirstHit(downAt(1.25, 1), RayCrossingQuery(0, 100), &hit));
-    EXPECT_NEAR(1.25, hit.u, TOLERANCE);
-    EXPECT_NEAR(0.5, hit.v, TOLERANCE);
+    EXPECT_NEAR(1.25, hit.getU(), TOLERANCE);
+    EXPECT_NEAR(0.5, hit.getV(), TOLERANCE);
     delete copy;
 }
 
@@ -189,14 +189,14 @@ TEST(ElevationGridSurfaceTest, given_aBoundary_when_itsDetailIsAsked_then_onlyIt
 
     // Action
     const RayFirstHitStatus status = plane.querySurfaceDetail(ray, boundary, &hit);
-    plane.doExtraInformation(ray, boundary.t, &extra);
+    plane.doExtraInformation(ray, boundary.getT(), &extra);
     double* minMax = plane.getMinMax();
 
     // Assert
     static const double EXPECTED[6] = {0, 0, 0, 2, 4, 2};
     ASSERT_EQ(RayFirstHitStatus::Hit, status);
-    EXPECT_LT(hit.point.subtract(Vector3Dd(1.25, 1.75, 0.5)).length(), TOLERANCE);
-    EXPECT_LT(extra.point.subtract(hit.point).length(), TOLERANCE);
+    EXPECT_LT(hit.getPoint().subtract(Vector3Dd(1.25, 1.75, 0.5)).length(), TOLERANCE);
+    EXPECT_LT(extra.getPoint().subtract(hit.getPoint()).length(), TOLERANCE);
     for ( int i = 0; i < 6; i++ ) {
         EXPECT_NEAR(EXPECTED[i], minMax[i], TOLERANCE) << i;
     }

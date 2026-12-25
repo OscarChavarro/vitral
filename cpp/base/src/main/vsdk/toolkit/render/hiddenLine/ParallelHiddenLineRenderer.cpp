@@ -139,17 +139,17 @@ public:
         while ( cancelled->get() == 0 && pendingBlocks->poll(&block) ) {
             int firstEdge = block * blockSize;
             int endEdge = firstEdge + blockSize;
-            if ( endEdge > static_cast<int>(generation->cache.size()) ) {
-                endEdge = static_cast<int>(generation->cache.size());
+            if ( endEdge > static_cast<int>(generation->getCache().size()) ) {
+                endEdge = static_cast<int>(generation->getCache().size());
             }
             // Room for about two segments per edge before growing
             _ParallelHiddenLineBlock* result =
                 new _ParallelHiddenLineBlock(2 * (endEdge - firstEdge));
             _AppelEdgeOutput output(&result->visibleContourLines,
                 &result->visibleNonContourLines, &result->hiddenLines);
-            output.edgeDumps = generation->collectDiagnostics ?
-                &result->edgeDumps : 0;
-            output.debugMessages = &result->debugMessages;
+            output.setEdgeDumps(generation->isCollectDiagnostics() ?
+                &result->edgeDumps : 0);
+            output.setDebugMessages(&result->debugMessages);
             try {
                 HiddenLineRenderer::processEdgeRange(*generation, firstEdge,
                     endEdge, output);
@@ -341,14 +341,14 @@ void ParallelHiddenLineRenderer::execute(
         querySolids);
     long long preparedTime = java::System::nanoTime();
     callTimings.setPreparationNanoseconds(preparedTime - startTime);
-    callTimings.setNumberOfEdges(static_cast<int>(generation.cache.size()));
+    callTimings.setNumberOfEdges(static_cast<int>(generation.getCache().size()));
 
     try {
         //- 7. Release the caches when no worker reads them any more ------
         ParallelHiddenLineQueryScope queries(querySolids, &generation);
 
         //- 3. Divide the ordered edge cache in contiguous blocks ---------
-        int numberOfEdges = static_cast<int>(generation.cache.size());
+        int numberOfEdges = static_cast<int>(generation.getCache().size());
         int blockSize = edgesPerBlock;
         if ( blockSize <= 0 ) {
             int blocks = numberOfThreads * BLOCKS_PER_THREAD;
@@ -359,11 +359,11 @@ void ParallelHiddenLineRenderer::execute(
         }
         int numberOfBlocks = (numberOfEdges + blockSize - 1) / blockSize;
 
-        if ( !generation.onlyPolyhedralBoundedSolids || numberOfBlocks < 2 ) {
+        if ( !generation.isOnlyPolyhedralBoundedSolids() || numberOfBlocks < 2 ) {
             // Mixed geometry or a small scene: on this thread
             _AppelEdgeOutput output(outVisibleContourLineSet,
                 outVisibleNonContourLineSet, outHiddenLineSet);
-            output.edgeDumps = collectDiagnostics ? &outDump.edges : 0;
+            output.setEdgeDumps(collectDiagnostics ? &outDump.getEdges() : 0);
             HiddenLineRenderer::processEdgeRange(generation, 0,
                 numberOfEdges, output);
             callTimings.setEdgeProcessingNanoseconds(
@@ -386,7 +386,7 @@ void ParallelHiddenLineRenderer::execute(
                 outHiddenLineSet->append(block->hiddenLines);
                 if ( collectDiagnostics ) {
                     for ( long int j = 0; j < block->edgeDumps.size(); j++ ) {
-                        outDump.edges.add(block->edgeDumps.get(j));
+                        outDump.getEdges().add(block->edgeDumps.get(j));
                     }
                 }
                 for ( long int j = 0; j < block->debugMessages.size(); j++ ) {

@@ -476,8 +476,8 @@ DiscontinuityLocator::addEdgeSegments(
     java::ArrayList<DiscontinuitySegment> *segments)
 {
     java::ArrayList<Vector2Dd> pieces;
-    for ( long l = 0; l < polygon.loops.size(); l++ ) {
-        const java::ArrayList<Vertex2D> &loop = polygon.loops.get(l)->vertices;
+    for ( long l = 0; l < polygon.getLoops().size(); l++ ) {
+        const java::ArrayList<Vertex2D> &loop = polygon.getLoops().get(l)->getVertices();
         const long n = loop.size();
         if ( n < 3 ) {
             continue;
@@ -486,8 +486,8 @@ DiscontinuityLocator::addEdgeSegments(
             pieces.clear();
             PlanarClipping::clipSegmentToClosedPolygon(
                 penumbra,
-                Vector2Dd(loop.get(i).x, loop.get(i).y),
-                Vector2Dd(loop.get((i + 1) % n).x, loop.get((i + 1) % n).y),
+                Vector2Dd(loop.get(i).getX(), loop.get(i).getY()),
+                Vector2Dd(loop.get((i + 1) % n).getX(), loop.get((i + 1) % n).getY()),
                 tolerance,
                 &pieces);
             for ( long k = 0; k + 1 < pieces.size(); k += 2 ) {
@@ -741,7 +741,7 @@ DiscontinuityLocator::finish(
         const DiscontinuitySegment &s = segments->get(i);
         Vector2Dd a = s.getStart();
         Vector2Dd b = s.getEnd();
-        if ( b.x < a.x || (b.x == a.x && b.y < a.y) ) {
+        if ( b.x() < a.x() || (b.x() == a.x() && b.y() < a.y()) ) {
             const Vector2Dd t = a;
             a = b;
             b = t;
@@ -771,19 +771,19 @@ DiscontinuityLocator::finish(
             const Vector2Dd d = kept.get(i).getEnd().subtract(a);
             const double length = d.length();
             const Vector2Dd u = d.multiply(1.0 / length);
-            const double reach = kept.get(i).getEnd().x + tolerance;
-            for ( long j = i + 1; j < kept.size() && kept.get(j).getStart().x <= reach; j++ ) {
+            const double reach = kept.get(i).getEnd().x() + tolerance;
+            for ( long j = i + 1; j < kept.size() && kept.get(j).getStart().x() <= reach; j++ ) {
                 if ( removed.get(j) ) {
                     continue;
                 }
                 const Vector2Dd p = kept.get(j).getStart().subtract(a);
                 const Vector2Dd q = kept.get(j).getEnd().subtract(a);
-                if ( java::Math::abs(u.x * p.y - u.y * p.x) > tolerance
-                  || java::Math::abs(u.x * q.y - u.y * q.x) > tolerance ) {
+                if ( java::Math::abs(u.x() * p.y() - u.y() * p.x()) > tolerance
+                  || java::Math::abs(u.x() * q.y() - u.y() * q.x()) > tolerance ) {
                     continue;
                 }
-                const double tp = u.x * p.x + u.y * p.y;
-                const double tq = u.x * q.x + u.y * q.y;
+                const double tp = u.x() * p.x() + u.y() * p.y();
+                const double tq = u.x() * q.x() + u.y() * q.y();
                 const double lo = java::Math::min(tp, tq);
                 const double hi = java::Math::max(tp, tq);
                 if ( lo > length + tolerance || hi < -tolerance ) {
@@ -823,8 +823,8 @@ DiscontinuityLocator::finish(
 
 bool
 DiscontinuityLocator::precedes(const DiscontinuitySegment &a, const DiscontinuitySegment &b, bool byStartX) {
-    if ( byStartX && a.getStart().x != b.getStart().x ) {
-        return a.getStart().x < b.getStart().x;
+    if ( byStartX && a.getStart().x() != b.getStart().x() ) {
+        return a.getStart().x() < b.getStart().x();
     }
     return a.compareTo(b) < 0;
 }

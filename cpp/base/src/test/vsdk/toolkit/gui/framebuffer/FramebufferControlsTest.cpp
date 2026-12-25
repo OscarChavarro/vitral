@@ -108,20 +108,20 @@ TEST(FramebufferButtonTest, given_itsStates_when_drawingIt_then_showsTheFocusThe
     // Centered, on a raised face
     EXPECT_EQ(10 + (100 - 4 * 8) / 2, textX);
     EXPECT_EQ(10 + (40 - 16) / 2, textY);
-    EXPECT_EQ(shaded.face, surface.nativePixel(10, 10));
-    EXPECT_EQ(shaded.light, surface.nativePixel(12, 12));
+    EXPECT_EQ(shaded.getFace(), surface.nativePixel(10, 10));
+    EXPECT_EQ(shaded.getLight(), surface.nativePixel(12, 12));
     button.draw(surface, shaded, true);
-    EXPECT_EQ(shaded.text, surface.nativePixel(10, 10));
+    EXPECT_EQ(shaded.getText(), surface.nativePixel(10, 10));
     button.mouseEvent(press(20, 20));
     button.draw(surface, shaded, false);
-    EXPECT_EQ(shaded.shadow, surface.nativePixel(12, 12));
+    EXPECT_EQ(shaded.getShadow(), surface.nativePixel(12, 12));
     EXPECT_EQ(textX + 1, surface.find("Open")->x);
     EXPECT_EQ(textY + 1, surface.find("Open")->y);
     // A flat button in inverse video
     button.draw(surface, flat, false);
     EXPECT_EQ(textX, surface.find("Open")->x);
-    EXPECT_EQ(flat.armedText, surface.find("Open")->color);
-    EXPECT_EQ(flat.armedFace, surface.nativePixel(20, 20));
+    EXPECT_EQ(flat.getArmedText(), surface.find("Open")->color);
+    EXPECT_EQ(flat.getArmedFace(), surface.nativePixel(20, 20));
     button.mouseEvent(release(0, 0));
     button.setDefault(true);
     button.setLabel("Go");
@@ -129,8 +129,8 @@ TEST(FramebufferButtonTest, given_itsStates_when_drawingIt_then_showsTheFocusThe
     EXPECT_TRUE(button.isDefault());
     EXPECT_STREQ("Go", button.getLabel().c_str());
     // The sunken frame of the default button
-    EXPECT_EQ(shaded.shadow, surface.nativePixel(10, 10));
-    EXPECT_EQ(shaded.light, surface.nativePixel(109, 49));
+    EXPECT_EQ(shaded.getShadow(), surface.nativePixel(10, 10));
+    EXPECT_EQ(shaded.getLight(), surface.nativePixel(109, 49));
     EXPECT_NE(nullptr, surface.find("Go"));
     EXPECT_EQ(200 * 100 - 100 * 40, surface.count(0, 0, 200, 100, BACKGROUND));
     EXPECT_EQ(0, surface.getNesting());
@@ -218,7 +218,7 @@ TEST(FramebufferImageViewTest, given_anImageThatFits_when_drawingIt_then_isCente
             EXPECT_EQ(image[row * 3 + column], surface.nativePixel(10 + column, 10 + row));
         }
     }
-    EXPECT_EQ(FramebufferTheme::decwindows(1).face, surface.nativePixel(1, 1));
+    EXPECT_EQ(FramebufferTheme::decwindows(1).getFace(), surface.nativePixel(1, 1));
 }
 
 TEST(FramebufferImageViewTest, given_largeImages_when_drawingThem_then_areReducedWithTheirProportions) {
@@ -264,7 +264,7 @@ TEST(FramebufferImageViewTest, given_noImageOrNoRoom_when_drawingIt_then_onlyThe
 
     // Assert
     EXPECT_EQ(4, none.preferredWidth(surface));
-    EXPECT_EQ(20 * 20 + 20 * 4, surface.count(0, 0, 40, 40, theme.face));
+    EXPECT_EQ(20 * 20 + 20 * 4, surface.count(0, 0, 40, 40, theme.getFace()));
     EXPECT_EQ(0, surface.getNesting());
 }
 
@@ -366,9 +366,9 @@ TEST(FramebufferTextFieldTest, given_theFocus_when_drawingIt_then_showsTheCursor
     // Assert
     // An I beam of 16 rows at the left of the third cell
     const int x = 6 + 2 * 8 - 1;
-    EXPECT_EQ(0, without.count(x, 6, 1, 16, theme.text));
-    EXPECT_EQ(16, with.count(x, 6, 1, 16, theme.text));
-    EXPECT_EQ(5, with.count(x - 2, 21, 5, 1, theme.text));
+    EXPECT_EQ(0, without.count(x, 6, 1, 16, theme.getText()));
+    EXPECT_EQ(16, with.count(x, 6, 1, 16, theme.getText()));
+    EXPECT_EQ(5, with.count(x - 2, 21, 5, 1, theme.getText()));
 }
 
 //= FramebufferList =======================================================
@@ -567,15 +567,15 @@ TEST(FramebufferListTest, given_bothThemes_when_drawingATree_then_theSelectedRow
     EXPECT_EQ(surface.find("parent")->x + 16, surface.find("child")->x);
     EXPECT_EQ(surface.find("parent")->y + 18, surface.find("child")->y);
     // The face of the selection and, around it, the lead row of the focus
-    EXPECT_EQ(shaded.activeFace, surface.nativePixel(150, rowY(1)));
-    EXPECT_EQ(shaded.text, surface.nativePixel(150, 20 + 3 + 18));
-    EXPECT_EQ(shaded.light, surface.nativePixel(150, rowY(0)));
+    EXPECT_EQ(shaded.getActiveFace(), surface.nativePixel(150, rowY(1)));
+    EXPECT_EQ(shaded.getText(), surface.nativePixel(150, 20 + 3 + 18));
+    EXPECT_EQ(shaded.getLight(), surface.nativePixel(150, rowY(0)));
     list.draw(surface, flat, false);
-    EXPECT_EQ(flat.armedFace, surface.nativePixel(150, 20 + 2 + 18 + 9));
-    EXPECT_EQ(flat.armedText, surface.find("child")->color);
+    EXPECT_EQ(flat.getArmedFace(), surface.nativePixel(150, 20 + 2 + 18 + 9));
+    EXPECT_EQ(flat.getArmedText(), surface.find("child")->color);
     // The bar of a flat theme: an outline and the slider
     fill(list, 20);
     list.draw(surface, flat, false);
-    EXPECT_EQ(flat.outline, surface.nativePixel(205, 20 + 2));
+    EXPECT_EQ(flat.getOutline(), surface.nativePixel(205, 20 + 2));
     EXPECT_EQ(0, surface.getNesting());
 }

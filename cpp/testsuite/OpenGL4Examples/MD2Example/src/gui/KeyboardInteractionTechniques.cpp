@@ -21,7 +21,7 @@ bool KeyboardInteractionTechniques::processKeyPressedEvent(const KeyEvent& keyEv
     }
 
     short animStartEnd[2] = {0, 0};
-    if ( keyEvent.keycode == KeyEvent::KEY_1 ) {
+    if ( keyEvent.getKeycode() == KeyEvent::KEY_1 ) {
         model->md2Mesh->returnStartEndAnim(model->md2Mesh->getCurrentAnimationInd(), animStartEnd);
         if ( model->md2Mesh->getCurrentAnimationInd() == animStartEnd[0] ) {
             model->md2Mesh->setCurrentAnimationInd(model->md2Mesh->getMaxAnimationInd());
@@ -31,19 +31,19 @@ bool KeyboardInteractionTechniques::processKeyPressedEvent(const KeyEvent& keyEv
         }
         return true;
     }
-    if ( keyEvent.keycode == KeyEvent::KEY_2 ) {
+    if ( keyEvent.getKeycode() == KeyEvent::KEY_2 ) {
         model->md2Mesh->setCurrentAnimationInd((short)(model->md2Mesh->getCurrentAnimationInd() + 1));
         return true;
     }
-    if ( keyEvent.keycode == KeyEvent::KEY_3 ) {
+    if ( keyEvent.getKeycode() == KeyEvent::KEY_3 ) {
         cycleSelectedObject(-1);
         return true;
     }
-    if ( keyEvent.keycode == KeyEvent::KEY_4 ) {
+    if ( keyEvent.getKeycode() == KeyEvent::KEY_4 ) {
         cycleSelectedObject(1);
         return true;
     }
-    if ( keyEvent.keycode == KeyEvent::KEY_I ) {
+    if ( keyEvent.getKeycode() == KeyEvent::KEY_I ) {
         std::printf("%s\n", model->qualitySelection.toString().c_str());
         return true;
     }
@@ -62,12 +62,12 @@ bool KeyboardInteractionTechniques::processKeyReleasedEvent(const KeyEvent& /*ke
 
 bool KeyboardInteractionTechniques::isMovementKey(const KeyEvent& keyEvent)
 {
-    return keyEvent.keycode == KeyEvent::KEY_x ||
-           keyEvent.keycode == KeyEvent::KEY_X ||
-           keyEvent.keycode == KeyEvent::KEY_y ||
-           keyEvent.keycode == KeyEvent::KEY_Y ||
-           keyEvent.keycode == KeyEvent::KEY_z ||
-           keyEvent.keycode == KeyEvent::KEY_Z;
+    return keyEvent.getKeycode() == KeyEvent::KEY_x ||
+           keyEvent.getKeycode() == KeyEvent::KEY_X ||
+           keyEvent.getKeycode() == KeyEvent::KEY_y ||
+           keyEvent.getKeycode() == KeyEvent::KEY_Y ||
+           keyEvent.getKeycode() == KeyEvent::KEY_z ||
+           keyEvent.getKeycode() == KeyEvent::KEY_Z;
 }
 
 void KeyboardInteractionTechniques::cycleSelectedObject(int direction)
@@ -99,7 +99,7 @@ void KeyboardInteractionTechniques::moveSelectedLight(const KeyEvent& keyEvent)
     }
 
     Vector3Dd p = selectedLight->getPosition();
-    switch ( keyEvent.keycode ) {
+    switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_x:
         p = p.withX(p.x() - DELTA_MOVEMENT);
         break;

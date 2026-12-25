@@ -72,7 +72,7 @@ class ParallelSquares {
         geometries.setClusterRoot(node);
         geometries.addToSceneWorld(node);
 
-        solver.getState()->clustered = clustered;
+        solver.getState()->setClustered(clustered);
         solver.setFaces(&faces);
         solver.setGeometries(&geometries);
         solver.setRadiometry(GalerkinRadiometry::fromFaces(faces));

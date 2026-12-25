@@ -103,15 +103,15 @@ public:
 
 bool isVisible(const SegmentDump& segment)
 {
-    return segment.classification.equals("visible");
+    return segment.getClassification().equals("visible");
 }
 
 /** The class of the segment of an edge at a parameter; not visible if there is none. */
 bool isVisibleAt(const EdgeDump& edge, double t)
 {
-    for ( long j = 0; j < edge.segments.size(); j++ ) {
-        const SegmentDump& segment = edge.segments.get(j);
-        if ( t >= segment.tStart - 1e-9 && t <= segment.tEnd + 1e-9 ) {
+    for ( long j = 0; j < edge.getSegments().size(); j++ ) {
+        const SegmentDump& segment = edge.getSegments().get(j);
+        if ( t >= segment.getTStart() - 1e-9 && t <= segment.getTEnd() + 1e-9 ) {
             return isVisible(segment);
         }
     }
@@ -156,17 +156,17 @@ double pointSegmentDistance2D(double px, double py, double ax, double ay, double
 std::vector<Polygon> loopsOf(_PolyhedralBoundedSolidFace* face, const Matrix4x4d& m)
 {
     std::vector<Polygon> loops;
-    for ( int i = 0; i < (int)face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        if ( loop == nullptr || loop->boundaryStartHalfEdge == nullptr ) {
+    for ( int i = 0; i < (int)face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        if ( loop == nullptr || loop->getBoundaryStartHalfEdge() == nullptr ) {
             continue;
         }
         Polygon polygon;
-        _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
         do {
-            polygon.push_back(m.multiply(he->startingVertex->position));
+            polygon.push_back(m.multiply(he->getStartingVertex()->getPosition()));
             he = he->next();
-        } while ( he != nullptr && he != loop->boundaryStartHalfEdge );
+        } while ( he != nullptr && he != loop->getBoundaryStartHalfEdge() );
         loops.push_back(polygon);
     }
     return loops;
@@ -442,8 +442,8 @@ std::string mismatchesOf(const EdgeDump& edge, bool (*inside)(double, double, do
                          const Vector3Dd& worldEye, int samples)
 {
     const Vector3Dd eye = inverse.multiply(worldEye);
-    const Vector3Dd start = inverse.multiply(edge.start);
-    const Vector3Dd end = inverse.multiply(edge.end);
+    const Vector3Dd start = inverse.multiply(edge.getStart());
+    const Vector3Dd end = inverse.multiply(edge.getEnd());
     const double band = 1.5 / samples;
     std::ostringstream bad;
     for ( int k = 1; k < samples; k++ ) {
@@ -454,7 +454,7 @@ std::string mismatchesOf(const EdgeDump& edge, bool (*inside)(double, double, do
             continue;
         }
         if ( isVisibleAt(edge, t) == occluded ) {
-            bad << "edge=" << edge.edgeIndex << " t=" << t << " truth=" << (occluded ? "hidden" : "visible") << "\n";
+            bad << "edge=" << edge.getEdgeIndex() << " t=" << t << " truth=" << (occluded ? "hidden" : "visible") << "\n";
         }
     }
     return bad.str();
@@ -469,7 +469,7 @@ int faceFrontSign(PolyhedralBoundedSolid* solid, const Matrix4x4d& m, const Vect
 {
     for ( int i = 0; i < (int)solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        if ( face->id != faceId ) {
+        if ( face->getId() != faceId ) {
             continue;
         }
         const std::vector<Polygon> loops = loopsOf(face, m);
@@ -582,13 +582,13 @@ TEST(HiddenLineRendererTest, given_concaveKurlanderBowl_when_classifyingSegments
     scene.render(createFeaturedCamera(), dump);
 
     // Assert
-    EXPECT_GT(dump.edges.size(), 0);
-    for ( long i = 0; i < dump.edges.size(); i++ ) {
-        const EdgeDump& edge = dump.edges.get(i);
-        for ( long j = 0; j < edge.segments.size(); j++ ) {
-            const SegmentDump& segment = edge.segments.get(j);
-            EXPECT_EQ(segment.midpointQuantitativeInvisibility == 0, isVisible(segment)) << "edge " <<
-                edge.edgeIndex << " (" << edge.edgeTypeName.c_str() << "), segment " << j;
+    EXPECT_GT(dump.getEdges().size(), 0);
+    for ( long i = 0; i < dump.getEdges().size(); i++ ) {
+        const EdgeDump& edge = dump.getEdges().get(i);
+        for ( long j = 0; j < edge.getSegments().size(); j++ ) {
+            const SegmentDump& segment = edge.getSegments().get(j);
+            EXPECT_EQ(segment.getMidpointQuantitativeInvisibility() == 0, isVisible(segment)) << "edge " <<
+                edge.getEdgeIndex() << " (" << edge.getEdgeTypeName().c_str() << "), segment " << j;
         }
     }
 }
@@ -609,17 +609,17 @@ TEST(HiddenLineRendererTest, given_rotatedKurlanderBowl_when_dumpingEdges_then_w
     std::vector<Vector3Dd> ends;
     for ( int i = 0; i < (int)solid->getEdgesList().size(); i++ ) {
         _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(i);
-        ends.push_back(m.multiply(edge->leftHalf->startingVertex->position));
-        ends.push_back(m.multiply(edge->rightHalf->startingVertex->position));
+        ends.push_back(m.multiply(edge->getLeftHalf()->getStartingVertex()->getPosition()));
+        ends.push_back(m.multiply(edge->getRightHalf()->getStartingVertex()->getPosition()));
     }
-    EXPECT_GT(dump.edges.size(), 0);
-    for ( long i = 0; i < dump.edges.size(); i++ ) {
-        const EdgeDump& edge = dump.edges.get(i);
+    EXPECT_GT(dump.getEdges().size(), 0);
+    for ( long i = 0; i < dump.getEdges().size(); i++ ) {
+        const EdgeDump& edge = dump.getEdges().get(i);
         bool found = false;
         for ( size_t k = 0; k < ends.size() && !found; k += 2 ) {
-            found = isSameSegment(edge.start, edge.end, ends[k], ends[k + 1]);
+            found = isSameSegment(edge.getStart(), edge.getEnd(), ends[k], ends[k + 1]);
         }
-        EXPECT_TRUE(found) << "edge " << edge.edgeIndex;
+        EXPECT_TRUE(found) << "edge " << edge.getEdgeIndex();
     }
 }
 
@@ -638,17 +638,17 @@ TEST(HiddenLineRendererTest, given_featuredObject_when_classifyingSegments_then_
     scene.render(camera, dump);
 
     // Assert
-    for ( long i = 0; i < dump.edges.size(); i++ ) {
-        const EdgeDump& edge = dump.edges.get(i);
-        for ( long j = 0; j < edge.segments.size(); j++ ) {
-            const SegmentDump& segment = edge.segments.get(j);
-            const int oracle = jitteredQi(faces, camera.getPosition(), segment.midpoint);
+    for ( long i = 0; i < dump.getEdges().size(); i++ ) {
+        const EdgeDump& edge = dump.getEdges().get(i);
+        for ( long j = 0; j < edge.getSegments().size(); j++ ) {
+            const SegmentDump& segment = edge.getSegments().get(j);
+            const int oracle = jitteredQi(faces, camera.getPosition(), segment.getMidpoint());
             if ( oracle < 0 ) {
                 // True silhouette grazing: the point is ambiguous
                 continue;
             }
             checked++;
-            EXPECT_EQ(oracle == 0, isVisible(segment)) << "edge " << edge.edgeIndex << ", segment " << j <<
+            EXPECT_EQ(oracle == 0, isVisible(segment)) << "edge " << edge.getEdgeIndex() << ", segment " << j <<
                 ", oracle QI " << oracle;
         }
     }
@@ -671,14 +671,14 @@ TEST(HiddenLineRendererTest, given_splitTestPart1_atManyAngles_then_visibilityMa
         scene.render(camera, dump);
 
         // Assert
-        for ( long i = 0; i < dump.edges.size(); i++ ) {
-            const EdgeDump& edge = dump.edges.get(i);
-            for ( long j = 0; j < edge.segments.size(); j++ ) {
-                const SegmentDump& segment = edge.segments.get(j);
-                const int oracle = crossingQi(solid.get(), m, camera.getPosition(), segment.midpoint);
+        for ( long i = 0; i < dump.getEdges().size(); i++ ) {
+            const EdgeDump& edge = dump.getEdges().get(i);
+            for ( long j = 0; j < edge.getSegments().size(); j++ ) {
+                const SegmentDump& segment = edge.getSegments().get(j);
+                const int oracle = crossingQi(solid.get(), m, camera.getPosition(), segment.getMidpoint());
                 if ( oracle >= 0 ) {
                     EXPECT_EQ(oracle == 0, isVisible(segment)) << "angle " << angles[a] << ", edge " <<
-                        edge.edgeIndex << " (" << edge.edgeTypeName.c_str() << "), segment " << j;
+                        edge.getEdgeIndex() << " (" << edge.getEdgeTypeName().c_str() << "), segment " << j;
                 }
             }
         }
@@ -700,9 +700,9 @@ TEST(HiddenLineRendererTest, given_featuredObject_atRotation_then_visibleEdgeNot
 
     // Assert
     const EdgeDump* edge = nullptr;
-    for ( long i = 0; i < dump.edges.size(); i++ ) {
-        if ( dump.edges.get(i).edgeIndex == 31 ) {
-            edge = &dump.edges.get(i);
+    for ( long i = 0; i < dump.getEdges().size(); i++ ) {
+        if ( dump.getEdges().get(i).getEdgeIndex() == 31 ) {
+            edge = &dump.getEdges().get(i);
         }
     }
     ASSERT_TRUE(edge != nullptr);
@@ -728,8 +728,8 @@ TEST(HiddenLineRendererTest, given_splitTestPart1_partialOcclusion_then_edgesCli
         scene.render(camera, dump);
 
         // Assert
-        for ( long i = 0; i < dump.edges.size(); i++ ) {
-            EXPECT_EQ("", mismatchesOf(dump.edges.get(i), insideMant1986, inverse, camera.getPosition(), 40)) <<
+        for ( long i = 0; i < dump.getEdges().size(); i++ ) {
+            EXPECT_EQ("", mismatchesOf(dump.getEdges().get(i), insideMant1986, inverse, camera.getPosition(), 40)) <<
                 "rotation " << rotations[r][0] << " " << rotations[r][1];
         }
     }
@@ -757,16 +757,16 @@ TEST(HiddenLineRendererTest, given_splitTestPart1_atManyAngles_then_edgeTypesMat
         scene.render(camera, dump);
 
         // Assert
-        for ( long i = 0; i < dump.edges.size(); i++ ) {
-            const EdgeDump& edge = dump.edges.get(i);
-            const int signA = faceFrontSign(solid.get(), m, camera.getPosition(), edge.face1Id);
-            const int signB = faceFrontSign(solid.get(), m, camera.getPosition(), edge.face2Id);
+        for ( long i = 0; i < dump.getEdges().size(); i++ ) {
+            const EdgeDump& edge = dump.getEdges().get(i);
+            const int signA = faceFrontSign(solid.get(), m, camera.getPosition(), edge.getFace1Id());
+            const int signB = faceFrontSign(solid.get(), m, camera.getPosition(), edge.getFace2Id());
             if ( signA == 0 || signB == 0 ) {
                 continue;
             }
             const char* expected = signA > 0 && signB > 0 ? "visible" : signA > 0 || signB > 0 ? "contour" : "hidden";
-            EXPECT_STREQ(expected, edge.edgeTypeName.c_str()) << "rotation " << rotations[a][0] << " " <<
-                rotations[a][1] << ", edge " << edge.edgeIndex;
+            EXPECT_STREQ(expected, edge.getEdgeTypeName().c_str()) << "rotation " << rotations[a][0] << " " <<
+                rotations[a][1] << ", edge " << edge.getEdgeIndex();
         }
     }
 }
@@ -792,21 +792,21 @@ TEST(HiddenLineRendererTest, given_rotatedKurlanderBowl_when_classifyingSegments
         scene.render(camera, dump);
 
         // Assert
-        for ( long i = 0; i < dump.edges.size(); i++ ) {
-            const EdgeDump& edge = dump.edges.get(i);
-            for ( long j = 0; j < edge.segments.size(); j++ ) {
-                const SegmentDump& segment = edge.segments.get(j);
-                if ( segment.end.subtract(segment.start).length() < 1e-4 ) {
+        for ( long i = 0; i < dump.getEdges().size(); i++ ) {
+            const EdgeDump& edge = dump.getEdges().get(i);
+            for ( long j = 0; j < edge.getSegments().size(); j++ ) {
+                const SegmentDump& segment = edge.getSegments().get(j);
+                if ( segment.getEnd().subtract(segment.getStart()).length() < 1e-4 ) {
                     continue;
                 }
-                const int qi = planesQi(faces, eye, inverse.multiply(segment.midpoint));
+                const int qi = planesQi(faces, eye, inverse.multiply(segment.getMidpoint()));
                 if ( qi < 0 ) {
                     continue;
                 }
                 checked++;
                 EXPECT_EQ(qi == 0, isVisible(segment)) << "rotation " << rotations[r][0] << " " << rotations[r][1] <<
-                    " " << rotations[r][2] << ", edge " << edge.edgeIndex << " (" << edge.edgeTypeName.c_str() <<
-                    "), segment [" << segment.tStart << ", " << segment.tEnd << "] with oracle QI " << qi;
+                    " " << rotations[r][2] << ", edge " << edge.getEdgeIndex() << " (" << edge.getEdgeTypeName().c_str() <<
+                    "), segment [" << segment.getTStart() << ", " << segment.getTEnd() << "] with oracle QI " << qi;
             }
         }
     }

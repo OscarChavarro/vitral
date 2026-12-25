@@ -14,8 +14,8 @@ double* _Polygon2DContour::getMinMax() const
     double minX, minY, maxX, maxY;
 
     if (size > 0) {
-        minX = maxX = vertices.get(0).x;
-        minY = maxY = vertices.get(0).y;
+        minX = maxX = vertices.get(0).getX();
+        minY = maxY = vertices.get(0).getY();
     }
     else {
         minX = minY = 1e308;
@@ -24,10 +24,10 @@ double* _Polygon2DContour::getMinMax() const
 
     for (int i = 1; i < size; i++) {
         const Vertex2D& v = vertices.get(i);
-        if (v.x > maxX) maxX = v.x;
-        if (v.x < minX) minX = v.x;
-        if (v.y > maxY) maxY = v.y;
-        if (v.y < minY) minY = v.y;
+        if (v.getX() > maxX) maxX = v.getX();
+        if (v.getX() < minX) minX = v.getX();
+        if (v.getY() > maxY) maxY = v.getY();
+        if (v.getY() < minY) minY = v.getY();
     }
 
     minMax[0] = minX; minMax[1] = minY; minMax[2] = 0;

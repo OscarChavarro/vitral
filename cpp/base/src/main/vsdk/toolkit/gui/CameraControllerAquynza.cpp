@@ -32,7 +32,7 @@ bool CameraControllerAquynza::processKeyPressedEvent(const KeyEvent& keyEvent)
 {
     double angleStep = angleStepForFov(camera->getFov());
 
-    switch ( keyEvent.keycode ) {
+    switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_UP:
         turn(0, -angleStep, 0);
         return true;
@@ -76,7 +76,7 @@ bool CameraControllerAquynza::processKeyPressedEvent(const KeyEvent& keyEvent)
         return false;
 
       default:
-        return changeViewVolumeWithKey(camera, keyEvent.keycode);
+        return changeViewVolumeWithKey(camera, keyEvent.getKeycode());
     }
 }
 

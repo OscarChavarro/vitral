@@ -79,7 +79,7 @@ bool _PolyhedralBoundedSolidBooleanTopologyPredicates::loopsCoincidentFrom(
     heB = startB;
     do {
         if ( !PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
-            heA->startingVertex->position, heB->startingVertex->position,
+            heA->getStartingVertex()->getPosition(), heB->getStartingVertex()->getPosition(),
             numericContext) ) {
             return false;
         }
@@ -100,18 +100,18 @@ bool _PolyhedralBoundedSolidBooleanTopologyPredicates::loopsCoincident(
     _PolyhedralBoundedSolidHalfEdge* scanB;
 
     if ( a == 0 || b == 0 ||
-         a->boundaryStartHalfEdge == 0 || b->boundaryStartHalfEdge == 0 ) {
+         a->getBoundaryStartHalfEdge() == 0 || b->getBoundaryStartHalfEdge() == 0 ) {
         return false;
     }
-    if ( a->halfEdgesList.size() != b->halfEdgesList.size() ) {
+    if ( a->getHalfEdgesList().size() != b->getHalfEdgesList().size() ) {
         return false;
     }
 
-    startA = a->boundaryStartHalfEdge;
-    scanB = b->boundaryStartHalfEdge;
-    for ( i = 0; i < b->halfEdgesList.size(); i++ ) {
+    startA = a->getBoundaryStartHalfEdge();
+    scanB = b->getBoundaryStartHalfEdge();
+    for ( i = 0; i < b->getHalfEdgesList().size(); i++ ) {
         if ( PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
-            startA->startingVertex->position, scanB->startingVertex->position,
+            startA->getStartingVertex()->getPosition(), scanB->getStartingVertex()->getPosition(),
             numericContext) ) {
             if ( loopsCoincidentFrom(startA, scanB, false, numericContext) ||
                  loopsCoincidentFrom(startA, scanB, true, numericContext) ) {

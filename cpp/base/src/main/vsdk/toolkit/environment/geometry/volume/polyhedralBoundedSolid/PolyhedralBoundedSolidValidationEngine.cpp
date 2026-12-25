@@ -235,11 +235,11 @@ bool PolyhedralBoundedSolidValidationEngine::areGeometricallyIdentical(
     long int n = a->getVerticesList().size();
     java::ArrayList<bool> matched = java::Collections::nCopies<bool>((size_t)n, false);
     for ( long int i = 0; i < n; i++ ) {
-        Vector3Dd pa = a->getVerticesList().get(i)->position;
+        Vector3Dd pa = a->getVerticesList().get(i)->getPosition();
         bool found = false;
         for ( long int j = 0; j < n; j++ ) {
             if ( matched.get(j) ) continue;
-            Vector3Dd pb = b->getVerticesList().get(j)->position;
+            Vector3Dd pb = b->getVerticesList().get(j)->getPosition();
             if ( std::fabs(pa.x() - pb.x()) <= tolerance
                  && std::fabs(pa.y() - pb.y()) <= tolerance
                  && std::fabs(pa.z() - pb.z()) <= tolerance ) {

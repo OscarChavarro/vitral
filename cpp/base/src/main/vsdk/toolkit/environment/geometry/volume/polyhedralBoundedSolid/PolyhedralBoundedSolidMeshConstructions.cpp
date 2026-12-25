@@ -49,7 +49,7 @@ private:
 
     static int meshIndex(_PolyhedralBoundedSolidVertex* vertex)
     {
-        return vertex->id - 1;
+        return vertex->getId() - 1;
     }
 
     //= Mesh checks =====================================================
@@ -105,15 +105,15 @@ private:
             solid->getEdgesList();
         for ( ; registeredEdges < edges.size(); registeredEdges++ ) {
             _PolyhedralBoundedSolidEdge* edge = edges.get(registeredEdges);
-            registerHalfEdge(edge->rightHalf);
-            registerHalfEdge(edge->leftHalf);
+            registerHalfEdge(edge->getRightHalf());
+            registerHalfEdge(edge->getLeftHalf());
         }
     }
 
     void registerHalfEdge(_PolyhedralBoundedSolidHalfEdge* he)
     {
-        int from = meshIndex(he->startingVertex);
-        int to = meshIndex(he->mirrorHalfEdge()->startingVertex);
+        int from = meshIndex(he->getStartingVertex());
+        int to = meshIndex(he->mirrorHalfEdge()->getStartingVertex());
         halfEdges.put(key(from, to), he);
         outgoing.get(from).add(he);
     }
@@ -126,7 +126,7 @@ private:
     static _PolyhedralBoundedSolidFace* faceOf(
         _PolyhedralBoundedSolidHalfEdge* he)
     {
-        return he->parentLoop->parentFace;
+        return he->getParentLoop()->getParentFace();
     }
 
     int faceOfEdge(long directed) const
@@ -334,7 +334,7 @@ private:
     void connect(_PolyhedralBoundedSolidHalfEdge* corner,
         _PolyhedralBoundedSolidHalfEdge* target)
     {
-        if ( corner->parentLoop == target->parentLoop ) {
+        if ( corner->getParentLoop() == target->getParentLoop() ) {
             // The new face is the one from target to corner
             PolyhedralBoundedSolidEulerOperators::lmef(solid, target, corner,
                 solid->getMaxFaceId() + 1);
@@ -350,16 +350,16 @@ private:
                     "Mesh construction tried to merge a finished face");
             }
             // Both loops in one face: a ring of the other one
-            if ( targetFace->boundariesList.size() == 1 ) {
+            if ( targetFace->getBoundariesList().size() == 1 ) {
                 PolyhedralBoundedSolidEulerOperators::lkfmrh(solid, cornerFace, targetFace);
             }
-            else if ( cornerFace->boundariesList.size() == 1 ) {
+            else if ( cornerFace->getBoundariesList().size() == 1 ) {
                 PolyhedralBoundedSolidEulerOperators::lkfmrh(solid, targetFace, cornerFace);
             }
             else {
-                while ( targetFace->boundariesList.size() > 1 ) {
+                while ( targetFace->getBoundariesList().size() > 1 ) {
                     PolyhedralBoundedSolidEulerOperators::lringmv(solid,
-                        targetFace->boundariesList.get(1), cornerFace, false);
+                        targetFace->getBoundariesList().get(1), cornerFace, false);
                 }
                 PolyhedralBoundedSolidEulerOperators::lkfmrh(solid, cornerFace, targetFace);
             }
@@ -389,8 +389,8 @@ private:
         }
         for ( i = 0; i < candidates.size(); i++ ) {
             _PolyhedralBoundedSolidHalfEdge* he = candidates.get(i);
-            int incoming = meshIndex(he->previous()->startingVertex);
-            int outgoingTo = meshIndex(he->mirrorHalfEdge()->startingVertex);
+            int incoming = meshIndex(he->previous()->getStartingVertex());
+            int outgoingTo = meshIndex(he->mirrorHalfEdge()->getStartingVertex());
             int g = faceOfEdge(key(incoming, x));
             int end = faceOfEdge(key(x, outgoingTo));
             for ( int steps = 0; steps <= faces.size(); steps++ ) {
@@ -428,15 +428,15 @@ private:
     {
         _PolyhedralBoundedSolidHalfEdge* he =
             halfEdgeOf(key(polygon.get(0), polygon.get(1)));
-        _PolyhedralBoundedSolidLoop* loop = he->parentLoop;
-        _PolyhedralBoundedSolidFace* face = loop->parentFace;
+        _PolyhedralBoundedSolidLoop* loop = he->getParentLoop();
+        _PolyhedralBoundedSolidFace* face = loop->getParentFace();
 
-        if ( loop->halfEdgesList.size() != polygon.size() || !isOpen(face) ) {
+        if ( loop->getHalfEdgesList().size() != polygon.size() || !isOpen(face) ) {
             throw java::IllegalStateException(
                 "Mesh construction could not close a face of " +
                 java::String::valueOf((long)polygon.size()) + " vertices");
         }
-        if ( face->boundariesList.size() > 1 ) {
+        if ( face->getBoundariesList().size() > 1 ) {
             face = PolyhedralBoundedSolidEulerOperators::lmfkrh(solid, loop,
                 solid->getMaxFaceId() + 1);
         }

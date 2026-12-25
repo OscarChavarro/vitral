@@ -10,10 +10,10 @@ RaySolidQueryStatus CsgRayEventQuery::validate(const CsgRayLeafBatch& leaves, ja
     cursors.clear();
     for (long int i=0;i<leaves.size();++i) {
         const RaySolidClassification& c=leaves.get(i)->getClassification();
-        if (c.insideSegments.size()!=c.boundaries.size()+1) return RaySolidQueryStatus::Indeterminate;
-        for (long int j=0;j<c.boundaries.size();++j) {
-            if (!c.boundaries.get(j).geometry || !java::Double::isFinite(c.boundaries.get(j).t) ||
-                (j>0 && c.boundaries.get(j).t<c.boundaries.get(j-1).t) || c.insideSegments.get(j)==c.insideSegments.get(j+1))
+        if (c.getInsideSegments().size()!=c.getBoundaries().size()+1) return RaySolidQueryStatus::Indeterminate;
+        for (long int j=0;j<c.getBoundaries().size();++j) {
+            if (!c.getBoundaries().get(j).getGeometry() || !java::Double::isFinite(c.getBoundaries().get(j).getT()) ||
+                (j>0 && c.getBoundaries().get(j).getT()<c.getBoundaries().get(j-1).getT()) || c.getInsideSegments().get(j)==c.getInsideSegments().get(j+1))
                 return RaySolidQueryStatus::Indeterminate;
         }
         if (!cursors.add(CsgRayEventCursor())) return RaySolidQueryStatus::Indeterminate;
@@ -28,16 +28,16 @@ bool CsgRayEventQuery::nextGroup(const CsgRayLeafBatch& leaves, java::ArrayList<
     bool found=false;
     for (long int i=0;i<leaves.size() && i<cursors.size();++i) {
         const RaySolidClassification& c=leaves.get(i)->getClassification();
-        if (cursors.get(i).index<c.boundaries.size() && (!found || c.boundaries.get(cursors.get(i).index).t<t)) {
-            t=c.boundaries.get(cursors.get(i).index).t; found=true;
+        if (cursors.get(i).getIndex()<c.getBoundaries().size() && (!found || c.getBoundaries().get(cursors.get(i).getIndex()).getT()<t)) {
+            t=c.getBoundaries().get(cursors.get(i).getIndex()).getT(); found=true;
         }
     }
     if (!found) return false;
     for (long int i=0;i<leaves.size() && i<cursors.size();++i) {
         const RaySolidClassification& c=leaves.get(i)->getClassification();
-        while (cursors.get(i).index<c.boundaries.size() && c.boundaries.get(cursors.get(i).index).t==t) {
-            if (!group.add(CsgRayEventReference(i,cursors.get(i).index))) { group.clear(); return false; }
-            ++cursors.get(i).index;
+        while (cursors.get(i).getIndex()<c.getBoundaries().size() && c.getBoundaries().get(cursors.get(i).getIndex()).getT()==t) {
+            if (!group.add(CsgRayEventReference(i,cursors.get(i).getIndex()))) { group.clear(); return false; }
+            cursors.get(i).setIndex(cursors.get(i).getIndex() + 1);
         }
     }
     return true;

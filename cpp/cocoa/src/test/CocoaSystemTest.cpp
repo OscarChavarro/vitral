@@ -51,56 +51,56 @@ TEST(CocoaSystemTest, given_keysWithCharacter_when_converting_then_theyAreTheOne
         SCOPED_TRACE(entry.keyCode);
         const KeyEvent event = convert(entry.keyCode, static_cast<unsigned int>(entry.character),
                                        static_cast<unsigned int>(entry.character), 0);
-        EXPECT_EQ(entry.key, event.keycode);
-        EXPECT_EQ(entry.character, event.unicodeId);
-        EXPECT_EQ(0, event.modifierMask);
+        EXPECT_EQ(entry.key, event.getKeycode());
+        EXPECT_EQ(entry.character, event.getUnicodeId());
+        EXPECT_EQ(0, event.getModifierMask());
     }
 }
 
 TEST(CocoaSystemTest, given_keysWithoutCharacter_when_converting_then_theyAreTheOnesOfTheirPositions)
 {
     const KeyEvent up = convert(126, 0xF700, 0xF700, 0);
-    EXPECT_EQ(+KeyEvent::KEY_UP, up.keycode);
-    EXPECT_EQ(0, up.unicodeId);
-    EXPECT_EQ(+KeyEvent::KEY_F12, convert(111, 0xF70F, 0xF70F, 0).keycode);
-    EXPECT_EQ('\n', convert(36, '\r', '\r', 0).unicodeId);
-    EXPECT_EQ(+KeyEvent::KEY_NUMENTER, convert(76, 3, 3, 0).keycode);
-    EXPECT_EQ('\b', convert(51, 127, 127, 0).unicodeId);
-    EXPECT_EQ(127, convert(117, 0xF728, 0xF728, 0).unicodeId);
-    EXPECT_EQ(27, convert(53, 27, 27, 0).unicodeId);
+    EXPECT_EQ(+KeyEvent::KEY_UP, up.getKeycode());
+    EXPECT_EQ(0, up.getUnicodeId());
+    EXPECT_EQ(+KeyEvent::KEY_F12, convert(111, 0xF70F, 0xF70F, 0).getKeycode());
+    EXPECT_EQ('\n', convert(36, '\r', '\r', 0).getUnicodeId());
+    EXPECT_EQ(+KeyEvent::KEY_NUMENTER, convert(76, 3, 3, 0).getKeycode());
+    EXPECT_EQ('\b', convert(51, 127, 127, 0).getUnicodeId());
+    EXPECT_EQ(127, convert(117, 0xF728, 0xF728, 0).getUnicodeId());
+    EXPECT_EQ(27, convert(53, 27, 27, 0).getUnicodeId());
     // F20, which VITRAL does not have
     const KeyEvent none = convert(90, 0xF717, 0xF717, 0);
-    EXPECT_EQ(+KeyEvent::KEY_NONE, none.keycode);
-    EXPECT_EQ(0, none.unicodeId);
+    EXPECT_EQ(+KeyEvent::KEY_NONE, none.getKeycode());
+    EXPECT_EQ(0, none.getUnicodeId());
 }
 
 TEST(CocoaSystemTest, given_controlAndALetter_when_converting_then_theLetterStaysInTheKey)
 {
     const KeyEvent undo = convert(6, 26, 'z', CONTROL);
-    EXPECT_EQ(+KeyEvent::KEY_z, undo.keycode);
-    EXPECT_EQ(26, undo.unicodeId);
-    EXPECT_EQ(+KeyEvent::MASK_CTRL, undo.modifierMask);
+    EXPECT_EQ(+KeyEvent::KEY_z, undo.getKeycode());
+    EXPECT_EQ(26, undo.getUnicodeId());
+    EXPECT_EQ(+KeyEvent::MASK_CTRL, undo.getModifierMask());
     const KeyEvent redo = convert(6, 26, 'Z', CONTROL | SHIFT | COMMAND);
-    EXPECT_EQ(+KeyEvent::KEY_Z, redo.keycode);
-    EXPECT_EQ(KeyEvent::MASK_CTRL | KeyEvent::MASK_SHIFT | KeyEvent::MASK_WINKEY, redo.modifierMask);
+    EXPECT_EQ(+KeyEvent::KEY_Z, redo.getKeycode());
+    EXPECT_EQ(KeyEvent::MASK_CTRL | KeyEvent::MASK_SHIFT | KeyEvent::MASK_WINKEY, redo.getModifierMask());
 }
 
 TEST(CocoaSystemTest, given_optionAndAKey_when_converting_then_theCharacterOfAKeyWinsOverTheLetter)
 {
     const KeyEvent letter = convert(0, 0xE5, 'a', OPTION);
-    EXPECT_EQ(+KeyEvent::KEY_a, letter.keycode);
-    EXPECT_EQ(static_cast<char>(0xE5), letter.unicodeId);
-    EXPECT_EQ(+KeyEvent::MASK_ALT, letter.modifierMask);
-    EXPECT_EQ(+KeyEvent::KEY_LEFTBRACKET, convert(23, '[', '5', OPTION).keycode);
-    EXPECT_EQ(0, convert(31, 0x0153, 'o', OPTION).unicodeId);
+    EXPECT_EQ(+KeyEvent::KEY_a, letter.getKeycode());
+    EXPECT_EQ(static_cast<char>(0xE5), letter.getUnicodeId());
+    EXPECT_EQ(+KeyEvent::MASK_ALT, letter.getModifierMask());
+    EXPECT_EQ(+KeyEvent::KEY_LEFTBRACKET, convert(23, '[', '5', OPTION).getKeycode());
+    EXPECT_EQ(0, convert(31, 0x0153, 'o', OPTION).getUnicodeId());
 }
 
 TEST(CocoaSystemTest, given_theModifiers_when_askingIfTheyArePressed_then_theFlagOfTheirSideSaysIt)
 {
     const CocoaEvent rightShift = key(CocoaEvent::MODIFIERS, 60, 0, 0, SHIFT | 0x0004);
     EXPECT_TRUE(CocoaSystem::isKeyPressed(rightShift));
-    EXPECT_EQ(+KeyEvent::KEY_RSHIFT, CocoaSystem::cocoa2vsdkKeyEvent(rightShift).keycode);
-    EXPECT_EQ(+KeyEvent::MASK_SHIFT, CocoaSystem::cocoa2vsdkKeyEvent(rightShift).modifierMask);
+    EXPECT_EQ(+KeyEvent::KEY_RSHIFT, CocoaSystem::cocoa2vsdkKeyEvent(rightShift).getKeycode());
+    EXPECT_EQ(+KeyEvent::MASK_SHIFT, CocoaSystem::cocoa2vsdkKeyEvent(rightShift).getModifierMask());
     // The left one goes up while the right one is down
     EXPECT_FALSE(CocoaSystem::isKeyPressed(key(CocoaEvent::MODIFIERS, 56, 0, 0, SHIFT | 0x0004)));
     EXPECT_TRUE(CocoaSystem::isKeyPressed(key(CocoaEvent::MODIFIERS, 57, 0, 0, CocoaEvent::FLAG_CAPS_LOCK)));

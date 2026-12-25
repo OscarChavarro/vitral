@@ -52,32 +52,32 @@ public:
         const InfinitePlane& plane)
     {
         java::ArrayList<T> neighbors;
-        _PolyhedralBoundedSolidHalfEdge* he = vtx->emanatingHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge* he = vtx->getEmanatingHalfEdge();
 
         do {
             if ( isReflexSector(he) ) {
                 Vector3Dd bisect = inwardReflexBisector(he);
                 T c;
-                c.sector = he;
-                c.classification = compareToZero(plane.pointDistance(bisect));
-                c.isWide = true;
-                c.position = Vector3Dd(bisect);
-                c.situation =
-                    _PolyhedralBoundedSolidSectorClassification::CROSSING_EDGE;
+                c.setSector(he);
+                c.setClassification(compareToZero(plane.pointDistance(bisect)));
+                c.setWide(true);
+                c.setPosition(Vector3Dd(bisect));
+                c.setSituation(
+                    _PolyhedralBoundedSolidSectorClassification::CROSSING_EDGE);
                 neighbors.add(c);
             }
-            Vector3Dd far = he->next()->startingVertex->position;
+            Vector3Dd far = he->next()->getStartingVertex()->getPosition();
             T c;
-            c.sector = he;
-            c.classification = compareToZero(plane.pointDistance(far));
-            c.isWide = false;
-            c.position = Vector3Dd(far);
-            c.situation = c.classification == _PolyhedralBoundedSolidSectorClassification::ON
+            c.setSector(he);
+            c.setClassification(compareToZero(plane.pointDistance(far)));
+            c.setWide(false);
+            c.setPosition(Vector3Dd(far));
+            c.setSituation(c.getClassification() == _PolyhedralBoundedSolidSectorClassification::ON
                 ? _PolyhedralBoundedSolidSectorClassification::INPLANE_EDGE
-                : _PolyhedralBoundedSolidSectorClassification::UNDEFINED;
+                : _PolyhedralBoundedSolidSectorClassification::UNDEFINED);
             neighbors.add(c);
             he = he->mirrorHalfEdge()->next();
-        } while ( he != vtx->emanatingHalfEdge );
+        } while ( he != vtx->getEmanatingHalfEdge() );
 
         return neighbors;
     }

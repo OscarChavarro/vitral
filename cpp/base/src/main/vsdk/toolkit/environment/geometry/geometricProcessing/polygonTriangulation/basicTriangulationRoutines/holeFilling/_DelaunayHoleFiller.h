@@ -118,9 +118,9 @@ fillHole(const java::ArrayList<Edge>& firstHole)
 
     // if the hole has only three edges, create the triangle
     if (hole.size() == 3) {
-      triangulation.createFace(hole.get(0).first, hole.get(0).second,
-                               hole.get(1).first, hole.get(1).second,
-                               hole.get(2).first, hole.get(2).second);
+      triangulation.createFace(hole.get(0).getFirst(), hole.get(0).getSecond(),
+                               hole.get(1).getFirst(), hole.get(1).getSecond(),
+                               hole.get(2).getFirst(), hole.get(2).getSecond());
       holeList.remove(holeList.size() - 1);
       continue;
     }
@@ -135,8 +135,8 @@ fillHole(const java::ArrayList<Edge>& firstHole)
     // is the first of the hole
     bool finite= false;
     while (!finite){
-      ff = hole.get(0).first;
-      ii = hole.get(0).second;
+      ff = hole.get(0).getFirst();
+      ii = hole.get(0).getSecond();
       if ( triangulation.isInfinite(ff->vertex(triangulation.cw(ii))) ||
            triangulation.isInfinite(ff->vertex(triangulation.ccw(ii)))) {
         hole.add(hole.get(0));
@@ -146,8 +146,8 @@ fillHole(const java::ArrayList<Edge>& firstHole)
     }
 
     // take the first neighboring face and pop it;
-    ff = hole.get(0).first;
-    ii = hole.get(0).second;
+    ff = hole.get(0).getFirst();
+    ii = hole.get(0).getSecond();
     hole.remove(0L);
 
     VertexHandle q0 = ff->vertex(triangulation.cw(ii));
@@ -162,8 +162,8 @@ fillHole(const java::ArrayList<Edge>& firstHole)
     // to nullptr neighbor,
     // stop at the before last face;
     for(long hit = 0; hit < hole.size() - 1; ++hit) {
-      fn = hole.get(hit).first;
-      in = hole.get(hit).second;
+      fn = hole.get(hit).getFirst();
+      in = hole.get(hit).getSecond();
       VertexHandle vv = fn->vertex(triangulation.ccw(in));
       if (triangulation.isInfinite(vv)) {
         if(triangulation.isInfinite(qi)) cutAfter = hit;
@@ -186,16 +186,16 @@ fillHole(const java::ArrayList<Edge>& firstHole)
     // the hole remain a single hole
     // otherwise it is split in two holes
 
-    fn = hole.get(0).first;
-    in = hole.get(0).second;
+    fn = hole.get(0).getFirst();
+    in = hole.get(0).getSecond();
     if (fn->hasVertex(qi, i) && i == fn->ccw(in)) {
       newf = triangulation.createFace(ff,ii,fn,in);
       hole.set(0, Edge(newf,1));
     }
     else{
       const long last = hole.size() - 1;
-      fn = hole.get(last).first;
-      in = hole.get(last).second;
+      fn = hole.get(last).getFirst();
+      in = hole.get(last).getSecond();
       if (fn->hasVertex(qi, i) && i== fn->cw(in)) {
         newf = triangulation.createFace(fn,in,ff,ii);
         hole.set(last, Edge(newf,1));

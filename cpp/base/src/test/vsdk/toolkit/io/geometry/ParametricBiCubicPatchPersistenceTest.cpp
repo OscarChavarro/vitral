@@ -38,7 +38,7 @@ class OwnedPatch {
     std::unique_ptr<ParametricCurve> contour;
 
     explicit OwnedPatch(ParametricBiCubicPatch* patch) :
-        patch(patch), contour(patch->contourCurve) {}
+        patch(patch), contour(patch->getContourCurve()) {}
 };
 
 OwnedPatch fergusonPatch()

@@ -9,8 +9,8 @@
 namespace {
 void expectComplex(const std::complex<double>& expected, const Complex& actual)
 {
-    EXPECT_NEAR(expected.real(), actual.r, 1e-12);
-    EXPECT_NEAR(expected.imag(), actual.i, 1e-12);
+    EXPECT_NEAR(expected.real(), actual.getR(), 1e-12);
+    EXPECT_NEAR(expected.imag(), actual.getI(), 1e-12);
 }
 }
 
@@ -47,10 +47,10 @@ TEST(ComplexTest, ReciprocalAvoidsIntermediateOverflowAndUnderflow)
 {
     for (double magnitude : {1e-200, 1e200}) {
         Complex inverse = Complex(magnitude, magnitude).reciprocal();
-        ASSERT_TRUE(std::isfinite(inverse.r));
-        ASSERT_TRUE(std::isfinite(inverse.i));
-        EXPECT_NEAR(0.5, inverse.r * magnitude, 1e-15);
-        EXPECT_NEAR(-0.5, inverse.i * magnitude, 1e-15);
+        ASSERT_TRUE(std::isfinite(inverse.getR()));
+        ASSERT_TRUE(std::isfinite(inverse.getI()));
+        EXPECT_NEAR(0.5, inverse.getR() * magnitude, 1e-15);
+        EXPECT_NEAR(-0.5, inverse.getI() * magnitude, 1e-15);
     }
 }
 
@@ -70,8 +70,8 @@ const Complex second = Complex(1.0, -2.0);
 
 static void expectComplex(Complex actual, double real, double imaginary)
 {
-    EXPECT_NEAR(actual.r, real, EPS);
-    EXPECT_NEAR(actual.i, imaginary, EPS);
+    EXPECT_NEAR(actual.getR(), real, EPS);
+    EXPECT_NEAR(actual.getI(), imaginary, EPS);
 }
 
 TEST(ComplexTest, given_twoNumbers_when_basicOperations_then_resultsMatchHandComputation) {
@@ -104,7 +104,7 @@ TEST(ComplexTest, given_number_when_polarForm_then_modulusAndPhaseRebuildIt) {
     // Assert
     EXPECT_NEAR(modulus, 5.0, EPS);
     EXPECT_NEAR(phaseOfNegativeReal, M_PI, EPS);
-    expectComplex(rebuilt, first.r, first.i);
+    expectComplex(rebuilt, first.getR(), first.getI());
 }
 
 TEST(ComplexTest, given_number_when_conjugatedAndInverted_then_productsAreReal) {
@@ -144,10 +144,10 @@ TEST(ComplexTest, given_number_when_trigonometricFunctions_then_theyFollowTheExp
     const Complex pythagoras = sine.times(sine).plus(cosine.times(cosine));
 
     // Assert
-    expectComplex(sine, expectedSine.r, expectedSine.i);
-    expectComplex(cosine, expectedCosine.r, expectedCosine.i);
+    expectComplex(sine, expectedSine.getR(), expectedSine.getI());
+    expectComplex(cosine, expectedCosine.getR(), expectedCosine.getI());
     expectComplex(pythagoras, 1.0, 0.0);
-    expectComplex(tangent.times(cosine), sine.r, sine.i);
+    expectComplex(tangent.times(cosine), sine.getR(), sine.getI());
 }
 
 TEST(ComplexTest, given_number_when_convertedToText_then_theSignOfTheImaginaryPartIsTheOperator) {

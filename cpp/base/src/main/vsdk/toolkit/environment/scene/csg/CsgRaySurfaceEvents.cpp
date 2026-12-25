@@ -25,23 +25,23 @@ double CsgRaySurfaceEvents::getT(long int index) const
 {
     const CsgRayEventReference* reference=get(index);
     if (!reference) return java::Double::NaN;
-    const CsgRayLeaf* leaf=leaves.get(reference->leafIndex);
-    if (!leaf || reference->boundaryIndex<0 ||
-        reference->boundaryIndex>=leaf->getClassification().boundaries.size()) return java::Double::NaN;
-    return leaf->getClassification().boundaries.get(reference->boundaryIndex).t;
+    const CsgRayLeaf* leaf=leaves.get(reference->getLeafIndex());
+    if (!leaf || reference->getBoundaryIndex()<0 ||
+        reference->getBoundaryIndex()>=leaf->getClassification().getBoundaries().size()) return java::Double::NaN;
+    return leaf->getClassification().getBoundaries().get(reference->getBoundaryIndex()).getT();
 }
 bool CsgRaySurfaceEvents::add(const CsgRayEventReference& reference)
 {
-    const CsgRayLeaf* leaf=leaves.get(reference.leafIndex);
-    if (!leaf || reference.boundaryIndex<0 ||
-        reference.boundaryIndex>=leaf->getClassification().boundaries.size()) return false;
-    const double t=leaf->getClassification().boundaries.get(reference.boundaryIndex).t;
+    const CsgRayLeaf* leaf=leaves.get(reference.getLeafIndex());
+    if (!leaf || reference.getBoundaryIndex()<0 ||
+        reference.getBoundaryIndex()>=leaf->getClassification().getBoundaries().size()) return false;
+    const double t=leaf->getClassification().getBoundaries().get(reference.getBoundaryIndex()).getT();
     long int position=events.size();
     while (position>0) {
         const CsgRayEventReference& before=events.get(position-1);
         const double beforeT=getT(position-1);
-        if (beforeT<t || (beforeT==t && (before.leafIndex<reference.leafIndex ||
-            (before.leafIndex==reference.leafIndex && before.boundaryIndex<reference.boundaryIndex)))) break;
+        if (beforeT<t || (beforeT==t && (before.getLeafIndex()<reference.getLeafIndex() ||
+            (before.getLeafIndex()==reference.getLeafIndex() && before.getBoundaryIndex()<reference.getBoundaryIndex())))) break;
         --position;
     }
     if (!events.add(reference)) return false;

@@ -67,8 +67,8 @@ Vector2Dd DoomBspLeafBoundary::getCenter() const
     double x = 0.0;
     double y = 0.0;
     for ( int i = 0; i < count; i++ ) {
-        x += corners.get(i).x;
-        y += corners.get(i).y;
+        x += corners.get(i).x();
+        y += corners.get(i).y();
     }
     return Vector2Dd(x / count, y / count);
 }
@@ -123,7 +123,7 @@ bool DoomBspLeafBoundary::isOnLine(const Vector2Dd& point,
     if ( length == 0.0 ) {
         return false;
     }
-    const double cross = direction.x() * (point.y - origin.y()) -
-        direction.y() * (point.x - origin.x());
+    const double cross = direction.x() * (point.y() - origin.y()) -
+        direction.y() * (point.x() - origin.x());
     return java::Math::abs(cross) / length <= ON_LINE;
 }

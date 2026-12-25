@@ -17,13 +17,20 @@ C++ counterpart of Java's `_PolyhedralBoundedSolidSetOperatorVertexVertex`
 (a plain record here).
 */
 class _PolyhedralBoundedSolidSetOperatorVertexVertex {
-public:
+private:
     _PolyhedralBoundedSolidVertex* va;
     _PolyhedralBoundedSolidVertex* vb;
+
+public:
 
     _PolyhedralBoundedSolidSetOperatorVertexVertex() : va(nullptr), vb(nullptr) {}
 
     java::String toString() const;
+
+    _PolyhedralBoundedSolidVertex *getVa() const { return va; }
+    void setVa(_PolyhedralBoundedSolidVertex *value) { va = value; }
+    _PolyhedralBoundedSolidVertex *getVb() const { return vb; }
+    void setVb(_PolyhedralBoundedSolidVertex *value) { vb = value; }
 };
 
 #endif

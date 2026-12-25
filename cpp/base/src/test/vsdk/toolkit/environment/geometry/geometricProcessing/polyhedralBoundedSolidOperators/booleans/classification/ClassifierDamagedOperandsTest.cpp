@@ -46,14 +46,14 @@ TEST(ClassifierDamagedOperandsTest, given_aFaceWithoutBoundary_when_aWitnessIsAs
     // 1. Arrange
     SolidPtr box = createBox(0);
     _PolyhedralBoundedSolidFace* face = box->getPolygonsList().get(0);
-    _PolyhedralBoundedSolidHalfEdge* start = face->boundariesList.get(0)->boundaryStartHalfEdge;
+    _PolyhedralBoundedSolidHalfEdge* start = face->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
     Vector3Dd witness;
 
     // Action
     const bool isFoundInTheFace = Classifier::faceInteriorWitness(face, &witness);
-    face->boundariesList.get(0)->boundaryStartHalfEdge = nullptr;
+    face->getBoundariesList().get(0)->setBoundaryStartHalfEdge(nullptr);
     const bool isFoundWithoutBoundary = Classifier::faceInteriorWitness(face, &witness);
-    face->boundariesList.get(0)->boundaryStartHalfEdge = start;
+    face->getBoundariesList().get(0)->setBoundaryStartHalfEdge(start);
 
     // Assert
     EXPECT_TRUE(isFoundInTheFace);
@@ -68,18 +68,18 @@ TEST(ClassifierDamagedOperandsTest, given_aContact_when_described_then_theTextHa
     SolidPtr b = createBox(1);
     _PolyhedralBoundedSolidSetOperatorVertexVertex vertices;
     _PolyhedralBoundedSolidSetOperatorVertexFace vertexAndFace;
-    vertices.va = a->getVerticesList().get(0);
-    vertices.vb = b->getVerticesList().get(1);
-    vertexAndFace.v = a->getVerticesList().get(0);
-    vertexAndFace.f = b->getPolygonsList().get(0);
+    vertices.setVa(a->getVerticesList().get(0));
+    vertices.setVb(b->getVerticesList().get(1));
+    vertexAndFace.setV(a->getVerticesList().get(0));
+    vertexAndFace.setF(b->getPolygonsList().get(0));
 
     // Action
     const java::String first = vertices.toString();
     const java::String second = vertexAndFace.toString();
 
     // Assert
-    EXPECT_TRUE(first.contains(vertices.va->toString().c_str()));
-    EXPECT_TRUE(first.contains(vertices.vb->toString().c_str()));
-    EXPECT_TRUE(second.contains(vertexAndFace.v->toString().c_str()));
-    EXPECT_TRUE(second.contains(vertexAndFace.f->toString().c_str()));
+    EXPECT_TRUE(first.contains(vertices.getVa()->toString().c_str()));
+    EXPECT_TRUE(first.contains(vertices.getVb()->toString().c_str()));
+    EXPECT_TRUE(second.contains(vertexAndFace.getV()->toString().c_str()));
+    EXPECT_TRUE(second.contains(vertexAndFace.getF()->toString().c_str()));
 }

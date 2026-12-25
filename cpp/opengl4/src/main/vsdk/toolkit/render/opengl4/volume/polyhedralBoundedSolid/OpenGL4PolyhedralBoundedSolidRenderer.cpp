@@ -175,20 +175,20 @@ void tessellateFace(_PolyhedralBoundedSolidFace* face,
     gluTessCallback(tess, GLU_TESS_ERROR_DATA, VITRAL_GLU_CALLBACK(tessError));
 
     gluTessBeginPolygon(tess, &collector);
-    for ( long i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        if ( loop == nullptr || loop->boundaryStartHalfEdge == nullptr ) {
+    for ( long i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        if ( loop == nullptr || loop->getBoundaryStartHalfEdge() == nullptr ) {
             continue;
         }
         gluTessBeginContour(tess);
-        _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* start = he;
         do {
             he = he->next();
             if ( he == nullptr ) {
                 break;
             }
-            const Vector3Dd& p = he->startingVertex->position;
+            const Vector3Dd& p = he->getStartingVertex()->getPosition();
             double* kept = collector.keep(p.x(), p.y(), p.z());
             gluTessVertex(tess, kept, kept);
         } while ( he != start );

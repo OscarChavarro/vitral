@@ -6,9 +6,9 @@ RayCrossingTestCollector::~RayCrossingTestCollector() {}
 
 void RayCrossingTestCollector::crossing(const RayCrossing& event)
 {
-    roots.add(event.t);
-    kinds.add(event.kind);
-    geometries.add(event.geometry);
-    surfaceIndices.add((int)event.surfaceIndex);
+    roots.add(event.getT());
+    kinds.add(event.getKind());
+    geometries.add(event.getGeometry());
+    surfaceIndices.add((int)event.getSurfaceIndex());
     instanceCounts.add((int)event.getInstanceCount());
 }

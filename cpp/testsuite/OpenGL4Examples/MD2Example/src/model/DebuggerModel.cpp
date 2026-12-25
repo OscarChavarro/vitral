@@ -60,9 +60,9 @@ void DebuggerModel::deleteMesh(Md2Mesh* mesh)
     if ( mesh == nullptr ) {
         return;
     }
-    for ( long i = 0; i < mesh->skins.size(); i++ ) {
-        delete mesh->skins.get(i);
+    for ( long i = 0; i < mesh->getSkins().size(); i++ ) {
+        delete mesh->getSkins().get(i);
     }
-    mesh->skins.clear();
+    mesh->getSkins().clear();
     delete mesh;
 }

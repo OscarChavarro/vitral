@@ -197,15 +197,15 @@ TEST(FramebufferThemeTest, given_surfaces_when_choosingTheirTheme_then_followsTh
     const FramebufferTheme thick = FramebufferTheme::forSurface(large);
 
     // Assert
-    EXPECT_FALSE(flat.shaded);
-    EXPECT_EQ(1, flat.shadowThickness);
+    EXPECT_FALSE(flat.isShaded());
+    EXPECT_EQ(1, flat.getShadowThickness());
     // The armed entry is in inverse video
-    EXPECT_EQ(flat.text, flat.armedFace);
-    EXPECT_EQ(flat.face, flat.armedText);
-    EXPECT_TRUE(thin.shaded);
-    EXPECT_EQ(1, thin.shadowThickness);
-    EXPECT_TRUE(thick.shaded);
-    EXPECT_EQ(2, thick.shadowThickness);
+    EXPECT_EQ(flat.getText(), flat.getArmedFace());
+    EXPECT_EQ(flat.getFace(), flat.getArmedText());
+    EXPECT_TRUE(thin.isShaded());
+    EXPECT_EQ(1, thin.getShadowThickness());
+    EXPECT_TRUE(thick.isShaded());
+    EXPECT_EQ(2, thick.getShadowThickness());
 }
 
 TEST(FramebufferThemeTest, given_aTheme_when_listingItsColors_then_eachOneComesOnceAndOnlyThoseThatFit) {

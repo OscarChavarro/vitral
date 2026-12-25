@@ -255,12 +255,12 @@ void expectTopology(const ExpectedTopology& expected, const SolidPtr& solid)
     }
     for ( int i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        int loops = face->boundariesList.size();
+        int loops = face->getBoundariesList().size();
         loopsPerFace[loops]++;
         loopCount += loops;
         multiLoopFaceCount += loops > 1 ? 1 : 0;
         for ( int j = 0; j < loops; j++ ) {
-            verticesPerLoop[face->boundariesList.get(j)->halfEdgesList.size()]++;
+            verticesPerLoop[face->getBoundariesList().get(j)->getHalfEdgesList().size()]++;
         }
     }
     int faces = solid->getPolygonsList().size();

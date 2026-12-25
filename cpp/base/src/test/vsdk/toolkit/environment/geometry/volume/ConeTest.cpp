@@ -38,13 +38,13 @@ static double brepVolume(PolyhedralBoundedSolid *solid, double *maximumZ) {
     *maximumZ = -1.0e300;
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace *face = solid->getPolygonsList().get(i);
-        for ( long j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge *first = face->boundariesList.get(j)->boundaryStartHalfEdge;
+        for ( long j = 0; j < face->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidHalfEdge *first = face->getBoundariesList().get(j)->getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge *he = first;
             do {
-                const Vector3Dd a = he->startingVertex->position;
-                const Vector3Dd b = he->next()->startingVertex->position;
-                sum += first->startingVertex->position.dotProduct(a.crossProduct(b)) / 6.0;
+                const Vector3Dd a = he->getStartingVertex()->getPosition();
+                const Vector3Dd b = he->next()->getStartingVertex()->getPosition();
+                sum += first->getStartingVertex()->getPosition().dotProduct(a.crossProduct(b)) / 6.0;
                 if ( a.z() > *maximumZ ) *maximumZ = a.z();
                 he = he->next();
             } while ( he != first );
@@ -67,8 +67,8 @@ TEST(ConeTest, HitsTheSideWithTheNormalOfTheSide) {
 
         // Assert
         EXPECT_TRUE(hasHit);
-        expectNear(hit.point, Vector3Dd((bottom + top) / 2, 0, 1));
-        expectNear(hit.normal, Vector3Dd(2, 0, bottom - top).normalized());
+        expectNear(hit.getPoint(), Vector3Dd((bottom + top) / 2, 0, 1));
+        expectNear(hit.getNormal(), Vector3Dd(2, 0, bottom - top).normalized());
     }
 }
 
@@ -83,10 +83,10 @@ TEST(ConeTest, NormalsOfTheCapsPointOutwards) {
     cylinder.doIntersectionFirstHit(Ray(Vector3Dd(0.5, 0, 6), Vector3Dd(0, 0, -1)), &fromAbove);
 
     // Assert
-    expectNear(fromBelow.point, Vector3Dd(0.5, 0, 0));
-    expectNear(fromBelow.normal, Vector3Dd(0, 0, -1));
-    expectNear(fromAbove.point, Vector3Dd(0.5, 0, 2));
-    expectNear(fromAbove.normal, Vector3Dd(0, 0, 1));
+    expectNear(fromBelow.getPoint(), Vector3Dd(0.5, 0, 0));
+    expectNear(fromBelow.getNormal(), Vector3Dd(0, 0, -1));
+    expectNear(fromAbove.getPoint(), Vector3Dd(0.5, 0, 2));
+    expectNear(fromAbove.getNormal(), Vector3Dd(0, 0, 1));
 }
 
 TEST(ConeTest, HitsTheSideOppositeToAParallelRay) {
@@ -101,7 +101,7 @@ TEST(ConeTest, HitsTheSideOppositeToAParallelRay) {
 
     // Assert
     EXPECT_TRUE(hasHit);
-    expectNear(hit.point, Vector3Dd(-0.25, 0, 0.75));
+    expectNear(hit.getPoint(), Vector3Dd(-0.25, 0, 0.75));
 }
 
 TEST(ConeTest, RejectsInvalidSizes) {
@@ -146,8 +146,8 @@ TEST(ConeTest, HitsAgreeWithTheContainment) {
         if ( !hasHit ) continue;
         const double t = hit.getRay()->getT();
         EXPECT_NEAR(t, distanceHit.getHitDistance(), EPSILON);
-        EXPECT_EQ((int)Geometry::LIMIT, cone.doContainmentTest(hit.point, 1.0e-6));
-        EXPECT_EQ(inside, (bool)(hit.normal.dotProduct(ray.getDirection()) > 0));
+        EXPECT_EQ((int)Geometry::LIMIT, cone.doContainmentTest(hit.getPoint(), 1.0e-6));
+        EXPECT_EQ(inside, (bool)(hit.getNormal().dotProduct(ray.getDirection()) > 0));
     }
 }
 
@@ -204,8 +204,8 @@ TEST(ConeTest, given_aRayStartingInside_when_intersected_then_hitsWhereItGoesOut
 
         // Assert
         ASSERT_TRUE(hasHit);
-        expectNear(hit.point, Vector3Dd(0, radius, 1));
-        EXPECT_GT(hit.normal.y(), 0);
+        expectNear(hit.getPoint(), Vector3Dd(0, radius, 1));
+        EXPECT_GT(hit.getNormal().y(), 0);
     }
 }
 
@@ -263,5 +263,5 @@ TEST(ConeTest, given_aHit_when_theExtraInformationIsAsked_then_itIsTheSameHit) {
     EXPECT_EQ(1, cone.getTopRadius());
     EXPECT_EQ(2, cone.getHeight());
     EXPECT_NEAR(3.5, hitRay->getT(), EPSILON);
-    expectNear(detail.point, Vector3Dd(1.5, 0, 1));
+    expectNear(detail.getPoint(), Vector3Dd(1.5, 0, 1));
 }

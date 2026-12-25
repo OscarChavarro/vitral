@@ -202,8 +202,8 @@ CameraControlGizmo::getEdgeSegments(int part)
             java::ArrayList<float> positions;
             for ( long e = 0; e < n; e++ ) {
                 _PolyhedralBoundedSolidEdge* edge = brep->getEdgesList().get(e);
-                Vector3Dd a = edge->rightHalf->startingVertex->position.add(offset);
-                Vector3Dd b = edge->leftHalf->startingVertex->position.add(offset);
+                Vector3Dd a = edge->getRightHalf()->getStartingVertex()->getPosition().add(offset);
+                Vector3Dd b = edge->getLeftHalf()->getStartingVertex()->getPosition().add(offset);
                 positions.add((float)a.x());
                 positions.add((float)a.y());
                 positions.add((float)a.z());

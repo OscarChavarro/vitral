@@ -36,7 +36,7 @@ Vector3Dd samplePoint(java::Random& random, PolyhedralBoundedSolid* solid,
         std::fmax(box[4] - box[1], box[5] - box[2]));
     if ( k % 3 == 0 ) {
         Vector3Dd v = solid->getVerticesList().get(
-            random.nextInt(solid->getVerticesList().size()))->position;
+            random.nextInt(solid->getVerticesList().size()))->getPosition();
         double r = (random.nextInt(4) + 1) * TOLERANCE;
         // Java evaluates the arguments left to right
         double gx = random.nextGaussian();
@@ -88,7 +88,7 @@ TEST(PolyhedralBoundedSolidFaceGeometryTest, CorpusFacesBoxRejectsThenPointInFac
                         rejected++;
                         EXPECT_EQ(Geometry::OUTSIDE, status)
                             << csgSampleCorpusName(sample) << " face "
-                            << face->id << " point " << p.x() << ", "
+                            << face->getId() << " point " << p.x() << ", "
                             << p.y() << ", " << p.z();
                     }
                     if ( status != Geometry::OUTSIDE ) {

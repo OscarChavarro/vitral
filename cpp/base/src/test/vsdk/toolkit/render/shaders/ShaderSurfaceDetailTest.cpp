@@ -54,11 +54,11 @@ public:
         hit(RayHit::DETAIL_ALL, false)
     {
         lights.add(&light);
-        hit.point = Vector3Dd(0, 0, 0);
-        hit.normal = Vector3Dd(0, 0, 1);
-        hit.tangent = Vector3Dd(1, 0, 0);
-        hit.u = 0.5;
-        hit.v = 0.5;
+        hit.setPoint(Vector3Dd(0, 0, 0));
+        hit.setNormal(Vector3Dd(0, 0, 1));
+        hit.setTangent(Vector3Dd(1, 0, 0));
+        hit.setU(0.5);
+        hit.setV(0.5);
     }
 
     Shader::LocalShadingResult shade(Shader& shader, const SurfaceAppearance& surface)
@@ -182,7 +182,7 @@ TEST(ShaderSurfaceDetailTest, given_texture_when_shadedWithoutLight_then_theColo
     RGBImageUncompressed image;
     initRedAndBlue(image);
     SimpleMaterial material = matte();
-    fixture.hit.u = 0.75;
+    fixture.hit.setU(0.75);
     ConstantTextureShader shader;
     ConstantShader withoutTexture;
 
@@ -192,10 +192,10 @@ TEST(ShaderSurfaceDetailTest, given_texture_when_shadedWithoutLight_then_theColo
     const Shader::LocalShadingResult constant = fixture.shade(withoutTexture, SurfaceAppearance(&material, &image));
 
     // Assert
-    expectColor(0, 0, 0.5, textured.color);
-    expectColor(0.5, 0.5, 0.5, plain.color);
-    expectColor(0.5, 0.5, 0.5, constant.color);
-    expectDirection(0, 0, 1, textured.normal);
+    expectColor(0, 0, 0.5, textured.getColor());
+    expectColor(0.5, 0.5, 0.5, plain.getColor());
+    expectColor(0.5, 0.5, 0.5, constant.getColor());
+    expectDirection(0, 0, 1, textured.getNormal());
 }
 
 TEST(ShaderSurfaceDetailTest, given_texture_when_shadedWithPhong_then_onlyTheDiffuseTermHasItsColor)
@@ -205,13 +205,13 @@ TEST(ShaderSurfaceDetailTest, given_texture_when_shadedWithPhong_then_onlyTheDif
     RGBImageUncompressed image;
     initRedAndBlue(image);
     SimpleMaterial material = matte().withSpecular(ColorRgb(0.3, 0.3, 0.3));
-    fixture.hit.u = 0.25;
+    fixture.hit.setU(0.25);
     PhongTextureShader phong;
     PhongShader withoutTexture;
 
     // Action
-    const ColorRgb textured = fixture.shade(phong, SurfaceAppearance(&material, &image)).color;
-    const ColorRgb plain = fixture.shade(withoutTexture, SurfaceAppearance(&material, &image)).color;
+    const ColorRgb textured = fixture.shade(phong, SurfaceAppearance(&material, &image)).getColor();
+    const ColorRgb plain = fixture.shade(withoutTexture, SurfaceAppearance(&material, &image)).getColor();
 
     // Assert: seen from the direction of the reflection, all the specular
     expectColor(0.8, 0.5 * 0.3, 0.25 * 0.3, textured);
@@ -237,11 +237,11 @@ TEST(ShaderSurfaceDetailTest, given_heightRamps_when_shaded_then_theNormalTiltsA
         const Shader::LocalShadingResult y = fixture.shade(*shaders[i], SurfaceAppearance(&material, nullptr, &alongY));
 
         // Assert: the rows of the image grow against the v axis
-        expectDirection(-0.4, 0, 1, x.normal);
-        expectDirection(0, 0.4, 1, y.normal);
+        expectDirection(-0.4, 0, 1, x.getNormal());
+        expectDirection(0, 0.4, 1, y.getNormal());
         if ( i == 0 ) {
             // The diffuse term follows the cosine of the tilt
-            EXPECT_NEAR(0.5 / std::sqrt(1.16), x.color.r(), EPS);
+            EXPECT_NEAR(0.5 / std::sqrt(1.16), x.getColor().r(), EPS);
         }
     }
 }
@@ -251,7 +251,7 @@ TEST(ShaderSurfaceDetailTest, given_unusableBumpData_when_shaded_then_theNormalI
     // 1. Arrange: no map, a map without normals, and a tangent along the normal
     Fixture fixture;
     Fixture withoutTangent;
-    withoutTangent.hit.tangent = Vector3Dd(0, 0, 1);
+    withoutTangent.hit.setTangent(Vector3Dd(0, 0, 1));
     SimpleMaterial material = matte();
     NormalMap zeros;
     zeros.init(2, 2);
@@ -264,10 +264,10 @@ TEST(ShaderSurfaceDetailTest, given_unusableBumpData_when_shaded_then_theNormalI
 
     for ( int i = 0; i < 2; i++ ) {
         // Action / Assert
-        expectDirection(0, 0, 1, fixture.shade(*shaders[i], SurfaceAppearance(&material)).normal);
-        expectDirection(0, 0, 1, fixture.shade(*shaders[i], SurfaceAppearance(&material, nullptr, &zeros)).normal);
+        expectDirection(0, 0, 1, fixture.shade(*shaders[i], SurfaceAppearance(&material)).getNormal());
+        expectDirection(0, 0, 1, fixture.shade(*shaders[i], SurfaceAppearance(&material, nullptr, &zeros)).getNormal());
         expectDirection(0, 0, 1,
-            withoutTangent.shade(*shaders[i], SurfaceAppearance(&material, nullptr, &ramp)).normal);
+            withoutTangent.shade(*shaders[i], SurfaceAppearance(&material, nullptr, &ramp)).getNormal());
     }
 }
 
@@ -279,12 +279,12 @@ TEST(ShaderSurfaceDetailTest, given_microfacets_when_seenFromTheLight_then_hasTh
     SimpleMaterial plastic = matte().withSpecular(ColorRgb(0.3, 0.2, 0.1));
     RGBImageUncompressed image;
     initRedAndBlue(image);
-    fixture.hit.u = 0.75;
+    fixture.hit.setU(0.75);
     CookTorranceShader shader(true, false);
 
     // Action
-    const ColorRgb ofMetal = fixture.shade(shader, SurfaceAppearance(&metal)).color;
-    const ColorRgb ofPlastic = fixture.shade(shader, SurfaceAppearance(&plastic, &image)).color;
+    const ColorRgb ofMetal = fixture.shade(shader, SurfaceAppearance(&metal)).getColor();
+    const ColorRgb ofPlastic = fixture.shade(shader, SurfaceAppearance(&plastic, &image)).getColor();
 
     // Assert: D = 1 / (pi m^2), G = 1 and F = F0; without microfacets data, m is 0.35
     const double pi = 3.14159265358979323846;

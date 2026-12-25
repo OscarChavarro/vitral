@@ -254,7 +254,7 @@ Matcher::Matcher(_CompiledExpression *expression,
     regmatch_t empty;
     empty.rm_so = -1;
     empty.rm_eo = -1;
-    for ( size_t i = 0; i < expression->expression.re_nsub + 1; i++ ) {
+    for ( size_t i = 0; i < expression->getExpression().re_nsub + 1; i++ ) {
         match.add(empty);
     }
 }
@@ -294,7 +294,7 @@ Matcher::find()
         return false;
     }
     int flags = searchFrom > 0 ? REG_NOTBOL : 0;
-    matched = regexec(&expression->expression, input.c_str() + searchFrom,
+    matched = regexec(&expression->getExpression(), input.c_str() + searchFrom,
                       (size_t)match.size(), match.isEmpty() ? nullptr : &match.get(0), flags) == 0;
     if ( !matched ) {
         searchFrom = (size_t)input.length() + 1;
@@ -318,7 +318,7 @@ bool
 Matcher::matches()
 {
     searchFrom = (size_t)input.length() + 1;
-    matched = regexec(&expression->expression, input.c_str(), match.size(),
+    matched = regexec(&expression->getExpression(), input.c_str(), match.size(),
                       match.isEmpty() ? nullptr : &match.get(0), 0) == 0 &&
         match.get(0).rm_so == 0 && match.get(0).rm_eo == (regoff_t)input.length();
     return matched;
@@ -333,7 +333,7 @@ Matcher::group(int group) const
     if ( group < 0 || group > groupCount() ) {
         throw java::IndexOutOfBoundsException(java::String("No group ") + java::String::valueOf(group));
     }
-    const regmatch_t &part = match.get(expression->posixGroupOfJavaGroup.get(group));
+    const regmatch_t &part = match.get(expression->getPosixGroupOfJavaGroup().get(group));
     if ( part.rm_so < 0 ) {
         return java::String("");
     }
@@ -349,7 +349,7 @@ Matcher::group() const
 int
 Matcher::groupCount() const
 {
-    return ((int)(expression->posixGroupOfJavaGroup.size())) - 1;
+    return ((int)(expression->getPosixGroupOfJavaGroup().size())) - 1;
 }
 
 int

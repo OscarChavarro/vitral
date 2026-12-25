@@ -134,7 +134,7 @@ void click(InstrumentViewController &controller, const PianoRollBox &box)
 KeyEvent keyOf(int keycode)
 {
     KeyEvent e;
-    e.keycode = keycode;
+    e.setKeycode(keycode);
     return e;
 }
 

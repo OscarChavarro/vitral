@@ -27,7 +27,7 @@ per-operation list state is carried here.
 C++ counterpart of Java's `_SetOperationContext`.
 */
 class _SetOperationContext {
-public:
+private:
     /** Part of the usual reach with which contacts are looked for. */
     double reachFactor;
 
@@ -59,6 +59,8 @@ public:
     /** Side of the other solid for every vertex at the ends of a null edge. */
     java::HashMap<_PolyhedralBoundedSolidVertex*, bool> insideByVertex;
 
+public:
+
     explicit _SetOperationContext(double reachFactor);
     ~_SetOperationContext();
 
@@ -74,6 +76,30 @@ private:
 
     _SetOperationContext(const _SetOperationContext& other);
     _SetOperationContext& operator=(const _SetOperationContext& other);
+
+public:
+    double getReachFactor() const { return reachFactor; }
+    const java::ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex> &getSonvv() const { return sonvv; }
+    java::ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex> &getSonvv() { return sonvv; }
+    void setSonvv(const java::ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex> &value) { sonvv = value; }
+    const java::ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> &getSonva() const { return sonva; }
+    java::ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> &getSonva() { return sonva; }
+    void setSonva(const java::ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> &value) { sonva = value; }
+    const java::ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> &getSonvb() const { return sonvb; }
+    java::ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> &getSonvb() { return sonvb; }
+    void setSonvb(const java::ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> &value) { sonvb = value; }
+    const java::ArrayList<_PolyhedralBoundedSolidEdge *> &getSonea() const { return sonea; }
+    java::ArrayList<_PolyhedralBoundedSolidEdge *> &getSonea() { return sonea; }
+    const java::ArrayList<_PolyhedralBoundedSolidEdge *> &getSoneb() const { return soneb; }
+    java::ArrayList<_PolyhedralBoundedSolidEdge *> &getSoneb() { return soneb; }
+    const java::ArrayList<_PolyhedralBoundedSolidFace *> &getSonfa() const { return sonfa; }
+    java::ArrayList<_PolyhedralBoundedSolidFace *> &getSonfa() { return sonfa; }
+    const java::ArrayList<_PolyhedralBoundedSolidFace *> &getSonfb() const { return sonfb; }
+    java::ArrayList<_PolyhedralBoundedSolidFace *> &getSonfb() { return sonfb; }
+    const java::ArrayList<_SetOperationCurveRay *> &getRays() const { return rays; }
+    java::ArrayList<_SetOperationCurveRay *> &getRays() { return rays; }
+    const java::HashMap<_PolyhedralBoundedSolidVertex *, bool> &getInsideByVertex() const { return insideByVertex; }
+    java::HashMap<_PolyhedralBoundedSolidVertex *, bool> &getInsideByVertex() { return insideByVertex; }
 };
 
 #endif

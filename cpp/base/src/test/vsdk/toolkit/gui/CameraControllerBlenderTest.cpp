@@ -22,8 +22,8 @@ const double EPSILON = 1.0e-9;
 KeyEvent key(int keycode, int modifierMask)
 {
     KeyEvent event;
-    event.keycode = keycode;
-    event.modifierMask = modifierMask;
+    event.setKeycode(keycode);
+    event.setModifierMask(modifierMask);
     return event;
 }
 

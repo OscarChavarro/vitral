@@ -38,8 +38,10 @@ class _PolyhedralBoundedSolidSplitterNullEdge : public _PolyhedralBoundedSolidOp
 private:
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext numericContext;
 
-public:
+private:
     _PolyhedralBoundedSolidEdge* e;
+
+public:
 
     // Only used by ArrayList
     _PolyhedralBoundedSolidSplitterNullEdge() : e(nullptr) {}
@@ -55,6 +57,8 @@ public:
     the right half edge. It never answers 0.
     */
     int compareTo(const _PolyhedralBoundedSolidSplitterNullEdge& other) const;
+
+    _PolyhedralBoundedSolidEdge *getE() const { return e; }
 };
 
 /**

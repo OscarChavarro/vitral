@@ -206,8 +206,8 @@ bool StepperMotorGuideCsgFixture::hasLoopWithFewerThanThreeDistinctEdges(
 {
     for ( int i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        for ( int j = 0; j < face->boundariesList.size(); j++ ) {
-            if ( face->boundariesList.get(j)->halfEdgesList.size() < 3 ) {
+        for ( int j = 0; j < face->getBoundariesList().size(); j++ ) {
+            if ( face->getBoundariesList().get(j)->getHalfEdgesList().size() < 3 ) {
                 return true;
             }
         }

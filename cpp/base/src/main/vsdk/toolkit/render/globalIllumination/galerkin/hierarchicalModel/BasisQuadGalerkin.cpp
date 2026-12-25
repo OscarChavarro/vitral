@@ -75,8 +75,7 @@ BasisQuadGalerkin::instance() {
             BasisQuadGalerkin::qg7,
             BasisQuadGalerkin::qg8,
             BasisQuadGalerkin::qg9
-        }, // Functions
-        {} // regularFilter (computed later)
+        } // Functions
     };
 
     return quadBasis;

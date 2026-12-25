@@ -17,7 +17,7 @@ class LightnessToneMapTest : public ::testing::Test {
 
     void SetUp() override
     {
-        context.referenceLuminance = 200.0;
+        context.setReferenceLuminance(200.0);
         toneMap.init(context);
         whiteRadiance = 200.0 / context.getColorSpace().getEfficacyInLumensPerWatt();
     }
@@ -82,7 +82,7 @@ TEST_F(LightnessToneMapTest, given_nothingToScale_when_scaleForDisplay_then_radi
     // Action
     const ColorRgb black = toneMap.scaleForDisplay(ColorRgb());
     const ColorRgb notInitialized = withoutContext.scaleForDisplay(color);
-    context.referenceLuminance = 0.0;
+    context.setReferenceLuminance(0.0);
     const ColorRgb withoutReference = toneMap.scaleForDisplay(color);
 
     // Assert

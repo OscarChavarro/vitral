@@ -430,14 +430,14 @@ void ProjectedLinesViewBuilder::addWireframe(ProjectedLineLayer* layer,
             if ( edge == nullptr ||
                  edge->getStartingVertexId() < 0 ||
                  edge->getEndingVertexId() < 0 ||
-                 edge->rightHalf == nullptr || edge->leftHalf == nullptr ||
-                 edge->rightHalf->startingVertex == nullptr ||
-                 edge->leftHalf->startingVertex == nullptr ) {
+                 edge->getRightHalf() == nullptr || edge->getLeftHalf() == nullptr ||
+                 edge->getRightHalf()->getStartingVertex() == nullptr ||
+                 edge->getLeftHalf()->getStartingVertex() == nullptr ) {
                 continue;
             }
             projector.addSegment(layer->getLines(), transform,
-                edge->rightHalf->startingVertex->position,
-                edge->leftHalf->startingVertex->position);
+                edge->getRightHalf()->getStartingVertex()->getPosition(),
+                edge->getLeftHalf()->getStartingVertex()->getPosition());
         }
         return;
     }
@@ -470,7 +470,7 @@ void ProjectedLinesViewBuilder::addPoints(ProjectedLineLayer* layer,
             _PolyhedralBoundedSolidVertex* vertex = vertices.get(i);
             if ( vertex != nullptr ) {
                 projector.addPoint(layer->getLines(),
-                                   transform.multiply(vertex->position));
+                                   transform.multiply(vertex->getPosition()));
             }
         }
         return;

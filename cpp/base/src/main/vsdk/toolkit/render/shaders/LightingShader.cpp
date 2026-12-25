@@ -24,13 +24,13 @@ static Vector3Dd computeBlinnPerturbedNormal(
     }
 
     Vector3Dd normalVariation =
-        CpuTextureSamplingConfig::sampleNormal(normalMap, info->u, 1.0 - info->v);
+        CpuTextureSamplingConfig::sampleNormal(normalMap, info->getU(), 1.0 - info->getV());
     if ( normalVariation.length() <= VSDK::EPSILON ) {
         return surfaceNormal;
     }
 
     Vector3Dd baseNormal = surfaceNormal.normalized();
-    Vector3Dd surfaceTangentU = (info->tangent.subtract(baseNormal.multiply(baseNormal.dotProduct(info->tangent)))).normalized();
+    Vector3Dd surfaceTangentU = (info->getTangent().subtract(baseNormal.multiply(baseNormal.dotProduct(info->getTangent())))).normalized();
     if ( surfaceTangentU.length() <= VSDK::EPSILON ) {
         return surfaceNormal;
     }
@@ -86,7 +86,7 @@ Shader::LocalShadingResult LightingShader::shadeLocal(
     const SurfaceAppearance& surface, TraceWorkspace* workspace)
 {
     SimpleMaterial* material = surface.getMaterial();
-    Vector3Dd surfaceNormal = info->normal;
+    Vector3Dd surfaceNormal = info->getNormal();
     if ( bumpMapEnabled ) {
         surfaceNormal = computeBlinnPerturbedNormal(info, surface.getNormalMap(), surfaceNormal);
     }
@@ -107,16 +107,16 @@ Shader::LocalShadingResult LightingShader::shadeLocal(
 
         Vector3Dd direction;
         double maxShadowDistance;
-        light->getDirectionAndDistance(info->point, &direction, &maxShadowDistance);
+        light->getDirectionAndDistance(info->getPoint(), &direction, &maxShadowDistance);
         if ( maxShadowDistance <= VSDK::EPSILON ) continue;
         double lx = direction.x();
         double ly = direction.y();
         double lz = direction.z();
 
         Vector3Dd shadowOrigin(
-            info->point.x() + VSDK::EPSILON * lx,
-            info->point.y() + VSDK::EPSILON * ly,
-            info->point.z() + VSDK::EPSILON * lz);
+            info->getPoint().x() + VSDK::EPSILON * lx,
+            info->getPoint().y() + VSDK::EPSILON * ly,
+            info->getPoint().z() + VSDK::EPSILON * lz);
         Ray shadowRay(shadowOrigin, Vector3Dd(lx, ly, lz));
 
         double attenuation = light->evaluateLightResponseFactor(&shadowRay);
@@ -134,7 +134,7 @@ Shader::LocalShadingResult LightingShader::shadeLocal(
             ColorRgb diffuse = material->getDiffuseReference();
             double dr = diffuse.r(), dg = diffuse.g(), db = diffuse.b();
             if ( textureEnabled && surface.getTexture() != 0 ) {
-                ColorRgb tc = CpuTextureSamplingConfig::sample(surface.getTexture(), info->u, 1 - info->v);
+                ColorRgb tc = CpuTextureSamplingConfig::sample(surface.getTexture(), info->getU(), 1 - info->getV());
                 dr *= tc.r(); dg *= tc.g(); db *= tc.b();
             }
 

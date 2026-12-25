@@ -10,10 +10,10 @@
 
 _ReaderPlyRecords* _ReaderPlyRecords::of(const _ReaderPlyHeader& header, java::InputStream& input)
 {
-    if ( header.format == _ReaderPlyHeader::ASCII ) {
+    if ( header.getFormat() == _ReaderPlyHeader::ASCII ) {
         return new _ReaderPlyAsciiRecords(input);
     }
-    return new _ReaderPlyBinaryRecords(input, header.format == _ReaderPlyHeader::BINARY_BIG_ENDIAN);
+    return new _ReaderPlyBinaryRecords(input, header.getFormat() == _ReaderPlyHeader::BINARY_BIG_ENDIAN);
 }
 
 _ReaderPlyRecords::~_ReaderPlyRecords()
@@ -22,9 +22,9 @@ _ReaderPlyRecords::~_ReaderPlyRecords()
 
 void _ReaderPlyRecords::skipList(const _ReaderPlyProperty& property)
 {
-    int count = readInt(property.countType);
+    int count = readInt(property.getCountType());
     for ( int i = 0; i < count && hasMore(); i++ ) {
-        skip(property.type);
+        skip(property.getType());
     }
 }
 
@@ -169,13 +169,13 @@ void _ReaderPlyBinaryRecords::skip(const java::String& type)
 
 void _ReaderPlyBinaryRecords::skipRest(const _ReaderPlyElement& element)
 {
-    for ( long int i = 0; i < element.properties.size(); i++ ) {
-        const _ReaderPlyProperty& property = element.properties.get(i);
-        if ( property.list ) {
+    for ( long int i = 0; i < element.getProperties().size(); i++ ) {
+        const _ReaderPlyProperty& property = element.getProperties().get(i);
+        if ( property.isList() ) {
             skipList(property);
         }
         else {
-            skip(property.type);
+            skip(property.getType());
         }
     }
 }

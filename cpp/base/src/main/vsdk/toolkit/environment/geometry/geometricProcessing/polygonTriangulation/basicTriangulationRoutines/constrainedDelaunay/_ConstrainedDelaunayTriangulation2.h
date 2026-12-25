@@ -205,8 +205,8 @@ public:
     stack.push(Edge(fh, i));
     while(!stack.isEmpty()) {
       const Edge edge = stack.pop();
-      const FaceHandle fh = edge.first;
-      const int i = edge.second;
+      const FaceHandle fh = edge.getFirst();
+      const int i = edge.getSecond();
       const FaceHandle fn = fh->neighbor(i);
       if ( fh->isConstrained(i) || ! testConflict(p,fn)) {
         boundary.add(Edge(fn, fn->index(fh)));
@@ -264,8 +264,8 @@ private:
 
     explicit PositionedEdge(const Edge& e)
       : edge(e)
-      , first(e.first->vertex(ccw(e.second))->point())
-      , second(e.first->vertex(cw(e.second))->point())
+      , first(e.getFirst()->vertex(ccw(e.getSecond()))->point())
+      , second(e.getFirst()->vertex(cw(e.getSecond()))->point())
     { }
 
     int compareTo(const PositionedEdge& other) const
@@ -314,8 +314,8 @@ public:
 
   // initialization of the set of edges to be flip
   for (long k = 0; k < edges.size(); ++k) {
-    f=edges.get(k).first;
-    i=edges.get(k).second;
+    f=edges.get(k).getFirst();
+    i=edges.get(k).getSecond();
     if (isFlippable(f,i)) {
       edgeSet.add(canonicalEdge(f,i));
     }
@@ -323,8 +323,8 @@ public:
 
   // flip edges and updates the set of edges to be flipped
   while (!edgeSet.isEmpty()) {
-    f=edgeSet.first().edge.first;
-    indf=edgeSet.first().edge.second;
+    f=edgeSet.first().edge.getFirst();
+    indf=edgeSet.first().edge.getSecond();
 
     // erase from edgeSet the 4 edges of the wing of the edge to be
     // flipped (the first one), i.e. the edges of the faces f and
@@ -339,7 +339,7 @@ public:
     e[3]= Edge(ni,ccw(indn));
 
     for(i=0;i<4;i++) {
-      edgeSet.remove(canonicalEdge(e[i].first,e[i].second));
+      edgeSet.remove(canonicalEdge(e[i].getFirst(),e[i].getSecond()));
     }
 
     // here is the flip
@@ -353,8 +353,8 @@ public:
     e[3]= Edge(ni,cw(indn));
 
     for(i=0;i<4;i++) {
-      if (isFlippable(e[i].first,e[i].second)) {
-        edgeSet.add(canonicalEdge(e[i].first,e[i].second));
+      if (isFlippable(e[i].getFirst(),e[i].getSecond())) {
+        edgeSet.add(canonicalEdge(e[i].getFirst(),e[i].getSecond()));
       }
     }
   }
@@ -470,8 +470,8 @@ flipSuspectEdgesWithStack(FaceHandle f , int i)
 
   while(! edges.isEmpty()){
     const Edge e = edges.peekFirst();
-    f = e.first;
-    i = e.second;
+    f = e.getFirst();
+    i = e.getSecond();
 
     FaceHandle ni = f->neighbor(i);
     flip(f,i);

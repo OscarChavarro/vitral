@@ -77,7 +77,7 @@ KeyEvent keyEvent(char unicode)
 {
     KeyEvent event;
 
-    event.unicodeId = unicode;
+    event.setUnicodeId(unicode);
     return event;
 }
 
@@ -85,7 +85,7 @@ KeyEvent keyCode(int keycode)
 {
     KeyEvent event;
 
-    event.keycode = keycode;
+    event.setKeycode(keycode);
     return event;
 }
 

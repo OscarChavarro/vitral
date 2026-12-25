@@ -14,7 +14,7 @@ namespace {
 KeyEvent key(int keycode)
 {
     KeyEvent event;
-    event.keycode = keycode;
+    event.setKeycode(keycode);
     return event;
 }
 

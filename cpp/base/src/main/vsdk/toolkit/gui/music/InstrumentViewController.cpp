@@ -286,7 +286,7 @@ bool InstrumentViewController::processMouseWheelEvent(const MouseEvent &e)
 
 bool InstrumentViewController::processKeyPressedEvent(const KeyEvent &e)
 {
-    switch (e.keycode)
+    switch (e.getKeycode())
     {
     case KeyEvent::KEY_LEFT:
         view.moveTypingOctave(-1);

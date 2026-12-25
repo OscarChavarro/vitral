@@ -41,9 +41,9 @@ twoSquares(GalerkinTestScene *scene, GalerkinSolver *solver, double distance, Ga
     }
     scene->groupFaces(1);
     scene->bind(solver);
-    solver->getState()->basisType = basis;
-    solver->getState()->clustered = 0;
-    solver->getState()->exactVisibility = 0;
+    solver->getState()->setBasisType(basis);
+    solver->getState()->setClustered(0);
+    solver->getState()->setExactVisibility(0);
     solver->initialize();
 }
 
@@ -59,7 +59,7 @@ linkOf(GalerkinSolver *solver, int receiver, int source, double epsilon) {
     link->setNumberOfBasisFunctionsOnReceiver(receiverElement->getBasisSize());
     link->setNumberOfBasisFunctionsOnSource(sourceElement->getBasisSize());
     FormFactorStrategy::computeAreaToAreaFormFactorVisibility(
-        state->getVisibilityWorkspace(), state->formFactorWorkspace, state->getSceneWorld(), true, false,
+        state->getVisibilityWorkspace(), state->getFormFactorWorkspace(), state->getSceneWorld(), true, false,
         link, state, epsilon);
     return link;
 }
@@ -148,7 +148,7 @@ TEST(FormFactorStrategyTest, nodesNearerThanTheToleranceDoNotInteract) {
         GalerkinSolver solver;
         twoSquares(&scene, &solver, 1, GalerkinBasisType::GALERKIN_CONSTANT, M_PI);
         if ( deferred == 1 ) {
-            solver.getState()->formFactorWorkspace->setDeferredNodesTooClose(&pairs);
+            solver.getState()->getFormFactorWorkspace()->setDeferredNodesTooClose(&pairs);
         }
 
         // Act

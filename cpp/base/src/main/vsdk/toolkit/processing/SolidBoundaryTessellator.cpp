@@ -43,13 +43,13 @@ bool SolidBoundaryTessellator::isBorderNode(long int i, long int j, long int k) 
 
 void SolidBoundaryTessellator::classifyNodesByPoints(long int j, long int k)
 {
-    report.pointClassifiedLines++;
+    report.setPointClassifiedLines(report.getPointClassifiedLines() + 1);
     for (long int i = 1; i < nodeCounts[0] - 1; i++) {
         const Vector3Dd p = nodePoint(i, j, k);
         GeometryContainment c = body.classifyPoint(p, 0);
         if (c == GeometryContainment::Unsupported) c = body.classifyPointCertified(p, 0);
         if (c == GeometryContainment::Inside) inside.get(nodeIndex(i, j, k)) = INSIDE_NODE;
-        else if (c != GeometryContainment::Outside && c != GeometryContainment::Boundary) report.unknownNodes++;
+        else if (c != GeometryContainment::Outside && c != GeometryContainment::Boundary) report.setUnknownNodes(report.getUnknownNodes() + 1);
     }
 }
 
@@ -67,16 +67,16 @@ bool SolidBoundaryTessellator::classifyNodes()
             const RaySolidQueryStatus status =
                 body.classifyRay(line, RayCrossingQuery(0, length), classification);
             if (status != RaySolidQueryStatus::Supported ||
-                classification.insideSegments.size() != classification.boundaries.size() + 1) {
+                classification.getInsideSegments().size() != classification.getBoundaries().size() + 1) {
                 classifyNodesByPoints(j, k);
                 continue;
             }
             long int segment = 0;
             for (long int i = 1; i < nodeCounts[0] - 1; i++) {
                 const double t = i*cellSize;
-                while (segment < classification.boundaries.size() &&
-                    classification.boundaries.get(segment).t < t) segment++;
-                if (classification.insideSegments.get(segment)) inside.get(nodeIndex(i, j, k)) = INSIDE_NODE;
+                while (segment < classification.getBoundaries().size() &&
+                    classification.getBoundaries().get(segment).getT() < t) segment++;
+                if (classification.getInsideSegments().get(segment)) inside.get(nodeIndex(i, j, k)) = INSIDE_NODE;
             }
         }
     }
@@ -98,7 +98,7 @@ bool SolidBoundaryTessellator::firstHit(const Vector3Dd& from, const Vector3Dd& 
     hit.setRay(hitRay);
     body.doExtraInformation(hitRay, distance, &hit);
     point = from.add(ray.getDirection().multiply(distance));
-    normal = hit.normal;
+    normal = hit.getNormal();
     const double size = normal.length();
     if (!(size > 0) || !java::Double::isFinite(size)) return false;
     normal = normal.multiply(1.0/size);
@@ -120,18 +120,18 @@ int SolidBoundaryTessellator::crossing(int axis, long int i, long int j, long in
     Vector3Dd point, normal;
     if (firstHit(outer, inward, cellSize*(1 + 1e-9), point, normal)) {
         if (normal.dotProduct(inward) > 0) normal = normal.multiply(-1);
-        report.exactCrossings++;
+        report.setExactCrossings(report.getExactCrossings() + 1);
     }
     else if (outerIsBorder) {
         // The solid continues beyond the region: close it at the inner node.
         point = inner;
         normal = inward.multiply(-1);
-        report.regionCrossings++;
+        report.setRegionCrossings(report.getRegionCrossings() + 1);
     }
     else {
         point = a.add(b).multiply(0.5);
         normal = inward.multiply(-1);
-        report.midpointCrossings++;
+        report.setMidpointCrossings(report.getMidpointCrossings() + 1);
     }
     const int index = (int)crossingPoints.size();
     crossingPoints.add(point);
@@ -186,8 +186,8 @@ int SolidBoundaryTessellator::cellVertex(long int i, long int j, long int k)
         }
     }
     else normal = Vector3Dd(0, 0, 1);
-    if (projected) report.boundaryVertices++;
-    else report.cellVertices++;
+    if (projected) report.setBoundaryVertices(report.getBoundaryVertices() + 1);
+    else report.setCellVertices(report.getCellVertices() + 1);
     const int index = (int)vertexPoints.size();
     vertexPoints.add(point);
     vertexNormals.add(normal);
@@ -291,9 +291,9 @@ TriangleMesh* SolidBoundaryTessellator::tessellate(const SceneSolid& body,
         long int cells = (long int)std::ceil(extent[a]/tessellator.cellSize - 1e-9);
         if (cells < 1) cells = 1;
         tessellator.nodeCounts[a] = cells + 3;
-        report.nodeCounts[a] = tessellator.nodeCounts[a];
+        report.getNodeCounts()[a] = tessellator.nodeCounts[a];
     }
-    report.cellSize = tessellator.cellSize;
+    report.setCellSize(tessellator.cellSize);
     tessellator.origin = Vector3Dd(low.x() - tessellator.cellSize, low.y() - tessellator.cellSize,
         low.z() - tessellator.cellSize);
     tessellator.classifyNodes();
@@ -308,6 +308,6 @@ TriangleMesh* SolidBoundaryTessellator::tessellate(const SceneSolid& body,
     tessellator.cellVertices.ensureCapacity(cells);
     for (long int c = 0; c < cells; c++) tessellator.cellVertices.add(-1);
     for (int a = 0; a < 3; a++) tessellator.emitQuads(a);
-    report.triangles = tessellator.triangleIndices.size()/3;
+    report.setTriangles(tessellator.triangleIndices.size()/3);
     return tessellator.buildMesh();
 }

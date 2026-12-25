@@ -4,7 +4,7 @@
 bool ShadersKeyboardInteractionTechniques::processPressed(const KeyEvent& event, ShadersModel* model, Actions* actions)
 {
     if (model == 0) return false;
-    if (event.keycode == KeyEvent::KEY_ESC) {
+    if (event.getKeycode() == KeyEvent::KEY_ESC) {
         if (actions) actions->requestExit();
         return false;
     }
@@ -14,7 +14,7 @@ bool ShadersKeyboardInteractionTechniques::processPressed(const KeyEvent& event,
     if (model->qualityController->processKeyPressedEvent(event)) repaint = true;
 
     Vector3Dd lp = model->light->getPosition();
-    switch (event.keycode) {
+    switch (event.getKeycode()) {
         case KeyEvent::KEY_h:
         case KeyEvent::KEY_H: model->toggleShowHud(); repaint = true; break;
         case KeyEvent::KEY_l:
@@ -73,7 +73,7 @@ bool ShadersKeyboardInteractionTechniques::processPressedForApp(
     ShaderOperationMode* renderingMode,
     Actions* actions)
 {
-    if (event.keycode == KeyEvent::KEY_ESC) {
+    if (event.getKeycode() == KeyEvent::KEY_ESC) {
         if (actions) actions->requestExit();
         return false;
     }
@@ -83,7 +83,7 @@ bool ShadersKeyboardInteractionTechniques::processPressedForApp(
     if (qualityController && qualityController->processKeyPressedEvent(event)) repaint = true;
 
     Vector3Dd lp = light ? light->getPosition() : Vector3Dd(0, 0, 0);
-    switch (event.keycode) {
+    switch (event.getKeycode()) {
         case KeyEvent::KEY_h:
         case KeyEvent::KEY_H: if (showHud) *showHud = !*showHud; repaint = true; break;
         case KeyEvent::KEY_l:

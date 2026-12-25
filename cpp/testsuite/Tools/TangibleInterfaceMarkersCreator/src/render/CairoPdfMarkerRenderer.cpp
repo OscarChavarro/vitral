@@ -25,14 +25,14 @@ Polygon2D* CairoPdfMarkerRenderer::buildRect(double xMm, double yMm, double wMm,
 
 void CairoPdfMarkerRenderer::appendPolygonPathMm(cairo_t* cr, const Polygon2D& polygon) const
 {
-    for (long i = 0; i < polygon.loops.size(); ++i) {
-        _Polygon2DContour* loop = polygon.loops.get(i);
-        if (!loop || loop->vertices.size() <= 0) continue;
-        const Vertex2D first = loop->vertices.get(0);
-        cairo_move_to(cr, mmToPt(first.x), mmToPt(first.y));
-        for (long j = 1; j < loop->vertices.size(); ++j) {
-            const Vertex2D p = loop->vertices.get(j);
-            cairo_line_to(cr, mmToPt(p.x), mmToPt(p.y));
+    for (long i = 0; i < polygon.getLoops().size(); ++i) {
+        _Polygon2DContour* loop = polygon.getLoops().get(i);
+        if (!loop || loop->getVertices().size() <= 0) continue;
+        const Vertex2D first = loop->getVertices().get(0);
+        cairo_move_to(cr, mmToPt(first.getX()), mmToPt(first.getY()));
+        for (long j = 1; j < loop->getVertices().size(); ++j) {
+            const Vertex2D p = loop->getVertices().get(j);
+            cairo_line_to(cr, mmToPt(p.getX()), mmToPt(p.getY()));
         }
         cairo_close_path(cr);
     }

@@ -13,15 +13,20 @@ The triangles of a 3DS mesh that use a material, as a
 C++ port of Java's `vsdk.toolkit.io.geometry._Reader3dsMaterialMapping`.
 */
 class _Reader3dsMaterialMapping {
-public:
+private:
     java::String materialName;
     java::ArrayList<int> triangles;
+
+public:
 
     _Reader3dsMaterialMapping();
 
     /// Reads the mapping of the chunk; answers a `PersistenceStatus`
     static int read(const _Reader3dsChunk& chunk,
                     _Reader3dsMaterialMapping* outMapping);
+
+    const java::String &getMaterialName() const { return materialName; }
+    const java::ArrayList<int> &getTriangles() const { return triangles; }
 };
 
 #endif

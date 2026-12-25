@@ -61,9 +61,9 @@ TEST(PlanarClippingTest, makeCounterClockwiseReversesOnlyClockwisePolygons) {
     PlanarClipping::makeCounterClockwise(&clockwise);
 
     // Assert
-    EXPECT_DOUBLE_EQ(2.0, polygon.get(1).x);
+    EXPECT_DOUBLE_EQ(2.0, polygon.get(1).x());
     EXPECT_DOUBLE_EQ(2.0, PlanarClipping::doubleSignedArea(clockwise));
-    EXPECT_DOUBLE_EQ(2.0, clockwise.get(0).x);
+    EXPECT_DOUBLE_EQ(2.0, clockwise.get(0).x());
 }
 
 TEST(PlanarClippingTest, clipSegmentToConvexKeepsThePartInside) {
@@ -77,10 +77,10 @@ TEST(PlanarClippingTest, clipSegmentToConvexKeepsThePartInside) {
 
     // Assert
     EXPECT_TRUE(kept);
-    EXPECT_NEAR(0.0, a.x, TOLERANCE);
-    EXPECT_NEAR(1.0, b.x, TOLERANCE);
-    EXPECT_NEAR(0.25, a.y, TOLERANCE);
-    EXPECT_NEAR(0.25, b.y, TOLERANCE);
+    EXPECT_NEAR(0.0, a.x(), TOLERANCE);
+    EXPECT_NEAR(1.0, b.x(), TOLERANCE);
+    EXPECT_NEAR(0.25, a.y(), TOLERANCE);
+    EXPECT_NEAR(0.25, b.y(), TOLERANCE);
 }
 
 TEST(PlanarClippingTest, clipSegmentToConvexRejectsSegmentsOutside) {
@@ -112,8 +112,8 @@ TEST(PlanarClippingTest, clipSegmentToConvexIgnoresRepeatedVerticesAndWidensByTh
 
     // Assert
     EXPECT_TRUE(kept);
-    EXPECT_NEAR(-0.125, a.y, TOLERANCE);
-    EXPECT_NEAR(1.125, b.y, TOLERANCE);
+    EXPECT_NEAR(-0.125, a.y(), TOLERANCE);
+    EXPECT_NEAR(1.125, b.y(), TOLERANCE);
 }
 
 TEST(PlanarClippingTest, clipToConvexGivesTheIntersection) {
@@ -126,8 +126,8 @@ TEST(PlanarClippingTest, clipToConvexGivesTheIntersection) {
     // Assert
     EXPECT_NEAR(0.5, PlanarClipping::doubleSignedArea(clipped), TOLERANCE);
     for ( int i = 0; i < clipped.size(); i++ ) {
-        EXPECT_TRUE(clipped.get(i).x >= 0.5 - TOLERANCE && clipped.get(i).x <= 1.0 + TOLERANCE);
-        EXPECT_TRUE(clipped.get(i).y >= 0.5 - TOLERANCE && clipped.get(i).y <= 1.0 + TOLERANCE);
+        EXPECT_TRUE(clipped.get(i).x() >= 0.5 - TOLERANCE && clipped.get(i).x() <= 1.0 + TOLERANCE);
+        EXPECT_TRUE(clipped.get(i).y() >= 0.5 - TOLERANCE && clipped.get(i).y() <= 1.0 + TOLERANCE);
     }
 }
 
@@ -201,10 +201,10 @@ TEST(PlanarClippingTest, clipSegmentToClosedPolygonSkipsTheHole) {
 
     // Assert: from the start of the segment to its end
     ASSERT_EQ(4, pieces.size());
-    EXPECT_NEAR(4.0, pieces.get(0).x, TOLERANCE);
-    EXPECT_NEAR(3.0, pieces.get(1).x, TOLERANCE);
-    EXPECT_NEAR(1.0, pieces.get(2).x, TOLERANCE);
-    EXPECT_NEAR(0.0, pieces.get(3).x, TOLERANCE);
+    EXPECT_NEAR(4.0, pieces.get(0).x(), TOLERANCE);
+    EXPECT_NEAR(3.0, pieces.get(1).x(), TOLERANCE);
+    EXPECT_NEAR(1.0, pieces.get(2).x(), TOLERANCE);
+    EXPECT_NEAR(0.0, pieces.get(3).x(), TOLERANCE);
 }
 
 TEST(PlanarClippingTest, clipSegmentToClosedPolygonJoinsThePartsOfASegmentInside) {
@@ -223,8 +223,8 @@ TEST(PlanarClippingTest, clipSegmentToClosedPolygonJoinsThePartsOfASegmentInside
 
     // Assert
     ASSERT_EQ(2, pieces.size());
-    EXPECT_NEAR(0.25, pieces.get(0).x, TOLERANCE);
-    EXPECT_NEAR(1.75, pieces.get(1).x, TOLERANCE);
+    EXPECT_NEAR(0.25, pieces.get(0).x(), TOLERANCE);
+    EXPECT_NEAR(1.75, pieces.get(1).x(), TOLERANCE);
     EXPECT_EQ(0, none.size());
 }
 
@@ -242,7 +242,7 @@ TEST(PlanarClippingTest, copyPolygonDropsTheLoopsWithoutArea) {
     PlanarClipping::copyPolygon(source, &target);
 
     // Assert
-    EXPECT_EQ(2, target.loops.size());
+    EXPECT_EQ(2, target.getLoops().size());
     EXPECT_EQ(1, PlanarClipping::classifyPoint(target, Vector2Dd(0.5, 2), TOLERANCE));
     EXPECT_EQ(-1, PlanarClipping::classifyPoint(target, Vector2Dd(2, 2), TOLERANCE));
 }
@@ -282,9 +282,9 @@ TEST(PlanarClippingTest, sanitizePolygonMergesVerticesAndDropsSlivers) {
     PlanarClipping::sanitizePolygon(source, 1.0e-7, 1.0e-5, &target);
 
     // Assert
-    ASSERT_EQ(2, target.loops.size());
-    EXPECT_EQ(4, target.loops.get(0)->vertices.size());
-    EXPECT_EQ(4, target.loops.get(1)->vertices.size());
+    ASSERT_EQ(2, target.getLoops().size());
+    EXPECT_EQ(4, target.getLoops().get(0)->getVertices().size());
+    EXPECT_EQ(4, target.getLoops().get(1)->getVertices().size());
     EXPECT_EQ(1, PlanarClipping::classifyPoint(target, Vector2Dd(2, 2), TOLERANCE));
     EXPECT_EQ(1, PlanarClipping::classifyPoint(target, Vector2Dd(20.5, 0.5), TOLERANCE));
 }
@@ -318,6 +318,6 @@ TEST(PlanarClippingTest, convexHullOfTwoPointsIsBothInOrder) {
 
     // Assert
     ASSERT_EQ(2, hull.size());
-    EXPECT_DOUBLE_EQ(0.0, hull.get(0).y);
-    EXPECT_DOUBLE_EQ(1.0, hull.get(1).y);
+    EXPECT_DOUBLE_EQ(0.0, hull.get(0).y());
+    EXPECT_DOUBLE_EQ(1.0, hull.get(1).y());
 }

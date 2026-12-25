@@ -23,8 +23,8 @@ TEST(SphereTest, FirstHitCrossingsAndDetailUseSameParameter) {
     // Assert
     ASSERT_TRUE(intersects);
     EXPECT_DOUBLE_EQ(1, hit.getHitDistance());
-    EXPECT_DOUBLE_EQ(-1, hit.point.x());
-    EXPECT_DOUBLE_EQ(-1, hit.normal.x());
+    EXPECT_DOUBLE_EQ(-1, hit.getPoint().x());
+    EXPECT_DOUBLE_EQ(-1, hit.getNormal().x());
     ASSERT_NE(nullptr, hit.getRay());
     EXPECT_DOUBLE_EQ(2, hit.getRay()->getDirection().x());
     ASSERT_EQ(2L, crossings.roots.size());
@@ -47,8 +47,8 @@ TEST(SphereTest, InteriorExitAndClippedFarRoot) {
     // Assert
     ASSERT_TRUE(intersects1);
     EXPECT_DOUBLE_EQ(0.5, hit.getHitDistance());
-    EXPECT_DOUBLE_EQ(1, hit.point.x());
-    EXPECT_DOUBLE_EQ(1, hit.normal.x());
+    EXPECT_DOUBLE_EQ(1, hit.getPoint().x());
+    EXPECT_DOUBLE_EQ(1, hit.getNormal().x());
 
     // Action
     ray = ray.withOrigin(Vector3Dd(-3,0,0));
@@ -59,7 +59,7 @@ TEST(SphereTest, InteriorExitAndClippedFarRoot) {
     EXPECT_TRUE(intersects2);
     ASSERT_TRUE(intersects3);
     EXPECT_DOUBLE_EQ(2, hit.getHitDistance());
-    EXPECT_DOUBLE_EQ(1, hit.point.x());
+    EXPECT_DOUBLE_EQ(1, hit.getPoint().x());
 
     // Action
     const bool intersects4 = sphere.doIntersectionFirstHit(ray, RayCrossingQuery(1.25,1.75), &hit);
@@ -116,8 +116,8 @@ TEST(SphereTest, SceneFastPathAndDetailAgreeForAffineRay) {
     ASSERT_TRUE(intersects2);
     EXPECT_DOUBLE_EQ(1, distance.getHitDistance());
     EXPECT_DOUBLE_EQ(distance.getHitDistance(), detail.getHitDistance());
-    EXPECT_DOUBLE_EQ(9, detail.point.x());
-    EXPECT_DOUBLE_EQ(-1, detail.normal.x());
+    EXPECT_DOUBLE_EQ(9, detail.getPoint().x());
+    EXPECT_DOUBLE_EQ(-1, detail.getNormal().x());
     ASSERT_NE(nullptr, detail.getRay());
     EXPECT_DOUBLE_EQ(2, detail.getRay()->getDirection().x());
 
@@ -131,7 +131,7 @@ TEST(SphereTest, SceneFastPathAndDetailAgreeForAffineRay) {
     ASSERT_TRUE(intersects4);
     EXPECT_DOUBLE_EQ(0.5, distance.getHitDistance());
     EXPECT_DOUBLE_EQ(distance.getHitDistance(), detail.getHitDistance());
-    EXPECT_DOUBLE_EQ(11, detail.point.x());
+    EXPECT_DOUBLE_EQ(11, detail.getPoint().x());
 }
 
 TEST(SphereTest, NegativeNonuniformScalePreservesWorldParameter) {
@@ -150,8 +150,8 @@ TEST(SphereTest, NegativeNonuniformScalePreservesWorldParameter) {
     // Assert
     ASSERT_TRUE(intersects1);
     EXPECT_DOUBLE_EQ(2, hit.getHitDistance());
-    EXPECT_DOUBLE_EQ(8, hit.point.x());
-    EXPECT_DOUBLE_EQ(-1, hit.normal.x());
+    EXPECT_DOUBLE_EQ(8, hit.getPoint().x());
+    EXPECT_DOUBLE_EQ(-1, hit.getNormal().x());
     ASSERT_NE(nullptr, hit.getRay());
     EXPECT_DOUBLE_EQ(2, hit.getRay()->getDirection().x());
 
@@ -162,8 +162,8 @@ TEST(SphereTest, NegativeNonuniformScalePreservesWorldParameter) {
     // Assert
     ASSERT_TRUE(intersects2);
     EXPECT_DOUBLE_EQ(1, hit.getHitDistance());
-    EXPECT_DOUBLE_EQ(12, hit.point.x());
-    EXPECT_DOUBLE_EQ(1, hit.normal.x());
+    EXPECT_DOUBLE_EQ(12, hit.getPoint().x());
+    EXPECT_DOUBLE_EQ(1, hit.getNormal().x());
 }
 
 TEST(SphereTest, InwardShadowBiasFindsTheAnalyticExit) {
@@ -234,8 +234,8 @@ RayHit sphereHitToward(const Vector3Dd& direction) {
 void sphereUvToward(const Vector3Dd& direction, double* u, double* v) {
     RayHit hit = sphereHitToward(direction);
     ASSERT_NE(hit.getAvailableDetailMask() & RayHit::DETAIL_UV, 0);
-    *u = hit.u - java::Math::floor(hit.u);
-    *v = hit.v;
+    *u = hit.getU() - java::Math::floor(hit.getU());
+    *v = hit.getV();
 }
 
 }

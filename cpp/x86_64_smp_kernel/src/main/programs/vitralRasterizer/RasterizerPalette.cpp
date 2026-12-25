@@ -2,7 +2,7 @@
 
 void
 RasterizerPalette::makePalette(int colors, Dithering::Palette *pal) {
-    pal->count = colors;
+    pal->setCount(colors);
     if (colors > 256) {
       return;
     }
@@ -33,9 +33,9 @@ RasterizerPalette::makePalette(int colors, Dithering::Palette *pal) {
         } else {
             r = g = b = i ? 63 : 0;
         }
-        pal->rgb[i * 3] = r;
-        pal->rgb[i * 3 + 1] = g;
-        pal->rgb[i * 3 + 2] = b;
+        pal->getRgb()[i * 3] = r;
+        pal->getRgb()[i * 3 + 1] = g;
+        pal->getRgb()[i * 3 + 2] = b;
     }
 }
 
@@ -56,12 +56,12 @@ RasterizerPalette::methodOf(ColorMode colorMode) {
 
 ColorMode
 RasterizerPalette::nextColorMode(ColorMode colorMode, const Dithering::Palette *standard) {
-    if (standard->count == 65536) {
+    if (standard->getCount() == 65536) {
         return colorMode == ColorMode::NEAREST ? ColorMode::ORDERED_DITHERED_STANDARD_PALETTE : ColorMode::NEAREST;
     }
     do {
         colorMode = static_cast<ColorMode>((static_cast<int>(colorMode) + 1) % static_cast<int>(ColorMode::COLOR_MODES));
-    } while (usesOptimizedPalette(colorMode) && standard->count != 256);
+    } while (usesOptimizedPalette(colorMode) && standard->getCount() != 256);
     return colorMode;
 }
 

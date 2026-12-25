@@ -111,19 +111,19 @@ _RayPickIntervals::validate(const Ray& ray, const RayCrossingQuery& query)
 {
     const Vector3Dd& p = ray.getOrigin();
     const Vector3Dd& d = ray.getDirection();
-    if ( java::Double::isNaN(query.minT) || java::Double::isNaN(query.maxT) ||
-         query.minT > query.maxT ||
-         !java::Double::isFinite(query.minimumChordSquared) ||
-         query.minimumChordSquared < 0 ||
-         java::Double::isNaN(query.minimumExteriorApproach) ||
+    if ( java::Double::isNaN(query.getMinT()) || java::Double::isNaN(query.getMaxT()) ||
+         query.getMinT() > query.getMaxT() ||
+         !java::Double::isFinite(query.getMinimumChordSquared()) ||
+         query.getMinimumChordSquared() < 0 ||
+         java::Double::isNaN(query.getMinimumExteriorApproach()) ||
          !java::Double::isFinite(p.x()) || !java::Double::isFinite(p.y()) ||
          !java::Double::isFinite(p.z()) || !java::Double::isFinite(d.x()) ||
          !java::Double::isFinite(d.y()) || !java::Double::isFinite(d.z()) ||
          (d.x() == 0 && d.y() == 0 && d.z() == 0) ) {
         return RayFirstHitStatus::InvalidInput;
     }
-    if ( query.minimumChordSquared != 0 ||
-         query.minimumExteriorApproach != java::Double::NEGATIVE_INFINITY ) {
+    if ( query.getMinimumChordSquared() != 0 ||
+         query.getMinimumExteriorApproach() != java::Double::NEGATIVE_INFINITY ) {
         return RayFirstHitStatus::Unsupported;
     }
     return RayFirstHitStatus::Hit;

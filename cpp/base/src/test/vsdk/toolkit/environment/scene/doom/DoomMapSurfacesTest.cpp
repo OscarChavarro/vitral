@@ -49,8 +49,8 @@ java::ArrayList<DoomSurface> DoomMapSurfacesTest::surfacesOf(const DoomMapSurfac
 void DoomMapSurfacesTest::expectCorner(const DoomSurface &wall, int corner, double z, double column, double row)
 {
     EXPECT_DOUBLE_EQ(z, wall.getVertices().get(corner).z()) << "corner " << corner;
-    EXPECT_DOUBLE_EQ(column, wall.getTexels().get(corner).x) << "corner " << corner;
-    EXPECT_DOUBLE_EQ(row, wall.getTexels().get(corner).y) << "corner " << corner;
+    EXPECT_DOUBLE_EQ(column, wall.getTexels().get(corner).x()) << "corner " << corner;
+    EXPECT_DOUBLE_EQ(row, wall.getTexels().get(corner).y()) << "corner " << corner;
 }
 
 TEST_F(DoomMapSurfacesTest, TheSurfacesOfASectorAreItsFlatsAndTheWallsThatFaceIt)
@@ -234,8 +234,8 @@ TEST_F(DoomMapSurfacesTest, FlatsAreAlignedToTheGridAndTheSkyIsNotDrawn)
     const DoomSurface &floor = floors.get(0);
     for (int i = 0; i < floor.getVertices().size(); i++)
     {
-        EXPECT_DOUBLE_EQ(floor.getVertices().get(i).x(), floor.getTexels().get(i).x);
-        EXPECT_DOUBLE_EQ(-floor.getVertices().get(i).y(), floor.getTexels().get(i).y);
+        EXPECT_DOUBLE_EQ(floor.getVertices().get(i).x(), floor.getTexels().get(i).x());
+        EXPECT_DOUBLE_EQ(-floor.getVertices().get(i).y(), floor.getTexels().get(i).y());
     }
     EXPECT_TRUE(floor.isFlat());
     delete images;

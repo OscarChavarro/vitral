@@ -96,12 +96,12 @@ namespace {
         for (long int f = 0; f < faces.size(); f++) {
             _PolyhedralBoundedSolidFace* face = faces.get(f);
 
-            if (face == nullptr || face->boundariesList.size() < 1) {
+            if (face == nullptr || face->getBoundariesList().size() < 1) {
                 continue;
             }
-            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(0);
+            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(0);
             _PolyhedralBoundedSolidHalfEdge* start =
-                loop != nullptr ? loop->boundaryStartHalfEdge : nullptr;
+                loop != nullptr ? loop->getBoundaryStartHalfEdge() : nullptr;
             java::ArrayList<Vector3Dd> polygon;
 
             if (start == nullptr) {
@@ -109,7 +109,7 @@ namespace {
             }
             _PolyhedralBoundedSolidHalfEdge* he = start;
             do {
-                polygon.add(he->startingVertex->position);
+                polygon.add(he->getStartingVertex()->getPosition());
                 he = he->next();
             } while (he != start && he != nullptr);
 

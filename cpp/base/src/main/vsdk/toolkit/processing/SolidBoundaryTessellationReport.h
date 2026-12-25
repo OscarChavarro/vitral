@@ -3,7 +3,7 @@
 
 // Resolution and accuracy of a SolidBoundaryTessellator mesh.
 class SolidBoundaryTessellationReport {
-public:
+private:
     // Side of the cubic cells of the sampling grid, in world units.
     double cellSize;
     // Grid nodes along x, y and z.
@@ -26,8 +26,31 @@ public:
     long int regionCrossings;
     long int triangles;
 
+public:
+
     SolidBoundaryTessellationReport();
     void clear();
+
+    double getCellSize() const { return cellSize; }
+    void setCellSize(double value) { cellSize = value; }
+    const long *getNodeCounts() const { return nodeCounts; }
+    long *getNodeCounts() { return nodeCounts; }
+    long getPointClassifiedLines() const { return pointClassifiedLines; }
+    void setPointClassifiedLines(long value) { pointClassifiedLines = value; }
+    long getUnknownNodes() const { return unknownNodes; }
+    void setUnknownNodes(long value) { unknownNodes = value; }
+    long getExactCrossings() const { return exactCrossings; }
+    void setExactCrossings(long value) { exactCrossings = value; }
+    long getMidpointCrossings() const { return midpointCrossings; }
+    void setMidpointCrossings(long value) { midpointCrossings = value; }
+    long getBoundaryVertices() const { return boundaryVertices; }
+    void setBoundaryVertices(long value) { boundaryVertices = value; }
+    long getCellVertices() const { return cellVertices; }
+    void setCellVertices(long value) { cellVertices = value; }
+    long getRegionCrossings() const { return regionCrossings; }
+    void setRegionCrossings(long value) { regionCrossings = value; }
+    long getTriangles() const { return triangles; }
+    void setTriangles(long value) { triangles = value; }
 };
 
 #endif

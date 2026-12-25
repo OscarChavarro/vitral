@@ -788,9 +788,9 @@ void VideoWindow::sendKeyboardKey(bool pressed, int key)
 
     const unsigned int character = getKeyCharacter(key);
     KeyEvent event;
-    event.keycode = key;
-    event.unicodeId = static_cast<char>(character < 128 ? character : 0);
-    event.modifierMask = getModifierMask();
+    event.setKeycode(key);
+    event.setUnicodeId(static_cast<char>(character < 128 ? character : 0));
+    event.setModifierMask(getModifierMask());
     queue.add(WindowEvent::key(pressed, event));
 }
 

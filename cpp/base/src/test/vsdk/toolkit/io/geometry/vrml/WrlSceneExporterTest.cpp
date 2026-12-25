@@ -846,8 +846,8 @@ TEST(WrlSceneExporterTest, PolygonsKeepTheirNormalsAndTextureCoordinates)
     EXPECT_FALSE(mesh->hasColors());
     for ( int i = 0; i < 5; i++ ) {
         expectNear(mesh->getNormal(i), Vector3Dd(directions[3 * i], directions[3 * i + 1], directions[3 * i + 2]));
-        EXPECT_NEAR(mesh->getUv(i).x, 0.25 * i, TOLERANCE);
-        EXPECT_NEAR(mesh->getUv(i).y, 1.0 - 0.25 * i, TOLERANCE);
+        EXPECT_NEAR(mesh->getUv(i).x(), 0.25 * i, TOLERANCE);
+        EXPECT_NEAR(mesh->getUv(i).y(), 1.0 - 0.25 * i, TOLERANCE);
     }
 }
 

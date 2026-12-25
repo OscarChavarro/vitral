@@ -14,10 +14,10 @@ static void expectList(const java::ArrayList<int> &expected, const _CircularDoub
         return;
     }
     for ( int i = 0; i < expected.size(); i++ ) {
-        ASSERT_EQ(node == list.getHead(), node->isHead);
-        ASSERT_EQ(node, node->next->previous);
-        ASSERT_EQ(expected.get(i), node->data);
-        node = node->next;
+        ASSERT_EQ(node == list.getHead(), node->isHead());
+        ASSERT_EQ(node, node->getNext()->getPrevious());
+        ASSERT_EQ(expected.get(i), node->getData());
+        node = node->getNext();
     }
     ASSERT_EQ(list.getHead(), node);
 }
@@ -52,9 +52,9 @@ TEST(_CircularDoubleLinkedListTest, given_randomOperations_when_applied_then_the
             if ( position < model.size() ) {
                 _DoubleLinkedListNode<int> *node = list.getHead();
                 for ( int j = 0; j < position; j++ ) {
-                    node = node->next;
+                    node = node->getNext();
                 }
-                ASSERT_EQ(i, list.insertBefore(i, node)->data);
+                ASSERT_EQ(i, list.insertBefore(i, node)->getData());
                 model.add((long)position, i);
             }
             break;

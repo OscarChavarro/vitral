@@ -31,7 +31,7 @@ int _Reader3dsMeshBuilder::read(const _Reader3dsChunk& meshChunk,
                                 TriangleMesh* outMesh, java::String* outProblem)
 {
     _Reader3dsMeshBuilder builder;
-    PersistenceElement* data = meshChunk.data;
+    PersistenceElement* data = meshChunk.getData();
     bool more = false;
 
     PersistenceLabel* label = data->startLabel(TRIANGLE_MESH_TYPE,
@@ -42,7 +42,7 @@ int _Reader3dsMeshBuilder::read(const _Reader3dsChunk& meshChunk,
         _Reader3dsChunk chunk;
         status = meshChunk.nextSubChunk(&chunk);
         if ( status == PERSISTENCE_OK ) {
-            switch ( chunk.id ) {
+            switch ( chunk.getId() ) {
               case _Reader3dsChunk::ID_VERTEX_LIST:
                 status = readVertices(chunk, &builder.positions);
                 break;
@@ -75,7 +75,7 @@ int _Reader3dsMeshBuilder::read(const _Reader3dsChunk& meshChunk,
 int _Reader3dsMeshBuilder::readVertices(const _Reader3dsChunk& chunk,
                                         java::ArrayList<double>* outPositions)
 {
-    PersistenceElement* data = chunk.data;
+    PersistenceElement* data = chunk.getData();
     int count = 0;
 
     PersistenceLabel* label = data->startLabel(VECTOR3_ARRAY_TYPE, "vertices");
@@ -101,7 +101,7 @@ int _Reader3dsMeshBuilder::readVertices(const _Reader3dsChunk& chunk,
 int _Reader3dsMeshBuilder::readTexCoords(const _Reader3dsChunk& chunk,
                                          java::ArrayList<double>* outUvs)
 {
-    PersistenceElement* data = chunk.data;
+    PersistenceElement* data = chunk.getData();
     int count = 0;
 
     PersistenceLabel* label = data->startLabel(VECTOR2_ARRAY_TYPE,
@@ -130,7 +130,7 @@ ignored) and the sub-chunks that give the material of the faces.
 */
 int _Reader3dsMeshBuilder::readTriangleList(const _Reader3dsChunk& chunk)
 {
-    PersistenceElement* data = chunk.data;
+    PersistenceElement* data = chunk.getData();
     bool more = false;
 
     PersistenceLabel* label = data->startLabel(INT_MATRIX_TYPE, "faces");
@@ -143,7 +143,7 @@ int _Reader3dsMeshBuilder::readTriangleList(const _Reader3dsChunk& chunk)
         _Reader3dsChunk subChunk;
         status = chunk.nextSubChunk(&subChunk);
         if ( status == PERSISTENCE_OK &&
-             subChunk.id == _Reader3dsChunk::ID_MATERIAL_MAPPING_TABLE ) {
+             subChunk.getId() == _Reader3dsChunk::ID_MATERIAL_MAPPING_TABLE ) {
             _Reader3dsMaterialMapping mapping;
             status = _Reader3dsMaterialMapping::read(subChunk, &mapping);
             if ( status == PERSISTENCE_OK ) {
@@ -164,7 +164,7 @@ int _Reader3dsMeshBuilder::readTriangleList(const _Reader3dsChunk& chunk)
 
 int _Reader3dsMeshBuilder::readFaces(const _Reader3dsChunk& chunk)
 {
-    PersistenceElement* data = chunk.data;
+    PersistenceElement* data = chunk.getData();
     int count = 0;
 
     int status = data->readUInt16LE(&count);
@@ -221,7 +221,7 @@ int _Reader3dsMeshBuilder::mappedTriangles() const
 {
     int count = 0;
     for ( long i = 0; i < mappings.size(); i++ ) {
-        count += (int)mappings.get(i).triangles.size();
+        count += (int)mappings.get(i).getTriangles().size();
     }
     return count;
 }
@@ -257,17 +257,17 @@ int _Reader3dsMeshBuilder::setTrianglesByMaterial(
     ordered.ensureCapacity(3L * mappedTriangles());
     for ( long i = 0; i < numMappings; i++ ) {
         const _Reader3dsMaterialMapping& mapping = mappings.get(i);
-        meshMaterials.add(materials->material(mapping.materialName));
-        Image* texture = materials->texture(mapping.materialName);
+        meshMaterials.add(materials->material(mapping.getMaterialName()));
+        Image* texture = materials->texture(mapping.getMaterialName());
         textures.add(texture);
-        for ( long j = 0; j < mapping.triangles.size(); j++ ) {
-            int triangle = mapping.triangles.get(j);
+        for ( long j = 0; j < mapping.getTriangles().size(); j++ ) {
+            int triangle = mapping.getTriangles().get(j);
             if ( triangle >= numTriangles ) {
                 for ( long k = 0; k < meshMaterials.size(); k++ ) {
                     delete meshMaterials.get(k);
                 }
                 *outProblem = java::String("3DS material \"") +
-                    mapping.materialName + "\" uses triangle " +
+                    mapping.getMaterialName() + "\" uses triangle " +
                     java::String::valueOf(triangle) + " of a mesh with " +
                     java::String::valueOf(numTriangles);
                 return _Reader3dsChunk::FORMAT_ERROR;

@@ -44,14 +44,14 @@ public:
                 // Deleted without running (`shutdownNow` drops the pending
                 // tasks): its future ends as Java's cancelled one does,
                 // instead of making `get` wait forever
-                pthread_mutex_lock(&state_->mutex);
-                if ( !state_->done ) {
-                    state_->failed = true;
-                    state_->errorMessage = "task was cancelled";
-                    state_->done = true;
-                    pthread_cond_broadcast(&state_->cond);
+                pthread_mutex_lock(&state_->getMutex());
+                if ( !state_->isDone() ) {
+                    state_->setFailed(true);
+                    state_->setErrorMessage("task was cancelled");
+                    state_->setDone(true);
+                    pthread_cond_broadcast(&state_->getCond());
                 }
-                pthread_mutex_unlock(&state_->mutex);
+                pthread_mutex_unlock(&state_->getMutex());
                 delete callable_;
                 state_->release();
             }
@@ -60,27 +60,27 @@ public:
             {
                 try {
                     T value = callable_->call();
-                    pthread_mutex_lock(&state_->mutex);
-                    state_->value = value;
-                    state_->done = true;
-                    pthread_cond_broadcast(&state_->cond);
-                    pthread_mutex_unlock(&state_->mutex);
+                    pthread_mutex_lock(&state_->getMutex());
+                    state_->setValue(value);
+                    state_->setDone(true);
+                    pthread_cond_broadcast(&state_->getCond());
+                    pthread_mutex_unlock(&state_->getMutex());
                 }
                 catch (const java::Throwable& e) {
-                    pthread_mutex_lock(&state_->mutex);
-                    state_->failed = true;
-                    state_->errorMessage = e.getMessage().c_str();
-                    state_->done = true;
-                    pthread_cond_broadcast(&state_->cond);
-                    pthread_mutex_unlock(&state_->mutex);
+                    pthread_mutex_lock(&state_->getMutex());
+                    state_->setFailed(true);
+                    state_->setErrorMessage(e.getMessage().c_str());
+                    state_->setDone(true);
+                    pthread_cond_broadcast(&state_->getCond());
+                    pthread_mutex_unlock(&state_->getMutex());
                 }
                 catch (...) {
-                    pthread_mutex_lock(&state_->mutex);
-                    state_->failed = true;
-                    state_->errorMessage = "unknown exception";
-                    state_->done = true;
-                    pthread_cond_broadcast(&state_->cond);
-                    pthread_mutex_unlock(&state_->mutex);
+                    pthread_mutex_lock(&state_->getMutex());
+                    state_->setFailed(true);
+                    state_->setErrorMessage("unknown exception");
+                    state_->setDone(true);
+                    pthread_cond_broadcast(&state_->getCond());
+                    pthread_mutex_unlock(&state_->getMutex());
                 }
                 delete callable_;
                 callable_ = nullptr;
@@ -89,12 +89,12 @@ public:
 
         TaskBase* task = new TaskImpl(callable, state);
         if ( !enqueue(task) ) {
-            pthread_mutex_lock(&state->mutex);
-            state->failed = true;
-            state->errorMessage = "executor rejected task";
-            state->done = true;
-            pthread_cond_broadcast(&state->cond);
-            pthread_mutex_unlock(&state->mutex);
+            pthread_mutex_lock(&state->getMutex());
+            state->setFailed(true);
+            state->setErrorMessage("executor rejected task");
+            state->setDone(true);
+            pthread_cond_broadcast(&state->getCond());
+            pthread_mutex_unlock(&state->getMutex());
             delete task;
         }
 

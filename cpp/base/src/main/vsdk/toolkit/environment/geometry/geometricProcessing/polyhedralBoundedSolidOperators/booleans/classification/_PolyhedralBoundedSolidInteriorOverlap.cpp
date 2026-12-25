@@ -104,9 +104,9 @@ void InteriorOverlap::addEdges(_PolyhedralBoundedSolidFace* face,
 {
     int i;
 
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+    for ( i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* he = start;
         if ( he == nullptr ) {
             continue;
@@ -116,8 +116,8 @@ void InteriorOverlap::addEdges(_PolyhedralBoundedSolidFace* face,
             if ( next == nullptr ) {
                 break;
             }
-            addCut(he->startingVertex->position,
-                next->startingVertex->position, origin, u, v, cuts);
+            addCut(he->getStartingVertex()->getPosition(),
+                next->getStartingVertex()->getPosition(), origin, u, v, cuts);
             he = next;
         } while ( he != start );
     }
@@ -138,10 +138,10 @@ void InteriorOverlap::addCutsOfFace(InfinitePlane* plane,
     int i;
     int j;
 
-    for ( i = 0; i < otherFace->boundariesList.size(); i++ ) {
+    for ( i = 0; i < otherFace->getBoundariesList().size(); i++ ) {
         _PolyhedralBoundedSolidLoop* loop =
-            otherFace->boundariesList.get(i);
-        _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+            otherFace->getBoundariesList().get(i);
+        _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* he = start;
         if ( he == nullptr ) {
             continue;
@@ -151,8 +151,8 @@ void InteriorOverlap::addCutsOfFace(InfinitePlane* plane,
             if ( next == nullptr ) {
                 break;
             }
-            Vector3Dd p = he->startingVertex->position;
-            Vector3Dd q = next->startingVertex->position;
+            Vector3Dd p = he->getStartingVertex()->getPosition();
+            Vector3Dd q = next->getStartingVertex()->getPosition();
             double dp = plane->pointDistance(p);
             double dq = plane->pointDistance(q);
             bool pOn = java::Math::abs(dp) <= eps;
@@ -375,12 +375,12 @@ C++ port note: the Java null answer is a false return value.
 bool InteriorOverlap::firstVertex(_PolyhedralBoundedSolidFace* face,
     Vector3Dd* out)
 {
-    if ( face->boundariesList.size() < 1 ||
-         face->boundariesList.get(0)->boundaryStartHalfEdge == nullptr ) {
+    if ( face->getBoundariesList().size() < 1 ||
+         face->getBoundariesList().get(0)->getBoundaryStartHalfEdge() == nullptr ) {
         return false;
     }
-    *out = face->boundariesList.get(0)->boundaryStartHalfEdge
-        ->startingVertex->position;
+    *out = face->getBoundariesList().get(0)->getBoundaryStartHalfEdge()
+        ->getStartingVertex()->getPosition();
     return true;
 }
 

@@ -48,9 +48,9 @@ PolyhedralBoundedSolid* PolyhedralBoundedSolidStructuralCopy::copy(
     for ( i = 0; i < source->getVerticesList().size(); i++ ) {
         _PolyhedralBoundedSolidVertex* v = source->getVerticesList().get(i);
         _PolyhedralBoundedSolidVertex* c = new _PolyhedralBoundedSolidVertex(
-            v->position, v->id);
+            v->getPosition(), v->getId());
         target->getVerticesList().add(c);
-        c->debugColor = v->debugColor;
+        c->setDebugColor(v->getDebugColor());
         if ( !vertices.containsKey(v) ) {
             vertexKeys.add(v);
         }
@@ -60,8 +60,8 @@ PolyhedralBoundedSolid* PolyhedralBoundedSolidStructuralCopy::copy(
         _PolyhedralBoundedSolidEdge* e = source->getEdgesList().get(i);
         _PolyhedralBoundedSolidEdge* c = new _PolyhedralBoundedSolidEdge();
         target->getEdgesList().add(c);
-        c->id = e->id;
-        c->debugColor = e->debugColor;
+        c->setId(e->getId());
+        c->setDebugColor(e->getDebugColor());
         if ( !edges.containsKey(e) ) {
             edgeKeys.add(e);
         }
@@ -70,39 +70,39 @@ PolyhedralBoundedSolid* PolyhedralBoundedSolidStructuralCopy::copy(
     for ( i = 0; i < source->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* f = source->getPolygonsList().get(i);
         _PolyhedralBoundedSolidFace* cf = new _PolyhedralBoundedSolidFace(
-            target, f->id);
+            target, f->getId());
         target->getPolygonsList().add(cf);
-        for ( j = 0; j < f->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* l = f->boundariesList.get(j);
+        for ( j = 0; j < f->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidLoop* l = f->getBoundariesList().get(j);
             _PolyhedralBoundedSolidLoop* cl = new _PolyhedralBoundedSolidLoop(
                 cf);
-            for ( k = 0; k < l->halfEdgesList.size(); k++ ) {
-                _PolyhedralBoundedSolidHalfEdge* he = l->halfEdgesList.get(k);
+            for ( k = 0; k < l->getHalfEdgesList().size(); k++ ) {
+                _PolyhedralBoundedSolidHalfEdge* he = l->getHalfEdgesList().get(k);
                 _PolyhedralBoundedSolidHalfEdge* ch =
                     new _PolyhedralBoundedSolidHalfEdge(
                         mapVertex(vertices, vertexKeys, target,
-                            he->startingVertex),
+                            he->getStartingVertex()),
                         cl);
-                ch->id = he->id;
-                ch->parentEdge = he->parentEdge == 0 ? 0 :
-                    mapEdge(edges, edgeKeys, target, he->parentEdge);
-                cl->halfEdgesList.add(ch);
+                ch->setId(he->getId());
+                ch->setParentEdge(he->getParentEdge() == 0 ? 0 :
+                    mapEdge(edges, edgeKeys, target, he->getParentEdge()));
+                cl->getHalfEdgesList().add(ch);
                 halfEdges.put(he, ch);
             }
-            cl->boundaryStartHalfEdge = lookup(halfEdges,
-                l->boundaryStartHalfEdge);
+            cl->setBoundaryStartHalfEdge(lookup(halfEdges,
+                l->getBoundaryStartHalfEdge()));
         }
     }
     for ( i = 0; i < edgeKeys.size(); i++ ) {
         _PolyhedralBoundedSolidEdge* key = edgeKeys.get(i);
         _PolyhedralBoundedSolidEdge* value = lookup(edges, key);
-        value->rightHalf = lookup(halfEdges, key->rightHalf);
-        value->leftHalf = lookup(halfEdges, key->leftHalf);
+        value->setRightHalf(lookup(halfEdges, key->getRightHalf()));
+        value->setLeftHalf(lookup(halfEdges, key->getLeftHalf()));
     }
     for ( i = 0; i < vertexKeys.size(); i++ ) {
         _PolyhedralBoundedSolidVertex* key = vertexKeys.get(i);
-        lookup(vertices, key)->emanatingHalfEdge = lookup(halfEdges,
-            key->emanatingHalfEdge);
+        lookup(vertices, key)->setEmanatingHalfEdge(lookup(halfEdges,
+            key->getEmanatingHalfEdge()));
     }
     target->setMaxVertexId(source->getMaxVertexId());
     target->setMaxFaceId(source->getMaxFaceId());
@@ -119,7 +119,7 @@ _PolyhedralBoundedSolidVertex* PolyhedralBoundedSolidStructuralCopy::mapVertex(
 {
     _PolyhedralBoundedSolidVertex* c = lookup(vertices, v);
     if ( c == 0 && v != 0 ) {
-        c = new _PolyhedralBoundedSolidVertex(v->position, v->id);
+        c = new _PolyhedralBoundedSolidVertex(v->getPosition(), v->getId());
         target->getVerticesList().add(c);
         if ( !vertices.containsKey(v) ) {
             vertexKeys.add(v);
@@ -140,7 +140,7 @@ _PolyhedralBoundedSolidEdge* PolyhedralBoundedSolidStructuralCopy::mapEdge(
     if ( c == 0 ) {
         c = new _PolyhedralBoundedSolidEdge();
         target->getEdgesList().add(c);
-        c->id = e->id;
+        c->setId(e->getId());
         if ( !edges.containsKey(e) ) {
             edgeKeys.add(e);
         }

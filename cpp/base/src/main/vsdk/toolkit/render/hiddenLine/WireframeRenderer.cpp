@@ -154,12 +154,12 @@ static void processBrep(SimpleBody* body, const Matrix4x4d& proj,
     Matrix4x4d M = body->getTransformationMatrix();
     for (size_t i = 0; i < static_cast<size_t>(brep->getEdgesList().size()); i++) {
         _PolyhedralBoundedSolidEdge* e = brep->getEdgesList().get(i);
-        if ( e == 0 || e->rightHalf == 0 || e->leftHalf == 0 ||
-             e->rightHalf->startingVertex == 0 || e->leftHalf->startingVertex == 0 ) {
+        if ( e == 0 || e->getRightHalf() == 0 || e->getLeftHalf() == 0 ||
+             e->getRightHalf()->getStartingVertex() == 0 || e->getLeftHalf()->getStartingVertex() == 0 ) {
             continue;
         }
-        Vector3Dd a = M.multiply(e->rightHalf->startingVertex->position);
-        Vector3Dd b = M.multiply(e->leftHalf->startingVertex->position);
+        Vector3Dd a = M.multiply(e->getRightHalf()->getStartingVertex()->getPosition());
+        Vector3Dd b = M.multiply(e->getLeftHalf()->getStartingVertex()->getPosition());
         Vector3Dd cp0, cp1;
         if ( clipLineCanonicVolume(a, b, camera, cp0, cp1) ) {
             addLine(lineSet, cp0, cp1, proj);

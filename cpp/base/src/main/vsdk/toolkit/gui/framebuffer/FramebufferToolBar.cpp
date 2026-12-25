@@ -61,7 +61,7 @@ FramebufferToolBar::prepareIcon(Button &button, int size) {
     for (long i = 0; i < count; i++) {
         button.shown.add(0);
     }
-    uint32_t face = theme.face;
+    uint32_t face = theme.getFace();
     for (int row = 0; row < h; row++) {
         for (int column = 0; column < w; column++) {
             uint32_t p = button.icon.get((long)row * button.iconHeight / h * button.iconWidth +
@@ -72,7 +72,7 @@ FramebufferToolBar::prepareIcon(Button &button, int size) {
                 uint32_t c = (p >> shift & 0xFF) * a + (face >> shift & 0xFF) * (255 - a);
                 rgb |= (c / 255) << shift;
             }
-            if (!theme.shaded) {
+            if (!theme.isShaded()) {
                 // Monochrome: dark, opaque enough pixels are black, the rest is the white face.
                 uint32_t luminance = ((rgb >> 16 & 0xFF) * 3 + (rgb >> 8 & 0xFF) * 4 + (rgb & 0xFF) * 2) / 9;
                 rgb = a > 64 && luminance < 160 ? 0x000000 : 0xFFFFFF;
@@ -90,7 +90,7 @@ FramebufferToolBar::layout(Framebuffer &target, const FramebufferTheme &style, i
     barY = y;
     barWidth = width;
     armed = pressed = hovered = -1;
-    int t = theme.shadowThickness;
+    int t = theme.getShadowThickness();
     int iconSize = 2 * surface->fontHeight();
     int height = iconSize + 2 * t + 6;
     int m = t + 2;
@@ -129,7 +129,7 @@ FramebufferToolBar::drawButton(int index) {
     } else {
         surface->text(button.x + surface->fontWidth() + shift,
                       button.y + (button.height - surface->fontHeight()) / 2 + shift, button.label.c_str(),
-                      theme.text);
+                      theme.getText());
     }
     surface->endDrawing();
 }
@@ -164,13 +164,13 @@ FramebufferToolBar::mouseEvent(const FramebufferEvent &event) {
     if (!surface) {
         return false;
     }
-    int px = event.mouse.getX();
-    int py = event.mouse.getY();
+    int px = event.getMouse().getX();
+    int py = event.getMouse().getY();
     bool inside = px >= barX && py >= barY && px < barX + barWidth && py < barY + barHeight;
     int index = buttonAt(px, py);
-    switch (event.type) {
+    switch (event.getType()) {
     case FramebufferEvent::Type::MousePressed:
-        if (!inside || event.mouse.getButton() != MouseEvent::BUTTON1) {
+        if (!inside || event.getMouse().getButton() != MouseEvent::BUTTON1) {
             return inside;
         }
         pressed = index;
@@ -199,7 +199,7 @@ FramebufferToolBar::mouseEvent(const FramebufferEvent &event) {
         pressed = -1;
         armed = -1;
         drawButton(was);
-        if (index == was && event.mouse.getButton() == MouseEvent::BUTTON1) {
+        if (index == was && event.getMouse().getButton() == MouseEvent::BUTTON1) {
             chosen = was;
         }
         return true;

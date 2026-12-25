@@ -52,16 +52,16 @@ void WeilerAthertonPolygonClipper::computeBounds(const Polygon2D& a, const Polyg
     double minX = 0, minY = 0, maxX = 0, maxY = 0;
     const Polygon2D* polygons[] = {&a, &b};
     for ( int p = 0; p < 2; ++p ) {
-        for ( long i = 0; i < polygons[p]->loops.size(); ++i ) {
-            const _Polygon2DContour* loop = polygons[p]->loops.get(i);
-            for ( long j = 0; j < loop->vertices.size(); ++j ) {
-                const Vertex2D& v = loop->vertices.get(j);
-                if ( !found ) { minX = maxX = v.x; minY = maxY = v.y; found = true; }
+        for ( long i = 0; i < polygons[p]->getLoops().size(); ++i ) {
+            const _Polygon2DContour* loop = polygons[p]->getLoops().get(i);
+            for ( long j = 0; j < loop->getVertices().size(); ++j ) {
+                const Vertex2D& v = loop->getVertices().get(j);
+                if ( !found ) { minX = maxX = v.getX(); minY = maxY = v.getY(); found = true; }
                 else {
-                    if ( v.x < minX ) minX = v.x;
-                    if ( v.x > maxX ) maxX = v.x;
-                    if ( v.y < minY ) minY = v.y;
-                    if ( v.y > maxY ) maxY = v.y;
+                    if ( v.getX() < minX ) minX = v.getX();
+                    if ( v.getX() > maxX ) maxX = v.getX();
+                    if ( v.getY() < minY ) minY = v.getY();
+                    if ( v.getY() > maxY ) maxY = v.getY();
                 }
             }
         }
@@ -93,8 +93,8 @@ bool WeilerAthertonPolygonClipper::isInResult(int operation, int inside)
 
 void WeilerAthertonPolygonClipper::resetOutputPolygon(Polygon2D* polygon)
 {
-    for ( long int i = 0; i < polygon->loops.size(); ++i ) delete polygon->loops.get(i);
-    polygon->loops.clear();
+    for ( long int i = 0; i < polygon->getLoops().size(); ++i ) delete polygon->getLoops().get(i);
+    polygon->getLoops().clear();
     polygon->nextLoop();
 }
 
@@ -136,14 +136,14 @@ nodes an even number of times, which are not in the result.
 */
 void WeilerAthertonPolygonClipper::addOperand(const Polygon2D* polygon, int operand)
 {
-    for ( long i = 0; i < polygon->loops.size(); i++ ) {
-        const _Polygon2DContour* contour = polygon->loops.get(i);
+    for ( long i = 0; i < polygon->getLoops().size(); i++ ) {
+        const _Polygon2DContour* contour = polygon->getLoops().get(i);
         java::ArrayList<long> nodes;
-        for ( long j = 0; j < contour->vertices.size(); j++ ) {
-            const Vertex2D& v = contour->vertices.get(j);
-            long node = nodeAt(v.x, v.y, -1);
+        for ( long j = 0; j < contour->getVertices().size(); j++ ) {
+            const Vertex2D& v = contour->getVertices().get(j);
+            long node = nodeAt(v.getX(), v.getY(), -1);
             if ( node < 0 ) {
-                node = addNode(v.x, v.y, v.color.r(), v.color.g(), v.color.b(), 0);
+                node = addNode(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b(), 0);
             }
             nodeVertexOf.set(node, nodeVertexOf.get(node) | (1 << operand));
             if ( nodes.size() == 0 || nodes.get(nodes.size() - 1) != node ) {
@@ -829,8 +829,8 @@ void WeilerAthertonPolygonClipper::buildPolygonsWA()
     clipPolyWA = buildPolygonWA(CLIP, usedBy, clipNodes);
     for ( long i = 0; i < nodeX.size(); i++ ) {
         if ( subjectNodes.get(i) && clipNodes.get(i) ) {
-            subjectNodes.get(i)->data.pairNode = clipNodes.get(i);
-            clipNodes.get(i)->data.pairNode = subjectNodes.get(i);
+            subjectNodes.get(i)->getData().setPairNode(clipNodes.get(i));
+            clipNodes.get(i)->getData().setPairNode(subjectNodes.get(i));
         }
     }
 }
@@ -844,26 +844,26 @@ _Polygon2DWA* WeilerAthertonPolygonClipper::buildPolygonWA(int operand, const ja
         if ( loopOperand.get(i) != operand ) continue;
         if ( !first ) polygon->nextLoop();
         first = false;
-        _Polygon2DContourWA* contour = polygon->loops.get(polygon->loops.size() - 1);
+        _Polygon2DContourWA* contour = polygon->getLoops().get(polygon->getLoops().size() - 1);
         const java::ArrayList<long>& nodes = loopNodes.get(i);
         for ( long j = 0; j < nodes.size(); j++ ) {
             const long node = nodes.get(j);
             contour->addVertex(nodeX.get(node), nodeY.get(node), nodeR.get(node), nodeG.get(node), nodeB.get(node));
         }
-        contour->isHole = loopArea(nodes) < 0;
-        _DoubleLinkedListNode<_VertexNode2D>* listNode = contour->vertices.getHead();
+        contour->setHole(loopArea(nodes) < 0);
+        _DoubleLinkedListNode<_VertexNode2D>* listNode = contour->getVertices().getHead();
         for ( long j = 0; j < nodes.size(); j++ ) {
             const long node = nodes.get(j);
             if ( (nodeVertexOf.get(node) & (1 << operand)) == 0 ) {
-                listNode->data.flags = INSERTED_CUT;
+                listNode->getData().setFlags(INSERTED_CUT);
             }
             if ( usedBy.get(node) == 3 ) {
-                contour->isClipped = true;
+                contour->setClipped(true);
             }
             if ( firstNodes.get(node) == 0 ) {
                 firstNodes.set(node, listNode);
             }
-            listNode = listNode->next;
+            listNode = listNode->getNext();
         }
     }
     return polygon;

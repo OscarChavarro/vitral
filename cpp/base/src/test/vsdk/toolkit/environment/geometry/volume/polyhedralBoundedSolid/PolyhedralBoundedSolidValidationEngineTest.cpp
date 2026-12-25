@@ -54,8 +54,8 @@ TEST(PolyhedralBoundedSolidValidationEngineTest, given_loopWithoutStartHalfEdge_
 {
     // 1. Arrange
     SolidPtr solid = createUnitBox();
-    solid->getPolygonsList().get(0)->boundariesList.get(0)
-        ->boundaryStartHalfEdge = nullptr;
+    solid->getPolygonsList().get(0)->getBoundariesList().get(0)
+        ->setBoundaryStartHalfEdge(nullptr);
 
     // Action
     bool result = Engine::validateStrict(solid.get());
@@ -76,9 +76,9 @@ TEST(PolyhedralBoundedSolidValidationEngineTest, given_twoEdgeWireLoop_when_vali
         solid->getVerticesList().get(0), malformed);
     _PolyhedralBoundedSolidHalfEdge* second = new _PolyhedralBoundedSolidHalfEdge(
         solid->getVerticesList().get(1), malformed);
-    malformed->halfEdgesList.add(first);
-    malformed->halfEdgesList.add(second);
-    malformed->boundaryStartHalfEdge = first;
+    malformed->getHalfEdgesList().add(first);
+    malformed->getHalfEdgesList().add(second);
+    malformed->setBoundaryStartHalfEdge(first);
     java::String message;
 
     // Action

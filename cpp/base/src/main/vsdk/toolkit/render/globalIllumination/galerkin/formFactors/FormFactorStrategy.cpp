@@ -136,7 +136,7 @@ FormFactorStrategy::determineNodes(
             if ( element->getTransformToParent() != nullptr ) {
                 node = topTransform.transformPoint(node);
             }
-            x[k] = element->getFace().uniformPointAt(node.x, node.y);
+            x[k] = element->getFace().uniformPointAt(node.x(), node.y());
         }
     }
 }
@@ -215,7 +215,7 @@ FormFactorStrategy::evaluatePointsPairKernel(
 
     if ( !shadowGeometryList || shadowGeometryList->size() == 0 ) {
         visibilityFactor = 1.0;
-    } else if ( !galerkinState->multiResolutionVisibility ) {
+    } else if ( !galerkinState->getMultiResolutionVisibility() ) {
         if ( shadowTestDiscretization(
                 &ray,
                 shadowGeometryList,
@@ -239,7 +239,7 @@ FormFactorStrategy::evaluatePointsPairKernel(
     } else {
         // Case never used if clustering disabled
         double minimumFeatureSize = 2.0
-            * static_cast<double>(java::Math::sqrt(galerkinState->getRadiometry().getTotalArea() * galerkinState->relMinElemArea / M_PI));
+            * static_cast<double>(java::Math::sqrt(galerkinState->getRadiometry().getTotalArea() * galerkinState->getRelMinElemArea() / M_PI));
         visibilityFactor = FormFactorClusteredStrategy::geomListMultiResolutionVisibility(
             shadowGeometryList, shadowCache, &ray, shortenedDistance, sourceElement->getBlockerSize(), minimumFeatureSize, galerkinState, exclusions, epsilon);
     }
@@ -315,7 +315,7 @@ FormFactorStrategy::computeInteractionFormFactor(
             receiverPhi[0][k] = 1.0;
         } else {
             for ( int alpha = 0; alpha < twoPatchesInteraction->getNumberOfBasisFunctionsOnReceiver() && receiverBasis != nullptr; alpha++ ) {
-                receiverPhi[alpha][k] = receiverBasis->function[alpha](receiverCubatureRule->getU(k), receiverCubatureRule->getV(k));
+                receiverPhi[alpha][k] = receiverBasis->getFunction(alpha)(receiverCubatureRule->getU(k), receiverCubatureRule->getV(k));
             }
         }
     }
@@ -339,7 +339,7 @@ FormFactorStrategy::computeInteractionFormFactor(
             }
         } else {
             for ( int l = 0; l < sourceCubatureRule->getNumberOfNodes() && sourceBasis != nullptr; l++ ) {
-                sourcePhi[l] = sourceBasis->function[beta](sourceCubatureRule->getU(l), sourceCubatureRule->getV(l));
+                sourcePhi[l] = sourceBasis->getFunction(beta)(sourceCubatureRule->getU(l), sourceCubatureRule->getV(l));
             }
         }
 
@@ -459,7 +459,7 @@ FormFactorStrategy::doHigherOrderAreaToAreaFormFactor(
     }
 
     // 2. Compute form factor (sets K)
-    const ColorRgb *sourceRadiance = (galerkinState->galerkinIterationMethod == SOUTH_WELL) ?
+    const ColorRgb *sourceRadiance = (galerkinState->getGalerkinIterationMethod() == SOUTH_WELL) ?
          sourceElement->getUnShotRadiance() : sourceElement->getRadiance();
     double deltaRadiance[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][3]{}; // See Bekaert & Willems, p159 bottom
     double gMin = KERNEL_BOUND_START;
@@ -699,7 +699,7 @@ FormFactorStrategy::computeAreaToAreaFormFactorVisibility(
     // Remember receiver and source for next time
     formFactorWorkspace->setLastPair(receiverElement, sourceElement);
 
-    if ( galerkinState->clusteringStrategy == GalerkinClusteringStrategy::ISOTROPIC
+    if ( galerkinState->getClusteringStrategy() == GalerkinClusteringStrategy::ISOTROPIC
         && (receiverElement->isCluster() || sourceElement->isCluster()) ) {
         link->setDeltaK(static_cast<double>(maximumKernelValue * sourceElement->getArea()));
     }
@@ -710,7 +710,7 @@ FormFactorStrategy::computeAreaToAreaFormFactorVisibility(
             static_cast<double>(receiveCubatureRule->getNumberOfNodes() * sourceCubatureRule->getNumberOfNodes()))));
     }
 
-    if ( galerkinState->exactVisibility && geometryShadowList != nullptr && link->getVisibility() == 255 ) {
+    if ( galerkinState->getExactVisibility() && geometryShadowList != nullptr && link->getVisibility() == 255 ) {
         // Not full visibility, we missed the shadow!
         link->setVisibility(254);
     }

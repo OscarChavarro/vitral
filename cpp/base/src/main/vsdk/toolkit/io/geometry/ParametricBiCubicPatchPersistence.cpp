@@ -70,7 +70,7 @@ ParametricBiCubicPatchPersistence::nodeToParametricBiCubicPatch(
             patch->buildFergusonPatch(contour);
         }
         else {
-            patch->contourCurve = contour;
+            patch->setContourCurve(contour);
             patch->setType(type);
         }
         patch->setApproximationSteps(approximationSteps);
@@ -86,7 +86,7 @@ ParametricBiCubicPatchPersistence::nodeToParametricBiCubicPatch(
 org::w3c::dom::Element* ParametricBiCubicPatchPersistence::toElement(
     ParametricBiCubicPatch* patch, org::w3c::dom::Document* document)
 {
-    if ( patch->contourCurve == nullptr ) {
+    if ( patch->getContourCurve() == nullptr ) {
         throw XmlException("The patch has no contour curve");
     }
     org::w3c::dom::Element* patchElement = document->createElement(rootName);
@@ -94,6 +94,6 @@ org::w3c::dom::Element* ParametricBiCubicPatchPersistence::toElement(
         java::String::valueOf(patch->getApproximationSteps()));
     patchElement->setAttribute(TYPE, java::String::valueOf(patch->getType()));
     patchElement->appendChild(ParametricCurvePersistence::toElement(
-        patch->contourCurve, document));
+        patch->getContourCurve(), document));
     return patchElement;
 }

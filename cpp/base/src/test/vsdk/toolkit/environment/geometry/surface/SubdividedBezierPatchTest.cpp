@@ -43,11 +43,11 @@ TEST(SubdividedBezierPatchTest, EverySubdivisionApproachesTheBezierSurface) {
             ASSERT_EQ(patch.queryFirstHit(ray, RayCrossingQuery(0, java::Double::POSITIVE_INFINITY), &hit),
                 RayFirstHitStatus::Hit) << k << " " << s;
             const double exact = patch.evaluate(x/3, y/3).z();
-            EXPECT_NEAR(hit.point.z(), exact, 0.02) << k << " " << s;
+            EXPECT_NEAR(hit.getPoint().z(), exact, 0.02) << k << " " << s;
             // Normals face the u x v side, here +z; the PovRay smooth
             // interpolation can tilt them far from the surface normal.
-            EXPECT_GT(hit.normal.z(), kinds[k] == BezierPatchSubdivision::SmoothGrid ? 0.0 : 0.5) << k << " " << s;
-            EXPECT_NEAR(hit.normal.length(), 1, 1e-9);
+            EXPECT_GT(hit.getNormal().z(), kinds[k] == BezierPatchSubdivision::SmoothGrid ? 0.0 : 0.5) << k << " " << s;
+            EXPECT_NEAR(hit.getNormal().length(), 1, 1e-9);
         }
     }
 }
@@ -150,12 +150,12 @@ TEST(SubdividedBezierPatchTest, given_aPatchTurnedToOtherAxis_when_hit_then_theH
                 // Assert
                 ASSERT_EQ(RayFirstHitStatus::Hit, status) << k << " " << s;
                 ASSERT_EQ(status, turnedStatus) << k << " " << turns << " " << s;
-                EXPECT_NEAR(0, turned(hit.point, turns).subtract(turnedHit.point).length(), 1e-9);
+                EXPECT_NEAR(0, turned(hit.getPoint(), turns).subtract(turnedHit.getPoint()).length(), 1e-9);
                 // The interpolated normal of the smooth grid is not the same one in each axis
                 if (ALL_SUBDIVISIONS[k] != BezierPatchSubdivision::SmoothGrid) {
-                    EXPECT_NEAR(0, turned(hit.normal, turns).subtract(turnedHit.normal).length(), 1e-6);
+                    EXPECT_NEAR(0, turned(hit.getNormal(), turns).subtract(turnedHit.getNormal()).length(), 1e-6);
                 }
-                EXPECT_NEAR(1, turnedHit.normal.length(), 1e-6);
+                EXPECT_NEAR(1, turnedHit.getNormal().length(), 1e-6);
             }
         }
     }
@@ -190,8 +190,8 @@ TEST(SubdividedBezierPatchTest, given_aPatchWithACollapsedSide_when_hit_then_the
 
                 // Assert
                 ASSERT_EQ(RayFirstHitStatus::Hit, status) << side << " " << k << " " << s;
-                EXPECT_NEAR(exact.z(), hit.point.z(), 0.02) << side << " " << k << " " << s;
-                EXPECT_NEAR(1, hit.normal.length(), 1e-9);
+                EXPECT_NEAR(exact.z(), hit.getPoint().z(), 0.02) << side << " " << k << " " << s;
+                EXPECT_NEAR(1, hit.getNormal().length(), 1e-9);
             }
         }
     }
@@ -263,8 +263,8 @@ TEST(SubdividedBezierPatchTest, given_aBoundary_when_itsDetailIsAsked_then_itIsT
             RayCrossingQuery(0, java::Double::POSITIVE_INFINITY), &first, &boundary));
         RayBoundary reversed(boundary);
         RayBoundary displaced(boundary);
-        reversed.normalReversed = !boundary.normalReversed;
-        displaced.t += 0.5;
+        reversed.setNormalReversed(!boundary.isNormalReversed());
+        displaced.setT(displaced.getT() + 0.5);
 
         // Action
         const RayFirstHitStatus status = patch.querySurfaceDetail(ray, boundary, &hit);
@@ -273,12 +273,12 @@ TEST(SubdividedBezierPatchTest, given_aBoundary_when_itsDetailIsAsked_then_itIsT
         // Assert
         ASSERT_EQ(RayFirstHitStatus::Hit, status);
         EXPECT_EQ(first.getHitDistance(), hit.getHitDistance());
-        EXPECT_EQ(first.point, hit.point);
-        EXPECT_EQ(first.normal, hit.normal);
+        EXPECT_EQ(first.getPoint(), hit.getPoint());
+        EXPECT_EQ(first.getNormal(), hit.getNormal());
         ASSERT_NE(nullptr, hit.getRay());
         EXPECT_EQ(first.getHitDistance(), hit.getRay()->getT());
         ASSERT_EQ(RayFirstHitStatus::Hit, reversedStatus);
-        EXPECT_NEAR(0, reversedHit.normal.add(hit.normal).length(), 1e-12);
+        EXPECT_NEAR(0, reversedHit.getNormal().add(hit.getNormal()).length(), 1e-12);
         EXPECT_EQ(RayFirstHitStatus::Indeterminate, patch.querySurfaceDetail(ray, displaced, &hit));
         EXPECT_EQ(RayFirstHitStatus::InvalidInput, other.querySurfaceDetail(ray, boundary, &hit));
         EXPECT_EQ(RayFirstHitStatus::InvalidInput, patch.querySurfaceDetail(ray, boundary, nullptr));

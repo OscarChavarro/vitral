@@ -19,7 +19,7 @@ TEST(TriangleTest, SharedKernelPreservesAffineRayAndBarycentrics) {
     EXPECT_DOUBLE_EQ(0.25, u);
     EXPECT_DOUBLE_EQ(0.25, v);
     ASSERT_NE(nullptr, hit);
-    EXPECT_DOUBLE_EQ(t, hit->t);
+    EXPECT_DOUBLE_EQ(t, hit->getT());
     delete hit;
 
     // Action

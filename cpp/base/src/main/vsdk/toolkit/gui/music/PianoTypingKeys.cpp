@@ -21,7 +21,7 @@ int PianoTypingKeys::getSemitoneCount()
 
 int PianoTypingKeys::findSemitone(const KeyEvent &e)
 {
-    const char letter = letterOf(e.keycode);
+    const char letter = letterOf(e.getKeycode());
     if (letter == ' ')
     {
         return -1;

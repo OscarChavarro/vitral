@@ -569,10 +569,10 @@ public:
                     &app->lightAnimationEnabled,
                     &app->renderingMode,
                     &actions);
-                if (ev.keycode == KeyEvent::KEY_m || ev.keycode == KeyEvent::KEY_M) {
+                if (ev.getKeycode() == KeyEvent::KEY_m || ev.getKeycode() == KeyEvent::KEY_M) {
                     app->cycleCookTorranceMaterial();
                 }
-                if (ev.keycode == KeyEvent::KEY_o || ev.keycode == KeyEvent::KEY_O) {
+                if (ev.getKeycode() == KeyEvent::KEY_o || ev.getKeycode() == KeyEvent::KEY_O) {
                     app->selectGeometry(ShadersGeometryFixture::next(app->geometry));
                 }
             } else if (action == GLFW_RELEASE) {

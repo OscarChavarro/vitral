@@ -8,11 +8,13 @@ class _PlanarBox {
 private:
     static double advance(double value, int steps);
 
-public:
+private:
     double xMin;
     double yMin;
     double xMax;
     double yMax;
+
+public:
 
     explicit _PlanarBox(const Vector2Dd& point);
 
@@ -26,6 +28,11 @@ public:
     // Whether the maximum of each coordinate is at most the given number of
     // representable numbers above the minimum.
     bool isWithin(int steps) const;
+
+    double getXMin() const { return xMin; }
+    double getYMin() const { return yMin; }
+    double getXMax() const { return xMax; }
+    double getYMax() const { return yMax; }
 };
 
 #endif

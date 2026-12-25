@@ -48,12 +48,12 @@ int findFrontFace(PolyhedralBoundedSolid* solid)
     for ( int i = 0; i < (int)solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
         _PolyhedralBoundedSolidHalfEdge* start =
-            face->boundariesList.get(0)->boundaryStartHalfEdge;
+            face->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* he = start;
         bool front = true;
 
         do {
-            front = front && he->startingVertex->position.x() > 0.25;
+            front = front && he->getStartingVertex()->getPosition().x() > 0.25;
             he = he->next();
         } while ( he != start );
         if ( front ) {
@@ -77,8 +77,8 @@ TEST(PolyhedralBoundedSolidDebugHUDPainterTest, given_cubeSeenFromTheFront_when_
     initCamera(camera);
     for ( int i = 0; i < (int)solid->getVerticesList().size(); i++ ) {
         _PolyhedralBoundedSolidVertex* v = solid->getVerticesList().get(i);
-        if ( v->position.x() > 0.25 ) {
-            frontIds.insert(std::to_string(v->id));
+        if ( v->getPosition().x() > 0.25 ) {
+            frontIds.insert(std::to_string(v->getId()));
         }
     }
 
@@ -128,7 +128,7 @@ TEST(PolyhedralBoundedSolidDebugHUDPainterTest, given_frontFace_when_faceLabelPa
     ASSERT_EQ(labels.size(), 1);
     const Gizmo2DDrawList::Primitive& label = labels.get(0);
     EXPECT_EQ(std::string(label.getText().c_str()),
-              std::to_string(solid->getPolygonsList().get(faceIndex)->id));
+              std::to_string(solid->getPolygonsList().get(faceIndex)->getId()));
     EXPECT_EQ(label.getColor().distance(
         PolyhedralBoundedSolidDebugHUDPainter::FACE_LABEL_COLOR), 0.0);
     EXPECT_EQ(label.getX(0), SIZE / 2.0);

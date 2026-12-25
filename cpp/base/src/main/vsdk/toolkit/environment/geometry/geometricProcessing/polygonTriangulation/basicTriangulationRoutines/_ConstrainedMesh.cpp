@@ -9,8 +9,8 @@
 void insertBoundary(const java::ArrayList<_BoundaryEdge>& boundary, double edgeLength, _ConstrainedMesh& mesh)
 {
     for (long edge = 0; edge < boundary.size(); ++edge) {
-        const Vector2Dd& a = boundary.get(edge).start;
-        const Vector2Dd& b = boundary.get(edge).end;
+        const Vector2Dd& a = boundary.get(edge).getStart();
+        const Vector2Dd& b = boundary.get(edge).getEnd();
         int pieces = 1;
         if (edgeLength > 0.0) {
             const double length = java::Math::sqrt(_PlanarConstructions::squaredDistance(a, b));
@@ -20,7 +20,7 @@ void insertBoundary(const java::ArrayList<_BoundaryEdge>& boundary, double edgeL
         for (int i = 1; i <= pieces; ++i) {
             const double t = static_cast<double>(i) / pieces;
             const Vector2Dd point = i == pieces ? b :
-                Vector2Dd(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
+                Vector2Dd(a.x() + t * (b.x() - a.x()), a.y() + t * (b.y() - a.y()));
             const _ConstrainedMesh::VertexHandle current = mesh.insert(point);
             if (current != previous) {
                 mesh.insertConstraint(previous, current);
@@ -43,11 +43,11 @@ static bool isInside(const java::ArrayList<_BoundaryEdge>& boundary, const Vecto
 {
     bool inside = false;
     for (long i = 0; i < boundary.size(); ++i) {
-        const Vector2Dd& a = boundary.get(i).start;
-        const Vector2Dd& b = boundary.get(i).end;
-        if ((a.y > point.y) != (b.y > point.y)) {
+        const Vector2Dd& a = boundary.get(i).getStart();
+        const Vector2Dd& b = boundary.get(i).getEnd();
+        if ((a.y() > point.y()) != (b.y() > point.y())) {
             const int side = _PlanarPredicates::orientation(a, b, point);
-            if ((b.y > a.y && side > 0) || (b.y < a.y && side < 0)) {
+            if ((b.y() > a.y() && side > 0) || (b.y() < a.y() && side < 0)) {
                 inside = !inside;
             }
         }
@@ -117,7 +117,7 @@ double signedArea(const _ConstrainedMesh& mesh, _ConstrainedMesh::FaceHandle fac
 {
     const _PlanarTriangle triangle = mesh.triangle(face);
     return _PlanarConstructions::signedArea(
-        triangle.corners[0], triangle.corners[1], triangle.corners[2]);
+        triangle.getCorners()[0], triangle.getCorners()[1], triangle.getCorners()[2]);
 }
 
 double interiorArea(const _ConstrainedMesh& mesh)

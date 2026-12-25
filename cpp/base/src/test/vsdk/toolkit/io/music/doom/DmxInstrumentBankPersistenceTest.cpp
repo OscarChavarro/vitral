@@ -27,9 +27,9 @@ class LabelTexts : public PersistenceEventSink
 
     void accept(const PersistenceEvent &event) override
     {
-        if (event.operation == PERSISTENCE_OP_LABEL_END && event.hasValue)
+        if (event.getOperation() == PERSISTENCE_OP_LABEL_END && event.hasValue())
         {
-            texts.add(event.labelName + "=" + event.value);
+            texts.add(event.getLabelName() + "=" + event.getValue());
         }
     }
 };
@@ -47,8 +47,8 @@ class LabelBalance : public PersistenceEventSink
 
     void accept(const PersistenceEvent &event) override
     {
-        started += event.operation == PERSISTENCE_OP_LABEL_START ? 1 : 0;
-        ended += event.operation == PERSISTENCE_OP_LABEL_END ? 1 : 0;
+        started += event.getOperation() == PERSISTENCE_OP_LABEL_START ? 1 : 0;
+        ended += event.getOperation() == PERSISTENCE_OP_LABEL_END ? 1 : 0;
     }
 };
 

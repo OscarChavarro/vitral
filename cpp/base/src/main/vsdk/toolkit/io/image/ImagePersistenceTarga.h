@@ -59,9 +59,11 @@ class ImagePersistenceTarga : public FilePersistenceElement {
     int imageRow(int fileRow) const;
     bool openOrReport(const java::File& inFileFd);
 
-  public:
+  private:
     /// The pixels as red, green, blue (and alpha) bytes, in the order of the file
     java::ArrayList<unsigned char> pixels;
+
+  public:
 
     ImagePersistenceTarga();
 
@@ -113,6 +115,8 @@ class ImagePersistenceTarga : public FilePersistenceElement {
     targa image this class reads
     */
     RGBAImageUncompressed* importRGBA(const java::File& inFileFd);
+
+    const java::ArrayList<unsigned char> &getPixels() const { return pixels; }
 };
 
 #endif

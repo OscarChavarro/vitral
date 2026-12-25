@@ -112,7 +112,7 @@ TEST(CommandLineHelpFormatterTest, ConfigurationReadsBackToTheSameValues) {
     EXPECT_EQ(againResult.getStatus(), CommandLineParseResult::OK);
     EXPECT_EQ(again.general.gamma.getValue(), 0.30000000000000004);
     EXPECT_EQ(again.general.seed.getValue(), -3L);
-    EXPECT_EQ(again.general.whitePoint.getValue().y, 0.2);
+    EXPECT_EQ(again.general.whitePoint.getValue().y(), 0.2);
     EXPECT_EQ(again.general.method.getValue(), 1);
     EXPECT_EQ(again.pathTracing.samplesPerPixel.getValue(), 16);
 }

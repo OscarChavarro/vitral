@@ -444,11 +444,11 @@ TEST(Reader3dsTest, given_sampleFile_when_readingMonitored_then_labelsEachElemen
     std::map<std::string, int> labels;
     bool skipped = false;
     for ( const PersistenceEvent& e : list.events ) {
-        if ( e.operation == PERSISTENCE_OP_LABEL_START ) {
-            labels[e.labelName.c_str()]++;
+        if ( e.getOperation() == PERSISTENCE_OP_LABEL_START ) {
+            labels[e.getLabelName().c_str()]++;
         }
-        skipped = skipped || e.operation == PERSISTENCE_OP_SKIP;
-        EXPECT_FALSE(e.hasError);
+        skipped = skipped || e.getOperation() == PERSISTENCE_OP_SKIP;
+        EXPECT_FALSE(e.hasError());
     }
     std::vector<std::string> names;
     for ( long i = 0; i < scene.getSimpleBodies().size(); i++ ) {
@@ -470,8 +470,8 @@ TEST(Reader3dsTest, given_sampleFile_when_readingMonitored_then_labelsEachElemen
     EXPECT_TRUE(skipped);
     ASSERT_FALSE(list.events.empty());
     const PersistenceEvent& last = list.events.back();
-    EXPECT_EQ(PERSISTENCE_OP_CLOSE, last.operation);
-    EXPECT_EQ(121492, last.offset);
+    EXPECT_EQ(PERSISTENCE_OP_CLOSE, last.getOperation());
+    EXPECT_EQ(121492, last.getOffset());
 }
 
 TEST(Reader3dsTest, given_smallFile_when_readingMonitored_then_labelsNestEachChunk)
@@ -494,14 +494,14 @@ TEST(Reader3dsTest, given_smallFile_when_readingMonitored_then_labelsNestEachChu
     std::vector<std::string> labels;
     std::map<int, int> depths;
     for ( const PersistenceEvent& e : list.events ) {
-        if ( e.operation != PERSISTENCE_OP_LABEL_START ) {
+        if ( e.getOperation() != PERSISTENCE_OP_LABEL_START ) {
             continue;
         }
-        int depth = e.parentLabelId < 0 ? 0 : depths[e.parentLabelId] + 1;
-        depths[e.labelId] = depth;
-        std::string type = e.labelType.c_str();
-        labels.push_back(std::string(2 * depth, ' ') + e.labelName.c_str() + ":" +
-                         type.substr(type.rfind('.') + 1) + "@" + std::to_string(e.offset));
+        int depth = e.getParentLabelId() < 0 ? 0 : depths[e.getParentLabelId()] + 1;
+        depths[e.getLabelId()] = depth;
+        std::string type = e.getLabelType().c_str();
+        labels.push_back(std::string(2 * depth, ' ') + e.getLabelName().c_str() + ":" +
+                         type.substr(type.rfind('.') + 1) + "@" + std::to_string(e.getOffset()));
     }
     EXPECT_EQ(std::vector<std::string>({
                   "chunk:_Reader3dsChunk@0",

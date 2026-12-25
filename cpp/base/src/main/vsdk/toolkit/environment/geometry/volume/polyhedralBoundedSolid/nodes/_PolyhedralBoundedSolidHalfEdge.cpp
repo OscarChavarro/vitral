@@ -11,23 +11,23 @@ _PolyhedralBoundedSolidHalfEdge::_PolyhedralBoundedSolidHalfEdge(_PolyhedralBoun
 
 _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidHalfEdge::previous()
 {
-    return (parentLoop != 0) ? parentLoop->halfEdgesList.previousOf(this) : 0;
+    return (parentLoop != 0) ? parentLoop->getHalfEdgesList().previousOf(this) : 0;
 }
 
 _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidHalfEdge::next()
 {
-    return (parentLoop != 0) ? parentLoop->halfEdgesList.nextOf(this) : 0;
+    return (parentLoop != 0) ? parentLoop->getHalfEdgesList().nextOf(this) : 0;
 }
 
 _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidHalfEdge::mirrorHalfEdge()
 {
     if ( parentEdge == 0 ) return 0;
-    if ( this == parentEdge->rightHalf ) return parentEdge->leftHalf;
-    return parentEdge->rightHalf;
+    if ( this == parentEdge->getRightHalf() ) return parentEdge->getLeftHalf();
+    return parentEdge->getRightHalf();
 }
 
 bool _PolyhedralBoundedSolidHalfEdge::vertexPositionMatch(_PolyhedralBoundedSolidHalfEdge* other, double tolerance)
 {
     if ( other == 0 || startingVertex == 0 || other->startingVertex == 0 ) return false;
-    return startingVertex->position.subtract(other->startingVertex->position).length() <= tolerance;
+    return startingVertex->getPosition().subtract(other->startingVertex->getPosition()).length() <= tolerance;
 }

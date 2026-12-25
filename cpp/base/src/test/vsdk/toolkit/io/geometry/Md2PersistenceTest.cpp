@@ -178,10 +178,10 @@ void writeFile(const std::string& path, const std::vector<unsigned char>& model)
 
 void deleteSkins(Md2Mesh& mesh)
 {
-    for ( long i = 0; i < mesh.skins.size(); i++ ) {
-        delete mesh.skins.get(i);
+    for ( long i = 0; i < mesh.getSkins().size(); i++ ) {
+        delete mesh.getSkins().get(i);
     }
-    mesh.skins.clear();
+    mesh.getSkins().clear();
 }
 
 /// @return whether it was read, with the problem of the reader when it was not
@@ -239,15 +239,15 @@ TEST(Md2PersistenceTest, given_sampleModel_when_reading_then_hasItsFramesAndComm
 
     // Assert
     EXPECT_TRUE(read);
-    EXPECT_EQ(365, mesh.numVertices);
-    EXPECT_EQ(2 * 307, mesh.texCoords.size());
-    EXPECT_EQ(2 * 634, mesh.triangles.size());
-    EXPECT_EQ(198, mesh.frameVertices.size());
-    EXPECT_EQ(198, mesh.frameNames.size());
-    EXPECT_EQ(32, mesh.glCmdVertIndexStrip.size());
-    EXPECT_EQ(208, mesh.glCmdTexCoordsFan.size());
-    ASSERT_EQ(1, mesh.skins.size());
-    EXPECT_NE(nullptr, mesh.skins.get(0));
+    EXPECT_EQ(365, mesh.getNumVertices());
+    EXPECT_EQ(2 * 307, mesh.getTexCoords().size());
+    EXPECT_EQ(2 * 634, mesh.getTriangles().size());
+    EXPECT_EQ(198, mesh.getFrameVertices().size());
+    EXPECT_EQ(198, mesh.getFrameNames().size());
+    EXPECT_EQ(32, mesh.getGlCmdVertIndexStrip().size());
+    EXPECT_EQ(208, mesh.getGlCmdTexCoordsFan().size());
+    ASSERT_EQ(1, mesh.getSkins().size());
+    EXPECT_NE(nullptr, mesh.getSkins().get(0));
     deleteSkins(mesh);
 }
 
@@ -273,19 +273,19 @@ TEST(Md2PersistenceTest, given_sampleModel_when_readingMonitored_then_reportsEac
     std::map<std::string, int> labels;
     int seeks = 0;
     for ( const PersistenceEvent& e : list.events ) {
-        if ( e.operation == PERSISTENCE_OP_READ ) {
-            reads[PersistenceEvent::dataTypeName(e.dataType)]++;
+        if ( e.getOperation() == PERSISTENCE_OP_READ ) {
+            reads[PersistenceEvent::dataTypeName(e.getDataType())]++;
         }
-        else if ( e.operation == PERSISTENCE_OP_LABEL_START ) {
-            labels[e.labelName.c_str()]++;
+        else if ( e.getOperation() == PERSISTENCE_OP_LABEL_START ) {
+            labels[e.getLabelName().c_str()]++;
         }
-        else if ( e.operation == PERSISTENCE_OP_SEEK ) {
+        else if ( e.getOperation() == PERSISTENCE_OP_SEEK ) {
             seeks++;
         }
-        EXPECT_FALSE(e.hasError || e.operation == PERSISTENCE_OP_SKIP);
+        EXPECT_FALSE(e.hasError() || e.getOperation() == PERSISTENCE_OP_SKIP);
     }
-    int commands = (int)(mesh.glCmdVertIndexStrip.size() + mesh.glCmdVertIndexFan.size());
-    int commandVertices = verticesOf(mesh.glCmdVertIndexStrip) + verticesOf(mesh.glCmdVertIndexFan);
+    int commands = (int)(mesh.getGlCmdVertIndexStrip().size() + mesh.getGlCmdVertIndexFan().size());
+    int commandVertices = verticesOf(mesh.getGlCmdVertIndexStrip()) + verticesOf(mesh.getGlCmdVertIndexFan());
     EXPECT_EQ(3583, commands + 3 * commandVertices + 1);
     EXPECT_EQ((std::map<std::string, int>({{"INT32", 17 + commands + 1 + commandVertices},
                                            {"INT16", 2 * 307},
@@ -308,8 +308,8 @@ TEST(Md2PersistenceTest, given_sampleModel_when_readingMonitored_then_reportsEac
     EXPECT_EQ(6, seeks);
     ASSERT_FALSE(list.events.empty());
     const PersistenceEvent& last = list.events.back();
-    EXPECT_EQ(PERSISTENCE_OP_CLOSE, last.operation);
-    EXPECT_EQ(320236, last.offset);
+    EXPECT_EQ(PERSISTENCE_OP_CLOSE, last.getOperation());
+    EXPECT_EQ(320236, last.getOffset());
 }
 
 TEST(Md2PersistenceTest, given_smallModel_when_readingMonitored_then_labelsNestEachPart)
@@ -331,11 +331,11 @@ TEST(Md2PersistenceTest, given_smallModel_when_readingMonitored_then_labelsNestE
     std::map<int, int> depths;
     std::vector<std::string> labels;
     for ( const PersistenceEvent& e : list.events ) {
-        if ( e.operation == PERSISTENCE_OP_LABEL_START ) {
-            int depth = e.parentLabelId < 0 ? 0 : depths[e.parentLabelId] + 1;
-            depths[e.labelId] = depth;
-            labels.push_back(std::string(2 * depth, ' ') + e.labelName.c_str() + ":" + e.labelType.c_str() + "@" +
-                             std::to_string(e.offset));
+        if ( e.getOperation() == PERSISTENCE_OP_LABEL_START ) {
+            int depth = e.getParentLabelId() < 0 ? 0 : depths[e.getParentLabelId()] + 1;
+            depths[e.getLabelId()] = depth;
+            labels.push_back(std::string(2 * depth, ' ') + e.getLabelName().c_str() + ":" + e.getLabelType().c_str() + "@" +
+                             std::to_string(e.getOffset()));
         }
     }
     EXPECT_EQ(std::vector<std::string>({
@@ -375,21 +375,21 @@ TEST(Md2PersistenceTest, given_smallModel_when_reading_then_decodesEachPart)
 
     // Assert
     EXPECT_TRUE(wasRead);
-    ASSERT_EQ(1, mesh.skinNames.size());
-    EXPECT_STREQ("models/skin.pcx", mesh.skinNames.get(0).c_str());
-    EXPECT_EQ(std::vector<float>({-0.25f, 0.5f, 1, 2}), toVector(mesh.texCoords));
-    ASSERT_EQ(2, mesh.triangles.size());
-    EXPECT_EQ(std::vector<int>({0, 1, 65535}), toVector(mesh.triangles.get(0)));
-    EXPECT_EQ(std::vector<int>({1, 0, 1}), toVector(mesh.triangles.get(1)));
-    ASSERT_EQ(1, mesh.frameNames.size());
-    EXPECT_STREQ("stand01", mesh.frameNames.get(0).c_str());
-    EXPECT_EQ(std::vector<float>({11, 4, 126.5f, 10, 0, -1}), toVector(mesh.frameVertices.get(0)));
-    EXPECT_EQ(std::vector<short>({7, 161}), toVector(mesh.frameNormalIndices.get(0)));
-    EXPECT_EQ(std::vector<float>({0.25f, 0.5f, 0.75f, 1}), toVector(mesh.glCmdTexCoordsStrip.get(0)));
-    EXPECT_EQ(std::vector<int>({0, 1}), toVector(mesh.glCmdVertIndexStrip.get(0)));
-    EXPECT_EQ(std::vector<int>({1}), toVector(mesh.glCmdVertIndexFan.get(0)));
-    ASSERT_EQ(1, mesh.skins.size());
-    EXPECT_EQ(nullptr, mesh.skins.get(0));
+    ASSERT_EQ(1, mesh.getSkinNames().size());
+    EXPECT_STREQ("models/skin.pcx", mesh.getSkinNames().get(0).c_str());
+    EXPECT_EQ(std::vector<float>({-0.25f, 0.5f, 1, 2}), toVector(mesh.getTexCoords()));
+    ASSERT_EQ(2, mesh.getTriangles().size());
+    EXPECT_EQ(std::vector<int>({0, 1, 65535}), toVector(mesh.getTriangles().get(0)));
+    EXPECT_EQ(std::vector<int>({1, 0, 1}), toVector(mesh.getTriangles().get(1)));
+    ASSERT_EQ(1, mesh.getFrameNames().size());
+    EXPECT_STREQ("stand01", mesh.getFrameNames().get(0).c_str());
+    EXPECT_EQ(std::vector<float>({11, 4, 126.5f, 10, 0, -1}), toVector(mesh.getFrameVertices().get(0)));
+    EXPECT_EQ(std::vector<short>({7, 161}), toVector(mesh.getFrameNormalIndices().get(0)));
+    EXPECT_EQ(std::vector<float>({0.25f, 0.5f, 0.75f, 1}), toVector(mesh.getGlCmdTexCoordsStrip().get(0)));
+    EXPECT_EQ(std::vector<int>({0, 1}), toVector(mesh.getGlCmdVertIndexStrip().get(0)));
+    EXPECT_EQ(std::vector<int>({1}), toVector(mesh.getGlCmdVertIndexFan().get(0)));
+    ASSERT_EQ(1, mesh.getSkins().size());
+    EXPECT_EQ(nullptr, mesh.getSkins().get(0));
 }
 
 TEST(Md2PersistenceTest, given_modelWithoutSkins_when_readingAMissingTexture_then_usesATestPattern)
@@ -403,10 +403,10 @@ TEST(Md2PersistenceTest, given_modelWithoutSkins_when_readingAMissingTexture_the
 
     // Assert
     EXPECT_TRUE(wasRead);
-    EXPECT_TRUE(mesh.skinNames.isEmpty());
-    ASSERT_EQ(1, mesh.skins.size());
-    ASSERT_NE(nullptr, mesh.skins.get(0));
-    EXPECT_EQ(64, mesh.skins.get(0)->getXSize());
+    EXPECT_TRUE(mesh.getSkinNames().isEmpty());
+    ASSERT_EQ(1, mesh.getSkins().size());
+    ASSERT_NE(nullptr, mesh.getSkins().get(0));
+    EXPECT_EQ(64, mesh.getSkins().get(0)->getXSize());
     deleteSkins(mesh);
 }
 
@@ -470,8 +470,8 @@ TEST(Md2PersistenceTest, given_aFanThenAStrip_when_read_then_theOrderOfTheComman
 
     // Assert
     EXPECT_TRUE(read);
-    EXPECT_EQ(std::vector<bool>({false, true}), toVector(mesh.glCmdIsStrip));
-    EXPECT_EQ(1, mesh.glCmdVertIndexFan.size());
-    EXPECT_EQ(1, mesh.glCmdVertIndexStrip.size());
-    EXPECT_EQ(std::vector<int>({0, 1, 2}), toVector(mesh.glCmdVertIndexStrip.get(0)));
+    EXPECT_EQ(std::vector<bool>({false, true}), toVector(mesh.getGlCmdIsStrip()));
+    EXPECT_EQ(1, mesh.getGlCmdVertIndexFan().size());
+    EXPECT_EQ(1, mesh.getGlCmdVertIndexStrip().size());
+    EXPECT_EQ(std::vector<int>({0, 1, 2}), toVector(mesh.getGlCmdVertIndexStrip().get(0)));
 }

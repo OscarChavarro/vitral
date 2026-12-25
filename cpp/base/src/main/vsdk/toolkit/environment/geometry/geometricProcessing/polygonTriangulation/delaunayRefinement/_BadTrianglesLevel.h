@@ -121,14 +121,18 @@ public:
   {
     Zone zone;
 
-    zone.locatedFace = triangulationRefImpl().locate(p, zone.locateType, zone.locatedIndex, fh);
+    typename Tr::LocateType locateType = Tr::FACE;
+    int locatedIndex = 0;
+    zone.setLocatedFace(triangulationRefImpl().locate(p, locateType, locatedIndex, fh));
+    zone.setLocateType(locateType);
+    zone.setLocatedIndex(locatedIndex);
 
-    zone.parentFace = fh;
+    zone.setParentFace(fh);
 
     triangulationRefImpl().
       getConflictsAndBoundary(p,
-                              zone.faces,
-                              zone.boundaryEdges,
+                              zone.getFaces(),
+                              zone.getBoundaryEdges(),
                               fh
                               );
     return zone;
@@ -178,12 +182,12 @@ public:
                            Zone& zone)
   {
     /** @todo Perhaps this function is useless. */
-    for(long i = 0; i < zone.faces.size(); ++i)
+    for(long i = 0; i < zone.getFaces().size(); ++i)
       {
-        const FaceHandle fh = zone.faces.get(i);
+        const FaceHandle fh = zone.getFaces().get(i);
         if(fh->isInDomain() )
           removeBadTriangle(fh);
-        if(zone.locateType != Tr::VERTEX) {
+        if(zone.getLocateType() != Tr::VERTEX) {
           fh->setInDomain(false);
         }
       }
@@ -192,10 +196,10 @@ public:
   /** Second part of the Bowyer-Watson insertion: joins the boundary of the hole with p. */
   VertexHandle insertImpl(const Point& p, Zone& zone)
   {
-    if( zone.locateType == Tr::VERTEX )
-      return zone.locatedFace->vertex(zone.locatedIndex);
+    if( zone.getLocateType() == Tr::VERTEX )
+      return zone.getLocatedFace()->vertex(zone.getLocatedIndex());
     auto v = triangulationRefImpl().
-      starHole(p, zone.boundaryEdges, zone.faces);
+      starHole(p, zone.getBoundaryEdges(), zone.getFaces());
     return v;
   }
 

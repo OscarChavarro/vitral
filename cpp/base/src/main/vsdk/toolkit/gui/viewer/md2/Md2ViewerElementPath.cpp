@@ -53,8 +53,8 @@ Md2ViewerSelection* Md2ViewerElementPath::parse(
         delete triangle;
         // C++ port note: Java checks that the triangles are not null; here,
         // that they have the two rows of every triangle
-        if ( index >= mesh->numTriangles ||
-             mesh->triangles.size() < 2L * mesh->numTriangles ) {
+        if ( index >= mesh->getNumTriangles() ||
+             mesh->getTriangles().size() < 2L * mesh->getNumTriangles() ) {
             return nullptr;
         }
         return new Md2ViewerSelection(Md2ViewerSelectionKind::TRIANGLE,
@@ -64,7 +64,7 @@ Md2ViewerSelection* Md2ViewerElementPath::parse(
     if ( command != nullptr ) {
         int index = command->index;
         delete command;
-        if ( index < mesh->glCmdIsStrip.size() ) {
+        if ( index < mesh->getGlCmdIsStrip().size() ) {
             return selection(index, elementName, type);
         }
     }

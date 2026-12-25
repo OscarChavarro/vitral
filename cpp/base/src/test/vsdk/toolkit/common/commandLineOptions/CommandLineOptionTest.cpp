@@ -163,16 +163,16 @@ TEST(CommandLineOptionTest, VectorOptionLimits) {
     EXPECT_EQ("option '--vector': 'one' is not a number", parse(plane, text, 2));
     EXPECT_EQ("option '--vector': 'one' is not a number", parse(space, text, 3));
     EXPECT_EQ("option '--vector': needs 3 values (X Y Z)", parse(space, good, 2));
-    EXPECT_EQ(0.5, plane.getValue().y);
+    EXPECT_EQ(0.5, plane.getValue().y());
     EXPECT_EQ(0.5, space.getValue().y());
     EXPECT_EQ("", parse(plane, good, 2));
     EXPECT_EQ("", parse(space, good, 3));
     EXPECT_EQ("", parse(color, good, 3));
-    EXPECT_EQ(1.0, plane.getValue().x);
+    EXPECT_EQ(1.0, plane.getValue().x());
     EXPECT_EQ(0.0, space.getValue().z());
     EXPECT_EQ(1.0, color.getValue().getR());
     EXPECT_EQ(0.0, color.getValue().getB());
-    EXPECT_EQ(0.25, plane.getDefaultValue().x);
+    EXPECT_EQ(0.25, plane.getDefaultValue().x());
     EXPECT_EQ(0.75, space.getDefaultValue().z());
     EXPECT_EQ(0.75, color.getDefaultValue().getB());
     EXPECT_EQ("  Range of each value: 0.0 to 1.0.\n", detailsOf(plane));
@@ -188,7 +188,7 @@ TEST(CommandLineOptionTest, ChoiceOptions) {
     // Act / Assert
     EXPECT_EQ(5, mode.getDefaultValue());
     EXPECT_EQ(2, mode.getChoiceCount());
-    EXPECT_EQ(3, mode.getChoice(0).value);
+    EXPECT_EQ(3, mode.getChoice(0).getValue());
     EXPECT_EQ(nullptr, mode.getChoiceName(4));
     EXPECT_EQ("option '--modes': 'slow' is not one of fast, good", parse(modes, "fast,slow"));
     EXPECT_EQ(0, modes.getValueListSize());

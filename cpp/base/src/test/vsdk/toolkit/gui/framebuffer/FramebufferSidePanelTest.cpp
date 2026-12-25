@@ -138,7 +138,7 @@ TEST_F(FramebufferSidePanelTest, given_thePointer_when_moving_then_reportsTheTag
     EXPECT_TRUE(panel.mouseEvent(wheel(x, y, 1)));
     EXPECT_EQ(y, yOf("Sphere"));
     FramebufferEvent resized;
-    resized.type = FramebufferEvent::Type::Resized;
+    resized.setType(FramebufferEvent::Type::Resized);
     EXPECT_FALSE(panel.mouseEvent(resized));
 }
 
@@ -265,10 +265,10 @@ TEST_F(FramebufferSidePanelTest, given_theFlatTheme_when_drawingATallPage_then_t
     panel.draw();
 
     // Assert
-    EXPECT_EQ(flat.armedText, surface.find("Create")->color);
-    EXPECT_EQ(flat.text, surface.find("Edit")->color);
+    EXPECT_EQ(flat.getArmedText(), surface.find("Create")->color);
+    EXPECT_EQ(flat.getText(), surface.find("Edit")->color);
     // The outline of the bar at the bottom of the room, that the slider does not reach
-    EXPECT_EQ(flat.outline, surface.nativePixel(300 - 3 - 1 - 5, 350 - 3 - 1 - 1));
+    EXPECT_EQ(flat.getOutline(), surface.nativePixel(300 - 3 - 1 - 5, 350 - 3 - 1 - 1));
 }
 
 TEST_F(FramebufferSidePanelTest, given_tabsThatDoNotExist_when_addingEntries_then_areIgnored) {

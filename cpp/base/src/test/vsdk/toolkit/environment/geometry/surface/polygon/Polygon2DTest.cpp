@@ -55,7 +55,7 @@ TEST(Polygon2DTest, given_nestedContours_when_classified_then_theHolesHaveTheirE
         polygon.classifyContourHoles();
 
         // Assert
-        const java::ArrayList<_Polygon2DContour*> &loops = polygon.loops;
+        const java::ArrayList<_Polygon2DContour*> &loops = polygon.getLoops();
         java::ArrayList<_Polygon2DContour*> inTree;
         collect(polygon.getHeadNode()->getChild(), inTree);
         EXPECT_EQ(nullptr, loops.get(outer)->getExteriorContour());
@@ -77,7 +77,7 @@ TEST(Polygon2DTest, given_aContourWithAHole_when_erased_then_theHoleIsErasedToo)
     Polygon2D polygon;
     buildSquares(polygon, SQUARES, 3);
     polygon.classifyContourHoles();
-    _Polygon2DContour *first = polygon.loops.get(0);
+    _Polygon2DContour *first = polygon.getLoops().get(0);
 
     // Action
     polygon.eraseLastLoop();
@@ -85,9 +85,9 @@ TEST(Polygon2DTest, given_aContourWithAHole_when_erased_then_theHoleIsErasedToo)
     polygon.addVertex(7, 7);
 
     // Assert
-    ASSERT_EQ(1, polygon.loops.size());
-    EXPECT_EQ(first, polygon.loops.get(0));
-    EXPECT_EQ(5, first->vertices.size());
+    ASSERT_EQ(1, polygon.getLoops().size());
+    EXPECT_EQ(first, polygon.getLoops().get(0));
+    EXPECT_EQ(5, first->getVertices().size());
 }
 
 TEST(Polygon2DTest, given_aHoleOfAnIsland_when_theContourAroundIsErased_then_itIsNotAHole) {
@@ -102,7 +102,7 @@ TEST(Polygon2DTest, given_aHoleOfAnIsland_when_theContourAroundIsErased_then_itI
     polygon.eraseLastLoop();
 
     // Assert
-    const java::ArrayList<_Polygon2DContour*> &loops = polygon.loops;
+    const java::ArrayList<_Polygon2DContour*> &loops = polygon.getLoops();
     ASSERT_EQ(3, loops.size());
     EXPECT_EQ(loops.get(2), loops.get(0)->getExteriorContour());
     EXPECT_EQ(nullptr, loops.get(1)->getExteriorContour());
@@ -120,7 +120,7 @@ TEST(Polygon2DTest, given_aPoint_when_comparedWithAContour_then_itIsInsideOutsid
         // 1. Arrange
         Polygon2D polygon;
         buildSquares(polygon, SQUARE, 1);
-        const java::ArrayList<Vertex2D> &contour = polygon.loops.get(0)->vertices;
+        const java::ArrayList<Vertex2D> &contour = polygon.getLoops().get(0)->getVertices();
         java::ArrayList<Vertex2D> line;
         line.add(contour.get(0));
         line.add(contour.get(1));
@@ -147,12 +147,12 @@ TEST(Polygon2DTest, given_contours_when_inverted_then_theirVerticesAreInTheOppos
     polygon.invert();
 
     // Assert
-    const java::ArrayList<Vertex2D> &vertices = polygon.loops.get(0)->vertices;
+    const java::ArrayList<Vertex2D> &vertices = polygon.getLoops().get(0)->getVertices();
     ASSERT_EQ(3, vertices.size());
-    EXPECT_EQ(3.0, vertices.get(0).x);
-    EXPECT_EQ(1.0, vertices.get(1).x);
-    EXPECT_EQ(5.0, vertices.get(2).x);
-    EXPECT_EQ(0.2, vertices.get(1).color.g());
+    EXPECT_EQ(3.0, vertices.get(0).getX());
+    EXPECT_EQ(1.0, vertices.get(1).getX());
+    EXPECT_EQ(5.0, vertices.get(2).getX());
+    EXPECT_EQ(0.2, vertices.get(1).getColor().g());
     EXPECT_STREQ("<1.00, 2.00>", vertices.get(1).toString().c_str());
 }
 
@@ -163,8 +163,8 @@ TEST(Polygon2DTest, given_contours_when_askingTheBox_then_itContainsThem) {
     static const double EXPECTED_CONTOUR[6] = {-12, -2, 0, -8, 2, 0};
     Polygon2D polygon;
     buildSquares(polygon, SQUARES, 2);
-    _Polygon2DContour *first = polygon.loops.get(0);
-    _Polygon2DContour *second = polygon.loops.get(1);
+    _Polygon2DContour *first = polygon.getLoops().get(0);
+    _Polygon2DContour *second = polygon.getLoops().get(1);
 
     // Action
     double *minMax = polygon.getMinMax();
@@ -218,9 +218,9 @@ TEST(Polygon2DTest, given_aPolygonWithAHole_when_aRayIsTraced_then_onlyTheHoleIs
     EXPECT_EQ(5, hit.getHitDistance());
     EXPECT_EQ(5, onlyDistance.getHitDistance());
     EXPECT_EQ(5, ray->getT());
-    EXPECT_EQ(0, Vector3Dd::distance(Vector3Dd(2, 0.5, 0), hit.point));
-    EXPECT_EQ(0, Vector3Dd::distance(Vector3Dd(2, 0.5, 0), extra.point));
-    EXPECT_EQ(0, Vector3Dd::distance(Vector3Dd(0, 0, 1), hit.normal));
+    EXPECT_EQ(0, Vector3Dd::distance(Vector3Dd(2, 0.5, 0), hit.getPoint()));
+    EXPECT_EQ(0, Vector3Dd::distance(Vector3Dd(2, 0.5, 0), extra.getPoint()));
+    EXPECT_EQ(0, Vector3Dd::distance(Vector3Dd(0, 0, 1), hit.getNormal()));
     EXPECT_EQ(nullptr, noRay);
     EXPECT_FALSE(polygon.doIntersectionFirstHit(outside, &hit));
     EXPECT_FALSE(polygon.doIntersectionFirstHit(parallel, &hit));

@@ -8,10 +8,18 @@ enumeration, and the description shown by the help. A program keeps its
 tables as private static constants of the class that declares the option.
 */
 class CommandLineChoice {
-  public:
+  private:
     const char *name;
     int value;
     const char *description;
+
+  public:
+    constexpr CommandLineChoice(const char *name, int value, const char *description):
+        name(name), value(value), description(description) {}
+
+    const char *getName() const { return name; }
+    int getValue() const { return value; }
+    const char *getDescription() const { return description; }
 };
 
 #endif

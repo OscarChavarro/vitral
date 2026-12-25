@@ -37,31 +37,31 @@ TEST(XlibSystemTest, given_keysWithCharacter_when_converting_then_theyAreTheOnes
         SCOPED_TRACE(XKeysymToString(entry.keysym));
         const char text[] = {entry.character, 0};
         const KeyEvent event = convert(entry.keysym, entry.keysym, text, 0);
-        EXPECT_EQ(entry.key, event.keycode);
-        EXPECT_EQ(entry.character, event.unicodeId);
-        EXPECT_EQ(0, event.modifierMask);
+        EXPECT_EQ(entry.key, event.getKeycode());
+        EXPECT_EQ(entry.character, event.getUnicodeId());
+        EXPECT_EQ(0, event.getModifierMask());
     }
 }
 
 TEST(XlibSystemTest, given_keysWithoutCharacter_when_converting_then_theyAreTheOnesOfTheirSymbols)
 {
-    EXPECT_EQ(+KeyEvent::KEY_F12, convert(XK_F12, XK_F12, "", 0).keycode);
-    EXPECT_EQ(+KeyEvent::KEY_UP, convert(XK_KP_Up, XK_KP_Up, "", 0).keycode);
-    EXPECT_EQ(+KeyEvent::KEY_RSHIFT, convert(XK_Shift_R, XK_Shift_R, "", 0).keycode);
-    EXPECT_EQ(+KeyEvent::KEY_NONE, convert(XK_Super_L, XK_Super_L, "", 0).keycode);
-    EXPECT_EQ('\n', convert(XK_Return, XK_Return, "\r", 0).unicodeId);
-    EXPECT_EQ(27, convert(XK_Escape, XK_Escape, "\033", 0).unicodeId);
+    EXPECT_EQ(+KeyEvent::KEY_F12, convert(XK_F12, XK_F12, "", 0).getKeycode());
+    EXPECT_EQ(+KeyEvent::KEY_UP, convert(XK_KP_Up, XK_KP_Up, "", 0).getKeycode());
+    EXPECT_EQ(+KeyEvent::KEY_RSHIFT, convert(XK_Shift_R, XK_Shift_R, "", 0).getKeycode());
+    EXPECT_EQ(+KeyEvent::KEY_NONE, convert(XK_Super_L, XK_Super_L, "", 0).getKeycode());
+    EXPECT_EQ('\n', convert(XK_Return, XK_Return, "\r", 0).getUnicodeId());
+    EXPECT_EQ(27, convert(XK_Escape, XK_Escape, "\033", 0).getUnicodeId());
 }
 
 TEST(XlibSystemTest, given_controlAndALetter_when_converting_then_theLetterStaysInTheKey)
 {
     const KeyEvent undo = convert(XK_z, XK_z, "\032", ControlMask);
-    EXPECT_EQ(+KeyEvent::KEY_z, undo.keycode);
-    EXPECT_EQ(26, undo.unicodeId);
-    EXPECT_EQ(+KeyEvent::MASK_CTRL, undo.modifierMask);
+    EXPECT_EQ(+KeyEvent::KEY_z, undo.getKeycode());
+    EXPECT_EQ(26, undo.getUnicodeId());
+    EXPECT_EQ(+KeyEvent::MASK_CTRL, undo.getModifierMask());
     const KeyEvent redo = convert(XK_Z, XK_z, "\032", ControlMask | ShiftMask | Mod1Mask);
-    EXPECT_EQ(+KeyEvent::KEY_Z, redo.keycode);
-    EXPECT_EQ(KeyEvent::MASK_CTRL | KeyEvent::MASK_SHIFT | KeyEvent::MASK_ALT, redo.modifierMask);
+    EXPECT_EQ(+KeyEvent::KEY_Z, redo.getKeycode());
+    EXPECT_EQ(KeyEvent::MASK_CTRL | KeyEvent::MASK_SHIFT | KeyEvent::MASK_ALT, redo.getModifierMask());
 }
 
 TEST(XlibSystemTest, given_aButton_when_converting_then_thePressHasItsMaskAndTheReleaseDoesNot)

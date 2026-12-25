@@ -93,7 +93,7 @@ public:
     }
 
     // x* - x
-    return Vector2Dd(integralOfYRho.x / integralOfRho, integralOfYRho.y / integralOfRho);
+    return Vector2Dd(integralOfYRho.x() / integralOfRho, integralOfYRho.y() / integralOfRho);
   }
 
 private:

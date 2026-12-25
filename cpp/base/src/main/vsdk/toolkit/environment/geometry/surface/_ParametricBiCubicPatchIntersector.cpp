@@ -157,7 +157,7 @@ bool _ParametricBiCubicPatchIntersector::intersect(const Ray& ray,
 
     PatchHit best;
     walkTree(root, o, d, directionLengthSquared, best);
-    if ( best.t == DBL_MAX ) {
+    if ( best.getT() == DBL_MAX ) {
         return false;
     }
     outHit = best;
@@ -441,7 +441,7 @@ void _ParametricBiCubicPatchIntersector::walkTree(
     double directionLengthSquared, PatchHit& best) const
 {
     if ( !sphericalBoundsCheck(node, o, d, directionLengthSquared,
-             best.t) ) {
+             best.getT()) ) {
         return;
     }
     if ( !node->isLeaf() ) {
@@ -457,13 +457,13 @@ void _ParametricBiCubicPatchIntersector::walkTree(
     const double* c = node->corners;
     double result[3];
     if ( intersectTriangle(o, d, c, 0, 1, 2, result) &&
-         result[0] < best.t ) {
+         result[0] < best.getT() ) {
         double u = node->uMin + result[2] * (node->uMax - node->uMin);
         double v = node->vMin + (result[1] + result[2]) * (node->vMax - node->vMin);
         acceptHit(node, o, d, c, 0, 1, 2, result[0], u, v, best);
     }
     if ( intersectTriangle(o, d, c, 0, 2, 3, result) &&
-         result[0] < best.t ) {
+         result[0] < best.getT() ) {
         double u = node->uMin + (result[1] + result[2]) * (node->uMax - node->uMin);
         double v = node->vMin + result[1] * (node->vMax - node->vMin);
         acceptHit(node, o, d, c, 0, 2, 3, result[0], u, v, best);
@@ -583,16 +583,16 @@ void _ParametricBiCubicPatchIntersector::acceptHit(
         v = refined[1];
         t = refined[2];
     }
-    if ( t >= best.t ) {
+    if ( t >= best.getT() ) {
         return;
     }
 
-    best.t = t;
-    best.u = clamp01(u);
-    best.v = clamp01(v);
-    best.pointX = o[0] + t * d[0];
-    best.pointY = o[1] + t * d[1];
-    best.pointZ = o[2] + t * d[2];
+    best.setT(t);
+    best.setU(clamp01(u));
+    best.setV(clamp01(v));
+    best.setPointX(o[0] + t * d[0]);
+    best.setPointY(o[1] + t * d[1]);
+    best.setPointZ(o[2] + t * d[2]);
 
     double e1x = corners[3*b] - corners[3*a];
     double e1y = corners[3*b + 1] - corners[3*a + 1];
@@ -600,9 +600,9 @@ void _ParametricBiCubicPatchIntersector::acceptHit(
     double e2x = corners[3*c] - corners[3*a];
     double e2y = corners[3*c + 1] - corners[3*a + 1];
     double e2z = corners[3*c + 2] - corners[3*a + 2];
-    best.triangleNx = e1y*e2z - e1z*e2y;
-    best.triangleNy = e1z*e2x - e1x*e2z;
-    best.triangleNz = e1x*e2y - e1y*e2x;
+    best.setTriangleNx(e1y*e2z - e1z*e2y);
+    best.setTriangleNy(e1z*e2x - e1x*e2z);
+    best.setTriangleNz(e1x*e2y - e1y*e2x);
 }
 
 /**

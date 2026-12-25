@@ -26,14 +26,14 @@ class GridPoint {
 
 static bool pointInLoop(const _Polygon2DContour* loop, double x, double y)
 {
-    if (!loop || loop->vertices.size() < 3) return false;
+    if (!loop || loop->getVertices().size() < 3) return false;
     bool inside = false;
-    const long n = loop->vertices.size();
+    const long n = loop->getVertices().size();
     for (long i = 0, j = n - 1; i < n; j = i++) {
-        const Vertex2D vi = loop->vertices.get(i);
-        const Vertex2D vj = loop->vertices.get(j);
-        const bool intersects = ((vi.y > y) != (vj.y > y)) &&
-            (x < (vj.x - vi.x) * (y - vi.y) / ((vj.y - vi.y) + 1e-30) + vi.x);
+        const Vertex2D vi = loop->getVertices().get(i);
+        const Vertex2D vj = loop->getVertices().get(j);
+        const bool intersects = ((vi.getY() > y) != (vj.getY() > y)) &&
+            (x < (vj.getX() - vi.getX()) * (y - vi.getY()) / ((vj.getY() - vi.getY()) + 1e-30) + vi.getX());
         if (intersects) inside = !inside;
     }
     return inside;
@@ -43,9 +43,9 @@ static bool pointInPolygon(const Polygon2D* polygon, double x, double y)
 {
     if (!polygon) return false;
     bool inside = false;
-    for (long i = 0; i < polygon->loops.size(); ++i) {
-        _Polygon2DContour* loop = polygon->loops.get(i);
-        if (!loop || loop->vertices.size() < 3) continue;
+    for (long i = 0; i < polygon->getLoops().size(); ++i) {
+        _Polygon2DContour* loop = polygon->getLoops().get(i);
+        if (!loop || loop->getVertices().size() < 3) continue;
         if (pointInLoop(loop, x, y)) inside = !inside;
     }
     return inside;
@@ -135,13 +135,13 @@ Polygon2D ConstructivePolygonGeometryProcessor::execute(java::ArrayList<Polygon2
     for (long p = 0; p < polygons->size(); ++p) {
         Polygon2D* polygon = polygons->get(p);
         if (!polygon) continue;
-        for (long i = 0; i < polygon->loops.size(); ++i) {
-            _Polygon2DContour* loop = polygon->loops.get(i);
+        for (long i = 0; i < polygon->getLoops().size(); ++i) {
+            _Polygon2DContour* loop = polygon->getLoops().get(i);
             if (!loop) continue;
-            for (long j = 0; j < loop->vertices.size(); ++j) {
-                const Vertex2D v = loop->vertices.get(j);
-                xs.add(v.x);
-                ys.add(v.y);
+            for (long j = 0; j < loop->getVertices().size(); ++j) {
+                const Vertex2D v = loop->getVertices().get(j);
+                xs.add(v.getX());
+                ys.add(v.getY());
             }
         }
     }

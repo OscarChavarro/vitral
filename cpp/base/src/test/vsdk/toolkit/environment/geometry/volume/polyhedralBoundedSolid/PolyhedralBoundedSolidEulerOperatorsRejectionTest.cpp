@@ -18,7 +18,7 @@ typedef PolyhedralBoundedSolidEulerOperators Operators;
 static const int NONE = 999;
 
 static _PolyhedralBoundedSolidHalfEdge *firstHalfEdge(PolyhedralBoundedSolid *solid, int face) {
-    return solid->getPolygonsList().get(face)->boundariesList.get(0)->boundaryStartHalfEdge;
+    return solid->getPolygonsList().get(face)->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
 }
 
 static void expectUnchangedBox(PolyhedralBoundedSolid *solid) {
@@ -34,10 +34,10 @@ TEST(PolyhedralBoundedSolidEulerOperatorsRejectionTest, EdgesOfTwoFacesAreReject
     PolyhedralBoundedSolid *solid = box.exportToPolyhedralBoundedSolid();
     _PolyhedralBoundedSolidHalfEdge *first = firstHalfEdge(solid, 0);
     _PolyhedralBoundedSolidHalfEdge *other = firstHalfEdge(solid, 1);
-    const int face1 = solid->getPolygonsList().get(0)->id;
-    const int face2 = solid->getPolygonsList().get(1)->id;
-    const int a = first->startingVertex->id, b = first->next()->startingVertex->id;
-    const int c = other->startingVertex->id, d = other->next()->startingVertex->id;
+    const int face1 = solid->getPolygonsList().get(0)->getId();
+    const int face2 = solid->getPolygonsList().get(1)->getId();
+    const int a = first->getStartingVertex()->getId(), b = first->next()->getStartingVertex()->getId();
+    const int c = other->getStartingVertex()->getId(), d = other->next()->getStartingVertex()->getId();
 
     // Action
     const bool split = Operators::mef(solid, face1, face2, a, b, c, d, 100);
@@ -57,8 +57,8 @@ TEST(PolyhedralBoundedSolidEulerOperatorsRejectionTest, UnknownFacesAndVerticesA
     Box box(1, 2, 3);
     PolyhedralBoundedSolid *solid = box.exportToPolyhedralBoundedSolid();
     _PolyhedralBoundedSolidHalfEdge *first = firstHalfEdge(solid, 0);
-    const int face = solid->getPolygonsList().get(0)->id;
-    const int a = first->startingVertex->id, b = first->next()->startingVertex->id;
+    const int face = solid->getPolygonsList().get(0)->getId();
+    const int a = first->getStartingVertex()->getId(), b = first->next()->getStartingVertex()->getId();
 
     // Action / Assert
     EXPECT_FALSE(Operators::smev(solid, NONE, a, 100, Vector3Dd(0, 0, 0)));
@@ -78,11 +78,11 @@ TEST(PolyhedralBoundedSolidEulerOperatorsRejectionTest, AValidSplitIsAccepted) {
     Box box(1, 2, 3);
     PolyhedralBoundedSolid *solid = box.exportToPolyhedralBoundedSolid();
     _PolyhedralBoundedSolidHalfEdge *first = firstHalfEdge(solid, 0);
-    const int face = solid->getPolygonsList().get(0)->id;
+    const int face = solid->getPolygonsList().get(0)->getId();
 
     // Action
-    const bool split = Operators::smef(solid, face, first->startingVertex->id,
-        first->next()->next()->startingVertex->id, 100);
+    const bool split = Operators::smef(solid, face, first->getStartingVertex()->getId(),
+        first->next()->next()->getStartingVertex()->getId(), 100);
 
     // Assert
     EXPECT_TRUE(split);
@@ -107,12 +107,12 @@ struct RejectionBox {
         : solid(Box(1, 2, 3).exportToPolyhedralBoundedSolid()),
           first(firstHalfEdge(solid.get(), 0)),
           other(firstHalfEdge(solid.get(), 1)),
-          face1(solid->getPolygonsList().get(0)->id),
-          face2(solid->getPolygonsList().get(1)->id),
-          start1(first->startingVertex->id),
-          end1(first->next()->startingVertex->id),
-          start2(other->startingVertex->id),
-          end2(other->next()->startingVertex->id)
+          face1(solid->getPolygonsList().get(0)->getId()),
+          face2(solid->getPolygonsList().get(1)->getId()),
+          start1(first->getStartingVertex()->getId()),
+          end1(first->next()->getStartingVertex()->getId()),
+          start2(other->getStartingVertex()->getId()),
+          end2(other->next()->getStartingVertex()->getId())
     {
     }
 

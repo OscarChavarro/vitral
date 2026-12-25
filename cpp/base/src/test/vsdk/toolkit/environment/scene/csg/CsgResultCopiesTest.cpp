@@ -50,14 +50,14 @@ class CsgResultCopiesTest : public ::testing::Test
 
     void expectDifference(const CsgRayClassification& result) const
     {
-        ASSERT_EQ(2, result.getSolid().boundaries.size());
-        EXPECT_DOUBLE_EQ(2, result.getSolid().boundaries.get(0).t);
-        EXPECT_DOUBLE_EQ(3.5, result.getSolid().boundaries.get(1).t);
+        ASSERT_EQ(2, result.getSolid().getBoundaries().size());
+        EXPECT_DOUBLE_EQ(2, result.getSolid().getBoundaries().get(0).getT());
+        EXPECT_DOUBLE_EQ(3.5, result.getSolid().getBoundaries().get(1).getT());
         ASSERT_EQ(2, result.getLeaves().size());
         EXPECT_EQ(&rightOperand, result.getLeaves().get(1)->getPath().getOperand(0));
         ASSERT_EQ(2, result.getOwnerGroupCount());
-        EXPECT_EQ(0, result.getOwner(0, 0)->leafIndex);
-        EXPECT_EQ(1, result.getOwner(1, 0)->leafIndex);
+        EXPECT_EQ(0, result.getOwner(0, 0)->getLeafIndex());
+        EXPECT_EQ(1, result.getOwner(1, 0)->getLeafIndex());
         EXPECT_TRUE(result.getVersions().isCurrent());
     }
 
@@ -67,7 +67,7 @@ class CsgResultCopiesTest : public ::testing::Test
         EXPECT_DOUBLE_EQ(2, events.getT(0));
         EXPECT_DOUBLE_EQ(3.5, events.getT(1));
         EXPECT_EQ(2, events.getLeaves().size());
-        EXPECT_EQ(1, events.get(1)->leafIndex);
+        EXPECT_EQ(1, events.get(1)->getLeafIndex());
         EXPECT_TRUE(events.getVersions().isCurrent());
     }
 };

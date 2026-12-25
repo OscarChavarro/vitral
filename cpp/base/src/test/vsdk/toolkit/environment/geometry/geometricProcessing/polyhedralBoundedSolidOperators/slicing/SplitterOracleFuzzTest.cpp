@@ -89,7 +89,7 @@ java::String splitterOracleCheck(PolyhedralBoundedSolid* base,
 
     for ( i = 0; i < base->getVerticesList().size(); i++ ) {
         double d = plane.pointDistance(
-            base->getVerticesList().get(i)->position);
+            base->getVerticesList().get(i)->getPosition());
         min = std::fmin(min, d);
         max = std::fmax(max, d);
     }
@@ -118,7 +118,7 @@ java::String splitterOracleCheck(PolyhedralBoundedSolid* base,
             empty |= cuts && piece->getPolygonsList().size() == 0;
             for ( i = 0; i < piece->getVerticesList().size(); i++ ) {
                 if ( side * plane.pointDistance(piece->getVerticesList()
-                         .get(i)->position) < -TOLERANCE ) {
+                         .get(i)->getPosition()) < -TOLERANCE ) {
                     sides = false;
                 }
             }
@@ -177,7 +177,7 @@ TEST(SplitterOracleFuzzTest, CorpusSolidsAndPlanesThroughVerticesSplitCorrectCou
             int vertexCount = base->getVerticesList().size();
             for ( k = 0; k < (lShape ? 52 : 12); k++ ) {
                 Vector3Dd p = base->getVerticesList().get(
-                    random.nextInt(vertexCount))->position;
+                    random.nextInt(vertexCount))->getPosition();
                 Vector3Dd n;
                 if ( k >= 12 ) {
                     n = reflexPlanes.get(k - 12).normal;

@@ -42,23 +42,23 @@ FramebufferTextField::scrollToCursor() {
 void
 FramebufferTextField::draw(Framebuffer &surface, const FramebufferTheme &theme, bool focused) {
     FramebufferPainter painter(surface, theme);
-    int t = theme.shadowThickness;
+    int t = theme.getShadowThickness();
     int pad = surface.fontWidth() / 2 + t;
     charWidth = surface.fontWidth();
     visible = (width - 2 * pad) / charWidth;
     scrollToCursor();
     surface.beginDrawing();
-    surface.fillRectangle(x, y, width, height, theme.light);
+    surface.fillRectangle(x, y, width, height, theme.getLight());
     painter.bevel(x, y, width, height, false, false);
     int textY = y + (height - surface.fontHeight()) / 2;
     surface.setClip(x + t, y + t, width - 2 * t, height - 2 * t);
-    surface.text(x + pad, textY, value.c_str() + first, theme.text);
+    surface.text(x + pad, textY, value.c_str() + first, theme.getText());
     if (focused) {
         int column = FramebufferText::characters(value.substring(first), cursor - first);
         int cx = x + pad + column * charWidth;
-        surface.line(cx - 1, textY, cx - 1, textY + surface.fontHeight() - 1, theme.text);
-        surface.line(cx - 3, textY, cx + 1, textY, theme.text);
-        surface.line(cx - 3, textY + surface.fontHeight() - 1, cx + 1, textY + surface.fontHeight() - 1, theme.text);
+        surface.line(cx - 1, textY, cx - 1, textY + surface.fontHeight() - 1, theme.getText());
+        surface.line(cx - 3, textY, cx + 1, textY, theme.getText());
+        surface.line(cx - 3, textY + surface.fontHeight() - 1, cx + 1, textY + surface.fontHeight() - 1, theme.getText());
     }
     surface.resetClip();
     surface.endDrawing();
@@ -66,7 +66,7 @@ FramebufferTextField::draw(Framebuffer &surface, const FramebufferTheme &theme, 
 
 FramebufferResponse
 FramebufferTextField::keyPressed(const KeyEvent &event) {
-    int key = event.keycode;
+    int key = event.getKeycode();
     if (key == KeyEvent::KEY_ENTER || key == KeyEvent::KEY_NUMENTER) {
         return FramebufferResponse::Activated;
     }
@@ -89,9 +89,9 @@ FramebufferTextField::keyPressed(const KeyEvent &event) {
         scrollToCursor();
         return FramebufferResponse::Changed;
     } else {
-        java::String typed = (event.modifierMask & (KeyEvent::MASK_CTRL | KeyEvent::MASK_ALT))
+        java::String typed = (event.getModifierMask() & (KeyEvent::MASK_CTRL | KeyEvent::MASK_ALT))
                                  ? java::String("")
-                                 : FramebufferText::fromKey(event.unicodeId);
+                                 : FramebufferText::fromKey(event.getUnicodeId());
         if (typed.isEmpty()) {
             return FramebufferResponse::Ignored;
         }
@@ -106,11 +106,11 @@ FramebufferTextField::keyPressed(const KeyEvent &event) {
 
 FramebufferResponse
 FramebufferTextField::mouseEvent(const FramebufferEvent &event) {
-    if (event.type != FramebufferEvent::Type::MousePressed || event.mouse.getButton() != MouseEvent::BUTTON1) {
+    if (event.getType() != FramebufferEvent::Type::MousePressed || event.getMouse().getButton() != MouseEvent::BUTTON1) {
         return FramebufferResponse::Ignored;
     }
     int pad = charWidth / 2 + 2;
-    int column = (event.mouse.getX() - x - pad + charWidth / 2) / charWidth;
+    int column = (event.getMouse().getX() - x - pad + charWidth / 2) / charWidth;
     column = column < 0 ? 0 : column;
     int shownBefore = FramebufferText::characters(value, first);
     cursor = FramebufferText::offsetOf(value, shownBefore + column);

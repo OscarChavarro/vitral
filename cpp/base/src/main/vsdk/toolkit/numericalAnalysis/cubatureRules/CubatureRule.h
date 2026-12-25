@@ -23,14 +23,14 @@ The degree is the degree of exactness: the rule integrates exactly every
 polynomial of total degree up to it.
 */
 class CubatureRule {
-  private:
+  protected:
     // Largest number of nodes of any rule
     static constexpr int MAXIMUM_NODES = 20;
 
-  protected:
     // Nodes and weights of one tabulated rule, in the order of the public
     // constructor. Subclasses keep their tables as private static constants
-    struct RuleTable {
+    class RuleTable {
+      private:
         const char *description;
         int degree;
         int numberOfNodes;
@@ -38,6 +38,28 @@ class CubatureRule {
         double nodeV[MAXIMUM_NODES];
         double nodeT[MAXIMUM_NODES];
         double weights[MAXIMUM_NODES];
+
+      public:
+        RuleTable(
+            const char *description,
+            int degree,
+            int numberOfNodes,
+            const double (&inNodeU)[MAXIMUM_NODES],
+            const double (&inNodeV)[MAXIMUM_NODES],
+            const double (&inNodeT)[MAXIMUM_NODES],
+            const double (&inWeights)[MAXIMUM_NODES]);
+
+        const char *getDescription() const { return description; }
+        int getDegree() const { return degree; }
+        int getNumberOfNodes() const { return numberOfNodes; }
+        const double *getNodeU() const { return nodeU; }
+        const double *getNodeV() const { return nodeV; }
+        const double *getNodeT() const { return nodeT; }
+        const double *getWeights() const { return weights; }
+        double getU(int k) const { return nodeU[k]; }
+        double getV(int k) const { return nodeV[k]; }
+        double getT(int k) const { return nodeT[k]; }
+        double getWeight(int k) const { return weights[k]; }
     };
 
     /** Rule with no nodes, for subclasses that call setNodes in their constructor */

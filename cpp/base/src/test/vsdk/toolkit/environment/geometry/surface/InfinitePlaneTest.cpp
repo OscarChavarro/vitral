@@ -33,9 +33,9 @@ TEST(InfinitePlaneTest, SurfaceQueryPreservesAffineParameterAndDetail) {
     EXPECT_EQ(&plane, crossings.geometries.get(0));
     ASSERT_EQ(RayFirstHitStatus::Hit, status1);
     EXPECT_DOUBLE_EQ(2, hit.getHitDistance());
-    EXPECT_DOUBLE_EQ(1, hit.point.x());
-    EXPECT_DOUBLE_EQ(1, hit.normal.x());
-    EXPECT_EQ(&plane, boundary.geometry);
+    EXPECT_DOUBLE_EQ(1, hit.getPoint().x());
+    EXPECT_DOUBLE_EQ(1, hit.getNormal().x());
+    EXPECT_EQ(&plane, boundary.getGeometry());
     EXPECT_EQ(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, hit.getAvailableDetailMask());
 
     // Action
@@ -120,7 +120,7 @@ TEST(InfinitePlaneTest, given_aBoundary_when_itsDetailIsAsked_then_itIsTheOneOfT
     RayHit reversedHit(RayHit::DETAIL_NORMAL, true);
     ASSERT_EQ(RayFirstHitStatus::Hit, plane.queryFirstHit(ray, RayCrossingQuery(0, 10), nullptr, &boundary));
     RayBoundary reversed(boundary);
-    reversed.normalReversed = !boundary.normalReversed;
+    reversed.setNormalReversed(!boundary.isNormalReversed());
 
     // Action
     const RayFirstHitStatus status = plane.querySurfaceDetail(ray, boundary, &hit);
@@ -129,16 +129,16 @@ TEST(InfinitePlaneTest, given_aBoundary_when_itsDetailIsAsked_then_itIsTheOneOfT
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit, status);
     EXPECT_DOUBLE_EQ(2, hit.getHitDistance());
-    EXPECT_LT(hit.point.subtract(Vector3Dd(1, 1, 2)).length(), 1e-12);
-    EXPECT_NEAR(1, hit.normal.length(), 1e-12);
+    EXPECT_LT(hit.getPoint().subtract(Vector3Dd(1, 1, 2)).length(), 1e-12);
+    EXPECT_NEAR(1, hit.getNormal().length(), 1e-12);
     ASSERT_EQ(RayFirstHitStatus::Hit, reversedStatus);
     ASSERT_NE(nullptr, reversedHit.getRay());
     EXPECT_DOUBLE_EQ(2, reversedHit.getRay()->getT());
-    EXPECT_LT(reversedHit.normal.add(hit.normal).length(), 1e-12);
+    EXPECT_LT(reversedHit.getNormal().add(hit.getNormal()).length(), 1e-12);
     EXPECT_EQ(RayFirstHitStatus::InvalidInput, other.querySurfaceDetail(ray, boundary, &hit));
     EXPECT_FALSE(hit.hasHitDistance());
     EXPECT_EQ(RayFirstHitStatus::InvalidInput, plane.querySurfaceDetail(ray, boundary, nullptr));
     RayBoundary outside(boundary);
-    outside.t = 3;
+    outside.setT(3);
     EXPECT_EQ(RayFirstHitStatus::Miss, plane.querySurfaceDetail(ray, outside, &hit));
 }

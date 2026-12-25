@@ -26,16 +26,12 @@ Hierarchical refinement
 void
 HierarchicalRefinementStrategy::prepareRefinementIterationState(GalerkinState *galerkinState) {
     const GalerkinRadiometry &radiometry = galerkinState->getRadiometry();
-    galerkinState->refinementMinimumArea =
-        radiometry.getTotalArea() * galerkinState->relMinElemArea;
-    galerkinState->refinementRadianceErrorThreshold =
-        hierarchicRefinementColorToError(radiometry.getMaxSelfEmittedRadiance())
-        * galerkinState->relLinkErrorThreshold;
-    galerkinState->refinementPowerErrorThresholdNumerator =
-        hierarchicRefinementColorToError(radiometry.getMaxSelfEmittedPower())
-        * galerkinState->relLinkErrorThreshold;
-    galerkinState->refinementMaxDirectPotential =
-        galerkinState->getDirectPotentials()->getMaximumPotential();
+    galerkinState->setRefinementMinimumArea(radiometry.getTotalArea() * galerkinState->getRelMinElemArea());
+    galerkinState->setRefinementRadianceErrorThreshold(hierarchicRefinementColorToError(radiometry.getMaxSelfEmittedRadiance())
+        * galerkinState->getRelLinkErrorThreshold());
+    galerkinState->setRefinementPowerErrorThresholdNumerator(hierarchicRefinementColorToError(radiometry.getMaxSelfEmittedPower())
+        * galerkinState->getRelLinkErrorThreshold());
+    galerkinState->setRefinementMaxDirectPotential(galerkinState->getDirectPotentials()->getMaximumPotential());
 }
 
 /**
@@ -55,8 +51,8 @@ HierarchicalRefinementStrategy::hierarchicRefinementCull(
         return;
     }
 
-    if ( galerkinState->shaftCullMode == GalerkinShaftCullMode::DO_SHAFT_CULLING_FOR_REFINEMENT ||
-         galerkinState->shaftCullMode == GalerkinShaftCullMode::ALWAYS_DO_SHAFT_CULLING ) {
+    if ( galerkinState->getShaftCullMode() == GalerkinShaftCullMode::DO_SHAFT_CULLING_FOR_REFINEMENT ||
+         galerkinState->getShaftCullMode() == GalerkinShaftCullMode::ALWAYS_DO_SHAFT_CULLING ) {
         Shaft shaft(galerkinState->getFaces(), galerkinState->getGeometries());
         // Keep these temporaries alive during the full culling pass because Shaft
         // stores references used later in cullGeometry/doCulling.
@@ -65,7 +61,7 @@ HierarchicalRefinementStrategy::hierarchicRefinementCull(
         AxisAlignedBoundingBox srcBounds = AxisAlignedBoundingBox::empty();
         AxisAlignedBoundingBox rcvBounds = AxisAlignedBoundingBox::empty();
 
-        if ( galerkinState->exactVisibility
+        if ( galerkinState->getExactVisibility()
           && !interaction->getReceiverElement()->isCluster()
           && !interaction->getSourceElement()->isCluster() ) {
             interaction->getReceiverElement()->initPolygon(&rcvPolygon);
@@ -92,9 +88,9 @@ HierarchicalRefinementStrategy::hierarchicRefinementCull(
 
         GalerkinCandidateList *culled = new GalerkinCandidateList();
         if ( isClusteredGeometry ) {
-            shaft.cullNode(galerkinState->getGeometries()->getClusterRoot(), culled, galerkinState->shaftCullStrategy, epsilon);
+            shaft.cullNode(galerkinState->getGeometries()->getClusterRoot(), culled, galerkinState->getShaftCullStrategy(), epsilon);
         } else {
-            shaft.doCulling(*candidatesList, culled, galerkinState->shaftCullStrategy, epsilon);
+            shaft.doCulling(*candidatesList, culled, galerkinState->getShaftCullStrategy(), epsilon);
         }
         *candidatesList = culled;
     }
@@ -109,8 +105,8 @@ HierarchicalRefinementStrategy::hierarchicRefinementUnCull(
     const GalerkinCandidateList **candidatesList,
     const GalerkinState *galerkinState)
 {
-    if ( galerkinState->shaftCullMode == GalerkinShaftCullMode::DO_SHAFT_CULLING_FOR_REFINEMENT ||
-         galerkinState->shaftCullMode == GalerkinShaftCullMode::ALWAYS_DO_SHAFT_CULLING ) {
+    if ( galerkinState->getShaftCullMode() == GalerkinShaftCullMode::DO_SHAFT_CULLING_FOR_REFINEMENT ||
+         galerkinState->getShaftCullMode() == GalerkinShaftCullMode::ALWAYS_DO_SHAFT_CULLING ) {
         delete *candidatesList;
     }
 }
@@ -139,12 +135,12 @@ HierarchicalRefinementStrategy::hierarchicRefinementLinkErrorThreshold(
     const GalerkinState *galerkinState) {
     double threshold = 0.0;
 
-    switch ( galerkinState->errorNorm ) {
+    switch ( galerkinState->getErrorNorm() ) {
         case GalerkinErrorNorm::RADIANCE_ERROR:
-            threshold = galerkinState->refinementRadianceErrorThreshold;
+            threshold = galerkinState->getRefinementRadianceErrorThreshold();
             break;
         case GalerkinErrorNorm::POWER_ERROR:
-            threshold = galerkinState->refinementPowerErrorThresholdNumerator / (M_PI * receiverArea);
+            threshold = galerkinState->getRefinementPowerErrorThresholdNumerator() / (M_PI * receiverArea);
             break;
         default:
             Logger::reportMessage("HierarchicalRefinementStrategy", Logger::FATAL_ERROR, "hierarchicRefinementEvaluateInteraction", "Invalid error norm");
@@ -156,10 +152,10 @@ HierarchicalRefinementStrategy::hierarchicRefinementLinkErrorThreshold(
     // of the maximum direct potential. This way, about an equal precision is
     // obtained in the visible parts of the scene if importance is used
     // instead of weighting the error, we weight the threshold with the inverse
-    if ( galerkinState->importanceDriven &&
+    if ( galerkinState->getImportanceDriven() &&
          (galerkinState->isJacobi() ||
-          galerkinState->galerkinIterationMethod == GalerkinIterationMethod::GAUSS_SEIDEL) ) {
-        threshold /= 2.0 * interaction->getReceiverElement()->getPotential() / galerkinState->refinementMaxDirectPotential;
+          galerkinState->getGalerkinIterationMethod() == GalerkinIterationMethod::GAUSS_SEIDEL) ) {
+        threshold /= 2.0 * interaction->getReceiverElement()->getPotential() / galerkinState->getRefinementMaxDirectPotential();
     }
 
     return threshold;
@@ -184,7 +180,7 @@ HierarchicalRefinementStrategy::hierarchicRefinementApproximationError(
     double approxError = 0.0;
     double approxError2;
 
-    switch ( galerkinState->galerkinIterationMethod ) {
+    switch ( galerkinState->getGalerkinIterationMethod() ) {
         case GalerkinIterationMethod::GAUSS_SEIDEL:
         case GalerkinIterationMethod::JACOBI:
         case GalerkinIterationMethod::PARALLEL_JACOBI:
@@ -213,7 +209,7 @@ HierarchicalRefinementStrategy::hierarchicRefinementApproximationError(
             error = error.absolute();
             approxError = hierarchicRefinementColorToError(error);
 
-            if ( galerkinState->importanceDriven && interaction->getReceiverElement()->isCluster() ) {
+            if ( galerkinState->getImportanceDriven() && interaction->getReceiverElement()->isCluster() ) {
                 // Make sure the interaction is also suited for transport of un-shot potential
                 // from source to receiver. Note that it makes no sense to
                 // subdivide receiver patches (potential is only used to help
@@ -223,7 +219,7 @@ HierarchicalRefinementStrategy::hierarchicRefinementApproximationError(
 
                 // Compare potential error w.r.t. maximum direct potential or importance
                 // instead of self-emitted radiance or power
-                switch ( galerkinState->errorNorm ) {
+                switch ( galerkinState->getErrorNorm() ) {
                     case GalerkinErrorNorm::RADIANCE_ERROR:
                         approxError2 *= hierarchicRefinementColorToError(
                             galerkinState->getRadiometry().getMaxSelfEmittedRadiance()) / galerkinState->getDirectPotentials()->getMaximumPotential();
@@ -306,7 +302,7 @@ HierarchicalRefinementStrategy::hierarchicRefinementEvaluateInteraction(
     double minimumArea;
     InteractionEvaluationCode code;
 
-    if ( !galerkinState->hierarchical ) {
+    if ( !galerkinState->isHierarchical() ) {
         // Simply don't refine
         return InteractionEvaluationCode::ACCURATE_ENOUGH;
     }
@@ -334,12 +330,12 @@ HierarchicalRefinementStrategy::hierarchicRefinementEvaluateInteraction(
 
     if ( interaction->getSourceElement()->isCluster()
          && error < threshold
-         && galerkinState->clusteringStrategy != GalerkinClusteringStrategy::ISOTROPIC ) {
+         && galerkinState->getClusteringStrategy() != GalerkinClusteringStrategy::ISOTROPIC ) {
         error += sourceClusterRadianceVariationError(interaction, rcvRho, receiveArea, scratch, galerkinState, epsilon);
     }
 
     // Minimal element area for which subdivision is allowed
-    minimumArea = galerkinState->refinementMinimumArea;
+    minimumArea = galerkinState->getRefinementMinimumArea();
 
     code = InteractionEvaluationCode::ACCURATE_ENOUGH;
     if ( error > threshold ) {
@@ -409,7 +405,7 @@ HierarchicalRefinementStrategy::receiverLightTransport(
 
     ColorRgb *srcRad;
     ColorRgb *rcvRad;
-    if ( galerkinState->galerkinIterationMethod == SOUTH_WELL ) {
+    if ( galerkinState->getGalerkinIterationMethod() == SOUTH_WELL ) {
         srcRad = interaction->getSourceElement()->getUnShotRadiance();
     } else {
         srcRad = interaction->getSourceElement()->getRadiance();
@@ -446,7 +442,7 @@ HierarchicalRefinementStrategy::receiverLightTransport(
         }
     }
 
-    if ( galerkinState->importanceDriven && galerkinState->galerkinIterationMethod == GalerkinIterationMethod::SOUTH_WELL ) {
+    if ( galerkinState->getImportanceDriven() && galerkinState->getGalerkinIterationMethod() == GalerkinIterationMethod::SOUTH_WELL ) {
         double K = interaction->getK()[0];
         ColorRgb srcRho(0.0, 0.0, 0.0);
         if ( interaction->getSourceElement()->isCluster() ) {
@@ -475,8 +471,8 @@ HierarchicalRefinementStrategy::sourceLightTransport(
         interaction->getSourceElement()->setBasisUsed(static_cast<char>(b));
     }
 
-    if ( galerkinState->importanceDriven ) {
-        if ( galerkinState->galerkinIterationMethod == GalerkinIterationMethod::GAUSS_SEIDEL ||
+    if ( galerkinState->getImportanceDriven() ) {
+        if ( galerkinState->getGalerkinIterationMethod() == GalerkinIterationMethod::GAUSS_SEIDEL ||
              galerkinState->isJacobi() ) {
             double K = interaction->getK()[0];
             ColorRgb rcvRho(0.0, 0.0, 0.0);
@@ -488,7 +484,7 @@ HierarchicalRefinementStrategy::sourceLightTransport(
             GalerkinElement *potentialReceiver = interaction->getSourceElement();
             potentialReceiver->setReceivedPotential(potentialReceiver->getReceivedPotential() +
                 static_cast<double>(K * hierarchicRefinementColorToError(rcvRho) * interaction->getReceiverElement()->getPotential()));
-        } else if ( galerkinState->galerkinIterationMethod != GalerkinIterationMethod::SOUTH_WELL ) {
+        } else if ( galerkinState->getGalerkinIterationMethod() != GalerkinIterationMethod::SOUTH_WELL ) {
             Logger::reportMessage("HierarchicalRefinementStrategy", Logger::FATAL_ERROR, "hierarchicRefinementComputeLightTransport", "Did you introduce a new iteration method or so??");
         }
     }
@@ -573,7 +569,7 @@ HierarchicalRefinementStrategy::hierarchicRefinementStoreInteraction(
 
     Interaction *newInteraction = Interaction::interactionDuplicate(interaction);
 
-    if ( galerkinState->galerkinIterationMethod == GalerkinIterationMethod::SOUTH_WELL ) {
+    if ( galerkinState->getGalerkinIterationMethod() == GalerkinIterationMethod::SOUTH_WELL ) {
         interaction->getSourceElement()->addInteraction(newInteraction);
     } else {
         interaction->getReceiverElement()->addInteraction(newInteraction);
@@ -857,7 +853,7 @@ HierarchicalRefinementStrategy::refineInteraction(
 {
     const GalerkinCandidateList *candidateOccluderList = galerkinState->getClusterWorld();
 
-    if ( galerkinState->exactVisibility && interaction->getVisibility() == 255 ) {
+    if ( galerkinState->getExactVisibility() && interaction->getVisibility() == 255 ) {
         candidateOccluderList = nullptr;
     }
 
@@ -933,8 +929,8 @@ HierarchicalRefinementStrategy::refineInteractions(
     prepareRefinementIterationState(galerkinState);
     RefinementWorkspace workspace(
         galerkinState->getVisibilityWorkspace(),
-        galerkinState->formFactorWorkspace,
-        galerkinState->scratchVisibilityWorkspace,
+        galerkinState->getFormFactorWorkspace(),
+        galerkinState->getScratchVisibilityWorkspace(),
         nullptr,
         nullptr,
         nullptr);
@@ -960,15 +956,15 @@ subdivided): their light transport was done when they were created.
 
 bool
 HierarchicalRefinementStrategy::parallelRefinementSupported(const GalerkinState *galerkinState) {
-    return (galerkinState->clusteringStrategy == GalerkinClusteringStrategy::ISOTROPIC
-            || galerkinState->clusteringStrategy == GalerkinClusteringStrategy::Z_VISIBILITY)
-        && galerkinState->shaftCullMode == GalerkinShaftCullMode::NEVER_DO_SHAFT_CULLING
-        && !galerkinState->multiResolutionVisibility;
+    return (galerkinState->getClusteringStrategy() == GalerkinClusteringStrategy::ISOTROPIC
+            || galerkinState->getClusteringStrategy() == GalerkinClusteringStrategy::Z_VISIBILITY)
+        && galerkinState->getShaftCullMode() == GalerkinShaftCullMode::NEVER_DO_SHAFT_CULLING
+        && !galerkinState->getMultiResolutionVisibility();
 }
 
 int
 HierarchicalRefinementStrategy::numberOfRefinementThreads(const GalerkinState *galerkinState) {
-    int threads = galerkinState->numberOfThreads;
+    int threads = galerkinState->getNumberOfThreads();
     if ( threads <= 0 ) {
         threads = static_cast<int>(sysconf(_SC_NPROCESSORS_ONLN));
     }
@@ -1060,13 +1056,13 @@ HierarchicalRefinementStrategy::applyLightTransports(
     double epsilon)
 {
     const long int n = transports->size();
-    if ( numberOfThreads > 1 && galerkinState->clusteringStrategy == GalerkinClusteringStrategy::Z_VISIBILITY ) {
+    if ( numberOfThreads > 1 && galerkinState->getClusteringStrategy() == GalerkinClusteringStrategy::Z_VISIBILITY ) {
         applyClusterLightTransports(transports, galerkinState, numberOfThreads, epsilon);
         return;
     }
-    if ( numberOfThreads <= 1 || n < 4096 || galerkinState->clusteringStrategy != GalerkinClusteringStrategy::ISOTROPIC ) {
+    if ( numberOfThreads <= 1 || n < 4096 || galerkinState->getClusteringStrategy() != GalerkinClusteringStrategy::ISOTROPIC ) {
         for ( long int i = 0; i < n; i++ ) {
-            hierarchicRefinementComputeLightTransport(transports->get(i), galerkinState->scratchVisibilityWorkspace, galerkinState, epsilon);
+            hierarchicRefinementComputeLightTransport(transports->get(i), galerkinState->getScratchVisibilityWorkspace(), galerkinState, epsilon);
         }
         return;
     }
@@ -1166,7 +1162,7 @@ HierarchicalRefinementStrategy::applyClusterLightTransports(
     // storage, from one batch to the next
     java::ArrayList<ElementSamples> *samplePools = new java::ArrayList<ElementSamples>[numberOfThreads];
     for ( int w = 0; w < numberOfThreads; w++ ) {
-        workspaces[w] = new ScratchVisibilityWorkspace(galerkinState->scratchFrameBufferSize);
+        workspaces[w] = new ScratchVisibilityWorkspace(galerkinState->getScratchFrameBufferSize());
     }
     for ( long int first = 0; first < n; first += batchSize ) {
         const long int end = java::Math::min(first + batchSize, n);
@@ -1180,7 +1176,7 @@ HierarchicalRefinementStrategy::applyClusterLightTransports(
         });
         for ( long int i = first; i < end; i++ ) {
             receiverLightTransport(
-                transports->get(i), galerkinState->scratchVisibilityWorkspace, &plans[i - first], samplePools, galerkinState, epsilon);
+                transports->get(i), galerkinState->getScratchVisibilityWorkspace(), &plans[i - first], samplePools, galerkinState, epsilon);
             sourceLightTransport(transports->get(i), galerkinState);
         }
         delete[] plans;
@@ -1252,7 +1248,7 @@ HierarchicalRefinementStrategy::refineInteractionsInParallel(
     double epsilon)
 {
     if ( !parallelRefinementSupported(galerkinState) ) {
-        if ( galerkinState->iterationNumber <= 1 ) {
+        if ( galerkinState->getIterationNumber() <= 1 ) {
             Logger::reportMessage("HierarchicalRefinementStrategy", Logger::WARNING, "refineInteractionsInParallel",
                 "Parallel Jacobi needs isotropic or Z-visibility clustering, no shaft culling "
                 "and no multi-resolution visibility: refining serially");
@@ -1286,8 +1282,8 @@ HierarchicalRefinementStrategy::refineInteractionsInParallel(
         FormFactorWorkspace formFactorWorkspace(&shadowStatistics[w]);
         formFactorWorkspace.setDeferredNodesTooClose(records[w].getNodesTooClose());
         ScratchVisibilityWorkspace *scratchVisibilityWorkspace = nullptr;
-        if ( galerkinState->clusteringStrategy == GalerkinClusteringStrategy::Z_VISIBILITY ) {
-            scratchVisibilityWorkspace = new ScratchVisibilityWorkspace(galerkinState->scratchFrameBufferSize);
+        if ( galerkinState->getClusteringStrategy() == GalerkinClusteringStrategy::Z_VISIBILITY ) {
+            scratchVisibilityWorkspace = new ScratchVisibilityWorkspace(galerkinState->getScratchFrameBufferSize());
         }
         RefinementWorkspace workspace(
             visibilityWorkspace,

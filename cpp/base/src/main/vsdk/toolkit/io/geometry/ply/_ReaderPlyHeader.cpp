@@ -100,7 +100,7 @@ _ReaderPlyHeader _ReaderPlyHeader::read(java::InputStream& input)
                 java::Integer::parseInt(tokens.get(2))));
         }
         else if ( keyword.equals("property") && !header.elements.isEmpty() ) {
-            header.elements.get(header.elements.size() - 1).properties.add(
+            header.elements.get(header.elements.size() - 1).getProperties().add(
                 plyProperty(tokens, line));
         }
         // comment, obj_info and properties before any element are ignored

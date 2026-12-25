@@ -45,12 +45,17 @@ Maps the rule over [-1, 1]^3 to [0, 1]^3: x -> (x + 1) / 2 on the three axes,
 and the weights divided by the volume ratio 8
 */
 BoxCubatureRule::BoxCubatureRule(CubatureDegree degree, CubatureFamily family): CubatureRule() {
-    RuleTable rule = selectTable(degree, family);
-    for ( int k = 0; k < rule.numberOfNodes; k++ ) {
-        rule.nodeU[k] = (rule.nodeU[k] + 1.0) / 2.0;
-        rule.nodeV[k] = (rule.nodeV[k] + 1.0) / 2.0;
-        rule.nodeT[k] = (rule.nodeT[k] + 1.0) / 2.0;
-        rule.weights[k] = rule.weights[k] / 8.0;
+    const RuleTable &table = selectTable(degree, family);
+    const int numberOfNodes = table.getNumberOfNodes();
+    double u[MAXIMUM_NODES] = {};
+    double v[MAXIMUM_NODES] = {};
+    double t[MAXIMUM_NODES] = {};
+    double w[MAXIMUM_NODES] = {};
+    for ( int k = 0; k < numberOfNodes; k++ ) {
+        u[k] = (table.getU(k) + 1.0) / 2.0;
+        v[k] = (table.getV(k) + 1.0) / 2.0;
+        t[k] = (table.getT(k) + 1.0) / 2.0;
+        w[k] = table.getWeight(k) / 8.0;
     }
-    setNodes(rule);
+    setNodes(RuleTable(table.getDescription(), table.getDegree(), numberOfNodes, u, v, t, w));
 }

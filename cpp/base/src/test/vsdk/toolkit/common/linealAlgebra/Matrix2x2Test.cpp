@@ -36,10 +36,10 @@ TEST(Matrix2x2Test, TransformPoint) {
     const Vector2Dd q = g.transformPoint(Vector2Dd(0.6, 0.1));
 
     // Assert
-    EXPECT_EQ(p.x, 1.0);
-    EXPECT_EQ(p.y, 0.5);
-    EXPECT_EQ(q.x, 0.3 * 0.6 + 0.7 * 0.1 + 0.2);
-    EXPECT_EQ(q.y, 1.1 * 0.6 + 1.3 * 0.1 + 0.9);
+    EXPECT_EQ(p.x(), 1.0);
+    EXPECT_EQ(p.y(), 0.5);
+    EXPECT_EQ(q.x(), 0.3 * 0.6 + 0.7 * 0.1 + 0.2);
+    EXPECT_EQ(q.y(), 1.1 * 0.6 + 1.3 * 0.1 + 0.9);
 }
 
 TEST(Matrix2x2Test, MultiplyComposes) {
@@ -54,8 +54,8 @@ TEST(Matrix2x2Test, MultiplyComposes) {
     const Matrix2x2 product = Matrix2x2().multiply(a);
 
     // Assert
-    EXPECT_EQ(composed.x, stepwise.x);
-    EXPECT_EQ(composed.y, stepwise.y);
+    EXPECT_EQ(composed.x(), stepwise.x());
+    EXPECT_EQ(composed.y(), stepwise.y());
     EXPECT_TRUE(product == a);
 }
 

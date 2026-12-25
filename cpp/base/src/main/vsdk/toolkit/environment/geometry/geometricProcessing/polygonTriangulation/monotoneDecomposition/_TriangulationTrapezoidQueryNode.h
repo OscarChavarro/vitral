@@ -7,7 +7,7 @@
 Node of the query structure Q(S) of [SEID1991].3.
 */
 class _TriangulationTrapezoidQueryNode {
-  public:
+  private:
     int queryNodeType;
     int segmentIndex;
     Vector2Dd splitPoint;
@@ -15,6 +15,8 @@ class _TriangulationTrapezoidQueryNode {
     _TriangulationTrapezoidQueryNode *parent;
     _TriangulationTrapezoidQueryNode *leftChild;
     _TriangulationTrapezoidQueryNode *rightChild;
+
+  public:
 
     _TriangulationTrapezoidQueryNode()
         : queryNodeType(0), segmentIndex(0), splitPoint(), trapezoidIndex(0),
@@ -25,6 +27,22 @@ class _TriangulationTrapezoidQueryNode {
     one where the segment to the other point starts.
     */
     int locateEndpoint(Vector2Dd *queryPoint, Vector2Dd *otherPoint);
+
+    int getQueryNodeType() const { return queryNodeType; }
+    void setQueryNodeType(int value) { queryNodeType = value; }
+    int getSegmentIndex() const { return segmentIndex; }
+    void setSegmentIndex(int value) { segmentIndex = value; }
+    const Vector2Dd &getSplitPoint() const { return splitPoint; }
+    Vector2Dd &getSplitPoint() { return splitPoint; }
+    void setSplitPoint(const Vector2Dd &value) { splitPoint = value; }
+    int getTrapezoidIndex() const { return trapezoidIndex; }
+    void setTrapezoidIndex(int value) { trapezoidIndex = value; }
+    _TriangulationTrapezoidQueryNode *getParent() const { return parent; }
+    void setParent(_TriangulationTrapezoidQueryNode *value) { parent = value; }
+    _TriangulationTrapezoidQueryNode *getLeftChild() const { return leftChild; }
+    void setLeftChild(_TriangulationTrapezoidQueryNode *value) { leftChild = value; }
+    _TriangulationTrapezoidQueryNode *getRightChild() const { return rightChild; }
+    void setRightChild(_TriangulationTrapezoidQueryNode *value) { rightChild = value; }
 };
 
 #endif

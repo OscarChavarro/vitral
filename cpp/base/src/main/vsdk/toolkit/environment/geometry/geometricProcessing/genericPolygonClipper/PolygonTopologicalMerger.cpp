@@ -8,20 +8,20 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/PolygonTopologicalMerger.h"
 static Vertex2D copyVertex(const Vertex2D& v)
 {
-    return Vertex2D(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
+    return Vertex2D(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
 }
 
 static bool samePoint(const Vertex2D& a, const Vertex2D& b, double epsilon)
 {
-    return std::fabs(a.x - b.x) <= epsilon && std::fabs(a.y - b.y) <= epsilon;
+    return std::fabs(a.getX() - b.getX()) <= epsilon && std::fabs(a.getY() - b.getY()) <= epsilon;
 }
 
 static bool areCollinear(const Vertex2D& a, const Vertex2D& b, const Vertex2D& c, double epsilon)
 {
-    double abx = b.x - a.x;
-    double aby = b.y - a.y;
-    double bcx = c.x - b.x;
-    double bcy = c.y - b.y;
+    double abx = b.getX() - a.getX();
+    double aby = b.getY() - a.getY();
+    double bcx = c.getX() - b.getX();
+    double bcy = c.getY() - b.getY();
     double cross = abx * bcy - aby * bcx;
     return std::fabs(cross) <= epsilon;
 }
@@ -30,8 +30,8 @@ static java::ArrayList<Vertex2D> normalizeContour(_Polygon2DContour* contour, do
 {
     java::ArrayList<Vertex2D> withoutDuplicates;
     java::ArrayList<Vertex2D> simplified;
-    for (long int i = 0; i < contour->vertices.size(); ++i) {
-        Vertex2D v = contour->vertices.get(i);
+    for (long int i = 0; i < contour->getVertices().size(); ++i) {
+        Vertex2D v = contour->getVertices().get(i);
         if (withoutDuplicates.size() == 0 ||
             !samePoint(withoutDuplicates.get(withoutDuplicates.size() - 1), v, epsilon)) {
             withoutDuplicates.add(copyVertex(v));
@@ -76,8 +76,8 @@ struct PointKey {
     long long quantizedX;
     long long quantizedY;
     explicit PointKey(const Vertex2D& p, double epsilon)
-        : quantizedX(static_cast<long long>(std::llround(p.x / epsilon))),
-          quantizedY(static_cast<long long>(std::llround(p.y / epsilon))) {}
+        : quantizedX(static_cast<long long>(std::llround(p.getX() / epsilon))),
+          quantizedY(static_cast<long long>(std::llround(p.getY() / epsilon))) {}
     bool operator==(const PointKey& o) const { return quantizedX == o.quantizedX && quantizedY == o.quantizedY; }
 };
 
@@ -167,17 +167,17 @@ struct DirectedEdge {
 
 static double parameterOnSegment(const Segment2D& seg, const Vertex2D& p, double epsilon)
 {
-    double dx = seg.end.x - seg.start.x;
-    double dy = seg.end.y - seg.start.y;
+    double dx = seg.end.getX() - seg.start.getX();
+    double dy = seg.end.getY() - seg.start.getY();
     double len2 = dx * dx + dy * dy;
     if (len2 <= epsilon * epsilon) return -1.0;
-    double t = ((p.x - seg.start.x) * dx + (p.y - seg.start.y) * dy) / len2;
+    double t = ((p.getX() - seg.start.getX()) * dx + (p.getY() - seg.start.getY()) * dy) / len2;
     if (t < -epsilon || t > 1.0 + epsilon) return -1.0;
     if (t < 0.0) t = 0.0;
     else if (t > 1.0) t = 1.0;
-    double projx = seg.start.x + t * dx;
-    double projy = seg.start.y + t * dy;
-    double dist2 = (p.x - projx) * (p.x - projx) + (p.y - projy) * (p.y - projy);
+    double projx = seg.start.getX() + t * dx;
+    double projy = seg.start.getY() + t * dy;
+    double dist2 = (p.getX() - projx) * (p.getX() - projx) + (p.getY() - projy) * (p.getY() - projy);
     if (dist2 > epsilon * epsilon) return -1.0;
     return t;
 }
@@ -253,8 +253,8 @@ static void splitAndAccumulateSegments(
     long* candidateScratch = new long[vertexCount];
     for (long i = 0; i < vertexCount; ++i) {
         const Vertex2D& p = i % 2 == 0 ? segments.get(i / 2).start : segments.get(i / 2).end;
-        vertices[i].x = p.x;
-        vertices[i].y = p.y;
+        vertices[i].x = p.getX();
+        vertices[i].y = p.getY();
         vertices[i].order = i;
     }
     sortMergerVertices(vertices, scratch, 0, vertexCount);
@@ -263,10 +263,10 @@ static void splitAndAccumulateSegments(
         java::ArrayList<SplitPoint> splitPoints;
         splitPoints.add(SplitPoint(0.0, seg.start));
         splitPoints.add(SplitPoint(1.0, seg.end));
-        const double minX = (seg.start.x < seg.end.x ? seg.start.x : seg.end.x) - epsilon;
-        const double maxX = (seg.start.x > seg.end.x ? seg.start.x : seg.end.x) + epsilon;
-        const double minY = (seg.start.y < seg.end.y ? seg.start.y : seg.end.y) - epsilon;
-        const double maxY = (seg.start.y > seg.end.y ? seg.start.y : seg.end.y) + epsilon;
+        const double minX = (seg.start.getX() < seg.end.getX() ? seg.start.getX() : seg.end.getX()) - epsilon;
+        const double maxX = (seg.start.getX() > seg.end.getX() ? seg.start.getX() : seg.end.getX()) + epsilon;
+        const double minY = (seg.start.getY() < seg.end.getY() ? seg.start.getY() : seg.end.getY()) - epsilon;
+        const double maxY = (seg.start.getY() > seg.end.getY() ? seg.start.getY() : seg.end.getY()) + epsilon;
         long low = 0, high = vertexCount;
         while (low < high) {
             const long middle = low + (high - low) / 2;
@@ -323,8 +323,8 @@ static int chooseNextEdge(
         int idx = candidates.get(i);
         if (containsIndex(used, idx)) continue;
         const DirectedEdge& e = edges.get(idx);
-        double dx = e.end.x - e.start.x;
-        double dy = e.end.y - e.start.y;
+        double dx = e.end.getX() - e.start.getX();
+        double dy = e.end.getY() - e.start.getY();
         double cross = prevDx * dy - prevDy * dx;
         double dot = prevDx * dx + prevDy * dy;
         double angle = std::atan2(cross, dot);
@@ -346,8 +346,8 @@ static java::ArrayList<Vertex2D> traceLoop(
     const DirectedEdge& startEdge = edges.get(startEdgeIndex);
     Vertex2D start = startEdge.start;
     Vertex2D current = startEdge.end;
-    double prevDx = startEdge.end.x - startEdge.start.x;
-    double prevDy = startEdge.end.y - startEdge.start.y;
+    double prevDx = startEdge.end.getX() - startEdge.start.getX();
+    double prevDy = startEdge.end.getY() - startEdge.start.getY();
     int guard = static_cast<int>(edges.size()) * 2 + 4;
 
     used.add(startEdgeIndex);
@@ -364,8 +364,8 @@ static java::ArrayList<Vertex2D> traceLoop(
         if (nextEdge < 0) break;
         used.add(nextEdge);
         const DirectedEdge& e = edges.get(nextEdge);
-        prevDx = e.end.x - e.start.x;
-        prevDy = e.end.y - e.start.y;
+        prevDx = e.end.getX() - e.start.getX();
+        prevDy = e.end.getY() - e.start.getY();
         current = e.end;
         if (!samePoint(current, start, epsilon)) {
             loop.add(copyVertex(current));
@@ -434,14 +434,14 @@ void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygon, double epsilon)
     java::HashMap<long long, java::ArrayList<int> > contourBins;
     java::ArrayList<int> unindexedContours;
 
-    for (long int i = 0; i < polygon->loops.size(); ++i) {
-        _Polygon2DContour* contour = polygon->loops.get(i);
+    for (long int i = 0; i < polygon->getLoops().size(); ++i) {
+        _Polygon2DContour* contour = polygon->getLoops().get(i);
         java::ArrayList<Vertex2D> normalized = normalizeContour(contour, epsilon);
         if (normalized.size() < 3) continue;
 
-        double minX = normalized.get(0).x;
+        double minX = normalized.get(0).getX();
         for (long j = 1; j < normalized.size(); ++j) {
-            if (normalized.get(j).x < minX) minX = normalized.get(j).x;
+            if (normalized.get(j).getX() < minX) minX = normalized.get(j).getX();
         }
         const double cell = epsilon > 0 ? minX / epsilon : 0;
         // Outside this range floating-point bin numbers can no longer resolve
@@ -487,19 +487,19 @@ void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygon, double epsilon)
 
     canonicalContours = weldInternalEdges(canonicalContours, epsilon);
 
-    for (long int i = 0; i < polygon->loops.size(); ++i) {
-        delete polygon->loops.get(i);
+    for (long int i = 0; i < polygon->getLoops().size(); ++i) {
+        delete polygon->getLoops().get(i);
     }
-    polygon->loops.clear();
+    polygon->getLoops().clear();
 
     for (size_t i = 0; i < static_cast<size_t>(canonicalContours.size()); ++i) {
         polygon->nextLoop();
         const java::ArrayList<Vertex2D>& contour = canonicalContours.get(i);
         for (size_t j = 0; j < static_cast<size_t>(contour.size()); ++j) {
             const Vertex2D& v = contour.get(j);
-            polygon->addVertex(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
+            polygon->addVertex(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
         }
     }
 
-    if (polygon->loops.size() == 0) polygon->nextLoop();
+    if (polygon->getLoops().size() == 0) polygon->nextLoop();
 }

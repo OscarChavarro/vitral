@@ -207,11 +207,11 @@ TEST(RayHitTest, KnownPrimitiveGivesTheSameSurfaceData) {
             EXPECT_EQ(searched.getMeshIndex(), other.getMeshIndex());
             EXPECT_EQ(searched.getTriangleIndex(), other.getTriangleIndex());
             EXPECT_EQ(searched.getRay()->getT(), other.getRay()->getT());
-            EXPECT_EQ(searched.point, other.point);
-            EXPECT_EQ(searched.normal, other.normal);
-            EXPECT_EQ(searched.tangent, other.tangent);
-            EXPECT_EQ(searched.u, other.u);
-            EXPECT_EQ(searched.v, other.v);
+            EXPECT_EQ(searched.getPoint(), other.getPoint());
+            EXPECT_EQ(searched.getNormal(), other.getNormal());
+            EXPECT_EQ(searched.getTangent(), other.getTangent());
+            EXPECT_EQ(searched.getU(), other.getU());
+            EXPECT_EQ(searched.getV(), other.getV());
             EXPECT_EQ(searched.getMaterialIndex(), other.getMaterialIndex());
         }
         EXPECT_EQ(first.getMeshIndex(), searched.getMeshIndex());

@@ -210,7 +210,7 @@ TEST(InfinitePlaneGizmoTest, given_aDefaultSnapshot_when_reading_then_isTheGroun
     InfinitePlaneGizmo::PlaneSnapshot snapshot;
 
     // Assert
-    EXPECT_TRUE(snapshot.point.equals(Vector3Dd(0, 0, 0)));
-    EXPECT_TRUE(snapshot.normal.equals(Vector3Dd(0, 0, 1)));
-    EXPECT_EQ(snapshot.plane.doContainmentTest(Vector3Dd(5, 6, 0), EPS), 0);
+    EXPECT_TRUE(snapshot.getPoint().equals(Vector3Dd(0, 0, 0)));
+    EXPECT_TRUE(snapshot.getNormal().equals(Vector3Dd(0, 0, 1)));
+    EXPECT_EQ(snapshot.getPlane().doContainmentTest(Vector3Dd(5, 6, 0), EPS), 0);
 }

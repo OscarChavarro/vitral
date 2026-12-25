@@ -109,19 +109,19 @@ void Md2AssetViewer::load(PersistenceElement* primary,
         throw java::IOException(java::String("MD2 file \"") + primaryName +
             "\" cannot be read");
     }
-    if ( !read || mesh->numFrames == 0 ) {
+    if ( !read || mesh->getNumFrames() == 0 ) {
         delete mesh;
         throw java::IOException(java::String("\"") + primaryName +
             "\" is not a Quake II MD2 model of version 8");
     }
-    Image* skin = loadSkin(folder, primaryName, mesh->skinNames);
+    Image* skin = loadSkin(folder, primaryName, mesh->getSkinNames());
     RGBImageUncompressed* rgbSkin = dynamic_cast<RGBImageUncompressed*>(skin);
     if ( rgbSkin != nullptr ) {
         ImageProcessing::gammaCorrection(rgbSkin, TEXTURE_GAMMA_CORRECTION);
     }
     if ( skin != nullptr ) {
-        mesh->skins.clear();
-        mesh->skins.add(skin);
+        mesh->getSkins().clear();
+        mesh->getSkins().add(skin);
     }
     mesh->setCurrentAnimationInd((short)0);
     if ( glInitialized ) {
@@ -464,7 +464,7 @@ void Md2AssetViewer::mouseWheelMoved(const MouseEvent& mouseEvent)
 
 void Md2AssetViewer::keyPressed(const KeyEvent& keyEvent)
 {
-    if ( keyEvent.keycode == KeyEvent::KEY_ESC ) {
+    if ( keyEvent.getKeycode() == KeyEvent::KEY_ESC ) {
         return;
     }
 

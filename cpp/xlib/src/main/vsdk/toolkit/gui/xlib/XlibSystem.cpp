@@ -58,13 +58,13 @@ XlibSystem::identifyBySymbol(KeySym keysym, KeyEvent &event) {
         {XK_Scroll_Lock, KeyEvent::KEY_SCROLLLOCK, 0},
     };
     if (keysym >= XK_F1 && keysym <= XK_F12) {
-        event.keycode = KeyEvent::KEY_F1 + static_cast<int>(keysym - XK_F1);
+        event.setKeycode(KeyEvent::KEY_F1 + static_cast<int>(keysym - XK_F1));
         return true;
     }
     for (unsigned int i = 0; i < sizeof(KEYS) / sizeof(KEYS[0]); i++) {
         if (KEYS[i].keysym == keysym) {
-            event.keycode = KEYS[i].key;
-            event.unicodeId = KEYS[i].character;
+            event.setKeycode(KEYS[i].key);
+            event.setUnicodeId(KEYS[i].character);
             return true;
         }
     }
@@ -112,24 +112,24 @@ XlibSystem::xlib2vsdkKeyEvent(KeySym keysym, KeySym baseKeysym, const char *text
     const bool shift = (state & ShiftMask) != 0;
     const bool control = (state & ControlMask) != 0;
     if (shift) {
-        result.modifierMask |= KeyEvent::MASK_SHIFT;
+        result.setModifierMask(result.getModifierMask() | (KeyEvent::MASK_SHIFT));
     }
     if (control) {
-        result.modifierMask |= KeyEvent::MASK_CTRL;
+        result.setModifierMask(result.getModifierMask() | (KeyEvent::MASK_CTRL));
     }
     if ((state & Mod1Mask) != 0) {
-        result.modifierMask |= KeyEvent::MASK_ALT;
+        result.setModifierMask(result.getModifierMask() | (KeyEvent::MASK_ALT));
     }
     if (identifyBySymbol(keysym, result)) {
         return result;
     }
     if (count > 0) {
-        result.unicodeId = text[0];
+        result.setUnicodeId(text[0]);
     }
     if (control && baseKeysym >= XK_a && baseKeysym <= XK_z) {
-        result.keycode = (shift ? KeyEvent::KEY_A : KeyEvent::KEY_a) + static_cast<int>(baseKeysym - XK_a);
+        result.setKeycode((shift ? KeyEvent::KEY_A : KeyEvent::KEY_a) + static_cast<int>(baseKeysym - XK_a));
     } else if (count > 0) {
-        result.keycode = keyOfCharacter(keysym, text[0]);
+        result.setKeycode(keyOfCharacter(keysym, text[0]));
     }
     return result;
 }

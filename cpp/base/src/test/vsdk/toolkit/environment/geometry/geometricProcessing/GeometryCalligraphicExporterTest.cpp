@@ -297,11 +297,11 @@ TEST(GeometryCalligraphicExporterTest, given_aMd2Model_when_aFrameIsExported_the
         textureIndexes.add(0);
     }
     Md2Mesh model;
-    model.frameVertices.add(zeros);
-    model.frameVertices.add(frame);
-    model.numTriangles = 1;
-    model.triangles.add(vertexIndexes);
-    model.triangles.add(textureIndexes);
+    model.getFrameVertices().add(zeros);
+    model.getFrameVertices().add(frame);
+    model.setNumTriangles(1);
+    model.getTriangles().add(vertexIndexes);
+    model.getTriangles().add(textureIndexes);
 
     // Action
     Calligraphic3DBuffer *lines = GeometryCalligraphicExporter::exportToCalligraphic3DBuffer(model, 1);

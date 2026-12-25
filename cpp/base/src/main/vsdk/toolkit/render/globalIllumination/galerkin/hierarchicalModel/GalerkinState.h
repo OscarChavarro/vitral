@@ -100,7 +100,7 @@ class GalerkinState {
     GalerkinState(const GalerkinState &);
     GalerkinState &operator=(const GalerkinState &);
 
-  public:
+  private:
     int iterationNumber;
     bool hierarchical; // Set true for hierarchical refinement
     int importanceDriven; // Set true for potential-driven comp
@@ -148,6 +148,8 @@ class GalerkinState {
 
     // Form factor scratch owned by the solver
     FormFactorWorkspace *formFactorWorkspace;
+
+  public:
 
     GalerkinState();
     ~GalerkinState();
@@ -239,6 +241,66 @@ class GalerkinState {
 
     /** Coefficients of a link between two elements of the largest basis of the type */
     static int coefficientsPerLink(GalerkinBasisType type);
+
+    int getIterationNumber() const { return iterationNumber; }
+    void setIterationNumber(int value) { iterationNumber = value; }
+    bool isHierarchical() const { return hierarchical; }
+    void setHierarchical(bool value) { hierarchical = value; }
+    int getImportanceDriven() const { return importanceDriven; }
+    void setImportanceDriven(int value) { importanceDriven = value; }
+    int getClustered() const { return clustered; }
+    void setClustered(int value) { clustered = value; }
+    GalerkinIterationMethod getGalerkinIterationMethod() const { return galerkinIterationMethod; }
+    void setGalerkinIterationMethod(GalerkinIterationMethod value) { galerkinIterationMethod = value; }
+    int getNumberOfThreads() const { return numberOfThreads; }
+    void setNumberOfThreads(int value) { numberOfThreads = value; }
+    int getLazyLinking() const { return lazyLinking; }
+    void setLazyLinking(int value) { lazyLinking = value; }
+    int getExactVisibility() const { return exactVisibility; }
+    void setExactVisibility(int value) { exactVisibility = value; }
+    int getMultiResolutionVisibility() const { return multiResolutionVisibility; }
+    void setMultiResolutionVisibility(int value) { multiResolutionVisibility = value; }
+    int getUseConstantRadiance() const { return useConstantRadiance; }
+    void setUseConstantRadiance(int value) { useConstantRadiance = value; }
+    int getUseAmbientRadiance() const { return useAmbientRadiance; }
+    void setUseAmbientRadiance(int value) { useAmbientRadiance = value; }
+    const ColorRgb &getConstantRadiance() const { return constantRadiance; }
+    void setConstantRadiance(const ColorRgb &value) { constantRadiance = value; }
+    const ColorRgb &getAmbientRadiance() const { return ambientRadiance; }
+    void setAmbientRadiance(const ColorRgb &value) { ambientRadiance = value; }
+    GalerkinShaftCullMode getShaftCullMode() const { return shaftCullMode; }
+    void setShaftCullMode(GalerkinShaftCullMode value) { shaftCullMode = value; }
+    GalerkinElement *getTopCluster() const { return topCluster; }
+    void setTopCluster(GalerkinElement *value) { topCluster = value; }
+    GalerkinErrorNorm getErrorNorm() const { return errorNorm; }
+    void setErrorNorm(GalerkinErrorNorm value) { errorNorm = value; }
+    double getRelMinElemArea() const { return relMinElemArea; }
+    void setRelMinElemArea(double value) { relMinElemArea = value; }
+    double getRelLinkErrorThreshold() const { return relLinkErrorThreshold; }
+    void setRelLinkErrorThreshold(double value) { relLinkErrorThreshold = value; }
+    double getRefinementMinimumArea() const { return refinementMinimumArea; }
+    void setRefinementMinimumArea(double value) { refinementMinimumArea = value; }
+    double getRefinementRadianceErrorThreshold() const { return refinementRadianceErrorThreshold; }
+    void setRefinementRadianceErrorThreshold(double value) { refinementRadianceErrorThreshold = value; }
+    double getRefinementPowerErrorThresholdNumerator() const { return refinementPowerErrorThresholdNumerator; }
+    void setRefinementPowerErrorThresholdNumerator(double value) { refinementPowerErrorThresholdNumerator = value; }
+    double getRefinementMaxDirectPotential() const { return refinementMaxDirectPotential; }
+    void setRefinementMaxDirectPotential(double value) { refinementMaxDirectPotential = value; }
+    GalerkinBasisType getBasisType() const { return basisType; }
+    void setBasisType(GalerkinBasisType value) { basisType = value; }
+    GalerkinClusteringStrategy getClusteringStrategy() const { return clusteringStrategy; }
+    void setClusteringStrategy(GalerkinClusteringStrategy value) { clusteringStrategy = value; }
+    ScratchVisibilityWorkspace *getScratchVisibilityWorkspace() const { return scratchVisibilityWorkspace; }
+    void setScratchVisibilityWorkspace(ScratchVisibilityWorkspace *value) { scratchVisibilityWorkspace = value; }
+    int getScratchFrameBufferSize() const { return scratchFrameBufferSize; }
+    void setScratchFrameBufferSize(int value) { scratchFrameBufferSize = value; }
+    long long getLastClock() const { return lastClock; }
+    void setLastClock(long long value) { lastClock = value; }
+    double getCpuSeconds() const { return cpuSeconds; }
+    void setCpuSeconds(double value) { cpuSeconds = value; }
+    ShaftCullStrategy getShaftCullStrategy() const { return shaftCullStrategy; }
+    void setShaftCullStrategy(ShaftCullStrategy value) { shaftCullStrategy = value; }
+    FormFactorWorkspace *getFormFactorWorkspace() const { return formFactorWorkspace; }
 };
 
 inline const GalerkinRadiometry &

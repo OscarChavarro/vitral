@@ -38,11 +38,11 @@ static Vector3Dd computeBlinnPerturbedNormal(
     const RayHit* info, NormalMap* normalMap, const Vector3Dd& surfaceNormal)
 {
     if ( info == 0 || normalMap == 0 ) return surfaceNormal;
-    Vector3Dd normalVariation = CpuTextureSamplingConfig::sampleNormal(normalMap, info->u, 1.0 - info->v);
+    Vector3Dd normalVariation = CpuTextureSamplingConfig::sampleNormal(normalMap, info->getU(), 1.0 - info->getV());
     if ( normalVariation.length() <= VSDK::EPSILON ) return surfaceNormal;
 
     Vector3Dd baseNormal = surfaceNormal.normalized();
-    Vector3Dd surfaceTangentU = (info->tangent.subtract(baseNormal.multiply(baseNormal.dotProduct(info->tangent)))).normalized();
+    Vector3Dd surfaceTangentU = (info->getTangent().subtract(baseNormal.multiply(baseNormal.dotProduct(info->getTangent())))).normalized();
     if ( surfaceTangentU.length() <= VSDK::EPSILON ) return surfaceNormal;
 
     Vector3Dd surfaceTangentV = baseNormal.crossProduct(surfaceTangentU).normalized();
@@ -87,7 +87,7 @@ static LightDirection resolveLightDirection(const Light* light, const RayHit* in
     if ( light == 0 || info == 0 ) return ld;
     Vector3Dd direction;
     double maxShadowDistance;
-    light->getDirectionAndDistance(info->point, &direction, &maxShadowDistance);
+    light->getDirectionAndDistance(info->getPoint(), &direction, &maxShadowDistance);
     if ( maxShadowDistance <= VSDK::EPSILON ) return ld;
     ld.x = direction.x(); ld.y = direction.y(); ld.z = direction.z();
     ld.maxShadowDistance = maxShadowDistance;
@@ -104,9 +104,9 @@ static double shadowTransmittance(
 {
     if ( maxShadowDistance <= VSDK::EPSILON ) return 0.0;
     Vector3Dd shadowOrigin(
-        info->point.x() + VSDK::EPSILON * lightDirX,
-        info->point.y() + VSDK::EPSILON * lightDirY,
-        info->point.z() + VSDK::EPSILON * lightDirZ);
+        info->getPoint().x() + VSDK::EPSILON * lightDirX,
+        info->getPoint().y() + VSDK::EPSILON * lightDirY,
+        info->getPoint().z() + VSDK::EPSILON * lightDirZ);
     Ray shadowRay(shadowOrigin, Vector3Dd(lightDirX, lightDirY, lightDirZ));
     return ShadowTransmittance::evaluate(shadowRay, maxShadowDistance, scene, workspace, false);
 }
@@ -147,7 +147,7 @@ CookTorranceShader::CookTorranceShader(bool textureEnabledIn, bool bumpMapEnable
 Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* info,double viewX,double viewY,double viewZ,java::ArrayList<Light*>& lights,const PreparedSimpleScene& scene,const SurfaceAppearance& surface,TraceWorkspace* workspace)
 {
     SimpleMaterial* material = surface.getMaterial();
-    Vector3Dd surfaceNormal = info->normal;
+    Vector3Dd surfaceNormal = info->getNormal();
     if ( bumpMapEnabled ) {
         surfaceNormal = computeBlinnPerturbedNormal(info, surface.getNormalMap(), surfaceNormal);
     }
@@ -180,7 +180,7 @@ Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* info,double vi
         LightDirection ld = resolveLightDirection(light, info, &ok);
         if ( !ok ) continue;
 
-        Ray lightSourceRay(info->point, Vector3Dd(ld.x, ld.y, ld.z));
+        Ray lightSourceRay(info->getPoint(), Vector3Dd(ld.x, ld.y, ld.z));
         double attenuation = light->evaluateLightResponseFactor(&lightSourceRay);
         if ( attenuation <= 0.0 ) continue;
         double shadowFactor = shadowTransmittance(info, ld.x, ld.y, ld.z, ld.maxShadowDistance, scene, workspace);
@@ -211,7 +211,7 @@ Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* info,double vi
         double diffuseG = baseDiffuse.g();
         double diffuseB = baseDiffuse.b();
         if ( textureEnabled && surface.getTexture() != 0 ) {
-            ColorRgb tc = CpuTextureSamplingConfig::sample(surface.getTexture(), info->u, 1.0 - info->v);
+            ColorRgb tc = CpuTextureSamplingConfig::sample(surface.getTexture(), info->getU(), 1.0 - info->getV());
             diffuseR *= tc.r();
             diffuseG *= tc.g();
             diffuseB *= tc.b();

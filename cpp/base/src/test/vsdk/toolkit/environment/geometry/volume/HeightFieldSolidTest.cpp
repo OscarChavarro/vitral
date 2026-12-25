@@ -44,19 +44,19 @@ TEST(HeightFieldSolidTest, PlaneFieldHasExactCrossingsNormalAndContainment) {
 
     // Assert
     ASSERT_EQ(status1, RaySolidQueryStatus::Supported);
-    ASSERT_EQ(classification.boundaries.size(), 2);
-    EXPECT_NEAR(classification.boundaries.get(0).t, 10 - 2.3, 1e-12);
-    EXPECT_EQ(classification.boundaries.get(0).surfaceIndex, 0);
-    EXPECT_NEAR(classification.boundaries.get(1).t, 10, 1e-12);
-    EXPECT_EQ(classification.boundaries.get(1).surfaceIndex, 3);
-    ASSERT_EQ(classification.insideSegments.size(), 3);
-    EXPECT_FALSE(classification.insideSegments.get(0));
-    EXPECT_TRUE(classification.insideSegments.get(1));
-    EXPECT_FALSE(classification.insideSegments.get(2));
+    ASSERT_EQ(classification.getBoundaries().size(), 2);
+    EXPECT_NEAR(classification.getBoundaries().get(0).getT(), 10 - 2.3, 1e-12);
+    EXPECT_EQ(classification.getBoundaries().get(0).getSurfaceIndex(), 0);
+    EXPECT_NEAR(classification.getBoundaries().get(1).getT(), 10, 1e-12);
+    EXPECT_EQ(classification.getBoundaries().get(1).getSurfaceIndex(), 3);
+    ASSERT_EQ(classification.getInsideSegments().size(), 3);
+    EXPECT_FALSE(classification.getInsideSegments().get(0));
+    EXPECT_TRUE(classification.getInsideSegments().get(1));
+    EXPECT_FALSE(classification.getInsideSegments().get(2));
     ASSERT_EQ(status2, RayFirstHitStatus::Hit);
-    EXPECT_NEAR(hit.normal.x(), -0.5/length, 1e-12);
-    EXPECT_NEAR(hit.normal.y(), 1/length, 1e-12);
-    EXPECT_NEAR(hit.normal.z(), -0.25/length, 1e-12);
+    EXPECT_NEAR(hit.getNormal().x(), -0.5/length, 1e-12);
+    EXPECT_NEAR(hit.getNormal().y(), 1/length, 1e-12);
+    EXPECT_NEAR(hit.getNormal().z(), -0.25/length, 1e-12);
 
     // Action
     solid.getBounds(bounds);
@@ -65,9 +65,9 @@ TEST(HeightFieldSolidTest, PlaneFieldHasExactCrossingsNormalAndContainment) {
 
     // Assert
     ASSERT_EQ(status3, RaySolidQueryStatus::Supported);
-    ASSERT_FALSE(classification.boundaries.isEmpty());
+    ASSERT_FALSE(classification.getBoundaries().isEmpty());
     ASSERT_EQ(traceResult1, HeightFieldTraceResult::Hit);
-    EXPECT_NEAR(depth, classification.boundaries.get(0).t, 1e-9);
+    EXPECT_NEAR(depth, classification.getBoundaries().get(0).getT(), 1e-9);
 
     // Action
     const HeightFieldTraceResult traceResult2 =
@@ -100,20 +100,20 @@ TEST(HeightFieldSolidTest, TraversalAndExactClassificationAgreeOnHills) {
         ASSERT_EQ(solid.classifyRay(ray, RayCrossingQuery(0, java::Double::POSITIVE_INFINITY), classification),
             RaySolidQueryStatus::Supported) << i;
         // Membership between boundaries matches point containment.
-        for (long k = 0; k + 1 < classification.boundaries.size(); ++k) {
-            const double t = 0.5*(classification.boundaries.get(k).t + classification.boundaries.get(k + 1).t);
+        for (long k = 0; k + 1 < classification.getBoundaries().size(); ++k) {
+            const double t = 0.5*(classification.getBoundaries().get(k).getT() + classification.getBoundaries().get(k + 1).getT());
             const GeometryContainment c = solid.classifyPoint(origin.add(direction.multiply(t)), 0);
-            EXPECT_EQ(c == GeometryContainment::Inside, (bool)classification.insideSegments.get(k + 1)) << i;
+            EXPECT_EQ(c == GeometryContainment::Inside, (bool)classification.getInsideSegments().get(k + 1)) << i;
         }
         double depth = 0;
         if (solid.traceFirstHit(origin, direction, depth) != HeightFieldTraceResult::Hit) continue;
         // The PovRay traversal may report hits on cells just outside the box.
         const Vector3Dd p = origin.add(direction.multiply(depth));
         if (p.x() < 1 || p.x() > 15 || p.z() < 1 || p.z() > 15) continue;
-        ASSERT_FALSE(classification.boundaries.isEmpty()) << i;
-        const RayBoundary& first = classification.boundaries.get(0);
-        if (first.surfaceIndex != 0) continue;
-        EXPECT_NEAR(depth, first.t, 1e-6*(1 + first.t)) << i;
+        ASSERT_FALSE(classification.getBoundaries().isEmpty()) << i;
+        const RayBoundary& first = classification.getBoundaries().get(0);
+        if (first.getSurfaceIndex() != 0) continue;
+        EXPECT_NEAR(depth, first.getT(), 1e-6*(1 + first.getT())) << i;
         ++compared;
     }
 

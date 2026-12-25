@@ -106,8 +106,8 @@ ShadersExampleOptions::checkCombinations(CommandLineParseResult &result) const {
         wrong = true;
     }
     for ( int i = 0; i < FEATURE_COUNT; i++ ) {
-        if ( with.containsValue(FEATURES[i].value) && without.containsValue(FEATURES[i].value) ) {
-            result.getDiagnostics().addError(java::String("feature '") + FEATURES[i].name +
+        if ( with.containsValue(FEATURES[i].getValue()) && without.containsValue(FEATURES[i].getValue()) ) {
+            result.getDiagnostics().addError(java::String("feature '") + FEATURES[i].getName() +
                 "' given both in '--with' and in '--without'");
             wrong = true;
         }

@@ -34,7 +34,7 @@ MouseEvent mouseEvent(int x, int y, int modifiers)
 KeyEvent keyEvent(int keyCode)
 {
     KeyEvent event;
-    event.keycode = keyCode;
+    event.setKeycode(keyCode);
     return event;
 }
 

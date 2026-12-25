@@ -25,10 +25,12 @@ public:
         listIndex = index;
     }
 
-public:
+private:
     _PolyhedralBoundedSolidFace* parentFace;
     _PolyhedralBoundedSolidHalfEdge* boundaryStartHalfEdge;
     CircularArrayList<_PolyhedralBoundedSolidHalfEdge*> halfEdgesList;
+
+public:
 
     explicit _PolyhedralBoundedSolidLoop(_PolyhedralBoundedSolidFace* parent);
     ~_PolyhedralBoundedSolidLoop();
@@ -42,6 +44,13 @@ public:
     @return a description of the node, as Java `toString`
     */
     java::String toString() const;
+
+    _PolyhedralBoundedSolidFace *getParentFace() const { return parentFace; }
+    void setParentFace(_PolyhedralBoundedSolidFace *value) { parentFace = value; }
+    _PolyhedralBoundedSolidHalfEdge *getBoundaryStartHalfEdge() const { return boundaryStartHalfEdge; }
+    void setBoundaryStartHalfEdge(_PolyhedralBoundedSolidHalfEdge *value) { boundaryStartHalfEdge = value; }
+    const CircularArrayList<_PolyhedralBoundedSolidHalfEdge *> &getHalfEdgesList() const { return halfEdgesList; }
+    CircularArrayList<_PolyhedralBoundedSolidHalfEdge *> &getHalfEdgesList() { return halfEdgesList; }
 };
 
 #endif

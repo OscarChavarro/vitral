@@ -259,20 +259,20 @@ static void expectDetail(const Geometry& solid, const Geometry& foreign, const R
 
     // Action / Assert
     ASSERT_EQ(RayFirstHitStatus::Hit, solid.queryFirstHit(ray, RayCrossingQuery(0, INFINITE), nullptr, &boundary));
-    EXPECT_NEAR(t, boundary.t, 1e-9);
+    EXPECT_NEAR(t, boundary.getT(), 1e-9);
     ASSERT_EQ(RayFirstHitStatus::Hit, solid.querySurfaceDetail(ray, boundary, &hit));
-    EXPECT_NEAR(0, hit.normal.subtract(normal).length(), 1e-9);
+    EXPECT_NEAR(0, hit.getNormal().subtract(normal).length(), 1e-9);
     EXPECT_NEAR(t, hit.getHitDistance(), 1e-9);
 
     // Action / Assert: the solid is the exterior of a difference
-    boundary.normalReversed = true;
+    boundary.setNormalReversed(true);
     ASSERT_EQ(RayFirstHitStatus::Hit, solid.querySurfaceDetail(ray, boundary, &hit));
-    EXPECT_NEAR(0, hit.normal.add(normal).length(), 1e-9);
+    EXPECT_NEAR(0, hit.getNormal().add(normal).length(), 1e-9);
 
     // Action / Assert: a boundary of another solid, or inside an instance
     EXPECT_EQ(RayFirstHitStatus::InvalidInput, solid.querySurfaceDetail(ray, boundary, nullptr));
     EXPECT_EQ(RayFirstHitStatus::InvalidInput,
-        solid.querySurfaceDetail(ray, RayBoundary(boundary.t, &foreign), &none));
+        solid.querySurfaceDetail(ray, RayBoundary(boundary.getT(), &foreign), &none));
     EXPECT_EQ(RayFirstHitStatus::InvalidInput,
         solid.querySurfaceDetail(ray, RayBoundary(java::Double::NaN, &solid), &none));
     EXPECT_FALSE(boundary.appendInstance(RayInstanceStep()));
@@ -441,9 +441,9 @@ TEST(SolidContractTest, given_aConcavePrism_when_theRayGoesThroughItsReflexVerte
 
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported, status);
-    ASSERT_EQ(2, classification.boundaries.size());
-    EXPECT_NEAR(1, classification.boundaries.get(0).t, 1e-12);
-    EXPECT_NEAR(3, classification.boundaries.get(1).t, 1e-12);
+    ASSERT_EQ(2, classification.getBoundaries().size());
+    EXPECT_NEAR(1, classification.getBoundaries().get(0).getT(), 1e-12);
+    EXPECT_NEAR(3, classification.getBoundaries().get(1).getT(), 1e-12);
 }
 
 TEST(SolidContractTest, given_raysWhichDoNotCrossAPrism_when_classified_then_onlyTheOnesOverAWallAreIndeterminate)
@@ -458,7 +458,7 @@ TEST(SolidContractTest, given_raysWhichDoNotCrossAPrism_when_classified_then_onl
 
     // Action / Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported, prism.classifyRay(above, all, classification));
-    EXPECT_EQ(0, classification.boundaries.size());
+    EXPECT_EQ(0, classification.getBoundaries().size());
     EXPECT_EQ(RaySolidQueryStatus::Indeterminate, prism.classifyRay(alongAWall, all, classification));
     EXPECT_EQ(RayCrossingSupport::Indeterminate, prism.emitRayCrossings(alongAWall, all, crossings));
 }
@@ -484,9 +484,9 @@ TEST(SolidContractTest, given_aWasher_when_theRayCrossesItsPlane_then_itOnlyTouc
     EXPECT_NEAR(2, crossings.roots.get(0), 1e-12);
     EXPECT_EQ(RayCrossingKind::Tangent, crossings.kinds.get(0));
     ASSERT_TRUE(washer.doIntersectionFirstHit(down, &hit));
-    EXPECT_NEAR(1, hit.normal.z(), 1e-12);
+    EXPECT_NEAR(1, hit.getNormal().z(), 1e-12);
     ASSERT_TRUE(washer.doIntersectionFirstHit(up, &hit));
-    EXPECT_NEAR(-1, hit.normal.z(), 1e-12);
+    EXPECT_NEAR(-1, hit.getNormal().z(), 1e-12);
 }
 
 TEST(SolidContractTest, given_raysParallelToTheSideOfACone_when_classified_then_theyCrossItOnce)
@@ -504,17 +504,17 @@ TEST(SolidContractTest, given_raysParallelToTheSideOfACone_when_classified_then_
 
     // Action / Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported, cone.classifyRay(upwards, all, classification));
-    ASSERT_EQ(2, classification.boundaries.size());
-    EXPECT_NEAR(1.5, classification.boundaries.get(0).t, 1e-12);
-    EXPECT_NEAR(2.25, classification.boundaries.get(1).t, 1e-12);
+    ASSERT_EQ(2, classification.getBoundaries().size());
+    EXPECT_NEAR(1.5, classification.getBoundaries().get(0).getT(), 1e-12);
+    EXPECT_NEAR(2.25, classification.getBoundaries().get(1).getT(), 1e-12);
     ASSERT_EQ(RaySolidQueryStatus::Supported, cone.classifyRay(downwards, all, classification));
-    ASSERT_EQ(2, classification.boundaries.size());
-    EXPECT_NEAR(0.75, classification.boundaries.get(0).t, 1e-12);
-    EXPECT_NEAR(1.5, classification.boundaries.get(1).t, 1e-12);
+    ASSERT_EQ(2, classification.getBoundaries().size());
+    EXPECT_NEAR(0.75, classification.getBoundaries().get(0).getT(), 1e-12);
+    EXPECT_NEAR(1.5, classification.getBoundaries().get(1).getT(), 1e-12);
     ASSERT_EQ(RayFirstHitStatus::Hit, cone.queryFirstHit(downwards, all, &hit));
-    EXPECT_NEAR(0, hit.normal.subtract(Vector3Dd(slant, 0, slant)).length(), 1e-12);
+    EXPECT_NEAR(0, hit.getNormal().subtract(Vector3Dd(slant, 0, slant)).length(), 1e-12);
     ASSERT_EQ(RaySolidQueryStatus::Supported, cone.classifyRay(beside, all, classification));
-    EXPECT_EQ(0, classification.boundaries.size());
+    EXPECT_EQ(0, classification.getBoundaries().size());
 }
 
 TEST(SolidContractTest, given_aRayThroughTheApexOfACone_when_crossed_then_itOnlyTouchesIt)
@@ -544,11 +544,11 @@ TEST(SolidContractTest, given_aTorus_when_hit_then_theNormalGoesAwayFromTheRing)
 
     // Action / Assert
     ASSERT_TRUE(torus.doIntersectionFirstHit(Ray(Vector3Dd(5, 0, 0), Vector3Dd(-1, 0, 0)), &hit));
-    EXPECT_NEAR(0, hit.normal.subtract(Vector3Dd(1, 0, 0)).length(), 1e-6);
+    EXPECT_NEAR(0, hit.getNormal().subtract(Vector3Dd(1, 0, 0)).length(), 1e-6);
     ASSERT_TRUE(torus.doIntersectionFirstHit(Ray(Vector3Dd(0, 2, 5), Vector3Dd(0, 0, -1)), &hit));
-    EXPECT_NEAR(0, hit.normal.subtract(Vector3Dd(0, 0, 1)).length(), 1e-6);
+    EXPECT_NEAR(0, hit.getNormal().subtract(Vector3Dd(0, 0, 1)).length(), 1e-6);
     ASSERT_TRUE(torus.doIntersectionFirstHit(Ray(Vector3Dd(0, 0, 0), Vector3Dd(1, 0, 0)), &hit));
-    EXPECT_NEAR(0, hit.normal.subtract(Vector3Dd(-1, 0, 0)).length(), 1e-6);
+    EXPECT_NEAR(0, hit.getNormal().subtract(Vector3Dd(-1, 0, 0)).length(), 1e-6);
 }
 
 // Where the ray leaves the solid through its heights, or -1
@@ -557,9 +557,9 @@ static double leavingHeight(const HeightFieldSolid& field, const Ray& ray)
     RaySolidClassification classification;
     EXPECT_EQ(RaySolidQueryStatus::Supported,
         field.classifyRay(ray, RayCrossingQuery(0, INFINITE), classification));
-    for ( int i = 0; i < classification.boundaries.size(); i++ ) {
-        if ( classification.boundaries.get(i).surfaceIndex == 0 ) {
-            return classification.boundaries.get(i).t;
+    for ( int i = 0; i < classification.getBoundaries().size(); i++ ) {
+        if ( classification.getBoundaries().get(i).getSurfaceIndex() == 0 ) {
+            return classification.getBoundaries().get(i).getT();
         }
     }
     return -1;
@@ -603,8 +603,8 @@ TEST(SolidContractTest, given_heightsOverTheMaximum_when_hit_then_thereIsATopPla
     field.updateBlocks();
     ASSERT_TRUE(field.isValid());
     ASSERT_EQ(RayFirstHitStatus::Hit, field.queryFirstHit(ray, RayCrossingQuery(0, INFINITE), &hit));
-    EXPECT_NEAR(2, hit.point.y(), 1e-12);
-    EXPECT_NEAR(1, hit.normal.y(), 1e-12);
+    EXPECT_NEAR(2, hit.getPoint().y(), 1e-12);
+    EXPECT_NEAR(1, hit.getNormal().y(), 1e-12);
     expectLimits(field, Vector3Dd(1, 0, 1), Vector3Dd(3, 2, 3));
 }
 
@@ -660,8 +660,8 @@ TEST(SolidContractTest, given_aVoxel_when_hit_then_theExtraInformationIsTheOneOf
     EXPECT_EQ(10, voxels.getThreshold());
     EXPECT_TRUE(isHit);
     EXPECT_NEAR(4, distance.getHitDistance(), 1e-9);
-    EXPECT_NEAR(0, hit.point.subtract(Vector3Dd(-1, -0.5, -0.5)).length(), 1e-9);
-    EXPECT_NEAR(0, hit.normal.subtract(Vector3Dd(-1, 0, 0)).length(), 1e-9);
+    EXPECT_NEAR(0, hit.getPoint().subtract(Vector3Dd(-1, -0.5, -0.5)).length(), 1e-9);
+    EXPECT_NEAR(0, hit.getNormal().subtract(Vector3Dd(-1, 0, 0)).length(), 1e-9);
     EXPECT_FALSE(voxels.doIntersectionFirstHit(outside, &distance));
     EXPECT_FALSE(voxels.doIntersectionFirstHit(diagonal, &distance));
 }

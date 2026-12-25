@@ -10,7 +10,7 @@ _PolyhedralBoundedSolidLoop::_PolyhedralBoundedSolidLoop(_PolyhedralBoundedSolid
     : listOwner(nullptr), listIndex(-1), parentFace(parent), boundaryStartHalfEdge(0)
 {
     if ( parentFace != 0 ) {
-        parentFace->boundariesList.add(this);
+        parentFace->getBoundariesList().add(this);
     }
 }
 
@@ -60,7 +60,7 @@ _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidLoop::halfEdgeVertices(i
             break;
         }
 
-        if ( oldhe->startingVertex->id == a && he->startingVertex->id == b ) {
+        if ( oldhe->getStartingVertex()->getId() == a && he->getStartingVertex()->getId() == b ) {
             return oldhe;
         }
 
@@ -91,7 +91,7 @@ _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidLoop::firstHalfEdgeAtVer
             break;
         }
 
-        if ( oldhe->startingVertex->id == a ) {
+        if ( oldhe->getStartingVertex()->getId() == a ) {
             return oldhe;
         }
 
@@ -121,31 +121,31 @@ void _PolyhedralBoundedSolidLoop::revert()
         he = halfEdgesList.get(i);
         // Degenerate loops can be left behind transiently after lkemr
         // during boolean finishing. They are not traversable via an edge.
-        if ( he->parentEdge == 0 ) {
+        if ( he->getParentEdge() == 0 ) {
             return;
         }
-        edges.get(i) = he->parentEdge;
+        edges.get(i) = he->getParentEdge();
         sides.get(i) = false;
-        if ( he->parentEdge->rightHalf == he ) {
+        if ( he->getParentEdge()->getRightHalf() == he ) {
             sides.get(i) = true;
         }
     }
 
     for ( i = 1; i < n; i++ ) {
-        halfEdgesList.get(i)->parentEdge = edges.get(i-1);
+        halfEdgesList.get(i)->setParentEdge(edges.get(i-1));
         if ( sides.get(i-1) ) {
-            edges.get(i-1)->rightHalf = halfEdgesList.get(i);
+            edges.get(i-1)->setRightHalf(halfEdgesList.get(i));
         }
         else {
-            edges.get(i-1)->leftHalf = halfEdgesList.get(i);
+            edges.get(i-1)->setLeftHalf(halfEdgesList.get(i));
         }
     }
-    halfEdgesList.get(0)->parentEdge = edges.get(i-1);
+    halfEdgesList.get(0)->setParentEdge(edges.get(i-1));
     if ( sides.get(i-1) ) {
-        edges.get(i-1)->rightHalf = halfEdgesList.get(0);
+        edges.get(i-1)->setRightHalf(halfEdgesList.get(0));
     }
     else {
-        edges.get(i-1)->leftHalf = halfEdgesList.get(0);
+        edges.get(i-1)->setLeftHalf(halfEdgesList.get(0));
     }
 
     //-----------------------------------------------------------------

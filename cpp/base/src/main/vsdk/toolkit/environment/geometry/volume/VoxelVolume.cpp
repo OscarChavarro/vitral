@@ -382,17 +382,17 @@ void VoxelVolume::fillSurfaceData(const Ray& hitRay, const VoxelFaceHit& hit,
     normal[hit.axis] = hit.side;
     tangent[uAxis] = 1.0;
     if ( outData->needsPoint() ) {
-        outData->point = p;
+        outData->setPoint(p);
     }
     if ( outData->needsNormal() ) {
-        outData->normal = Vector3Dd(normal[0], normal[1], normal[2]);
+        outData->setNormal(Vector3Dd(normal[0], normal[1], normal[2]));
     }
     if ( outData->needsTextureCoordinates() ) {
-        outData->u = (coordinates[uAxis] + 1.0) / 2.0;
-        outData->v = (coordinates[vAxis] + 1.0) / 2.0;
+        outData->setU((coordinates[uAxis] + 1.0) / 2.0);
+        outData->setV((coordinates[vAxis] + 1.0) / 2.0);
     }
     if ( outData->needsTangent() ) {
-        outData->tangent = Vector3Dd(tangent[0], tangent[1], tangent[2]);
+        outData->setTangent(Vector3Dd(tangent[0], tangent[1], tangent[2]));
     }
 }
 

@@ -96,8 +96,8 @@ TEST(PreparedSimpleSceneTest, given_placedBody_when_resolvingItsHit_then_itHasOb
 
     // Assert
     EXPECT_EQ(1, surface.getInstanceIndex());
-    EXPECT_NEAR(8, surface.point.z(), 1e-12);
-    EXPECT_NEAR(-2, surface.objectPoint.z(), 1e-12);
+    EXPECT_NEAR(8, surface.getPoint().z(), 1e-12);
+    EXPECT_NEAR(-2, surface.getObjectPoint().z(), 1e-12);
     EXPECT_TRUE(surface.isFrontFacing());
     EXPECT_EQ(scene.getSimpleBodies().get(1)->getMaterial(),
         prepared.getAppearance(surface.getMaterialIndex()).getMaterial());

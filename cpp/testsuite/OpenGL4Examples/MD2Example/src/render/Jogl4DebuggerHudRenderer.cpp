@@ -116,7 +116,7 @@ java::String Jogl4DebuggerHudRenderer::animationMessage() const
     int totalAnimations = java::Math::max(1, md2Mesh->getMaxAnimationInd() + 1);
     int selectedAnimation = java::Math::min(md2Mesh->getCurrentAnimationInd() + 1,
         totalAnimations);
-    java::String animationName = md2Mesh->numFrames > 0 ?
+    java::String animationName = md2Mesh->getNumFrames() > 0 ?
         md2Mesh->getAnimationName(md2Mesh->getCurrentAnimationInd()) : java::String("");
     return java::String("Selected animation [1, 2]: ") +
         java::String::valueOf(selectedAnimation) + "/" +

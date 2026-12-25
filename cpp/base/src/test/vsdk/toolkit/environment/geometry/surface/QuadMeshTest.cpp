@@ -172,9 +172,9 @@ TEST(QuadMeshTest, given_aMesh_when_aRayHitsAQuad_then_bothHalvesAreHit) {
     EXPECT_NEAR(2, secondHit->getT(), EPSILON);
     EXPECT_EQ(nullptr, missHit);
     EXPECT_TRUE(found);
-    expectPoint(Vector3Dd(0.8, 0.2, 0), hit.point);
-    expectPoint(Vector3Dd(0.8, 0.2, 0), extra.point);
-    expectPoint(Vector3Dd(0, 0, 1), extra.normal);
+    expectPoint(Vector3Dd(0.8, 0.2, 0), hit.getPoint());
+    expectPoint(Vector3Dd(0.8, 0.2, 0), extra.getPoint());
+    expectPoint(Vector3Dd(0, 0, 1), extra.getNormal());
     delete firstHit;
     delete secondHit;
 }

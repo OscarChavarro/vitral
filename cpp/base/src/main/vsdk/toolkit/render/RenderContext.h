@@ -4,11 +4,13 @@
 class Shader;
 
 class RenderContext {
-public:
+private:
     bool localLightingEnabled;
     bool textureEnabled;
     bool bumpMappingEnabled;
     Shader* localShader;
+
+public:
 
     RenderContext(
         bool localLightingEnabled,
@@ -21,6 +23,11 @@ public:
           localShader(localShader)
     {
     }
+
+    bool isLocalLightingEnabled() const { return localLightingEnabled; }
+    bool isTextureEnabled() const { return textureEnabled; }
+    bool isBumpMappingEnabled() const { return bumpMappingEnabled; }
+    Shader *getLocalShader() const { return localShader; }
 };
 
 #endif

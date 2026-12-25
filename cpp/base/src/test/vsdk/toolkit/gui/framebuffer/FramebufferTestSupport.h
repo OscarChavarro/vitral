@@ -155,29 +155,29 @@ private:
 inline KeyEvent
 keyOf(int keycode, char character = 0, int modifiers = 0) {
     KeyEvent key;
-    key.keycode = keycode;
-    key.unicodeId = character;
-    key.modifierMask = modifiers;
+    key.setKeycode(keycode);
+    key.setUnicodeId(character);
+    key.setModifierMask(modifiers);
     return key;
 }
 
 inline FramebufferEvent
 keyPress(int keycode, char character = 0, int modifiers = 0) {
     FramebufferEvent event;
-    event.type = FramebufferEvent::Type::KeyPressed;
-    event.key = keyOf(keycode, character, modifiers);
+    event.setType(FramebufferEvent::Type::KeyPressed);
+    event.setKey(keyOf(keycode, character, modifiers));
     return event;
 }
 
 inline FramebufferEvent
 mouse(FramebufferEvent::Type type, int x, int y, int button = 1, int clicks = 1, int modifiers = 0) {
     FramebufferEvent event;
-    event.type = type;
-    event.mouse.setX(x);
-    event.mouse.setY(y);
-    event.mouse.setButton(button);
-    event.mouse.setClicks(clicks);
-    event.mouse.setModifiers(modifiers);
+    event.setType(type);
+    event.getMouse().setX(x);
+    event.getMouse().setY(y);
+    event.getMouse().setButton(button);
+    event.getMouse().setClicks(clicks);
+    event.getMouse().setModifiers(modifiers);
     return event;
 }
 

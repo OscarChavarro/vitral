@@ -176,16 +176,16 @@ TEST_P(SolidQueryConsistencyTest, given_randomRays_when_queried_then_allTheAnswe
         hits++;
         double t = hit.getRay()->getT();
         EXPECT_NEAR(t, distanceHit.getHitDistance(), EPSILON);
-        EXPECT_NEAR(t, boundary.t, EPSILON);
+        EXPECT_NEAR(t, boundary.getT(), EPSILON);
         EXPECT_NEAR(t, crossings.roots.get(0), EPSILON);
-        EXPECT_NEAR(1, hit.normal.length(), EPSILON);
-        EXPECT_LT(queryHit.normal.subtract(hit.normal).length(), EPSILON);
-        EXPECT_LT(hit.point.subtract(ray.getOrigin().add(
+        EXPECT_NEAR(1, hit.getNormal().length(), EPSILON);
+        EXPECT_LT(queryHit.getNormal().subtract(hit.getNormal()).length(), EPSILON);
+        EXPECT_LT(hit.getPoint().subtract(ray.getOrigin().add(
             ray.getDirection().multiply(t))).length(), EPSILON);
         // A hit goes in or out of the solid according to its origin
         GeometryContainment origin = solid->classifyPoint(ray.getOrigin(), TOLERANCE);
         if ( isCertain(origin) ) {
-            double cosine = hit.normal.dotProduct(ray.getDirection());
+            double cosine = hit.getNormal().dotProduct(ray.getDirection());
             EXPECT_GT(origin == GeometryContainment::Inside ? cosine : -cosine, -EPSILON);
         }
     }
@@ -208,10 +208,10 @@ TEST_P(SolidQueryConsistencyTest, given_randomRays_when_classified_then_theSegme
 
         // Assert
         ASSERT_EQ(RaySolidQueryStatus::Supported, status);
-        ASSERT_EQ(result.boundaries.size() + 1, result.insideSegments.size());
+        ASSERT_EQ(result.getBoundaries().size() + 1, result.getInsideSegments().size());
         double start = 0;
-        for ( int i = 0; i < result.insideSegments.size(); i++ ) {
-            double next = i < result.boundaries.size() ? result.boundaries.get(i).t : end;
+        for ( int i = 0; i < result.getInsideSegments().size(); i++ ) {
+            double next = i < result.getBoundaries().size() ? result.getBoundaries().get(i).getT() : end;
             ASSERT_GE(next, start);
             if ( next - start > 1e-3 ) {
                 Vector3Dd middle = ray.getOrigin().add(
@@ -219,10 +219,10 @@ TEST_P(SolidQueryConsistencyTest, given_randomRays_when_classified_then_theSegme
                 GeometryContainment containment = solid->classifyPoint(middle, TOLERANCE);
                 if ( isCertain(containment) ) {
                     EXPECT_EQ(containment == GeometryContainment::Inside,
-                        (bool)result.insideSegments.get(i)) << "segment " << i;
+                        (bool)result.getInsideSegments().get(i)) << "segment " << i;
                 }
             }
-            if ( result.insideSegments.get(i) ) {
+            if ( result.getInsideSegments().get(i) ) {
                 insideSegments++;
             }
             start = next;
@@ -241,12 +241,12 @@ TEST_P(SolidDetailConsistencyTest, given_theBoundariesOfARay_when_theirDetailIsA
         RaySolidClassification result;
         solid->classifyRay(ray, RayCrossingQuery(0, 40), result);
 
-        for ( int i = 0; i < result.boundaries.size(); i++ ) {
+        for ( int i = 0; i < result.getBoundaries().size(); i++ ) {
             RayHit detail;
 
             // Action
             RayFirstHitStatus status =
-                solid->querySurfaceDetail(ray, result.boundaries.get(i), &detail);
+                solid->querySurfaceDetail(ray, result.getBoundaries().get(i), &detail);
 
             // Assert
             if ( status != RayFirstHitStatus::Hit ) {
@@ -254,8 +254,8 @@ TEST_P(SolidDetailConsistencyTest, given_theBoundariesOfARay_when_theirDetailIsA
                 continue;
             }
             details++;
-            double cosine = detail.normal.dotProduct(ray.getDirection());
-            EXPECT_GT(result.insideSegments.get(i) ? cosine : -cosine, -EPSILON);
+            double cosine = detail.getNormal().dotProduct(ray.getDirection());
+            EXPECT_GT(result.getInsideSegments().get(i) ? cosine : -cosine, -EPSILON);
         }
     }
     EXPECT_GT(details, 300);
@@ -335,7 +335,7 @@ TEST_P(SolidQueryConsistencyTest, given_invalidInput_when_queried_then_itIsRejec
         EXPECT_EQ(RaySolidQueryStatus::InvalidInput, status);
         EXPECT_EQ(RayFirstHitStatus::InvalidInput, firstHit);
         EXPECT_EQ(0, crossings.roots.size());
-        EXPECT_EQ(0, classification.insideSegments.size());
+        EXPECT_EQ(0, classification.getInsideSegments().size());
     }
 }
 

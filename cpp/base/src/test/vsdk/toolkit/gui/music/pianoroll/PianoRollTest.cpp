@@ -130,7 +130,7 @@ void clickOn(PianoRollController &controller, PianoRollPartKind kind, int track)
 KeyEvent keyOf(int keycode)
 {
     KeyEvent e;
-    e.keycode = keycode;
+    e.setKeycode(keycode);
     return e;
 }
 

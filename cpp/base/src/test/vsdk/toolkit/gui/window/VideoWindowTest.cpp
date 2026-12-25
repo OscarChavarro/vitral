@@ -57,15 +57,15 @@ TEST(VideoWindowTest, given_theShiftKeyDown_when_aLetterGoesDown_then_theEventHa
     VideoWindow video(new DummyVideoDriver());
     ASSERT_TRUE(video.createWindow("window", 0, 0, 320, 200, 0));
     video.sendKeyboardKey(true, KeyEvent::KEY_LSHIFT);
-    EXPECT_EQ(+KeyEvent::KEY_LSHIFT, next(video, WindowEvent::KEY_DOWN).getKeyEvent().keycode);
+    EXPECT_EQ(+KeyEvent::KEY_LSHIFT, next(video, WindowEvent::KEY_DOWN).getKeyEvent().getKeycode());
     video.sendKeyboardKey(true, KeyEvent::KEY_a);
     const KeyEvent key = next(video, WindowEvent::KEY_DOWN).getKeyEvent();
-    EXPECT_EQ(+KeyEvent::KEY_a, key.keycode);
-    EXPECT_EQ('a', key.unicodeId);
-    EXPECT_EQ(KeyEvent::MASK_SHIFT | KeyEvent::MASK_LSHIFT, key.modifierMask);
+    EXPECT_EQ(+KeyEvent::KEY_a, key.getKeycode());
+    EXPECT_EQ('a', key.getUnicodeId());
+    EXPECT_EQ(KeyEvent::MASK_SHIFT | KeyEvent::MASK_LSHIFT, key.getModifierMask());
     EXPECT_TRUE(video.isKeyPressed(KeyEvent::KEY_a));
     video.sendKeyboardKey(false, KeyEvent::KEY_a);
-    EXPECT_EQ(+KeyEvent::KEY_a, next(video, WindowEvent::KEY_UP).getKeyEvent().keycode);
+    EXPECT_EQ(+KeyEvent::KEY_a, next(video, WindowEvent::KEY_UP).getKeyEvent().getKeycode());
     EXPECT_FALSE(video.isKeyPressed(KeyEvent::KEY_a));
 }
 

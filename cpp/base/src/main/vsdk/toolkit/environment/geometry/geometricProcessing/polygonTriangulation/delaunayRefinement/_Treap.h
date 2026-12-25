@@ -26,11 +26,24 @@ class _Treap
 {
 public:
   struct Node {
+  private:
     T value;
     int priority;
     Node* parent;
     Node* left;
     Node* right;
+
+  public:
+    const T &getValue() const { return value; }
+    void setValue(const T &value) { this->value = value; }
+    int getPriority() const { return priority; }
+    void setPriority(int value) { priority = value; }
+    Node *getParent() const { return parent; }
+    void setParent(Node *value) { parent = value; }
+    Node *getLeft() const { return left; }
+    void setLeft(Node *value) { left = value; }
+    Node *getRight() const { return right; }
+    void setRight(Node *value) { right = value; }
   };
 
   _Treap() : root(nullptr), random(1) {}
@@ -53,11 +66,11 @@ public:
   // Null for the last node.
   Node* next(Node* node) const
   {
-    if(node->right != nullptr)
-      return leftmost(node->right);
-    while(node->parent != nullptr && node == node->parent->right)
-      node = node->parent;
-    return node->parent;
+    if(node->getRight() != nullptr)
+      return leftmost(node->getRight());
+    while(node->getParent() != nullptr && node == node->getParent()->getRight())
+      node = node->getParent();
+    return node->getParent();
   }
 
   /**
@@ -70,9 +83,9 @@ public:
   {
     Node* parent = nullptr;
     bool atLeft = false;
-    for(Node* node = root; node != nullptr; node = atLeft ? node->left : node->right) {
+    for(Node* node = root; node != nullptr; node = atLeft ? node->getLeft() : node->getRight()) {
       parent = node;
-      atLeft = goesBefore(value, node->value);
+      atLeft = goesBefore(value, node->getValue());
     }
     return addLeaf(value, parent, atLeft);
   }
@@ -84,11 +97,11 @@ public:
    */
   Node* addBefore(const T& value, Node* position)
   {
-    if(position->left == nullptr)
+    if(position->getLeft() == nullptr)
       return addLeaf(value, position, true);
-    Node* previous = position->left;
-    while(previous->right != nullptr)
-      previous = previous->right;
+    Node* previous = position->getLeft();
+    while(previous->getRight() != nullptr)
+      previous = previous->getRight();
     return addLeaf(value, previous, false);
   }
 
@@ -99,22 +112,22 @@ public:
    */
   void remove(Node* node)
   {
-    while(node->left != nullptr || node->right != nullptr) {
-      if(node->right == nullptr ||
-         (node->left != nullptr && node->left->priority > node->right->priority))
-        rotateUp(node->left);
+    while(node->getLeft() != nullptr || node->getRight() != nullptr) {
+      if(node->getRight() == nullptr ||
+         (node->getLeft() != nullptr && node->getLeft()->getPriority() > node->getRight()->getPriority()))
+        rotateUp(node->getLeft());
       else
-        rotateUp(node->right);
+        rotateUp(node->getRight());
     }
-    replaceChild(node->parent, node, nullptr);
+    replaceChild(node->getParent(), node, nullptr);
     delete node;
   }
 
 private:
   static Node* leftmost(Node* node)
   {
-    while(node->left != nullptr)
-      node = node->left;
+    while(node->getLeft() != nullptr)
+      node = node->getLeft();
     return node;
   }
 
@@ -122,8 +135,8 @@ private:
   {
     if(node == nullptr)
       return;
-    removeAll(node->left);
-    removeAll(node->right);
+    removeAll(node->getLeft());
+    removeAll(node->getRight());
     delete node;
   }
 
@@ -133,15 +146,20 @@ private:
    */
   Node* addLeaf(const T& value, Node* parent, bool atLeft)
   {
-    Node* node = new Node{value, random.nextInt(), parent, nullptr, nullptr};
+    Node* node = new Node();
+    node->setValue(value);
+    node->setPriority(random.nextInt());
+    node->setParent(parent);
+    node->setLeft(nullptr);
+    node->setRight(nullptr);
     if(parent == nullptr)
       root = node;
     else if(atLeft)
-      parent->left = node;
+      parent->setLeft(node);
     else
-      parent->right = node;
+      parent->setRight(node);
 
-    while(node->parent != nullptr && node->parent->priority < node->priority)
+    while(node->getParent() != nullptr && node->getParent()->getPriority() < node->getPriority())
       rotateUp(node);
     return node;
   }
@@ -150,12 +168,12 @@ private:
   {
     if(parent == nullptr)
       root = replacement;
-    else if(parent->left == child)
-      parent->left = replacement;
+    else if(parent->getLeft() == child)
+      parent->setLeft(replacement);
     else
-      parent->right = replacement;
+      parent->setRight(replacement);
     if(replacement != nullptr)
-      replacement->parent = parent;
+      replacement->setParent(parent);
   }
 
   /**
@@ -165,21 +183,21 @@ private:
    */
   void rotateUp(Node* node)
   {
-    Node* parent = node->parent;
-    Node* moved = node == parent->left ? node->right : node->left;
+    Node* parent = node->getParent();
+    Node* moved = node == parent->getLeft() ? node->getRight() : node->getLeft();
 
-    replaceChild(parent->parent, parent, node);
-    if(node == parent->left) {
-      parent->left = moved;
-      node->right = parent;
+    replaceChild(parent->getParent(), parent, node);
+    if(node == parent->getLeft()) {
+      parent->setLeft(moved);
+      node->setRight(parent);
     }
     else {
-      parent->right = moved;
-      node->left = parent;
+      parent->setRight(moved);
+      node->setLeft(parent);
     }
     if(moved != nullptr)
-      moved->parent = parent;
-    parent->parent = node;
+      moved->setParent(parent);
+    parent->setParent(node);
   }
 
   Node* root;

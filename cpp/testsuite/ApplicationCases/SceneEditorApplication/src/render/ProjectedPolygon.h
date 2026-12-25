@@ -33,15 +33,15 @@ public:
     ProjectedPolygon(const Polygon2D* source, const ColorRgb& color)
         : color(color)
     {
-        for ( long i = 0; i < area.loops.size(); i++ ) {
-            delete area.loops.get(i);
+        for ( long i = 0; i < area.getLoops().size(); i++ ) {
+            delete area.getLoops().get(i);
         }
-        area.loops.clear();
-        for ( long l = 0; l < source->loops.size(); l++ ) {
-            const _Polygon2DContour* loop = source->loops.get(l);
+        area.getLoops().clear();
+        for ( long l = 0; l < source->getLoops().size(); l++ ) {
+            const _Polygon2DContour* loop = source->getLoops().get(l);
             area.nextLoop();
-            for ( long i = 0; i < loop->vertices.size(); i++ ) {
-                area.addVertex(loop->vertices.get(i).x, loop->vertices.get(i).y);
+            for ( long i = 0; i < loop->getVertices().size(); i++ ) {
+                area.addVertex(loop->getVertices().get(i).getX(), loop->getVertices().get(i).getY());
             }
         }
     }

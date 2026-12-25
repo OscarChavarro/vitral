@@ -76,8 +76,8 @@ TEST(CsgPointWorkspaceTest, ContainmentMatchesFullClassificationOnRandomTrees) {
                 ++compared;
                 if (full==GeometryContainment::Inside || full==GeometryContainment::Outside ||
                     full==GeometryContainment::Boundary) ++definite;
-                EXPECT_EQ(0,workspace.results.size());
-                EXPECT_EQ(0,workspace.path.size());
+                EXPECT_EQ(0,workspace.getResults().size());
+                EXPECT_EQ(0,workspace.getPath().size());
             }
         }
     }
@@ -139,8 +139,8 @@ TEST(CsgPointWorkspaceTest, HeuristicSelectionReusesTheWorkspace) {
             CsgCrossingMembershipFilter::select(root,ray,RayCrossingQuery(0,20),1e-9,workspace,reused));
         ASSERT_EQ(fresh.size(),reused.size());
         for (long int k=0;k<fresh.size();++k) {
-            EXPECT_EQ(fresh.get(k)->leafIndex,reused.get(k)->leafIndex);
-            EXPECT_EQ(fresh.get(k)->boundaryIndex,reused.get(k)->boundaryIndex);
+            EXPECT_EQ(fresh.get(k)->getLeafIndex(),reused.get(k)->getLeafIndex());
+            EXPECT_EQ(fresh.get(k)->getBoundaryIndex(),reused.get(k)->getBoundaryIndex());
             EXPECT_DOUBLE_EQ(fresh.getT(k),reused.getT(k));
         }
         // Difference: both outer crossings plus the hole crossings inside the ball.
