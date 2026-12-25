@@ -253,6 +253,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.cpp
     src/main/java/lang/Object.cpp
     src/main/java/lang/String.cpp
+    src/main/java/lang/Runtime.cpp
     src/main/java/lang/System.cpp
     src/main/java/lang/Character.cpp
     src/main/java/lang/Float.cpp
@@ -294,7 +295,10 @@ set(VITRAL_BASE_SOURCES
     src/main/java/net/Socket.cpp
     src/main/java/net/StandardSocketOptions.cpp
     src/main/java/util/Formatter.cpp
+    src/main/java/util/Arrays.cpp
     src/main/java/util/Objects.cpp
+    src/main/java/util/concurrent/locks/ReentrantReadWriteLock.cpp
+    src/main/java/util/concurrent/locks/_ReadHolds.cpp
     src/main/java/util/_CFormatter.cpp
     src/main/java/util/StringTokenizer.cpp
     src/main/java/util/regex/Pattern.cpp
@@ -1263,7 +1267,14 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/security/MessageDigestTest.cpp
     src/test/java/util/ArrayListTest.cpp
     src/test/java/util/FormatterTest.cpp
+    src/test/java/lang/RuntimeTest.cpp
+    src/test/java/util/ArraysTest.cpp
     src/test/java/util/HashMapTest.cpp
+    src/test/java/util/LinkedHashMapTest.cpp
+    src/test/java/util/LinkedHashSetTest.cpp
+    src/test/java/util/OptionalTest.cpp
+    src/test/java/util/concurrent/atomic/AtomicsTest.cpp
+    src/test/java/util/concurrent/locks/ReentrantReadWriteLockTest.cpp
     src/test/java/util/JdkCollectionsApiTest.cpp
     src/test/java/util/JdkQueuesApiTest.cpp
     src/test/java/util/ObjectsTest.cpp

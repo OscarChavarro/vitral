@@ -128,6 +128,72 @@ export class HashMap<K, V> implements Iterable<MapEntry<K, V>> {
         return undefined;
     }
 
+    /**
+    Java `Map.putIfAbsent`: puts the value when the key is absent or has a null.
+    @return the value that the key has and keeps, or undefined when the given one was put
+    */
+    public putIfAbsent(key: K, value: V): V | undefined {
+        const previous = this.get(key);
+        if (previous === undefined || previous === null) {
+            this.put(key, value);
+            return undefined;
+        }
+        return previous;
+    }
+
+    /**
+    Java `HashMap.computeIfAbsent`: when the key is absent or has a null, puts the value that the function gives, if it
+    is not a null.
+    @return the value of the key, the one that it had or the new one, or undefined when the function gives a null
+    @throws ConcurrentModificationException when the function changed the keys of this map
+    */
+    public computeIfAbsent(key: K, mappingFunction: (key: K) => V | null | undefined): V | undefined {
+        const previous = this.get(key);
+        if (previous !== undefined && previous !== null) {
+            return previous;
+        }
+        const expectedModificationCount = this.modificationCount;
+        const value = mappingFunction(key);
+        if (this.modificationCount !== expectedModificationCount) {
+            throw new ConcurrentModificationException();
+        }
+        if (value === undefined || value === null) {
+            return undefined;
+        }
+        this.put(key, value);
+        return value;
+    }
+
+    /** Java `Map.equals`: the same keys, with equal values, in any order. */
+    /// BORROW: `other`: valid during the call
+    public equals(other: unknown): boolean {
+        if (other === this) {
+            return true;
+        }
+        if (!(other instanceof HashMap) || other.entryCount !== this.entryCount) {
+            return false;
+        }
+        /// BORROW: results of `firstNode` and `nodeAfter`; valid in this function
+        for (let nodeRef = this.firstNode(); nodeRef !== null; nodeRef = this.nodeAfter(nodeRef)) {
+            /// BORROW: node of the other map; valid in this function
+            const otherRef = (other as HashMap<K, V>).findNode(nodeRef.key);
+            if (otherRef === null || !Objects.equals(nodeRef.value, otherRef.value)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Java `Map.hashCode`: the sum of the ones of the entries. */
+    public hashCode(): number {
+        let hash = 0;
+        /// BORROW: results of `firstNode` and `nodeAfter`; valid in this function
+        for (let nodeRef = this.firstNode(); nodeRef !== null; nodeRef = this.nodeAfter(nodeRef)) {
+            hash = (hash + (Objects.hashCode(nodeRef.key) ^ Objects.hashCode(nodeRef.value))) | 0;
+        }
+        return hash;
+    }
+
     /// BORROW: `entriesRef`: valid during the call
     public putAll(entriesRef: HashMap<K, V>): void {
         const count = entriesRef.entryCount;

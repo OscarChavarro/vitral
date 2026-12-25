@@ -96,6 +96,7 @@ SOURCES = \
     src/main/java/lang/Math.cpp \
     src/main/java/lang/IntegralConstants.cpp \
     src/main/java/lang/String.cpp \
+    src/main/java/lang/Runtime.cpp \
     src/main/java/lang/System.cpp \
     src/main/java/lang/Character.cpp \
     src/main/java/lang/Float.cpp \
@@ -139,7 +140,9 @@ SOURCES = \
     src/main/java/net/Socket.cpp \
     src/main/java/util/Formatter.cpp \
     src/main/java/util/_CFormatter.cpp \
+    src/main/java/util/Arrays.cpp \
     src/main/java/util/Objects.cpp \
+    src/main/java/util/concurrent/locks/_ReadWriteLockState.cpp \
     src/main/java/util/_HashMapTable.cpp \
     src/main/java/util/StringTokenizer.cpp \
     src/main/java/util/regex/Pattern.cpp \

@@ -8,10 +8,10 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 | Tag | Attributes | Future expression |
 |---|---|---|
-| `OWN` | 340 | value or `Box` |
-| `ARENA` | 176 | typed index |
+| `OWN` | 344 | value or `Box` |
+| `ARENA` | 185 | typed index |
 | `SHARED` | 5 | `Arc` |
-| `BORROW` | 410 | `&` / `&mut` |
+| `BORROW` | 414 | `&` / `&mut` |
 | `SCRATCH` | 0 | workspace value |
 
 ## jackson/databind
@@ -221,6 +221,45 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `rightRef` | ARENA | list of typed index | as `parentRef`. |
 | `previousRef` | ARENA | list of typed index | as `parentRef`; the entry whose next one is this entry. |
 
+### `_LinkedHashIterator` (_LinkedHashIterator.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `tableRef` | BORROW | list of `&` / `&mut` | table of the collection; must outlive this iterator; never deleted here. |
+| `followingRef` | ARENA | typed index | entry that `next` gives, or null; owned by the table. |
+| `currentRef` | ARENA | typed index | entry that `next` gave, or null once removed; owned by the table. |
+
+### `_LinkedHashMapEntry` (_LinkedHashMapEntry.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `nextRef` | ARENA | typed index | next entry of the same bucket, or null; owned by the table. |
+| `beforeRef` | ARENA | typed index | previous entry in the order of insertion, or null; owned by the table. |
+| `afterRef` | ARENA | typed index | next entry in the order of insertion, or null; owned by the table. |
+
+### `_LinkedHashTable.Block` (_LinkedHashTable.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `previous` | OWN | value or `Box` | block made before this one, or null; released by the table. |
+
+### `_LinkedHashTable` (_LinkedHashTable.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `buckets` | OWN | value or `Box` | array of buckets, null until the first key; deleted in the destructor and `rehash`. Its entries are destroyed in `clear` and `remove`. |
+| `firstRef` | ARENA | typed index | first entry in the order of insertion, or null. |
+| `lastRef` | ARENA | typed index | last entry in the order of insertion, or null. |
+| `blocks` | OWN | value or `Box` | memory of the entries, in a chain; released in the destructor. |
+| `releasedRef` | ARENA | typed index | place of a removed entry, in a chain; part of `blocks`. |
+| `unusedRef` | ARENA | typed index | places of the last block that were never used; part of `blocks`. |
+
+### `_LinkedHashView` (_LinkedHashView.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `tableRef` | BORROW | list of `&` / `&mut` | table of the map; must outlive this view; never deleted here. |
+
 ## java/util/concurrent
 
 ### `ExecutorService.TaskImpl` (ExecutorService.h)
@@ -243,6 +282,23 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
 | `stateRef` | SHARED | list of `Arc` | counted by its references: the one of this future is released in its destructor; the last one deletes it. |
+
+## java/util/concurrent/atomic
+
+### `AtomicReference` (AtomicReference.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `valueRef` | BORROW | `&` / `&mut` | object of the caller, or null; must outlive its place here; never deleted here. |
+
+## java/util/concurrent/locks
+
+### `_ReadHolds` (_ReadHolds.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `lockRef` | BORROW | `&` / `&mut` | lock of the caller, or null in a free place; only its address is used. |
+| `next` | OWN | value or `Box` | next one of the thread, or null; deleted in `deleteAll`, when the thread ends. |
 
 ## java/util/function
 

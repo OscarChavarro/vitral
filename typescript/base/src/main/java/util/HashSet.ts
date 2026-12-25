@@ -1,4 +1,5 @@
 import { HashMap } from "./HashMap.js";
+import { Objects } from "./Objects.js";
 
 /**
 Emulation of `java.util.HashSet`: the keys of a `HashMap`, with its equality
@@ -43,6 +44,45 @@ export class HashSet<T> implements Iterable<T> {
 
     public contains(value: T): boolean {
         return this.map.containsKey(value);
+    }
+
+    /** @return true if this set changed */
+    /// BORROW: `values`: valid during the call
+    public addAll(values: Iterable<T>): boolean {
+        let isChanged = false;
+        for (const value of values) {
+            isChanged = this.add(value) || isChanged;
+        }
+        return isChanged;
+    }
+
+    /** @return true when all the given elements are in this set */
+    /// BORROW: `values`: valid during the call
+    public containsAll(values: Iterable<T>): boolean {
+        for (const value of values) {
+            if (!this.contains(value)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Java `Set.equals`: the same elements, in any order. */
+    /// BORROW: `other`: valid during the call
+    public equals(other: unknown): boolean {
+        return (
+            other === this ||
+            (other instanceof HashSet && other.size() === this.size() && this.containsAll(other as HashSet<T>))
+        );
+    }
+
+    /** Java `Set.hashCode`: the sum of the ones of the elements. */
+    public hashCode(): number {
+        let hash = 0;
+        for (const value of this) {
+            hash = (hash + Objects.hashCode(value)) | 0;
+        }
+        return hash;
     }
 
     public clear(): void {

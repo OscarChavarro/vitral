@@ -501,7 +501,8 @@ rules:
 - No C++ standard library containers, algorithms, strings, streams or
   exceptions: the Java-like classes of `base/src/main/java` replace them
   (`String`, `StringBuilder`, `ArrayList` with `sort(Comparator)`,
-  `TreeMap`, `TreeSet`, `ArrayDeque`, `HashMap`, `Collections<T>`,
+  `TreeMap`, `TreeSet`, `ArrayDeque`, `HashMap`, `LinkedHashMap`,
+  `LinkedHashSet`, `Optional`, `Arrays<T>`, `Collections<T>`,
   `Files::readString`, and the `Throwable` / `Exception` /
   `RuntimeException` / `IllegalArgumentException`... hierarchy).
 - C library headers in their C form (`<stdio.h>`, not `<cstdio>`).

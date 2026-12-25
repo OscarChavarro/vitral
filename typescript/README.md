@@ -80,5 +80,12 @@ mind:
 - As the port is literal, nullable Java references became non-null
   assertions (`!`) in many places; see [doc/BUGS.txt](../doc/BUGS.txt).
 
+- The Java-like layer has no `ReentrantLock`, `ReentrantReadWriteLock` and
+  `IllegalMonitorStateException`: the threads are workers, which share no
+  objects, so such a lock could never be taken by two of them. The locks and
+  counters over shared memory are the classes of
+  `base/src/main/java/concurrent` (`SharedLock`, `SharedCounter`...). The
+  classes of `java/util/concurrent/atomic` hold the state of one worker.
+
 See also [doc/portAspectsPlan.md](../doc/portAspectsPlan.md), the aspects every
 port of the Java reference covers.

@@ -59,6 +59,7 @@ TESTS = \
     java/io/RandomAccessFileTest \
     java/lang/JavaEmulationTest \
     java/lang/ProcessBuilderTest \
+    java/lang/RuntimeTest \
     java/lang/StringBuilderTest \
     java/lang/StringTest \
     java/lang/ThreadTest \
@@ -68,15 +69,21 @@ TESTS = \
     java/nio/file/FilesTest \
     java/security/MessageDigestTest \
     java/util/ArrayListTest \
+    java/util/ArraysTest \
     java/util/FormatterTest \
     java/util/HashMapTest \
     java/util/JdkCollectionsApiTest \
     java/util/JdkQueuesApiTest \
+    java/util/LinkedHashMapTest \
+    java/util/LinkedHashSetTest \
     java/util/ObjectsTest \
+    java/util/OptionalTest \
     java/util/TreeMapTest \
     java/util/TreeSetTest \
     java/util/concurrent/ExecutorsTest \
+    java/util/concurrent/atomic/AtomicsTest \
     java/util/concurrent/locks/ReentrantLockTest \
+    java/util/concurrent/locks/ReentrantReadWriteLockTest \
     vsdk/toolkit/common/commandLineOptions/CommandLineHelpFormatterTest \
     vsdk/toolkit/common/commandLineOptions/CommandLineParserTest \
     vsdk/toolkit/common/logging/LogFileTest \
