@@ -50,49 +50,54 @@ export class PolyhedralBoundedSolidStructuralCopy {
 
         for (i = 0; i < source.getVerticesList().size(); i++) {
             const v = source.getVerticesList().get(i)!;
-            const c = new _PolyhedralBoundedSolidVertex(target, v.position, v.id);
-            c.debugColor = v.debugColor;
+            const c = new _PolyhedralBoundedSolidVertex(target, v.getPosition(), v.getId());
+            c.setDebugColor(v.getDebugColor());
             vertices.set(v, c);
         }
         for (i = 0; i < source.getEdgesList().size(); i++) {
             const e = source.getEdgesList().get(i)!;
             const c = new _PolyhedralBoundedSolidEdge(target);
-            c.id = e.id;
-            c.debugColor = e.debugColor;
+            c.setId(e.getId());
+            c.setDebugColor(e.getDebugColor());
             edges.set(e, c);
         }
         for (i = 0; i < source.getPolygonsList().size(); i++) {
             const f = source.getPolygonsList().get(i)!;
-            const cf = new _PolyhedralBoundedSolidFace(target, f.id);
-            for (j = 0; j < f.boundariesList.size(); j++) {
-                const l = f.boundariesList.get(j)!;
+            const cf = new _PolyhedralBoundedSolidFace(target, f.getId());
+            for (j = 0; j < f.getBoundariesList().size(); j++) {
+                const l = f.getBoundariesList().get(j)!;
                 const cl = new _PolyhedralBoundedSolidLoop(cf);
-                for (k = 0; k < l.halfEdgesList.size(); k++) {
-                    const he = l.halfEdgesList.get(k)!;
+                for (k = 0; k < l.getHalfEdgesList().size(); k++) {
+                    const he = l.getHalfEdgesList().get(k)!;
                     const ch = new _PolyhedralBoundedSolidHalfEdge(
-                        PolyhedralBoundedSolidStructuralCopy.mapVertex(vertices, target, he.startingVertex)!,
+                        PolyhedralBoundedSolidStructuralCopy.mapVertex(vertices, target, he.getStartingVertex())!,
                         cl,
                         target,
                     );
-                    ch.id = he.id;
-                    ch.parentEdge =
-                        he.parentEdge === null
+                    ch.setId(he.getId());
+                    ch.setParentEdge(
+                        he.getParentEdge() === null
                             ? null
-                            : PolyhedralBoundedSolidStructuralCopy.mapEdge(edges, target, he.parentEdge);
-                    cl.halfEdgesList.add(ch);
+                            : PolyhedralBoundedSolidStructuralCopy.mapEdge(edges, target, he.getParentEdge()!),
+                    );
+                    cl.getHalfEdgesList().add(ch);
                     halfEdges.set(he, ch);
                 }
-                cl.boundaryStartHalfEdge =
-                    l.boundaryStartHalfEdge === null ? null : (halfEdges.get(l.boundaryStartHalfEdge) ?? null);
+                cl.setBoundaryStartHalfEdge(
+                    l.getBoundaryStartHalfEdge() === null
+                        ? null
+                        : (halfEdges.get(l.getBoundaryStartHalfEdge()!) ?? null),
+                );
             }
         }
         for (const [key, value] of edges) {
-            value.rightHalf = key.rightHalf === null ? null : (halfEdges.get(key.rightHalf) ?? null);
-            value.leftHalf = key.leftHalf === null ? null : (halfEdges.get(key.leftHalf) ?? null);
+            value.setRightHalf(key.getRightHalf() === null ? null : (halfEdges.get(key.getRightHalf()!) ?? null));
+            value.setLeftHalf(key.getLeftHalf() === null ? null : (halfEdges.get(key.getLeftHalf()!) ?? null));
         }
         for (const [key, value] of vertices) {
-            value.emanatingHalfEdge =
-                key.emanatingHalfEdge === null ? null : (halfEdges.get(key.emanatingHalfEdge) ?? null);
+            value.setEmanatingHalfEdge(
+                key.getEmanatingHalfEdge() === null ? null : (halfEdges.get(key.getEmanatingHalfEdge()!) ?? null),
+            );
         }
         target.setMaxVertexId(source.getMaxVertexId());
         target.setMaxFaceId(source.getMaxFaceId());
@@ -108,7 +113,7 @@ export class PolyhedralBoundedSolidStructuralCopy {
     ): _PolyhedralBoundedSolidVertex | null {
         let c = v === null ? null : (vertices.get(v) ?? null);
         if (c === null && v !== null) {
-            c = new _PolyhedralBoundedSolidVertex(target, v.position, v.id);
+            c = new _PolyhedralBoundedSolidVertex(target, v.getPosition(), v.getId());
             vertices.set(v, c);
         }
         return c;
@@ -123,7 +128,7 @@ export class PolyhedralBoundedSolidStructuralCopy {
         let c = edges.get(e) ?? null;
         if (c === null) {
             c = new _PolyhedralBoundedSolidEdge(target);
-            c.id = e.id;
+            c.setId(e.getId());
             edges.set(e, c);
         }
         return c;

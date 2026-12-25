@@ -227,7 +227,7 @@ export class MeshAssetViewer extends GuiViewerController implements AssetViewer 
         const scene = new SimpleScene();
         try {
             Reader3ds.read(
-                new MonitoredPersistenceElement(context.primary, index.sink),
+                new MonitoredPersistenceElement(context.primary, index.getSink()),
                 context.primaryName,
                 textures,
                 scene,
@@ -297,7 +297,7 @@ export class MeshAssetViewer extends GuiViewerController implements AssetViewer 
         if (geometry === null) {
             this.cameraMove.moveTo(this.sceneCenter);
         } else {
-            this.cameraMove.moveTo(geometry.center, selection!.faced ? geometry.normal : null);
+            this.cameraMove.moveTo(geometry.getCenter(), selection!.faced ? geometry.getNormal() : null);
         }
         this.draw();
     }

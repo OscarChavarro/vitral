@@ -25,7 +25,7 @@ describe("DitheringTest", () => {
         for (const [t, count] of [2, 16, 256].entries()) {
             const palette = new DitheringPalette();
             expect(Dithering.optimizePalette(rgb, width, height, count, palette)).toBe(true);
-            expect(hash(palette.rgb.subarray(0, count * 3))).toBe(expected[t]![0]);
+            expect(hash(palette.getRgb().subarray(0, count * 3))).toBe(expected[t]![0]);
             for (const method of [DitheringMethod.Nearest, DitheringMethod.Ordered, DitheringMethod.FloydSteinberg]) {
                 expect(Dithering.convert(method, rgb, width, height, palette, indices)).toBe(true);
                 expect(hash(indices)).toBe(expected[t]![method + 1]);

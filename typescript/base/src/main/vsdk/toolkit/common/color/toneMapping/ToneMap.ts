@@ -39,9 +39,9 @@ export abstract class ToneMap {
 
     public static toneMappingGammaCorrection(rgb: ColorRgb, toneMapOptions: ToneMappingContext): ColorRgb {
         return new ColorRgb(
-            toneMapOptions.gammaTab[0]![ToneMap.gammaTableEntry(rgb.getR())]!,
-            toneMapOptions.gammaTab[1]![ToneMap.gammaTableEntry(rgb.getG())]!,
-            toneMapOptions.gammaTab[2]![ToneMap.gammaTableEntry(rgb.getB())]!,
+            toneMapOptions.getGammaTab(0, ToneMap.gammaTableEntry(rgb.getR())),
+            toneMapOptions.getGammaTab(1, ToneMap.gammaTableEntry(rgb.getG())),
+            toneMapOptions.getGammaTab(2, ToneMap.gammaTableEntry(rgb.getB())),
         );
     }
 
@@ -80,9 +80,12 @@ export abstract class ToneMap {
         if (gamma <= epsilon) {
             gamma = 1.0;
         }
-        const table = toneMapOptions.gammaTab[index]!;
         for (let i = 0; i <= 1 << ToneMappingContext.GAMMA_TABLE_BITS; i++) {
-            table[i] = JavaMath.pow(i / (1 << ToneMappingContext.GAMMA_TABLE_BITS), 1.0 / gamma);
+            toneMapOptions.setGammaTab(
+                index,
+                i,
+                JavaMath.pow(i / (1 << ToneMappingContext.GAMMA_TABLE_BITS), 1.0 / gamma),
+            );
         }
     }
 
@@ -100,7 +103,7 @@ export abstract class ToneMap {
     }
 
     public static radianceToRgb(color: ColorRgb, toneMapOptions: ToneMappingContext): ColorRgb {
-        const scaled = ToneMap.toneMapScaleForDisplay(color.multiply(toneMapOptions.powBrightnessAdjust));
+        const scaled = ToneMap.toneMapScaleForDisplay(color.multiply(toneMapOptions.getPowBrightnessAdjust()));
         const r = scaled.getR();
         const g = scaled.getG();
         const b = scaled.getB();

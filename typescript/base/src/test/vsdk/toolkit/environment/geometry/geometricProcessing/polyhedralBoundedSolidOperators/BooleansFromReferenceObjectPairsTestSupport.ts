@@ -92,14 +92,14 @@ export class TopologicalSummary {
         let j: number;
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i)!;
-            const loopsInFace = face.boundariesList.size();
+            const loopsInFace = face.getBoundariesList().size();
             loopsPerFace.add(loopsInFace);
             loopCount += loopsInFace;
             if (loopsInFace > 1) {
                 multiLoopFaceCount++;
             }
             for (j = 0; j < loopsInFace; j++) {
-                verticesPerLoop.add(face.boundariesList.get(j)!.halfEdgesList.size());
+                verticesPerLoop.add(face.getBoundariesList().get(j)!.getHalfEdgesList().size());
             }
         }
 

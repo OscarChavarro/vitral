@@ -108,8 +108,12 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
 
         for (const edge of this.constrainedTriangulation.finiteEdges()) {
             if (
-                edge.first.isConstrained(edge.second) &&
-                this.encroachmentCriterion.isEncroached(this.constrainedTriangulation, edge.first, edge.second)
+                edge.getFirst()!.isConstrained(edge.getSecond()!) &&
+                this.encroachmentCriterion.isEncroached(
+                    this.constrainedTriangulation,
+                    edge.getFirst()!,
+                    edge.getSecond()!,
+                )
             ) {
                 this.addEncroachedSubsegment(edge);
             }
@@ -151,21 +155,23 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
         const zone = new _TriangulationMesherLevelTraits2.Zone();
         const triangulation = this.triangulationRefImpl();
 
-        const f = edge.first;
-        const i = edge.second;
+        const f = edge.getFirst()!;
+        const i = edge.getSecond()!;
         const va = f.vertex(ccw(i));
         const vb = f.vertex(cw(i));
 
-        zone.locatedFace = triangulation.locate(p, edge.first, zone.place);
+        zone.setLocatedFace(triangulation.locate(p, edge.getFirst()!, zone.getPlace()));
 
         const n = f.neighbor(i);
 
-        const fDoesConflict = zone.place.type === _Triangulation2.LocateType.EDGE || triangulation.testConflict(p, f);
+        const fDoesConflict =
+            zone.getPlace().getType() === _Triangulation2.LocateType.EDGE || triangulation.testConflict(p, f);
 
-        const nDoesConflict = zone.place.type === _Triangulation2.LocateType.EDGE || triangulation.testConflict(p, n);
+        const nDoesConflict =
+            zone.getPlace().getType() === _Triangulation2.LocateType.EDGE || triangulation.testConflict(p, n);
 
-        if (zone.place.type === _Triangulation2.LocateType.VERTEX) {
-            const v = zone.locatedFace!.vertex(zone.place.index);
+        if (zone.getPlace().getType() === _Triangulation2.LocateType.VERTEX) {
+            const v = zone.getLocatedFace()!.vertex(zone.getPlace().getIndex());
             // restore the constrained Delaunay property by edge flips around v
             {
                 // first: flip edges incident to v
@@ -180,7 +186,7 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
                     }
                     if (this.isFlippable(fh, index)) {
                         triangulation.flip(fh, index);
-                        zone.edgesToFlip.push(new _HandlePair(fh, index));
+                        zone.getEdgesToFlip().push(new _HandlePair(fh, index));
                         fh = fh.neighbor(index);
                         index = cw(fh.index(v));
                     }
@@ -193,41 +199,41 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
             const done = circ.copy();
             do {
                 const face = circ.get();
-                zone.faces.push(face);
+                zone.getFaces().push(face);
                 const index = face.index(v);
                 if (this.isFlippable(face, index)) {
                     edgesToFlip.push(new _HandlePair(face, index));
                 } else {
-                    zone.boundaryEdges.push(new _HandlePair(face, index));
+                    zone.getBoundaryEdges().push(new _HandlePair(face, index));
                 }
                 circ.increment();
             } while (!circ.equals(done));
 
             while (!edgesToFlip.isEmpty()) {
                 const edgeToFlip = edgesToFlip.peekFirst()!;
-                const face = edgeToFlip.first;
-                const index = edgeToFlip.second;
+                const face = edgeToFlip.getFirst()!;
+                const index = edgeToFlip.getSecond()!;
 
                 const neighbor = face.neighbor(index);
-                zone.faces.push(neighbor);
+                zone.getFaces().push(neighbor);
                 triangulation.flip(face, index);
-                zone.edgesToFlip.push(new _HandlePair(face, index));
+                zone.getEdgesToFlip().push(new _HandlePair(face, index));
                 if (!this.isFlippable(face, index)) {
                     edgesToFlip.pop();
                 } else {
-                    zone.boundaryEdges.push(new _HandlePair(face, index));
+                    zone.getBoundaryEdges().push(new _HandlePair(face, index));
                 }
 
                 const neighborIndex = neighbor.index(face.vertex(index));
                 if (this.isFlippable(neighbor, neighborIndex)) {
                     edgesToFlip.push(new _HandlePair(neighbor, neighborIndex));
                 } else {
-                    zone.boundaryEdges.push(new _HandlePair(neighbor, neighborIndex));
+                    zone.getBoundaryEdges().push(new _HandlePair(neighbor, neighborIndex));
                 }
             }
-            for (let k = zone.edgesToFlip.length - 1; k >= 0; --k) {
-                const face = zone.edgesToFlip[k]!.first;
-                let newI = zone.edgesToFlip[k]!.second;
+            for (let k = zone.getEdgesToFlip().length - 1; k >= 0; --k) {
+                const face = zone.getEdgesToFlip()[k]!.getFirst()!;
+                let newI = zone.getEdgesToFlip()[k]!.getSecond()!;
                 for (let turn = 0; turn < 3 + 8; ++turn) {
                     newI = ccw(newI);
                     triangulation.flip(face, newI);
@@ -241,41 +247,41 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
         }
 
         if (fDoesConflict) {
-            zone.faces.push(f);
+            zone.getFaces().push(f);
         }
 
         const ni = triangulation.tds().mirrorIndex(f, i);
 
         if (nDoesConflict) {
-            zone.faces.push(n);
+            zone.getFaces().push(n);
             if (!fDoesConflict) {
-                zone.boundaryEdges.push(new _HandlePair(f, i));
+                zone.getBoundaryEdges().push(new _HandlePair(f, i));
             }
         } else {
-            zone.boundaryEdges.push(new _HandlePair(n, ni));
+            zone.getBoundaryEdges().push(new _HandlePair(n, ni));
         }
 
         if (fDoesConflict) {
-            triangulation.propagateConflicts(p, f, ccw(i), zone.faces, zone.boundaryEdges);
-            triangulation.propagateConflicts(p, f, cw(i), zone.faces, zone.boundaryEdges);
+            triangulation.propagateConflicts(p, f, ccw(i), zone.getFaces(), zone.getBoundaryEdges());
+            triangulation.propagateConflicts(p, f, cw(i), zone.getFaces(), zone.getBoundaryEdges());
         }
 
         if (nDoesConflict) {
-            triangulation.propagateConflicts(p, n, ccw(ni), zone.faces, zone.boundaryEdges);
-            triangulation.propagateConflicts(p, n, cw(ni), zone.faces, zone.boundaryEdges);
+            triangulation.propagateConflicts(p, n, ccw(ni), zone.getFaces(), zone.getBoundaryEdges());
+            triangulation.propagateConflicts(p, n, cw(ni), zone.getFaces(), zone.getBoundaryEdges());
         }
         return zone;
     }
 
     /** Second part of the Bowyer-Watson insertion: joins the boundary of the hole with p. */
     public override insertImpl(p: Vector2Dd, zone: Zone): Vertex {
-        if (zone.place.type === _Triangulation2.LocateType.VERTEX) {
-            for (const edgeToFlip of zone.edgesToFlip) {
-                this.triangulationRefImpl().flip(edgeToFlip.first, edgeToFlip.second);
+        if (zone.getPlace().getType() === _Triangulation2.LocateType.VERTEX) {
+            for (const edgeToFlip of zone.getEdgesToFlip()) {
+                this.triangulationRefImpl().flip(edgeToFlip.getFirst()!, edgeToFlip.getSecond()!);
             }
-            return zone.locatedFace!.vertex(zone.place.index);
+            return zone.getLocatedFace()!.vertex(zone.getPlace().getIndex());
         }
-        return this.triangulationRefImpl().starHole(p, zone.boundaryEdges, zone.faces);
+        return this.triangulationRefImpl().starHole(p, zone.getBoundaryEdges(), zone.getFaces());
     }
 
     /**
@@ -311,8 +317,8 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
     This function is overridden in `_EncroachedSubsegmentsLevelBaseWithClusters`.
     */
     public override refinementPointImpl(edge: Edge): Vector2Dd {
-        this.startVertex = edge.first.vertex(cw(edge.second));
-        this.endVertex = edge.first.vertex(ccw(edge.second));
+        this.startVertex = edge.getFirst()!.vertex(cw(edge.getSecond()!));
+        this.endVertex = edge.getFirst()!.vertex(ccw(edge.getSecond()!));
 
         const p = _PlanarConstructions.midpoint(this.startVertex.point(), this.endVertex.point());
 
@@ -326,8 +332,8 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
 
         let e = edge;
         for (let i = 0; i < 2; ++i, e = this.constrainedTriangulation.mirrorEdge(e)) {
-            const c = e.first;
-            const index = e.second;
+            const c = e.getFirst()!;
+            const index = e.getSecond()!;
             if (this.constrainedTriangulation.isInfinite(c)) {
                 continue;
             }
@@ -336,11 +342,11 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
             if (!diametralCircleCriterion.isEncroached(this.constrainedTriangulation, c, index, p)) {
                 continue;
             }
-            const va = e.first.vertex(cw(e.second));
-            const vb = e.first.vertex(ccw(e.second));
+            const va = e.getFirst()!.vertex(cw(e.getSecond()!));
+            const vb = e.getFirst()!.vertex(ccw(e.getSecond()!));
             const ab = new _PlanarSegment(va.point(), vb.point());
             const heightSquared = _PlanarConstructions.squaredDistance(p, ab);
-            if (result.vertex === null || heightSquared < result.squaredDistance) {
+            if (result.getVertex() === null || heightSquared < result.getSquaredDistance()) {
                 result = new _EncroachedSubsegmentsLevelBase.EncroachingVertex(c.vertex(index), heightSquared);
             }
         }
@@ -353,25 +359,25 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
     position of another one. It is not in the articles, that have exact coordinates.
     */
     public maybeSnapToExistingVertex(edge: Edge, p: Vector2Dd): Vector2Dd {
-        const va = edge.first.vertex(cw(edge.second));
-        const vb = edge.first.vertex(ccw(edge.second));
+        const va = edge.getFirst()!.vertex(cw(edge.getSecond()!));
+        const vb = edge.getFirst()!.vertex(ccw(edge.getSecond()!));
 
         const closestEncroachingVertex = this.getClosestEncroachingVertex(edge);
-        if (closestEncroachingVertex.vertex === null) {
+        if (closestEncroachingVertex.getVertex() === null) {
             return p;
         }
         const edgeLengthSquared = _PlanarConstructions.squaredDistance(va.point(), vb.point());
-        if (closestEncroachingVertex.squaredDistance * 10000 > edgeLengthSquared) {
+        if (closestEncroachingVertex.getSquaredDistance() * 10000 > edgeLengthSquared) {
             return p;
         }
 
         // here, the angle is smaller than approx 0.5 degree, and the distance is very small
         // so we consider that the point is aligned with ab
 
-        const box = new _PlanarBox(closestEncroachingVertex.vertex.point());
+        const box = new _PlanarBox(closestEncroachingVertex.getVertex()!.point());
         box.dilate(4);
         if (_PlanarPredicates.intersects(box, new _PlanarSegment(va.point(), vb.point()))) {
-            return new Vector2Dd(closestEncroachingVertex.vertex.point());
+            return new Vector2Dd(closestEncroachingVertex.getVertex()!.point());
         }
         return p;
     }
@@ -420,17 +426,17 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
         // We know that isEdge must find the two halves
         let half = triangulation.isEdge(this.startVertex!, v)!;
 
-        half.first.setConstraint(half.second, true);
-        half.first
-            .neighbor(half.second)
-            .setConstraint(this.triangulationRefImpl().tds().mirrorIndex(half.first, half.second), true);
+        half.getFirst()!.setConstraint(half.getSecond()!, true);
+        half.getFirst()!
+            .neighbor(half.getSecond()!)
+            .setConstraint(this.triangulationRefImpl().tds().mirrorIndex(half.getFirst()!, half.getSecond()!), true);
 
         half = triangulation.isEdge(this.endVertex!, v) ?? half;
 
-        half.first.setConstraint(half.second, true);
-        half.first
-            .neighbor(half.second)
-            .setConstraint(this.triangulationRefImpl().tds().mirrorIndex(half.first, half.second), true);
+        half.getFirst()!.setConstraint(half.getSecond()!, true);
+        half.getFirst()!
+            .neighbor(half.getSecond()!)
+            .setConstraint(this.triangulationRefImpl().tds().mirrorIndex(half.getFirst()!, half.getSecond()!), true);
 
         if (this.encroachmentCriterion.isEncroached(triangulation, this.startVertex!, v)) {
             this.addEncroachedSubsegment(this.startVertex!, v);
@@ -445,8 +451,8 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
 
     protected setConstraintAtBothSides(e: Edge, isConstrained: boolean): void {
         const mirror = this.triangulationRefImpl().mirrorEdge(e);
-        e.first.setConstraint(e.second, isConstrained);
-        mirror.first.setConstraint(mirror.second, isConstrained);
+        e.getFirst()!.setConstraint(e.getSecond()!, isConstrained);
+        mirror.getFirst()!.setConstraint(mirror.getSecond()!, isConstrained);
     }
 
     /** Add an edge `e` in the queue. */
@@ -455,7 +461,10 @@ export abstract class _EncroachedSubsegmentsLevelBase extends _TriangulationMesh
     protected addEncroachedSubsegment(va: Vertex, vb: Vertex): void;
     protected addEncroachedSubsegment(a: Edge | Vertex, vb?: Vertex): void {
         if (a instanceof _HandlePair) {
-            this.addEncroachedSubsegment(a.first.vertex(cw(a.second)), a.first.vertex(ccw(a.second)));
+            this.addEncroachedSubsegment(
+                a.getFirst()!.vertex(cw(a.getSecond()!)),
+                a.getFirst()!.vertex(ccw(a.getSecond()!)),
+            );
             return;
         }
         this.container.addBadElement(new _HandlePair(a, vb!));
@@ -468,20 +477,60 @@ export namespace _EncroachedSubsegmentsLevelBase {
     `_EncroachedSubsegmentsLevelVisitor` stores it here, because the visitors are copied.
     */
     export class SplitSubsegment {
-        public startVertex: Vertex | null = null;
-        public endVertex: Vertex | null = null;
-        public isLeftInDomain = false;
-        public isRightInDomain = false;
+        private startVertex: Vertex | null = null;
+        private endVertex: Vertex | null = null;
+        private leftInDomain = false;
+        private rightInDomain = false;
+
+        public getStartVertex(): Vertex | null {
+            return this.startVertex;
+        }
+
+        public setStartVertex(value: Vertex | null): void {
+            this.startVertex = value;
+        }
+
+        public getEndVertex(): Vertex | null {
+            return this.endVertex;
+        }
+
+        public setEndVertex(value: Vertex | null): void {
+            this.endVertex = value;
+        }
+
+        public isLeftInDomain(): boolean {
+            return this.leftInDomain;
+        }
+
+        public setLeftInDomain(value: boolean): void {
+            this.leftInDomain = value;
+        }
+
+        public isRightInDomain(): boolean {
+            return this.rightInDomain;
+        }
+
+        public setRightInDomain(value: boolean): void {
+            this.rightInDomain = value;
+        }
     }
 
     /** Vertex that encroaches an edge and its squared distance to it. */
     export class EncroachingVertex {
-        public readonly vertex: Vertex | null;
-        public readonly squaredDistance: number;
+        private readonly vertex: Vertex | null;
+        private readonly squaredDistance: number;
 
         public constructor(vertex: Vertex | null, squaredDistance: number) {
             this.vertex = vertex;
             this.squaredDistance = squaredDistance;
+        }
+
+        public getVertex(): Vertex | null {
+            return this.vertex;
+        }
+
+        public getSquaredDistance(): number {
+            return this.squaredDistance;
         }
     }
 }

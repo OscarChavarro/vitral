@@ -356,16 +356,17 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         if (!hit || !hit.needsAnySurfaceData()) return;
         hit.beginDetailEvaluation();
         if (hit.needsPoint()) {
-            hit.point = ray.getOrigin().add(ray.getDirection().multiply(t));
+            hit.setPoint(ray.getOrigin().add(ray.getDirection().multiply(t)));
             hit.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         if (hit.needsNormal()) {
             const normal = p1.subtract(p0).crossProduct(p2.subtract(p0));
             const squared = normal.dotProduct(normal);
             if (Double.isFinite(squared) && squared > 0) {
-                hit.normal =
-                    squared < VSDK.EPSILON ? normal.multiply(1.0 / JavaMath.sqrt(squared)) : normal.normalized();
-                if (normalReversed) hit.normal = hit.normal.multiply(-1);
+                hit.setNormal(
+                    squared < VSDK.EPSILON ? normal.multiply(1.0 / JavaMath.sqrt(squared)) : normal.normalized(),
+                );
+                if (normalReversed) hit.setNormal(hit.getNormal().multiply(-1));
                 hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }
@@ -379,8 +380,8 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
             const texU = w * vertexUvs[a * 2]! + u * vertexUvs[b * 2]! + v * vertexUvs[c * 2]!;
             const texV = w * vertexUvs[a * 2 + 1]! + u * vertexUvs[b * 2 + 1]! + v * vertexUvs[c * 2 + 1]!;
             if (Double.isFinite(texU) && Double.isFinite(texV)) {
-                hit.u = texU;
-                hit.v = texV;
+                hit.setU(texU);
+                hit.setV(texV);
                 hit.markDetailAvailable(RayHit.DETAIL_UV);
             }
         }
@@ -444,14 +445,14 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         if (hit) hit.clear();
         if (
             !hit ||
-            boundary.geometry !== this ||
-            boundary.surfaceIndex < 0 ||
-            boundary.surfaceIndex >= this.getNumTriangles() ||
-            !Double.isFinite(boundary.t)
+            boundary.getGeometry() !== this ||
+            boundary.getSurfaceIndex() < 0 ||
+            boundary.getSurfaceIndex() >= this.getNumTriangles() ||
+            !Double.isFinite(boundary.getT())
         )
             return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() !== 0) return RayFirstHitStatus.Unsupported;
-        const face = Math.trunc(boundary.surfaceIndex);
+        const face = Math.trunc(boundary.getSurfaceIndex());
         const p0 = [new Vector3Dd()],
             p1 = [new Vector3Dd()],
             p2 = [new Vector3Dd()];
@@ -464,7 +465,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
             p0[0]!,
             p1[0]!,
             p2[0]!,
-            new RayCrossingQuery(boundary.t, boundary.t),
+            new RayCrossingQuery(boundary.getT(), boundary.getT()),
             t,
             u,
             v,
@@ -475,7 +476,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
             return RayFirstHitStatus.Indeterminate;
         hit.setHitDistance(t[0]!);
         if (hit.shouldStoreRay()) hit.setRay(ray.withT(t[0]!));
-        this.fillTypedDetail(ray, t[0]!, face, u[0]!, v[0]!, p0[0]!, p1[0]!, p2[0]!, boundary.normalReversed, hit);
+        this.fillTypedDetail(ray, t[0]!, face, u[0]!, v[0]!, p0[0]!, p1[0]!, p2[0]!, boundary.isNormalReversed(), hit);
         return RayFirstHitStatus.Hit;
     }
 
@@ -521,7 +522,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         }
         for (let i = 0; i < depths.size(); ++i) {
             const event = new RayCrossing(depths.get(i), this, RayCrossingKind.Unclassified);
-            event.surfaceIndex = faces.get(i);
+            event.setSurfaceIndex(faces.get(i));
             sink.crossing(event);
         }
         return RayCrossingSupport.Supported;
@@ -532,27 +533,27 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     }
 
     public getVertexAt(i: number, vertex: Vertex): void {
-        vertex.position = vertex.position.withX(JavaArray.get(this.vertexPositions, 3 * i));
-        vertex.position = vertex.position.withY(JavaArray.get(this.vertexPositions, 3 * i + 1));
-        vertex.position = vertex.position.withZ(JavaArray.get(this.vertexPositions, 3 * i + 2));
+        vertex.setPosition(vertex.getPosition().withX(JavaArray.get(this.vertexPositions, 3 * i)));
+        vertex.setPosition(vertex.getPosition().withY(JavaArray.get(this.vertexPositions, 3 * i + 1)));
+        vertex.setPosition(vertex.getPosition().withZ(JavaArray.get(this.vertexPositions, 3 * i + 2)));
         if (this.vertexNormals !== null) {
             vertex.normal = vertex.normal.withX(JavaArray.get(this.vertexNormals, 3 * i));
             vertex.normal = vertex.normal.withY(JavaArray.get(this.vertexNormals, 3 * i + 1));
             vertex.normal = vertex.normal.withZ(JavaArray.get(this.vertexNormals, 3 * i + 2));
         }
         if (this.vertexBinormals !== null) {
-            vertex.binormal = vertex.binormal.withX(JavaArray.get(this.vertexBinormals, 3 * i));
-            vertex.binormal = vertex.binormal.withY(JavaArray.get(this.vertexBinormals, 3 * i + 1));
-            vertex.binormal = vertex.binormal.withZ(JavaArray.get(this.vertexBinormals, 3 * i + 2));
+            vertex.setBinormal(vertex.getBinormal().withX(JavaArray.get(this.vertexBinormals, 3 * i)));
+            vertex.setBinormal(vertex.getBinormal().withY(JavaArray.get(this.vertexBinormals, 3 * i + 1)));
+            vertex.setBinormal(vertex.getBinormal().withZ(JavaArray.get(this.vertexBinormals, 3 * i + 2)));
         }
         if (this.vertexTangents !== null) {
-            vertex.tangent = vertex.tangent.withX(JavaArray.get(this.vertexTangents, 3 * i));
-            vertex.tangent = vertex.tangent.withY(JavaArray.get(this.vertexTangents, 3 * i + 1));
-            vertex.tangent = vertex.tangent.withZ(JavaArray.get(this.vertexTangents, 3 * i + 2));
+            vertex.setTangent(vertex.getTangent().withX(JavaArray.get(this.vertexTangents, 3 * i)));
+            vertex.setTangent(vertex.getTangent().withY(JavaArray.get(this.vertexTangents, 3 * i + 1)));
+            vertex.setTangent(vertex.getTangent().withZ(JavaArray.get(this.vertexTangents, 3 * i + 2)));
         }
         if (this.vertexUvs !== null) {
-            vertex.u = JavaArray.get(this.vertexUvs, 2 * i);
-            vertex.v = JavaArray.get(this.vertexUvs, 2 * i + 1);
+            vertex.setU(JavaArray.get(this.vertexUvs, 2 * i));
+            vertex.setV(JavaArray.get(this.vertexUvs, 2 * i + 1));
         }
     }
 
@@ -666,27 +667,27 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         const vertexPositions = this.vertexPositions!;
         for (i = 0; i < n; i++) {
             const vertex = TriangleMesh.nonNull(vertexes[i] ?? null);
-            vertexPositions[3 * i] = vertex.position.x();
-            vertexPositions[3 * i + 1] = vertex.position.y();
-            vertexPositions[3 * i + 2] = vertex.position.z();
+            vertexPositions[3 * i] = vertex.getPosition().x();
+            vertexPositions[3 * i + 1] = vertex.getPosition().y();
+            vertexPositions[3 * i + 2] = vertex.getPosition().z();
             if (this.vertexNormals !== null) {
                 this.vertexNormals[3 * i] = vertex.normal.x();
                 this.vertexNormals[3 * i + 1] = vertex.normal.y();
                 this.vertexNormals[3 * i + 2] = vertex.normal.z();
             }
             if (this.vertexBinormals !== null) {
-                this.vertexBinormals[3 * i] = vertex.binormal.x();
-                this.vertexBinormals[3 * i + 1] = vertex.binormal.y();
-                this.vertexBinormals[3 * i + 2] = vertex.binormal.z();
+                this.vertexBinormals[3 * i] = vertex.getBinormal().x();
+                this.vertexBinormals[3 * i + 1] = vertex.getBinormal().y();
+                this.vertexBinormals[3 * i + 2] = vertex.getBinormal().z();
             }
             if (this.vertexTangents !== null) {
-                this.vertexTangents[3 * i] = vertex.tangent.x();
-                this.vertexTangents[3 * i + 1] = vertex.tangent.y();
-                this.vertexTangents[3 * i + 2] = vertex.tangent.z();
+                this.vertexTangents[3 * i] = vertex.getTangent().x();
+                this.vertexTangents[3 * i + 1] = vertex.getTangent().y();
+                this.vertexTangents[3 * i + 2] = vertex.getTangent().z();
             }
             if (this.vertexUvs !== null) {
-                this.vertexUvs[2 * i] = vertex.u;
-                this.vertexUvs[2 * i + 1] = vertex.v;
+                this.vertexUvs[2 * i] = vertex.getU();
+                this.vertexUvs[2 * i + 1] = vertex.getV();
             }
         }
     }
@@ -738,27 +739,27 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     */
     public setVertexAt(i: number, vertex: Vertex): void {
         this.accelerationStructure = null;
-        JavaArray.set(this.vertexPositions, 3 * i, vertex.position.x());
-        JavaArray.set(this.vertexPositions, 3 * i + 1, vertex.position.y());
-        JavaArray.set(this.vertexPositions, 3 * i + 2, vertex.position.z());
+        JavaArray.set(this.vertexPositions, 3 * i, vertex.getPosition().x());
+        JavaArray.set(this.vertexPositions, 3 * i + 1, vertex.getPosition().y());
+        JavaArray.set(this.vertexPositions, 3 * i + 2, vertex.getPosition().z());
         if (this.vertexNormals !== null) {
             JavaArray.set(this.vertexNormals, 3 * i, vertex.normal.x());
             JavaArray.set(this.vertexNormals, 3 * i + 1, vertex.normal.y());
             JavaArray.set(this.vertexNormals, 3 * i + 2, vertex.normal.z());
         }
         if (this.vertexBinormals !== null) {
-            JavaArray.set(this.vertexBinormals, 3 * i, vertex.binormal.x());
-            JavaArray.set(this.vertexBinormals, 3 * i + 1, vertex.binormal.y());
-            JavaArray.set(this.vertexBinormals, 3 * i + 2, vertex.binormal.z());
+            JavaArray.set(this.vertexBinormals, 3 * i, vertex.getBinormal().x());
+            JavaArray.set(this.vertexBinormals, 3 * i + 1, vertex.getBinormal().y());
+            JavaArray.set(this.vertexBinormals, 3 * i + 2, vertex.getBinormal().z());
         }
         if (this.vertexTangents !== null) {
-            JavaArray.set(this.vertexTangents, 3 * i, vertex.tangent.x());
-            JavaArray.set(this.vertexTangents, 3 * i + 1, vertex.tangent.y());
-            JavaArray.set(this.vertexTangents, 3 * i + 2, vertex.tangent.z());
+            JavaArray.set(this.vertexTangents, 3 * i, vertex.getTangent().x());
+            JavaArray.set(this.vertexTangents, 3 * i + 1, vertex.getTangent().y());
+            JavaArray.set(this.vertexTangents, 3 * i + 2, vertex.getTangent().z());
         }
         if (this.vertexUvs !== null) {
-            JavaArray.set(this.vertexUvs, 2 * i, vertex.u);
-            JavaArray.set(this.vertexUvs, 2 * i + 1, vertex.v);
+            JavaArray.set(this.vertexUvs, 2 * i, vertex.getU());
+            JavaArray.set(this.vertexUvs, 2 * i + 1, vertex.getV());
         }
     }
 
@@ -1409,11 +1410,11 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
 
         outHit.setTriangleIndex(triangle);
         outHit.setRay(inRay.withT(hit.getT()));
-        outHit.point = new Vector3Dd(hit.getPoint());
-        outHit.normal = new Vector3Dd(hit.getNormal()).normalized();
-        outHit.tangent = new Vector3Dd();
-        outHit.u = 0;
-        outHit.v = 0;
+        outHit.setPoint(new Vector3Dd(hit.getPoint()));
+        outHit.setNormal(new Vector3Dd(hit.getNormal()).normalized());
+        outHit.setTangent(new Vector3Dd());
+        outHit.setU(0);
+        outHit.setV(0);
 
         this.interpolateTriangleData(triangle, u, v, outHit, inRay.getDirection());
         outHit.setMaterialIndex(this.getMaterialIndexOfTriangle(triangle));
@@ -1435,17 +1436,19 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
             const i2 = ti[3 * triangleIndex + 2]!;
             const w = 1.0 - u - v;
 
-            outHit.normal = new Vector3Dd(
-                w * vn[3 * i0 + 0]! + u * vn[3 * i1 + 0]! + v * vn[3 * i2 + 0]!,
-                w * vn[3 * i0 + 1]! + u * vn[3 * i1 + 1]! + v * vn[3 * i2 + 1]!,
-                w * vn[3 * i0 + 2]! + u * vn[3 * i1 + 2]! + v * vn[3 * i2 + 2]!,
-            ).normalized();
-            outHit.u = w * uv[2 * i0 + 0]! + u * uv[2 * i1 + 0]! + v * uv[2 * i2 + 0]!;
-            outHit.v = w * uv[2 * i0 + 1]! + u * uv[2 * i1 + 1]! + v * uv[2 * i2 + 1]!;
+            outHit.setNormal(
+                new Vector3Dd(
+                    w * vn[3 * i0 + 0]! + u * vn[3 * i1 + 0]! + v * vn[3 * i2 + 0]!,
+                    w * vn[3 * i0 + 1]! + u * vn[3 * i1 + 1]! + v * vn[3 * i2 + 1]!,
+                    w * vn[3 * i0 + 2]! + u * vn[3 * i1 + 2]! + v * vn[3 * i2 + 2]!,
+                ).normalized(),
+            );
+            outHit.setU(w * uv[2 * i0 + 0]! + u * uv[2 * i1 + 0]! + v * uv[2 * i2 + 0]!);
+            outHit.setV(w * uv[2 * i0 + 1]! + u * uv[2 * i1 + 1]! + v * uv[2 * i2 + 1]!);
         }
 
-        if (outHit.normal.dotProduct(rayDirection) >= 0) {
-            outHit.normal = outHit.normal.multiply(-1);
+        if (outHit.getNormal().dotProduct(rayDirection) >= 0) {
+            outHit.setNormal(outHit.getNormal().multiply(-1));
         }
     }
 

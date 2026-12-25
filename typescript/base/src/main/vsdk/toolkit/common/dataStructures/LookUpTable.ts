@@ -95,9 +95,9 @@ export class LookUpTable<T> {
 
         for (let i = 0; i < this.currentTableSize; i++) {
             const entry = new LookUpEntity<T>();
-            entry.key = null;
-            entry.data = null;
-            entry.value = 0;
+            entry.setKey(null);
+            entry.setData(null);
+            entry.setValue(0);
             this.table[i] = entry;
         }
         this.numberOfDeletedEntries = 0;
@@ -126,11 +126,11 @@ export class LookUpTable<T> {
                 if (entry === undefined) {
                     return null;
                 }
-                if (entry.key === null) {
-                    entry.value = hashValue;
+                if (entry.getKey() === null) {
+                    entry.setValue(hashValue);
                     return entry;
                 }
-                if (entry.value === hashValue && this.keysEqual(entry.key, key)) {
+                if (entry.getValue() === hashValue && this.keysEqual(entry.getKey()!, key)) {
                     return entry;
                 }
 
@@ -158,10 +158,10 @@ export class LookUpTable<T> {
             if (entry === undefined) {
                 continue;
             }
-            if (entry.key !== null) {
-                this.freeKey(entry.key);
-                if (entry.data !== null) {
-                    this.freeData(entry.data);
+            if (entry.getKey() !== null) {
+                this.freeKey(entry.getKey()!);
+                if (entry.getData() !== null) {
+                    this.freeData(entry.getData()!);
                 }
             }
         }
@@ -188,19 +188,19 @@ export class LookUpTable<T> {
             if (entry === undefined) {
                 continue;
             }
-            if (entry.key === null) {
+            if (entry.getKey() === null) {
                 continue;
             }
-            if (entry.data !== null) {
-                const newEntry = this.lookUpFind(entry.key);
+            if (entry.getData() !== null) {
+                const newEntry = this.lookUpFind(entry.getKey()!);
                 if (newEntry === null) {
                     continue;
                 }
-                newEntry.key = entry.key;
-                newEntry.value = entry.value;
-                newEntry.data = entry.data;
+                newEntry.setKey(entry.getKey()!);
+                newEntry.setValue(entry.getValue());
+                newEntry.setData(entry.getData());
             } else {
-                this.freeKey(entry.key);
+                this.freeKey(entry.getKey()!);
             }
         }
 

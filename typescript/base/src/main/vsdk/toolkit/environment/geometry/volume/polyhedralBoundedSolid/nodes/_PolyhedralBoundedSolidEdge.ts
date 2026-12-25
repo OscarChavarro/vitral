@@ -42,15 +42,15 @@ export class _PolyhedralBoundedSolidEdge extends FundamentalEntity implements Ar
 
     /// Reference to `right` half edge, as defined in [MANT1988].10.2.2.
     /// Note that half edge in this side is considered positively oriented.
-    public rightHalf!: _PolyhedralBoundedSolidHalfEdge | null;
+    private rightHalf!: _PolyhedralBoundedSolidHalfEdge | null;
 
     /// Reference to `right` half edge, as defined in [MANT1988].10.2.2.
     /// Note that half edge in this side is considered negatively oriented.
-    public leftHalf!: _PolyhedralBoundedSolidHalfEdge | null;
+    private leftHalf!: _PolyhedralBoundedSolidHalfEdge | null;
 
     //
-    public id!: number;
-    public debugColor!: ColorRgb;
+    private id!: number;
+    private debugColor!: ColorRgb;
     private static currentId = 1;
 
     //=================================================================
@@ -74,14 +74,14 @@ export class _PolyhedralBoundedSolidEdge extends FundamentalEntity implements Ar
         if (this.leftHalf === null) {
             return -1;
         }
-        return this.leftHalf.startingVertex.id;
+        return this.leftHalf.getStartingVertex().getId();
     }
 
     public getStartingVertexId(): number {
         if (this.rightHalf === null) {
             return -1;
         }
-        return this.rightHalf.startingVertex.id;
+        return this.rightHalf.getStartingVertex().getId();
     }
 
     public override toString(): string {
@@ -90,7 +90,7 @@ export class _PolyhedralBoundedSolidEdge extends FundamentalEntity implements Ar
         if (this.leftHalf === null) {
             msg = msg + "null. ";
         } else {
-            msg = msg + "vertex " + this.leftHalf.startingVertex.id;
+            msg = msg + "vertex " + this.leftHalf.getStartingVertex().getId();
         }
 
         msg = msg + " / Half2: ";
@@ -98,9 +98,41 @@ export class _PolyhedralBoundedSolidEdge extends FundamentalEntity implements Ar
         if (this.rightHalf === null) {
             msg = msg + "null. ";
         } else {
-            msg = msg + "vertex " + this.rightHalf.startingVertex.id;
+            msg = msg + "vertex " + this.rightHalf.getStartingVertex().getId();
         }
 
         return msg;
+    }
+
+    public getRightHalf(): _PolyhedralBoundedSolidHalfEdge | null {
+        return this.rightHalf;
+    }
+
+    public setRightHalf(value: _PolyhedralBoundedSolidHalfEdge | null): void {
+        this.rightHalf = value;
+    }
+
+    public getLeftHalf(): _PolyhedralBoundedSolidHalfEdge | null {
+        return this.leftHalf;
+    }
+
+    public setLeftHalf(value: _PolyhedralBoundedSolidHalfEdge | null): void {
+        this.leftHalf = value;
+    }
+
+    public getId(): number {
+        return this.id;
+    }
+
+    public setId(value: number): void {
+        this.id = value;
+    }
+
+    public getDebugColor(): ColorRgb {
+        return this.debugColor;
+    }
+
+    public setDebugColor(value: ColorRgb): void {
+        this.debugColor = value;
     }
 }

@@ -41,14 +41,14 @@ export class _PolyhedralBoundedSolidLoop extends FundamentalEntity implements Ar
     }
 
     /// Defined as presented in [MANT1988].10.2.1
-    public parentFace!: _PolyhedralBoundedSolidFace;
+    private parentFace!: _PolyhedralBoundedSolidFace;
 
     /// As noted in [MANT1988].10.2.3, consider that there is a special
     /// case for empty loops. Note that this case doesn't affect this
     /// reference.
-    public boundaryStartHalfEdge: _PolyhedralBoundedSolidHalfEdge | null = null;
+    private boundaryStartHalfEdge: _PolyhedralBoundedSolidHalfEdge | null = null;
 
-    public halfEdgesList!: CircularArrayList<_PolyhedralBoundedSolidHalfEdge>;
+    private halfEdgesList!: CircularArrayList<_PolyhedralBoundedSolidHalfEdge>;
 
     //=================================================================
     public constructor(parent: _PolyhedralBoundedSolidFace) {
@@ -58,7 +58,7 @@ export class _PolyhedralBoundedSolidLoop extends FundamentalEntity implements Ar
 
     private init(parent: _PolyhedralBoundedSolidFace): void {
         this.parentFace = parent;
-        this.parentFace.boundariesList.add(this);
+        this.parentFace.getBoundariesList().add(this);
         this.halfEdgesList = new CircularArrayList<_PolyhedralBoundedSolidHalfEdge>();
     }
 
@@ -92,7 +92,7 @@ export class _PolyhedralBoundedSolidLoop extends FundamentalEntity implements Ar
                 break;
             }
 
-            if (oldhe.startingVertex.id === a && he.startingVertex.id === b) {
+            if (oldhe.getStartingVertex().getId() === a && he.getStartingVertex().getId() === b) {
                 return oldhe;
             }
         } while (he !== this.boundaryStartHalfEdge);
@@ -113,7 +113,7 @@ export class _PolyhedralBoundedSolidLoop extends FundamentalEntity implements Ar
                 break;
             }
 
-            if (oldhe.startingVertex.id === a) {
+            if (oldhe.getStartingVertex().getId() === a) {
                 return oldhe;
             }
         } while (he !== this.boundaryStartHalfEdge);
@@ -135,29 +135,29 @@ export class _PolyhedralBoundedSolidLoop extends FundamentalEntity implements Ar
             he = this.halfEdgesList.get(i)!;
             // Degenerate loops can be left behind transiently after lkemr
             // during boolean finishing. They are not traversable via an edge.
-            if (he.parentEdge === null) {
+            if (he.getParentEdge() === null) {
                 return;
             }
-            edges[i] = he.parentEdge;
+            edges[i] = he.getParentEdge()!;
             sides[i] = false;
-            if (he.parentEdge.rightHalf === he) {
+            if (he.getParentEdge()!.getRightHalf() === he) {
                 sides[i] = true;
             }
         }
 
         for (i = 1; i < this.halfEdgesList.size(); i++) {
-            this.halfEdgesList.get(i)!.parentEdge = edges[i - 1]!;
+            this.halfEdgesList.get(i)!.setParentEdge(edges[i - 1]!);
             if (sides[i - 1]) {
-                edges[i - 1]!.rightHalf = this.halfEdgesList.get(i);
+                edges[i - 1]!.setRightHalf(this.halfEdgesList.get(i));
             } else {
-                edges[i - 1]!.leftHalf = this.halfEdgesList.get(i);
+                edges[i - 1]!.setLeftHalf(this.halfEdgesList.get(i));
             }
         }
-        this.halfEdgesList.get(0)!.parentEdge = edges[i - 1]!;
+        this.halfEdgesList.get(0)!.setParentEdge(edges[i - 1]!);
         if (sides[i - 1]) {
-            edges[i - 1]!.rightHalf = this.halfEdgesList.get(0);
+            edges[i - 1]!.setRightHalf(this.halfEdgesList.get(0));
         } else {
-            edges[i - 1]!.leftHalf = this.halfEdgesList.get(0);
+            edges[i - 1]!.setLeftHalf(this.halfEdgesList.get(0));
         }
 
         //-----------------------------------------------------------------
@@ -167,8 +167,28 @@ export class _PolyhedralBoundedSolidLoop extends FundamentalEntity implements Ar
     public override toString(): string {
         let msg: string;
 
-        msg = "Loop, parent face " + this.parentFace.id;
+        msg = "Loop, parent face " + this.parentFace.getId();
 
         return msg;
+    }
+
+    public getParentFace(): _PolyhedralBoundedSolidFace {
+        return this.parentFace;
+    }
+
+    public setParentFace(value: _PolyhedralBoundedSolidFace): void {
+        this.parentFace = value;
+    }
+
+    public getBoundaryStartHalfEdge(): _PolyhedralBoundedSolidHalfEdge | null {
+        return this.boundaryStartHalfEdge;
+    }
+
+    public setBoundaryStartHalfEdge(value: _PolyhedralBoundedSolidHalfEdge | null): void {
+        this.boundaryStartHalfEdge = value;
+    }
+
+    public getHalfEdgesList(): CircularArrayList<_PolyhedralBoundedSolidHalfEdge> {
+        return this.halfEdgesList;
     }
 }

@@ -198,15 +198,15 @@ export class Box extends Solid {
         const origins = [ray.getOrigin().x(), ray.getOrigin().y(), ray.getOrigin().z()];
         const directions = [ray.getDirection().x(), ray.getDirection().y(), ray.getDirection().z()];
         if (
-            Double.isNaN(query.minT) ||
-            Double.isNaN(query.maxT) ||
-            query.minT > query.maxT ||
-            !Double.isFinite(query.minimumChordSquared) ||
-            query.minimumChordSquared < 0 ||
-            Double.isNaN(query.minimumExteriorApproach)
+            Double.isNaN(query.getMinT()) ||
+            Double.isNaN(query.getMaxT()) ||
+            query.getMinT() > query.getMaxT() ||
+            !Double.isFinite(query.getMinimumChordSquared()) ||
+            query.getMinimumChordSquared() < 0 ||
+            Double.isNaN(query.getMinimumExteriorApproach())
         )
             return RayFirstHitStatus.InvalidInput;
-        if (query.minimumChordSquared !== 0 || query.minimumExteriorApproach !== Double.NEGATIVE_INFINITY)
+        if (query.getMinimumChordSquared() !== 0 || query.getMinimumExteriorApproach() !== Double.NEGATIVE_INFINITY)
             return RayFirstHitStatus.Unsupported;
         if (directions[0] === 0 && directions[1] === 0 && directions[2] === 0) return RayFirstHitStatus.InvalidInput;
         for (let i = 0; i < 3; ++i) {
@@ -235,7 +235,7 @@ export class Box extends Solid {
             faceOverlap,
         );
         if (clipped !== RayFirstHitStatus.Hit) return clipped;
-        if (exit[0]! < query.minT || entry[0]! > query.maxT) return RayFirstHitStatus.Miss;
+        if (exit[0]! < query.getMinT() || entry[0]! > query.getMaxT()) return RayFirstHitStatus.Miss;
         if (faceOverlap[0] && entry[0]! < exit[0]!) return RayFirstHitStatus.Indeterminate;
         return RayFirstHitStatus.Hit;
     }
@@ -261,11 +261,11 @@ export class Box extends Solid {
             !Double.isFinite(last.z())
         )
             return RayCrossingSupport.Indeterminate;
-        if (entry >= query.minT && entry <= query.maxT)
+        if (entry >= query.getMinT() && entry <= query.getMaxT())
             sink.crossing(
                 new RayCrossing(entry, this, entry === exit ? RayCrossingKind.Tangent : RayCrossingKind.Entering),
             );
-        if (exit !== entry && exit >= query.minT && exit <= query.maxT)
+        if (exit !== entry && exit >= query.getMinT() && exit <= query.getMaxT())
             sink.crossing(new RayCrossing(exit, this, RayCrossingKind.Leaving));
         return RayCrossingSupport.Supported;
     }
@@ -282,8 +282,8 @@ export class Box extends Solid {
             exit = [0];
         const status = this.clipRay(ray, query, entry, exit);
         if (status !== RayFirstHitStatus.Hit) return status;
-        const t = entry[0]! >= query.minT ? entry[0]! : exit[0]!;
-        if (t > query.maxT) return RayFirstHitStatus.Miss;
+        const t = entry[0]! >= query.getMinT() ? entry[0]! : exit[0]!;
+        if (t > query.getMaxT()) return RayFirstHitStatus.Miss;
         const point = ray.getOrigin().add(ray.getDirection().multiply(t));
         if (!Double.isFinite(point.x()) || !Double.isFinite(point.y()) || !Double.isFinite(point.z()))
             return RayFirstHitStatus.Indeterminate;
@@ -298,15 +298,16 @@ export class Box extends Solid {
 
     public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit | null): RayFirstHitStatus {
         if (hit) hit.clear();
-        if (!hit || boundary.geometry !== this || !Double.isFinite(boundary.t)) return RayFirstHitStatus.InvalidInput;
+        if (!hit || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT()))
+            return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() !== 0) return RayFirstHitStatus.Unsupported;
-        const status = this.queryFirstHit(ray, new RayCrossingQuery(boundary.t, boundary.t), null);
+        const status = this.queryFirstHit(ray, new RayCrossingQuery(boundary.getT(), boundary.getT()), null);
         if (status !== RayFirstHitStatus.Hit) return status;
-        hit.setHitDistance(boundary.t);
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.t));
-        this.doExtraInformation(ray, boundary.t, hit);
-        if (boundary.normalReversed && hit.needsNormal() && hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL)
-            hit.normal = hit.normal.multiply(-1);
+        hit.setHitDistance(boundary.getT());
+        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
+        this.doExtraInformation(ray, boundary.getT(), hit);
+        if (boundary.isNormalReversed() && hit.needsNormal() && hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL)
+            hit.setNormal(hit.getNormal().multiply(-1));
         return RayFirstHitStatus.Hit;
     }
 
@@ -316,7 +317,7 @@ export class Box extends Solid {
         result: RaySolidClassification,
     ): RaySolidQueryStatus {
         result.clear();
-        if (query.minT >= query.maxT) return RaySolidQueryStatus.InvalidInput;
+        if (query.getMinT() >= query.getMaxT()) return RaySolidQueryStatus.InvalidInput;
         const entryValue = [0],
             exitValue = [0];
         const status = this.clipRay(ray, query, entryValue, exitValue);
@@ -326,16 +327,22 @@ export class Box extends Solid {
         const entry = entryValue[0]!,
             exit = exitValue[0]!;
         const intersectsInterior = status === RayFirstHitStatus.Hit && entry < exit;
-        if (!result.insideSegments.add(intersectsInterior && query.minT > entry && query.minT <= exit))
+        if (!result.getInsideSegments().add(intersectsInterior && query.getMinT() > entry && query.getMinT() <= exit))
             return RaySolidQueryStatus.Indeterminate;
-        if (intersectsInterior && entry >= query.minT && entry <= query.maxT) {
-            if (!result.boundaries.add(new RaySolidBoundary(entry, this)) || !result.insideSegments.add(true)) {
+        if (intersectsInterior && entry >= query.getMinT() && entry <= query.getMaxT()) {
+            if (
+                !result.getBoundaries().add(new RaySolidBoundary(entry, this)) ||
+                !result.getInsideSegments().add(true)
+            ) {
                 result.clear();
                 return RaySolidQueryStatus.Indeterminate;
             }
         }
-        if (intersectsInterior && exit >= query.minT && exit <= query.maxT) {
-            if (!result.boundaries.add(new RaySolidBoundary(exit, this)) || !result.insideSegments.add(false)) {
+        if (intersectsInterior && exit >= query.getMinT() && exit <= query.getMaxT()) {
+            if (
+                !result.getBoundaries().add(new RaySolidBoundary(exit, this)) ||
+                !result.getInsideSegments().add(false)
+            ) {
                 result.clear();
                 return RaySolidQueryStatus.Indeterminate;
             }
@@ -596,45 +603,45 @@ export class Box extends Solid {
                 const hitY = oy + dy * minT;
                 const hitZ = oz + dz * minT;
                 if (outHit.needsPoint()) {
-                    outHit.point = new Vector3Dd(hitX, hitY, hitZ).add(center);
+                    outHit.setPoint(new Vector3Dd(hitX, hitY, hitZ).add(center));
                 }
                 if (outHit.needsTextureCoordinates()) {
-                    outHit.u = 0;
-                    outHit.v = 0;
+                    outHit.setU(0);
+                    outHit.setV(0);
                     switch (hitPlane) {
                         case 1:
-                            outHit.u = hitY / size.y() - 0.5;
-                            outHit.v = 1 - (hitX / size.x() - 0.5);
+                            outHit.setU(hitY / size.y() - 0.5);
+                            outHit.setV(1 - (hitX / size.x() - 0.5));
                             break;
                         case 2:
-                            outHit.u = hitY / size.y() - 0.5;
-                            outHit.v = hitX / size.x() - 0.5;
+                            outHit.setU(hitY / size.y() - 0.5);
+                            outHit.setV(hitX / size.x() - 0.5);
                             break;
                         case 3:
-                            outHit.u = 1 - (hitX / size.x() - 0.5);
-                            outHit.v = hitZ / size.z() - 0.5;
+                            outHit.setU(1 - (hitX / size.x() - 0.5));
+                            outHit.setV(hitZ / size.z() - 0.5);
                             break;
                         case 4:
-                            outHit.u = hitX / size.x() - 0.5;
-                            outHit.v = hitZ / size.z() - 0.5;
+                            outHit.setU(hitX / size.x() - 0.5);
+                            outHit.setV(hitZ / size.z() - 0.5);
                             break;
                         case 5:
-                            outHit.u = hitY / size.y() - 0.5;
-                            outHit.v = hitZ / size.z() - 0.5;
+                            outHit.setU(hitY / size.y() - 0.5);
+                            outHit.setV(hitZ / size.z() - 0.5);
                             break;
                         case 6:
-                            outHit.u = 1 - (hitY / size.y() - 0.5);
-                            outHit.v = hitZ / size.z() - 0.5;
+                            outHit.setU(1 - (hitY / size.y() - 0.5));
+                            outHit.setV(hitZ / size.z() - 0.5);
                             break;
                         default:
                             break;
                     }
                 }
                 if (outHit.needsNormal()) {
-                    outHit.normal = Box.planeNormal(hitPlane);
+                    outHit.setNormal(Box.planeNormal(hitPlane));
                 }
                 if (outHit.needsTangent()) {
-                    outHit.tangent = Box.planeTangent(hitPlane);
+                    outHit.setTangent(Box.planeTangent(hitPlane));
                 }
             }
         }
@@ -658,15 +665,15 @@ export class Box extends Solid {
         const hitPlane = this.classifyHitPlane(hitX - center.x(), hitY - center.y(), hitZ - center.z());
 
         if (outData.needsPoint()) {
-            outData.point = new Vector3Dd(hitX, hitY, hitZ);
+            outData.setPoint(new Vector3Dd(hitX, hitY, hitZ));
             outData.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         if (outData.needsNormal()) {
-            outData.normal = Box.planeNormal(hitPlane);
+            outData.setNormal(Box.planeNormal(hitPlane));
             outData.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
         if (outData.needsTangent()) {
-            outData.tangent = Box.planeTangent(hitPlane);
+            outData.setTangent(Box.planeTangent(hitPlane));
             outData.markDetailAvailable(RayHit.DETAIL_TANGENT);
         }
         // Java-port texture coordinates, kept from this port; the C++ port does
@@ -675,32 +682,32 @@ export class Box extends Solid {
         if (outData.needsTextureCoordinates()) {
             switch (hitPlane) {
                 case 1:
-                    outData.u = hitY / size.y() - 0.5;
-                    outData.v = 1 - (hitX / size.x() - 0.5);
+                    outData.setU(hitY / size.y() - 0.5);
+                    outData.setV(1 - (hitX / size.x() - 0.5));
                     break;
                 case 2:
-                    outData.u = hitY / size.y() - 0.5;
-                    outData.v = hitX / size.x() - 0.5;
+                    outData.setU(hitY / size.y() - 0.5);
+                    outData.setV(hitX / size.x() - 0.5);
                     break;
                 case 3:
-                    outData.u = 1 - (hitX / size.x() - 0.5);
-                    outData.v = hitZ / size.z() - 0.5;
+                    outData.setU(1 - (hitX / size.x() - 0.5));
+                    outData.setV(hitZ / size.z() - 0.5);
                     break;
                 case 4:
-                    outData.u = hitX / size.x() - 0.5;
-                    outData.v = hitZ / size.z() - 0.5;
+                    outData.setU(hitX / size.x() - 0.5);
+                    outData.setV(hitZ / size.z() - 0.5);
                     break;
                 case 5:
-                    outData.u = hitY / size.y() - 0.5;
-                    outData.v = hitZ / size.z() - 0.5;
+                    outData.setU(hitY / size.y() - 0.5);
+                    outData.setV(hitZ / size.z() - 0.5);
                     break;
                 case 6:
-                    outData.u = 1 - (hitY / size.y() - 0.5);
-                    outData.v = hitZ / size.z() - 0.5;
+                    outData.setU(1 - (hitY / size.y() - 0.5));
+                    outData.setV(hitZ / size.z() - 0.5);
                     break;
                 default:
-                    outData.u = 0;
-                    outData.v = 0;
+                    outData.setU(0);
+                    outData.setV(0);
                     break;
             }
         }

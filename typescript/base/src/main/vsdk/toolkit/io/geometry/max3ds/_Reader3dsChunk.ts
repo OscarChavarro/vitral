@@ -52,10 +52,10 @@ export class _Reader3dsChunk {
     public static readonly TYPE = "vsdk.toolkit.io.geometry._Reader3dsChunk";
 
     private constructor(
-        public readonly data: PersistenceElement,
-        public readonly id: number,
+        private readonly data: PersistenceElement,
+        private readonly id: number,
         /** The position after the chunk, within the chunk that holds it. */
-        public readonly end: number,
+        private readonly end: number,
     ) {}
 
     /**
@@ -127,5 +127,17 @@ export class _Reader3dsChunk {
         } finally {
             data.endLabel(label);
         }
+    }
+
+    public getData(): PersistenceElement {
+        return this.data;
+    }
+
+    public getId(): number {
+        return this.id;
+    }
+
+    public getEnd(): number {
+        return this.end;
     }
 }

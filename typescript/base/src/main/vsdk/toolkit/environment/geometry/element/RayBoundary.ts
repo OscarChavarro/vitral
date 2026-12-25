@@ -4,11 +4,11 @@ import type { RayInstanceStep } from "./RayInstanceStep.js";
 
 // Mathematical provenance only. Scene resolves appearance from the borrowed leaf.
 export class RayBoundary {
-    public t: number;
-    public geometry: Geometry | null;
-    public normalReversed: boolean;
+    private t: number;
+    private geometry: Geometry | null;
+    private normalReversed: boolean;
     // Face/element within the leaf geometry, or -1 when not applicable.
-    public surfaceIndex: number;
+    private surfaceIndex: number;
     // Ordered from the leaf instance outward. Values are snapshots, identities borrowed.
     private readonly path: RayInstancePath;
 
@@ -57,5 +57,37 @@ export class RayBoundary {
             this.path.assign(other.path);
         }
         return this;
+    }
+
+    public getT(): number {
+        return this.t;
+    }
+
+    public setT(value: number): void {
+        this.t = value;
+    }
+
+    public getGeometry(): Geometry | null {
+        return this.geometry;
+    }
+
+    public setGeometry(value: Geometry | null): void {
+        this.geometry = value;
+    }
+
+    public isNormalReversed(): boolean {
+        return this.normalReversed;
+    }
+
+    public setNormalReversed(value: boolean): void {
+        this.normalReversed = value;
+    }
+
+    public getSurfaceIndex(): number {
+        return this.surfaceIndex;
+    }
+
+    public setSurfaceIndex(value: number): void {
+        this.surfaceIndex = value;
     }
 }

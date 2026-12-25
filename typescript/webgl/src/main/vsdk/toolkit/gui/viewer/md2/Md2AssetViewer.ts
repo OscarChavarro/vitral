@@ -149,14 +149,14 @@ export class Md2AssetViewer extends GuiViewerController implements AssetViewer {
             }
             throw e;
         }
-        if (!read || mesh.numFrames === 0) {
+        if (!read || mesh.getNumFrames() === 0) {
             throw new IOException('"' + context.primaryName + '" is not a Quake II MD2 model of version 8');
         }
         if (context.signal.aborted || this.disposed) {
             return;
         }
         context.reportStatus("Reading the skin ...");
-        const skin = await this.loadSkin(context, mesh.skinNames);
+        const skin = await this.loadSkin(context, mesh.getSkinNames());
         if (context.signal.aborted || this.disposed) {
             return;
         }
@@ -164,7 +164,7 @@ export class Md2AssetViewer extends GuiViewerController implements AssetViewer {
             ImageProcessing.gammaCorrection(skin, Md2AssetViewer.TEXTURE_GAMMA_CORRECTION);
         }
         if (skin !== null) {
-            mesh.skins = [skin];
+            mesh.setSkins([skin]);
         }
         mesh.setCurrentAnimationInd(0);
         if (this.gl !== null) {
@@ -264,7 +264,7 @@ export class Md2AssetViewer extends GuiViewerController implements AssetViewer {
         this.model.setSelection(selection);
         const geometry = selection === null ? null : Md2ViewerSelectionGeometry.build(mesh, selection);
         if (geometry !== null) {
-            this.cameraMove.moveTo(geometry.center, geometry.normal);
+            this.cameraMove.moveTo(geometry.getCenter(), geometry.getNormal());
         }
         this.draw();
     }

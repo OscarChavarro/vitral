@@ -31,12 +31,12 @@ function createCube(): PolyhedralBoundedSolid {
 function findFrontFace(solid: PolyhedralBoundedSolid): number {
     for (let i = 0; i < solid.getPolygonsList().size(); i++) {
         const face = solid.getPolygonsList().get(i)!;
-        const start = face.boundariesList.get(0)!.boundaryStartHalfEdge!;
+        const start = face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
         let he = start;
         let front = true;
 
         do {
-            front = front && he.startingVertex!.position.x() > 0.25;
+            front = front && he.getStartingVertex()!.getPosition().x() > 0.25;
             he = he.next();
         } while (he !== start);
         if (front) {
@@ -60,8 +60,8 @@ describe("PolyhedralBoundedSolidDebugHUDPainterTest", () => {
 
         for (let i = 0; i < solid.getVerticesList().size(); i++) {
             const v = solid.getVerticesList().get(i)!;
-            if (v.position.x() > 0.25) {
-                frontIds.add(String(v.id));
+            if (v.getPosition().x() > 0.25) {
+                frontIds.add(String(v.getId()));
             }
         }
 
@@ -118,7 +118,7 @@ describe("PolyhedralBoundedSolidDebugHUDPainterTest", () => {
         expect(faceIndex).toBeGreaterThanOrEqual(0);
         expect(list.getPrimitivesInDrawingOrder()).toHaveLength(1);
         const label = list.getPrimitivesInDrawingOrder()[0]!;
-        expect(label.getText()).toBe(String(solid.getPolygonsList().get(faceIndex)!.id));
+        expect(label.getText()).toBe(String(solid.getPolygonsList().get(faceIndex)!.getId()));
         expect(label.getColor().equals(PolyhedralBoundedSolidDebugHUDPainter.FACE_LABEL_COLOR)).toBe(true);
         expect(label.getX(0)).toBe(SIZE / 2.0);
         expect(label.getY(0)).toBe(SIZE / 2.0);

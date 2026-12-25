@@ -52,12 +52,12 @@ export namespace _EncroachedSubsegmentsLevelBaseTypes {
         }
 
         public test(ce: ConstrainedEdge): boolean {
-            const found = this.triangulation.isEdge(ce.first, ce.second);
+            const found = this.triangulation.isEdge(ce.getFirst()!, ce.getSecond()!);
             if (found === null) {
                 return false;
             }
             this.edge = found;
-            return found.first.isConstrained(found.second);
+            return found.getFirst()!.isConstrained(found.getSecond()!);
         }
 
         public result(): _HandlePair<_DelaunayMeshFaceBase2, number> {

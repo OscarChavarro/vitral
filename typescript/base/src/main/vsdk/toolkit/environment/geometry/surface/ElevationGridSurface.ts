@@ -175,7 +175,7 @@ export class ElevationGridSurface extends PolygonalSurface {
         let normal: Vector3Dd = this.normals.get(Math.trunc(face / 2));
         if (normal.length() > 0) {
             normal = normal.normalized();
-            hit.normal = normalReversed ? normal.multiply(-1) : normal;
+            hit.setNormal(normalReversed ? normal.multiply(-1) : normal);
             hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }

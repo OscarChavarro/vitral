@@ -13,17 +13,18 @@ import { GalerkinState } from "./GalerkinState.js";
 export class GalerkinBasis {
     public static readonly MAX_BASIS_SIZE = 10;
 
-    public description: string;
-    public size: number;
-    public function: Array<(u: number, v: number) => number>;
-    public regularFilter: number[][][];
+    private description: string;
+    private size: number;
+    private readonly function: Array<(u: number, v: number) => number>;
+    private readonly regularFilter: number[][][];
 
-    public constructor() {
-        this.description = "";
-        this.size = 0;
+    /** The push-pull filter coefficients start at zero, they are computed later */
+    public constructor(description: string, size: number, inFunction: Array<(u: number, v: number) => number>) {
+        this.description = description;
+        this.size = size;
         this.function = new Array<(u: number, v: number) => number>(GalerkinBasis.MAX_BASIS_SIZE);
-        for (let i = 0; i < this.function.length; i++) {
-            this.function[i] = (_u: number, _v: number): number => 0.0;
+        for (let alpha = 0; alpha < GalerkinBasis.MAX_BASIS_SIZE; alpha++) {
+            this.function[alpha] = inFunction[alpha]!;
         }
         this.regularFilter = new Array<number[][]>(4);
         for (let sigma = 0; sigma < 4; sigma++) {
@@ -68,9 +69,9 @@ export class GalerkinBasis {
         if (element.isCluster()) {
             ColorRgbMath.arrayClear(childCoefficients, child.getBasisSize());
             childCoefficients[0]!.set(
-                parentCoefficients[0]!.red,
-                parentCoefficients[0]!.green,
-                parentCoefficients[0]!.blue,
+                parentCoefficients[0]!.getRed(),
+                parentCoefficients[0]!.getGreen(),
+                parentCoefficients[0]!.getBlue(),
             );
             return;
         }
@@ -84,9 +85,9 @@ export class GalerkinBasis {
             );
             ColorRgbMath.arrayClear(childCoefficients, child.getBasisSize());
             childCoefficients[0]!.set(
-                parentCoefficients[0]!.red,
-                parentCoefficients[0]!.green,
-                parentCoefficients[0]!.blue,
+                parentCoefficients[0]!.getRed(),
+                parentCoefficients[0]!.getGreen(),
+                parentCoefficients[0]!.getBlue(),
             );
             return;
         }
@@ -181,7 +182,11 @@ export class GalerkinBasis {
             ColorRgbMath.arrayClear(parentCoefficients, parent.getBasisSize());
             // C++ assigns the value: a copy into the cells
             const childCoefficient = childCoefficients[0]!;
-            parentCoefficients[0]!.set(childCoefficient.red, childCoefficient.green, childCoefficient.blue);
+            parentCoefficients[0]!.set(
+                childCoefficient.getRed(),
+                childCoefficient.getGreen(),
+                childCoefficient.getBlue(),
+            );
             return;
         }
 
@@ -226,7 +231,7 @@ export class GalerkinBasis {
 
             if (
                 galerkinState.isJacobi() ||
-                galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL
+                galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL
             ) {
                 const Ed = element.getGalerkinState().topLevelElement(element.getFaceIndex()).getEd();
                 bup[0]!.add(bup[0]!, Ed);
@@ -271,7 +276,7 @@ export class GalerkinBasis {
 
         if (
             galerkinState.isJacobi() ||
-            galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL
+            galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL
         ) {
             ColorRgbMath.arrayCopy(radiance, bup, n);
         } else {
@@ -297,7 +302,7 @@ export class GalerkinBasis {
                     up = upTransform.transformPoint(up);
                     x +=
                         cubatureRule.getWeight(k) *
-                        parentBasis.function[alpha]!(up.x, up.y) *
+                        parentBasis.function[alpha]!(up.x(), up.y()) *
                         childBasis.function[beta]!(cubatureRule.getU(k), cubatureRule.getV(k));
                 }
                 filter[alpha]![beta] = x;
@@ -311,5 +316,21 @@ export class GalerkinBasis {
             c[i] = new ColorRgbMutable();
         }
         return c;
+    }
+
+    public getDescription(): string {
+        return this.description;
+    }
+
+    public getSize(): number {
+        return this.size;
+    }
+
+    public getFunction(alpha: number): (u: number, v: number) => number {
+        return this.function[alpha]!;
+    }
+
+    public getRegularFilter(sigma: number, alpha: number, beta: number): number {
+        return this.regularFilter[sigma]![alpha]![beta]!;
     }
 }

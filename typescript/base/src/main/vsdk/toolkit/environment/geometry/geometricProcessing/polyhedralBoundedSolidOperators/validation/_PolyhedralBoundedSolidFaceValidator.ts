@@ -22,16 +22,18 @@ export class _PolyhedralBoundedSolidFaceValidator {
     }
     public static faceArea(face: _PolyhedralBoundedSolidFace): number {
         let area = 0;
-        for (let i = 0; i < face.boundariesList.size(); i++) {
-            const loop = face.boundariesList.get(i)!;
-            const start = loop.boundaryStartHalfEdge;
+        for (let i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop = face.getBoundariesList().get(i)!;
+            const start = loop.getBoundaryStartHalfEdge();
             if (start === null) continue;
             let edge = start,
                 vectorArea = new Vector3Dd();
             do {
                 const next = edge.next();
                 if (next === null) break;
-                vectorArea = vectorArea.add(edge.startingVertex.position.crossProduct(next.startingVertex.position));
+                vectorArea = vectorArea.add(
+                    edge.getStartingVertex().getPosition().crossProduct(next.getStartingVertex().getPosition()),
+                );
                 edge = next;
             } while (edge !== start);
             area += 0.5 * vectorArea.length();
@@ -54,15 +56,17 @@ export class _PolyhedralBoundedSolidFaceValidator {
     }
     private static collectFaceSegments(face: _PolyhedralBoundedSolidFace): FaceSegment[] {
         const segments: FaceSegment[] = [];
-        for (let i = 0; i < face.boundariesList.size(); i++) {
-            const loop = face.boundariesList.get(i)!;
-            const start = loop.boundaryStartHalfEdge;
+        for (let i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop = face.getBoundariesList().get(i)!;
+            const start = loop.getBoundaryStartHalfEdge();
             if (start === null) continue;
             let edge = start;
             do {
                 const next = edge.next();
                 if (next === null) break;
-                segments.push(new FaceSegment(edge.startingVertex.position, next.startingVertex.position));
+                segments.push(
+                    new FaceSegment(edge.getStartingVertex().getPosition(), next.getStartingVertex().getPosition()),
+                );
                 edge = next;
             } while (edge !== start);
         }

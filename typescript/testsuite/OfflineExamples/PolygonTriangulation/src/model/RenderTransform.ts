@@ -33,12 +33,12 @@ export class RenderTransform {
         let maxX: number = -Double.MAX_VALUE;
         let maxY: number = -Double.MAX_VALUE;
 
-        for (const contour of polygon.loops) {
-            for (const vertex of contour.vertices) {
-                minX = JavaMath.min(minX, vertex.x);
-                minY = JavaMath.min(minY, vertex.y);
-                maxX = JavaMath.max(maxX, vertex.x);
-                maxY = JavaMath.max(maxY, vertex.y);
+        for (const contour of polygon.getLoops()) {
+            for (const vertex of contour.getVertices()) {
+                minX = JavaMath.min(minX, vertex.getX());
+                minY = JavaMath.min(minY, vertex.getY());
+                maxX = JavaMath.max(maxX, vertex.getX());
+                maxY = JavaMath.max(maxY, vertex.getY());
             }
         }
         const constraints = model.getConstraints();
@@ -47,10 +47,10 @@ export class RenderTransform {
                 i < 2 * constraints.getSegmentCount()
                     ? constraints.getSegmentVertex(Math.trunc(i / 2), i % 2)
                     : constraints.getPoint(i - 2 * constraints.getSegmentCount());
-            minX = JavaMath.min(minX, point.x);
-            minY = JavaMath.min(minY, point.y);
-            maxX = JavaMath.max(maxX, point.x);
-            maxY = JavaMath.max(maxY, point.y);
+            minX = JavaMath.min(minX, point.x());
+            minY = JavaMath.min(minY, point.y());
+            maxX = JavaMath.max(maxX, point.x());
+            maxY = JavaMath.max(maxY, point.y());
         }
 
         const polygonWidth: number = maxX - minX;

@@ -198,7 +198,7 @@ describe("HiddenSurfaceRendererTest", () => {
                 }
                 const covering = new ArrayList<VisiblePolygon>();
                 for (const polygon of visible) {
-                    if (contains(polygon.area, ndc.x(), ndc.y())) {
+                    if (contains(polygon.getArea(), ndc.x(), ndc.y())) {
                         covering.add(polygon);
                     }
                 }
@@ -206,7 +206,7 @@ describe("HiddenSurfaceRendererTest", () => {
                 if (covering.size() > 1) {
                     overlaps++;
                 }
-                if (covering.size() !== 1 || covering.get(0).body !== nearest) {
+                if (covering.size() !== 1 || covering.get(0).getBody() !== nearest) {
                     mismatches++;
                 }
             }
@@ -250,7 +250,7 @@ describe("HiddenSurfaceRendererTest", () => {
                 }
                 let covering: VisiblePolygon | null = null;
                 for (const polygon of visible) {
-                    if (contains(polygon.area, ndc.x(), ndc.y())) {
+                    if (contains(polygon.getArea(), ndc.x(), ndc.y())) {
                         covering = polygon;
                     }
                 }
@@ -263,7 +263,7 @@ describe("HiddenSurfaceRendererTest", () => {
                     } else {
                         shadowed++;
                     }
-                    if (covering!.lights!.contains(light) !== expected) {
+                    if (covering!.getLights()!.contains(light) !== expected) {
                         mismatches++;
                     }
                 }
@@ -349,12 +349,15 @@ describe("HiddenSurfaceRendererTest", () => {
 
     function contains(polygon: Polygon2D, x: number, y: number): boolean {
         let inside = false;
-        for (const loop of polygon.loops) {
-            const n: number = loop.vertices.length;
+        for (const loop of polygon.getLoops()) {
+            const n: number = loop.getVertices().length;
             for (let i = 0, j = n - 1; i < n; j = i++) {
-                const a: Vertex2D = loop.vertices[i]!;
-                const b: Vertex2D = loop.vertices[j]!;
-                if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) {
+                const a: Vertex2D = loop.getVertices()[i]!;
+                const b: Vertex2D = loop.getVertices()[j]!;
+                if (
+                    a.getY() > y !== b.getY() > y &&
+                    x < ((b.getX() - a.getX()) * (y - a.getY())) / (b.getY() - a.getY()) + a.getX()
+                ) {
                     inside = !inside;
                 }
             }
@@ -364,11 +367,11 @@ describe("HiddenSurfaceRendererTest", () => {
 
     function isNearAnEdge(visible: ArrayList<VisiblePolygon>, x: number, y: number): boolean {
         for (const polygon of visible) {
-            for (const loop of polygon.area.loops) {
-                const n: number = loop.vertices.length;
+            for (const loop of polygon.getArea().getLoops()) {
+                const n: number = loop.getVertices().length;
                 for (let i = 0; i < n; i++) {
-                    const a: Vertex2D = loop.vertices[i]!;
-                    const b: Vertex2D = loop.vertices[(i + 1) % n]!;
+                    const a: Vertex2D = loop.getVertices()[i]!;
+                    const b: Vertex2D = loop.getVertices()[(i + 1) % n]!;
                     if (distanceToSegment(x, y, a, b) < EDGE_TOLERANCE) {
                         return true;
                     }
@@ -379,13 +382,13 @@ describe("HiddenSurfaceRendererTest", () => {
     }
 
     function distanceToSegment(x: number, y: number, a: Vertex2D, b: Vertex2D): number {
-        const dx: number = b.x - a.x;
-        const dy: number = b.y - a.y;
+        const dx: number = b.getX() - a.getX();
+        const dy: number = b.getY() - a.getY();
         const length2: number = dx * dx + dy * dy;
         const t: number =
-            length2 > 0.0 ? Math.max(0.0, Math.min(1.0, ((x - a.x) * dx + (y - a.y) * dy) / length2)) : 0.0;
-        const px: number = a.x + t * dx - x;
-        const py: number = a.y + t * dy - y;
+            length2 > 0.0 ? Math.max(0.0, Math.min(1.0, ((x - a.getX()) * dx + (y - a.getY()) * dy) / length2)) : 0.0;
+        const px: number = a.getX() + t * dx - x;
+        const py: number = a.getY() + t * dy - y;
         return Math.sqrt(px * px + py * py);
     }
 });

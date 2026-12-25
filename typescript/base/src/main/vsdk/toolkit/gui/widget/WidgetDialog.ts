@@ -5,17 +5,41 @@ import { WidgetElement } from "./WidgetElement.js";
 /** Ordered, renderer-independent content of a dialog. */
 export class WidgetDialogElement {
     public constructor(
-        public readonly kind: string,
-        public readonly id: string | null,
-        public readonly labelKey: string | null,
-        public readonly binding: string | null,
-        public readonly action: string | null,
+        private readonly kind: string,
+        private readonly id: string | null,
+        private readonly labelKey: string | null,
+        private readonly binding: string | null,
+        private readonly action: string | null,
         children: readonly WidgetDialogElement[] = [],
     ) {
         this.children = Object.freeze([...children]);
     }
 
-    public readonly children: readonly WidgetDialogElement[];
+    private readonly children: readonly WidgetDialogElement[];
+
+    public getKind(): string {
+        return this.kind;
+    }
+
+    public getId(): string | null {
+        return this.id;
+    }
+
+    public getLabelKey(): string | null {
+        return this.labelKey;
+    }
+
+    public getBinding(): string | null {
+        return this.binding;
+    }
+
+    public getAction(): string | null {
+        return this.action;
+    }
+
+    public getChildren(): readonly WidgetDialogElement[] {
+        return this.children;
+    }
 }
 
 /**
@@ -90,8 +114,8 @@ export class WidgetDialog extends WidgetElement {
 
     public getElementByAction(action: string): WidgetDialogElement | null {
         const find = (element: WidgetDialogElement): WidgetDialogElement | null => {
-            if (element.action === action) return element;
-            for (const child of element.children) {
+            if (element.getAction() === action) return element;
+            for (const child of element.getChildren()) {
                 const found = find(child);
                 if (found !== null) return found;
             }

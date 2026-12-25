@@ -184,7 +184,7 @@ export class DoomExample implements AfterViewInit, OnChanges, OnDestroy {
 
   protected onKeyDown(event: KeyboardEvent): void {
     const keyEvent: KeyEvent = WebSystem.toVitralKeyEvent(event);
-    if (keyEvent.keycode === KeyEvent.KEY_ESC) {
+    if (keyEvent.getKeycode() === KeyEvent.KEY_ESC) {
       event.preventDefault();
       event.stopPropagation();
       this.deactivate.emit();

@@ -284,8 +284,8 @@ export class RefinementWorkers {
     public static prepareAllocator(galerkinState: GalerkinState): void {
         if (
             RefinementWorkers.isWorker() ||
-            galerkinState.galerkinIterationMethod !== GalerkinIterationMethod.PARALLEL_JACOBI ||
-            galerkinState.numberOfThreads === 1 ||
+            galerkinState.getGalerkinIterationMethod() !== GalerkinIterationMethod.PARALLEL_JACOBI ||
+            galerkinState.getNumberOfThreads() === 1 ||
             RefinementWorkers.workerFactory === null ||
             RefinementWorkers.layoutChannelFactory === null ||
             !SharedMemorySupport.isAvailable()
@@ -501,12 +501,12 @@ export class RefinementWorkers {
         this.control[RefinementWorkers.NUMBER_OF_ITEMS] = numberOfItems;
         this.control[RefinementWorkers.PARENT_ELEMENT] = parentElement.getNumber();
         const values = this.values;
-        values[RefinementWorkers.MINIMUM_AREA] = galerkinState.refinementMinimumArea;
-        values[RefinementWorkers.RADIANCE_ERROR_THRESHOLD] = galerkinState.refinementRadianceErrorThreshold;
+        values[RefinementWorkers.MINIMUM_AREA] = galerkinState.getRefinementMinimumArea();
+        values[RefinementWorkers.RADIANCE_ERROR_THRESHOLD] = galerkinState.getRefinementRadianceErrorThreshold();
         values[RefinementWorkers.POWER_ERROR_THRESHOLD_NUMERATOR] =
-            galerkinState.refinementPowerErrorThresholdNumerator;
-        values[RefinementWorkers.MAX_DIRECT_POTENTIAL] = galerkinState.refinementMaxDirectPotential;
-        values[RefinementWorkers.ITERATION_NUMBER] = galerkinState.iterationNumber;
+            galerkinState.getRefinementPowerErrorThresholdNumerator();
+        values[RefinementWorkers.MAX_DIRECT_POTENTIAL] = galerkinState.getRefinementMaxDirectPotential();
+        values[RefinementWorkers.ITERATION_NUMBER] = galerkinState.getIterationNumber();
         values[RefinementWorkers.MAX_DIRECT_IMPORTANCE] = galerkinState.getDirectPotentials()!.getMaximumImportance();
         if (this.getNumberOfWorkers() > 1) {
             this.publishLayout(galerkinState, input);
@@ -607,12 +607,13 @@ export class RefinementWorkers {
         }
         const galerkinState = setup!.galerkinState;
         const values = this.values;
-        galerkinState.refinementMinimumArea = values[RefinementWorkers.MINIMUM_AREA]!;
-        galerkinState.refinementRadianceErrorThreshold = values[RefinementWorkers.RADIANCE_ERROR_THRESHOLD]!;
-        galerkinState.refinementPowerErrorThresholdNumerator =
-            values[RefinementWorkers.POWER_ERROR_THRESHOLD_NUMERATOR]!;
-        galerkinState.refinementMaxDirectPotential = values[RefinementWorkers.MAX_DIRECT_POTENTIAL]!;
-        galerkinState.iterationNumber = values[RefinementWorkers.ITERATION_NUMBER]!;
+        galerkinState.setRefinementMinimumArea(values[RefinementWorkers.MINIMUM_AREA]!);
+        galerkinState.setRefinementRadianceErrorThreshold(values[RefinementWorkers.RADIANCE_ERROR_THRESHOLD]!);
+        galerkinState.setRefinementPowerErrorThresholdNumerator(
+            values[RefinementWorkers.POWER_ERROR_THRESHOLD_NUMERATOR]!,
+        );
+        galerkinState.setRefinementMaxDirectPotential(values[RefinementWorkers.MAX_DIRECT_POTENTIAL]!);
+        galerkinState.setIterationNumber(values[RefinementWorkers.ITERATION_NUMBER]!);
         // The direct potential maxima of the main thread's table (its values are
         // not read by the refinement)
         galerkinState

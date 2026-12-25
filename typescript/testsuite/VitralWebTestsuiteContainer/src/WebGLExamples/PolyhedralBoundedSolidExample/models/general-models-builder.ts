@@ -725,7 +725,7 @@ export class GeneralModelsBuilder {
     if (curve === null) {
       throw new Error("Unable to extract glyph '" + character + "' from font " + fontFile);
     }
-    if (curve.types === null || curve.types.length < 2) {
+    if (curve.getTypes() === null || curve.getTypes().length < 2) {
       throw new Error(
         "Glyph '" +
           character +
@@ -885,12 +885,12 @@ export class GeneralModelsBuilder {
     let v: Vector3Dd;
     let M: Matrix4x4d;
 
-    first = solid.getPolygonsList().get(0)!.boundariesList.get(0)!.boundaryStartHalfEdge!;
-    while (first.parentEdge !== first.next()!.parentEdge) {
+    first = solid.getPolygonsList().get(0)!.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
+    while (first.getParentEdge() !== first.next()!.getParentEdge()) {
       first = first.next()!;
     }
     last = first.next()!;
-    while (last.parentEdge !== last.next()!.parentEdge) {
+    while (last.getParentEdge() !== last.next()!.getParentEdge()) {
       last = last.next()!;
     }
     cfirst = first;
@@ -899,7 +899,7 @@ export class GeneralModelsBuilder {
 
     let i: number;
     for (i = 0; i < nfaces - 1; i++) {
-      v = M.multiply(cfirst.next()!.startingVertex.position);
+      v = M.multiply(cfirst.next()!.getStartingVertex().getPosition());
       PolyhedralBoundedSolidEulerOperators.lmev(
         solid,
         cfirst.next(),
@@ -909,7 +909,7 @@ export class GeneralModelsBuilder {
       );
       scan = cfirst.next()!;
       while (scan !== last.next()) {
-        v = M.multiply(scan.previous()!.startingVertex.position);
+        v = M.multiply(scan.previous()!.getStartingVertex().getPosition());
         PolyhedralBoundedSolidEulerOperators.lmev(
           solid,
           scan.previous(),
@@ -968,13 +968,13 @@ export class GeneralModelsBuilder {
     if (solid.getPolygonsList().size() > 1) {
       // Assume it's a lamina
       closedFigure = true;
-      h = solid.getPolygonsList().get(0)!.boundariesList.get(0)!.boundaryStartHalfEdge!;
+      h = solid.getPolygonsList().get(0)!.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
       PolyhedralBoundedSolidEulerOperators.lmev(
         solid,
         h,
         h.mirrorHalfEdge()!.next(),
         solid.getMaxVertexId() + 1,
-        h.startingVertex.position,
+        h.getStartingVertex().getPosition(),
       );
 
       PolyhedralBoundedSolidEulerOperators.lkef(
@@ -986,12 +986,12 @@ export class GeneralModelsBuilder {
     }
 
     //-----------------------------------------------------------------
-    first = solid.getPolygonsList().get(0)!.boundariesList.get(0)!.boundaryStartHalfEdge!;
-    while (first.parentEdge !== first.next()!.parentEdge) {
+    first = solid.getPolygonsList().get(0)!.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
+    while (first.getParentEdge() !== first.next()!.getParentEdge()) {
       first = first.next()!;
     }
     last = first.next()!;
-    while (last.parentEdge !== last.next()!.parentEdge) {
+    while (last.getParentEdge() !== last.next()!.getParentEdge()) {
       last = last.next()!;
     }
     cfirst = first;
@@ -1000,7 +1000,7 @@ export class GeneralModelsBuilder {
 
     let i: number;
     for (i = 0; i < nfaces - 1; i++) {
-      v = M.multiply(cfirst.next()!.startingVertex.position);
+      v = M.multiply(cfirst.next()!.getStartingVertex().getPosition());
       PolyhedralBoundedSolidEulerOperators.lmev(
         solid,
         cfirst.next(),
@@ -1010,7 +1010,7 @@ export class GeneralModelsBuilder {
       );
       scan = cfirst.next()!;
       while (scan !== last.next()) {
-        v = M.multiply(scan.previous()!.startingVertex.position);
+        v = M.multiply(scan.previous()!.getStartingVertex().getPosition());
         PolyhedralBoundedSolidEulerOperators.lmev(
           solid,
           scan.previous(),
@@ -1048,7 +1048,7 @@ export class GeneralModelsBuilder {
     //-----------------------------------------------------------------
     if (closedFigure) {
       PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, headf!, tailf!);
-      PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, headf!.id);
+      PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, headf!.getId());
     }
 
     //-----------------------------------------------------------------

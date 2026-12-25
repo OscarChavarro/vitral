@@ -48,7 +48,7 @@ export class ImageTexture {
             color.setA(1.0);
             return;
         }
-        ImageTexture.imageColorAt(image, coordinate.x, coordinate.y, color, regNumber);
+        ImageTexture.imageColorAt(image, coordinate.getX(), coordinate.getY(), color, regNumber);
     }
 
     public materialMap(
@@ -82,7 +82,7 @@ export class ImageTexture {
             materialNumber = 0;
         } else {
             const color = new ColorRgba();
-            ImageTexture.imageColorAt(materialImage, coordinate.x, coordinate.y, color, regNumber);
+            ImageTexture.imageColorAt(materialImage, coordinate.getX(), coordinate.getY(), color, regNumber);
             if (materialImage.getIndexedData() === null) {
                 materialNumber = Math.trunc(color.getR() * 255.0 + 0.5);
             } else {
@@ -119,16 +119,16 @@ export class ImageTexture {
         const color = new ColorRgba();
         const color2 = new ColorRgba();
         const color3 = new ColorRgba();
-        ImageTexture.imageColorAt(bumpImage, coordinate.x, coordinate.y, color, index);
+        ImageTexture.imageColorAt(bumpImage, coordinate.getX(), coordinate.getY(), color, index);
 
-        coordinate.x--;
-        coordinate.y++;
+        coordinate.setX(coordinate.getX() - 1);
+        coordinate.setY(coordinate.getY() + 1);
         ImageTexture.wrap(bumpImage, coordinate);
-        ImageTexture.imageColorAt(bumpImage, coordinate.x, coordinate.y, color2, index2);
+        ImageTexture.imageColorAt(bumpImage, coordinate.getX(), coordinate.getY(), color2, index2);
 
-        coordinate.x += 2.0;
+        coordinate.setX(coordinate.getX() + 2.0);
         ImageTexture.wrap(bumpImage, coordinate);
-        ImageTexture.imageColorAt(bumpImage, coordinate.x, coordinate.y, color3, index3);
+        ImageTexture.imageColorAt(bumpImage, coordinate.getX(), coordinate.getY(), color3, index3);
 
         let p1: Vector3Dd;
         let p2: Vector3Dd;
@@ -191,8 +191,8 @@ export class ImageTexture {
     ): void {
         const wrapped = new SolidTextureCoordinate(xCoordinate, yCoordinate);
         ImageTexture.wrap(image, wrapped);
-        const x: number = Math.trunc(wrapped.x);
-        const y: number = Math.trunc(wrapped.y);
+        const x: number = Math.trunc(wrapped.getX());
+        const y: number = Math.trunc(wrapped.getY());
 
         const indexedData: IndexedColorImageHDRUncompressed | null = image.getIndexedData();
         if (indexedData === null) {
@@ -409,9 +409,9 @@ export class ImageTexture {
     }
 
     private static wrap(image: ControlledRGBAImageHDRUncompressed, coordinate: SolidTextureCoordinate): void {
-        while (coordinate.x < 0.0) coordinate.x += image.getXSize();
-        while (coordinate.x >= image.getXSize()) coordinate.x -= image.getXSize();
-        while (coordinate.y < 0.0) coordinate.y += image.getYSize();
-        while (coordinate.y >= image.getYSize()) coordinate.y -= image.getYSize();
+        while (coordinate.getX() < 0.0) coordinate.setX(coordinate.getX() + image.getXSize());
+        while (coordinate.getX() >= image.getXSize()) coordinate.setX(coordinate.getX() - image.getXSize());
+        while (coordinate.getY() < 0.0) coordinate.setY(coordinate.getY() + image.getYSize());
+        while (coordinate.getY() >= image.getYSize()) coordinate.setY(coordinate.getY() - image.getYSize());
     }
 }

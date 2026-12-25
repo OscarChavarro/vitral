@@ -4,7 +4,7 @@ import { _Polygon2DContourWA } from "./_Polygon2DContourWA.js";
 
 /** Polygon representation consumed by the Weiler--Atherton implementation. */
 export class _Polygon2DWA {
-    public loops: _Polygon2DContourWA[] = [];
+    private loops: _Polygon2DContourWA[] = [];
     private static readonly MERGE_FRACTION = 0.0001;
     private static readonly COLLINEARITY_FRACTION = 0.000001;
     private currentLoop: _Polygon2DContourWA | null = null;
@@ -23,63 +23,89 @@ export class _Polygon2DWA {
         this.mergeDistance = _Polygon2DWA.MERGE_FRACTION * scale;
         this.collinearityDistance = _Polygon2DWA.COLLINEARITY_FRACTION * scale;
         let oneOrMoreLoops = false;
-        for (const contour of polyToCopy.loops) {
+        for (const contour of polyToCopy.getLoops()) {
             oneOrMoreLoops = true;
             this.nextLoop();
-            if (contour.vertices.length === 0) {
+            if (contour.getVertices().length === 0) {
                 if (copyClean) {
                     this.loops.splice(this.loops.length - 1, 1);
                     this.currentLoop = null;
                 }
                 continue;
             }
-            if (contour.vertices.length === 1) {
-                const vertex = contour.vertices[0]!;
-                this.addVertex(vertex.x, vertex.y, vertex.color.r(), vertex.color.g(), vertex.color.b());
+            if (contour.getVertices().length === 1) {
+                const vertex = contour.getVertices()[0]!;
+                this.addVertex(
+                    vertex.getX(),
+                    vertex.getY(),
+                    vertex.getColor().r(),
+                    vertex.getColor().g(),
+                    vertex.getColor().b(),
+                );
             } else {
-                let previousVertex = contour.vertices[contour.vertices.length - 1]!;
-                let previousPreviousVertex = contour.vertices[contour.vertices.length - 2]!;
+                let previousVertex = contour.getVertices()[contour.getVertices().length - 1]!;
+                let previousPreviousVertex = contour.getVertices()[contour.getVertices().length - 2]!;
                 let removeLast = false;
                 let isFirst = true;
-                for (const vertex of contour.vertices) {
+                for (const vertex of contour.getVertices()) {
                     if (!copyClean) {
-                        this.addVertex(vertex.x, vertex.y, vertex.color.r(), vertex.color.g(), vertex.color.b());
+                        this.addVertex(
+                            vertex.getX(),
+                            vertex.getY(),
+                            vertex.getColor().r(),
+                            vertex.getColor().g(),
+                            vertex.getColor().b(),
+                        );
                     } else if (
-                        Math.abs(previousVertex.x - vertex.x) > this.mergeDistance ||
-                        Math.abs(previousVertex.y - vertex.y) > this.mergeDistance
+                        Math.abs(previousVertex.getX() - vertex.getX()) > this.mergeDistance ||
+                        Math.abs(previousVertex.getY() - vertex.getY()) > this.mergeDistance
                     ) {
-                        this.addVertex(vertex.x, vertex.y, vertex.color.r(), vertex.color.g(), vertex.color.b());
+                        this.addVertex(
+                            vertex.getX(),
+                            vertex.getY(),
+                            vertex.getColor().r(),
+                            vertex.getColor().g(),
+                            vertex.getColor().b(),
+                        );
                         if (this.areCollinearAndOposite2DVectors(previousPreviousVertex, previousVertex, vertex)) {
                             if (isFirst) removeLast = true;
-                            else if (this.currentLoop!.vertices.size() >= 2) {
-                                this.currentLoop!.removeVertex(this.currentLoop!.vertices.size() - 2);
+                            else if (this.currentLoop!.getVertices().size() >= 2) {
+                                this.currentLoop!.removeVertex(this.currentLoop!.getVertices().size() - 2);
                             }
                         } else previousPreviousVertex = previousVertex;
                         previousVertex = vertex;
                     }
                     isFirst = false;
                 }
-                if (removeLast && this.currentLoop!.vertices.size() > 0) {
-                    this.currentLoop!.removeVertex(this.currentLoop!.vertices.size() - 1);
+                if (removeLast && this.currentLoop!.getVertices().size() > 0) {
+                    this.currentLoop!.removeVertex(this.currentLoop!.getVertices().size() - 1);
                 }
-                if (!copyClean && this.currentLoop!.vertices.size() === 0) {
-                    const vertex = contour.vertices[0]!;
-                    this.addVertex(vertex.x, vertex.y, vertex.color.r(), vertex.color.g(), vertex.color.b());
+                if (!copyClean && this.currentLoop!.getVertices().size() === 0) {
+                    const vertex = contour.getVertices()[0]!;
+                    this.addVertex(
+                        vertex.getX(),
+                        vertex.getY(),
+                        vertex.getColor().r(),
+                        vertex.getColor().g(),
+                        vertex.getColor().b(),
+                    );
                 }
             }
             if (copyClean) {
                 let area = 0.0;
-                const head = this.currentLoop!.vertices.getHead();
+                const head = this.currentLoop!.getVertices().getHead();
                 if (head !== null) {
                     let node = head;
                     do {
                         area +=
-                            (node.data.x - head.data.x) * (node.next.data.y - head.data.y) -
-                            (node.data.y - head.data.y) * (node.next.data.x - head.data.x);
-                        node = node.next;
+                            (node.getData()!.getX() - head.getData()!.getX()) *
+                                (node.getNext().getData()!.getY() - head.getData()!.getY()) -
+                            (node.getData()!.getY() - head.getData()!.getY()) *
+                                (node.getNext().getData()!.getX() - head.getData()!.getX());
+                        node = node.getNext();
                     } while (node !== head);
                 }
-                if (this.currentLoop!.vertices.size() < 3 || area === 0.0) {
+                if (this.currentLoop!.getVertices().size() < 3 || area === 0.0) {
                     this.loops.splice(this.loops.length - 1, 1);
                     this.currentLoop = null;
                 }
@@ -102,11 +128,15 @@ export class _Polygon2DWA {
      * edges, as a circle, the angles are small but the vertices are needed.
      */
     private areCollinearAndOposite2DVectors(endA: Vertex2D, startAB: Vertex2D, endB: Vertex2D): boolean {
-        const ax = endA.x - startAB.x;
-        const ay = endA.y - startAB.y;
-        const bx = endB.x - startAB.x;
-        const by = endB.y - startAB.y;
+        const ax = endA.getX() - startAB.getX();
+        const ay = endA.getY() - startAB.getY();
+        const bx = endB.getX() - startAB.getX();
+        const by = endB.getY() - startAB.getY();
         const length = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
         return ax * bx + ay * by < 0 && Math.abs(ax * by - ay * bx) <= this.collinearityDistance * length;
+    }
+
+    public getLoops(): _Polygon2DContourWA[] {
+        return this.loops;
     }
 }

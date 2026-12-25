@@ -54,15 +54,15 @@ export class PolyhedralBoundedSolidFaceGeometry {
         let i: number;
 
         this.plane = face.getContainingPlane();
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            loop = face.boundariesList.get(i);
-            if (loop === null || loop.boundaryStartHalfEdge === null) {
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            loop = face.getBoundariesList().get(i);
+            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
-            start = loop.boundaryStartHalfEdge;
+            start = loop.getBoundaryStartHalfEdge()!;
             he = start;
             do {
-                const p = he.startingVertex.position;
+                const p = he.getStartingVertex().getPosition();
                 lowX = Math.min(lowX, p.x());
                 lowY = Math.min(lowY, p.y());
                 lowZ = Math.min(lowZ, p.z());
@@ -75,7 +75,7 @@ export class PolyhedralBoundedSolidFaceGeometry {
                 if (he.next() === null) {
                     break;
                 }
-                longest = Math.max(longest, Vector3Dd.distance(p, he.next()!.startingVertex.position));
+                longest = Math.max(longest, Vector3Dd.distance(p, he.next()!.getStartingVertex().getPosition()));
                 he = he.next()!;
             } while (he !== start);
         }

@@ -31,8 +31,8 @@ class Fixture {
     public constructor() {
         this.lights.add(this.ambient);
         this.lights.add(this.point);
-        this.hit.point = new Vector3Dd(0, 0, 0);
-        this.hit.normal = new Vector3Dd(0, 0, 1);
+        this.hit.setPoint(new Vector3Dd(0, 0, 0));
+        this.hit.setNormal(new Vector3Dd(0, 0, 1));
         this.material = this.material.withAmbient(new ColorRgb(0.2, 0.4, 0.6)).withDiffuse(new ColorRgb(0.5, 0.5, 0.5));
     }
 

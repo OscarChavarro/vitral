@@ -38,14 +38,16 @@ import { Double } from "../../../../../../java/lang/Double.js";
 export class HierarchicalRefinementStrategy {
     private static prepareRefinementIterationState(galerkinState: GalerkinState): void {
         const radiometry = galerkinState.getRadiometry();
-        galerkinState.refinementMinimumArea = radiometry.getTotalArea() * galerkinState.relMinElemArea;
-        galerkinState.refinementRadianceErrorThreshold =
+        galerkinState.setRefinementMinimumArea(radiometry.getTotalArea() * galerkinState.getRelMinElemArea());
+        galerkinState.setRefinementRadianceErrorThreshold(
             HierarchicalRefinementStrategy.hierarchicRefinementColorToError(radiometry.getMaxSelfEmittedRadiance()) *
-            galerkinState.relLinkErrorThreshold;
-        galerkinState.refinementPowerErrorThresholdNumerator =
+                galerkinState.getRelLinkErrorThreshold(),
+        );
+        galerkinState.setRefinementPowerErrorThresholdNumerator(
             HierarchicalRefinementStrategy.hierarchicRefinementColorToError(radiometry.getMaxSelfEmittedPower()) *
-            galerkinState.relLinkErrorThreshold;
-        galerkinState.refinementMaxDirectPotential = galerkinState.getDirectPotentials()!.getMaximumPotential();
+                galerkinState.getRelLinkErrorThreshold(),
+        );
+        galerkinState.setRefinementMaxDirectPotential(galerkinState.getDirectPotentials()!.getMaximumPotential());
     }
 
     private static refineTreeDepth = 0;
@@ -62,8 +64,8 @@ export class HierarchicalRefinementStrategy {
         }
 
         if (
-            galerkinState.shaftCullMode === GalerkinShaftCullMode.DO_SHAFT_CULLING_FOR_REFINEMENT ||
-            galerkinState.shaftCullMode === GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING
+            galerkinState.getShaftCullMode() === GalerkinShaftCullMode.DO_SHAFT_CULLING_FOR_REFINEMENT ||
+            galerkinState.getShaftCullMode() === GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING
         ) {
             const shaft = new Shaft(galerkinState.getFaces()!, galerkinState.getGeometries()!);
             // Keep these temporaries alive during the full culling pass because Shaft
@@ -72,7 +74,7 @@ export class HierarchicalRefinementStrategy {
             const srcPolygon = new ShaftPolygon();
 
             if (
-                galerkinState.exactVisibility !== 0 &&
+                galerkinState.getExactVisibility() !== 0 &&
                 !interaction.getReceiverElement().isCluster() &&
                 !interaction.getSourceElement().isCluster()
             ) {
@@ -104,11 +106,11 @@ export class HierarchicalRefinementStrategy {
                 shaft.cullNode(
                     galerkinState.getGeometries()!.getClusterRoot(),
                     culled,
-                    galerkinState.shaftCullStrategy,
+                    galerkinState.getShaftCullStrategy(),
                     epsilon,
                 );
             } else {
-                shaft.doCulling(candidatesList[0] ?? null, culled, galerkinState.shaftCullStrategy, epsilon);
+                shaft.doCulling(candidatesList[0] ?? null, culled, galerkinState.getShaftCullStrategy(), epsilon);
             }
             candidatesList[0] = culled;
         }
@@ -133,24 +135,27 @@ export class HierarchicalRefinementStrategy {
         galerkinState: GalerkinState,
     ): number {
         let threshold: number;
-        switch (galerkinState.errorNorm) {
+        switch (galerkinState.getErrorNorm()) {
             case GalerkinErrorNorm.RADIANCE_ERROR:
-                threshold = galerkinState.refinementRadianceErrorThreshold;
+                threshold = galerkinState.getRefinementRadianceErrorThreshold();
                 break;
             case GalerkinErrorNorm.POWER_ERROR:
-                threshold = galerkinState.refinementPowerErrorThresholdNumerator / (globalThis.Math.PI * receiverArea);
+                threshold =
+                    galerkinState.getRefinementPowerErrorThresholdNumerator() / (globalThis.Math.PI * receiverArea);
                 break;
             default:
-                threshold = galerkinState.relLinkErrorThreshold;
+                threshold = galerkinState.getRelLinkErrorThreshold();
                 break;
         }
 
         if (
-            galerkinState.importanceDriven !== 0 &&
-            (galerkinState.isJacobi() || galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL)
+            galerkinState.getImportanceDriven() !== 0 &&
+            (galerkinState.isJacobi() ||
+                galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL)
         ) {
             threshold /=
-                (2.0 * interaction.getReceiverElement().getPotential()) / galerkinState.refinementMaxDirectPotential;
+                (2.0 * interaction.getReceiverElement().getPotential()) /
+                galerkinState.getRefinementMaxDirectPotential();
         }
         return threshold;
     }
@@ -167,7 +172,7 @@ export class HierarchicalRefinementStrategy {
         let srcRad: ColorRgbMutable;
 
         if (
-            galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL ||
+            galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL ||
             galerkinState.isJacobi()
         ) {
             if (
@@ -194,8 +199,8 @@ export class HierarchicalRefinementStrategy {
         let approxError = HierarchicalRefinementStrategy.hierarchicRefinementColorToError(error);
 
         if (
-            galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL &&
-            galerkinState.importanceDriven !== 0 &&
+            galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL &&
+            galerkinState.getImportanceDriven() !== 0 &&
             interaction.getReceiverElement().isCluster()
         ) {
             // Make sure the interaction is also suited for transport of un-shot
@@ -209,7 +214,7 @@ export class HierarchicalRefinementStrategy {
 
             // Compare potential error w.r.t. maximum direct potential or importance
             // instead of self-emitted radiance or power
-            switch (galerkinState.errorNorm) {
+            switch (galerkinState.getErrorNorm()) {
                 case GalerkinErrorNorm.RADIANCE_ERROR:
                     approxError2 *=
                         HierarchicalRefinementStrategy.hierarchicRefinementColorToError(
@@ -292,7 +297,7 @@ export class HierarchicalRefinementStrategy {
         galerkinState: GalerkinState,
         epsilon: number,
     ): InteractionEvaluationCode {
-        if (!galerkinState.hierarchical) {
+        if (!galerkinState.isHierarchical()) {
             return InteractionEvaluationCode.ACCURATE_ENOUGH;
         }
 
@@ -303,9 +308,9 @@ export class HierarchicalRefinementStrategy {
             receiverArea = ClusterTraversalStrategy.receiverArea(interaction, scratch, galerkinState, epsilon);
         } else {
             rcvRho.set(
-                galerkinState.topLevelElement(interaction.getReceiverElement().getFaceIndex()).getRd().red,
-                galerkinState.topLevelElement(interaction.getReceiverElement().getFaceIndex()).getRd().green,
-                galerkinState.topLevelElement(interaction.getReceiverElement().getFaceIndex()).getRd().blue,
+                galerkinState.topLevelElement(interaction.getReceiverElement().getFaceIndex()).getRd().getRed(),
+                galerkinState.topLevelElement(interaction.getReceiverElement().getFaceIndex()).getRd().getGreen(),
+                galerkinState.topLevelElement(interaction.getReceiverElement().getFaceIndex()).getRd().getBlue(),
             );
             receiverArea = interaction.getReceiverElement().getArea();
         }
@@ -315,9 +320,9 @@ export class HierarchicalRefinementStrategy {
             srcRho.setMonochrome(1.0);
         } else {
             srcRho.set(
-                galerkinState.topLevelElement(interaction.getSourceElement().getFaceIndex()).getRd().red,
-                galerkinState.topLevelElement(interaction.getSourceElement().getFaceIndex()).getRd().green,
-                galerkinState.topLevelElement(interaction.getSourceElement().getFaceIndex()).getRd().blue,
+                galerkinState.topLevelElement(interaction.getSourceElement().getFaceIndex()).getRd().getRed(),
+                galerkinState.topLevelElement(interaction.getSourceElement().getFaceIndex()).getRd().getGreen(),
+                galerkinState.topLevelElement(interaction.getSourceElement().getFaceIndex()).getRd().getBlue(),
             );
         }
 
@@ -338,7 +343,7 @@ export class HierarchicalRefinementStrategy {
         if (
             interaction.getSourceElement().isCluster() &&
             error < threshold &&
-            galerkinState.clusteringStrategy !== GalerkinClusteringStrategy.ISOTROPIC
+            galerkinState.getClusteringStrategy() !== GalerkinClusteringStrategy.ISOTROPIC
         ) {
             error += HierarchicalRefinementStrategy.sourceClusterRadianceVariationError(
                 interaction,
@@ -350,7 +355,7 @@ export class HierarchicalRefinementStrategy {
             );
         }
 
-        const minimumArea = galerkinState.refinementMinimumArea;
+        const minimumArea = galerkinState.getRefinementMinimumArea();
 
         if (error <= threshold) {
             return InteractionEvaluationCode.ACCURATE_ENOUGH;
@@ -417,7 +422,7 @@ export class HierarchicalRefinementStrategy {
         }
 
         let srcRad: ColorRgbMutable[];
-        if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
+        if (galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
             srcRad = interaction.getSourceElement().getUnShotRadiance() as ColorRgbMutable[];
         } else {
             srcRad = interaction.getSourceElement().getRadiance() as ColorRgbMutable[];
@@ -478,8 +483,8 @@ export class HierarchicalRefinementStrategy {
         }
 
         if (
-            galerkinState.importanceDriven !== 0 &&
-            galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL
+            galerkinState.getImportanceDriven() !== 0 &&
+            galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL
         ) {
             const K = interaction.getK()[0]!;
             const srcRho = new ColorRgbMutable();
@@ -487,9 +492,9 @@ export class HierarchicalRefinementStrategy {
                 srcRho.setMonochrome(1.0);
             } else {
                 srcRho.set(
-                    galerkinState.topLevelElement(interaction.getSourceElement().getFaceIndex()).getRd().red,
-                    galerkinState.topLevelElement(interaction.getSourceElement().getFaceIndex()).getRd().green,
-                    galerkinState.topLevelElement(interaction.getSourceElement().getFaceIndex()).getRd().blue,
+                    galerkinState.topLevelElement(interaction.getSourceElement().getFaceIndex()).getRd().getRed(),
+                    galerkinState.topLevelElement(interaction.getSourceElement().getFaceIndex()).getRd().getGreen(),
+                    galerkinState.topLevelElement(interaction.getSourceElement().getFaceIndex()).getRd().getBlue(),
                 );
             }
             interaction
@@ -517,9 +522,9 @@ export class HierarchicalRefinementStrategy {
             interaction.getSourceElement().setBasisUsed(b);
         }
 
-        if (galerkinState.importanceDriven !== 0) {
+        if (galerkinState.getImportanceDriven() !== 0) {
             if (
-                galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL ||
+                galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL ||
                 galerkinState.isJacobi()
             ) {
                 const K = interaction.getK()[0]!;
@@ -528,9 +533,15 @@ export class HierarchicalRefinementStrategy {
                     rcvRho.setMonochrome(1.0);
                 } else {
                     rcvRho.set(
-                        galerkinState.topLevelElement(interaction.getReceiverElement().getFaceIndex()).getRd().red,
-                        galerkinState.topLevelElement(interaction.getReceiverElement().getFaceIndex()).getRd().green,
-                        galerkinState.topLevelElement(interaction.getReceiverElement().getFaceIndex()).getRd().blue,
+                        galerkinState.topLevelElement(interaction.getReceiverElement().getFaceIndex()).getRd().getRed(),
+                        galerkinState
+                            .topLevelElement(interaction.getReceiverElement().getFaceIndex())
+                            .getRd()
+                            .getGreen(),
+                        galerkinState
+                            .topLevelElement(interaction.getReceiverElement().getFaceIndex())
+                            .getRd()
+                            .getBlue(),
                     );
                 }
                 interaction
@@ -600,7 +611,7 @@ export class HierarchicalRefinementStrategy {
         if (newInteraction === null) {
             return;
         }
-        if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
+        if (galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
             interaction.getSourceElement().addInteraction(newInteraction);
         } else {
             interaction.getReceiverElement().addInteraction(newInteraction);
@@ -1010,7 +1021,7 @@ export class HierarchicalRefinementStrategy {
     ): boolean {
         let candidateOccluderList: GalerkinCandidateList | null = galerkinState.getClusterWorld();
 
-        if (galerkinState.exactVisibility !== 0 && interaction.getVisibility() === 255) {
+        if (galerkinState.getExactVisibility() !== 0 && interaction.getVisibility() === 255) {
             candidateOccluderList = null;
         }
 
@@ -1026,8 +1037,8 @@ export class HierarchicalRefinementStrategy {
         HierarchicalRefinementStrategy.prepareRefinementIterationState(galerkinState);
         const workspace = new RefinementWorkspace(
             galerkinState.getVisibilityWorkspace(),
-            galerkinState.formFactorWorkspace,
-            galerkinState.scratchVisibilityWorkspace,
+            galerkinState.getFormFactorWorkspace(),
+            galerkinState.getScratchVisibilityWorkspace(),
             null,
             null,
             null,
@@ -1144,15 +1155,15 @@ export class HierarchicalRefinementStrategy {
     */
     private static parallelRefinementSupported(galerkinState: GalerkinState): boolean {
         return (
-            (galerkinState.clusteringStrategy === GalerkinClusteringStrategy.ISOTROPIC ||
-                galerkinState.clusteringStrategy === GalerkinClusteringStrategy.Z_VISIBILITY) &&
-            galerkinState.shaftCullMode === GalerkinShaftCullMode.NEVER_DO_SHAFT_CULLING &&
-            galerkinState.multiResolutionVisibility === 0
+            (galerkinState.getClusteringStrategy() === GalerkinClusteringStrategy.ISOTROPIC ||
+                galerkinState.getClusteringStrategy() === GalerkinClusteringStrategy.Z_VISIBILITY) &&
+            galerkinState.getShaftCullMode() === GalerkinShaftCullMode.NEVER_DO_SHAFT_CULLING &&
+            galerkinState.getMultiResolutionVisibility() === 0
         );
     }
 
     private static numberOfRefinementThreads(galerkinState: GalerkinState): number {
-        let threads = galerkinState.numberOfThreads;
+        let threads = galerkinState.getNumberOfThreads();
         if (threads <= 0) {
             // As VITRAL's ParallelRaytracer.availableProcessors
             const count: number | undefined =
@@ -1232,7 +1243,7 @@ export class HierarchicalRefinementStrategy {
         numberOfThreads: number,
         epsilon: number,
     ): void {
-        if (numberOfThreads > 1 && galerkinState.clusteringStrategy === GalerkinClusteringStrategy.Z_VISIBILITY) {
+        if (numberOfThreads > 1 && galerkinState.getClusteringStrategy() === GalerkinClusteringStrategy.Z_VISIBILITY) {
             HierarchicalRefinementStrategy.applyClusterLightTransports(
                 transports,
                 galerkinState,
@@ -1245,7 +1256,7 @@ export class HierarchicalRefinementStrategy {
         for (let i = 0; i < n; i++) {
             HierarchicalRefinementStrategy.hierarchicRefinementComputeLightTransport(
                 transports[i]!,
-                galerkinState.scratchVisibilityWorkspace,
+                galerkinState.getScratchVisibilityWorkspace(),
                 galerkinState,
                 epsilon,
             );
@@ -1311,7 +1322,7 @@ export class HierarchicalRefinementStrategy {
     ): void {
         const n = transports.length;
         const batchSize = 16384;
-        const workspace = new ScratchVisibilityWorkspace(galerkinState.scratchFrameBufferSize);
+        const workspace = new ScratchVisibilityWorkspace(galerkinState.getScratchFrameBufferSize());
         // The samples the plans count; cleared, keeping their storage, from one
         // batch to the next
         const samplePools: ElementSamples[][] = [[]];
@@ -1339,7 +1350,7 @@ export class HierarchicalRefinementStrategy {
             for (let i = first; i < end; i++) {
                 HierarchicalRefinementStrategy.receiverLightTransport(
                     transports[i]!,
-                    galerkinState.scratchVisibilityWorkspace,
+                    galerkinState.getScratchVisibilityWorkspace(),
                     plans[i - first]!,
                     samplePools,
                     galerkinState,
@@ -1437,8 +1448,8 @@ export class HierarchicalRefinementStrategy {
         const record = new RefinementRecord(workers.getRecordEvents(w));
         const shadowStatistics = new RenderRayStatistics();
         let scratchVisibilityWorkspace: ScratchVisibilityWorkspace | null = null;
-        if (galerkinState.clusteringStrategy === GalerkinClusteringStrategy.Z_VISIBILITY) {
-            scratchVisibilityWorkspace = new ScratchVisibilityWorkspace(galerkinState.scratchFrameBufferSize);
+        if (galerkinState.getClusteringStrategy() === GalerkinClusteringStrategy.Z_VISIBILITY) {
+            scratchVisibilityWorkspace = new ScratchVisibilityWorkspace(galerkinState.getScratchFrameBufferSize());
         }
         const workspace = new RefinementWorkspace(
             galerkinState.getVisibilityWorkspace(),
@@ -1521,7 +1532,7 @@ export class HierarchicalRefinementStrategy {
         epsilon: number,
     ): void {
         if (!HierarchicalRefinementStrategy.parallelRefinementSupported(galerkinState)) {
-            if (galerkinState.iterationNumber <= 1) {
+            if (galerkinState.getIterationNumber() <= 1) {
                 VsdkLogger.reportMessage(
                     null,
                     VsdkLogger.WARNING,

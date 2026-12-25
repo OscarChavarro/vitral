@@ -51,9 +51,9 @@ describe("ConeTest", () => {
             const fromInside = firstHit(cone, new Vector3Dd(0, 0, 1), new Vector3Dd(0, 1, 0))!;
 
             // Assert
-            expectNear(hit.point, new Vector3Dd((bottom + top) / 2, 0, 1));
-            expectNear(hit.normal, new Vector3Dd(2, 0, bottom - top).normalized());
-            expectNear(fromInside.point, new Vector3Dd(0, (bottom + top) / 2, 1));
+            expectNear(hit.getPoint(), new Vector3Dd((bottom + top) / 2, 0, 1));
+            expectNear(hit.getNormal(), new Vector3Dd(2, 0, bottom - top).normalized());
+            expectNear(fromInside.getPoint(), new Vector3Dd(0, (bottom + top) / 2, 1));
         },
     );
 
@@ -66,10 +66,10 @@ describe("ConeTest", () => {
         const fromAbove = firstHit(cylinder, new Vector3Dd(0.5, 0, 6), new Vector3Dd(0, 0, -1))!;
 
         // Assert
-        expectNear(fromBelow.point, new Vector3Dd(0.5, 0, 0));
-        expectNear(fromBelow.normal, new Vector3Dd(0, 0, -1));
-        expectNear(fromAbove.point, new Vector3Dd(0.5, 0, 2));
-        expectNear(fromAbove.normal, new Vector3Dd(0, 0, 1));
+        expectNear(fromBelow.getPoint(), new Vector3Dd(0.5, 0, 0));
+        expectNear(fromBelow.getNormal(), new Vector3Dd(0, 0, -1));
+        expectNear(fromAbove.getPoint(), new Vector3Dd(0.5, 0, 2));
+        expectNear(fromAbove.getNormal(), new Vector3Dd(0, 0, 1));
     });
 
     it("given a ray parallel to a line of the side when intersected then hits the opposite side", () => {
@@ -81,7 +81,7 @@ describe("ConeTest", () => {
         const hit = firstHit(cone, new Vector3Dd(0, 0, 0.5), new Vector3Dd(-1, 0, 1).normalized())!;
 
         // Assert
-        expectNear(hit.point, new Vector3Dd(-0.25, 0, 0.75));
+        expectNear(hit.getPoint(), new Vector3Dd(-0.25, 0, 0.75));
     });
 
     it("given invalid sizes when intersected then there is no hit", () => {
@@ -121,8 +121,8 @@ describe("ConeTest", () => {
                     continue;
                 }
                 expect(distanceHit.getHitDistance()).toBe(hit.getRay()!.getT());
-                expect(cone.doContainmentTest(hit.point, 1e-6)).toBe(Geometry.LIMIT);
-                expect(hit.normal.dotProduct(ray.getDirection()) > 0).toBe(inside);
+                expect(cone.doContainmentTest(hit.getPoint(), 1e-6)).toBe(Geometry.LIMIT);
+                expect(hit.getNormal().dotProduct(ray.getDirection()) > 0).toBe(inside);
             }
         },
     );

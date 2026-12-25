@@ -32,17 +32,17 @@ export class PolygonTopologicalMerger {
         canonicalContours = [];
         const contourBins = new Map<number, number[]>();
         const unindexedContours: number[] = [];
-        for (i = 0; i < polygon.loops.length; ++i) {
-            const contour = polygon.loops[i]!;
+        for (i = 0; i < polygon.getLoops().length; ++i) {
+            const contour = polygon.getLoops()[i]!;
             const normalized = PolygonTopologicalMerger.normalizeContour(contour, epsilon);
             if (normalized.length < 3) {
                 continue;
             }
 
-            let minX = normalized[0]!.x;
+            let minX = normalized[0]!.getX();
             for (let j = 1; j < normalized.length; ++j) {
-                if (normalized[j]!.x < minX) {
-                    minX = normalized[j]!.x;
+                if (normalized[j]!.getX() < minX) {
+                    minX = normalized[j]!.getX();
                 }
             }
             const cell = epsilon > 0 ? minX / epsilon : 0;
@@ -106,26 +106,26 @@ export class PolygonTopologicalMerger {
         canonicalContours = PolygonTopologicalMerger.weldInternalEdges(canonicalContours, epsilon);
 
         const merged = new Polygon2D();
-        merged.loops.length = 0;
+        merged.getLoops().length = 0;
         for (i = 0; i < canonicalContours.length; ++i) {
             const contour = canonicalContours[i]!;
             merged.nextLoop();
             for (const v of contour) {
-                merged.addVertex(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
+                merged.addVertex(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
             }
         }
 
-        if (merged.loops.length === 0) {
+        if (merged.getLoops().length === 0) {
             merged.nextLoop();
         }
 
-        polygon.loops = merged.loops;
+        polygon.setLoops(merged.getLoops());
     }
 
     private static normalizeContour(contour: _Polygon2DContour, epsilon: number): Vertex2D[] {
         let i: number;
 
-        const input = contour.vertices;
+        const input = contour.getVertices();
         const withoutDuplicates: Vertex2D[] = [];
         for (i = 0; i < input.length; ++i) {
             const v = input[i]!;
@@ -194,18 +194,18 @@ export class PolygonTopologicalMerger {
     }
 
     private static copyVertex(v: Vertex2D): Vertex2D {
-        return new Vertex2D(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
+        return new Vertex2D(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
     }
 
     private static samePoint(a: Vertex2D, b: Vertex2D, epsilon: number): boolean {
-        return Math.abs(a.x - b.x) <= epsilon && Math.abs(a.y - b.y) <= epsilon;
+        return Math.abs(a.getX() - b.getX()) <= epsilon && Math.abs(a.getY() - b.getY()) <= epsilon;
     }
 
     private static areCollinear(a: Vertex2D, b: Vertex2D, c: Vertex2D, epsilon: number): boolean {
-        const abx = b.x - a.x;
-        const aby = b.y - a.y;
-        const bcx = c.x - b.x;
-        const bcy = c.y - b.y;
+        const abx = b.getX() - a.getX();
+        const aby = b.getY() - a.getY();
+        const bcx = c.getX() - b.getX();
+        const bcy = c.getY() - b.getY();
         const cross = abx * bcy - aby * bcx;
         return Math.abs(cross) <= epsilon;
     }
@@ -268,7 +268,7 @@ export class PolygonTopologicalMerger {
         const candidateScratch: number[] = new Array<number>(vertexCount);
         for (i = 0; i < vertexCount; ++i) {
             const p = i % 2 === 0 ? segments[i >> 1]!.start : segments[i >> 1]!.end;
-            vertices[i] = new _MergerVertexIndex(p.x, p.y, i);
+            vertices[i] = new _MergerVertexIndex(p.getX(), p.getY(), i);
         }
         PolygonTopologicalMerger.sortMergerVertices(vertices, scratch, 0, vertexCount);
         for (i = 0; i < segments.length; ++i) {
@@ -277,10 +277,10 @@ export class PolygonTopologicalMerger {
 
             splitPoints.push(new _SplitPoint(0.0, seg.start));
             splitPoints.push(new _SplitPoint(1.0, seg.end));
-            const minX = (seg.start.x < seg.end.x ? seg.start.x : seg.end.x) - epsilon;
-            const maxX = (seg.start.x > seg.end.x ? seg.start.x : seg.end.x) + epsilon;
-            const minY = (seg.start.y < seg.end.y ? seg.start.y : seg.end.y) - epsilon;
-            const maxY = (seg.start.y > seg.end.y ? seg.start.y : seg.end.y) + epsilon;
+            const minX = (seg.start.getX() < seg.end.getX() ? seg.start.getX() : seg.end.getX()) - epsilon;
+            const maxX = (seg.start.getX() > seg.end.getX() ? seg.start.getX() : seg.end.getX()) + epsilon;
+            const minY = (seg.start.getY() < seg.end.getY() ? seg.start.getY() : seg.end.getY()) - epsilon;
+            const maxY = (seg.start.getY() > seg.end.getY() ? seg.start.getY() : seg.end.getY()) + epsilon;
             let low = 0;
             let high = vertexCount;
             while (low < high) {
@@ -383,15 +383,15 @@ export class PolygonTopologicalMerger {
     }
 
     private static parameterOnSegment(seg: _Segment2D, p: Vertex2D, epsilon: number): number {
-        const dx = seg.end.x - seg.start.x;
-        const dy = seg.end.y - seg.start.y;
+        const dx = seg.end.getX() - seg.start.getX();
+        const dy = seg.end.getY() - seg.start.getY();
         const len2 = dx * dx + dy * dy;
         let t: number;
 
         if (len2 <= epsilon * epsilon) {
             return -1.0;
         }
-        t = ((p.x - seg.start.x) * dx + (p.y - seg.start.y) * dy) / len2;
+        t = ((p.getX() - seg.start.getX()) * dx + (p.getY() - seg.start.getY()) * dy) / len2;
         if (t < -epsilon || t > 1.0 + epsilon) {
             return -1.0;
         }
@@ -400,9 +400,9 @@ export class PolygonTopologicalMerger {
         } else if (t > 1.0) {
             t = 1.0;
         }
-        const projx = seg.start.x + t * dx;
-        const projy = seg.start.y + t * dy;
-        const dist2 = (p.x - projx) * (p.x - projx) + (p.y - projy) * (p.y - projy);
+        const projx = seg.start.getX() + t * dx;
+        const projy = seg.start.getY() + t * dy;
+        const dist2 = (p.getX() - projx) * (p.getX() - projx) + (p.getY() - projy) * (p.getY() - projy);
         if (dist2 > epsilon * epsilon) {
             return -1.0;
         }
@@ -462,8 +462,8 @@ export class PolygonTopologicalMerger {
         const startEdge = edges[startEdgeIndex]!;
         const start = startEdge.start;
         let current = startEdge.end;
-        let prevDx = startEdge.end.x - startEdge.start.x;
-        let prevDy = startEdge.end.y - startEdge.start.y;
+        let prevDx = startEdge.end.getX() - startEdge.start.getX();
+        let prevDy = startEdge.end.getY() - startEdge.start.getY();
         let guard = edges.length * 2 + 4;
         let currentEdge: number;
 
@@ -484,8 +484,8 @@ export class PolygonTopologicalMerger {
             used.add(nextEdge);
             currentEdge = nextEdge;
             const e = edges[currentEdge]!;
-            prevDx = e.end.x - e.start.x;
-            prevDy = e.end.y - e.start.y;
+            prevDx = e.end.getX() - e.start.getX();
+            prevDy = e.end.getY() - e.start.getY();
             current = e.end;
             if (!PolygonTopologicalMerger.samePoint(current, start, epsilon)) {
                 loop.push(PolygonTopologicalMerger.copyVertex(current));
@@ -515,8 +515,8 @@ export class PolygonTopologicalMerger {
                 continue;
             }
             const e = edges[idx]!;
-            const dx = e.end.x - e.start.x;
-            const dy = e.end.y - e.start.y;
+            const dx = e.end.getX() - e.start.getX();
+            const dy = e.end.getY() - e.start.getY();
             const cross = prevDx * dy - prevDy * dx;
             const dot = prevDx * dx + prevDy * dy;
             let angle = Math.atan2(cross, dot);
@@ -567,7 +567,7 @@ class _DirectedEdge {
 
 /** `PolygonTopologicalMerger.copyVertex`, which Java's nested `EdgeKey` calls. */
 function copyVertex(v: Vertex2D): Vertex2D {
-    return new Vertex2D(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
+    return new Vertex2D(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
 }
 
 /** Java `Long.hashCode(long)`: `(int)(value ^ (value >>> 32))`. */
@@ -581,8 +581,8 @@ class _PointKey {
     public readonly quantizedY: number;
 
     public constructor(p: Vertex2D, epsilon: number) {
-        this.quantizedX = JavaMath.round(p.x / epsilon);
-        this.quantizedY = JavaMath.round(p.y / epsilon);
+        this.quantizedX = JavaMath.round(p.getX() / epsilon);
+        this.quantizedY = JavaMath.round(p.getY() / epsilon);
     }
 
     public hashCode(): number {
@@ -627,7 +627,10 @@ class _EdgeKey {
     }
 
     public isForward(candidate: Vertex2D, epsilon: number): boolean {
-        return Math.abs(this.start.x - candidate.x) <= epsilon && Math.abs(this.start.y - candidate.y) <= epsilon;
+        return (
+            Math.abs(this.start.getX() - candidate.getX()) <= epsilon &&
+            Math.abs(this.start.getY() - candidate.getY()) <= epsilon
+        );
     }
 
     public hashCode(): number {

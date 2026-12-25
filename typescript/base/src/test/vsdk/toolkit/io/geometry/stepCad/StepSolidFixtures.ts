@@ -74,7 +74,7 @@ export class StepSolidFixtures {
     public static positions(solid: PolyhedralBoundedSolid): string[] {
         const positions: string[] = [];
         for (let i = 0; i < solid.getVerticesList().size(); i++) {
-            const p = solid.getVerticesList().get(i).position;
+            const p = solid.getVerticesList().get(i).getPosition();
             positions.push(
                 StepSolidFixtures.round(p.x()) +
                     " " +

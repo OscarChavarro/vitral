@@ -115,18 +115,18 @@ describe("PrismTest", () => {
             // Assert
             expect(prismSolidStatus).toBe(RaySolidQueryStatus.Supported);
             expect(boxSolidStatus).toBe(RaySolidQueryStatus.Supported);
-            expect(fromPrism.boundaries.size()).toBe(fromBox.boundaries.size());
-            expect(fromPrism.insideSegments.size()).toBe(fromBox.insideSegments.size());
-            for (let j = 0; j < fromBox.boundaries.size(); j++) {
-                expectNear(fromPrism.boundaries.get(j).t, fromBox.boundaries.get(j).t, 1e-9);
+            expect(fromPrism.getBoundaries().size()).toBe(fromBox.getBoundaries().size());
+            expect(fromPrism.getInsideSegments().size()).toBe(fromBox.getInsideSegments().size());
+            for (let j = 0; j < fromBox.getBoundaries().size(); j++) {
+                expectNear(fromPrism.getBoundaries().get(j).getT(), fromBox.getBoundaries().get(j).getT(), 1e-9);
             }
-            for (let j = 0; j < fromBox.insideSegments.size(); j++) {
-                expect(fromPrism.insideSegments.get(j)).toBe(fromBox.insideSegments.get(j));
+            for (let j = 0; j < fromBox.getInsideSegments().size(); j++) {
+                expect(fromPrism.getInsideSegments().get(j)).toBe(fromBox.getInsideSegments().get(j));
             }
             expect(prismStatus).toBe(boxStatus);
             if (prismStatus === RayFirstHitStatus.Hit) {
                 expectNear(prismHit.getHitDistance(), boxHit.getHitDistance(), 1e-9);
-                expectNear(prismHit.normal.dotProduct(boxHit.normal), 1.0, 1e-9);
+                expectNear(prismHit.getNormal().dotProduct(boxHit.getNormal()), 1.0, 1e-9);
                 compared++;
             }
         }
@@ -150,19 +150,19 @@ describe("PrismTest", () => {
 
         // Assert
         expect(solidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(result.boundaries.size()).toBe(4);
-        expectNear(result.boundaries.get(0).t, 1.0, EPS);
-        expectNear(result.boundaries.get(1).t, 2.0, EPS);
-        expectNear(result.boundaries.get(2).t, 3.0, EPS);
-        expectNear(result.boundaries.get(3).t, 4.0, EPS);
-        expect(result.insideSegments.get(0)).toBe(false);
-        expect(result.insideSegments.get(1)).toBe(true);
-        expect(result.insideSegments.get(2)).toBe(false);
-        expect(result.insideSegments.get(3)).toBe(true);
-        expect(result.insideSegments.get(4)).toBe(false);
+        expect(result.getBoundaries().size()).toBe(4);
+        expectNear(result.getBoundaries().get(0).getT(), 1.0, EPS);
+        expectNear(result.getBoundaries().get(1).getT(), 2.0, EPS);
+        expectNear(result.getBoundaries().get(2).getT(), 3.0, EPS);
+        expectNear(result.getBoundaries().get(3).getT(), 4.0, EPS);
+        expect(result.getInsideSegments().get(0)).toBe(false);
+        expect(result.getInsideSegments().get(1)).toBe(true);
+        expect(result.getInsideSegments().get(2)).toBe(false);
+        expect(result.getInsideSegments().get(3)).toBe(true);
+        expect(result.getInsideSegments().get(4)).toBe(false);
         expect(hitStatus).toBe(RayFirstHitStatus.Hit);
         expectNear(hit.getHitDistance(), 0.5, EPS);
-        expectNear(hit.normal.x(), -1.0, EPS);
+        expectNear(hit.getNormal().x(), -1.0, EPS);
     });
 
     it("given_concavePrism_when_rayPassesThroughVertices_then_intervalsAreConsistent", () => {
@@ -177,10 +177,10 @@ describe("PrismTest", () => {
         // Line x + y = 2: enters at the convex corner (0,2), goes through the
         // reflex corner (1,1) without leaving the base, and leaves at (2,0)
         expect(firstSolidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(result.boundaries.size()).toBe(2);
+        expect(result.getBoundaries().size()).toBe(2);
         // (Ray normalizes its direction: t is a distance)
-        expectNear(result.boundaries.get(0).t, 1.0 * Math.sqrt(2.0), EPS);
-        expectNear(result.boundaries.get(1).t, 3.0 * Math.sqrt(2.0), EPS);
+        expectNear(result.getBoundaries().get(0).getT(), 1.0 * Math.sqrt(2.0), EPS);
+        expectNear(result.getBoundaries().get(1).getT(), 3.0 * Math.sqrt(2.0), EPS);
 
         // Action
         const secondSolidStatus = prism.classifyRay(ray(-1, -1, 0.5, 1, 1, 0), new RayCrossingQuery(-10, 10), result);
@@ -189,9 +189,9 @@ describe("PrismTest", () => {
         // Line y = x: inside from the corner (0,0) to the reflex corner (1,1),
         // where it enters the notch; it touches the corner (2,2) of the right arm
         expect(secondSolidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(result.boundaries.size()).toBe(2);
-        expectNear(result.boundaries.get(0).t, 1.0 * Math.sqrt(2.0), EPS);
-        expectNear(result.boundaries.get(1).t, 2.0 * Math.sqrt(2.0), EPS);
+        expect(result.getBoundaries().size()).toBe(2);
+        expectNear(result.getBoundaries().get(0).getT(), 1.0 * Math.sqrt(2.0), EPS);
+        expectNear(result.getBoundaries().get(1).getT(), 2.0 * Math.sqrt(2.0), EPS);
 
         // Action
         const thirdSolidStatus = prism.classifyRay(ray(2, -1, 0.5, 1, 1, 0), new RayCrossingQuery(-10, 10), result);
@@ -199,9 +199,9 @@ describe("PrismTest", () => {
         // Assert
         // Line touching the convex corner (3,0) only: no interior
         expect(thirdSolidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(result.boundaries.size()).toBe(0);
-        expect(result.insideSegments.size()).toBe(1);
-        expect(result.insideSegments.get(0)).toBe(false);
+        expect(result.getBoundaries().size()).toBe(0);
+        expect(result.getInsideSegments().size()).toBe(1);
+        expect(result.getInsideSegments().get(0)).toBe(false);
     });
 
     it("given_prism_when_rayRunsAlongAFace_then_isIndeterminate", () => {
@@ -221,7 +221,7 @@ describe("PrismTest", () => {
         expect(secondSolidStatus).toBe(RaySolidQueryStatus.Indeterminate);
         // On the plane of the top cap, but away from the base: a miss
         expect(thirdSolidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(result.boundaries.size()).toBe(0);
+        expect(result.getBoundaries().size()).toBe(0);
     });
 
     it("given_prism_when_verticalRays_then_capsOrNothingAreHit", () => {
@@ -235,7 +235,7 @@ describe("PrismTest", () => {
         // Assert
         expect(firstHitStatus).toBe(RayFirstHitStatus.Hit);
         expectNear(hit.getHitDistance(), 4.0, EPS);
-        expectNear(hit.normal.z(), 1.0, EPS);
+        expectNear(hit.getNormal().z(), 1.0, EPS);
 
         // Action
         const secondHitStatus = prism.queryFirstHit(ray(1.5, 1.5, 5, 0, 0, -1), new RayCrossingQuery(0, 10), hit);
@@ -247,7 +247,7 @@ describe("PrismTest", () => {
         // From below, the bottom cap
         expect(thirdHitStatus).toBe(RayFirstHitStatus.Hit);
         expectNear(hit.getHitDistance(), 1.0, EPS);
-        expectNear(hit.normal.z(), -1.0, EPS);
+        expectNear(hit.getNormal().z(), -1.0, EPS);
     });
 
     it("given_clockwiseBase_when_constructed_then_isStoredCounterclockwiseWithOutwardWalls", () => {
@@ -272,7 +272,7 @@ describe("PrismTest", () => {
         // Assert
         expect(isHit).toBe(true);
         expectNear(hit.getHitDistance(), 4.0, EPS);
-        expectNear(hit.normal.x(), 1.0, EPS);
+        expectNear(hit.getNormal().x(), 1.0, EPS);
     });
 
     it("given_invalidBases_when_constructed_then_haveNoValidParameters", () => {
@@ -361,14 +361,14 @@ describe("PrismTest", () => {
         expect(isOuterLeafAdded).toBe(true);
         expect(isInnerLeafAdded).toBe(true);
         expect(solidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(result.boundaries.size()).toBe(4);
-        expectNear(result.boundaries.get(0).t, 3.0, EPS);
-        expectNear(result.boundaries.get(1).t, 4.0, EPS);
-        expectNear(result.boundaries.get(2).t, 6.0, EPS);
-        expectNear(result.boundaries.get(3).t, 7.0, EPS);
+        expect(result.getBoundaries().size()).toBe(4);
+        expectNear(result.getBoundaries().get(0).getT(), 3.0, EPS);
+        expectNear(result.getBoundaries().get(1).getT(), 4.0, EPS);
+        expectNear(result.getBoundaries().get(2).getT(), 6.0, EPS);
+        expectNear(result.getBoundaries().get(3).getT(), 7.0, EPS);
         expect(isHit).toBe(true);
         expectNear(hit.getHitDistance(), 1.0, EPS);
-        expect(hit.normal.x()).toBeLessThan(0.0);
+        expect(hit.getNormal().x()).toBeLessThan(0.0);
     });
 
     it("given_starPrism_when_exportedToBrep_then_isValidSolid", () => {
@@ -407,7 +407,7 @@ describe("PrismTest", () => {
         for (let i = 0; i < base.size(); i++) {
             const a = base.get(i);
             const b = base.get((i + 1) % base.size());
-            polygonArea += 0.5 * (a.x * b.y - b.x * a.y);
+            polygonArea += 0.5 * (a.x() * b.y() - b.x() * a.y());
         }
         expect(isTriangulated).toBe(10);
         expect(triangles.size()).toBe(30);
@@ -415,7 +415,7 @@ describe("PrismTest", () => {
             const a = base.get(triangles.get(i));
             const b = base.get(triangles.get(i + 1));
             const c = base.get(triangles.get(i + 2));
-            const area = 0.5 * ((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y));
+            const area = 0.5 * ((b.x() - a.x()) * (c.y() - a.y()) - (c.x() - a.x()) * (b.y() - a.y()));
             expect(area).toBeGreaterThan(0.0);
             trianglesArea += area;
         }

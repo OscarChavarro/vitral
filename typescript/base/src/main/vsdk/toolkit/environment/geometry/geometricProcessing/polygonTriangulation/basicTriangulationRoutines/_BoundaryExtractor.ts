@@ -20,11 +20,11 @@ export class _BoundaryExtractor {
     private constructor() {}
 
     private static insertContours(polygon: Polygon2D, arrangement: _ConstrainedTriangulationPlus2): void {
-        for (const contour of polygon.loops) {
-            const loop = contour.vertices;
+        for (const contour of polygon.getLoops()) {
+            const loop = contour.getVertices();
             const handles: _DelaunayMeshVertexBase2[] = [];
             for (const vertex of loop) {
-                handles.push(arrangement.insert(new Vector2Dd(vertex.x, vertex.y)));
+                handles.push(arrangement.insert(new Vector2Dd(vertex.getX(), vertex.getY())));
             }
             for (let j = 0; j < handles.length; ++j) {
                 const next = handles[(j + 1) % handles.length]!;
@@ -43,8 +43,8 @@ export class _BoundaryExtractor {
         if (!arrangement.isConstrained(edge)) {
             return false;
         }
-        const a = edge.first.vertex(_TriangulationCwCcw2.ccw(edge.second));
-        const b = edge.first.vertex(_TriangulationCwCcw2.cw(edge.second));
+        const a = edge.getFirst()!.vertex(_TriangulationCwCcw2.ccw(edge.getSecond()!));
+        const b = edge.getFirst()!.vertex(_TriangulationCwCcw2.cw(edge.getSecond()!));
         return arrangement.numberOfEnclosingConstraints(a, b) % 2 === 1;
     }
 
@@ -60,8 +60,8 @@ export class _BoundaryExtractor {
             if (_BoundaryExtractor.isBoundary(arrangement, edge)) {
                 boundary.push(
                     new _BoundaryEdge(
-                        edge.first.vertex(_TriangulationCwCcw2.ccw(edge.second)).point(),
-                        edge.first.vertex(_TriangulationCwCcw2.cw(edge.second)).point(),
+                        edge.getFirst()!.vertex(_TriangulationCwCcw2.ccw(edge.getSecond()!)).point(),
+                        edge.getFirst()!.vertex(_TriangulationCwCcw2.cw(edge.getSecond()!)).point(),
                     ),
                 );
             }

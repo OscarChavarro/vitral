@@ -39,10 +39,10 @@ describe("VoxelVolumeTest", () => {
         // Assert
         expect(intersects).toBe(true);
         expectCloseTo(hit.getRay()!.getT(), 5.0, EPS);
-        expectCloseTo(hit.normal.x(), 0.0, EPS);
-        expectCloseTo(hit.normal.y(), 0.0, EPS);
-        expectCloseTo(hit.normal.z(), 1.0, EPS);
-        expectCloseTo(hit.point.z(), 0.0, EPS);
+        expectCloseTo(hit.getNormal().x(), 0.0, EPS);
+        expectCloseTo(hit.getNormal().y(), 0.0, EPS);
+        expectCloseTo(hit.getNormal().z(), 1.0, EPS);
+        expectCloseTo(hit.getPoint().z(), 0.0, EPS);
     });
 
     it("given_oneFilledVoxel_when_rayPassesBesideIt_then_missesTheVolume", () => {
@@ -71,7 +71,7 @@ describe("VoxelVolumeTest", () => {
         // Assert
         expect(intersects).toBe(true);
         expectCloseTo(hit.getRay()!.getT(), 4.0, EPS);
-        expectCloseTo(hit.normal.x(), -1.0, EPS);
+        expectCloseTo(hit.getNormal().x(), -1.0, EPS);
     });
 
     it("given_rayStartingInsideFilledVoxels_when_intersected_then_onlyEnteredVoxelsAreHit", () => {
@@ -90,7 +90,7 @@ describe("VoxelVolumeTest", () => {
         // Assert
         expect(intersects).toBe(true);
         expectCloseTo(hit.getRay()!.getT(), 1.25, EPS);
-        expectCloseTo(hit.normal.x(), -1.0, EPS);
+        expectCloseTo(hit.getNormal().x(), -1.0, EPS);
     });
 
     it("given_volumeBelowThreshold_when_intersected_then_missesTheVolume", () => {

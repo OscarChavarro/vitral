@@ -455,8 +455,8 @@ export class SubdividedBezierPatch extends Surface {
         let center: Vector3Dd[] = [new Vector3Dd()];
         let radiusSquared: number[] = [0];
         SubdividedBezierPatch.netSphere(net, center, radiusSquared);
-        this.nodes.get(index).center = center[0]!;
-        this.nodes.get(index).radiusSquared = radiusSquared[0]!;
+        this.nodes.get(index).setCenter(center[0]!);
+        this.nodes.get(index).setRadiusSquared(radiusSquared[0]!);
         let lowerLeft: Vector3Dd[][] = Array.from({ length: 4 }, () =>
             Array.from({ length: 4 }, () => new Vector3Dd()),
         );
@@ -472,11 +472,11 @@ export class SubdividedBezierPatch extends Surface {
         let children: number[] = [-1, -1, -1, -1];
         let count: number = 0;
         if (this.isFlatEnough(net) || (depth >= this.uSteps && depth >= this.vSteps)) {
-            this.nodes.get(index).leaf = true;
-            this.nodes.get(index).corners[0] = net[0]![0]!;
-            this.nodes.get(index).corners[1] = net[0]![3]!;
-            this.nodes.get(index).corners[2] = net[3]![3]!;
-            this.nodes.get(index).corners[3] = net[3]![0]!;
+            this.nodes.get(index).setLeaf(true);
+            this.nodes.get(index).getCorners()[0] = net[0]![0]!;
+            this.nodes.get(index).getCorners()[1] = net[0]![3]!;
+            this.nodes.get(index).getCorners()[2] = net[3]![3]!;
+            this.nodes.get(index).getCorners()[3] = net[3]![0]!;
             return index;
         }
         if (depth >= this.uSteps) {
@@ -499,9 +499,9 @@ export class SubdividedBezierPatch extends Surface {
             children[3] = this.buildTree(upperRight, depth + 1);
             count = 4;
         }
-        this.nodes.get(index).leaf = false;
-        this.nodes.get(index).childCount = count;
-        for (let i = 0; i < 4; i++) this.nodes.get(index).children[i] = children[i]!;
+        this.nodes.get(index).setLeaf(false);
+        this.nodes.get(index).setChildCount(count);
+        for (let i = 0; i < 4; i++) this.nodes.get(index).getChildren()[i] = children[i]!;
         return index;
     }
 
@@ -1003,12 +1003,12 @@ export class SubdividedBezierPatch extends Surface {
             return;
         }
         const node: SubdividedBezierPatchNode = this.nodes.get(index);
-        if (!SubdividedBezierPatch.rayMeetsSphere(origin, direction, node.center, node.radiusSquared)) {
+        if (!SubdividedBezierPatch.rayMeetsSphere(origin, direction, node.getCenter(), node.getRadiusSquared())) {
             return;
         }
-        if (!node.leaf) {
-            for (let i = 0; i < node.childCount; i++) {
-                this.walkTree(origin, direction, minimumDepth, node.children[i]!, hits);
+        if (!node.isLeaf()) {
+            for (let i = 0; i < node.getChildCount(); i++) {
+                this.walkTree(origin, direction, minimumDepth, node.getChildren()[i]!, hits);
             }
             return;
         }
@@ -1016,10 +1016,10 @@ export class SubdividedBezierPatch extends Surface {
             origin,
             direction,
             minimumDepth,
-            node.corners[0]!,
-            node.corners[1]!,
-            node.corners[2]!,
-            node.corners[3]!,
+            node.getCorners()[0]!,
+            node.getCorners()[1]!,
+            node.getCorners()[2]!,
+            node.getCorners()[3]!,
             hits,
         );
     }
@@ -1042,17 +1042,17 @@ export class SubdividedBezierPatch extends Surface {
             !Double.isFinite(d.y()) ||
             !Double.isFinite(d.z()) ||
             (d.x() === 0 && d.y() === 0 && d.z() === 0) ||
-            Double.isNaN(query.minT) ||
-            Double.isNaN(query.maxT) ||
-            query.minT > query.maxT
+            Double.isNaN(query.getMinT()) ||
+            Double.isNaN(query.getMaxT()) ||
+            query.getMinT() > query.getMaxT()
         )
             return RayFirstHitStatus.InvalidInput;
         // Hits behind the origin are not all reported, so the query must start
         // at or after it.
         if (
-            !(query.minT >= 0) ||
-            query.minimumChordSquared !== 0 ||
-            query.minimumExteriorApproach !== Double.NEGATIVE_INFINITY
+            !(query.getMinT() >= 0) ||
+            query.getMinimumChordSquared() !== 0 ||
+            query.getMinimumExteriorApproach() !== Double.NEGATIVE_INFINITY
         )
             return RayFirstHitStatus.Unsupported;
         let points: Vector3Dd[] = Array.from({ length: SubdividedBezierPatch.MAXIMUM_HITS }, () => new Vector3Dd());
@@ -1060,7 +1060,7 @@ export class SubdividedBezierPatch extends Surface {
         const found: number = this.intersectOriented(
             o,
             d,
-            query.minT,
+            query.getMinT(),
             0,
             SubdividedBezierPatch.MAXIMUM_HITS,
             depths,
@@ -1394,7 +1394,7 @@ export class SubdividedBezierPatch extends Surface {
         if (status !== RayFirstHitStatus.Hit) return status;
         let best: number = -1;
         for (let i = 0; i < count; i++) {
-            if (depths[i]! <= query.maxT && (best < 0 || depths[i]! < depths[best]!)) best = i;
+            if (depths[i]! <= query.getMaxT() && (best < 0 || depths[i]! < depths[best]!)) best = i;
         }
         if (best < 0) return RayFirstHitStatus.Miss;
         if (boundary !== null) boundary.assign(new RayBoundary(depths[best]!, this, false, best));
@@ -1404,11 +1404,11 @@ export class SubdividedBezierPatch extends Surface {
             if (hit.needsAnySurfaceData()) {
                 hit.beginDetailEvaluation();
                 if (hit.needsPoint()) {
-                    hit.point = ray.getOrigin().add(ray.getDirection().multiply(depths[best]!));
+                    hit.setPoint(ray.getOrigin().add(ray.getDirection().multiply(depths[best]!)));
                     hit.markDetailAvailable(RayHit.DETAIL_POINT);
                 }
                 if (hit.needsNormal()) {
-                    hit.normal = normals[best]!;
+                    hit.setNormal(normals[best]!);
                     hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
                 }
             }
@@ -1420,10 +1420,10 @@ export class SubdividedBezierPatch extends Surface {
         if (hit !== null) hit.clear();
         if (
             hit === null ||
-            boundary.geometry !== this ||
-            !Double.isFinite(boundary.t) ||
-            boundary.surfaceIndex < 0 ||
-            boundary.surfaceIndex >= SubdividedBezierPatch.MAXIMUM_HITS
+            boundary.getGeometry() !== this ||
+            !Double.isFinite(boundary.getT()) ||
+            boundary.getSurfaceIndex() < 0 ||
+            boundary.getSurfaceIndex() >= SubdividedBezierPatch.MAXIMUM_HITS
         )
             return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() !== 0) return RayFirstHitStatus.Unsupported;
@@ -1440,17 +1440,17 @@ export class SubdividedBezierPatch extends Surface {
         );
         const count: number = countH[0]!;
         if (status !== RayFirstHitStatus.Hit) return status;
-        const index: number = Math.trunc(boundary.surfaceIndex);
-        if (index >= count || depths[index] !== boundary.t) return RayFirstHitStatus.Indeterminate;
-        hit.setHitDistance(boundary.t);
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.t));
+        const index: number = Math.trunc(boundary.getSurfaceIndex());
+        if (index >= count || depths[index] !== boundary.getT()) return RayFirstHitStatus.Indeterminate;
+        hit.setHitDistance(boundary.getT());
+        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
         hit.beginDetailEvaluation();
         if (hit.needsPoint()) {
-            hit.point = ray.getOrigin().add(ray.getDirection().multiply(boundary.t));
+            hit.setPoint(ray.getOrigin().add(ray.getDirection().multiply(boundary.getT())));
             hit.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         if (hit.needsNormal()) {
-            hit.normal = boundary.normalReversed ? normals[index]!.multiply(-1.0) : normals[index]!;
+            hit.setNormal(boundary.isNormalReversed() ? normals[index]!.multiply(-1.0) : normals[index]!);
             hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
         return RayFirstHitStatus.Hit;
@@ -1469,7 +1469,7 @@ export class SubdividedBezierPatch extends Surface {
         let order: number[] = new Array<number>(SubdividedBezierPatch.MAXIMUM_HITS).fill(0);
         let sorted: number = 0;
         for (let i = 0; i < count; i++) {
-            if (depths[i]! > query.maxT) continue;
+            if (depths[i]! > query.getMaxT()) continue;
             let at: number = sorted;
             while (at > 0 && depths[order[at - 1]!]! > depths[i]!) {
                 order[at] = order[at - 1]!;
@@ -1480,7 +1480,7 @@ export class SubdividedBezierPatch extends Surface {
         }
         for (let i = 0; i < sorted; i++) {
             let event: RayCrossing = new RayCrossing(depths[order[i]!]!, this, RayCrossingKind.Unclassified);
-            event.surfaceIndex = order[i]!;
+            event.setSurfaceIndex(order[i]!);
             sink.crossing(event);
         }
         return RayCrossingSupport.Supported;
@@ -1506,7 +1506,7 @@ export class SubdividedBezierPatch extends Surface {
         if (hit === null) return;
         hit.beginDetailEvaluation();
         if (hit.needsPoint()) {
-            hit.point = ray.getOrigin().add(ray.getDirection().multiply(t));
+            hit.setPoint(ray.getOrigin().add(ray.getDirection().multiply(t)));
             hit.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         if (!hit.needsNormal()) return;
@@ -1526,7 +1526,7 @@ export class SubdividedBezierPatch extends Surface {
             if (best < 0 || JavaMath.abs(depths[i]! - t) < JavaMath.abs(depths[best]! - t)) best = i;
         }
         if (best >= 0 && JavaMath.abs(depths[best]! - t) <= 1.0e-6 * (1.0 + JavaMath.abs(t))) {
-            hit.normal = normals[best]!;
+            hit.setNormal(normals[best]!);
             hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }

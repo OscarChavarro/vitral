@@ -1,17 +1,49 @@
 export class KDTreeNode<T> {
-    public loson: KDTreeNode<T> | null = null;
-    public hison: KDTreeNode<T> | null = null;
-    public flags: number;
+    private loson: KDTreeNode<T> | null = null;
+    private hison: KDTreeNode<T> | null = null;
+    private rawFlags: number;
     public constructor(
-        public readonly data: T,
+        private readonly data: T,
         flags: number,
     ) {
-        this.flags = flags & 0xfff0;
+        this.rawFlags = flags & 0xfff0;
     }
     public discriminator(): number {
-        return this.flags & 0xf;
+        return this.rawFlags & 0xf;
     }
     public setDiscriminator(axis: number): void {
-        this.flags = (this.flags & 0xfff0) | axis;
+        this.rawFlags = (this.rawFlags & 0xfff0) | axis;
+    }
+
+    public getLoson(): KDTreeNode<T> | null {
+        return this.loson;
+    }
+
+    public setLoson(value: KDTreeNode<T> | null): void {
+        this.loson = value;
+    }
+
+    public getHison(): KDTreeNode<T> | null {
+        return this.hison;
+    }
+
+    public setHison(value: KDTreeNode<T> | null): void {
+        this.hison = value;
+    }
+
+    public getRawFlags(): number {
+        return this.rawFlags;
+    }
+
+    public getData(): T {
+        return this.data;
+    }
+
+    public setRawFlags(value: number): void {
+        this.rawFlags = value;
+    }
+
+    public getFlags(): number {
+        return this.rawFlags & 0xfff0;
     }
 }

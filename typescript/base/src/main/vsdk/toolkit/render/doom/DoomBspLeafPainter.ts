@@ -312,7 +312,7 @@ export class DoomBspLeafPainter {
         let maximumY = -Number.MAX_VALUE;
         for (let i = 0; i < boundary.getEdgeCount(); i++) {
             const corner = boundary.getEdgeStart(i);
-            const pixel = camera.projectPoint(new Vector3Dd(corner.x, corner.y, height));
+            const pixel = camera.projectPoint(new Vector3Dd(corner.x(), corner.y(), height));
             if (pixel === null) {
                 return false;
             }
@@ -333,7 +333,7 @@ export class DoomBspLeafPainter {
         text: string,
         color: ColorRgb,
     ): void {
-        const pixel = camera.projectPoint(new Vector3Dd(point.x, point.y, height));
+        const pixel = camera.projectPoint(new Vector3Dd(point.x(), point.y(), height));
         if (pixel !== null) {
             out.addOverlayLabel(
                 pixel.x(),
@@ -429,7 +429,9 @@ export class DoomBspLeafPainter {
     private static rightOf(start: Vector2Dd, end: Vector2Dd): Vector2Dd {
         const direction = end.subtract(start);
         const length = direction.length();
-        return length === 0.0 ? new Vector2Dd(0.0, 0.0) : new Vector2Dd(direction.y / length, -direction.x / length);
+        return length === 0.0
+            ? new Vector2Dd(0.0, 0.0)
+            : new Vector2Dd(direction.y() / length, -direction.x() / length);
     }
 
     private static startOf(map: DoomMap, lineSegment: number): Vector2Dd {

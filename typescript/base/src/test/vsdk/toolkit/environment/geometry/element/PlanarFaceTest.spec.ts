@@ -88,8 +88,8 @@ describe("PlanarFaceTest", () => {
 
             // Assert
             expectTrue(areInside);
-            expectNear(0.25, uv.x, 1e-5);
-            expectNear(0.375, uv.y, 1e-5);
+            expectNear(0.25, uv.x(), 1e-5);
+            expectNear(0.375, uv.y(), 1e-5);
         }
     });
 
@@ -131,8 +131,8 @@ describe("PlanarFaceTest", () => {
         expectNear(2.0, top.x(), 1e-5);
         expectNear(h, middle.y(), 1e-5);
         expectTrue(areParametersFound);
-        expectNear(0.3, uv.x, 1e-5);
-        expectNear(0.6, uv.y, 1e-5);
+        expectNear(0.3, uv.x(), 1e-5);
+        expectNear(0.6, uv.y(), 1e-5);
     });
 
     it("rayHit", () => {
@@ -155,8 +155,8 @@ describe("PlanarFaceTest", () => {
         expectEq(PlanarFace.Side.FRONT, firstSide);
         expectFloatEq(2.0, t);
         expectTrue(areInside);
-        expectNear(0.5, uv.x, 1e-6);
-        expectNear(0.25, uv.y, 1e-6);
+        expectNear(0.5, uv.x(), 1e-6);
+        expectNear(0.25, uv.y(), 1e-6);
 
         expectEq(PlanarFace.Side.BACK, secondSide);
         expectEq(PlanarFace.Side.PARALLEL, thirdSide);

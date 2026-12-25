@@ -55,8 +55,8 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
     function loopSizes(face: _PolyhedralBoundedSolidFace): number[] {
         const sizes: number[] = [];
         let i: number;
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            sizes.push(face.boundariesList.get(i)!.halfEdgesList.size());
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            sizes.push(face.getBoundariesList().get(i)!.getHalfEdgesList().size());
         }
         return sizes;
     }
@@ -70,17 +70,17 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
         let i: number;
         for (i = 0; i < solid.getVerticesList().size(); i++) {
             const vertex = solid.getVerticesList().get(i)!;
-            const he = vertex.emanatingHalfEdge;
+            const he = vertex.getEmanatingHalfEdge();
             if (he === null) {
-                report += " v" + vertex.id + ":null";
+                report += " v" + vertex.getId() + ":null";
                 continue;
             }
-            if (he.startingVertex !== vertex) {
-                report += " v" + vertex.id + ":wrongStart";
+            if (he.getStartingVertex() !== vertex) {
+                report += " v" + vertex.getId() + ":wrongStart";
             }
-            const parentLoop = he.parentLoop as typeof he.parentLoop | null;
-            if (parentLoop === null || !parentLoop.halfEdgesList.locateWindowAtElem(he)) {
-                report += " v" + vertex.id + ":notInLoop";
+            const parentLoop = he.getParentLoop() as ReturnType<typeof he.getParentLoop> | null;
+            if (parentLoop === null || !parentLoop.getHalfEdgesList().locateWindowAtElem(he)) {
+                report += " v" + vertex.getId() + ":notInLoop";
             }
         }
         return report;
@@ -95,7 +95,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
     it("given_strutKilledBackToSkeleton_when_newStrutIsAdded_then_loopTraversalVisitsBothHalfEdges", () => {
         // 1. Arrange
         const solid = createSkeletalSolid();
-        const loop = solid.findFace(1)!.boundariesList.get(0)!;
+        const loop = solid.findFace(1)!.getBoundariesList().get(0)!;
         PolyhedralBoundedSolidEulerOperators.smev(solid, 1, 1, 2, new Vector3Dd(1.0, 0.0, 0.0));
         const back = loop.halfEdgeVertices(2, 1)!;
         PolyhedralBoundedSolidEulerOperators.lkev(solid, back, back.mirrorHalfEdge());
@@ -104,9 +104,9 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
         PolyhedralBoundedSolidEulerOperators.smev(solid, 1, 1, 3, new Vector3Dd(0.0, 1.0, 0.0));
 
         // Assert
-        const first = loop.halfEdgesList.get(0)!;
-        const second = loop.halfEdgesList.get(1)!;
-        expect(loop.halfEdgesList.size()).toBe(2);
+        const first = loop.getHalfEdgesList().get(0)!;
+        const second = loop.getHalfEdgesList().get(1)!;
+        expect(loop.getHalfEdgesList().size()).toBe(2);
 
         // Action
         const firstNextValue = first.next();
@@ -139,7 +139,7 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
 
         // Assert
         expect(solid.getEdgesList().size()).toBe(edgeCount - 1);
-        expect(face.boundariesList.size()).toBe(2);
+        expect(face.getBoundariesList().size()).toBe(2);
 
         // Action
         const sorted = loopSizes(face)
@@ -166,12 +166,12 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
         // Action
         PolyhedralBoundedSolidEulerOperators.lmekr(
             solid,
-            face.boundariesList.get(0)!.halfEdgeVertices(1, 2)!,
-            face.boundariesList.get(1)!.boundaryStartHalfEdge!,
+            face.getBoundariesList().get(0)!.halfEdgeVertices(1, 2)!,
+            face.getBoundariesList().get(1)!.getBoundaryStartHalfEdge()!,
         );
 
         // Assert
-        expect(face.boundariesList.size()).toBe(1);
+        expect(face.getBoundariesList().size()).toBe(1);
         expect(describeBrokenEmanatingReferences(solid)).toBe("");
     });
 
@@ -186,17 +186,17 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
         const solid = createSquareLaminaWithStrut();
         const face = solid.findFace(1)!;
         const he = face.findHalfEdge(2);
-        const oldLoopSize = face.boundariesList.get(0)!.halfEdgesList.size();
+        const oldLoopSize = face.getBoundariesList().get(0)!.getHalfEdgesList().size();
 
         // Action
         const newFace = PolyhedralBoundedSolidEulerOperators.lmef(solid, he, he, 9);
 
         // Assert
-        const newLoop = newFace!.boundariesList.get(0)!;
+        const newLoop = newFace!.getBoundariesList().get(0)!;
         expect(newFace).not.toBeNull();
-        expect(newLoop.halfEdgesList.size()).toBe(1);
-        expect(newLoop.boundaryStartHalfEdge!.parentLoop).toBe(newLoop);
-        expect(face.boundariesList.get(0)!.halfEdgesList.size()).toBe(oldLoopSize + 1);
+        expect(newLoop.getHalfEdgesList().size()).toBe(1);
+        expect(newLoop.getBoundaryStartHalfEdge()!.getParentLoop()).toBe(newLoop);
+        expect(face.getBoundariesList().get(0)!.getHalfEdgesList().size()).toBe(oldLoopSize + 1);
     });
 
     /**
@@ -209,8 +209,8 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
         // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const face = solid.getPolygonsList().get(0)!;
-        const he = face.boundariesList.get(0)!.boundaryStartHalfEdge!;
-        const baseVertexId = he.startingVertex.id;
+        const he = face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
+        const baseVertexId = he.getStartingVertex().getId();
 
         // Action
         PolyhedralBoundedSolidEulerOperators.lmev(solid, he, he, 99, new Vector3Dd(0.0, 0.0, -0.5));
@@ -241,8 +241,8 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
     it("given_halfEdgesFromDifferentLoops_when_lmef_then_operationIsRejectedWithoutSideEffects", () => {
         // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
-        const he1 = solid.getPolygonsList().get(0)!.boundariesList.get(0)!.boundaryStartHalfEdge;
-        const he2 = solid.getPolygonsList().get(1)!.boundariesList.get(0)!.boundaryStartHalfEdge;
+        const he1 = solid.getPolygonsList().get(0)!.getBoundariesList().get(0)!.getBoundaryStartHalfEdge();
+        const he2 = solid.getPolygonsList().get(1)!.getBoundariesList().get(0)!.getBoundaryStartHalfEdge();
 
         // Action
         const newFace = PolyhedralBoundedSolidEulerOperators.lmef(solid, he1, he2, 50);
@@ -267,10 +267,10 @@ describe("PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest", () => {
         PolyhedralBoundedSolidEulerOperators.lkemr(solid, face.findHalfEdge(1, 5), face.findHalfEdge(5, 1));
 
         // Assert
-        const ring = face.boundariesList.get(1)!;
-        expect(face.boundariesList.size()).toBe(2);
-        expect(ring.halfEdgesList.size()).toBe(1);
-        expect(ring.boundaryStartHalfEdge!.parentEdge).toBeNull();
-        expect(ring.boundaryStartHalfEdge!.startingVertex.id).toBe(5);
+        const ring = face.getBoundariesList().get(1)!;
+        expect(face.getBoundariesList().size()).toBe(2);
+        expect(ring.getHalfEdgesList().size()).toBe(1);
+        expect(ring.getBoundaryStartHalfEdge()!.getParentEdge()).toBeNull();
+        expect(ring.getBoundaryStartHalfEdge()!.getStartingVertex().getId()).toBe(5);
     });
 });

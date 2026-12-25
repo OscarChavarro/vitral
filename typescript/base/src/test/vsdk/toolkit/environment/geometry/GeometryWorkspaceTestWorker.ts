@@ -32,8 +32,8 @@ export class GeometryWorkspaceTestWorker implements Runnable {
                 this.workspace.hitResult().getHitDistance() !== 1 ||
                 this.sphere.classifyRay(ray, new RayCrossingQuery(0, 4), this.workspace.solidResult()) !==
                     RaySolidQueryStatus.Supported ||
-                this.workspace.solidResult().boundaries.size() !== 2 ||
-                this.workspace.solidResult().boundaries.get(1)!.t !== 2
+                this.workspace.solidResult().getBoundaries().size() !== 2 ||
+                this.workspace.solidResult().getBoundaries().get(1)!.getT() !== 2
             ) {
                 this.success = false;
                 return;
@@ -48,6 +48,6 @@ export class GeometryWorkspaceTestWorker implements Runnable {
     // The C++ port returns the boundary array storage pointer; the list
     // object identifies that storage here.
     public boundaryStorage(): ArrayList<RaySolidBoundary> {
-        return this.workspace.solidResult().boundaries;
+        return this.workspace.solidResult().getBoundaries();
     }
 }

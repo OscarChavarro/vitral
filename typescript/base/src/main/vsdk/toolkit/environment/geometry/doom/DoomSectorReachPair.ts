@@ -118,10 +118,10 @@ export class DoomSectorReachPair {
             for (let i = 0; i < polygon.size(); i++) {
                 const a = polygon.get(i);
                 const b = polygon.get((i + 1) % polygon.size());
-                const cross = a.x * b.y - b.x * a.y;
+                const cross = a.x() * b.y() - b.x() * a.y();
                 area += cross;
-                x += (a.x + b.x) * cross;
-                y += (a.y + b.y) * cross;
+                x += (a.x() + b.x()) * cross;
+                y += (a.y() + b.y()) * cross;
             }
         }
         if (Math.abs(area) > 1.0e-9) {
@@ -155,6 +155,6 @@ export class DoomSectorReachPair {
     private static columnOf(sector: number, center: Vector2Dd, height: number): DoomMapVertexColumn {
         const heights = new ArrayList<number>();
         heights.add(height);
-        return new DoomMapVertexColumn(sector, new Vector2Di(Math.round(center.x), Math.round(center.y)), heights);
+        return new DoomMapVertexColumn(sector, new Vector2Di(Math.round(center.x()), Math.round(center.y())), heights);
     }
 }

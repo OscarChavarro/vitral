@@ -246,11 +246,11 @@ export class PolyhedralBoundedSolidValidationEngine {
         const n = a.getVerticesList().size();
         const matched: boolean[] = new Array<boolean>(n).fill(false);
         for (let i = 0; i < n; i++) {
-            const pa = a.getVerticesList().get(i)!.position;
+            const pa = a.getVerticesList().get(i)!.getPosition();
             let found = false;
             for (let j = 0; j < n; j++) {
                 if (matched[j]) continue;
-                const pb = b.getVerticesList().get(j)!.position;
+                const pb = b.getVerticesList().get(j)!.getPosition();
                 if (
                     Math.abs(pa.x() - pb.x()) <= tolerance &&
                     Math.abs(pa.y() - pb.y()) <= tolerance &&

@@ -58,7 +58,10 @@ export class Matrix2x2 extends FundamentalEntity {
     public transformPoint(p: Vector2Dd): Vector2Dd {
         const m = this.m,
             t = this.t;
-        return new Vector2Dd(m[0]![0]! * p.x + m[0]![1]! * p.y + t[0]!, m[1]![0]! * p.x + m[1]![1]! * p.y + t[1]!);
+        return new Vector2Dd(
+            m[0]![0]! * p.x() + m[0]![1]! * p.y() + t[0]!,
+            m[1]![0]! * p.x() + m[1]![1]! * p.y() + t[1]!,
+        );
     }
 
     /**

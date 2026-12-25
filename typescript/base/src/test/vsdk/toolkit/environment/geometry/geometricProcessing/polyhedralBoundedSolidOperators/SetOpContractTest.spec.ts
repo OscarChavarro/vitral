@@ -194,10 +194,16 @@ describe("SetOpContractTest", () => {
         // 1. Arrange
         const warped = new OrientedBox(1, 1, 1, translation(0, 0, 0)).toSolid();
         const box = new OrientedBox(1, 1, 1, translation(0.3, 0.2, 0.1)).toSolid();
-        warped.getVerticesList().get(0)!.position = warped
+        warped
             .getVerticesList()
             .get(0)!
-            .position.add(new Vector3Dd(0.1, 0.2, 0.3));
+            .setPosition(
+                warped
+                    .getVerticesList()
+                    .get(0)!
+                    .getPosition()
+                    .add(new Vector3Dd(0.1, 0.2, 0.3)),
+            );
 
         // Action / Assert
         expect(() => PolyhedralBoundedSolidModeler.setOp(warped, box, PolyhedralBoundedSolidModeler.UNION)).toThrow(

@@ -268,7 +268,7 @@ export abstract class _MesherLevel<
 
             if (!this.isToBeRefinedEmpty() && geom.equals(this.geometryImpl(this.getNextElement()))) {
                 const next = this.refinementPoint(this.getNextElement());
-                if (p.x === next.x && p.y === next.y) {
+                if (p.x() === next.x() && p.y() === next.y()) {
                     // Stop to avoid an infinite loop
                     throw new VSDKFatalException(
                         "_MesherLevel::tryToRefineElement(): " +

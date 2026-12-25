@@ -75,19 +75,21 @@ export class ParallelHiddenLineBlockRenderer {
             new Calligraphic2DBuffer(2 * edges),
             new Calligraphic2DBuffer(2 * edges),
         );
-        output.edgeDumps = generation.collectDiagnostics ? new ArrayList<HiddenLineRenderer.AppelEdgeDump>() : null;
-        output.debugMessages = new ArrayList<string>();
+        output.setEdgeDumps(
+            generation.isCollectDiagnostics() ? new ArrayList<HiddenLineRenderer.AppelEdgeDump>() : null,
+        );
+        output.setDebugMessages(new ArrayList<string>());
         HiddenLineRenderer.processEdgeRange(generation, request.firstEdge, request.endEdge, output);
 
         const debugMessages: string[] = [];
-        for (let i = 0; i < output.debugMessages.size(); i++) {
-            debugMessages.push(output.debugMessages.get(i));
+        for (let i = 0; i < output.getDebugMessages()!.size(); i++) {
+            debugMessages.push(output.getDebugMessages()!.get(i));
         }
         return {
-            visibleContourLines: packHiddenLineLines(output.visibleContourLines),
-            visibleNonContourLines: packHiddenLineLines(output.visibleNonContourLines),
-            hiddenLines: packHiddenLineLines(output.hiddenLines),
-            edgeDumps: output.edgeDumps === null ? null : encodeHiddenLineDumps(output.edgeDumps),
+            visibleContourLines: packHiddenLineLines(output.getVisibleContourLines()),
+            visibleNonContourLines: packHiddenLineLines(output.getVisibleNonContourLines()),
+            hiddenLines: packHiddenLineLines(output.getHiddenLines()),
+            edgeDumps: output.getEdgeDumps() === null ? null : encodeHiddenLineDumps(output.getEdgeDumps()!),
             debugMessages,
             visibleFreeLines: null,
             hiddenFreeLines: null,
@@ -139,11 +141,11 @@ export class ParallelHiddenLineBlockRenderer {
             frame.collectDiagnostics,
         );
         // The caller's debugging edge, not the one of this realm
-        generation.debugEdgeIndex = frame.debugEdgeIndex;
-        if (!generation.onlyPolyhedralBoundedSolids || generation.cache.size() !== frame.numberOfEdges) {
+        generation.setDebugEdgeIndex(frame.debugEdgeIndex);
+        if (!generation.isOnlyPolyhedralBoundedSolids() || generation.getCache().size() !== frame.numberOfEdges) {
             throw new IllegalStateException(
                 "The worker prepared " +
-                    generation.cache.size() +
+                    generation.getCache().size() +
                     " edges where the caller prepared " +
                     frame.numberOfEdges,
             );

@@ -55,11 +55,11 @@ describe("SubdividedBezierPatchTest", () => {
                     k + " " + s,
                 );
                 const exact: number = patch.evaluate(x / 3, y / 3).z();
-                expectNear(hit.point.z(), exact, 0.02, k + " " + s);
+                expectNear(hit.getPoint().z(), exact, 0.02, k + " " + s);
                 // Normals face the u x v side, here +z; the PovRay smooth
                 // interpolation can tilt them far from the surface normal.
-                expectGt(hit.normal.z(), kinds[k] === BezierPatchSubdivision.SmoothGrid ? 0.0 : 0.5, k + " " + s);
-                expectNear(hit.normal.length(), 1, 1e-9);
+                expectGt(hit.getNormal().z(), kinds[k] === BezierPatchSubdivision.SmoothGrid ? 0.0 : 0.5, k + " " + s);
+                expectNear(hit.getNormal().length(), 1, 1e-9);
             }
         }
     });

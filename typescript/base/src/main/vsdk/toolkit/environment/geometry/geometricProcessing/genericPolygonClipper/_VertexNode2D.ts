@@ -3,11 +3,11 @@ import { _DoubleLinkedListNode } from "./_DoubleLinkedListNode.js";
 
 /** Mutable clipping vertex, including the cross-polygon intersection link. */
 export class _VertexNode2D {
-    public x: number;
-    public y: number;
-    public color: ColorRgb;
-    public flags: number;
-    public pairNode: _DoubleLinkedListNode<_VertexNode2D> | null;
+    private x: number;
+    private y: number;
+    private color: ColorRgb;
+    private flags: number;
+    private pairNode: _DoubleLinkedListNode<_VertexNode2D> | null;
 
     public constructor();
     public constructor(x: number, y: number);
@@ -27,5 +27,33 @@ export class _VertexNode2D {
         this.color = r === undefined ? new ColorRgb() : new ColorRgb(r, g!, blue!);
         this.flags = 0;
         this.pairNode = null;
+    }
+
+    public getX(): number {
+        return this.x;
+    }
+
+    public getY(): number {
+        return this.y;
+    }
+
+    public getColor(): ColorRgb {
+        return this.color;
+    }
+
+    public getFlags(): number {
+        return this.flags;
+    }
+
+    public setFlags(value: number): void {
+        this.flags = value;
+    }
+
+    public getPairNode(): _DoubleLinkedListNode<_VertexNode2D> | null {
+        return this.pairNode;
+    }
+
+    public setPairNode(value: _DoubleLinkedListNode<_VertexNode2D> | null): void {
+        this.pairNode = value;
     }
 }

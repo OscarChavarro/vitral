@@ -24,9 +24,9 @@ import { HtmlMenuBar, HtmlPopupMenu } from "./HtmlMenus.js";
 A menu with its title (Swing's `JMenu`), as built by `buildPopupMenu`.
 */
 export class HtmlMenu {
-    public readonly text: string;
-    public mnemonic: string;
-    public readonly popup: HtmlPopupMenu;
+    private readonly text: string;
+    private mnemonic: string;
+    private readonly popup: HtmlPopupMenu;
 
     public constructor(text: string, popup: HtmlPopupMenu) {
         this.text = text;
@@ -40,6 +40,18 @@ export class HtmlMenu {
     public setMnemonic(mnemonic: string): void {
         this.mnemonic = mnemonic;
     }
+
+    public getText(): string {
+        return this.text;
+    }
+
+    public getMnemonic(): string {
+        return this.mnemonic;
+    }
+
+    public getPopup(): HtmlPopupMenu {
+        return this.popup;
+    }
 }
 
 /**
@@ -47,11 +59,51 @@ Placement of a component in a grid (the part of Swing's `GridBagConstraints`
 the configurations below use).
 */
 export class HtmlGridConstraints {
-    public gridx: number = 0;
-    public gridy: number = 0;
-    public gridwidth: number = 1;
-    public gridheight: number = 1;
-    public center: boolean = false;
+    private gridx: number = 0;
+    private gridy: number = 0;
+    private gridwidth: number = 1;
+    private gridheight: number = 1;
+    private center: boolean = false;
+
+    public getGridx(): number {
+        return this.gridx;
+    }
+
+    public setGridx(value: number): void {
+        this.gridx = value;
+    }
+
+    public getGridy(): number {
+        return this.gridy;
+    }
+
+    public setGridy(value: number): void {
+        this.gridy = value;
+    }
+
+    public getGridwidth(): number {
+        return this.gridwidth;
+    }
+
+    public setGridwidth(value: number): void {
+        this.gridwidth = value;
+    }
+
+    public getGridheight(): number {
+        return this.gridheight;
+    }
+
+    public setGridheight(value: number): void {
+        this.gridheight = value;
+    }
+
+    public isCenter(): boolean {
+        return this.center;
+    }
+
+    public setCenter(value: boolean): void {
+        this.center = value;
+    }
 }
 
 /**
@@ -98,7 +150,7 @@ export class HtmlGuiRenderer {
         const menu: WidgetMenu | null = context.getPopup(name);
 
         if (menu === null) {
-            widgetPopup.popup.addItem("Popup menu not found on GUI", "\0", (): void => {});
+            widgetPopup.getPopup().addItem("Popup menu not found on GUI", "\0", (): void => {});
         } else {
             const children: WidgetMenuElement[] = menu.getChildren();
 
@@ -110,14 +162,16 @@ export class HtmlGuiRenderer {
                         element.getName(),
                         executor,
                     );
-                    widgetPopup.popup.addSubmenu(widgetSubmenu.text, widgetSubmenu.mnemonic, widgetSubmenu.popup);
+                    widgetPopup
+                        .getPopup()
+                        .addSubmenu(widgetSubmenu.getText(), widgetSubmenu.getMnemonic(), widgetSubmenu.getPopup());
                 } else if (element instanceof WidgetMenuItem) {
                     if (element.isSeparator()) {
-                        widgetPopup.popup.addSeparator();
+                        widgetPopup.getPopup().addSeparator();
                     } else {
                         const commandName: string = element.getCommandName();
                         const mnemonic: string = HtmlGuiRenderer.convertMnemonic2Swing(element.getMnemonic());
-                        widgetPopup.popup.addItem(element.getName(), mnemonic, (): void => {
+                        widgetPopup.getPopup().addItem(element.getName(), mnemonic, (): void => {
                             // SwingEventListener: the event carries the command name
                             executor.actionPerformed(new HtmlActionEvent(widgetPopup, 1, commandName));
                         });
@@ -253,7 +307,7 @@ export class HtmlGuiRenderer {
                     if (mnemonic !== "\0") {
                         widgetPopup.setMnemonic(mnemonic);
                     }
-                    widgetMenubar.addMenu(widgetPopup.text, widgetPopup.mnemonic, widgetPopup.popup);
+                    widgetMenubar.addMenu(widgetPopup.getText(), widgetPopup.getMnemonic(), widgetPopup.getPopup());
                 }
             }
         }
@@ -382,9 +436,9 @@ export class HtmlGuiRenderer {
     }
 
     private static place(panel: HTMLElement, component: HTMLElement, cons: HtmlGridConstraints): void {
-        component.style.gridColumn = cons.gridx + 1 + " / span " + cons.gridwidth;
-        component.style.gridRow = cons.gridy + 1 + " / span " + cons.gridheight;
-        if (cons.center) {
+        component.style.gridColumn = cons.getGridx() + 1 + " / span " + cons.getGridwidth();
+        component.style.gridRow = cons.getGridy() + 1 + " / span " + cons.getGridheight();
+        if (cons.isCenter()) {
             component.style.justifySelf = "center";
             component.style.alignSelf = "center";
         }
@@ -399,12 +453,12 @@ export class HtmlGuiRenderer {
         gridy: number,
         center: boolean = false,
     ): void {
-        cons.gridx = gridx;
-        cons.gridy = gridy;
-        cons.gridwidth = 1;
-        cons.gridheight = 1;
+        cons.setGridx(gridx);
+        cons.setGridy(gridy);
+        cons.setGridwidth(1);
+        cons.setGridheight(1);
         if (center) {
-            cons.center = true;
+            cons.setCenter(true);
         }
         HtmlGuiRenderer.place(panel, component, cons);
     }
@@ -531,7 +585,7 @@ export class HtmlGuiRenderer {
         }
         if (d.isCollapsable()) {
             const pan: HtmlCollapsablePanel = new HtmlCollapsablePanel(d.getName() ?? "", panel);
-            return pan.element;
+            return pan.getElement();
         }
         return panel;
     }

@@ -1,6 +1,6 @@
 export class BalancedKDTreeNode<T> {
     public constructor(
-        public readonly data: T,
+        private readonly data: T,
         private nodeFlags: number,
     ) {}
     public discriminator(): number {
@@ -11,5 +11,9 @@ export class BalancedKDTreeNode<T> {
     }
     public setDiscriminator(axis: number): void {
         this.nodeFlags = (this.nodeFlags & 0xfff0) | axis;
+    }
+
+    public getData(): T {
+        return this.data;
     }
 }

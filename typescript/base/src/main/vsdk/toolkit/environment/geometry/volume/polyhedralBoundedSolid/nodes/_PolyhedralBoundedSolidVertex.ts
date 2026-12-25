@@ -34,15 +34,15 @@ export class _PolyhedralBoundedSolidVertex extends FundamentalEntity implements 
     }
 
     /// Defined as presented in [MANT1988].10.2.1
-    public id!: number;
+    private id!: number;
 
     /// Defined as presented in [MANT1988].10.2.1
-    public position!: Vector3Dd;
+    private position!: Vector3Dd;
 
     /// Defined as presented in [MANT1988].10.2.2
-    public emanatingHalfEdge!: _PolyhedralBoundedSolidHalfEdge | null;
+    private emanatingHalfEdge!: _PolyhedralBoundedSolidHalfEdge | null;
 
-    public debugColor!: ColorRgb;
+    private debugColor!: ColorRgb;
 
     //=================================================================
     public constructor(parentSolid: PolyhedralBoundedSolid, position: Vector3Dd, id: number) {
@@ -64,8 +64,40 @@ export class _PolyhedralBoundedSolidVertex extends FundamentalEntity implements 
         if (this.emanatingHalfEdge === null) {
             msg = msg + "No associated half-edge.";
         } else {
-            msg = msg + "H.E. " + this.emanatingHalfEdge.id;
+            msg = msg + "H.E. " + this.emanatingHalfEdge.getId();
         }
         return msg;
+    }
+
+    public getId(): number {
+        return this.id;
+    }
+
+    public setId(value: number): void {
+        this.id = value;
+    }
+
+    public getPosition(): Vector3Dd {
+        return this.position;
+    }
+
+    public setPosition(value: Vector3Dd): void {
+        this.position = value;
+    }
+
+    public getEmanatingHalfEdge(): _PolyhedralBoundedSolidHalfEdge | null {
+        return this.emanatingHalfEdge;
+    }
+
+    public setEmanatingHalfEdge(value: _PolyhedralBoundedSolidHalfEdge | null): void {
+        this.emanatingHalfEdge = value;
+    }
+
+    public getDebugColor(): ColorRgb {
+        return this.debugColor;
+    }
+
+    public setDebugColor(value: ColorRgb): void {
+        this.debugColor = value;
     }
 }

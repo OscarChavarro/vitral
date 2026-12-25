@@ -96,7 +96,7 @@ export class PolyhedralBoundedSolid extends Solid {
 
         for (i = 0; i < this.polygonsList.size(); i++) {
             face = this.polygonsList.get(i)!;
-            if (face.id === id) {
+            if (face.getId() === id) {
                 return face;
             }
         }
@@ -114,7 +114,7 @@ export class PolyhedralBoundedSolid extends Solid {
 
         for (i = 0; i < this.verticesList.size(); i++) {
             v = this.verticesList.get(i)!;
-            if (v.id === id) {
+            if (v.getId() === id) {
                 return v;
             }
         }
@@ -311,9 +311,9 @@ export class PolyhedralBoundedSolid extends Solid {
         const projectedPoint2D = new Vertex2D(projectedPoint.x(), projectedPoint.y());
         insideLoopCount = 0;
 
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            const loop = face.boundariesList.get(i)!;
-            let he = loop.boundaryStartHalfEdge;
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop = face.getBoundariesList().get(i)!;
+            let he = loop.getBoundaryStartHalfEdge();
             let loopStatus: number;
 
             if (he === null) {
@@ -323,13 +323,13 @@ export class PolyhedralBoundedSolid extends Solid {
             const projectedLoopVertices: Vertex2D[] = [];
 
             do {
-                if (Vector3Dd.distance(point, he.startingVertex.position) < 2 * tolerance) {
+                if (Vector3Dd.distance(point, he.getStartingVertex().getPosition()) < 2 * tolerance) {
                     return Geometry.LIMIT;
                 }
                 if (
                     ComputationalGeometry.lineSegmentContainmentTest(
-                        he.startingVertex.position,
-                        he.next()!.startingVertex.position,
+                        he.getStartingVertex().getPosition(),
+                        he.next()!.getStartingVertex().getPosition(),
                         point,
                         tolerance,
                     ) === Geometry.LIMIT
@@ -337,7 +337,10 @@ export class PolyhedralBoundedSolid extends Solid {
                     return Geometry.LIMIT;
                 }
 
-                projectedPoint = PolyhedralBoundedSolid.dropCoordinate(he.startingVertex.position, dominantCoordinate);
+                projectedPoint = PolyhedralBoundedSolid.dropCoordinate(
+                    he.getStartingVertex().getPosition(),
+                    dominantCoordinate,
+                );
                 projectedLoopVertices.push(new Vertex2D(projectedPoint.x(), projectedPoint.y()));
                 he = he.next()!;
             } while (he !== start);
@@ -381,9 +384,9 @@ export class PolyhedralBoundedSolid extends Solid {
 
         for (i = 0; i < this.verticesList.size(); i++) {
             const v = this.verticesList.get(i)!;
-            const x = v.position.x();
-            const y = v.position.y();
-            const z = v.position.z();
+            const x = v.getPosition().x();
+            const y = v.getPosition().y();
+            const z = v.getPosition().z();
 
             if (x < minX) minX = x;
             if (y < minY) minY = y;
@@ -442,8 +445,8 @@ export class PolyhedralBoundedSolid extends Solid {
         //-----------------------------------------------------------------
         while (other.getPolygonsList().size() > 0) {
             f = other.getPolygonsList().get(0)!;
-            f.id += offsetFacesId;
-            if (f.id > this.maxFaceId) this.maxFaceId = f.id;
+            f.setId(f.getId() + offsetFacesId);
+            if (f.getId() > this.maxFaceId) this.maxFaceId = f.getId();
             this.polygonsList.add(f);
             other.getPolygonsList().remove(0);
         }
@@ -453,8 +456,8 @@ export class PolyhedralBoundedSolid extends Solid {
         }
         while (other.getVerticesList().size() > 0) {
             v = other.getVerticesList().get(0)!;
-            v.id += offsetVertexId;
-            if (v.id > this.maxVertexId) this.maxVertexId = v.id;
+            v.setId(v.getId() + offsetVertexId);
+            if (v.getId() > this.maxVertexId) this.maxVertexId = v.getId();
             this.verticesList.add(v);
             other.getVerticesList().remove(0);
         }
@@ -514,16 +517,16 @@ export class PolyhedralBoundedSolid extends Solid {
         let maxX = -Number.MAX_VALUE;
         let maxY = -Number.MAX_VALUE;
         let maxZ = -Number.MAX_VALUE;
-        for (let b = 0; b < face.boundariesList.size(); b++) {
-            const loop = face.boundariesList.get(b);
-            if (loop === null || loop.boundaryStartHalfEdge === null) {
+        for (let b = 0; b < face.getBoundariesList().size(); b++) {
+            const loop = face.getBoundariesList().get(b);
+            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
-            let he: _PolyhedralBoundedSolidHalfEdge | null = loop.boundaryStartHalfEdge;
+            let he: _PolyhedralBoundedSolidHalfEdge | null = loop.getBoundaryStartHalfEdge()!;
             const start = he;
             do {
-                if (he!.startingVertex !== null) {
-                    const q = he!.startingVertex.position;
+                if (he!.getStartingVertex() !== null) {
+                    const q = he!.getStartingVertex().getPosition();
                     if (q.x() < minX) minX = q.x();
                     if (q.y() < minY) minY = q.y();
                     if (q.z() < minZ) minZ = q.z();
@@ -791,18 +794,18 @@ export class PolyhedralBoundedSolid extends Solid {
         for (i = 0; i < this.polygonsList.size(); i++) {
             const face = this.polygonsList.get(i)!;
             msg += "  - " + face + "\n";
-            for (j = 0; j < face.boundariesList.size(); j++) {
+            for (j = 0; j < face.getBoundariesList().size(); j++) {
                 let he: _PolyhedralBoundedSolidHalfEdge | null;
 
                 msg += "    . Loop " + j + ", with half-edges: \n";
-                const loop: _PolyhedralBoundedSolidLoop = face.boundariesList.get(j)!;
+                const loop: _PolyhedralBoundedSolidLoop = face.getBoundariesList().get(j)!;
 
                 msg +=
                     "      | HeID  | StartVertex | End Vertex | nccw He | pccw He | parentEdge | mirror He | neighbor face\n";
                 msg +=
                     "      +-------+-------------+------------+---------+---------+------------+-----------+-------------+\n";
 
-                he = loop.boundaryStartHalfEdge;
+                he = loop.getBoundaryStartHalfEdge();
                 if (he === null) {
                     msg += "<Loop without starting half-edge!>\n";
                     continue;
@@ -818,24 +821,25 @@ export class PolyhedralBoundedSolid extends Solid {
 
                     msg +=
                         "      | " +
-                        this.intPreSpaces(he.id, 4) +
-                        (he === loop.boundaryStartHalfEdge ? "*" : " ") +
+                        this.intPreSpaces(he.getId(), 4) +
+                        (he === loop.getBoundaryStartHalfEdge() ? "*" : " ") +
                         " | " +
-                        this.intPreSpaces(he.startingVertex.id, 11) +
+                        this.intPreSpaces(he.getStartingVertex().getId(), 11) +
                         " | " +
-                        this.intPreSpaces(he.next()!.startingVertex.id, 10) +
+                        this.intPreSpaces(he.next()!.getStartingVertex().getId(), 10) +
                         " | " +
-                        this.intPreSpaces(he.next()!.id, 7) +
+                        this.intPreSpaces(he.next()!.getId(), 7) +
                         " | " +
-                        this.intPreSpaces(he.previous()!.id, 7) +
+                        this.intPreSpaces(he.previous()!.getId(), 7) +
                         " | ";
-                    msg += he.parentEdge !== null ? this.intPreSpaces(he.parentEdge.id, 10) : "    <null>";
+                    msg +=
+                        he.getParentEdge() !== null ? this.intPreSpaces(he.getParentEdge()!.getId(), 10) : "    <null>";
                     msg += " | ";
                     if (he.mirrorHalfEdge() !== null) {
                         msg +=
-                            this.intPreSpaces(he.mirrorHalfEdge()!.id, 9) +
+                            this.intPreSpaces(he.mirrorHalfEdge()!.getId(), 9) +
                             " | " +
-                            this.intPreSpaces(he.mirrorHalfEdge()!.parentLoop.parentFace.id, 11) +
+                            this.intPreSpaces(he.mirrorHalfEdge()!.getParentLoop().getParentFace().getId(), 11) +
                             " | ";
                     } else {
                         msg += " No Mirror Half Edge!   | ";

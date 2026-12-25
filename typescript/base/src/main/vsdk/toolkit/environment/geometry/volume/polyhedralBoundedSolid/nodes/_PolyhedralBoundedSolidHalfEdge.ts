@@ -25,18 +25,18 @@ not be used from outer classes.
 */
 export class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity implements ArrayLinkable {
     /// Defined as presented in [MANT1988].10.2.1
-    public parentLoop: _PolyhedralBoundedSolidLoop;
+    private parentLoop: _PolyhedralBoundedSolidLoop;
 
     /// Defined as presented in [MANT1988].10.2.2. Note that as commented in
     /// [MANT1988].10.2.2, this reference can be `null` in the special case
     /// of empty loops.
-    public parentEdge: _PolyhedralBoundedSolidEdge | null;
+    private parentEdge: _PolyhedralBoundedSolidEdge | null;
 
     /// Defined as presented in [MANT1988].10.2.1
-    public startingVertex: _PolyhedralBoundedSolidVertex;
+    private startingVertex: _PolyhedralBoundedSolidVertex;
 
     //
-    public id: number;
+    private id: number;
     private static currentId = 1;
 
     /// Place of this half-edge in `parentLoop.halfEdgesList`. It plays the
@@ -79,7 +79,7 @@ export class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity implement
     @return requested half edge
     */
     public previous(): _PolyhedralBoundedSolidHalfEdge | null {
-        return this.parentLoop.halfEdgesList.previousOf(this);
+        return this.parentLoop.getHalfEdgesList().previousOf(this);
     }
 
     /**
@@ -87,7 +87,7 @@ export class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity implement
     @return requested halfedge
     */
     public next(): _PolyhedralBoundedSolidHalfEdge | null {
-        return this.parentLoop.halfEdgesList.nextOf(this);
+        return this.parentLoop.getHalfEdgesList().nextOf(this);
     }
 
     /**
@@ -100,10 +100,10 @@ export class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity implement
     public mirrorHalfEdge(): _PolyhedralBoundedSolidHalfEdge | null {
         if (this.parentEdge === null) return null;
 
-        if (this === this.parentEdge.rightHalf) {
-            return this.parentEdge.leftHalf;
+        if (this === this.parentEdge.getRightHalf()) {
+            return this.parentEdge.getLeftHalf();
         }
-        return this.parentEdge.rightHalf;
+        return this.parentEdge.getRightHalf();
     }
 
     /**
@@ -117,24 +117,24 @@ export class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity implement
     if they are far away
     */
     public vertexPositionMatch(other: _PolyhedralBoundedSolidHalfEdge, tolerance: number): boolean {
-        return Vector3Dd.distance(this.startingVertex.position, other.startingVertex.position) <= tolerance;
+        return Vector3Dd.distance(this.startingVertex.getPosition(), other.startingVertex.getPosition()) <= tolerance;
     }
 
     public override toString(): string {
         let msg: string;
         msg = "HalfEdge id " + this.id + ". ";
 
-        msg = msg + "From vertex [" + this.startingVertex.id + "] ";
-        msg = msg + "to vertex [" + this.next()!.startingVertex.id + "]. ";
+        msg = msg + "From vertex [" + this.startingVertex.getId() + "] ";
+        msg = msg + "to vertex [" + this.next()!.startingVertex.getId() + "]. ";
 
-        msg += "Parent face [" + this.parentLoop.parentFace.id + "]. ";
+        msg += "Parent face [" + this.parentLoop.getParentFace().getId() + "]. ";
         if (this.parentEdge === null) {
             msg = msg + "<without parent edge>. ";
         } else {
-            msg = msg + "Parent edge " + this.parentEdge.id + " ";
-            if (this === this.parentEdge.leftHalf) {
+            msg = msg + "Parent edge " + this.parentEdge.getId() + " ";
+            if (this === this.parentEdge.getLeftHalf()) {
                 msg = msg + "(left)";
-            } else if (this === this.parentEdge.rightHalf) {
+            } else if (this === this.parentEdge.getRightHalf()) {
                 msg = msg + "(right)";
             } else {
                 msg = msg + "(INCONSISTENT!)";
@@ -143,5 +143,37 @@ export class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity implement
         }
         msg = msg + "Next halfedge: " + this.next()!.id + ".";
         return msg;
+    }
+
+    public getParentLoop(): _PolyhedralBoundedSolidLoop {
+        return this.parentLoop;
+    }
+
+    public setParentLoop(value: _PolyhedralBoundedSolidLoop): void {
+        this.parentLoop = value;
+    }
+
+    public getParentEdge(): _PolyhedralBoundedSolidEdge | null {
+        return this.parentEdge;
+    }
+
+    public setParentEdge(value: _PolyhedralBoundedSolidEdge | null): void {
+        this.parentEdge = value;
+    }
+
+    public getStartingVertex(): _PolyhedralBoundedSolidVertex {
+        return this.startingVertex;
+    }
+
+    public setStartingVertex(value: _PolyhedralBoundedSolidVertex): void {
+        this.startingVertex = value;
+    }
+
+    public getId(): number {
+        return this.id;
+    }
+
+    public setId(value: number): void {
+        this.id = value;
     }
 }

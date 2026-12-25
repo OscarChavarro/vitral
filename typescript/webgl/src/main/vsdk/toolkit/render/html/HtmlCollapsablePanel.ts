@@ -3,7 +3,7 @@ Port of `vsdk.toolkit.render.swing.CollapsablePanel`: a panel with a header
 that shows or hides its content when clicked.
 */
 export class HtmlCollapsablePanel {
-    public readonly element: HTMLDivElement;
+    private readonly element: HTMLDivElement;
     private readonly content: HTMLElement;
     private selected: boolean;
 
@@ -34,5 +34,9 @@ export class HtmlCollapsablePanel {
         this.selected = !this.selected;
         this.content.hidden = !this.selected;
         this.element.classList.toggle("vitral-collapsable-panel-open", this.selected);
+    }
+
+    public getElement(): HTMLDivElement {
+        return this.element;
     }
 }

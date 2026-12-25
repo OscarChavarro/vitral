@@ -5,10 +5,10 @@ Package-private in Java; TypeScript has no package visibility, so the class is
 exported but is not re-exported from the package index.
 */
 export class RenderContext {
-    public readonly localLightingEnabled: boolean;
-    public readonly textureEnabled: boolean;
-    public readonly bumpMappingEnabled: boolean;
-    public readonly localShader: Shader;
+    private readonly localLightingEnabled: boolean;
+    private readonly textureEnabled: boolean;
+    private readonly bumpMappingEnabled: boolean;
+    private readonly localShader: Shader;
 
     public constructor(
         localLightingEnabled: boolean,
@@ -20,5 +20,21 @@ export class RenderContext {
         this.textureEnabled = textureEnabled;
         this.bumpMappingEnabled = bumpMappingEnabled;
         this.localShader = localShader;
+    }
+
+    public isLocalLightingEnabled(): boolean {
+        return this.localLightingEnabled;
+    }
+
+    public isTextureEnabled(): boolean {
+        return this.textureEnabled;
+    }
+
+    public isBumpMappingEnabled(): boolean {
+        return this.bumpMappingEnabled;
+    }
+
+    public getLocalShader(): Shader {
+        return this.localShader;
     }
 }

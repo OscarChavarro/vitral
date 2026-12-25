@@ -159,7 +159,7 @@ export class PolyhedralBoundedSolidNumericPolicy {
     }
 
     private static estimateFaceScale(face: _PolyhedralBoundedSolidFace | null): number {
-        if (face === null || face.boundariesList === null) {
+        if (face === null || face.getBoundariesList() === null) {
             return PolyhedralBoundedSolidNumericPolicy.DEFAULT_SCALE;
         }
 
@@ -173,17 +173,17 @@ export class PolyhedralBoundedSolidNumericPolicy {
 
         let i: number;
         let j: number;
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            const loop = face.boundariesList.get(i);
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop = face.getBoundariesList().get(i);
             if (loop === null) {
                 continue;
             }
-            for (j = 0; j < loop.halfEdgesList.size(); j++) {
-                const he = loop.halfEdgesList.get(j);
-                if (he === null || he.startingVertex === null) {
+            for (j = 0; j < loop.getHalfEdgesList().size(); j++) {
+                const he = loop.getHalfEdgesList().get(j);
+                if (he === null || he.getStartingVertex() === null) {
                     continue;
                 }
-                const p = he.startingVertex.position;
+                const p = he.getStartingVertex().getPosition();
                 if (p === null) {
                     continue;
                 }
@@ -305,8 +305,8 @@ export class PolyhedralBoundedSolidNumericPolicy {
     }
 
     public static orientationTolerance2D(a: Vector2Dd, b: Vector2Dd, c: Vector2Dd, context: ToleranceContext): number {
-        const lx = Math.max(Math.max(Math.abs(a.x - b.x), Math.abs(a.x - c.x)), Math.abs(b.x - c.x));
-        const ly = Math.max(Math.max(Math.abs(a.y - b.y), Math.abs(a.y - c.y)), Math.abs(b.y - c.y));
+        const lx = Math.max(Math.max(Math.abs(a.x() - b.x()), Math.abs(a.x() - c.x())), Math.abs(b.x() - c.x()));
+        const ly = Math.max(Math.max(Math.abs(a.y() - b.y()), Math.abs(a.y() - c.y())), Math.abs(b.y() - c.y()));
         // The orientation is a cross product, |b - a| times the distance of
         // c from the line: a distance tolerance times the span. The span
         // used to be at least 1, which below unit size made the tolerance

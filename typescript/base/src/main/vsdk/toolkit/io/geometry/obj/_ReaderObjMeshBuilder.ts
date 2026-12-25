@@ -131,14 +131,14 @@ export class _ReaderObjMeshBuilder {
         textureCoordinates: readonly Vector3Dd[],
     ): Vertex {
         const rotation = _ReaderObjMeshBuilder.Y_UP_TO_Z_UP;
-        const position = _ReaderObjVertex.resolve(corner.position, positions.length);
+        const position = _ReaderObjVertex.resolve(corner.getPosition(), positions.length);
         const vertex = new Vertex(rotation.multiply(positions[Math.max(position, 0)]!));
-        const normal = _ReaderObjVertex.resolve(corner.normal, normals.length);
+        const normal = _ReaderObjVertex.resolve(corner.getNormal(), normals.length);
         vertex.setNormal(normal < 0 ? new Vector3Dd(0, 0, 0) : rotation.multiply(normals[normal]!));
-        const uv = _ReaderObjVertex.resolve(corner.textureCoordinate, textureCoordinates.length);
+        const uv = _ReaderObjVertex.resolve(corner.getTextureCoordinate(), textureCoordinates.length);
         if (uv >= 0) {
-            vertex.u = textureCoordinates[uv]!.x();
-            vertex.v = textureCoordinates[uv]!.y();
+            vertex.setU(textureCoordinates[uv]!.x());
+            vertex.setV(textureCoordinates[uv]!.y());
         }
         return vertex;
     }

@@ -3,10 +3,26 @@ import { Double } from "../../../../../java/lang/Double.js";
 // Interval in the original affine ray parameterization, including its endpoints.
 export class RayCrossingQuery {
     public constructor(
-        public minT: number,
-        public maxT: number,
-        public minimumChordSquared = 0,
+        private minT: number,
+        private maxT: number,
+        private minimumChordSquared = 0,
         // Compatibility cutoff in normalized-direction distance units.
-        public minimumExteriorApproach = Double.NEGATIVE_INFINITY,
+        private minimumExteriorApproach = Double.NEGATIVE_INFINITY,
     ) {}
+
+    public getMinT(): number {
+        return this.minT;
+    }
+
+    public getMaxT(): number {
+        return this.maxT;
+    }
+
+    public getMinimumChordSquared(): number {
+        return this.minimumChordSquared;
+    }
+
+    public getMinimumExteriorApproach(): number {
+        return this.minimumExteriorApproach;
+    }
 }

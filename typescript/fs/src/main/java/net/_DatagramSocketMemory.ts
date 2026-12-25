@@ -47,12 +47,12 @@ export class _DatagramSocketMemory {
         QUEUE_CAPACITY: 262144,
     } as const;
 
-    public readonly buffer: SharedArrayBuffer;
-    public readonly words: Int32Array;
+    private readonly buffer: SharedArrayBuffer;
+    private readonly words: Int32Array;
     /** Data of the datagram to send. */
-    public readonly output: Uint8Array;
+    private readonly output: Uint8Array;
     /** Circular queue of the datagrams that arrived. */
-    public readonly queue: Uint8Array;
+    private readonly queue: Uint8Array;
 
     /** @param buffer the memory of an existing socket, or nothing for a new one */
     public constructor(buffer?: SharedArrayBuffer) {
@@ -61,5 +61,21 @@ export class _DatagramSocketMemory {
         this.words = new Int32Array(this.buffer, 0, WORD_COUNT);
         this.output = new Uint8Array(this.buffer, 4 * WORD_COUNT, MAXIMUM_LENGTH);
         this.queue = new Uint8Array(this.buffer, 4 * WORD_COUNT + MAXIMUM_LENGTH, QUEUE_CAPACITY);
+    }
+
+    public getBuffer(): SharedArrayBuffer {
+        return this.buffer;
+    }
+
+    public getWords(): Int32Array {
+        return this.words;
+    }
+
+    public getOutput(): Uint8Array {
+        return this.output;
+    }
+
+    public getQueue(): Uint8Array {
+        return this.queue;
     }
 }

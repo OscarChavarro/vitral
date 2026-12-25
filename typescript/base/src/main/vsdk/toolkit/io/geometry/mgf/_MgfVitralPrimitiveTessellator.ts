@@ -460,8 +460,8 @@ export class _MgfVitralPrimitiveTessellator {
                     let closest = 0;
                     let closestDistance = -1.0;
                     for (let i = 0; i < numberOfVertices; i++) {
-                        const dx = points[k]!.x() - base.get(i).x;
-                        const dy = points[k]!.y() - base.get(i).y;
+                        const dx = points[k]!.x() - base.get(i).x();
+                        const dy = points[k]!.y() - base.get(i).y();
                         const distance = dx * dx + dy * dy;
                         if (closestDistance < 0.0 || distance < closestDistance) {
                             closest = i;

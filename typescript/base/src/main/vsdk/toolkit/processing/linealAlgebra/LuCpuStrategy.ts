@@ -6,10 +6,22 @@ import { MatrixAlgorithmsSupport } from "./MatrixAlgorithmsSupport.js";
 
 export class LuDecomposition {
     public constructor(
-        public readonly factors: number[][],
-        public readonly pivots: number[],
-        public readonly pivotSign: number,
+        private readonly factors: number[][],
+        private readonly pivots: number[],
+        private readonly pivotSign: number,
     ) {}
+
+    public getFactors(): number[][] {
+        return this.factors;
+    }
+
+    public getPivots(): number[] {
+        return this.pivots;
+    }
+
+    public getPivotSign(): number {
+        return this.pivotSign;
+    }
 }
 export class LuCpuStrategy implements DeterminantStrategy, InverseStrategy {
     public id(): string {
@@ -19,15 +31,15 @@ export class LuCpuStrategy implements DeterminantStrategy, InverseStrategy {
         MatrixAlgorithmsSupport.requireSquare(matrix);
         const decomposition = this.decompose(MatrixAlgorithmsSupport.toArray(matrix));
         if (decomposition === null) return 0;
-        let determinant = decomposition.pivotSign;
-        for (let i = 0; i < decomposition.factors.length; i++) determinant *= decomposition.factors[i]![i]!;
+        let determinant = decomposition.getPivotSign();
+        for (let i = 0; i < decomposition.getFactors().length; i++) determinant *= decomposition.getFactors()[i]![i]!;
         return determinant;
     }
     public inverse(matrix: MatrixNxM): MatrixNxM {
         MatrixAlgorithmsSupport.requireSquare(matrix);
         const decomposition = this.decompose(MatrixAlgorithmsSupport.toArray(matrix));
         if (decomposition === null) throw new MatrixSingularException("Matrix is singular during LU decomposition");
-        const n = decomposition.factors.length;
+        const n = decomposition.getFactors().length;
         const inverse = Array.from({ length: n }, () => new Array<number>(n).fill(0));
         for (let column = 0; column < n; column++) {
             const e = new Array<number>(n).fill(0);
@@ -66,12 +78,12 @@ export class LuCpuStrategy implements DeterminantStrategy, InverseStrategy {
         return new LuDecomposition(lu, piv, pivotSign);
     }
     private solve(decomposition: LuDecomposition, b: number[]): number[] {
-        const n = decomposition.factors.length,
-            x = Array.from({ length: n }, (_, i) => b[decomposition.pivots[i]!]!);
-        for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) x[i]! -= decomposition.factors[i]![j]! * x[j]!;
+        const n = decomposition.getFactors().length,
+            x = Array.from({ length: n }, (_, i) => b[decomposition.getPivots()[i]!]!);
+        for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) x[i]! -= decomposition.getFactors()[i]![j]! * x[j]!;
         for (let i = n - 1; i >= 0; i--) {
-            for (let j = i + 1; j < n; j++) x[i]! -= decomposition.factors[i]![j]! * x[j]!;
-            x[i]! /= decomposition.factors[i]![i]!;
+            for (let j = i + 1; j < n; j++) x[i]! -= decomposition.getFactors()[i]![j]! * x[j]!;
+            x[i]! /= decomposition.getFactors()[i]![i]!;
         }
         return x;
     }

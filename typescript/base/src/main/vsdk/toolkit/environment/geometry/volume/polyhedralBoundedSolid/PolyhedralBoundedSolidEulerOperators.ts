@@ -51,7 +51,7 @@ export class PolyhedralBoundedSolidEulerOperators {
             );
             return null;
         }
-        if (where.parentLoop === null) {
+        if (where.getParentLoop() === null) {
             Logger.reportMessage(
                 solid,
                 VSDK.WARNING,
@@ -60,7 +60,7 @@ export class PolyhedralBoundedSolidEulerOperators {
             );
             return null;
         }
-        if (where.parentLoop.halfEdgesList === null) {
+        if (where.getParentLoop().getHalfEdgesList() === null) {
             Logger.reportMessage(
                 solid,
                 VSDK.WARNING,
@@ -79,20 +79,20 @@ export class PolyhedralBoundedSolidEulerOperators {
             return null;
         }
 
-        if (where !== null && where.parentEdge === null) {
+        if (where !== null && where.getParentEdge() === null) {
             he = where;
         } else {
-            he = new _PolyhedralBoundedSolidHalfEdge(v, where.parentLoop, solid);
-            where.parentLoop.halfEdgesList.insertBefore(he, where);
-            he.startingVertex = v;
+            he = new _PolyhedralBoundedSolidHalfEdge(v, where.getParentLoop(), solid);
+            where.getParentLoop().getHalfEdgesList().insertBefore(he, where);
+            he.setStartingVertex(v);
         }
-        he.parentEdge = e;
-        he.parentLoop = where.parentLoop;
+        he.setParentEdge(e);
+        he.setParentLoop(where.getParentLoop());
 
         if (sign === PolyhedralBoundedSolid.PLUS) {
-            e.leftHalf = he;
+            e.setLeftHalf(he);
         } else {
-            e.rightHalf = he;
+            e.setRightHalf(he);
         }
 
         return he;
@@ -132,11 +132,11 @@ export class PolyhedralBoundedSolidEulerOperators {
         const newLoop = new _PolyhedralBoundedSolidLoop(newFace);
         const newVertex = new _PolyhedralBoundedSolidVertex(solid, p, vertexId);
         const newHalfEdge = new _PolyhedralBoundedSolidHalfEdge(newVertex, newLoop, solid);
-        newLoop.halfEdgesList.add(newHalfEdge);
-        newLoop.boundaryStartHalfEdge = newHalfEdge;
+        newLoop.getHalfEdgesList().add(newHalfEdge);
+        newLoop.setBoundaryStartHalfEdge(newHalfEdge);
         // The lone vertex of an empty loop points at the loop's edge-less
         // half-edge, so every vertex has a live emanating half-edge.
-        newVertex.emanatingHalfEdge = newHalfEdge;
+        newVertex.setEmanatingHalfEdge(newHalfEdge);
     }
 
     /**
@@ -200,7 +200,7 @@ export class PolyhedralBoundedSolidEulerOperators {
             Logger.reportMessage(solid, VSDK.WARNING, "lmev", "Calling with empty half-edge!");
             return;
         }
-        if (he1.startingVertex !== he2.startingVertex) {
+        if (he1.getStartingVertex() !== he2.getStartingVertex()) {
             PolyhedralBoundedSolidStatistics.recordOperationFailureCase();
             throw new VSDKFatalException("lmev: Half-edges not starting at the same vertex. Not supported case!");
         }
@@ -223,13 +223,17 @@ export class PolyhedralBoundedSolidEulerOperators {
 
         if (vertexId > solid.getMaxVertexId()) solid.setMaxVertexId(vertexId);
 
-        const newEdge = new _PolyhedralBoundedSolidEdge(he1.parentLoop.parentFace.parentSolid);
-        const newVertex = new _PolyhedralBoundedSolidVertex(he1.parentLoop.parentFace.parentSolid, p, vertexId);
+        const newEdge = new _PolyhedralBoundedSolidEdge(he1.getParentLoop().getParentFace().getParentSolid());
+        const newVertex = new _PolyhedralBoundedSolidVertex(
+            he1.getParentLoop().getParentFace().getParentSolid(),
+            p,
+            vertexId,
+        );
 
         //-----------------------------------------------------------------
         he = he1;
         while (he !== he2) {
-            he.startingVertex = newVertex;
+            he.setStartingVertex(newVertex);
             he = he.mirrorHalfEdge()!.next()!;
         }
 
@@ -238,14 +242,14 @@ export class PolyhedralBoundedSolidEulerOperators {
         PolyhedralBoundedSolidEulerOperators.addhe(
             solid,
             newEdge,
-            he2.startingVertex,
+            he2.getStartingVertex(),
             he1,
             PolyhedralBoundedSolid.MINUS,
         );
 
         //-----------------------------------------------------------------
-        newVertex.emanatingHalfEdge = he2.previous();
-        he2.startingVertex.emanatingHalfEdge = he2;
+        newVertex.setEmanatingHalfEdge(he2.previous());
+        he2.getStartingVertex().setEmanatingHalfEdge(he2);
     }
 
     private static insertLineDrawingEdge(
@@ -256,15 +260,19 @@ export class PolyhedralBoundedSolidEulerOperators {
     ): void {
         if (vertexId > solid.getMaxVertexId()) solid.setMaxVertexId(vertexId);
 
-        const newEdge = new _PolyhedralBoundedSolidEdge(he.parentLoop.parentFace.parentSolid);
-        const newVertex = new _PolyhedralBoundedSolidVertex(he.parentLoop.parentFace.parentSolid, p, vertexId);
-        const oldVertex = he.startingVertex;
+        const newEdge = new _PolyhedralBoundedSolidEdge(he.getParentLoop().getParentFace().getParentSolid());
+        const newVertex = new _PolyhedralBoundedSolidVertex(
+            he.getParentLoop().getParentFace().getParentSolid(),
+            p,
+            vertexId,
+        );
+        const oldVertex = he.getStartingVertex();
 
         PolyhedralBoundedSolidEulerOperators.addhe(solid, newEdge, oldVertex, he, PolyhedralBoundedSolid.PLUS);
         PolyhedralBoundedSolidEulerOperators.addhe(solid, newEdge, newVertex, he, PolyhedralBoundedSolid.MINUS);
 
-        newVertex.emanatingHalfEdge = he.previous();
-        oldVertex.emanatingHalfEdge = he;
+        newVertex.setEmanatingHalfEdge(he.previous());
+        oldVertex.setEmanatingHalfEdge(he);
     }
 
     /**
@@ -304,7 +312,7 @@ export class PolyhedralBoundedSolidEulerOperators {
             return;
         }
 
-        if (he1.parentEdge === null || he1.parentEdge !== he2.parentEdge) {
+        if (he1.getParentEdge() === null || he1.getParentEdge() !== he2.getParentEdge()) {
             PolyhedralBoundedSolidStatistics.recordOperationFailureCase();
             Logger.reportMessage(solid, VSDK.WARNING, "lkev", "Given half-edges must be the two halves of one edge!");
             return;
@@ -323,7 +331,7 @@ export class PolyhedralBoundedSolidEulerOperators {
 
         he = he2.next()!;
         while (he !== he1) {
-            he.startingVertex = he2.startingVertex;
+            he.setStartingVertex(he2.getStartingVertex());
             he = he.mirrorHalfEdge()!.next()!;
         }
 
@@ -333,27 +341,27 @@ export class PolyhedralBoundedSolidEulerOperators {
         let he1next: _PolyhedralBoundedSolidHalfEdge | null;
         he1next = he1.next();
         const he2next = he2.next();
-        he1.parentLoop.unlistHalfEdge(he1);
-        he2.parentLoop.unlistHalfEdge(he2);
+        he1.getParentLoop().unlistHalfEdge(he1);
+        he2.getParentLoop().unlistHalfEdge(he2);
         if (he1next !== he1 && he1next !== he2) {
-            he2.startingVertex.emanatingHalfEdge = he1next;
+            he2.getStartingVertex().setEmanatingHalfEdge(he1next);
         } else if (he2next !== he1 && he2next !== he2) {
-            he2.startingVertex.emanatingHalfEdge = he2next;
+            he2.getStartingVertex().setEmanatingHalfEdge(he2next);
         } else {
             // Loop becomes empty; he2 survives below as its edge-less
             // half-edge.
-            he2.startingVertex.emanatingHalfEdge = he2;
+            he2.getStartingVertex().setEmanatingHalfEdge(he2);
         }
 
-        solid.getEdgesList().locateWindowAtElem(he1.parentEdge!);
+        solid.getEdgesList().locateWindowAtElem(he1.getParentEdge()!);
         solid.getEdgesList().removeElemAtWindow();
-        solid.getVerticesList().locateWindowAtElem(he1.startingVertex);
+        solid.getVerticesList().locateWindowAtElem(he1.getStartingVertex());
         solid.getVerticesList().removeElemAtWindow();
 
-        if (he2.parentLoop.halfEdgesList.size() <= 0) {
-            he2.parentEdge = null;
-            he2.parentLoop.halfEdgesList.add(he2);
-            he2.parentLoop.boundaryStartHalfEdge = he2;
+        if (he2.getParentLoop().getHalfEdgesList().size() <= 0) {
+            he2.setParentEdge(null);
+            he2.getParentLoop().getHalfEdgesList().add(he2);
+            he2.getParentLoop().setBoundaryStartHalfEdge(he2);
         }
     }
 
@@ -376,11 +384,11 @@ export class PolyhedralBoundedSolidEulerOperators {
         he2: _PolyhedralBoundedSolidHalfEdge,
     ): void {
         PolyhedralBoundedSolidStatistics.recordLkefCall();
-        if (he1.parentEdge !== he2.parentEdge) {
+        if (he1.getParentEdge() !== he2.getParentEdge()) {
             PolyhedralBoundedSolidStatistics.recordOperationFailureCase();
             throw new VSDKFatalException("lkef: Given half-edges must lie over the same edge. Operation aborted.");
         }
-        if (he1.parentLoop.parentFace === he2.parentLoop.parentFace) {
+        if (he1.getParentLoop().getParentFace() === he2.getParentLoop().getParentFace()) {
             PolyhedralBoundedSolidStatistics.recordOperationFailureCase();
             throw new VSDKFatalException("lkef: Given half-edges must belong to different faces. Operation aborted.");
         }
@@ -390,15 +398,15 @@ export class PolyhedralBoundedSolidEulerOperators {
         halfEdgePivot = he1.next();
         const he1nextBeforeKill = halfEdgePivot;
         const he2nextBeforeKill = he2.next();
-        const edgeToBeKilled = he1.parentEdge;
-        const loopToBeKilled = he2.parentLoop;
-        const faceToBeKilled = loopToBeKilled.parentFace;
+        const edgeToBeKilled = he1.getParentEdge();
+        const loopToBeKilled = he2.getParentLoop();
+        const faceToBeKilled = loopToBeKilled.getParentFace();
 
         const migratedHalfEdges: _PolyhedralBoundedSolidHalfEdge[] = [];
 
         let he: _PolyhedralBoundedSolidHalfEdge | null;
         he = he2.next();
-        const maxTraversal = he2.parentLoop.halfEdgesList.size() + 1;
+        const maxTraversal = he2.getParentLoop().getHalfEdgesList().size() + 1;
         let traversed = 0;
         while (he !== he2) {
             if (he === null || traversed > maxTraversal) {
@@ -411,8 +419,8 @@ export class PolyhedralBoundedSolidEulerOperators {
                 );
                 migratedHalfEdges.length = 0;
                 let idx: number;
-                for (idx = 0; idx < he2.parentLoop.halfEdgesList.size(); idx++) {
-                    const candidate = he2.parentLoop.halfEdgesList.get(idx)!;
+                for (idx = 0; idx < he2.getParentLoop().getHalfEdgesList().size(); idx++) {
+                    const candidate = he2.getParentLoop().getHalfEdgesList().get(idx)!;
                     if (candidate !== he2) {
                         migratedHalfEdges.push(candidate);
                     }
@@ -424,40 +432,46 @@ export class PolyhedralBoundedSolidEulerOperators {
             traversed++;
         }
 
-        he1.parentLoop.unlistHalfEdge(he1);
-        he2.parentLoop.unlistHalfEdge(he2);
+        he1.getParentLoop().unlistHalfEdge(he1);
+        he2.getParentLoop().unlistHalfEdge(he2);
         solid.getEdgesList().locateWindowAtElem(edgeToBeKilled!);
         solid.getEdgesList().removeElemAtWindow();
 
-        faceToBeKilled.boundariesList.locateWindowAtElem(loopToBeKilled);
-        faceToBeKilled.boundariesList.removeElemAtWindow();
+        faceToBeKilled.getBoundariesList().locateWindowAtElem(loopToBeKilled);
+        faceToBeKilled.getBoundariesList().removeElemAtWindow();
         solid.getPolygonsList().locateWindowAtElem(faceToBeKilled);
         solid.getPolygonsList().removeElemAtWindow();
 
         let i: number;
         for (i = migratedHalfEdges.length - 1; i >= 0; i--) {
             he = migratedHalfEdges[i]!;
-            he.parentLoop = he1.parentLoop;
-            he1.parentLoop.halfEdgesList.insertBefore(he, halfEdgePivot!);
+            he.setParentLoop(he1.getParentLoop());
+            he1.getParentLoop().getHalfEdgesList().insertBefore(he, halfEdgePivot!);
             halfEdgePivot = he;
         }
 
         // If the killed face had additional loops (inner rings), transfer them
         // to the surviving face so their half-edges remain reachable.
-        while (faceToBeKilled.boundariesList.size() > 0) {
-            const orphanedLoop = faceToBeKilled.boundariesList.get(0)!;
-            orphanedLoop.parentFace = he1.parentLoop.parentFace;
-            faceToBeKilled.boundariesList.remove(0);
-            he1.parentLoop.parentFace.boundariesList.add(orphanedLoop);
+        while (faceToBeKilled.getBoundariesList().size() > 0) {
+            const orphanedLoop = faceToBeKilled.getBoundariesList().get(0)!;
+            orphanedLoop.setParentFace(he1.getParentLoop().getParentFace());
+            faceToBeKilled.getBoundariesList().remove(0);
+            he1.getParentLoop().getParentFace().getBoundariesList().add(orphanedLoop);
         }
 
         // Redirect vertex back-pointers away from the killed half-edges:
         // he2.next() starts at he1's vertex and he1.next() at he2's.
-        if (he1.startingVertex.emanatingHalfEdge === he1 || he1.startingVertex.emanatingHalfEdge === he2) {
-            he1.startingVertex.emanatingHalfEdge = he2nextBeforeKill;
+        if (
+            he1.getStartingVertex().getEmanatingHalfEdge() === he1 ||
+            he1.getStartingVertex().getEmanatingHalfEdge() === he2
+        ) {
+            he1.getStartingVertex().setEmanatingHalfEdge(he2nextBeforeKill);
         }
-        if (he2.startingVertex.emanatingHalfEdge === he1 || he2.startingVertex.emanatingHalfEdge === he2) {
-            he2.startingVertex.emanatingHalfEdge = he1nextBeforeKill;
+        if (
+            he2.getStartingVertex().getEmanatingHalfEdge() === he1 ||
+            he2.getStartingVertex().getEmanatingHalfEdge() === he2
+        ) {
+            he2.getStartingVertex().setEmanatingHalfEdge(he1nextBeforeKill);
         }
     }
 
@@ -504,7 +518,7 @@ export class PolyhedralBoundedSolidEulerOperators {
             Logger.reportMessage(solid, VSDK.WARNING, "lmef", "Cannot split face because second half-edge is null.");
             return null;
         }
-        if (he1.parentLoop === null || he2.parentLoop === null) {
+        if (he1.getParentLoop() === null || he2.getParentLoop() === null) {
             PolyhedralBoundedSolidStatistics.recordOperationFailureCase();
             Logger.reportMessage(
                 solid,
@@ -514,7 +528,7 @@ export class PolyhedralBoundedSolidEulerOperators {
             );
             return null;
         }
-        if (he1.startingVertex === null || he2.startingVertex === null) {
+        if (he1.getStartingVertex() === null || he2.getStartingVertex() === null) {
             PolyhedralBoundedSolidStatistics.recordOperationFailureCase();
             Logger.reportMessage(
                 solid,
@@ -524,7 +538,7 @@ export class PolyhedralBoundedSolidEulerOperators {
             );
             return null;
         }
-        if (he1.parentLoop !== he2.parentLoop) {
+        if (he1.getParentLoop() !== he2.getParentLoop()) {
             // [MANT1988] Sec. 11.3.3 precondition (defect E-06): rejected
             // before any change to the solid.
             PolyhedralBoundedSolidStatistics.recordOperationFailureCase();
@@ -543,10 +557,13 @@ export class PolyhedralBoundedSolidEulerOperators {
             return PolyhedralBoundedSolidEulerOperators.lmefCircularFace(solid, he1, newFaceId);
         }
 
-        const newFace = new _PolyhedralBoundedSolidFace(he1.parentLoop.parentFace.parentSolid, newFaceId);
-        const oldLoop = he1.parentLoop;
+        const newFace = new _PolyhedralBoundedSolidFace(
+            he1.getParentLoop().getParentFace().getParentSolid(),
+            newFaceId,
+        );
+        const oldLoop = he1.getParentLoop();
         const newLoop = new _PolyhedralBoundedSolidLoop(newFace);
-        const newEdge = new _PolyhedralBoundedSolidEdge(he1.parentLoop.parentFace.parentSolid);
+        const newEdge = new _PolyhedralBoundedSolidEdge(he1.getParentLoop().getParentFace().getParentSolid());
 
         const migratedHalfEdges: _PolyhedralBoundedSolidHalfEdge[] = [];
 
@@ -560,22 +577,22 @@ export class PolyhedralBoundedSolidEulerOperators {
         let i: number;
         for (i = 0; i < migratedHalfEdges.length; i++) {
             he = migratedHalfEdges[i]!;
-            he.parentLoop = newLoop;
+            he.setParentLoop(newLoop);
             oldLoop.unlistHalfEdge(he);
-            newLoop.halfEdgesList.add(he);
+            newLoop.getHalfEdgesList().add(he);
         }
 
         const nhe1 = PolyhedralBoundedSolidEulerOperators.addhe(
             solid,
             newEdge,
-            he2.startingVertex,
+            he2.getStartingVertex(),
             he1,
             PolyhedralBoundedSolid.MINUS,
         );
         const nhe2 = PolyhedralBoundedSolidEulerOperators.addhe(
             solid,
             newEdge,
-            he1.startingVertex,
+            he1.getStartingVertex(),
             he2,
             PolyhedralBoundedSolid.PLUS,
         );
@@ -590,8 +607,8 @@ export class PolyhedralBoundedSolidEulerOperators {
             return null;
         }
 
-        newLoop.boundaryStartHalfEdge = nhe1;
-        he2.parentLoop.boundaryStartHalfEdge = nhe2;
+        newLoop.setBoundaryStartHalfEdge(nhe1);
+        he2.getParentLoop().setBoundaryStartHalfEdge(nhe2);
 
         return newFace;
     }
@@ -616,32 +633,32 @@ export class PolyhedralBoundedSolidEulerOperators {
         let nhe2: _PolyhedralBoundedSolidHalfEdge;
         let v: _PolyhedralBoundedSolidVertex;
 
-        oldLoop = he.parentLoop;
-        v = he.startingVertex;
+        oldLoop = he.getParentLoop();
+        v = he.getStartingVertex();
         newFace = new _PolyhedralBoundedSolidFace(solid, newFaceId);
         newLoop = new _PolyhedralBoundedSolidLoop(newFace);
         newEdge = new _PolyhedralBoundedSolidEdge(solid);
 
-        if (he.parentEdge === null) {
+        if (he.getParentEdge() === null) {
             oldLoop.unlistHalfEdge(he);
             nhe1 = he;
-            nhe1.parentLoop = newLoop;
-            newLoop.halfEdgesList.add(nhe1);
+            nhe1.setParentLoop(newLoop);
+            newLoop.getHalfEdgesList().add(nhe1);
             nhe2 = new _PolyhedralBoundedSolidHalfEdge(v, oldLoop, solid);
-            oldLoop.halfEdgesList.add(nhe2);
+            oldLoop.getHalfEdgesList().add(nhe2);
         } else {
             nhe1 = new _PolyhedralBoundedSolidHalfEdge(v, newLoop, solid);
-            newLoop.halfEdgesList.add(nhe1);
+            newLoop.getHalfEdgesList().add(nhe1);
             nhe2 = new _PolyhedralBoundedSolidHalfEdge(v, oldLoop, solid);
-            oldLoop.halfEdgesList.insertBefore(nhe2, he);
+            oldLoop.getHalfEdgesList().insertBefore(nhe2, he);
         }
-        nhe1.parentEdge = newEdge;
-        nhe2.parentEdge = newEdge;
-        newEdge.rightHalf = nhe1;
-        newEdge.leftHalf = nhe2;
-        newLoop.boundaryStartHalfEdge = nhe1;
-        oldLoop.boundaryStartHalfEdge = nhe2;
-        v.emanatingHalfEdge = nhe2;
+        nhe1.setParentEdge(newEdge);
+        nhe2.setParentEdge(newEdge);
+        newEdge.setRightHalf(nhe1);
+        newEdge.setLeftHalf(nhe2);
+        newLoop.setBoundaryStartHalfEdge(nhe1);
+        oldLoop.setBoundaryStartHalfEdge(nhe2);
+        v.setEmanatingHalfEdge(nhe2);
         return newFace;
     }
 
@@ -681,9 +698,9 @@ export class PolyhedralBoundedSolidEulerOperators {
             he1 === null ||
             he2 === null ||
             he1 === he2 ||
-            he1.parentEdge === null ||
-            he1.parentEdge !== he2.parentEdge ||
-            he1.parentLoop !== he2.parentLoop
+            he1.getParentEdge() === null ||
+            he1.getParentEdge() !== he2.getParentEdge() ||
+            he1.getParentLoop() !== he2.getParentLoop()
         ) {
             PolyhedralBoundedSolidStatistics.recordOperationFailureCase();
             Logger.reportMessage(
@@ -711,44 +728,44 @@ export class PolyhedralBoundedSolidEulerOperators {
         let ring: _PolyhedralBoundedSolidHalfEdge[];
         let i: number;
 
-        oldLoop = he1.parentLoop;
-        killedEdge = he1.parentEdge;
+        oldLoop = he1.getParentLoop();
+        killedEdge = he1.getParentEdge()!;
         ring = [];
         for (he = he1.next()!; he !== he2; he = he.next()!) {
             ring.push(he);
         }
-        newLoop = new _PolyhedralBoundedSolidLoop(oldLoop.parentFace);
+        newLoop = new _PolyhedralBoundedSolidLoop(oldLoop.getParentFace());
 
         for (i = 0; i < ring.length; i++) {
             he = ring[i]!;
-            oldLoop.halfEdgesList.locateWindowAtElem(he);
-            oldLoop.halfEdgesList.removeElemAtWindow();
-            newLoop.halfEdgesList.add(he);
-            he.parentLoop = newLoop;
+            oldLoop.getHalfEdgesList().locateWindowAtElem(he);
+            oldLoop.getHalfEdgesList().removeElemAtWindow();
+            newLoop.getHalfEdgesList().add(he);
+            he.setParentLoop(newLoop);
         }
 
         // he2 always leaves the old loop.
-        oldLoop.halfEdgesList.locateWindowAtElem(he2);
-        oldLoop.halfEdgesList.removeElemAtWindow();
+        oldLoop.getHalfEdgesList().locateWindowAtElem(he2);
+        oldLoop.getHalfEdgesList().removeElemAtWindow();
         if (ring.length === 0) {
-            he2.parentEdge = null;
-            he2.parentLoop = newLoop;
-            newLoop.halfEdgesList.add(he2);
+            he2.setParentEdge(null);
+            he2.setParentLoop(newLoop);
+            newLoop.getHalfEdgesList().add(he2);
         }
-        newLoop.boundaryStartHalfEdge = newLoop.halfEdgesList.get(0);
-        he2.startingVertex.emanatingHalfEdge = newLoop.boundaryStartHalfEdge;
+        newLoop.setBoundaryStartHalfEdge(newLoop.getHalfEdgesList().get(0));
+        he2.getStartingVertex().setEmanatingHalfEdge(newLoop.getBoundaryStartHalfEdge());
 
-        if (oldLoop.halfEdgesList.size() <= 1) {
+        if (oldLoop.getHalfEdgesList().size() <= 1) {
             // Only he1 is left: it becomes the edge-less half-edge.
-            he1.parentEdge = null;
-            oldLoop.boundaryStartHalfEdge = he1;
-            he1.startingVertex.emanatingHalfEdge = he1;
+            he1.setParentEdge(null);
+            oldLoop.setBoundaryStartHalfEdge(he1);
+            he1.getStartingVertex().setEmanatingHalfEdge(he1);
         } else {
             const he1next = he1.next();
-            oldLoop.halfEdgesList.locateWindowAtElem(he1);
-            oldLoop.halfEdgesList.removeElemAtWindow();
-            oldLoop.boundaryStartHalfEdge = he1next;
-            he1.startingVertex.emanatingHalfEdge = he1next;
+            oldLoop.getHalfEdgesList().locateWindowAtElem(he1);
+            oldLoop.getHalfEdgesList().removeElemAtWindow();
+            oldLoop.setBoundaryStartHalfEdge(he1next);
+            he1.getStartingVertex().setEmanatingHalfEdge(he1next);
         }
 
         solid.getEdgesList().locateWindowAtElem(killedEdge!);
@@ -780,13 +797,13 @@ export class PolyhedralBoundedSolidEulerOperators {
             face1 === null ||
             face2 === null ||
             face1 === face2 ||
-            face1.parentSolid !== solid ||
-            face2.parentSolid !== solid
+            face1.getParentSolid() !== solid ||
+            face2.getParentSolid() !== solid
         ) {
             Logger.reportMessage(solid, VSDK.WARNING, "lkfmrh", "Faces must be two distinct faces of the given solid!");
             return false;
         }
-        if (face2.boundariesList.size() > 1) {
+        if (face2.getBoundariesList().size() > 1) {
             Logger.reportMessage(
                 solid,
                 VSDK.WARNING,
@@ -799,15 +816,15 @@ export class PolyhedralBoundedSolidEulerOperators {
         let he: _PolyhedralBoundedSolidHalfEdge;
         let i: number;
 
-        const oldLoop = face2.boundariesList.get(0)!;
+        const oldLoop = face2.getBoundariesList().get(0)!;
         const newLoop = new _PolyhedralBoundedSolidLoop(face1);
 
-        for (i = 0; i < oldLoop.halfEdgesList.size(); i++) {
-            he = oldLoop.halfEdgesList.get(i)!;
-            he.parentLoop = newLoop;
-            newLoop.halfEdgesList.add(he);
+        for (i = 0; i < oldLoop.getHalfEdgesList().size(); i++) {
+            he = oldLoop.getHalfEdgesList().get(i)!;
+            he.setParentLoop(newLoop);
+            newLoop.getHalfEdgesList().add(he);
         }
-        newLoop.boundaryStartHalfEdge = newLoop.halfEdgesList.get(0);
+        newLoop.setBoundaryStartHalfEdge(newLoop.getHalfEdgesList().get(0));
 
         solid.getPolygonsList().locateWindowAtElem(face2);
         solid.getPolygonsList().removeElemAtWindow();
@@ -835,10 +852,10 @@ export class PolyhedralBoundedSolidEulerOperators {
 
         if (newFaceId > solid.getMaxFaceId()) solid.setMaxFaceId(newFaceId);
 
-        l.parentFace.boundariesList.locateWindowAtElem(l);
-        l.parentFace.boundariesList.removeElemAtWindow();
-        l.parentFace = newFace;
-        newFace.boundariesList.add(l);
+        l.getParentFace().getBoundariesList().locateWindowAtElem(l);
+        l.getParentFace().getBoundariesList().removeElemAtWindow();
+        l.setParentFace(newFace);
+        newFace.getBoundariesList().add(l);
 
         return newFace;
     }
@@ -892,12 +909,12 @@ export class PolyhedralBoundedSolidEulerOperators {
             return null;
         }
 
-        const sourceFace = loop.parentFace;
+        const sourceFace = loop.getParentFace();
         if (sourceFace === null) {
             PolyhedralBoundedSolidEulerOperators.failLringmv(solid, "Given loop does not have a parent face.");
             return null;
         }
-        if (sourceFace.parentSolid !== destinationFace.parentSolid) {
+        if (sourceFace.getParentSolid() !== destinationFace.getParentSolid()) {
             PolyhedralBoundedSolidEulerOperators.failLringmv(
                 solid,
                 "Loop move across different solids is not supported.",
@@ -913,7 +930,7 @@ export class PolyhedralBoundedSolidEulerOperators {
         face: _PolyhedralBoundedSolidFace,
         setAsOuterLoop: boolean,
     ): boolean {
-        if (!face.boundariesList.locateWindowAtElem(loop)) {
+        if (!face.getBoundariesList().locateWindowAtElem(loop)) {
             return PolyhedralBoundedSolidEulerOperators.failLringmv(
                 solid,
                 "Given loop was not found in its parent face boundaries.",
@@ -927,11 +944,11 @@ export class PolyhedralBoundedSolidEulerOperators {
     }
 
     private static promoteLoopAsOuter(face: _PolyhedralBoundedSolidFace, loop: _PolyhedralBoundedSolidLoop): void {
-        const numberOfLoops = face.boundariesList.size();
-        if (numberOfLoops <= 0 || face.boundariesList.get(0) === loop) {
+        const numberOfLoops = face.getBoundariesList().size();
+        if (numberOfLoops <= 0 || face.getBoundariesList().get(0) === loop) {
             return;
         }
-        face.boundariesList.swapElements(loop, face.boundariesList.get(0)!);
+        face.getBoundariesList().swapElements(loop, face.getBoundariesList().get(0)!);
     }
 
     private static demoteLoopAsInner(
@@ -939,17 +956,17 @@ export class PolyhedralBoundedSolidEulerOperators {
         face: _PolyhedralBoundedSolidFace,
         loop: _PolyhedralBoundedSolidLoop,
     ): boolean {
-        const numberOfLoops = face.boundariesList.size();
+        const numberOfLoops = face.getBoundariesList().size();
         if (numberOfLoops <= 1) {
             return PolyhedralBoundedSolidEulerOperators.failLringmv(
                 solid,
                 "Cannot mark the only boundary loop as inner.",
             );
         }
-        if (face.boundariesList.get(0) !== loop) {
+        if (face.getBoundariesList().get(0) !== loop) {
             return true;
         }
-        face.boundariesList.swapElements(loop, face.boundariesList.get(1)!);
+        face.getBoundariesList().swapElements(loop, face.getBoundariesList().get(1)!);
         return true;
     }
 
@@ -960,32 +977,32 @@ export class PolyhedralBoundedSolidEulerOperators {
         destinationFace: _PolyhedralBoundedSolidFace,
         setAsOuterLoop: boolean,
     ): boolean {
-        if (sourceFace.boundariesList.size() <= 1) {
+        if (sourceFace.getBoundariesList().size() <= 1) {
             return PolyhedralBoundedSolidEulerOperators.failLringmv(
                 solid,
                 "Cannot move the only boundary loop of a face.",
             );
         }
-        if (!setAsOuterLoop && destinationFace.boundariesList.size() <= 0) {
+        if (!setAsOuterLoop && destinationFace.getBoundariesList().size() <= 0) {
             return PolyhedralBoundedSolidEulerOperators.failLringmv(
                 solid,
                 "Cannot insert an inner loop into a face without outer loop.",
             );
         }
-        if (!sourceFace.boundariesList.locateWindowAtElem(loop)) {
+        if (!sourceFace.getBoundariesList().locateWindowAtElem(loop)) {
             return PolyhedralBoundedSolidEulerOperators.failLringmv(
                 solid,
                 "Given loop was not found in source face boundaries.",
             );
         }
 
-        sourceFace.boundariesList.removeElemAtWindow();
-        loop.parentFace = destinationFace;
+        sourceFace.getBoundariesList().removeElemAtWindow();
+        loop.setParentFace(destinationFace);
 
         if (setAsOuterLoop) {
-            destinationFace.boundariesList.push(loop);
+            destinationFace.getBoundariesList().push(loop);
         } else {
-            destinationFace.boundariesList.add(loop);
+            destinationFace.getBoundariesList().add(loop);
         }
         return true;
     }
@@ -1053,7 +1070,7 @@ export class PolyhedralBoundedSolidEulerOperators {
     ): void {
         PolyhedralBoundedSolidStatistics.recordLmekrCall();
         //-----------------------------------------------------------------
-        if (he1.parentLoop === he2.parentLoop) {
+        if (he1.getParentLoop() === he2.getParentLoop()) {
             PolyhedralBoundedSolidStatistics.recordOperationFailureCase();
             Logger.reportMessage(
                 solid,
@@ -1063,7 +1080,7 @@ export class PolyhedralBoundedSolidEulerOperators {
             );
             return;
         }
-        if (he1.parentLoop.parentFace !== he2.parentLoop.parentFace) {
+        if (he1.getParentLoop().getParentFace() !== he2.getParentLoop().getParentFace()) {
             PolyhedralBoundedSolidStatistics.recordOperationFailureCase();
             Logger.reportMessage(
                 solid,
@@ -1078,7 +1095,7 @@ export class PolyhedralBoundedSolidEulerOperators {
         let he: _PolyhedralBoundedSolidHalfEdge;
 
         const migratedHalfEdges: _PolyhedralBoundedSolidHalfEdge[] = [];
-        const ringToKill = he2.parentLoop;
+        const ringToKill = he2.getParentLoop();
 
         he = he2;
         do {
@@ -1095,20 +1112,23 @@ export class PolyhedralBoundedSolidEulerOperators {
         // place. It used to stay where the ring of `he1` was, and whatever
         // other ring came first in the list was taken for the outer loop
         // (plan-stage11 Phase F).
-        const killsOuterLoop = ringToKill.parentFace.boundariesList.get(0) === ringToKill;
+        const killsOuterLoop = ringToKill.getParentFace().getBoundariesList().get(0) === ringToKill;
 
-        ringToKill.halfEdgesList.clear();
-        ringToKill.parentFace.boundariesList.locateWindowAtElem(ringToKill);
-        ringToKill.parentFace.boundariesList.removeElemAtWindow();
+        ringToKill.getHalfEdgesList().clear();
+        ringToKill.getParentFace().getBoundariesList().locateWindowAtElem(ringToKill);
+        ringToKill.getParentFace().getBoundariesList().removeElemAtWindow();
         if (killsOuterLoop) {
-            PolyhedralBoundedSolidEulerOperators.promoteLoopAsOuter(he1.parentLoop.parentFace, he1.parentLoop);
+            PolyhedralBoundedSolidEulerOperators.promoteLoopAsOuter(
+                he1.getParentLoop().getParentFace(),
+                he1.getParentLoop(),
+            );
         }
 
         //-----------------------------------------------------------------
-        const v1 = he1.startingVertex;
-        const v2 = he2.startingVertex;
+        const v1 = he1.getStartingVertex();
+        const v2 = he2.getStartingVertex();
 
-        const newEdge = new _PolyhedralBoundedSolidEdge(he1.parentLoop.parentFace.parentSolid);
+        const newEdge = new _PolyhedralBoundedSolidEdge(he1.getParentLoop().getParentFace().getParentSolid());
 
         const heLast = PolyhedralBoundedSolidEulerOperators.addhe(
             solid,
@@ -1117,26 +1137,22 @@ export class PolyhedralBoundedSolidEulerOperators {
             he1,
             PolyhedralBoundedSolid.MINUS,
         );
-        newEdge.rightHalf = PolyhedralBoundedSolidEulerOperators.addhe(
-            solid,
-            newEdge,
-            v1,
-            heLast,
-            PolyhedralBoundedSolid.MINUS,
+        newEdge.setRightHalf(
+            PolyhedralBoundedSolidEulerOperators.addhe(solid, newEdge, v1, heLast, PolyhedralBoundedSolid.MINUS),
         );
-        newEdge.leftHalf = heLast;
+        newEdge.setLeftHalf(heLast);
 
         // Alas! This rare condition of not adding a migrated half edges
         // list of size 1 is to avoid adding an 0-length half-edge with no
         // parent edge and no mirror edge when loop is of size 1 vertex.
         for (i = 0; i < migratedHalfEdges.length && migratedHalfEdges.length > 1; i++) {
             he = migratedHalfEdges[i]!;
-            he.parentLoop = he1.parentLoop;
-            he1.parentLoop.halfEdgesList.insertBefore(he, heLast!);
+            he.setParentLoop(he1.getParentLoop());
+            he1.getParentLoop().getHalfEdgesList().insertBefore(he, heLast!);
         }
         // heLast starts at v2 and is always in the merged loop; a lone ring
         // vertex had its edge-less half-edge dropped above (defect E-03).
-        v2.emanatingHalfEdge = heLast;
+        v2.setEmanatingHalfEdge(heLast);
     }
 
     //= HIGH LEVEL EULER OPERATIONS ===================================

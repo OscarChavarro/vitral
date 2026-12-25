@@ -41,33 +41,45 @@ function structure(solid: PolyhedralBoundedSolid): unknown {
     for (let i = 0; i < solid.getPolygonsList().size(); i++) {
         const face = solid.getPolygonsList().get(i)!;
         const loops: unknown[] = [];
-        for (let j = 0; j < face.boundariesList.size(); j++) {
-            const loop = face.boundariesList.get(j)!;
+        for (let j = 0; j < face.getBoundariesList().size(); j++) {
+            const loop = face.getBoundariesList().get(j)!;
             const halfEdges: unknown[] = [];
-            for (let k = 0; k < loop.halfEdgesList.size(); k++) {
-                const he = loop.halfEdgesList.get(k)!;
-                halfEdges.push([he.id, indexOf(vertices, he.startingVertex), indexOf(edges, he.parentEdge)]);
+            for (let k = 0; k < loop.getHalfEdgesList().size(); k++) {
+                const he = loop.getHalfEdgesList().get(k)!;
+                halfEdges.push([
+                    he.getId(),
+                    indexOf(vertices, he.getStartingVertex()),
+                    indexOf(edges, he.getParentEdge()),
+                ]);
             }
-            loops.push([halfEdges, indexOf(loop.halfEdgesList, loop.boundaryStartHalfEdge)]);
+            loops.push([halfEdges, indexOf(loop.getHalfEdgesList(), loop.getBoundaryStartHalfEdge())]);
         }
-        faces.push([face.id, loops]);
+        faces.push([face.getId(), loops]);
     }
     const vertexRecords: unknown[] = [];
     for (let i = 0; i < vertices.size(); i++) {
         const v = vertices.get(i)!;
-        const he = v.emanatingHalfEdge;
+        const he = v.getEmanatingHalfEdge();
         vertexRecords.push([
-            v.id,
-            Array.from(new Uint32Array(new Float64Array([v.position.x(), v.position.y(), v.position.z()]).buffer)),
-            he === null ? null : [he.parentLoop.parentFace.id, indexOf(he.parentLoop.halfEdgesList, he)],
+            v.getId(),
+            Array.from(
+                new Uint32Array(
+                    new Float64Array([v.getPosition().x(), v.getPosition().y(), v.getPosition().z()]).buffer,
+                ),
+            ),
+            he === null
+                ? null
+                : [he.getParentLoop().getParentFace().getId(), indexOf(he.getParentLoop().getHalfEdgesList(), he)],
         ]);
     }
     const edgeRecords: unknown[] = [];
     for (let i = 0; i < edges.size(); i++) {
         const e = edges.get(i)!;
-        const half = (he: typeof e.leftHalf): unknown =>
-            he === null ? null : [he.parentLoop.parentFace.id, indexOf(he.parentLoop.halfEdgesList, he)];
-        edgeRecords.push([e.id, half(e.leftHalf), half(e.rightHalf)]);
+        const half = (he: ReturnType<typeof e.getLeftHalf>): unknown =>
+            he === null
+                ? null
+                : [he.getParentLoop().getParentFace().getId(), indexOf(he.getParentLoop().getHalfEdgesList(), he)];
+        edgeRecords.push([e.getId(), half(e.getLeftHalf()), half(e.getRightHalf())]);
     }
     return {
         vertices: vertexRecords,
@@ -158,7 +170,9 @@ describe("PolyhedralBoundedSolidTransferTest", () => {
             PolyhedralBoundedSolidTransfer.encode(solid),
         );
         const vertex = solid.getVerticesList().get(0)!;
-        vertex.position = new Vector3Dd(vertex.position.x() + 1.0e-12, vertex.position.y(), vertex.position.z());
+        vertex.setPosition(
+            new Vector3Dd(vertex.getPosition().x() + 1.0e-12, vertex.getPosition().y(), vertex.getPosition().z()),
+        );
         const moved: boolean = PolyhedralBoundedSolidTransfer.sameDescriptor(
             before,
             PolyhedralBoundedSolidTransfer.encode(solid),

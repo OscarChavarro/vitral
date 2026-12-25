@@ -43,33 +43,36 @@ export class _PolyhedralBoundedSolidVertexNeighborhood extends _PolyhedralBounde
         factory: () => T,
     ): ArrayList<T> {
         const neighbors = new ArrayList<T>();
-        let he = vtx.emanatingHalfEdge!;
+        let he = vtx.getEmanatingHalfEdge()!;
         let c: T;
 
         do {
             if (_PolyhedralBoundedSolidVertexNeighborhood.isReflexSector(he)) {
                 const bisect = _PolyhedralBoundedSolidVertexNeighborhood.inwardReflexBisector(he);
                 c = factory();
-                c.sector = he;
-                c.classification = _PolyhedralBoundedSolidVertexNeighborhood.compareToZero(plane.pointDistance(bisect));
-                c.isWide = true;
-                c.position = new Vector3Dd(bisect);
-                c.situation = _PolyhedralBoundedSolidSectorClassification.CROSSING_EDGE;
+                c.setSector(he);
+                c.setClassification(
+                    _PolyhedralBoundedSolidVertexNeighborhood.compareToZero(plane.pointDistance(bisect)),
+                );
+                c.setWide(true);
+                c.setPosition(new Vector3Dd(bisect));
+                c.setSituation(_PolyhedralBoundedSolidSectorClassification.CROSSING_EDGE);
                 neighbors.add(c);
             }
-            const far = he.next()!.startingVertex.position;
+            const far = he.next()!.getStartingVertex().getPosition();
             c = factory();
-            c.sector = he;
-            c.classification = _PolyhedralBoundedSolidVertexNeighborhood.compareToZero(plane.pointDistance(far));
-            c.isWide = false;
-            c.position = new Vector3Dd(far);
-            c.situation =
-                c.classification === _PolyhedralBoundedSolidSectorClassification.ON
+            c.setSector(he);
+            c.setClassification(_PolyhedralBoundedSolidVertexNeighborhood.compareToZero(plane.pointDistance(far)));
+            c.setWide(false);
+            c.setPosition(new Vector3Dd(far));
+            c.setSituation(
+                c.getClassification() === _PolyhedralBoundedSolidSectorClassification.ON
                     ? _PolyhedralBoundedSolidSectorClassification.INPLANE_EDGE
-                    : _PolyhedralBoundedSolidSectorClassification.UNDEFINED;
+                    : _PolyhedralBoundedSolidSectorClassification.UNDEFINED,
+            );
             neighbors.add(c);
             he = he.mirrorHalfEdge()!.next()!;
-        } while (he !== vtx.emanatingHalfEdge);
+        } while (he !== vtx.getEmanatingHalfEdge());
 
         return neighbors;
     }
@@ -85,10 +88,10 @@ export class _PolyhedralBoundedSolidVertexNeighborhood extends _PolyhedralBounde
     depend on the size of the model.
     */
     public static isReflexSector(he: _PolyhedralBoundedSolidHalfEdge): boolean {
-        const v = he.startingVertex.position;
-        const a = he.next()!.startingVertex.position.subtract(v);
-        const b = he.previous()!.startingVertex.position.subtract(v);
-        const n = he.parentLoop.parentFace.getContainingPlane()!.getNormal();
+        const v = he.getStartingVertex().getPosition();
+        const a = he.next()!.getStartingVertex().getPosition().subtract(v);
+        const b = he.previous()!.getStartingVertex().getPosition().subtract(v);
+        const n = he.getParentLoop().getParentFace().getContainingPlane()!.getNormal();
         const axb = a.crossProduct(b);
 
         if (
@@ -109,9 +112,9 @@ export class _PolyhedralBoundedSolidVertexNeighborhood extends _PolyhedralBounde
     unit edge directions points out of the face, so it is negated.
     */
     public static inwardReflexBisector(he: _PolyhedralBoundedSolidHalfEdge): Vector3Dd {
-        const v = he.startingVertex.position;
-        const toNext = he.next()!.startingVertex.position.subtract(v);
-        const toPrevious = he.previous()!.startingVertex.position.subtract(v);
+        const v = he.getStartingVertex().getPosition();
+        const toNext = he.next()!.getStartingVertex().getPosition().subtract(v);
+        const toPrevious = he.previous()!.getStartingVertex().getPosition().subtract(v);
         const reach = 0.5 * Math.min(toNext.length(), toPrevious.length());
         const a = _PolyhedralBoundedSolidVertexNeighborhood.unit(toNext);
         const b = _PolyhedralBoundedSolidVertexNeighborhood.unit(toPrevious);
@@ -119,7 +122,7 @@ export class _PolyhedralBoundedSolidVertexNeighborhood extends _PolyhedralBounde
 
         if (sum.length() <= _PolyhedralBoundedSolidOperator.numericContext.unitVectorTolerance()) {
             // Straight angle: any inward normal works.
-            sum = he.parentLoop.parentFace.getContainingPlane()!.getNormal().crossProduct(a).multiply(-1.0);
+            sum = he.getParentLoop().getParentFace().getContainingPlane()!.getNormal().crossProduct(a).multiply(-1.0);
         }
         return v.subtract(_PolyhedralBoundedSolidVertexNeighborhood.unit(sum).multiply(reach));
     }

@@ -112,11 +112,11 @@ export abstract class _BadTrianglesLevelBase extends _NoAfterNoInsertion<Face, _
     public override conflictsZoneImpl(p: Vector2Dd, fh: Face): Zone {
         const zone = new _TriangulationMesherLevelTraits2.Zone();
 
-        zone.locatedFace = this.triangulationRefImpl().locate(p, fh, zone.place);
+        zone.setLocatedFace(this.triangulationRefImpl().locate(p, fh, zone.getPlace()));
 
-        zone.parentFace = fh;
+        zone.setParentFace(fh);
 
-        this.triangulationRefImpl().getConflictsAndBoundary(p, zone.faces, zone.boundaryEdges, fh);
+        this.triangulationRefImpl().getConflictsAndBoundary(p, zone.getFaces(), zone.getBoundaryEdges(), fh);
         return zone;
     }
 
@@ -156,11 +156,11 @@ export abstract class _BadTrianglesLevelBase extends _NoAfterNoInsertion<Face, _
     /** Remove the conflicting faces from the bad faces map. */
     public override beforeInsertionImpl(_f: Face | null, _p: Vector2Dd, zone: Zone): void {
         /** @todo Perhaps this function is useless. */
-        for (const fh of zone.faces) {
+        for (const fh of zone.getFaces()) {
             if (fh.isInDomain()) {
                 this.removeBadTriangle(fh);
             }
-            if (zone.place.type !== _Triangulation2.LocateType.VERTEX) {
+            if (zone.getPlace().getType() !== _Triangulation2.LocateType.VERTEX) {
                 fh.setInDomain(false);
             }
         }
@@ -168,10 +168,10 @@ export abstract class _BadTrianglesLevelBase extends _NoAfterNoInsertion<Face, _
 
     /** Second part of the Bowyer-Watson insertion: joins the boundary of the hole with p. */
     public override insertImpl(p: Vector2Dd, zone: Zone): Vertex {
-        if (zone.place.type === _Triangulation2.LocateType.VERTEX) {
-            return zone.locatedFace!.vertex(zone.place.index);
+        if (zone.getPlace().getType() === _Triangulation2.LocateType.VERTEX) {
+            return zone.getLocatedFace()!.vertex(zone.getPlace().getIndex());
         }
-        return this.triangulationRefImpl().starHole(p, zone.boundaryEdges, zone.faces);
+        return this.triangulationRefImpl().starHole(p, zone.getBoundaryEdges(), zone.getFaces());
     }
 
     /**

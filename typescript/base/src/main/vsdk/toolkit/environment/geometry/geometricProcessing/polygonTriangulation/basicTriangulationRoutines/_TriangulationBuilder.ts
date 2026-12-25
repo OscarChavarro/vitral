@@ -27,7 +27,7 @@ export class _TriangulationBuilder {
         this.result = new PolygonTriangulation(polygon);
         for (let i = 0; i < this.result.getVertexCount(); ++i) {
             const vertex = this.result.getVertex(i);
-            this.indices.putIfAbsent(new _PlanarPointKey(vertex.x, vertex.y), i);
+            this.indices.putIfAbsent(new _PlanarPointKey(vertex.x(), vertex.y()), i);
         }
         const firstConstraintVertex = this.result.getVertexCount();
         this.result.setConstraintCounts(constraints.getSegmentCount(), constraints.getPointCount());
@@ -49,7 +49,7 @@ export class _TriangulationBuilder {
     /** Index of the vertex at the position, which is added if there is not one yet. */
     public indexOf(position: Vector2Dd): number {
         const nextIndex = this.result.getVertexCount();
-        const index = this.indices.putIfAbsent(new _PlanarPointKey(position.x, position.y), nextIndex) ?? nextIndex;
+        const index = this.indices.putIfAbsent(new _PlanarPointKey(position.x(), position.y()), nextIndex) ?? nextIndex;
         if (index === nextIndex) {
             this.result.addVertex(position);
         }
@@ -77,22 +77,22 @@ export class _TriangulationBuilder {
     private static isOnPiece(point: Vector2Dd, piece: _ConstraintPiece): boolean {
         const start = piece.getStart();
         const end = piece.getEnd();
-        if ((point.x === start.x && point.y === start.y) || (point.x === end.x && point.y === end.y)) {
+        if ((point.x() === start.x() && point.y() === start.y()) || (point.x() === end.x() && point.y() === end.y())) {
             return true;
         }
-        const dx = end.x - start.x;
-        const dy = end.y - start.y;
+        const dx = end.x() - start.x();
+        const dy = end.y() - start.y();
         const length = Math.sqrt(dx * dx + dy * dy);
         if (length === 0.0) {
             return false;
         }
         const magnitude = Math.max(
-            Math.max(Math.abs(start.x), Math.abs(start.y)),
-            Math.max(Math.abs(end.x), Math.abs(end.y)),
+            Math.max(Math.abs(start.x()), Math.abs(start.y())),
+            Math.max(Math.abs(end.x()), Math.abs(end.y())),
         );
         const tolerance = _TriangulationBuilder.PIECE_TOLERANCE * (length + magnitude);
-        const px = point.x - start.x;
-        const py = point.y - start.y;
+        const px = point.x() - start.x();
+        const py = point.y() - start.y();
         const along = (px * dx + py * dy) / length;
         const across = (dx * py - dy * px) / length;
         return Math.abs(across) <= tolerance && along >= -tolerance && along <= length + tolerance;

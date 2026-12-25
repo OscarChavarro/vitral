@@ -36,33 +36,33 @@ export class PolyhedralBoundedSolidRepair {
 
         for (i = 0; i < solid.getVerticesList().size(); i++) {
             const v = solid.getVerticesList().get(i)!;
-            const he = v.emanatingHalfEdge;
+            const he = v.getEmanatingHalfEdge();
             if (
                 he === null ||
-                he.startingVertex !== v ||
-                he.parentLoop === null ||
-                !he.parentLoop.halfEdgesList.contains(he)
+                he.getStartingVertex() !== v ||
+                he.getParentLoop() === null ||
+                !he.getParentLoop().getHalfEdgesList().contains(he)
             ) {
                 relinked++;
             }
-            v.emanatingHalfEdge = null;
+            v.setEmanatingHalfEdge(null);
         }
 
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i)!;
-            for (j = 0; j < face.boundariesList.size(); j++) {
+            for (j = 0; j < face.getBoundariesList().size(); j++) {
                 let loop: _PolyhedralBoundedSolidLoop;
                 let he: _PolyhedralBoundedSolidHalfEdge | null;
                 let heStart: _PolyhedralBoundedSolidHalfEdge;
 
-                loop = face.boundariesList.get(j)!;
-                he = loop.boundaryStartHalfEdge;
+                loop = face.getBoundariesList().get(j)!;
+                he = loop.getBoundaryStartHalfEdge();
                 if (he === null) {
                     continue;
                 }
                 heStart = he;
                 do {
-                    he!.startingVertex.emanatingHalfEdge = he;
+                    he!.getStartingVertex().setEmanatingHalfEdge(he);
                     he = he!.next();
                     if (he === null) {
                         break;
@@ -72,7 +72,7 @@ export class PolyhedralBoundedSolidRepair {
         }
 
         for (i = 0; i < solid.getVerticesList().size(); i++) {
-            if (solid.getVerticesList().get(i)!.emanatingHalfEdge === null) {
+            if (solid.getVerticesList().get(i)!.getEmanatingHalfEdge() === null) {
                 solid.getVerticesList().remove(i);
                 relinked--;
                 removed++;

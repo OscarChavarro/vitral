@@ -100,11 +100,11 @@ export class SimpleRaytracer extends RenderingElement {
     rays spawned at the surfaces.
     */
     public getRayStatistics(): RenderRayStatistics {
-        return this.traceWorkspace.get()!.rayStatistics;
+        return this.traceWorkspace.get()!.getRayStatistics();
     }
 
     public clearRayStatistics(): void {
-        this.traceWorkspace.get()!.rayStatistics.clear();
+        this.traceWorkspace.get()!.getRayStatistics().clear();
     }
 
     private static hasNonAmbientLights(lights: List<Light>): boolean {
@@ -140,12 +140,12 @@ export class SimpleRaytracer extends RenderingElement {
 
     public static buildSurfaceDetailMask(appearance: SurfaceAppearance, renderContext: RenderContext): number {
         const needsPoint: boolean =
-            renderContext.localLightingEnabled ||
+            renderContext.isLocalLightingEnabled() ||
             SimpleRaytracer.isReflective(appearance.getMaterial()) ||
             SimpleRaytracer.isTransmissive(appearance.getMaterial());
         const needsTangent: boolean =
-            needsPoint && renderContext.bumpMappingEnabled && appearance.getNormalMap() !== null;
-        const needsUv: boolean = needsTangent || (renderContext.textureEnabled && appearance.getTexture() !== null);
+            needsPoint && renderContext.isBumpMappingEnabled() && appearance.getNormalMap() !== null;
+        const needsUv: boolean = needsTangent || (renderContext.isTextureEnabled() && appearance.getTexture() !== null);
         let detailMask: number = RayHit.DETAIL_NONE;
 
         if (needsPoint) {
@@ -194,16 +194,9 @@ export class SimpleRaytracer extends RenderingElement {
         workspace: TraceWorkspace,
     ): ColorRgb {
         const material: SimpleMaterial = surface.getMaterial()!;
-        const localShading: Shader.LocalShadingResult = pass.context.localShader.shadeLocal(
-            info,
-            viewX,
-            viewY,
-            viewZ,
-            pass.lights,
-            pass.scene,
-            surface,
-            workspace,
-        );
+        const localShading: Shader.LocalShadingResult = pass.context
+            .getLocalShader()
+            .shadeLocal(info, viewX, viewY, viewZ, pass.lights, pass.scene, surface, workspace);
         const surfaceNormal: Vector3Dd = localShading.normal();
         const localColor: ColorRgb = localShading.color();
         let outR: number = localColor.r();
@@ -224,13 +217,13 @@ export class SimpleRaytracer extends RenderingElement {
                 const reflectZ: number = twoT * surfaceNormalZ - viewZ;
                 const reflect: Vector3Dd = new Vector3Dd(reflectX, reflectY, reflectZ);
                 const poffset: Vector3Dd = new Vector3Dd(
-                    info.point.x() + VSDK.EPSILON * reflectX,
-                    info.point.y() + VSDK.EPSILON * reflectY,
-                    info.point.z() + VSDK.EPSILON * reflectZ,
+                    info.getPoint().x() + VSDK.EPSILON * reflectX,
+                    info.getPoint().y() + VSDK.EPSILON * reflectY,
+                    info.getPoint().z() + VSDK.EPSILON * reflectZ,
                 );
-                workspace.rayQuery.getStatistics().recordReflectionRay();
+                workspace.getRayQuery().getStatistics().recordReflectionRay();
                 const reflected_ray: Ray = new Ray(poffset, reflect);
-                workspace.rayStatistics.recordReflectedRay();
+                workspace.getRayStatistics().recordReflectedRay();
 
                 //delete reflect;
                 //delete poffset;
@@ -279,7 +272,7 @@ export class SimpleRaytracer extends RenderingElement {
         recursionLevel: number,
         workspace: TraceWorkspace,
     ): ColorRgb {
-        const info: RayHit = workspace.shadingHits[recursionLevel]!;
+        const info: RayHit = workspace.getShadingHits()[recursionLevel]!;
         pass.scene.resolveSurface(
             ray.withT(firstHit.getHitDistance()),
             firstHit,
@@ -318,7 +311,7 @@ export class SimpleRaytracer extends RenderingElement {
         recursionLevel: number,
         workspace: TraceWorkspace,
     ): ColorRgb {
-        const secondaryHit: RayHit = workspace.reflectionHits[recursionLevel]!;
+        const secondaryHit: RayHit = workspace.getReflectionHits()[recursionLevel]!;
         if (!SimpleRaytracer.findNearestHit(ray, pass, secondaryHit, workspace)) {
             // `Background.colorInDireccion` is declared to return a
             // `ColorRgb` in Java but `FixedBackground` answers null; Java
@@ -348,7 +341,7 @@ export class SimpleRaytracer extends RenderingElement {
         recursionLevel: number,
         workspace: TraceWorkspace,
     ): ColorRgb {
-        const media = workspace.mediumIndices;
+        const media = workspace.getMediumIndices();
         let nx: number = surfaceNormal.x(),
             ny: number = surfaceNormal.y(),
             nz: number = surfaceNormal.z();
@@ -388,19 +381,19 @@ export class SimpleRaytracer extends RenderingElement {
         const totalInternalReflection: boolean = !SnellRefraction.refract(towardViewer, normal, n1 / n2, direction);
         if (totalInternalReflection) {
             direction[0] = SnellRefraction.reflect(towardViewer, normal);
-            workspace.rayStatistics.recordReflectedRay();
+            workspace.getRayStatistics().recordReflectedRay();
         } else if (n1 !== n2) {
-            workspace.rayStatistics.recordRefractedRay();
+            workspace.getRayStatistics().recordRefractedRay();
         } else {
-            workspace.rayStatistics.recordTransmittedRay();
+            workspace.getRayStatistics().recordTransmittedRay();
         }
         const dx: number = direction[0]!.x(),
             dy: number = direction[0]!.y(),
             dz: number = direction[0]!.z();
         const origin: Vector3Dd = new Vector3Dd(
-            info.point.x() + VSDK.EPSILON * dx,
-            info.point.y() + VSDK.EPSILON * dy,
-            info.point.z() + VSDK.EPSILON * dz,
+            info.getPoint().x() + VSDK.EPSILON * dx,
+            info.getPoint().y() + VSDK.EPSILON * dy,
+            info.getPoint().z() + VSDK.EPSILON * dz,
         );
         const transmittedRay: Ray = new Ray(origin, new Vector3Dd(dx, dy, dz));
 
@@ -426,8 +419,14 @@ export class SimpleRaytracer extends RenderingElement {
     }
 
     private static findNearestHit(ray: Ray, pass: _RenderPass, outHit: RayHit, workspace: TraceWorkspace): boolean {
-        workspace.rayStatistics.recordRay();
-        return pass.scene.closestHit(ray, VSDK.EPSILON, outHit, workspace.traversalCandidateHit, workspace.rayQuery);
+        workspace.getRayStatistics().recordRay();
+        return pass.scene.closestHit(
+            ray,
+            VSDK.EPSILON,
+            outHit,
+            workspace.getTraversalCandidateHit(),
+            workspace.getRayQuery(),
+        );
     }
 
     /**
@@ -435,7 +434,7 @@ export class SimpleRaytracer extends RenderingElement {
     should be used.
     */
     private followRayPath(ray: Ray, pass: _RenderPass, workspace: TraceWorkspace): ColorRgb {
-        const hitInfo: RayHit = workspace.nearestHit;
+        const hitInfo: RayHit = workspace.getNearestHit();
         if (SimpleRaytracer.findNearestHit(ray, pass, hitInfo, workspace)) {
             return this.shadeHit(ray, hitInfo, pass, SimpleRaytracer.MAX_RECURSION_LEVEL, 0, workspace);
         }
@@ -654,7 +653,7 @@ export class SimpleRaytracer extends RenderingElement {
                 }
                 for (x = tileX0; x < tileX1; x++) {
                     //- Trazado individual de un rayo --------------------------
-                    workspace.rayQuery.getStatistics().recordPrimaryRay();
+                    workspace.getRayQuery().getStatistics().recordPrimaryRay();
                     // Through the pixel center
                     rayo = raySampler.generateRayThroughPosition(x + 0.5, y + 0.5);
                     color = this.followRayPath(rayo, pass, workspace);
@@ -665,7 +664,7 @@ export class SimpleRaytracer extends RenderingElement {
                             depthEncoder.encode(
                                 rayo.getOrigin(),
                                 rayo.getDirection(),
-                                workspace.nearestHit.getHitDistance(),
+                                workspace.getNearestHit().getHitDistance(),
                             ),
                         );
                     }
@@ -682,7 +681,7 @@ export class SimpleRaytracer extends RenderingElement {
         //delete color;
         //delete ray;
         // The counts of this thread reach the totals once per call
-        RaytraceStatistics.merge(workspace.rayQuery.getStatistics());
+        RaytraceStatistics.merge(workspace.getRayQuery().getStatistics());
 
         if (liveReport !== null) {
             liveReport.end();

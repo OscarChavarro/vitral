@@ -20,7 +20,7 @@ export class ColorRgbMath {
             if (source === undefined || source === null || destination === undefined) {
                 destination?.clear();
             } else {
-                destination.set(source.red, source.green, source.blue);
+                destination.set(source.getRed(), source.getGreen(), source.getBlue());
             }
         }
     }

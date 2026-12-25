@@ -20,7 +20,7 @@ export class TreeMap<K, V> {
 
     private copyFrom(other: TreeMap<K, V>): void {
         for (const entry of other.entries) {
-            this.entries.push(new _TreeMapEntry<K, V>(entry.key, entry.value));
+            this.entries.push(new _TreeMapEntry<K, V>(entry.getKey(), entry.getValue()));
         }
     }
 
@@ -30,7 +30,7 @@ export class TreeMap<K, V> {
         let high = this.entries.length;
         while (low < high) {
             const middle = low + globalThis.Math.trunc((high - low) / 2);
-            if (this.comparator.compare(this.entries[middle]!.key, key) < 0) {
+            if (this.comparator.compare(this.entries[middle]!.getKey(), key) < 0) {
                 low = middle + 1;
             } else {
                 high = middle;
@@ -42,7 +42,7 @@ export class TreeMap<K, V> {
     /** @return the index of the entry with the key, or -1 */
     private indexOf(key: K): number {
         const index = this.lowerBound(key);
-        if (index < this.entries.length && this.comparator.compare(key, this.entries[index]!.key) >= 0) {
+        if (index < this.entries.length && this.comparator.compare(key, this.entries[index]!.getKey()) >= 0) {
             return index;
         }
         return -1;
@@ -67,20 +67,20 @@ export class TreeMap<K, V> {
     /** @return the value of the key, or undefined when the key is not present */
     public get(key: K): V | undefined {
         const index = this.indexOf(key);
-        return index < 0 ? undefined : this.entries[index]!.value;
+        return index < 0 ? undefined : this.entries[index]!.getValue();
     }
 
     public getOrDefault(key: K, defaultValue: V): V {
         const index = this.indexOf(key);
-        return index < 0 ? defaultValue : this.entries[index]!.value;
+        return index < 0 ? defaultValue : this.entries[index]!.getValue();
     }
 
     /** @return the previous value of the key, or undefined when it was not present */
     public put(key: K, value: V): V | undefined {
         const index = this.lowerBound(key);
-        if (index < this.entries.length && this.comparator.compare(key, this.entries[index]!.key) >= 0) {
-            const previous = this.entries[index]!.value;
-            this.entries[index]!.value = value;
+        if (index < this.entries.length && this.comparator.compare(key, this.entries[index]!.getKey()) >= 0) {
+            const previous = this.entries[index]!.getValue();
+            this.entries[index]!.setValue(value);
             return previous;
         }
         this.entries.splice(index, 0, new _TreeMapEntry<K, V>(key, value));
@@ -93,8 +93,8 @@ export class TreeMap<K, V> {
     */
     public putIfAbsent(key: K, value: V): V | undefined {
         const index = this.lowerBound(key);
-        if (index < this.entries.length && this.comparator.compare(key, this.entries[index]!.key) >= 0) {
-            return this.entries[index]!.value;
+        if (index < this.entries.length && this.comparator.compare(key, this.entries[index]!.getKey()) >= 0) {
+            return this.entries[index]!.getValue();
         }
         this.entries.splice(index, 0, new _TreeMapEntry<K, V>(key, value));
         return undefined;
@@ -106,7 +106,7 @@ export class TreeMap<K, V> {
         if (index < 0) {
             return undefined;
         }
-        return this.entries.splice(index, 1)[0]!.value;
+        return this.entries.splice(index, 1)[0]!.getValue();
     }
 
     /**
@@ -114,7 +114,7 @@ export class TreeMap<K, V> {
     of the keys (Java gives a view of the map).
     */
     public keySet(): TreeSet<K> {
-        return new TreeSet<K>(this.entries.map((entry) => entry.key));
+        return new TreeSet<K>(this.entries.map((entry) => entry.getKey()));
     }
 
     /**
@@ -122,6 +122,6 @@ export class TreeMap<K, V> {
     Deviation: a copy of the values (Java gives a view of the map).
     */
     public values(): V[] {
-        return this.entries.map((entry) => entry.value);
+        return this.entries.map((entry) => entry.getValue());
     }
 }

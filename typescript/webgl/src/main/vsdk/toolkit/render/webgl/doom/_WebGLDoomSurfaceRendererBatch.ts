@@ -45,9 +45,9 @@ export class _WebGLDoomSurfaceRendererBatch {
             this.positions.add(polygon.get(i).x());
             this.positions.add(polygon.get(i).y());
             this.positions.add(polygon.get(i).z());
-            this.uvs.add(width > 0 ? texels.get(i).x / width : 0.0);
+            this.uvs.add(width > 0 ? texels.get(i).x() / width : 0.0);
             // The rows of the images of VITRAL go up from t = 0
-            this.uvs.add(height > 0 ? 1.0 - texels.get(i).y / height : 0.0);
+            this.uvs.add(height > 0 ? 1.0 - texels.get(i).y() / height : 0.0);
         }
         for (let i = 1; i + 1 < polygon.size(); i++) {
             this.triangles.add(first);

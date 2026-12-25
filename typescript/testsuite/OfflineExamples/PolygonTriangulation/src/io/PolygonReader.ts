@@ -129,8 +129,8 @@ export class PolygonReader {
         const firstToken: number = PolygonReader.readContours(tokens, fileName, polygon);
         PolygonReader.readConstraints(tokens, firstToken, fileName, constraints);
 
-        if (polygon.loops.length > 0 && polygon.loops[0]!.vertices.length === 0) {
-            polygon.loops.splice(0, 1);
+        if (polygon.getLoops().length > 0 && polygon.getLoops()[0]!.getVertices().length === 0) {
+            polygon.getLoops().splice(0, 1);
         }
     }
 }

@@ -104,7 +104,7 @@ describe("SampledInstrumentViewTest", () => {
 
     const keyOf = (keycode: number): KeyEvent => {
         const e = new KeyEvent();
-        e.keycode = keycode;
+        e.setKeycode(keycode);
         return e;
     };
 

@@ -19,7 +19,7 @@ export class QuadraticTriangle {
     @param values the 6 node values: the vertices, then the edge midpoints
     */
     public constructor(a: Vector2Dd, b: Vector2Dd, c: Vector2Dd, values: readonly ColorRgb[]) {
-        this.doubleArea = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+        this.doubleArea = (b.x() - a.x()) * (c.y() - a.y()) - (c.x() - a.x()) * (b.y() - a.y());
         this.vertex = [new Vector2Dd(a), new Vector2Dd(b), new Vector2Dd(c)];
         this.node = [];
         for (let i = 0; i < QuadraticTriangle.NUMBER_OF_NODES; i++) {
@@ -41,7 +41,8 @@ export class QuadraticTriangle {
         for (let i = 0; i < 3; i++) {
             const p = this.vertex[(i + 1) % 3]!;
             const q = this.vertex[(i + 2) % 3]!;
-            lambda[i] = ((q.x - p.x) * (point.y - p.y) - (point.x - p.x) * (q.y - p.y)) / this.doubleArea;
+            lambda[i] =
+                ((q.x() - p.x()) * (point.y() - p.y()) - (point.x() - p.x()) * (q.y() - p.y())) / this.doubleArea;
             if (lambda[i]! < smallest) {
                 smallest = lambda[i]!;
             }

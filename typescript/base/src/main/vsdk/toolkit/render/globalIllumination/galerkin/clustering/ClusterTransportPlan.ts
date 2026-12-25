@@ -55,7 +55,7 @@ export class ClusterTransportPlan {
 
     public setSourceRadiance(radiance: ColorRgbMutable): void {
         this.sourceRadianceKnown = true;
-        this.sourceRadiance.set(radiance.red, radiance.green, radiance.blue);
+        this.sourceRadiance.set(radiance.getRed(), radiance.getGreen(), radiance.getBlue());
     }
 
     public hasReceiverSamples(): boolean {

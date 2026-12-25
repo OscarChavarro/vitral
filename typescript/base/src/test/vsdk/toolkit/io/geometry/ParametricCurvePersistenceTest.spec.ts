@@ -25,7 +25,7 @@ function curve(): ParametricCurve {
 
 function expectSameCurve(read: ParametricCurve, expected: ParametricCurve): void {
     expect(read.getApproximationSteps()).toBe(expected.getApproximationSteps());
-    expect(read.types).toEqual(expected.types);
+    expect(read.getTypes()).toEqual(expected.getTypes());
     expect(read.getPointSize()).toBe(expected.getPointSize());
     for (let i = 0; i < expected.getPointSize(); i++) {
         const a = read.getPoint(i);

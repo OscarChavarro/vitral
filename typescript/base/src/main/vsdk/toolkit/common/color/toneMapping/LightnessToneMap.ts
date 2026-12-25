@@ -73,13 +73,13 @@ export class LightnessToneMap extends ToneMap {
     }
 
     private lightness(luminance: number): number {
-        if (this.context === null || this.context.referenceLuminance === 0.0) {
+        if (this.context === null || this.context.getReferenceLuminance() === 0.0) {
             return 0.0;
         }
 
         // [CIE1976] L* / 100 of Y / Y_n. The exponent is 0.33 instead of 1/3, as
         // in the original RenderPark code
-        const relativeLuminance = luminance / this.context.referenceLuminance;
+        const relativeLuminance = luminance / this.context.getReferenceLuminance();
         if (relativeLuminance > 0.008856) {
             return 1.16 * JavaMath.pow(relativeLuminance, 0.33) - 0.16;
         } else {

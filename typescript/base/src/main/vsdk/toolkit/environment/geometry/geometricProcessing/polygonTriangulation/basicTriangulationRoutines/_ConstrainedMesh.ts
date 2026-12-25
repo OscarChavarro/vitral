@@ -20,8 +20,8 @@ export class _ConstrainedMesh extends _ConstrainedDelaunayTriangulation2 {
     */
     public static insertBoundary(boundary: readonly _BoundaryEdge[], edgeLength: number, mesh: _ConstrainedMesh): void {
         for (const edge of boundary) {
-            const a = edge.start;
-            const b = edge.end;
+            const a = edge.getStart();
+            const b = edge.getEnd();
             let pieces = 1;
             if (edgeLength > 0.0) {
                 const length = Math.sqrt(_PlanarConstructions.squaredDistance(a, b));
@@ -30,7 +30,8 @@ export class _ConstrainedMesh extends _ConstrainedDelaunayTriangulation2 {
             let previous = mesh.insert(a);
             for (let i = 1; i <= pieces; ++i) {
                 const t = i / pieces;
-                const point = i === pieces ? b : new Vector2Dd(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
+                const point =
+                    i === pieces ? b : new Vector2Dd(a.x() + t * (b.x() - a.x()), a.y() + t * (b.y() - a.y()));
                 const current = mesh.insert(point);
                 if (current !== previous) {
                     mesh.insertConstraint(previous, current);
@@ -56,11 +57,11 @@ export class _ConstrainedMesh extends _ConstrainedDelaunayTriangulation2 {
     private static isInside(boundary: readonly _BoundaryEdge[], point: Vector2Dd): boolean {
         let inside = false;
         for (const edge of boundary) {
-            const a = edge.start;
-            const b = edge.end;
-            if (a.y > point.y !== b.y > point.y) {
+            const a = edge.getStart();
+            const b = edge.getEnd();
+            if (a.y() > point.y() !== b.y() > point.y()) {
                 const side = _PlanarPredicates.orientation(a, b, point);
-                if ((b.y > a.y && side > 0) || (b.y < a.y && side < 0)) {
+                if ((b.y() > a.y() && side > 0) || (b.y() < a.y() && side < 0)) {
                     inside = !inside;
                 }
             }
@@ -141,7 +142,11 @@ export class _ConstrainedMesh extends _ConstrainedDelaunayTriangulation2 {
 
     public static signedArea(mesh: _ConstrainedMesh, face: _DelaunayMeshFaceBase2): number {
         const triangle = mesh.triangle(face);
-        return _PlanarConstructions.signedArea(triangle.corners[0], triangle.corners[1], triangle.corners[2]);
+        return _PlanarConstructions.signedArea(
+            triangle.getCorners()[0],
+            triangle.getCorners()[1],
+            triangle.getCorners()[2],
+        );
     }
 
     public static interiorArea(mesh: _ConstrainedMesh): number {

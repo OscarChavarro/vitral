@@ -9,12 +9,14 @@ import {
     type DoomMapThing,
     type DoomPlayerMotion,
 } from "@vitral/base";
-import { WebGLDoomMapThingRenderer } from "../../../render/webgl/WebGLDoomMapThingRenderer.js";
+import { WebGLDoomMapThingRenderer } from "./WebGLDoomMapThingRenderer.js";
 
 /**
-Port of `cpp/testsuite/OpenGL4Examples/DoomExample` `DoomMapThingViewer`.
+Port of `vsdk.toolkit.render.jogl.Jogl4DoomMapThingViewerRenderer`, the WebGL member of the family of the
+`DoomMapThingViewerRenderer`s (`Jogl4DoomMapThingViewerRenderer`, `OpenGL4DoomMapThingViewerRenderer`,
+`OpenGL1DoomMapThingViewerRenderer`).
 
-The things of a map of the Doom engine in the scene of the map that `DoomMapViewer` shows: the blocks of
+The things of a map of the Doom engine in the scene of the map that a `DoomMapViewer` shows: the blocks of
 `DoomMapThingPainter`, drawn with `WebGLDoomMapThingRenderer`, standing on the floor of the sector of each thing and
 facing its angle. It draws the things that are selected (all of them, one of them or none) and, when it is given one,
 the player that walks on the map: a yellow arrow three times as long as the arrow of a start of a player, where the
@@ -22,14 +24,14 @@ player is and facing where it looks. A host that shows the scene from above (the
 clearing the depth buffer first so that the walls and the ceilings do not hide them; at the eyes of the player they
 are in the scene, behind the walls that are in front of them.
 */
-export class DoomMapThingViewer {
+export class WebGLDoomMapThingViewerRenderer {
     /** The length of the arrow of the player, in map units */
     public static readonly PLAYER_SIZE = 192.0;
     /** The length of the block of a thing, in map units */
     public static readonly THING_SIZE = 64.0;
 
-    private readonly playerPainter = new DoomMapThingPainter(DoomMapThingViewer.PLAYER_SIZE);
-    private readonly thingPainter = new DoomMapThingPainter(DoomMapThingViewer.THING_SIZE);
+    private readonly playerPainter = new DoomMapThingPainter(WebGLDoomMapThingViewerRenderer.PLAYER_SIZE);
+    private readonly thingPainter = new DoomMapThingPainter(WebGLDoomMapThingViewerRenderer.THING_SIZE);
     private things = new ArrayList<DoomMapThing>();
     /** The height of the floor under each thing */
     private floors: number[] = [];
@@ -41,7 +43,7 @@ export class DoomMapThingViewer {
         this.things = inThings;
         this.floors = [];
         for (let i = 0; i < inThings.size(); i++) {
-            this.floors.push(DoomMapThingViewer.floorHeightAt(map, inThings.get(i).getPosition()));
+            this.floors.push(WebGLDoomMapThingViewerRenderer.floorHeightAt(map, inThings.get(i).getPosition()));
         }
         this.selected = [];
     }

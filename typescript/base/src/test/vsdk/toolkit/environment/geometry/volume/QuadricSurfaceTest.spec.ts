@@ -36,13 +36,13 @@ describe("QuadricSurfaceTest", () => {
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, firstHitStatus);
-        expectDoubleEq(1, boundary.t);
-        expectEq(ellipsoid, boundary.geometry);
-        expectDoubleEq(-1, hit.point.x());
-        expectDoubleEq(-1, hit.normal.x());
+        expectDoubleEq(1, boundary.getT());
+        expectEq(ellipsoid, boundary.getGeometry());
+        expectDoubleEq(-1, hit.getPoint().x());
+        expectDoubleEq(-1, hit.getNormal().x());
 
         // Action
-        boundary.normalReversed = true;
+        boundary.setNormalReversed(true);
         const deferredHitStatus = ellipsoid.querySurfaceDetail(ray, boundary, deferred);
         const ellipsoidSupport = ellipsoid.emitRayCrossings(ray, new RayCrossingQuery(0, 10), events);
         const containment = ellipsoid.classifyPoint(new Vector3Dd(), 0);
@@ -52,14 +52,14 @@ describe("QuadricSurfaceTest", () => {
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, deferredHitStatus);
-        expectDoubleEq(1, deferred.normal.x());
+        expectDoubleEq(1, deferred.getNormal().x());
         expectEq(RayCrossingSupport.Supported, ellipsoidSupport);
         expectEq(2, events.roots.size());
         expectDoubleEq(1, events.roots.get(0));
         expectDoubleEq(2, events.roots.get(1));
         expectEq(GeometryContainment.Inside, containment);
         expectEq(RayFirstHitStatus.Hit, paraboloidHitStatus);
-        expectDoubleEq(1, boundary.t);
+        expectDoubleEq(1, boundary.getT());
         expectEq(RayCrossingSupport.Supported, paraboloidSupport);
         expectEq(1, verticalEvents.roots.size());
         expectEq(RayCrossingKind.Leaving, verticalEvents.kinds.get(0));
@@ -88,43 +88,43 @@ describe("QuadricSurfaceTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, firstSolidStatus);
-        expectEq(2, result.boundaries.size());
-        expectEq(3, result.insideSegments.size());
-        expectDoubleEq(2, result.boundaries.get(0)!.t);
-        expectDoubleEq(4, result.boundaries.get(1)!.t);
-        expectEq(solid, result.boundaries.get(0)!.geometry);
-        expectFalse(result.insideSegments.get(0));
-        expectTrue(result.insideSegments.get(1));
-        expectFalse(result.insideSegments.get(2));
+        expectEq(2, result.getBoundaries().size());
+        expectEq(3, result.getInsideSegments().size());
+        expectDoubleEq(2, result.getBoundaries().get(0)!.getT());
+        expectDoubleEq(4, result.getBoundaries().get(1)!.getT());
+        expectEq(solid, result.getBoundaries().get(0)!.getGeometry());
+        expectFalse(result.getInsideSegments().get(0));
+        expectTrue(result.getInsideSegments().get(1));
+        expectFalse(result.getInsideSegments().get(2));
 
         // Action
         const complementSolidStatus = complement.classifyRay(ray, new RayCrossingQuery(0, 10), result);
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, complementSolidStatus);
-        expectEq(3, result.insideSegments.size());
-        expectTrue(result.insideSegments.get(0));
-        expectFalse(result.insideSegments.get(1));
-        expectTrue(result.insideSegments.get(2));
+        expectEq(3, result.getInsideSegments().size());
+        expectTrue(result.getInsideSegments().get(0));
+        expectFalse(result.getInsideSegments().get(1));
+        expectTrue(result.getInsideSegments().get(2));
 
         // Action
         const thirdSolidStatus = solid.classifyRay(ray, new RayCrossingQuery(2.5, 3.5), result);
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, thirdSolidStatus);
-        expectEq(0, result.boundaries.size());
-        expectEq(1, result.insideSegments.size());
-        expectTrue(result.insideSegments.get(0));
+        expectEq(0, result.getBoundaries().size());
+        expectEq(1, result.getInsideSegments().size());
+        expectTrue(result.getInsideSegments().get(0));
 
         // Action
         const fourthSolidStatus = solid.classifyRay(ray, new RayCrossingQuery(2, 4), result);
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, fourthSolidStatus);
-        expectEq(3, result.insideSegments.size());
-        expectFalse(result.insideSegments.get(0));
-        expectTrue(result.insideSegments.get(1));
-        expectFalse(result.insideSegments.get(2));
+        expectEq(3, result.getInsideSegments().size());
+        expectFalse(result.getInsideSegments().get(0));
+        expectTrue(result.getInsideSegments().get(1));
+        expectFalse(result.getInsideSegments().get(2));
     });
 
     it("SolidIntervalsHandleLinearTangencyAndCoincidence", () => {
@@ -142,28 +142,28 @@ describe("QuadricSurfaceTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, paraboloidSolidStatus);
-        expectEq(1, result.boundaries.size());
-        expectEq(2, result.insideSegments.size());
-        expectDoubleEq(1, result.boundaries.get(0)!.t);
-        expectTrue(result.insideSegments.get(0));
-        expectFalse(result.insideSegments.get(1));
+        expectEq(1, result.getBoundaries().size());
+        expectEq(2, result.getInsideSegments().size());
+        expectDoubleEq(1, result.getBoundaries().get(0)!.getT());
+        expectTrue(result.getInsideSegments().get(0));
+        expectFalse(result.getInsideSegments().get(1));
 
         // Action
         const sphereSolidStatus = sphere.classifyRay(tangent, new RayCrossingQuery(0, 10), result);
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, sphereSolidStatus);
-        expectEq(0, result.boundaries.size());
-        expectEq(1, result.insideSegments.size());
-        expectFalse(result.insideSegments.get(0));
+        expectEq(0, result.getBoundaries().size());
+        expectEq(1, result.getInsideSegments().size());
+        expectFalse(result.getInsideSegments().get(0));
 
         // Action
         const inverseSolidStatus = inverse.classifyRay(tangent, new RayCrossingQuery(0, 10), result);
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, inverseSolidStatus);
-        expectEq(1, result.insideSegments.size());
-        expectTrue(result.insideSegments.get(0));
+        expectEq(1, result.getInsideSegments().size());
+        expectTrue(result.getInsideSegments().get(0));
 
         // Action
         const planeSolidStatus = plane.classifyRay(
@@ -174,8 +174,8 @@ describe("QuadricSurfaceTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Indeterminate, planeSolidStatus);
-        expectEq(0, result.insideSegments.size());
-        expectEq(0, result.boundaries.size());
+        expectEq(0, result.getInsideSegments().size());
+        expectEq(0, result.getBoundaries().size());
     });
 
     it("SolidIntervalsPreserveAffineInstanceProvenance", () => {
@@ -193,11 +193,11 @@ describe("QuadricSurfaceTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, solidStatus);
-        expectEq(2, result.boundaries.size());
-        expectDoubleEq(1, result.boundaries.get(0)!.t);
-        expectDoubleEq(3, result.boundaries.get(1)!.t);
-        expectEq(quadric, result.boundaries.get(0)!.geometry);
-        expectEq(1, result.boundaries.get(0)!.getInstanceCount());
+        expectEq(2, result.getBoundaries().size());
+        expectDoubleEq(1, result.getBoundaries().get(0)!.getT());
+        expectDoubleEq(3, result.getBoundaries().get(1)!.getT());
+        expectEq(quadric, result.getBoundaries().get(0)!.getGeometry());
+        expectEq(1, result.getBoundaries().get(0)!.getInstanceCount());
     });
 
     it("FiniteBoundsEncloseShiftedMixedEllipsoid", () => {
@@ -290,12 +290,12 @@ describe("QuadricSurfaceTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, solidStatus);
-        expectEq(2, result.boundaries.size());
-        expectEq(3, result.insideSegments.size());
-        expectDoubleEq(2, result.boundaries.get(0)!.t);
-        expectDoubleEq(4, result.boundaries.get(1)!.t);
-        expectFalse(result.insideSegments.get(0));
-        expectTrue(result.insideSegments.get(1));
-        expectFalse(result.insideSegments.get(2));
+        expectEq(2, result.getBoundaries().size());
+        expectEq(3, result.getInsideSegments().size());
+        expectDoubleEq(2, result.getBoundaries().get(0)!.getT());
+        expectDoubleEq(4, result.getBoundaries().get(1)!.getT());
+        expectFalse(result.getInsideSegments().get(0));
+        expectTrue(result.getInsideSegments().get(1));
+        expectFalse(result.getInsideSegments().get(2));
     });
 });

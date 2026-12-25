@@ -53,11 +53,11 @@ describe("GeometryTest", () => {
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, firstHitStatus);
-        expectEq(sphere, firstBoundary.geometry);
-        expectDoubleEq(2, firstBoundary.t);
-        expectFalse(firstBoundary.normalReversed);
+        expectEq(sphere, firstBoundary.getGeometry());
+        expectDoubleEq(2, firstBoundary.getT());
+        expectFalse(firstBoundary.isNormalReversed());
         expectDoubleEq(2, hit.getHitDistance());
-        expectDoubleEq(1, hit.point.x());
+        expectDoubleEq(1, hit.getPoint().x());
         expectTrue(hit.isDetailAvailabilityKnown());
         expectEq(RayHit.DETAIL_POINT, hit.getAvailableDetailMask());
 
@@ -66,7 +66,7 @@ describe("GeometryTest", () => {
 
         // Assert
         expectEq(RayFirstHitStatus.Miss, secondHitStatus);
-        expectEq(null, firstBoundary.geometry);
+        expectEq(null, firstBoundary.getGeometry());
         expectFalse(hit.hasHitDistance());
 
         // Action
@@ -100,19 +100,19 @@ describe("GeometryTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, solidStatus);
-        expectEq(2, workspace.solidResult().boundaries.size());
+        expectEq(2, workspace.solidResult().getBoundaries().size());
 
         // Action
-        const boundary = workspace.solidResult().boundaries.get(0);
+        const boundary = workspace.solidResult().getBoundaries().get(0);
 
         // Assert
-        expectEq(sphere, boundary.geometry);
+        expectEq(sphere, boundary.getGeometry());
         expectEq(-1, boundary.getProvenance().getSurfaceIndex());
 
         // Action
         const isFirstIndexAccepted = boundary.getProvenance().setSurfaceIndex(7);
         const isSecondIndexAccepted = boundary.getProvenance().setSurfaceIndex(-2);
-        boundary.normalReversed = true;
+        boundary.setNormalReversed(true);
         const step = new RayInstanceStep(instance, forward, inverse);
 
         // Assert
@@ -138,11 +138,14 @@ describe("GeometryTest", () => {
         expectEq(7, boundary.getProvenance().getSurfaceIndex());
         expectEq(32, copied.getInstanceCount());
         expectEq(7, copied.getProvenance().getSurfaceIndex());
-        expectTrue(copied.normalReversed);
+        expectTrue(copied.isNormalReversed());
         expectTrue(firstInstance);
-        expectEq(instance, recovered.instance);
-        expectDoubleEq(1, recovered.childToParent.multiply(new Vector3Dd()).x());
-        expectDoubleEq(0, recovered.parentToChild.multiply(recovered.childToParent.multiply(new Vector3Dd())).x());
+        expectEq(instance, recovered.getInstance());
+        expectDoubleEq(1, recovered.getChildToParent().multiply(new Vector3Dd()).x());
+        expectDoubleEq(
+            0,
+            recovered.getParentToChild().multiply(recovered.getChildToParent().multiply(new Vector3Dd())).x(),
+        );
 
         // Action
         const secondInstance = copied.getInstance(32, recovered);
@@ -150,7 +153,7 @@ describe("GeometryTest", () => {
 
         // Assert
         expectFalse(secondInstance);
-        expectTrue(workspace.solidResult().boundaries.isEmpty());
+        expectTrue(workspace.solidResult().getBoundaries().isEmpty());
         expectEq(GeometryBounds.Kind.Unsupported, workspace.boundsResult().getKind());
         expectFalse(workspace.hitResult().hasHitDistance());
         expectEq(32, copied.getInstanceCount());
@@ -173,24 +176,24 @@ describe("GeometryTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, firstSolidStatus);
-        expectEq(2, workspace.solidResult().boundaries.size());
-        expectDoubleEq(2, workspace.solidResult().boundaries.get(0)!.t);
-        expectDoubleEq(4, workspace.solidResult().boundaries.get(1)!.t);
-        expectEq(sphere, workspace.solidResult().boundaries.get(0)!.geometry);
+        expectEq(2, workspace.solidResult().getBoundaries().size());
+        expectDoubleEq(2, workspace.solidResult().getBoundaries().get(0)!.getT());
+        expectDoubleEq(4, workspace.solidResult().getBoundaries().get(1)!.getT());
+        expectEq(sphere, workspace.solidResult().getBoundaries().get(0)!.getGeometry());
 
         // Action
-        const instance = workspace.solidResult().boundaries.get(0)!.getInstance(0, step);
-        const localPoint = step.parentToChild.multiply(worldPoint);
+        const instance = workspace.solidResult().getBoundaries().get(0)!.getInstance(0, step);
+        const localPoint = step.getParentToChild().multiply(worldPoint);
         body.setScale(new Vector3Dd(0, 3, 1));
         const secondSolidStatus = body.classifyRay(ray, new RayCrossingQuery(0, 5), workspace.solidResult());
 
         // Assert
         expectTrue(instance);
-        expectEq(body, step.instance);
+        expectEq(body, step.getInstance());
         expectDoubleEq(1, localPoint.x());
-        expectDoubleEq(worldPoint.x(), step.childToParent.multiply(localPoint).x());
+        expectDoubleEq(worldPoint.x(), step.getChildToParent().multiply(localPoint).x());
         expectEq(RaySolidQueryStatus.InvalidInput, secondSolidStatus);
-        expectTrue(workspace.solidResult().boundaries.isEmpty());
+        expectTrue(workspace.solidResult().getBoundaries().isEmpty());
     });
 
     it("PointContainmentSeparatesBoundaryAndUnsupported", () => {
@@ -262,7 +265,7 @@ describe("GeometryTest", () => {
         const recoveredHitStatus = sphere.queryFirstHit(recovered, new RayCrossingQuery(0, 4), recoveredHit);
 
         // Assert
-        const expected = shear.multiply(localHit.point);
+        const expected = shear.multiply(localHit.getPoint());
         const worldAtT = world.getOrigin().add(world.getDirection().multiply(recoveredHit.getHitDistance()));
         expectEq(RayFirstHitStatus.Hit, localHitStatus);
         expectEq(RayFirstHitStatus.Hit, recoveredHitStatus);
@@ -282,13 +285,13 @@ describe("GeometryTest", () => {
         // Action
         const isIndexAccepted = event.getProvenance().setSurfaceIndex(3);
         const isAppended = event.getProvenance().appendInstance(step);
-        event.normalReversed = true;
+        event.setNormalReversed(true);
         const copy = new RayCrossing(event);
 
         // Assert
         expectTrue(isIndexAccepted);
         expectTrue(isAppended);
-        expectTrue(copy.normalReversed);
+        expectTrue(copy.isNormalReversed());
 
         // Action
         event.getProvenance().clear();
@@ -299,7 +302,7 @@ describe("GeometryTest", () => {
         expectEq(3, copy.getProvenance().getSurfaceIndex());
         expectEq(1, copy.getProvenance().getInstanceCount());
         expectTrue(instance);
-        expectEq(body, restored.instance);
+        expectEq(body, restored.getInstance());
     });
 
     it("SeparateWorkerWorkspacesCanRunConcurrently", () => {
@@ -330,7 +333,7 @@ describe("GeometryTest", () => {
         for (let i = 0; i < 32; i++) {
             // Action
             const slot = workspace.acquireSolidScratch();
-            slot!.insideSegments.add(true);
+            slot!.getInsideSegments().add(true);
             acquired.add(slot!);
 
             // Assert
@@ -342,7 +345,7 @@ describe("GeometryTest", () => {
 
         // Assert
         expectFalse(isFirstReleased);
-        expectTrue(acquired.get(0)!.insideSegments.get(0));
+        expectTrue(acquired.get(0)!.getInsideSegments().get(0));
 
         // Action / Assert
         for (let i = 31; i >= 0; i--) expectTrue(workspace.releaseSolidScratch(acquired.get(i)!));
@@ -352,7 +355,7 @@ describe("GeometryTest", () => {
 
         // Assert
         expectEq(acquired.get(0)!, reused);
-        expectTrue(reused!.insideSegments.isEmpty());
+        expectTrue(reused!.getInsideSegments().isEmpty());
 
         // Action
         workspace.clear();
@@ -885,7 +888,7 @@ describe("GeometryTest", () => {
         expectTrue(isHit);
         expectEq(RayFirstHitStatus.Hit, hitStatus);
         expectEq(RaySolidQueryStatus.Unsupported, solidStatus);
-        expectTrue(workspace.solidResult().insideSegments.isEmpty());
+        expectTrue(workspace.solidResult().getInsideSegments().isEmpty());
     });
 
     it("SmallSphereNormalIsUnitAndZeroNormalUnavailable", () => {
@@ -901,7 +904,7 @@ describe("GeometryTest", () => {
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, hitStatus);
-        expectNear(1, hit.normal.z(), 1e-12);
+        expectNear(1, hit.getNormal().z(), 1e-12);
         expectEq(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, hit.getAvailableDetailMask());
 
         // Action

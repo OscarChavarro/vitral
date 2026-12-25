@@ -8,13 +8,13 @@ import type { CsgRayEventReference } from "./CsgRayEventReference.js";
 // queries by one worker and must not be shared between concurrent queries.
 // Its contents are meaningful only during a query.
 export class CsgRayWorkspace {
-    public readonly path: ArrayList<CsgExpression>;
-    public readonly cursors: ArrayList<CsgRayEventCursor>;
-    public readonly group: ArrayList<CsgRayEventReference>;
-    public readonly states: ArrayList<boolean>;
-    public readonly previous: ArrayList<boolean>;
-    public readonly trial: ArrayList<boolean>;
-    public readonly membership: CsgMembershipCode;
+    private readonly path: ArrayList<CsgExpression>;
+    private readonly cursors: ArrayList<CsgRayEventCursor>;
+    private readonly group: ArrayList<CsgRayEventReference>;
+    private readonly states: ArrayList<boolean>;
+    private readonly previous: ArrayList<boolean>;
+    private readonly trial: ArrayList<boolean>;
+    private readonly membership: CsgMembershipCode;
 
     public constructor() {
         this.path = new ArrayList<CsgExpression>(8);
@@ -24,5 +24,33 @@ export class CsgRayWorkspace {
         this.previous = new ArrayList<boolean>(8);
         this.trial = new ArrayList<boolean>(8);
         this.membership = new CsgMembershipCode();
+    }
+
+    public getPath(): ArrayList<CsgExpression> {
+        return this.path;
+    }
+
+    public getCursors(): ArrayList<CsgRayEventCursor> {
+        return this.cursors;
+    }
+
+    public getGroup(): ArrayList<CsgRayEventReference> {
+        return this.group;
+    }
+
+    public getStates(): ArrayList<boolean> {
+        return this.states;
+    }
+
+    public getPrevious(): ArrayList<boolean> {
+        return this.previous;
+    }
+
+    public getTrial(): ArrayList<boolean> {
+        return this.trial;
+    }
+
+    public getMembership(): CsgMembershipCode {
+        return this.membership;
     }
 }

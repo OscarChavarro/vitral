@@ -301,12 +301,12 @@ export class WebGLMd2MeshRenderer {
         state: _Md2RendererState,
         md2Mesh: Md2Mesh,
     ): WebGLTexture | null {
-        if (md2Mesh.skins === null || md2Mesh.skins.length === 0 || md2Mesh.skins[0] === undefined) {
+        if (md2Mesh.getSkins() === null || md2Mesh.getSkins()!.length === 0 || md2Mesh.getSkins()![0] === undefined) {
             state.textureOwner = null;
             state.texture = null;
             return null;
         }
-        const current: Image = md2Mesh.skins[0];
+        const current: Image = md2Mesh.getSkins()![0]!;
         if (current !== state.textureOwner) {
             state.textureOwner = current;
             state.texture = WebGLImageRenderer.activate(gl, current);

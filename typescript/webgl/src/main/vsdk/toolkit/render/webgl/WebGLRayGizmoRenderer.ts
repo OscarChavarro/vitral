@@ -228,9 +228,9 @@ export class WebGLRayGizmoRenderer {
         }
 
         gl.bindVertexArray(vertexArray);
-        WebGLRayGizmoRenderer.uploadBuffer(gl, positionBuffer, 0, 3, mesh.positions);
-        WebGLRayGizmoRenderer.uploadBuffer(gl, normalBuffer, 1, 3, mesh.normals);
-        WebGLRayGizmoRenderer.uploadBuffer(gl, uvBuffer, 2, 2, mesh.uvs);
+        WebGLRayGizmoRenderer.uploadBuffer(gl, positionBuffer, 0, 3, mesh.getPositions());
+        WebGLRayGizmoRenderer.uploadBuffer(gl, normalBuffer, 1, 3, mesh.getNormals());
+        WebGLRayGizmoRenderer.uploadBuffer(gl, uvBuffer, 2, 2, mesh.getUvs());
         gl.bindBuffer(gl.ARRAY_BUFFER, null);
         gl.bindVertexArray(null);
 

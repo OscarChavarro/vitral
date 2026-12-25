@@ -113,8 +113,8 @@ describe("CsgPointWorkspaceTest", () => {
                         full === GeometryContainment.Boundary
                     )
                         ++definite;
-                    expectEq(0, workspace.results.size());
-                    expectEq(0, workspace.path.size());
+                    expectEq(0, workspace.getResults().size());
+                    expectEq(0, workspace.getPath().size());
                 }
             }
         }
@@ -232,8 +232,8 @@ describe("CsgPointWorkspaceTest", () => {
             expectEq(RaySolidQueryStatus.Supported, reusedSolidStatus);
             expectEq(fresh.size(), reused.size());
             for (let k = 0; k < fresh.size(); ++k) {
-                expectEq(fresh.get(k)!.leafIndex, reused.get(k)!.leafIndex);
-                expectEq(fresh.get(k)!.boundaryIndex, reused.get(k)!.boundaryIndex);
+                expectEq(fresh.get(k)!.getLeafIndex(), reused.get(k)!.getLeafIndex());
+                expectEq(fresh.get(k)!.getBoundaryIndex(), reused.get(k)!.getBoundaryIndex());
                 expectDoubleEq(fresh.getT(k), reused.getT(k));
             }
             // Difference: both outer crossings plus the hole crossings inside the ball.

@@ -87,8 +87,8 @@ export class _PolyhedralBoundedSolidBooleanTopologyPredicates {
         do {
             if (
                 !PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                    heA.startingVertex.position,
-                    heB.startingVertex.position,
+                    heA.getStartingVertex().getPosition(),
+                    heB.getStartingVertex().getPosition(),
                     numericContext,
                 )
             ) {
@@ -109,20 +109,25 @@ export class _PolyhedralBoundedSolidBooleanTopologyPredicates {
         let i: number;
         let scanB: _PolyhedralBoundedSolidHalfEdge;
 
-        if (a === null || b === null || a.boundaryStartHalfEdge === null || b.boundaryStartHalfEdge === null) {
+        if (
+            a === null ||
+            b === null ||
+            a.getBoundaryStartHalfEdge() === null ||
+            b.getBoundaryStartHalfEdge() === null
+        ) {
             return false;
         }
-        if (a.halfEdgesList.size() !== b.halfEdgesList.size()) {
+        if (a.getHalfEdgesList().size() !== b.getHalfEdgesList().size()) {
             return false;
         }
 
-        const startA = a.boundaryStartHalfEdge;
-        scanB = b.boundaryStartHalfEdge;
-        for (i = 0; i < b.halfEdgesList.size(); i++) {
+        const startA = a.getBoundaryStartHalfEdge()!;
+        scanB = b.getBoundaryStartHalfEdge()!;
+        for (i = 0; i < b.getHalfEdgesList().size(); i++) {
             if (
                 PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                    startA.startingVertex.position,
-                    scanB.startingVertex.position,
+                    startA.getStartingVertex().getPosition(),
+                    scanB.getStartingVertex().getPosition(),
                     numericContext,
                 )
             ) {

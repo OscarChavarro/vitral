@@ -91,8 +91,8 @@ export class DatagramChannel implements Closeable {
     @throws BindException if the port can not be used
     */
     public bind(local: InetSocketAddress | null): this {
-        this.handle.receiveLock.lock();
-        this.handle.operationLock.lock();
+        this.handle.getReceiveLock().lock();
+        this.handle.getOperationLock().lock();
         try {
             this.ensureOpen();
             if (this.handle.isBound()) {
@@ -100,8 +100,8 @@ export class DatagramChannel implements Closeable {
             }
             this.bindInternal(local ?? new InetSocketAddress(0));
         } finally {
-            this.handle.operationLock.unlock();
-            this.handle.receiveLock.unlock();
+            this.handle.getOperationLock().unlock();
+            this.handle.getReceiveLock().unlock();
         }
         return this;
     }
@@ -126,7 +126,7 @@ export class DatagramChannel implements Closeable {
         if ((option as unknown) !== StandardSocketOptions.SO_BROADCAST) {
             throw new UnsupportedOperationException("'" + option.name() + "' not supported");
         }
-        this.handle.operationLock.lock();
+        this.handle.getOperationLock().lock();
         try {
             this.ensureOpen();
             const error: number = this.handle.setBroadcast(Boolean(value));
@@ -134,7 +134,7 @@ export class DatagramChannel implements Closeable {
                 throw DatagramChannel.exceptionOf(error);
             }
         } finally {
-            this.handle.operationLock.unlock();
+            this.handle.getOperationLock().unlock();
         }
         return this;
     }
@@ -146,14 +146,14 @@ export class DatagramChannel implements Closeable {
     @throws ClosedChannelException if the channel is closed
     */
     public configureBlocking(block: boolean): this {
-        this.handle.receiveLock.lock();
-        this.handle.operationLock.lock();
+        this.handle.getReceiveLock().lock();
+        this.handle.getOperationLock().lock();
         try {
             this.ensureOpen();
             this.handle.setBlocking(block);
         } finally {
-            this.handle.operationLock.unlock();
-            this.handle.receiveLock.unlock();
+            this.handle.getOperationLock().unlock();
+            this.handle.getReceiveLock().unlock();
         }
         return this;
     }
@@ -171,28 +171,28 @@ export class DatagramChannel implements Closeable {
     @throws AsynchronousCloseException if it is closed while this waits
     */
     public receive(destination: ByteBuffer): InetSocketAddress | null {
-        this.handle.receiveLock.lock();
+        this.handle.getReceiveLock().lock();
         try {
-            this.handle.operationLock.lock();
+            this.handle.getOperationLock().lock();
             try {
                 this.beginUse();
             } finally {
-                this.handle.operationLock.unlock();
+                this.handle.getOperationLock().unlock();
             }
             return this.takeDatagram(destination);
         } finally {
-            this.handle.receiveLock.unlock();
+            this.handle.getReceiveLock().unlock();
         }
     }
 
     private takeDatagram(destination: ByteBuffer): InetSocketAddress | null {
-        this.handle.lock.lock();
+        this.handle.getLock().lock();
         try {
             while (!this.handle.isClosed() && !this.handle.hasDatagram()) {
                 if (!this.handle.isBlocking()) {
                     return null;
                 }
-                this.handle.arrived.await();
+                this.handle.getArrived().await();
             }
             if (this.handle.isClosed()) {
                 throw new AsynchronousCloseException();
@@ -202,7 +202,7 @@ export class DatagramChannel implements Closeable {
             destination.position(destination.position() + datagram.length);
             return new InetSocketAddress(datagram.address, datagram.port);
         } finally {
-            this.handle.lock.unlock();
+            this.handle.getLock().unlock();
         }
     }
 
@@ -214,7 +214,7 @@ export class DatagramChannel implements Closeable {
     @throws SocketException if the datagram can not be sent
     */
     public send(source: ByteBuffer, target: InetSocketAddress): number {
-        this.handle.operationLock.lock();
+        this.handle.getOperationLock().lock();
         try {
             this.beginUse();
             if (target.getPort() === 0) {
@@ -232,7 +232,7 @@ export class DatagramChannel implements Closeable {
             source.position(source.position() + length);
             return length;
         } finally {
-            this.handle.operationLock.unlock();
+            this.handle.getOperationLock().unlock();
         }
     }
 

@@ -33,8 +33,8 @@ class OddCoverBorder {
         if (!this.arrangement.isConstrained(edge)) {
             return false;
         }
-        const a = edge.first.vertex(ccw(edge.second));
-        const b = edge.first.vertex(cw(edge.second));
+        const a = edge.getFirst()!.vertex(ccw(edge.getSecond()!));
+        const b = edge.getFirst()!.vertex(cw(edge.getSecond()!));
         return this.arrangement.numberOfEnclosingConstraints(a, b) % 2 === 1;
     }
 
@@ -42,8 +42,8 @@ class OddCoverBorder {
         if (!this.arrangement.isConstrained(edge)) {
             return -1;
         }
-        const a = edge.first.vertex(ccw(edge.second));
-        const b = edge.first.vertex(cw(edge.second));
+        const a = edge.getFirst()!.vertex(ccw(edge.getSecond()!));
+        const b = edge.getFirst()!.vertex(cw(edge.getSecond()!));
         return this.arrangement.lowestEnclosingSegment(a, b);
     }
 
@@ -74,11 +74,11 @@ export class _ConstraintArrangement {
     private readonly faceEnds: number[] = [];
 
     private static insertContours(polygon: Polygon2D, arrangement: Arrangement): void {
-        for (const contour of polygon.loops) {
-            const loop = contour.vertices;
+        for (const contour of polygon.getLoops()) {
+            const loop = contour.getVertices();
             const handles: Vertex[] = [];
             for (const vertex of loop) {
-                handles.push(arrangement.insert(new Vector2Dd(vertex.x, vertex.y)));
+                handles.push(arrangement.insert(new Vector2Dd(vertex.getX(), vertex.getY())));
             }
             for (let j = 0; j < handles.length; ++j) {
                 const next = handles[(j + 1) % handles.length]!;
@@ -148,15 +148,15 @@ export class _ConstraintArrangement {
         }
 
         for (const edge of arrangement.finiteEdges()) {
-            const a = edge.first.vertex(ccw(edge.second)).point();
-            const b = edge.first.vertex(cw(edge.second)).point();
+            const a = edge.getFirst()!.vertex(ccw(edge.getSecond()!)).point();
+            const b = edge.getFirst()!.vertex(cw(edge.getSecond()!)).point();
             const isBorder = borders.isBorder(edge);
             if (isBorder) {
                 this.boundary.push(new _BoundaryEdge(a, b));
             }
             const segment = borders.segmentOf(edge);
-            const neighbor = edge.first.neighbor(edge.second);
-            if (segment >= 0 && (edge.first.isInDomain() || neighbor.isInDomain())) {
+            const neighbor = edge.getFirst()!.neighbor(edge.getSecond()!);
+            if (segment >= 0 && (edge.getFirst()!.isInDomain() || neighbor.isInDomain())) {
                 this.pieces.push(new _ConstraintPiece(a, b, segment, isBorder));
                 if (!isBorder) {
                     this.interiorEdges.push(new _BoundaryEdge(a, b));
@@ -274,7 +274,7 @@ export class _ConstraintArrangement {
             }
             const firstVertex = loop === 0 ? 0 : this.loopEnds[loop - 1]!;
             for (let i = firstVertex; i < this.loopEnds[loop]!; ++i) {
-                polygon.addVertex(this.loopVertices[i]!.x, this.loopVertices[i]!.y);
+                polygon.addVertex(this.loopVertices[i]!.x(), this.loopVertices[i]!.y());
             }
         }
     }

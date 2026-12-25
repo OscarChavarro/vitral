@@ -20,8 +20,8 @@ describe("CameraControllerBlenderTest", () => {
 
     function key(keycode: number, modifierMask: number): KeyEvent {
         const event = new KeyEvent();
-        event.keycode = keycode;
-        event.modifierMask = modifierMask;
+        event.setKeycode(keycode);
+        event.setModifierMask(modifierMask);
         return event;
     }
 

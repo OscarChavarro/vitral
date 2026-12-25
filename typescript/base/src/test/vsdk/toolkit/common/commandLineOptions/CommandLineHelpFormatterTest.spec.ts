@@ -171,7 +171,7 @@ describe("CommandLineHelpFormatterTest", () => {
         expect(againResult.getStatus()).toBe(CommandLineParseResult.OK);
         expect(again.getGeneral().getGamma().getValue()).toBe(0.30000000000000004);
         expect(again.getGeneral().getSeed().getValue()).toBe(-3n);
-        expect(again.getGeneral().getWhitePoint().getValue().y).toBe(0.2);
+        expect(again.getGeneral().getWhitePoint().getValue().y()).toBe(0.2);
         expect(again.getGeneral().getMethod().getValue()).toBe(1);
         expect(again.getPathTracing().getSamplesPerPixel().getValue()).toBe(16);
     });

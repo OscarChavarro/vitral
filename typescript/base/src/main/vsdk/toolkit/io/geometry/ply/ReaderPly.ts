@@ -55,20 +55,20 @@ export class ReaderPly extends FilePersistenceElement {
         let y = 0;
         let z = 0;
 
-        for (const property of element.properties) {
+        for (const property of element.getProperties()) {
             if (!records.hasMore()) {
                 break;
             }
-            if (property.list) {
+            if (property.isList()) {
                 records.skipList(property);
                 continue;
             }
-            const value = records.readDouble(property.type);
-            if (property.name === "x") {
+            const value = records.readDouble(property.getType());
+            if (property.getName() === "x") {
                 x = value;
-            } else if (property.name === "y") {
+            } else if (property.getName() === "y") {
                 y = value;
-            } else if (property.name === "z") {
+            } else if (property.getName() === "z") {
                 z = value;
             }
         }
@@ -81,21 +81,21 @@ export class ReaderPly extends FilePersistenceElement {
         records: _ReaderPlyRecords,
         triangles: TriangleIndices[],
     ): void {
-        for (const property of element.properties) {
+        for (const property of element.getProperties()) {
             if (!records.hasMore()) {
                 break;
             }
             if (property.isFaceIndexList()) {
-                const count = records.readInt(property.countType!);
+                const count = records.readInt(property.getCountType()!);
                 const indices: number[] = [];
                 for (let i = 0; i < count && records.hasMore(); i++) {
-                    indices.push(records.readInt(property.type));
+                    indices.push(records.readInt(property.getType()));
                 }
                 ReaderPly.addFaceTriangles(indices, triangles);
-            } else if (property.list) {
+            } else if (property.isList()) {
                 records.skipList(property);
             } else {
-                records.skip(property.type);
+                records.skip(property.getType());
             }
         }
     }
@@ -168,12 +168,12 @@ export class ReaderPly extends FilePersistenceElement {
         const vertices = new ArrayList<Vector3Dd>();
         const triangles: TriangleIndices[] = [];
 
-        for (const element of header.elements) {
-            for (let i = 0; i < element.count; i++) {
+        for (const element of header.getElements()) {
+            for (let i = 0; i < element.getCount(); i++) {
                 records.begin();
-                if (element.name === "vertex") {
+                if (element.getName() === "vertex") {
                     vertices.add(ReaderPly.readVertex(element, records));
-                } else if (element.name === "face") {
+                } else if (element.getName() === "face") {
                     ReaderPly.readFace(element, records, triangles);
                 } else {
                     records.skipRest(element);
@@ -183,12 +183,14 @@ export class ReaderPly extends FilePersistenceElement {
 
         ReaderPly.rotateLikeObj(vertices);
         const result = new ReaderPlyResult();
-        result.pointCloud = vertices;
-        result.triangleMesh = await ReaderPly.buildTriangleMesh(
-            vertices,
-            triangles,
-            createWorker,
-            signal === undefined ? undefined : { signal },
+        result.setPointCloud(vertices);
+        result.setTriangleMesh(
+            await ReaderPly.buildTriangleMesh(
+                vertices,
+                triangles,
+                createWorker,
+                signal === undefined ? undefined : { signal },
+            ),
         );
         return result;
     }
@@ -200,7 +202,7 @@ export class ReaderPly extends FilePersistenceElement {
         signal?: AbortSignal,
     ): Promise<void> {
         const result = await ReaderPly.importGeometry(input, createWorker, signal);
-        if (result.triangleMesh === null) {
+        if (result.getTriangleMesh() === null) {
             Logger.reportMessage(
                 null,
                 Logger.WARNING,
@@ -209,6 +211,6 @@ export class ReaderPly extends FilePersistenceElement {
             );
             return;
         }
-        ReaderPly.addThing(result.triangleMesh, scene.getSimpleBodies());
+        ReaderPly.addThing(result.getTriangleMesh()!, scene.getSimpleBodies());
     }
 }

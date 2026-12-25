@@ -27,7 +27,7 @@ export class _PolyhedralBoundedSolidFaceTriangulator {
         this.solid = solid;
         this.face = face;
         this.numericContext = PolyhedralBoundedSolidNumericPolicy.forFace(face);
-        this.normal = _PolyhedralBoundedSolidFaceTriangulator.meanNormal(face.boundariesList.get(0)!);
+        this.normal = _PolyhedralBoundedSolidFaceTriangulator.meanNormal(face.getBoundariesList().get(0)!);
     }
 
     /**
@@ -49,9 +49,9 @@ export class _PolyhedralBoundedSolidFaceTriangulator {
 
     /** Unit vector of the area of the loop (Newell), null without area. */
     private static meanNormal(loop: _PolyhedralBoundedSolidLoop): Vector3Dd | null {
-        let origin: Vector3Dd = loop.boundaryStartHalfEdge!.startingVertex.position;
+        let origin: Vector3Dd = loop.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
         let area: Vector3Dd = new Vector3Dd(0, 0, 0);
-        let he: _PolyhedralBoundedSolidHalfEdge = loop.boundaryStartHalfEdge!;
+        let he: _PolyhedralBoundedSolidHalfEdge = loop.getBoundaryStartHalfEdge()!;
 
         do {
             area = area.add(
@@ -61,12 +61,12 @@ export class _PolyhedralBoundedSolidFaceTriangulator {
                     .crossProduct(_PolyhedralBoundedSolidFaceTriangulator.position(he.next()!).subtract(origin)),
             );
             he = he.next()!;
-        } while (he !== loop.boundaryStartHalfEdge);
+        } while (he !== loop.getBoundaryStartHalfEdge());
         return area.length() > 0.0 ? area.multiply(1.0 / area.length()) : null;
     }
 
     private static position(he: _PolyhedralBoundedSolidHalfEdge): Vector3Dd {
-        return he.startingVertex.position;
+        return he.getStartingVertex().getPosition();
     }
 
     /** Twice the area of the projected triangle, positive on the left. */
@@ -78,21 +78,21 @@ export class _PolyhedralBoundedSolidFaceTriangulator {
 
     /** Joins each ring with the outer loop by the shortest free segment. */
     private joinRings(): boolean {
-        while (this.face.boundariesList.size() > 1) {
+        while (this.face.getBoundariesList().size() > 1) {
             let bestOuter: _PolyhedralBoundedSolidHalfEdge | null = null;
             let bestInner: _PolyhedralBoundedSolidHalfEdge | null = null;
             let best = Double.MAX_VALUE;
-            let outerLoop: _PolyhedralBoundedSolidLoop = this.face.boundariesList.get(0)!;
+            let outerLoop: _PolyhedralBoundedSolidLoop = this.face.getBoundariesList().get(0)!;
             let i: number;
             let j: number;
             let k: number;
 
-            for (i = 1; i < this.face.boundariesList.size(); i++) {
-                let ring: _PolyhedralBoundedSolidLoop = this.face.boundariesList.get(i)!;
-                for (j = 0; j < outerLoop.halfEdgesList.size(); j++) {
-                    for (k = 0; k < ring.halfEdgesList.size(); k++) {
-                        let outer: _PolyhedralBoundedSolidHalfEdge = outerLoop.halfEdgesList.get(j)!;
-                        let inner: _PolyhedralBoundedSolidHalfEdge = ring.halfEdgesList.get(k)!;
+            for (i = 1; i < this.face.getBoundariesList().size(); i++) {
+                let ring: _PolyhedralBoundedSolidLoop = this.face.getBoundariesList().get(i)!;
+                for (j = 0; j < outerLoop.getHalfEdgesList().size(); j++) {
+                    for (k = 0; k < ring.getHalfEdgesList().size(); k++) {
+                        let outer: _PolyhedralBoundedSolidHalfEdge = outerLoop.getHalfEdgesList().get(j)!;
+                        let inner: _PolyhedralBoundedSolidHalfEdge = ring.getHalfEdgesList().get(k)!;
                         let length = _PolyhedralBoundedSolidFaceTriangulator
                             .position(outer)
                             .subtract(_PolyhedralBoundedSolidFaceTriangulator.position(inner))
@@ -135,10 +135,10 @@ export class _PolyhedralBoundedSolidFaceTriangulator {
         let i: number;
         let j: number;
 
-        for (i = 0; i < this.face.boundariesList.size(); i++) {
-            let loop: _PolyhedralBoundedSolidLoop = this.face.boundariesList.get(i)!;
-            for (j = 0; j < loop.halfEdgesList.size(); j++) {
-                let he: _PolyhedralBoundedSolidHalfEdge = loop.halfEdgesList.get(j)!;
+        for (i = 0; i < this.face.getBoundariesList().size(); i++) {
+            let loop: _PolyhedralBoundedSolidLoop = this.face.getBoundariesList().get(i)!;
+            for (j = 0; j < loop.getHalfEdgesList().size(); j++) {
+                let he: _PolyhedralBoundedSolidHalfEdge = loop.getHalfEdgesList().get(j)!;
                 if (
                     _PolyhedralBoundedSolidFaceTriangulator.isEnd(he, outer, inner) ||
                     _PolyhedralBoundedSolidFaceTriangulator.isEnd(he.next()!, outer, inner)
@@ -160,16 +160,18 @@ export class _PolyhedralBoundedSolidFaceTriangulator {
         outer: _PolyhedralBoundedSolidHalfEdge,
         inner: _PolyhedralBoundedSolidHalfEdge,
     ): boolean {
-        return he.startingVertex === outer.startingVertex || he.startingVertex === inner.startingVertex;
+        return (
+            he.getStartingVertex() === outer.getStartingVertex() || he.getStartingVertex() === inner.getStartingVertex()
+        );
     }
 
     //= Ears =================================================================
 
     private cutEars(): number {
-        let start: _PolyhedralBoundedSolidHalfEdge = this.face.boundariesList.get(0)!.boundaryStartHalfEdge!;
+        let start: _PolyhedralBoundedSolidHalfEdge = this.face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
         let added = 0;
 
-        while (start.parentLoop.halfEdgesList.size() > 3) {
+        while (start.getParentLoop().getHalfEdgesList().size() > 3) {
             let ear = this.findEar(start);
             if (ear === null) {
                 return added;
@@ -243,9 +245,9 @@ export class _PolyhedralBoundedSolidFaceTriangulator {
 
         for (; he !== previous; he = he.next()!) {
             if (
-                he.startingVertex !== previous.startingVertex &&
-                he.startingVertex !== ear.startingVertex &&
-                he.startingVertex !== next.startingVertex &&
+                he.getStartingVertex() !== previous.getStartingVertex() &&
+                he.getStartingVertex() !== ear.getStartingVertex() &&
+                he.getStartingVertex() !== next.getStartingVertex() &&
                 this.isLeftOrOn(previous, ear, he) &&
                 this.isLeftOrOn(ear, next, he) &&
                 this.isLeftOrOn(next, previous, he)

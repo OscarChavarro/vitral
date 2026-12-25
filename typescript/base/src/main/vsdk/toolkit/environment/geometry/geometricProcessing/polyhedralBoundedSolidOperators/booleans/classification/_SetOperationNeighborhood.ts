@@ -27,20 +27,20 @@ division. A point inside a face has one sector of a whole turn and no
 spokes.</p>
 */
 export class _SetOperationNeighborhood {
-    public readonly position: Vector3Dd;
+    private readonly position: Vector3Dd;
 
     /** The face, for a point inside it; null for a vertex. */
-    public readonly face: _PolyhedralBoundedSolidFace | null;
+    private readonly face: _PolyhedralBoundedSolidFace | null;
 
     /** Half-edges that start at the vertex, in walking order. */
-    public readonly spokes: ArrayList<_PolyhedralBoundedSolidHalfEdge> =
+    private readonly spokes: ArrayList<_PolyhedralBoundedSolidHalfEdge> =
         new ArrayList<_PolyhedralBoundedSolidHalfEdge>();
 
     /** From the vertex to the other end of each spoke (not normalized). */
-    public readonly spokeVectors: ArrayList<Vector3Dd> = new ArrayList<Vector3Dd>();
+    private readonly spokeVectors: ArrayList<Vector3Dd> = new ArrayList<Vector3Dd>();
 
     /** Unit outward normal of each sector. */
-    public readonly normals: ArrayList<Vector3Dd> = new ArrayList<Vector3Dd>();
+    private readonly normals: ArrayList<Vector3Dd> = new ArrayList<Vector3Dd>();
 
     /** Unit direction from which each sector is measured, and its angle. */
     private readonly references: ArrayList<Vector3Dd> = new ArrayList<Vector3Dd>();
@@ -61,17 +61,17 @@ export class _SetOperationNeighborhood {
     ) {
         if (position === undefined) {
             const vertex = center as _PolyhedralBoundedSolidVertex;
-            let he: _PolyhedralBoundedSolidHalfEdge = vertex.emanatingHalfEdge!;
+            let he: _PolyhedralBoundedSolidHalfEdge = vertex.getEmanatingHalfEdge()!;
             let i: number;
 
-            this.position = vertex.position;
+            this.position = vertex.getPosition();
             this.face = null;
             do {
                 this.spokes.add(he);
                 this.spokeVectors.add(_SetOperationNeighborhood.vectorOf(he));
-                this.normals.add(_SetOperationNeighborhood.unitNormal(he.parentLoop.parentFace, faceNormals));
+                this.normals.add(_SetOperationNeighborhood.unitNormal(he.getParentLoop().getParentFace(), faceNormals));
                 he = he.mirrorHalfEdge()!.next()!;
-            } while (he !== vertex.emanatingHalfEdge);
+            } while (he !== vertex.getEmanatingHalfEdge());
 
             for (i = 0; i < this.spokes.size(); i++) {
                 let own: Vector3Dd = _SetOperationNeighborhood.onPlane(this.spokeVectors.get(i), this.normals.get(i));
@@ -95,7 +95,7 @@ export class _SetOperationNeighborhood {
 
     /** From the start of the half-edge to its end. */
     public static vectorOf(he: _PolyhedralBoundedSolidHalfEdge): Vector3Dd {
-        return he.next()!.startingVertex.position.subtract(he.startingVertex.position);
+        return he.next()!.getStartingVertex().getPosition().subtract(he.getStartingVertex().getPosition());
     }
 
     private static unitNormal(
@@ -108,7 +108,7 @@ export class _SetOperationNeighborhood {
             let plane: InfinitePlane = face.getContainingPlane()!;
             if (plane === null) {
                 throw new SolidOperationFailedException(
-                    "Boolean operation found face " + face.id + " without a plane at a contact point",
+                    "Boolean operation found face " + face.getId() + " without a plane at a contact point",
                 );
             }
             normal = new Vector3Dd(plane.getNormal()).normalized();
@@ -141,11 +141,11 @@ export class _SetOperationNeighborhood {
     }
 
     public faceOfSector(i: number): _PolyhedralBoundedSolidFace {
-        return this.face !== null ? this.face : this.spokes.get(i).parentLoop.parentFace;
+        return this.face !== null ? this.face : this.spokes.get(i).getParentLoop().getParentFace();
     }
 
     public spokeEnd(i: number): _PolyhedralBoundedSolidVertex {
-        return this.spokes.get(i).next()!.startingVertex;
+        return this.spokes.get(i).next()!.getStartingVertex();
     }
 
     public angleOfSector(sector: number): number {
@@ -235,5 +235,25 @@ export class _SetOperationNeighborhood {
             best = Math.min(best, Vector3Dd.distance(direction, new Vector3Dd(this.spokeVectors.get(i)).normalized()));
         }
         return best;
+    }
+
+    public getPosition(): Vector3Dd {
+        return this.position;
+    }
+
+    public getFace(): _PolyhedralBoundedSolidFace | null {
+        return this.face;
+    }
+
+    public getSpokes(): ArrayList<_PolyhedralBoundedSolidHalfEdge> {
+        return this.spokes;
+    }
+
+    public getSpokeVectors(): ArrayList<Vector3Dd> {
+        return this.spokeVectors;
+    }
+
+    public getNormals(): ArrayList<Vector3Dd> {
+        return this.normals;
     }
 }

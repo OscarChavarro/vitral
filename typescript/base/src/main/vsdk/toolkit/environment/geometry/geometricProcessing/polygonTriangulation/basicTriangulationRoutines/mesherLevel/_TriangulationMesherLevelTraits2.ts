@@ -31,16 +31,48 @@ export namespace _TriangulationMesherLevelTraits2 {
     */
     export class Zone {
         /** Type of the place of the point in the located face, and its index. */
-        public readonly place: _Triangulation2.LocatePlace = new _Triangulation2.LocatePlace();
-        public locatedFace: _DelaunayMeshFaceBase2 | null = null;
+        private readonly place: _Triangulation2.LocatePlace = new _Triangulation2.LocatePlace();
+        private locatedFace: _DelaunayMeshFaceBase2 | null = null;
 
         /**
         When the refinement point is the circumcenter of a face, that member stores
         the face.
         */
-        public parentFace: _DelaunayMeshFaceBase2 | null = null;
-        public readonly faces: _DelaunayMeshFaceBase2[] = [];
-        public readonly boundaryEdges: _HandlePair<_DelaunayMeshFaceBase2, number>[] = [];
-        public readonly edgesToFlip: _HandlePair<_DelaunayMeshFaceBase2, number>[] = [];
+        private parentFace: _DelaunayMeshFaceBase2 | null = null;
+        private readonly faces: _DelaunayMeshFaceBase2[] = [];
+        private readonly boundaryEdges: _HandlePair<_DelaunayMeshFaceBase2, number>[] = [];
+        private readonly edgesToFlip: _HandlePair<_DelaunayMeshFaceBase2, number>[] = [];
+
+        public getPlace(): _Triangulation2.LocatePlace {
+            return this.place;
+        }
+
+        public getLocatedFace(): _DelaunayMeshFaceBase2 | null {
+            return this.locatedFace;
+        }
+
+        public setLocatedFace(value: _DelaunayMeshFaceBase2 | null): void {
+            this.locatedFace = value;
+        }
+
+        public getParentFace(): _DelaunayMeshFaceBase2 | null {
+            return this.parentFace;
+        }
+
+        public setParentFace(value: _DelaunayMeshFaceBase2 | null): void {
+            this.parentFace = value;
+        }
+
+        public getFaces(): _DelaunayMeshFaceBase2[] {
+            return this.faces;
+        }
+
+        public getBoundaryEdges(): _HandlePair<_DelaunayMeshFaceBase2, number>[] {
+            return this.boundaryEdges;
+        }
+
+        public getEdgesToFlip(): _HandlePair<_DelaunayMeshFaceBase2, number>[] {
+            return this.edgesToFlip;
+        }
     }
 }

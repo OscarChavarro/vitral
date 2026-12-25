@@ -16,10 +16,30 @@ export class Md2ViewerSelection {
     @param type the type the host gave
     */
     public constructor(
-        public readonly kind: Md2ViewerSelectionKind,
-        public readonly index: number,
-        public readonly corner: number,
-        public readonly elementName: string,
-        public readonly type: string,
+        private readonly kind: Md2ViewerSelectionKind,
+        private readonly index: number,
+        private readonly corner: number,
+        private readonly elementName: string,
+        private readonly type: string,
     ) {}
+
+    public getKind(): Md2ViewerSelectionKind {
+        return this.kind;
+    }
+
+    public getIndex(): number {
+        return this.index;
+    }
+
+    public getCorner(): number {
+        return this.corner;
+    }
+
+    public getElementName(): string {
+        return this.elementName;
+    }
+
+    public getType(): string {
+        return this.type;
+    }
 }

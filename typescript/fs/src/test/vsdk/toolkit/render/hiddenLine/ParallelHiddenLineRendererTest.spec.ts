@@ -698,26 +698,26 @@ function assertSameDump(
     expected: HiddenLineRenderer.AppelAlgorithmDump,
     actual: HiddenLineRenderer.AppelAlgorithmDump,
 ): void {
-    expect(actual.edges.size(), what).toBe(expected.edges.size());
-    for (let i = 0; i < expected.edges.size(); i++) {
-        const e: HiddenLineRenderer.AppelEdgeDump = expected.edges.get(i);
-        const a: HiddenLineRenderer.AppelEdgeDump = actual.edges.get(i);
+    expect(actual.getEdges().size(), what).toBe(expected.getEdges().size());
+    for (let i = 0; i < expected.getEdges().size(); i++) {
+        const e: HiddenLineRenderer.AppelEdgeDump = expected.getEdges().get(i);
+        const a: HiddenLineRenderer.AppelEdgeDump = actual.getEdges().get(i);
         const edge: string = what + ", edge dump " + i;
-        expect(a.edgeIndex, edge).toBe(e.edgeIndex);
-        expect(a.edgeTypeName, edge).toBe(e.edgeTypeName);
-        expect(a.face1Id, edge).toBe(e.face1Id);
-        expect(a.face2Id, edge).toBe(e.face2Id);
-        expect(vectorBits(a.start), edge).toEqual(vectorBits(e.start));
-        expect(vectorBits(a.end), edge).toEqual(vectorBits(e.end));
-        expect(a.segments.size(), edge).toBe(e.segments.size());
-        for (let j = 0; j < e.segments.size(); j++) {
-            const es: HiddenLineRenderer.AppelSegmentDump = e.segments.get(j);
-            const as: HiddenLineRenderer.AppelSegmentDump = a.segments.get(j);
-            expect(Object.is(as.tStart, es.tStart), edge).toBe(true);
-            expect(Object.is(as.tEnd, es.tEnd), edge).toBe(true);
-            expect(vectorBits(as.midpoint), edge).toEqual(vectorBits(es.midpoint));
-            expect(as.midpointQuantitativeInvisibility, edge).toBe(es.midpointQuantitativeInvisibility);
-            expect(as.classification, edge).toBe(es.classification);
+        expect(a.getEdgeIndex(), edge).toBe(e.getEdgeIndex());
+        expect(a.getEdgeTypeName(), edge).toBe(e.getEdgeTypeName());
+        expect(a.getFace1Id(), edge).toBe(e.getFace1Id());
+        expect(a.getFace2Id(), edge).toBe(e.getFace2Id());
+        expect(vectorBits(a.getStart()), edge).toEqual(vectorBits(e.getStart()));
+        expect(vectorBits(a.getEnd()), edge).toEqual(vectorBits(e.getEnd()));
+        expect(a.getSegments().size(), edge).toBe(e.getSegments().size());
+        for (let j = 0; j < e.getSegments().size(); j++) {
+            const es: HiddenLineRenderer.AppelSegmentDump = e.getSegments().get(j);
+            const as: HiddenLineRenderer.AppelSegmentDump = a.getSegments().get(j);
+            expect(Object.is(as.getTStart(), es.getTStart()), edge).toBe(true);
+            expect(Object.is(as.getTEnd(), es.getTEnd()), edge).toBe(true);
+            expect(vectorBits(as.getMidpoint()), edge).toEqual(vectorBits(es.getMidpoint()));
+            expect(as.getMidpointQuantitativeInvisibility(), edge).toBe(es.getMidpointQuantitativeInvisibility());
+            expect(as.getClassification(), edge).toBe(es.getClassification());
         }
     }
 }

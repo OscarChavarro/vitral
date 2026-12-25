@@ -38,12 +38,12 @@ describe("SolidBoundaryTessellatorTest", () => {
         expectEq(2, TessellationMeshCheck.eulerCharacteristic(mesh!));
         expectNear((4.0 * Math.PI) / 3.0, TessellationMeshCheck.enclosedVolume(mesh!), (0.03 * 4.0 * Math.PI) / 3.0);
         expectNear(4.0 * Math.PI, TessellationMeshCheck.area(mesh!), 0.05 * 4.0 * Math.PI);
-        expectEq(0, report.midpointCrossings);
-        expectEq(0, report.regionCrossings);
-        expectEq(0, report.pointClassifiedLines);
-        expectEq(report.triangles, mesh!.getNumTriangles());
-        expectEq(report.boundaryVertices + report.cellVertices, mesh!.getNumVertices());
-        expectGt(report.boundaryVertices, 0.95 * mesh!.getNumVertices());
+        expectEq(0, report.getMidpointCrossings());
+        expectEq(0, report.getRegionCrossings());
+        expectEq(0, report.getPointClassifiedLines());
+        expectEq(report.getTriangles(), mesh!.getNumTriangles());
+        expectEq(report.getBoundaryVertices() + report.getCellVertices(), mesh!.getNumVertices());
+        expectGt(report.getBoundaryVertices(), 0.95 * mesh!.getNumVertices());
 
         // 1. Arrange
         const normals = mesh!.getVertexNormals()!;
@@ -56,12 +56,12 @@ describe("SolidBoundaryTessellatorTest", () => {
             if (Math.abs(p.length() - 1.0) < 1e-9) onSurface++;
             // Vertex normals are the sphere's outward normals.
             const n = new Vector3Dd(normals[v * 3]!, normals[v * 3 + 1]!, normals[v * 3 + 2]!);
-            expectNear(1.0, p.length(), report.cellSize);
+            expectNear(1.0, p.length(), report.getCellSize());
             expectGt(n.dotProduct(p.normalized()), 0.9);
         }
 
         // Assert
-        expectEq(report.boundaryVertices, onSurface);
+        expectEq(report.getBoundaryVertices(), onSurface);
     });
 
     // A CSG difference: the cavity is a second shell facing into it.
@@ -95,8 +95,8 @@ describe("SolidBoundaryTessellatorTest", () => {
             // Two spheres' worth of Euler characteristic: the box shell and the cavity.
             expectEq(4, TessellationMeshCheck.eulerCharacteristic(mesh!), String(e));
             expectNear(expected, TessellationMeshCheck.enclosedVolume(mesh!), 0.04 * expected, String(e));
-            expectEq(0, report.regionCrossings, String(e));
-            expectGt(report.exactCrossings, 0, String(e));
+            expectEq(0, report.getRegionCrossings(), String(e));
+            expectGt(report.getExactCrossings(), 0, String(e));
         }
     }, 20_000);
 
@@ -125,7 +125,7 @@ describe("SolidBoundaryTessellatorTest", () => {
         expectTrue(TessellationMeshCheck.isClosedAndOriented(mesh!));
         expectEq(2, TessellationMeshCheck.eulerCharacteristic(mesh!));
         expectGt(TessellationMeshCheck.enclosedVolume(mesh!), 0);
-        expectEq(0, report.regionCrossings);
+        expectEq(0, report.getRegionCrossings());
 
         for (let v = 0; v < mesh!.getNumVertices(); v++) {
             // 1. Arrange
@@ -157,8 +157,8 @@ describe("SolidBoundaryTessellatorTest", () => {
         expectNe(null, mesh);
         expectTrue(TessellationMeshCheck.isClosedAndOriented(mesh!));
         expectNear(8.0, TessellationMeshCheck.enclosedVolume(mesh!), 1e-9);
-        expectGt(report.regionCrossings, 0);
-        expectEq(0, report.exactCrossings);
+        expectGt(report.getRegionCrossings(), 0);
+        expectEq(0, report.getExactCrossings());
     });
 
     it("InvalidRequestsAndEmptyResults", () => {

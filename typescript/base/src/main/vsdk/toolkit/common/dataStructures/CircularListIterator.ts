@@ -9,7 +9,7 @@ export class CircularListIterator<T> extends CircularListBaseIterator {
 
     public nextOnSequence(): T | null {
         const link = this.next() as CircularListNode<T> | null;
-        return link !== null ? link.data : null;
+        return link !== null ? link.getData() : null;
     }
 
     public override init(list: CircularList<T>): void {

@@ -76,10 +76,10 @@ export class Shaft {
         const min = box.getMin();
         const max = box.getMax();
         return (
-            plane.normal[0]! * (plane.normal[0]! > 0.0 ? min.x() : max.x()) +
-            plane.normal[1]! * (plane.normal[1]! > 0.0 ? min.y() : max.y()) +
-            plane.normal[2]! * (plane.normal[2]! > 0.0 ? min.z() : max.z()) +
-            plane.constantCoefficient
+            plane.getNormal()[0]! * (plane.getNormal()[0]! > 0.0 ? min.x() : max.x()) +
+            plane.getNormal()[1]! * (plane.getNormal()[1]! > 0.0 ? min.y() : max.y()) +
+            plane.getNormal()[2]! * (plane.getNormal()[2]! > 0.0 ? min.z() : max.z()) +
+            plane.getConstantCoefficient()
         );
     }
 
@@ -91,10 +91,10 @@ export class Shaft {
         const min = box.getMin();
         const max = box.getMax();
         return (
-            plane.normal[0]! * (plane.normal[0]! > 0.0 ? max.x() : min.x()) +
-            plane.normal[1]! * (plane.normal[1]! > 0.0 ? max.y() : min.y()) +
-            plane.normal[2]! * (plane.normal[2]! > 0.0 ? max.z() : min.z()) +
-            plane.constantCoefficient
+            plane.getNormal()[0]! * (plane.getNormal()[0]! > 0.0 ? max.x() : min.x()) +
+            plane.getNormal()[1]! * (plane.getNormal()[1]! > 0.0 ? max.y() : min.y()) +
+            plane.getNormal()[2]! * (plane.getNormal()[2]! > 0.0 ? max.z() : min.z()) +
+            plane.getConstantCoefficient()
         );
     }
 
@@ -262,9 +262,9 @@ export class Shaft {
                 }
 
                 const localPlane = this.planeSet[localPlaneIndex]!;
-                localPlane.normal[a] = du;
-                localPlane.normal[b] = dv;
-                localPlane.normal[3 - a - b] = 0.0;
+                localPlane.getNormal()[a] = du;
+                localPlane.getNormal()[b] = dv;
+                localPlane.getNormal()[3 - a - b] = 0.0;
                 const dExpr = -(du * u1 + dv * v1);
                 let dResolved = dExpr;
                 if (Math.abs(dResolved) <= 1.0e-10) {
@@ -273,7 +273,7 @@ export class Shaft {
                         dResolved = dFma;
                     }
                 }
-                localPlane.constantCoefficient = dResolved;
+                localPlane.setConstantCoefficient(dResolved);
 
                 localPlaneIndex++;
             }
@@ -361,28 +361,30 @@ export class Shaft {
     }
 
     private static compareShaftPlanes(plane1: ShaftPlane, plane2: ShaftPlane, epsilon: number): number {
-        if ((plane1.normal[0] ?? 0.0) < (plane2.normal[0] ?? 0.0) - epsilon) {
+        if ((plane1.getNormal()[0] ?? 0.0) < (plane2.getNormal()[0] ?? 0.0) - epsilon) {
             return -1;
-        } else if ((plane1.normal[0] ?? 0.0) > (plane2.normal[0] ?? 0.0) + epsilon) {
+        } else if ((plane1.getNormal()[0] ?? 0.0) > (plane2.getNormal()[0] ?? 0.0) + epsilon) {
             return +1;
         }
 
-        if ((plane1.normal[1] ?? 0.0) < (plane2.normal[1] ?? 0.0) - epsilon) {
+        if ((plane1.getNormal()[1] ?? 0.0) < (plane2.getNormal()[1] ?? 0.0) - epsilon) {
             return -1;
-        } else if ((plane1.normal[1] ?? 0.0) > (plane2.normal[1] ?? 0.0) + epsilon) {
+        } else if ((plane1.getNormal()[1] ?? 0.0) > (plane2.getNormal()[1] ?? 0.0) + epsilon) {
             return +1;
         }
 
-        if ((plane1.normal[2] ?? 0.0) < (plane2.normal[2] ?? 0.0) - epsilon) {
+        if ((plane1.getNormal()[2] ?? 0.0) < (plane2.getNormal()[2] ?? 0.0) - epsilon) {
             return -1;
-        } else if ((plane1.normal[2] ?? 0.0) > (plane2.normal[2] ?? 0.0) + epsilon) {
+        } else if ((plane1.getNormal()[2] ?? 0.0) > (plane2.getNormal()[2] ?? 0.0) + epsilon) {
             return +1;
         }
 
-        const tolerance = Math.abs(Math.max(plane1.constantCoefficient, plane2.constantCoefficient) * epsilon);
-        if (plane1.constantCoefficient < plane2.constantCoefficient - tolerance) {
+        const tolerance = Math.abs(
+            Math.max(plane1.getConstantCoefficient(), plane2.getConstantCoefficient()) * epsilon,
+        );
+        if (plane1.getConstantCoefficient() < plane2.getConstantCoefficient() - tolerance) {
             return -1;
-        } else if (plane1.constantCoefficient > plane2.constantCoefficient + tolerance) {
+        } else if (plane1.getConstantCoefficient() > plane2.getConstantCoefficient() + tolerance) {
             return +1;
         }
         return 0;
@@ -398,10 +400,10 @@ export class Shaft {
     }
 
     private static fillInPlane(plane: ShaftPlane, nx: number, ny: number, nz: number, d: number): void {
-        plane.normal[0] = nx;
-        plane.normal[1] = ny;
-        plane.normal[2] = nz;
-        plane.constantCoefficient = d;
+        plane.getNormal()[0] = nx;
+        plane.getNormal()[1] = ny;
+        plane.getNormal()[2] = nz;
+        plane.setConstantCoefficient(d);
     }
 
     private constructPolygonToPolygonPlanes(polygon1: ShaftPolygon, polygon2: ShaftPolygon, epsilon: number): void {
@@ -543,9 +545,13 @@ export class Shaft {
 
     private static evaluatePlane(plane: ShaftPlane, x: number, y: number, z: number): number {
         return Shaft.fma(
-            plane.normal[1] ?? 0.0,
+            plane.getNormal()[1] ?? 0.0,
             y,
-            Shaft.fma(plane.normal[0] ?? 0.0, x, Shaft.fma(plane.normal[2] ?? 0.0, z, plane.constantCoefficient)),
+            Shaft.fma(
+                plane.getNormal()[0] ?? 0.0,
+                x,
+                Shaft.fma(plane.getNormal()[2] ?? 0.0, z, plane.getConstantCoefficient()),
+            ),
         );
     }
 
@@ -561,7 +567,7 @@ export class Shaft {
             const localPlane = this.planeSet[i]!;
             if (
                 Shaft.nearestCornerValue(localPlane, parameterBoundingBox) >
-                -Math.abs(localPlane.constantCoefficient * epsilon)
+                -Math.abs(localPlane.getConstantCoefficient() * epsilon)
             ) {
                 return ShaftPlanePosition.OUTSIDE;
             }
@@ -582,7 +588,7 @@ export class Shaft {
             const localPlane = this.planeSet[i]!;
             if (
                 Shaft.farthestCornerValue(localPlane, parameterBoundingBox) >
-                Math.abs(localPlane.constantCoefficient * epsilon)
+                Math.abs(localPlane.getConstantCoefficient() * epsilon)
             ) {
                 return ShaftPlanePosition.OVERLAP;
             }
@@ -629,7 +635,7 @@ export class Shaft {
             for (let j = 0; j < face.getNumberOfVertices(); j++) {
                 const v = face.getPosition(j);
                 e[j] = Shaft.evaluatePlane(localPlane, v.x(), v.y(), v.z());
-                const tolerance = Math.abs(localPlane.constantCoefficient) * epsilon + (pTol[j] ?? 0.0);
+                const tolerance = Math.abs(localPlane.getConstantCoefficient()) * epsilon + (pTol[j] ?? 0.0);
                 side[j] = ShaftPlanePosition.COPLANAR;
                 if ((e[j] ?? 0.0) > tolerance) {
                     side[j] = ShaftPlanePosition.OUTSIDE;

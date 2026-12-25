@@ -131,11 +131,11 @@ describe("RayHitTest", () => {
                 expect(other.getMeshIndex(), "ray " + k).toBe(searched.getMeshIndex());
                 expect(other.getTriangleIndex(), "ray " + k).toBe(searched.getTriangleIndex());
                 expect(other.getRay()!.getT(), "ray " + k).toBe(searched.getRay()!.getT());
-                expectVectorEq(searched.point, other.point, "ray " + k);
-                expectVectorEq(searched.normal, other.normal, "ray " + k);
-                expectVectorEq(searched.tangent, other.tangent, "ray " + k);
-                expect(other.u, "ray " + k).toBe(searched.u);
-                expect(other.v, "ray " + k).toBe(searched.v);
+                expectVectorEq(searched.getPoint(), other.getPoint(), "ray " + k);
+                expectVectorEq(searched.getNormal(), other.getNormal(), "ray " + k);
+                expectVectorEq(searched.getTangent(), other.getTangent(), "ray " + k);
+                expect(other.getU(), "ray " + k).toBe(searched.getU());
+                expect(other.getV(), "ray " + k).toBe(searched.getV());
                 expect(other.getMaterialIndex(), "ray " + k).toBe(searched.getMaterialIndex());
             }
             expect(searched.getMeshIndex(), "ray " + k).toBe(first.getMeshIndex());

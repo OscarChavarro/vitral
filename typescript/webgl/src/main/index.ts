@@ -31,6 +31,7 @@ export { WebMidiOutputs } from "./vsdk/toolkit/media/music/WebMidiOutputs.js";
 export { HtmlInstrumentView } from "./vsdk/toolkit/gui/music/HtmlInstrumentView.js";
 export { HtmlPianoRollView } from "./vsdk/toolkit/gui/music/pianoroll/HtmlPianoRollView.js";
 export { WebGLDoomMapThingRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapThingRenderer.js";
+export { WebGLDoomMapThingViewerRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapThingViewerRenderer.js";
 export { WebGLDoomMapLineRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomMapLineRenderer.js";
 export { WebGLDoomBspNodeRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomBspNodeRenderer.js";
 export { WebGLDoomBspLeafRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomBspLeafRenderer.js";

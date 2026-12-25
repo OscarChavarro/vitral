@@ -97,7 +97,7 @@ export class _LloydIteration {
     public setFrozenPoints(points: readonly Vector2Dd[]): void {
         this.frozenPoints.clear();
         for (const point of points) {
-            this.frozenPoints.add(new _PlanarPointKey(point.x, point.y));
+            this.frozenPoints.add(new _PlanarPointKey(point.x(), point.y()));
         }
     }
 
@@ -119,7 +119,7 @@ export class _LloydIteration {
         for (; !vit.equals(this.cdt.finiteVerticesEnd()); vit.increment()) {
             if (
                 !this.cdt.areThereIncidentConstraints(vit.get()) &&
-                !this.frozenPoints.contains(new _PlanarPointKey(vit.get().point().x, vit.get().point().y))
+                !this.frozenPoints.contains(new _PlanarPointKey(vit.get().point().x(), vit.get().point().y()))
             ) {
                 movingVertices.push(vit.get());
             }
@@ -188,7 +188,7 @@ export class _LloydIteration {
         for (const oldv of movingVertices) {
             const move = this.computeMove(oldv);
 
-            if (!(move.x === 0 && move.y === 0)) {
+            if (!(move.x() === 0 && move.y() === 0)) {
                 moves.push(new _LloydIteration.Move(oldv, oldv.point().add(move)));
                 stillMoving.push(oldv);
             } else if (!(this.squaredFreezeRatio > 0)) {

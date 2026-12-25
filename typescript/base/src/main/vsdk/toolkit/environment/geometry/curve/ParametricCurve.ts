@@ -145,12 +145,12 @@ export class ParametricCurve extends Curve {
     // Curve model: a set of points, each having a type of data interpretation
     /// Controlling points array (Java's `ArrayList<Vector3Dd[]>`; the methods
     /// of this class check its indexes as `ArrayList` does)
-    public points: (Vector3Dd[] | null)[];
+    private points: (Vector3Dd[] | null)[];
     /// Controlling points types array. This array always has the same
     /// dimension of the `points` array. The values always correspond to one
     /// of the identification type values defined in this class (i.e.
     /// CORNER, HERMITE, BEZIER, etc.).
-    public types: number[];
+    private types: number[];
 
     // Number of steps for curve approximation
     private static readonly INITIAL_APPROXIMATION_STEPS = 50;
@@ -729,5 +729,13 @@ export class ParametricCurve extends Curve {
             }
         }
         return lines;
+    }
+
+    public getPoints(): (Vector3Dd[] | null)[] {
+        return this.points;
+    }
+
+    public getTypes(): number[] {
+        return this.types;
     }
 }

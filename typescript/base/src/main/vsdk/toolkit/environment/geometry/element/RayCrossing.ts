@@ -6,9 +6,9 @@ import { RayBoundary } from "./RayBoundary.js";
 
 // Leaf identity and optional instance/material attribution; pointers are borrowed.
 export class RayCrossing extends RayBoundary {
-    public kind: RayCrossingKind;
-    public body: RayCrossingBody | null = null;
-    public material: Material | null = null;
+    private kind: RayCrossingKind;
+    private body: RayCrossingBody | null = null;
+    private material: Material | null = null;
     public constructor(t: number, geometry: Geometry | null, kind: RayCrossingKind);
     /** C++ copy constructor. */
     public constructor(other: RayCrossing);
@@ -32,5 +32,25 @@ export class RayCrossing extends RayBoundary {
             this.material = other.material;
         }
         return this;
+    }
+
+    public getKind(): RayCrossingKind {
+        return this.kind;
+    }
+
+    public getBody(): RayCrossingBody | null {
+        return this.body;
+    }
+
+    public setBody(value: RayCrossingBody | null): void {
+        this.body = value;
+    }
+
+    public getMaterial(): Material | null {
+        return this.material;
+    }
+
+    public setMaterial(value: Material | null): void {
+        this.material = value;
     }
 }

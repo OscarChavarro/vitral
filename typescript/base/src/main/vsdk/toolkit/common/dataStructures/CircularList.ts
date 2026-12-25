@@ -13,7 +13,7 @@ export class CircularList<T> extends CircularListBase {
     public removeAll(): void {
         let link = this.remove() as CircularListNode<T> | null;
         while (link !== null) {
-            link.nextLink = null;
+            link.setNextLink(null);
             link = this.remove() as CircularListNode<T> | null;
         }
     }

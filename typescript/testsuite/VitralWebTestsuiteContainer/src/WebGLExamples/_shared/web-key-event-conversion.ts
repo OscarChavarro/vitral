@@ -10,9 +10,10 @@ import type { WebKeyEvent } from '@vitral/webgl';
 export function toVitralKeyEvent(webEvent: WebKeyEvent): KeyEvent {
   const keyEvent: KeyEvent = new KeyEvent();
   const code: unknown = (KeyEvent as unknown as Record<string, unknown>)[webEvent.keycode];
-  keyEvent.keycode = typeof code === 'number' ? code : KeyEvent.KEY_NONE;
-  keyEvent.unicodeId =
-    webEvent.unicodeId.length > 0 ? webEvent.unicodeId.charCodeAt(0) : KeyEvent.KEY_NONE;
-  keyEvent.modifierMask = webEvent.modifierMask;
+  keyEvent.setKeycode(typeof code === 'number' ? code : KeyEvent.KEY_NONE);
+  keyEvent.setUnicodeId(
+    webEvent.unicodeId.length > 0 ? webEvent.unicodeId.charCodeAt(0) : KeyEvent.KEY_NONE,
+  );
+  keyEvent.setModifierMask(webEvent.modifierMask);
   return keyEvent;
 }

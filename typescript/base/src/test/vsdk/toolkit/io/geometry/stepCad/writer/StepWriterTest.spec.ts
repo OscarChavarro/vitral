@@ -69,8 +69,8 @@ describe("StepWriterTest", () => {
             const text = write(solid, "box", unit);
 
             // Assert
-            expect(text, unit.name()).toContain("SI_UNIT(" + unit.siPrefix + ",.METRE.)");
-            expect(text, unit.name()).toContain(_StepEntityBuffer.fmt(3.0 * unit.metreScale) + "))");
+            expect(text, unit.name()).toContain("SI_UNIT(" + unit.getSiPrefix() + ",.METRE.)");
+            expect(text, unit.name()).toContain(_StepEntityBuffer.fmt(3.0 * unit.getMetreScale()) + "))");
         }
     });
 

@@ -37,7 +37,7 @@ export class PowerAccumulator implements ClusterLeafOperation {
 
         let rad: ColorRgbMutable;
         if (
-            galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL ||
+            galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL ||
             galerkinState.isJacobi()
         ) {
             rad = (galerkinElement.getRadiance() as ColorRgbMutable[])[0]!;

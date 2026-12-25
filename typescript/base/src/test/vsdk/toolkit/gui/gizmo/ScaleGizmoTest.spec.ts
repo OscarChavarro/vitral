@@ -576,8 +576,8 @@ describe("ScaleGizmoTest", () => {
         let digit = new KeyEvent();
         let enter = new KeyEvent();
 
-        digit.unicodeId = "3".charCodeAt(0);
-        enter.keycode = KeyEvent.KEY_ENTER;
+        digit.setUnicodeId("3".charCodeAt(0));
+        enter.setKeycode(KeyEvent.KEY_ENTER);
 
         // Action
         gizmo.processKeyPressedEvent(digit);
@@ -595,7 +595,7 @@ describe("ScaleGizmoTest", () => {
         let gizmo = createGizmo(createCamera());
         let upperX = new KeyEvent();
 
-        upperX.unicodeId = "X".charCodeAt(0);
+        upperX.setUnicodeId("X".charCodeAt(0));
 
         // Action
         let changed = gizmo.processKeyPressedEvent(upperX);
@@ -614,7 +614,7 @@ describe("ScaleGizmoTest", () => {
         let gizmo = createGizmo(createCamera());
         let up = new KeyEvent();
 
-        up.keycode = KeyEvent.KEY_UP;
+        up.setKeycode(KeyEvent.KEY_UP);
 
         // Action
         let changed = gizmo.processKeyPressedEvent(up);
@@ -631,8 +631,8 @@ describe("ScaleGizmoTest", () => {
         let gizmo = createGizmo(createCamera());
         let up = new KeyEvent();
 
-        up.keycode = KeyEvent.KEY_UP;
-        up.modifierMask = KeyEvent.MASK_CTRL;
+        up.setKeycode(KeyEvent.KEY_UP);
+        up.setModifierMask(KeyEvent.MASK_CTRL);
 
         // Action
         let changed = gizmo.processKeyPressedEvent(up);

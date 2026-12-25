@@ -46,19 +46,19 @@ describe("HeightFieldSolidTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, raySolidStatus);
-        expectEq(2, classification.boundaries.size());
-        expectNear(classification.boundaries.get(0).t, 10 - 2.3, 1e-12);
-        expectEq(0, classification.boundaries.get(0).surfaceIndex);
-        expectNear(classification.boundaries.get(1).t, 10, 1e-12);
-        expectEq(3, classification.boundaries.get(1).surfaceIndex);
-        expectEq(3, classification.insideSegments.size());
-        expectFalse(classification.insideSegments.get(0));
-        expectTrue(classification.insideSegments.get(1));
-        expectFalse(classification.insideSegments.get(2));
+        expectEq(2, classification.getBoundaries().size());
+        expectNear(classification.getBoundaries().get(0).getT(), 10 - 2.3, 1e-12);
+        expectEq(0, classification.getBoundaries().get(0).getSurfaceIndex());
+        expectNear(classification.getBoundaries().get(1).getT(), 10, 1e-12);
+        expectEq(3, classification.getBoundaries().get(1).getSurfaceIndex());
+        expectEq(3, classification.getInsideSegments().size());
+        expectFalse(classification.getInsideSegments().get(0));
+        expectTrue(classification.getInsideSegments().get(1));
+        expectFalse(classification.getInsideSegments().get(2));
         expectEq(RayFirstHitStatus.Hit, hitStatus);
-        expectNear(hit.normal.x(), -0.5 / length, 1e-12);
-        expectNear(hit.normal.y(), 1 / length, 1e-12);
-        expectNear(hit.normal.z(), -0.25 / length, 1e-12);
+        expectNear(hit.getNormal().x(), -0.5 / length, 1e-12);
+        expectNear(hit.getNormal().y(), 1 / length, 1e-12);
+        expectNear(hit.getNormal().z(), -0.25 / length, 1e-12);
 
         // Action
         const slantedSolidStatus = solid.classifyRay(
@@ -70,9 +70,9 @@ describe("HeightFieldSolidTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, slantedSolidStatus);
-        expectFalse(classification.boundaries.isEmpty());
+        expectFalse(classification.getBoundaries().isEmpty());
         expectEq(HeightFieldTraceResult.Hit, firstTraceResult);
-        expectNear(depth[0], classification.boundaries.get(0).t, 1e-9);
+        expectNear(depth[0], classification.getBoundaries().get(0).getT(), 1e-9);
 
         // Action
         const secondTraceResult = solid.traceFirstHit(new Vector3Dd(1.3, 10, 2.6), new Vector3Dd(0, 1, 0), depth);
@@ -120,20 +120,26 @@ describe("HeightFieldSolidTest", () => {
                 "" + i,
             );
             // Membership between boundaries matches point containment.
-            for (let k = 0; k + 1 < classification.boundaries.size(); ++k) {
-                const t: number = 0.5 * (classification.boundaries.get(k).t + classification.boundaries.get(k + 1).t);
+            for (let k = 0; k + 1 < classification.getBoundaries().size(); ++k) {
+                const t: number =
+                    0.5 *
+                    (classification.getBoundaries().get(k).getT() +
+                        classification
+                            .getBoundaries()
+                            .get(k + 1)
+                            .getT());
                 const c: GeometryContainment = solid.classifyPoint(origin.add(direction.multiply(t)), 0);
-                expectEq(classification.insideSegments.get(k + 1), c === GeometryContainment.Inside, "" + i);
+                expectEq(classification.getInsideSegments().get(k + 1), c === GeometryContainment.Inside, "" + i);
             }
             let depth: number[] = [0];
             if (solid.traceFirstHit(origin, direction, depth) !== HeightFieldTraceResult.Hit) continue;
             // The PovRay traversal may report hits on cells just outside the box.
             const p: Vector3Dd = origin.add(direction.multiply(depth[0]));
             if (p.x() < 1 || p.x() > 15 || p.z() < 1 || p.z() > 15) continue;
-            expectFalse(classification.boundaries.isEmpty(), "" + i);
-            const first: RayBoundary = classification.boundaries.get(0);
-            if (first.surfaceIndex !== 0) continue;
-            expectNear(depth[0], first.t, 1e-6 * (1 + first.t), "" + i);
+            expectFalse(classification.getBoundaries().isEmpty(), "" + i);
+            const first: RayBoundary = classification.getBoundaries().get(0);
+            if (first.getSurfaceIndex() !== 0) continue;
+            expectNear(depth[0], first.getT(), 1e-6 * (1 + first.getT()), "" + i);
             ++compared;
         }
 

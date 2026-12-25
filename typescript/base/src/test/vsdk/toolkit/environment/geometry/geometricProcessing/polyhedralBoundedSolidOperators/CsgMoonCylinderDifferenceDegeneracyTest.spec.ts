@@ -61,26 +61,26 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
         let normalAccumulator = new Vector3Dd();
         let i: number;
 
-        if (loop === null || loop.halfEdgesList === null || loop.halfEdgesList.size() < 3) {
+        if (loop === null || loop.getHalfEdgesList() === null || loop.getHalfEdgesList().size() < 3) {
             return 0.0;
         }
 
-        for (i = 0; i < loop.halfEdgesList.size(); i++) {
-            const halfEdge = loop.halfEdgesList.get(i);
+        for (i = 0; i < loop.getHalfEdgesList().size(); i++) {
+            const halfEdge = loop.getHalfEdgesList().get(i);
             const next = safeNext(halfEdge);
             if (
                 halfEdge === null ||
                 next === null ||
-                halfEdge.startingVertex === null ||
-                next.startingVertex === null ||
-                halfEdge.startingVertex.position === null ||
-                next.startingVertex.position === null
+                halfEdge.getStartingVertex() === null ||
+                next.getStartingVertex() === null ||
+                halfEdge.getStartingVertex().getPosition() === null ||
+                next.getStartingVertex().getPosition() === null
             ) {
                 return 0.0;
             }
 
-            const p = halfEdge.startingVertex.position;
-            const q = next.startingVertex.position;
+            const p = halfEdge.getStartingVertex().getPosition();
+            const q = next.getStartingVertex().getPosition();
 
             normalAccumulator = normalAccumulator.add(
                 new Vector3Dd(
@@ -102,19 +102,21 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
         failures: string[],
     ): void {
         if (halfEdge === null) {
-            failures.push("face " + face.id + " loop " + loopIndex + " has null half-edge at index " + halfEdgeIndex);
+            failures.push(
+                "face " + face.getId() + " loop " + loopIndex + " has null half-edge at index " + halfEdgeIndex,
+            );
             return;
         }
-        if (halfEdge.parentLoop !== loop) {
+        if (halfEdge.getParentLoop() !== loop) {
             failures.push(
-                "half-edge " + halfEdge.id + " does not point back to face " + face.id + " loop " + loopIndex,
+                "half-edge " + halfEdge.getId() + " does not point back to face " + face.getId() + " loop " + loopIndex,
             );
         }
-        if (halfEdge.parentEdge === null) {
-            failures.push("half-edge " + halfEdge.id + " has null parent edge");
+        if (halfEdge.getParentEdge() === null) {
+            failures.push("half-edge " + halfEdge.getId() + " has null parent edge");
         }
-        if (halfEdge.startingVertex === null) {
-            failures.push("half-edge " + halfEdge.id + " has null starting vertex");
+        if (halfEdge.getStartingVertex() === null) {
+            failures.push("half-edge " + halfEdge.getId() + " has null starting vertex");
         }
 
         const next = safeNext(halfEdge);
@@ -122,30 +124,30 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
         const mirror = safeMirror(halfEdge);
 
         if (next === null) {
-            failures.push("half-edge " + halfEdge.id + " has null next");
+            failures.push("half-edge " + halfEdge.getId() + " has null next");
         }
         if (previous === null) {
-            failures.push("half-edge " + halfEdge.id + " has null previous");
+            failures.push("half-edge " + halfEdge.getId() + " has null previous");
         }
         if (mirror === null) {
-            failures.push("half-edge " + halfEdge.id + " has null mirror");
+            failures.push("half-edge " + halfEdge.getId() + " has null mirror");
         } else if (safeMirror(mirror) !== halfEdge) {
-            failures.push("half-edge " + halfEdge.id + " mirror does not mirror back");
+            failures.push("half-edge " + halfEdge.getId() + " mirror does not mirror back");
         }
 
         if (
             next !== null &&
-            next.startingVertex !== null &&
-            halfEdge.startingVertex !== null &&
-            samePosition(halfEdge.startingVertex.position, next.startingVertex.position)
+            next.getStartingVertex() !== null &&
+            halfEdge.getStartingVertex() !== null &&
+            samePosition(halfEdge.getStartingVertex().getPosition(), next.getStartingVertex().getPosition())
         ) {
             failures.push(
                 "half-edge " +
-                    halfEdge.id +
+                    halfEdge.getId() +
                     " is geometrically zero-length from vertex " +
-                    halfEdge.startingVertex.id +
+                    halfEdge.getStartingVertex().getId() +
                     " to vertex " +
-                    next.startingVertex.id,
+                    next.getStartingVertex().getId(),
             );
         }
     }
@@ -162,67 +164,80 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
         let j: number;
 
         if (loop === null) {
-            failures.push("face " + face.id + " has null loop " + loopIndex);
+            failures.push("face " + face.getId() + " has null loop " + loopIndex);
             return;
         }
-        if (loop.parentFace !== face) {
-            failures.push("face " + face.id + " loop " + loopIndex + " does not point back to the face");
+        if (loop.getParentFace() !== face) {
+            failures.push("face " + face.getId() + " loop " + loopIndex + " does not point back to the face");
         }
-        if (loop.boundaryStartHalfEdge === null) {
-            failures.push("face " + face.id + " loop " + loopIndex + " has null boundary start");
+        if (loop.getBoundaryStartHalfEdge() === null) {
+            failures.push("face " + face.getId() + " loop " + loopIndex + " has null boundary start");
             return;
         }
-        if (loop.halfEdgesList === null) {
-            failures.push("face " + face.id + " loop " + loopIndex + " has null half-edge list");
+        if (loop.getHalfEdgesList() === null) {
+            failures.push("face " + face.getId() + " loop " + loopIndex + " has null half-edge list");
             return;
         }
-        if (loop.halfEdgesList.size() < 3) {
-            failures.push("face " + face.id + " loop " + loopIndex + " has fewer than three half-edges");
+        if (loop.getHalfEdgesList().size() < 3) {
+            failures.push("face " + face.getId() + " loop " + loopIndex + " has fewer than three half-edges");
         }
 
-        for (i = 0; i < loop.halfEdgesList.size(); i++) {
-            const halfEdge = loop.halfEdgesList.get(i);
+        for (i = 0; i < loop.getHalfEdgesList().size(); i++) {
+            const halfEdge = loop.getHalfEdgesList().get(i);
             halfEdges.push(halfEdge);
             auditHalfEdge(face, loopIndex, i, loop, halfEdge, failures);
-            if (halfEdge === null || halfEdge.startingVertex === null) {
+            if (halfEdge === null || halfEdge.getStartingVertex() === null) {
                 continue;
             }
-            if (!vertexIds.add(halfEdge.startingVertex.id)) {
+            if (!vertexIds.add(halfEdge.getStartingVertex().getId())) {
                 failures.push(
-                    "face " + face.id + " loop " + loopIndex + " repeats vertex " + halfEdge.startingVertex.id,
+                    "face " +
+                        face.getId() +
+                        " loop " +
+                        loopIndex +
+                        " repeats vertex " +
+                        halfEdge.getStartingVertex().getId(),
                 );
             }
         }
 
         for (i = 0; i < halfEdges.length; i++) {
             const first = halfEdges[i]!;
-            if (first === null || first.startingVertex === null || first.startingVertex.position === null) {
+            if (
+                first === null ||
+                first.getStartingVertex() === null ||
+                first.getStartingVertex().getPosition() === null
+            ) {
                 continue;
             }
             for (j = i + 1; j < halfEdges.length; j++) {
                 const second = halfEdges[j]!;
-                if (second === null || second.startingVertex === null || second.startingVertex.position === null) {
+                if (
+                    second === null ||
+                    second.getStartingVertex() === null ||
+                    second.getStartingVertex().getPosition() === null
+                ) {
                     continue;
                 }
-                if (samePosition(first.startingVertex.position, second.startingVertex.position)) {
+                if (samePosition(first.getStartingVertex().getPosition(), second.getStartingVertex().getPosition())) {
                     failures.push(
                         "face " +
-                            face.id +
+                            face.getId() +
                             " loop " +
                             loopIndex +
                             " repeats position " +
-                            first.startingVertex.position +
+                            first.getStartingVertex().getPosition() +
                             " at vertices " +
-                            first.startingVertex.id +
+                            first.getStartingVertex().getId() +
                             " and " +
-                            second.startingVertex.id,
+                            second.getStartingVertex().getId(),
                     );
                 }
             }
         }
 
         if (loopAreaMagnitude(loop) <= TOLERANCE) {
-            failures.push("face " + face.id + " loop " + loopIndex + " has zero area");
+            failures.push("face " + face.getId() + " loop " + loopIndex + " has zero area");
         }
     }
 
@@ -231,34 +246,39 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
         let i: number;
         let j: number;
 
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            const loop = face.boundariesList.get(i);
-            if (loop === null || loop.halfEdgesList === null) {
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop = face.getBoundariesList().get(i);
+            if (loop === null || loop.getHalfEdgesList() === null) {
                 continue;
             }
-            for (j = 0; j < loop.halfEdgesList.size(); j++) {
-                const halfEdge = loop.halfEdgesList.get(j);
+            for (j = 0; j < loop.getHalfEdgesList().size(); j++) {
+                const halfEdge = loop.getHalfEdgesList().get(j);
                 if (halfEdge !== null) {
-                    vertices.push(halfEdge.startingVertex);
+                    vertices.push(halfEdge.getStartingVertex());
                 }
             }
         }
 
         for (i = 0; i < vertices.length; i++) {
             const first = vertices[i]!;
-            if (first === null || first.position === null) {
+            if (first === null || first.getPosition() === null) {
                 continue;
             }
             for (j = i + 1; j < vertices.length; j++) {
                 const second = vertices[j]!;
-                if (second === null || second.position === null) {
+                if (second === null || second.getPosition() === null) {
                     continue;
                 }
                 if (first === second) {
-                    failures.push("face " + face.id + " references vertex " + first.id + " more than once");
-                } else if (samePosition(first.position, second.position)) {
+                    failures.push("face " + face.getId() + " references vertex " + first.getId() + " more than once");
+                } else if (samePosition(first.getPosition(), second.getPosition())) {
                     failures.push(
-                        "face " + face.id + " references coincident vertices " + first.id + " and " + second.id,
+                        "face " +
+                            face.getId() +
+                            " references coincident vertices " +
+                            first.getId() +
+                            " and " +
+                            second.getId(),
                     );
                 }
             }
@@ -277,16 +297,16 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
                 failures.push("face list contains a null face at index " + i);
                 continue;
             }
-            if (!faceIds.add(face.id)) {
-                failures.push("face id " + face.id + " is repeated");
+            if (!faceIds.add(face.getId())) {
+                failures.push("face id " + face.getId() + " is repeated");
             }
-            if (face.boundariesList === null || face.boundariesList.size() <= 0) {
-                failures.push("face " + face.id + " has no boundary loops");
+            if (face.getBoundariesList() === null || face.getBoundariesList().size() <= 0) {
+                failures.push("face " + face.getId() + " has no boundary loops");
                 continue;
             }
 
-            for (j = 0; j < face.boundariesList.size(); j++) {
-                auditLoop(face, face.boundariesList.get(j), j, failures);
+            for (j = 0; j < face.getBoundariesList().size(); j++) {
+                auditLoop(face, face.getBoundariesList().get(j), j, failures);
             }
             auditRepeatedVerticesAcrossFace(face, failures);
         }
@@ -296,10 +316,14 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
         edgeValence: Map<_PolyhedralBoundedSolidVertex, number>,
         halfEdge: _PolyhedralBoundedSolidHalfEdge | null,
     ): void {
-        if (halfEdge === null || halfEdge.startingVertex === null || !edgeValence.has(halfEdge.startingVertex)) {
+        if (
+            halfEdge === null ||
+            halfEdge.getStartingVertex() === null ||
+            !edgeValence.has(halfEdge.getStartingVertex())
+        ) {
             return;
         }
-        edgeValence.set(halfEdge.startingVertex, edgeValence.get(halfEdge.startingVertex)! + 1);
+        edgeValence.set(halfEdge.getStartingVertex(), edgeValence.get(halfEdge.getStartingVertex())! + 1);
     }
 
     function countLoopOutgoingHalfEdges(
@@ -308,19 +332,22 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
     ): void {
         let i: number;
 
-        if (loop === null || loop.halfEdgesList === null) {
+        if (loop === null || loop.getHalfEdgesList() === null) {
             return;
         }
-        for (i = 0; i < loop.halfEdgesList.size(); i++) {
-            const halfEdge = loop.halfEdgesList.get(i);
+        for (i = 0; i < loop.getHalfEdgesList().size(); i++) {
+            const halfEdge = loop.getHalfEdgesList().get(i);
             if (
                 halfEdge === null ||
-                halfEdge.startingVertex === null ||
-                !outgoingHalfEdges.has(halfEdge.startingVertex)
+                halfEdge.getStartingVertex() === null ||
+                !outgoingHalfEdges.has(halfEdge.getStartingVertex())
             ) {
                 continue;
             }
-            outgoingHalfEdges.set(halfEdge.startingVertex, outgoingHalfEdges.get(halfEdge.startingVertex)! + 1);
+            outgoingHalfEdges.set(
+                halfEdge.getStartingVertex(),
+                outgoingHalfEdges.get(halfEdge.getStartingVertex())! + 1,
+            );
         }
     }
 
@@ -343,17 +370,17 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
             if (edge === null) {
                 continue;
             }
-            countEdgeEndpoint(edgeValence, edge.rightHalf);
-            countEdgeEndpoint(edgeValence, edge.leftHalf);
+            countEdgeEndpoint(edgeValence, edge.getRightHalf());
+            countEdgeEndpoint(edgeValence, edge.getLeftHalf());
         }
 
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i);
-            if (face === null || face.boundariesList === null) {
+            if (face === null || face.getBoundariesList() === null) {
                 continue;
             }
-            for (j = 0; j < face.boundariesList.size(); j++) {
-                countLoopOutgoingHalfEdges(outgoingHalfEdges, face.boundariesList.get(j));
+            for (j = 0; j < face.getBoundariesList().size(); j++) {
+                countLoopOutgoingHalfEdges(outgoingHalfEdges, face.getBoundariesList().get(j));
             }
         }
 
@@ -363,17 +390,17 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
                 continue;
             }
             if (edgeValence.get(vertex)! < 3) {
-                failures.push("vertex " + vertex.id + " has edge valence " + edgeValence.get(vertex));
+                failures.push("vertex " + vertex.getId() + " has edge valence " + edgeValence.get(vertex));
             }
             if (outgoingHalfEdges.get(vertex)! < 3) {
                 failures.push(
-                    "vertex " + vertex.id + " has only " + outgoingHalfEdges.get(vertex) + " outgoing half-edges",
+                    "vertex " + vertex.getId() + " has only " + outgoingHalfEdges.get(vertex) + " outgoing half-edges",
                 );
             }
             if (edgeValence.get(vertex) !== outgoingHalfEdges.get(vertex)) {
                 failures.push(
                     "vertex " +
-                        vertex.id +
+                        vertex.getId() +
                         " has edge valence " +
                         edgeValence.get(vertex) +
                         " but " +
@@ -395,36 +422,41 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
                 failures.push("edge list contains a null edge at index " + i);
                 continue;
             }
-            if (!edgeIds.add(edge.id)) {
-                failures.push("edge id " + edge.id + " is repeated");
+            if (!edgeIds.add(edge.getId())) {
+                failures.push("edge id " + edge.getId() + " is repeated");
             }
-            if (edge.rightHalf === null) {
-                failures.push("edge " + edge.id + " has null right half");
+            if (edge.getRightHalf() === null) {
+                failures.push("edge " + edge.getId() + " has null right half");
             }
-            if (edge.leftHalf === null) {
-                failures.push("edge " + edge.id + " has null left half");
+            if (edge.getLeftHalf() === null) {
+                failures.push("edge " + edge.getId() + " has null left half");
             }
-            if (edge.rightHalf === null || edge.leftHalf === null) {
+            if (edge.getRightHalf() === null || edge.getLeftHalf() === null) {
                 continue;
             }
-            if (edge.rightHalf.parentEdge !== edge) {
-                failures.push("edge " + edge.id + " right half does not point back to the edge");
+            if (edge.getRightHalf()!.getParentEdge() !== edge) {
+                failures.push("edge " + edge.getId() + " right half does not point back to the edge");
             }
-            if (edge.leftHalf.parentEdge !== edge) {
-                failures.push("edge " + edge.id + " left half does not point back to the edge");
+            if (edge.getLeftHalf()!.getParentEdge() !== edge) {
+                failures.push("edge " + edge.getId() + " left half does not point back to the edge");
             }
-            if (edge.rightHalf.startingVertex === null || edge.leftHalf.startingVertex === null) {
-                failures.push("edge " + edge.id + " has a half-edge without starting vertex");
+            if (edge.getRightHalf()!.getStartingVertex() === null || edge.getLeftHalf()!.getStartingVertex() === null) {
+                failures.push("edge " + edge.getId() + " has a half-edge without starting vertex");
                 continue;
             }
-            if (samePosition(edge.rightHalf.startingVertex.position, edge.leftHalf.startingVertex.position)) {
+            if (
+                samePosition(
+                    edge.getRightHalf()!.getStartingVertex().getPosition(),
+                    edge.getLeftHalf()!.getStartingVertex().getPosition(),
+                )
+            ) {
                 failures.push(
                     "edge " +
-                        edge.id +
+                        edge.getId() +
                         " is geometrically zero-length between vertex " +
-                        edge.rightHalf.startingVertex.id +
+                        edge.getRightHalf()!.getStartingVertex().getId() +
                         " and vertex " +
-                        edge.leftHalf.startingVertex.id,
+                        edge.getLeftHalf()!.getStartingVertex().getId(),
                 );
             }
         }
@@ -442,39 +474,44 @@ describe("CsgMoonCylinderDifferenceDegeneracyTest", () => {
                 failures.push("vertex list contains a null vertex at index " + i);
                 continue;
             }
-            if (!vertexIds.add(vertex.id)) {
-                failures.push("vertex id " + vertex.id + " is repeated");
+            if (!vertexIds.add(vertex.getId())) {
+                failures.push("vertex id " + vertex.getId() + " is repeated");
             }
-            if (vertex.position === null) {
-                failures.push("vertex " + vertex.id + " has null position");
+            if (vertex.getPosition() === null) {
+                failures.push("vertex " + vertex.getId() + " has null position");
             }
-            if (vertex.emanatingHalfEdge === null) {
-                failures.push("vertex " + vertex.id + " has no emanating half-edge");
-            } else if (vertex.emanatingHalfEdge.startingVertex === null) {
-                failures.push("vertex " + vertex.id + " points to an emanating half-edge with no start vertex");
-            } else if (vertex.emanatingHalfEdge.startingVertex !== vertex) {
+            if (vertex.getEmanatingHalfEdge() === null) {
+                failures.push("vertex " + vertex.getId() + " has no emanating half-edge");
+            } else if (vertex.getEmanatingHalfEdge()!.getStartingVertex() === null) {
+                failures.push("vertex " + vertex.getId() + " points to an emanating half-edge with no start vertex");
+            } else if (vertex.getEmanatingHalfEdge()!.getStartingVertex() !== vertex) {
                 failures.push(
                     "vertex " +
-                        vertex.id +
+                        vertex.getId() +
                         " points to an emanating half-edge that starts at vertex " +
-                        vertex.emanatingHalfEdge.startingVertex.id,
+                        vertex.getEmanatingHalfEdge()!.getStartingVertex().getId(),
                 );
             }
         }
 
         for (i = 0; i < solid.getVerticesList().size(); i++) {
             const first = solid.getVerticesList().get(i);
-            if (first === null || first.position === null) {
+            if (first === null || first.getPosition() === null) {
                 continue;
             }
             for (j = i + 1; j < solid.getVerticesList().size(); j++) {
                 const second = solid.getVerticesList().get(j);
-                if (second === null || second.position === null) {
+                if (second === null || second.getPosition() === null) {
                     continue;
                 }
-                if (samePosition(first.position, second.position)) {
+                if (samePosition(first.getPosition(), second.getPosition())) {
                     failures.push(
-                        "vertices " + first.id + " and " + second.id + " share the same position " + first.position,
+                        "vertices " +
+                            first.getId() +
+                            " and " +
+                            second.getId() +
+                            " share the same position " +
+                            first.getPosition(),
                     );
                 }
             }

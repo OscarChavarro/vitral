@@ -67,12 +67,12 @@ export class _BadTriangleQueue {
         const entry = new _BadTriangleQueue.Entry(face, quality);
         entry.positionNode = this.byPosition.add(entry, _BadTriangleQueue.positionLess);
         const next = this.byPosition.next(entry.positionNode);
-        if (next === null || quality.isLess(next.value.quality)) {
+        if (next === null || quality.isLess(next.getValue()!.quality)) {
             entry.qualityNode = this.byQuality.add(entry, _BadTriangleQueue.isWorse);
-        } else if (next.value.quality.isLess(quality)) {
+        } else if (next.getValue()!.quality.isLess(quality)) {
             entry.qualityNode = this.byQuality.add(entry, _BadTriangleQueue.isNotBetter);
         } else {
-            entry.qualityNode = this.byQuality.addBefore(entry, next.value.qualityNode!);
+            entry.qualityNode = this.byQuality.addBefore(entry, next.getValue()!.qualityNode!);
         }
         this.entries.set(face, entry);
     }
@@ -92,11 +92,11 @@ export class _BadTriangleQueue {
     }
 
     public front(): Face {
-        return this.byQuality.first().value.face;
+        return this.byQuality.first().getValue()!.face;
     }
 
     public frontQuality(): Quality {
-        return this.byQuality.first().value.quality;
+        return this.byQuality.first().getValue()!.quality;
     }
 
     public popFront(): void {

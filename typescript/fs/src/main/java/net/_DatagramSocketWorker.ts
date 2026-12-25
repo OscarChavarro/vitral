@@ -27,9 +27,9 @@ export class _DatagramSocketWorker {
     /** Starts the thread, which does not keep the process alive. */
     public static start(memory: _DatagramSocketMemory): void {
         const workerData: DatagramSocketWorkerData = {
-            words: memory.words,
-            output: memory.output,
-            queue: memory.queue,
+            words: memory.getWords(),
+            output: memory.getOutput(),
+            queue: memory.getQueue(),
             layout: _DatagramSocketMemory.LAYOUT,
         };
         const worker: Worker = new Worker("(" + _DatagramSocketWorker.run.toString() + ")()", {

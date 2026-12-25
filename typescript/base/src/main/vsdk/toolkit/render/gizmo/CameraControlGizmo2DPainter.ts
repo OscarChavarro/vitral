@@ -290,14 +290,14 @@ export class CameraControlGizmo2DPainter {
 
         for (let i = 0; i < solid.getPolygonsList().size(); i++) {
             const face: _PolyhedralBoundedSolidFace = solid.getPolygonsList().get(i)!;
-            if (face.boundariesList.size() !== 1) {
+            if (face.getBoundariesList().size() !== 1) {
                 continue;
             }
             const points = new ArrayList<Vector3Dd>();
-            const start: _PolyhedralBoundedSolidHalfEdge = face.boundariesList.get(0)!.boundaryStartHalfEdge!;
+            const start: _PolyhedralBoundedSolidHalfEdge = face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
             let he: _PolyhedralBoundedSolidHalfEdge = start;
             do {
-                points.add(he.startingVertex.position.add(offset));
+                points.add(he.getStartingVertex().getPosition().add(offset));
                 he = he.next()!;
             } while (he !== start);
             CameraControlGizmo2DPainter.addPolygon(

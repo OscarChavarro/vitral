@@ -56,7 +56,7 @@ describe("CurveModelerGlyphWeldTest", () => {
             const firstVertex: _PolyhedralBoundedSolidVertex = solid.getVerticesList().get(i);
             for (j = i + 1; j < solid.getVerticesList().size(); j++) {
                 const secondVertex: _PolyhedralBoundedSolidVertex = solid.getVerticesList().get(j);
-                if (Vector3Dd.distance(firstVertex.position, secondVertex.position) < tolerance) {
+                if (Vector3Dd.distance(firstVertex.getPosition(), secondVertex.getPosition()) < tolerance) {
                     return true;
                 }
             }

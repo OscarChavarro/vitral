@@ -100,12 +100,12 @@ export class _DelaunayHoleFiller {
             // if the hole has only three edges, create the triangle
             if (hole.length === 3) {
                 triangulation.createFace(
-                    hole[0]!.first,
-                    hole[0]!.second,
-                    hole[1]!.first,
-                    hole[1]!.second,
-                    hole[2]!.first,
-                    hole[2]!.second,
+                    hole[0]!.getFirst()!,
+                    hole[0]!.getSecond()!,
+                    hole[1]!.getFirst()!,
+                    hole[1]!.getSecond()!,
+                    hole[2]!.getFirst()!,
+                    hole[2]!.getSecond()!,
                 );
                 holeList.pop();
                 continue;
@@ -121,8 +121,8 @@ export class _DelaunayHoleFiller {
             // is the first of the hole
             let finite = false;
             while (!finite) {
-                const face = hole[0]!.first;
-                const index = hole[0]!.second;
+                const face = hole[0]!.getFirst()!;
+                const index = hole[0]!.getSecond()!;
                 if (
                     triangulation.isInfinite(face.vertex(cw(index))) ||
                     triangulation.isInfinite(face.vertex(ccw(index)))
@@ -134,8 +134,8 @@ export class _DelaunayHoleFiller {
             }
 
             // take the first neighboring face and pop it;
-            const ff = hole[0]!.first;
-            const ii = hole[0]!.second;
+            const ff = hole[0]!.getFirst()!;
+            const ii = hole[0]!.getSecond()!;
             hole.shift();
 
             const q0 = ff.vertex(cw(ii));
@@ -150,7 +150,7 @@ export class _DelaunayHoleFiller {
             // to nullptr neighbor,
             // stop at the before last face;
             for (let hit = 0; hit < hole.length - 1; ++hit) {
-                const vv = hole[hit]!.first.vertex(ccw(hole[hit]!.second));
+                const vv = hole[hit]!.getFirst()!.vertex(ccw(hole[hit]!.getSecond()!));
                 if (triangulation.isInfinite(vv)) {
                     if (triangulation.isInfinite(qi)) {
                         cutAfter = hit;
@@ -180,15 +180,15 @@ export class _DelaunayHoleFiller {
             // the hole remain a single hole
             // otherwise it is split in two holes
 
-            let fn = hole[0]!.first;
-            let ni = hole[0]!.second;
+            let fn = hole[0]!.getFirst()!;
+            let ni = hole[0]!.getSecond()!;
             if (fn.hasVertex(qi, i) && i[0] === ccw(ni)) {
                 newf = triangulation.createFace(ff, ii, fn, ni);
                 hole[0] = new _HandlePair(newf, 1);
             } else {
                 const last = hole.length - 1;
-                fn = hole[last]!.first;
-                ni = hole[last]!.second;
+                fn = hole[last]!.getFirst()!;
+                ni = hole[last]!.getSecond()!;
                 if (fn.hasVertex(qi, i) && i[0] === cw(ni)) {
                     newf = triangulation.createFace(fn, ni, ff, ii);
                     hole[last] = new _HandlePair(newf, 1);

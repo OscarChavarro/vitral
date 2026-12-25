@@ -78,7 +78,7 @@ export abstract class _ConstrainedMeshTriangulator implements PolygonTriangulato
         const indices = new TreeMap<_PlanarPointKey, number>();
         for (let i = 0; i < result.getVertexCount(); ++i) {
             const vertex = result.getVertex(i);
-            indices.putIfAbsent(new _PlanarPointKey(vertex.x, vertex.y), i);
+            indices.putIfAbsent(new _PlanarPointKey(vertex.x(), vertex.y()), i);
         }
 
         for (const face of mesh.finiteFaceHandles()) {
@@ -89,7 +89,7 @@ export abstract class _ConstrainedMeshTriangulator implements PolygonTriangulato
             for (let i = 0; i < 3; ++i) {
                 const point = face.vertex(i).point();
                 const nextIndex = result.getVertexCount();
-                const index = indices.putIfAbsent(new _PlanarPointKey(point.x, point.y), nextIndex) ?? nextIndex;
+                const index = indices.putIfAbsent(new _PlanarPointKey(point.x(), point.y()), nextIndex) ?? nextIndex;
                 triangle.push(index);
                 if (index === nextIndex) {
                     result.addVertex(point);

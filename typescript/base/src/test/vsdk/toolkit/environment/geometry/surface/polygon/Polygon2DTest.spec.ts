@@ -49,14 +49,14 @@ describe("Polygon2DTest", () => {
         polygon.classifyContourHoles();
 
         // Assert
-        const [outer, hole, island, holeOfIsland] = order.map((position) => polygon.loops[position]!);
+        const [outer, hole, island, holeOfIsland] = order.map((position) => polygon.getLoops()[position]!);
         const inTree = collect(polygon.getHeadNode()!.getChild());
         expect(outer!.getExteriorContour()).toBeNull();
         expect(hole!.getExteriorContour()).toBe(outer);
         expect(island!.getExteriorContour()).toBeNull();
         expect(holeOfIsland!.getExteriorContour()).toBe(island);
         expect(inTree).toHaveLength(4);
-        expect(new Set(inTree)).toEqual(new Set(polygon.loops));
+        expect(new Set(inTree)).toEqual(new Set(polygon.getLoops()));
     });
 
     it("given a hole of an island when the contour around is erased then it is not a hole", () => {
@@ -69,9 +69,9 @@ describe("Polygon2DTest", () => {
         polygon.eraseLastLoop();
 
         // Assert
-        expect(polygon.loops).toHaveLength(3);
-        expect(polygon.loops[0]!.getExteriorContour()).toBe(polygon.loops[2]);
-        expect(polygon.loops[1]!.getExteriorContour()).toBeNull();
-        expect(polygon.loops[2]!.getExteriorContour()).toBeNull();
+        expect(polygon.getLoops()).toHaveLength(3);
+        expect(polygon.getLoops()[0]!.getExteriorContour()).toBe(polygon.getLoops()[2]);
+        expect(polygon.getLoops()[1]!.getExteriorContour()).toBeNull();
+        expect(polygon.getLoops()[2]!.getExteriorContour()).toBeNull();
     });
 });

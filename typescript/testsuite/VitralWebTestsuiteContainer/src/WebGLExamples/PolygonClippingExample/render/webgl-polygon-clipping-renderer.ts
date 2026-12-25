@@ -347,8 +347,8 @@ export class WebGLPolygonClippingRenderer {
       return;
     }
 
-    for (const contour of polygon.loops) {
-      const head: _DoubleLinkedListNode<_VertexNode2D> | null = contour.vertices.getHead();
+    for (const contour of polygon.getLoops()) {
+      const head: _DoubleLinkedListNode<_VertexNode2D> | null = contour.getVertices().getHead();
       if (head === null) {
         continue;
       }
@@ -360,35 +360,35 @@ export class WebGLPolygonClippingRenderer {
 
       let cursor: _DoubleLinkedListNode<_VertexNode2D> = head;
       do {
-        const next: _DoubleLinkedListNode<_VertexNode2D> = cursor.next;
+        const next: _DoubleLinkedListNode<_VertexNode2D> = cursor.getNext();
         WebGLPolygonClippingRenderer.addSegment(
           linePositions,
           lineColors,
-          cursor.data.x + tx,
+          cursor.getData()!.getX() + tx,
           0.0,
-          cursor.data.y + tz,
-          next.data.x + tx,
+          cursor.getData()!.getY() + tz,
+          next.getData()!.getX() + tx,
           0.0,
-          next.data.y + tz,
+          next.getData()!.getY() + tz,
           lineR,
           lineG,
           lineB,
         );
 
-        const r: number = cursor.data.pairNode === null ? pointR : 0.15;
-        const g: number = cursor.data.pairNode === null ? pointG : 0.85;
-        const b: number = cursor.data.pairNode === null ? 0.45 : 0.25;
+        const r: number = cursor.getData()!.getPairNode() === null ? pointR : 0.15;
+        const g: number = cursor.getData()!.getPairNode() === null ? pointG : 0.85;
+        const b: number = cursor.getData()!.getPairNode() === null ? 0.45 : 0.25;
         WebGLPolygonClippingRenderer.addPoint(
           pointPositions,
           pointColors,
-          cursor.data.x + tx,
+          cursor.getData()!.getX() + tx,
           0.0,
-          cursor.data.y + tz,
+          cursor.getData()!.getY() + tz,
           r,
           g,
           b,
         );
-        cursor = cursor.next;
+        cursor = cursor.getNext();
       } while (cursor !== head);
 
       this.drawLines(gl, mvp, linePositions, lineColors, gl.LINES, 2.0);
@@ -621,15 +621,15 @@ export class WebGLPolygonClippingRenderer {
       return;
     }
 
-    for (const contour of polygon.loops) {
-      const head: _DoubleLinkedListNode<_VertexNode2D> | null = contour.vertices.getHead();
+    for (const contour of polygon.getLoops()) {
+      const head: _DoubleLinkedListNode<_VertexNode2D> | null = contour.getVertices().getHead();
       if (head === null) {
         continue;
       }
       let cursor: _DoubleLinkedListNode<_VertexNode2D> = head;
       do {
-        bounds.include(cursor.data.x, cursor.data.y);
-        cursor = cursor.next;
+        bounds.include(cursor.getData()!.getX(), cursor.getData()!.getY());
+        cursor = cursor.getNext();
       } while (cursor !== head);
     }
   }
@@ -639,9 +639,9 @@ export class WebGLPolygonClippingRenderer {
       return;
     }
 
-    for (const contour of polygon.loops) {
-      for (const vertex of contour.vertices) {
-        bounds.include(vertex.x, vertex.y);
+    for (const contour of polygon.getLoops()) {
+      for (const vertex of contour.getVertices()) {
+        bounds.include(vertex.getX(), vertex.getY());
       }
     }
   }

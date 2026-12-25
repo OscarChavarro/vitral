@@ -112,8 +112,8 @@ describe("PredicatesQiScanTest", () => {
                     const oe = Rinv.multiply(eye);
                     for (let ei = 0; ei < solid.getEdgesList().size(); ei++) {
                         const e = solid.getEdgesList().get(ei)!;
-                        const a = e.leftHalf!.startingVertex.position,
-                            b = e.rightHalf!.startingVertex.position;
+                        const a = e.getLeftHalf()!.getStartingVertex().getPosition(),
+                            b = e.getRightHalf()!.getStartingVertex().getPosition();
                         for (let k = 1; k <= 8; k++) {
                             const t = k / 9.0;
                             const lp = a.multiply(1 - t).add(b.multiply(t));

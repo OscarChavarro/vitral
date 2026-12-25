@@ -59,7 +59,7 @@ describe("ViewportSetRenderModesTest", () => {
         set.setAvailableRenderModes(CPU_ONLY_MODES);
         const techniques = new ViewportSetInteractionTechniques(set);
         const dot = new KeyEvent();
-        dot.unicodeId = KeyEvent.charCode(".");
+        dot.setUnicodeId(KeyEvent.charCode("."));
         const selected: Viewport = set.getSelectedViewport()!;
 
         // Action

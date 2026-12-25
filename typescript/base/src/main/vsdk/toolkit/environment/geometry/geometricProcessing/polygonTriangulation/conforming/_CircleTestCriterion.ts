@@ -68,8 +68,8 @@ export class _CircleTestCriterion implements _EncroachmentCriterion {
             va = a as Vertex;
             vb = b;
             const edge = tr.isEdge(va, vb)!;
-            fh = edge.first;
-            i = edge.second;
+            fh = edge.getFirst()!;
+            i = edge.getSecond()!;
         }
 
         const opposite = this.findOppositeVertices(tr, fh, i);
@@ -77,7 +77,7 @@ export class _CircleTestCriterion implements _EncroachmentCriterion {
             return false;
         }
 
-        return !this.isOutsideOfCircle(opposite.first, vb, va, opposite.second);
+        return !this.isOutsideOfCircle(opposite.getFirst()!, vb, va, opposite.getSecond()!);
     }
 
     /**

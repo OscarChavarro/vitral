@@ -7,19 +7,19 @@ import { RayQueryWorkspace } from "../environment/geometry/RayQueryWorkspace.js"
 export class TraceWorkspace {
     public static readonly DEFAULT_MAX_RECURSION_LEVEL = 8;
 
-    public readonly traversalCandidateHit: RayHit;
-    public readonly nearestHit: RayHit;
-    public readonly shadowCandidateHitField: RayHit;
-    public readonly reflectionHits: RayHit[];
-    public readonly shadingHits: RayHit[];
-    public readonly reflectionColors: ColorRgb[];
+    private readonly traversalCandidateHit: RayHit;
+    private readonly nearestHit: RayHit;
+    private readonly shadowCandidateHitField: RayHit;
+    private readonly reflectionHits: RayHit[];
+    private readonly shadingHits: RayHit[];
+    private readonly reflectionColors: ColorRgb[];
     /** Indices of refraction of the transmissive solids that contain the
     current ray, innermost last; empty means the ray travels in vacuum. */
-    public readonly mediumIndices: ArrayList<number>;
+    private readonly mediumIndices: ArrayList<number>;
     /** Scratch of the ray queries (traversal stacks and visitors) */
-    public readonly rayQuery: RayQueryWorkspace;
+    private readonly rayQuery: RayQueryWorkspace;
     /** Rays traced with this workspace, by purpose (always counted) */
-    public readonly rayStatistics: RenderRayStatistics;
+    private readonly rayStatistics: RenderRayStatistics;
 
     public constructor(maxRecursionLevel: number = TraceWorkspace.DEFAULT_MAX_RECURSION_LEVEL) {
         this.traversalCandidateHit = new RayHit(RayHit.DETAIL_NONE, false);
@@ -48,5 +48,41 @@ export class TraceWorkspace {
     */
     public shadowCandidateHit(): RayHit {
         return this.shadowCandidateHitField;
+    }
+
+    public getTraversalCandidateHit(): RayHit {
+        return this.traversalCandidateHit;
+    }
+
+    public getNearestHit(): RayHit {
+        return this.nearestHit;
+    }
+
+    public getShadowCandidateHitField(): RayHit {
+        return this.shadowCandidateHitField;
+    }
+
+    public getReflectionHits(): RayHit[] {
+        return this.reflectionHits;
+    }
+
+    public getShadingHits(): RayHit[] {
+        return this.shadingHits;
+    }
+
+    public getReflectionColors(): ColorRgb[] {
+        return this.reflectionColors;
+    }
+
+    public getMediumIndices(): ArrayList<number> {
+        return this.mediumIndices;
+    }
+
+    public getRayQuery(): RayQueryWorkspace {
+        return this.rayQuery;
+    }
+
+    public getRayStatistics(): RenderRayStatistics {
+        return this.rayStatistics;
     }
 }

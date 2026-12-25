@@ -60,7 +60,7 @@ export class ClusterTraversalStrategy {
         if (sourceElement === null || galerkinState === null) {
             return new ColorRgbMutable();
         }
-        switch (galerkinState.clusteringStrategy) {
+        switch (galerkinState.getClusteringStrategy()) {
             case GalerkinClusteringStrategy.ISOTROPIC:
                 return new ColorRgbMutable((sourceElement.getRadiance() as ColorRgbMutable[])[0]!); // C++ returns the value
             case GalerkinClusteringStrategy.ORIENTED: {
@@ -104,7 +104,10 @@ export class ClusterTraversalStrategy {
                     null,
                     VsdkLogger.FATAL_ERROR,
                     "clusterRadianceToSamplePoint",
-                    JavaString.format("Invalid clustering strategy %s\n", galerkinState.clusteringStrategy).toString(),
+                    JavaString.format(
+                        "Invalid clustering strategy %s\n",
+                        galerkinState.getClusteringStrategy(),
+                    ).toString(),
                 );
                 return new ColorRgbMutable();
         }
@@ -173,7 +176,7 @@ export class ClusterTraversalStrategy {
             return receiverElement.getArea();
         }
 
-        switch (galerkinState.clusteringStrategy) {
+        switch (galerkinState.getClusteringStrategy()) {
             case GalerkinClusteringStrategy.ISOTROPIC:
                 return receiverElement.getArea();
             case GalerkinClusteringStrategy.ORIENTED: {
@@ -214,7 +217,10 @@ export class ClusterTraversalStrategy {
                     null,
                     VsdkLogger.FATAL_ERROR,
                     "receiverArea",
-                    JavaString.format("Invalid clustering strategy %s", galerkinState.clusteringStrategy).toString(),
+                    JavaString.format(
+                        "Invalid clustering strategy %s",
+                        galerkinState.getClusteringStrategy(),
+                    ).toString(),
                 );
                 return receiverElement.getArea();
         }
@@ -266,7 +272,7 @@ export class ClusterTraversalStrategy {
             );
         }
 
-        switch (galerkinState.clusteringStrategy) {
+        switch (galerkinState.getClusteringStrategy()) {
             case GalerkinClusteringStrategy.ISOTROPIC:
                 ClusterTraversalStrategy.isotropicGatherRadiance(receiverElement, 1.0, link, srcRad);
                 break;
@@ -308,7 +314,10 @@ export class ClusterTraversalStrategy {
                     null,
                     VsdkLogger.FATAL_ERROR,
                     "gatherRadiance",
-                    JavaString.format("Invalid clustering strategy %s", galerkinState.clusteringStrategy).toString(),
+                    JavaString.format(
+                        "Invalid clustering strategy %s",
+                        galerkinState.getClusteringStrategy(),
+                    ).toString(),
                 );
         }
     }

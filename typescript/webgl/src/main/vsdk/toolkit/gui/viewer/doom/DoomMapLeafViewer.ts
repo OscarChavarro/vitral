@@ -193,10 +193,10 @@ export class DoomMapLeafViewer {
         let highY = -Number.MAX_VALUE;
         for (let i = 0; i < boundary.getEdgeCount(); i++) {
             const corner = boundary.getEdgeStart(i);
-            lowX = Math.min(lowX, corner.x);
-            lowY = Math.min(lowY, corner.y);
-            highX = Math.max(highX, corner.x);
-            highY = Math.max(highY, corner.y);
+            lowX = Math.min(lowX, corner.x());
+            lowY = Math.min(lowY, corner.y());
+            highX = Math.max(highX, corner.x());
+            highY = Math.max(highY, corner.y());
         }
         const margin = DoomMapLeafViewer.LEAF_MARGIN;
         DoomViewerPlanView.frame(

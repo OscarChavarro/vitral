@@ -639,7 +639,7 @@ export class GuiEventExecutor extends CommandListener {
     file: ChosenFile,
     messages: ArrayList<string> | null = null,
   ): Promise<boolean> {
-    if ('ray' === FileSuffixFilter.getSuffix(file.name)) {
+    if ('ray' === FileSuffixFilter.getSuffix(file.getName())) {
       await this.importMitScene(file);
       return true;
     }
@@ -650,13 +650,13 @@ export class GuiEventExecutor extends CommandListener {
 
     history.begin();
     try {
-      if ('md2' === FileSuffixFilter.getSuffix(file.name)) {
+      if ('md2' === FileSuffixFilter.getSuffix(file.getName())) {
         await this.importMd2FirstFrame(file);
       } else {
         withCamera = await this.scene().importEnvironment(file, warnings);
       }
     } catch (e) {
-      history.end('Import of ' + file.name, false);
+      history.end('Import of ' + file.getName(), false);
       if (!(e instanceof IOException)) {
         throw e;
       }
@@ -668,7 +668,7 @@ export class GuiEventExecutor extends CommandListener {
       }
       return false;
     }
-    history.end('Import of ' + file.name, false);
+    history.end('Import of ' + file.getName(), false);
     if (withCamera) {
       this.model.useImportedSceneCameraInViewports();
     }
@@ -678,7 +678,7 @@ export class GuiEventExecutor extends CommandListener {
         messages.add(warnings.get(i));
       }
     }
-    this.presenter.showStatusMessage(GuiEventExecutor.importSummary(file.name, warnings));
+    this.presenter.showStatusMessage(GuiEventExecutor.importSummary(file.getName(), warnings));
     return true;
   }
 
@@ -703,14 +703,14 @@ export class GuiEventExecutor extends CommandListener {
   private async importMd2FirstFrame(file: ChosenFile): Promise<void> {
     const model: Md2Mesh = new Md2Mesh();
     if (!new Md2Persistence().read(await file.readBytes(), null, model)) {
-      throw new Error('Not a MD2 version 8 file: ' + file.name);
+      throw new Error('Not a MD2 version 8 file: ' + file.getName());
     }
     const mesh: TriangleMesh | null = model.exportToTriangleMesh(0);
     if (mesh === null) {
-      throw new Error('MD2 file without frames: ' + file.name);
+      throw new Error('MD2 file without frames: ' + file.getName());
     }
     const body: SimpleBody = new SimpleBody();
-    body.setName(file.name);
+    body.setName(file.getName());
     body.setGeometry(mesh);
     this.scene().scene.getSimpleBodies().add(body);
   }

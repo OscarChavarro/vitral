@@ -14,12 +14,15 @@ export class _SegmentTableBuilder {
                 last = first + sizes[contour]! - 1;
             for (; index <= last; index++) {
                 const segment = _Construct.segmentAt(index);
-                segment.startPoint.x = vertices[2 * (index - 1)]!;
-                segment.startPoint.y = vertices[2 * (index - 1) + 1]!;
-                segment.nextSegmentIndex = index === last ? first : index + 1;
-                segment.previousSegmentIndex = index === first ? last : index - 1;
-                _Construct.segmentAt(index === first ? last : index - 1).endPoint.set(segment.startPoint);
-                segment.hasBeenInserted = false;
+                segment.getStartPoint().setX(vertices[2 * (index - 1)]!);
+                segment.getStartPoint().setY(vertices[2 * (index - 1) + 1]!);
+                segment.setNextSegmentIndex(index === last ? first : index + 1);
+                segment.setPreviousSegmentIndex(index === first ? last : index - 1);
+                _Construct
+                    .segmentAt(index === first ? last : index - 1)
+                    .getEndPoint()
+                    .set(segment.getStartPoint());
+                segment.setInserted(false);
             }
         }
         return index - 1;

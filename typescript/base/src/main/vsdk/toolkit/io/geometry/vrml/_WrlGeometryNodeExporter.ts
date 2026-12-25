@@ -73,8 +73,8 @@ export class _WrlGeometryNodeExporter {
     private static numbersOf2D(vectors: ArrayList<Vector2Dd>): ArrayList<number> {
         let numbers: ArrayList<number> = new ArrayList<number>();
         for (let i: number = 0; i < vectors.size(); i++) {
-            numbers.add(vectors.get(i).x);
-            numbers.add(vectors.get(i).y);
+            numbers.add(vectors.get(i).x());
+            numbers.add(vectors.get(i).y());
         }
         return numbers;
     }
@@ -207,22 +207,25 @@ export class _WrlGeometryNodeExporter {
         let indexes: Map<_PolyhedralBoundedSolidVertex, number> = new Map<_PolyhedralBoundedSolidVertex, number>();
         for (let i: number = 0; i < solid.getPolygonsList().size(); i++) {
             let face: _PolyhedralBoundedSolidFace | null = solid.getPolygonsList().get(i);
-            if (face!.boundariesList.size() === 0 || face!.getContainingPlane() === null) {
+            if (face!.getBoundariesList().size() === 0 || face!.getContainingPlane() === null) {
                 continue;
             }
-            if (face!.boundariesList.size() > 1) {
+            if (face!.getBoundariesList().size() > 1) {
                 _WrlGeometryNodeExporter.addTriangulatedFace(face!, points, faces, indexes);
                 continue;
             }
-            let start: _PolyhedralBoundedSolidHalfEdge | null = face!.boundariesList.get(0)!.boundaryStartHalfEdge;
+            let start: _PolyhedralBoundedSolidHalfEdge | null = face!
+                .getBoundariesList()
+                .get(0)!
+                .getBoundaryStartHalfEdge();
             let current: _PolyhedralBoundedSolidHalfEdge | null = start;
             let polygon: ArrayList<number> = new ArrayList<number>();
             do {
-                if (current === null || current.startingVertex === null) {
+                if (current === null || current.getStartingVertex() === null) {
                     polygon.clear();
                     break;
                 }
-                polygon.add(_WrlGeometryNodeExporter.indexOf(current.startingVertex, points, indexes));
+                polygon.add(_WrlGeometryNodeExporter.indexOf(current.getStartingVertex(), points, indexes));
                 current = current.next();
             } while (current !== start);
             if (polygon.size() >= 3) {
@@ -247,23 +250,31 @@ export class _WrlGeometryNodeExporter {
                   : new Vector3Dd(0, 0, 1);
         let u: Vector3Dd = reference.crossProduct(n).normalized();
         let v: Vector3Dd = n.crossProduct(u);
-        let origin: Vector3Dd = face.boundariesList.get(0)!.boundaryStartHalfEdge!.startingVertex.position;
+        let origin: Vector3Dd = face
+            .getBoundariesList()
+            .get(0)!
+            .getBoundaryStartHalfEdge()!
+            .getStartingVertex()
+            .getPosition();
 
         let polygon: Polygon2D = new Polygon2D();
         let ids: ArrayList<number> = new ArrayList<number>();
-        for (let l: number = 0; l < face.boundariesList.size(); l++) {
+        for (let l: number = 0; l < face.getBoundariesList().size(); l++) {
             if (l > 0) {
                 polygon.nextLoop();
             }
-            let start: _PolyhedralBoundedSolidHalfEdge | null = face.boundariesList.get(l)!.boundaryStartHalfEdge;
+            let start: _PolyhedralBoundedSolidHalfEdge | null = face
+                .getBoundariesList()
+                .get(l)!
+                .getBoundaryStartHalfEdge();
             let current: _PolyhedralBoundedSolidHalfEdge | null = start;
             do {
-                if (current === null || current.startingVertex === null) {
+                if (current === null || current.getStartingVertex() === null) {
                     return;
                 }
-                let d: Vector3Dd = current.startingVertex.position.subtract(origin);
+                let d: Vector3Dd = current.getStartingVertex().getPosition().subtract(origin);
                 polygon.addVertex(d.dotProduct(u), d.dotProduct(v));
-                ids.add(_WrlGeometryNodeExporter.indexOf(current.startingVertex, points, indexes));
+                ids.add(_WrlGeometryNodeExporter.indexOf(current.getStartingVertex(), points, indexes));
                 current = current.next();
             } while (current !== start);
         }
@@ -272,7 +283,7 @@ export class _WrlGeometryNodeExporter {
         for (let k: number = triangulation.getInputVertexCount(); k < triangulation.getVertexCount(); k++) {
             let added: Vector2Dd = triangulation.getVertex(k);
             ids.add(Math.trunc(points.size()));
-            points.add(origin.add(u.multiply(added.x)).add(v.multiply(added.y)));
+            points.add(origin.add(u.multiply(added.x())).add(v.multiply(added.y())));
         }
         for (let t: number = 0; t < triangulation.getTriangleCount(); t++) {
             let triangle: ArrayList<number> = new ArrayList<number>();
@@ -293,7 +304,7 @@ export class _WrlGeometryNodeExporter {
             return known;
         }
         let index: number = Math.trunc(points.size());
-        points.add(vertex.position);
+        points.add(vertex.getPosition());
         indexes.set(vertex, index);
         return index;
     }
@@ -457,8 +468,8 @@ export class _WrlGeometryNodeExporter {
                 }
                 if (polygons.hasUvs()) {
                     let t: Vector2Dd = polygons.getUv(v);
-                    uvs.add(t.x);
-                    uvs.add(t.y);
+                    uvs.add(t.x());
+                    uvs.add(t.y());
                 }
             }
             for (let f: number = 0; f < polygons.getFaceCount(); f++) {

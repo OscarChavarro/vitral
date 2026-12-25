@@ -54,10 +54,10 @@ export class WebGLMd2ViewerHudRenderer {
         const stripHeight: number = Math.min(WebGLMd2ViewerHudRenderer.HUD_HEIGHT, height);
 
         if (selection !== null) {
-            for (const corner of selection.corners) {
+            for (const corner of selection.getCorners()) {
                 await this.drawLabel(gl, x, y, width, height, corner.position, corner.text, corner.emphasized);
             }
-            this.bottom = this.strip(gl, this.bottom, width, stripHeight, selection.description, "");
+            this.bottom = this.strip(gl, this.bottom, width, stripHeight, selection.getDescription(), "");
             await this.drawImage(gl, this.bottom.image, x, y);
         }
         this.top = this.strip(gl, this.top, width, stripHeight, this.animationMessage(), this.selectedObjectMessage());
@@ -80,7 +80,7 @@ export class WebGLMd2ViewerHudRenderer {
         const totalAnimations: number = Math.max(1, md2Mesh.getMaxAnimationInd() + 1);
         const selectedAnimation: number = Math.min(md2Mesh.getCurrentAnimationInd() + 1, totalAnimations);
         const animationName: string =
-            md2Mesh.numFrames > 0 ? md2Mesh.getAnimationName(md2Mesh.getCurrentAnimationInd()) : "";
+            md2Mesh.getNumFrames() > 0 ? md2Mesh.getAnimationName(md2Mesh.getCurrentAnimationInd()) : "";
         return (
             "Selected animation [1, 2]: " +
             String(selectedAnimation) +

@@ -37,28 +37,28 @@ A triangle mesh and the WebGL objects that hold it in the GPU (Java's
 objects are kept per context.
 */
 export class WebGLMesh {
-    public readonly positions: Float32Array;
-    public readonly normals: Float32Array;
-    public readonly uvs: Float32Array;
-    public readonly tangents: Float32Array;
-    public readonly biNormals: Float32Array;
-    public readonly vertexCount: number;
+    private readonly positions: Float32Array;
+    private readonly normals: Float32Array;
+    private readonly uvs: Float32Array;
+    private readonly tangents: Float32Array;
+    private readonly biNormals: Float32Array;
+    private readonly vertexCount: number;
     /// Vertices of the sides the geometry defines; the rest (if any) are
     /// back sides added to see open surfaces from both sides
     private frontVertexCount: number;
-    public readonly characteristicSize: number;
+    private readonly characteristicSize: number;
 
     /** @internal */
-    public readonly gpu = new _WebGLContextCache<MeshGpuResources>();
+    private readonly gpu = new _WebGLContextCache<MeshGpuResources>();
 
     /** @internal */
-    public vertexNormalLinePositions: Float32Array | null = null;
+    private vertexNormalLinePositions: Float32Array | null = null;
     /** @internal */
-    public vertexNormalLineColors: Float32Array | null = null;
+    private vertexNormalLineColors: Float32Array | null = null;
     /** @internal */
-    public triangleNormalLinePositions: Float32Array | null = null;
+    private triangleNormalLinePositions: Float32Array | null = null;
     /** @internal */
-    public triangleNormalLineColors: Float32Array | null = null;
+    private triangleNormalLineColors: Float32Array | null = null;
 
     /**
     @param positions x,y,z of each vertex; three consecutive vertices
@@ -100,6 +100,70 @@ export class WebGLMesh {
 
     public getFrontVertexCount(): number {
         return this.frontVertexCount;
+    }
+
+    public getPositions(): Float32Array {
+        return this.positions;
+    }
+
+    public getNormals(): Float32Array {
+        return this.normals;
+    }
+
+    public getUvs(): Float32Array {
+        return this.uvs;
+    }
+
+    public getTangents(): Float32Array {
+        return this.tangents;
+    }
+
+    public getBiNormals(): Float32Array {
+        return this.biNormals;
+    }
+
+    public getVertexCount(): number {
+        return this.vertexCount;
+    }
+
+    public getCharacteristicSize(): number {
+        return this.characteristicSize;
+    }
+
+    public getGpu(): _WebGLContextCache<MeshGpuResources> {
+        return this.gpu;
+    }
+
+    public getVertexNormalLinePositions(): Float32Array | null {
+        return this.vertexNormalLinePositions;
+    }
+
+    public setVertexNormalLinePositions(value: Float32Array | null): void {
+        this.vertexNormalLinePositions = value;
+    }
+
+    public getVertexNormalLineColors(): Float32Array | null {
+        return this.vertexNormalLineColors;
+    }
+
+    public setVertexNormalLineColors(value: Float32Array | null): void {
+        this.vertexNormalLineColors = value;
+    }
+
+    public getTriangleNormalLinePositions(): Float32Array | null {
+        return this.triangleNormalLinePositions;
+    }
+
+    public setTriangleNormalLinePositions(value: Float32Array | null): void {
+        this.triangleNormalLinePositions = value;
+    }
+
+    public getTriangleNormalLineColors(): Float32Array | null {
+        return this.triangleNormalLineColors;
+    }
+
+    public setTriangleNormalLineColors(value: Float32Array | null): void {
+        this.triangleNormalLineColors = value;
     }
 }
 
@@ -250,7 +314,7 @@ export class WebGLMeshRenderer {
     ): Promise<void> {
         const modelViewProjection: Matrix4x4d = camera.calculateProjectionMatrix().multiply(localTransform);
         const modelViewITLocal: Matrix4x4d = localTransform.invert().transpose();
-        const resources: MeshGpuResources = mesh.gpu.get(gl)!;
+        const resources: MeshGpuResources = mesh.getGpu().get(gl)!;
 
         if (quality.isSurfacesSet()) {
             const program: WebGLProgram = await WebGLRendererConfigurationShaderSelector.selectSurfaceShaderProgram(
@@ -403,7 +467,7 @@ export class WebGLMeshRenderer {
     alive.
     */
     public static release(gl: WebGL2RenderingContext, mesh: WebGLMesh | null): void {
-        const resources: MeshGpuResources | undefined = mesh === null ? undefined : mesh.gpu.get(gl);
+        const resources: MeshGpuResources | undefined = mesh === null ? undefined : mesh.getGpu().get(gl);
 
         if (mesh === null || resources === undefined) {
             return;
@@ -413,7 +477,7 @@ export class WebGLMeshRenderer {
         }
         gl.deleteBuffer(resources.wireIndexBuffer);
         gl.deleteVertexArray(resources.vertexArray);
-        mesh.gpu.delete(gl);
+        mesh.getGpu().delete(gl);
     }
 
     /**
@@ -549,7 +613,7 @@ export class WebGLMeshRenderer {
 
     private static renderMesh(gl: WebGL2RenderingContext, mesh: WebGLMesh, resources: MeshGpuResources): void {
         gl.bindVertexArray(resources.vertexArray);
-        gl.drawArrays(gl.TRIANGLES, 0, mesh.vertexCount);
+        gl.drawArrays(gl.TRIANGLES, 0, mesh.getVertexCount());
         gl.bindVertexArray(null);
     }
 
@@ -566,7 +630,7 @@ export class WebGLMeshRenderer {
     }
 
     private static upload(gl: WebGL2RenderingContext, mesh: WebGLMesh): void {
-        if (mesh.gpu.has(gl)) {
+        if (mesh.getGpu().has(gl)) {
             return;
         }
         const vertexArray: WebGLVertexArrayObject | null = gl.createVertexArray();
@@ -578,15 +642,15 @@ export class WebGLMeshRenderer {
         const buffers: WebGLBuffer[] = [];
 
         gl.bindVertexArray(vertexArray);
-        buffers.push(WebGLMeshRenderer.uploadFloatBuffer(gl, 0, 3, mesh.positions));
-        buffers.push(WebGLMeshRenderer.uploadFloatBuffer(gl, 1, 3, mesh.normals));
-        buffers.push(WebGLMeshRenderer.uploadFloatBuffer(gl, 2, 2, mesh.uvs));
-        buffers.push(WebGLMeshRenderer.uploadFloatBuffer(gl, 3, 3, mesh.tangents));
-        buffers.push(WebGLMeshRenderer.uploadFloatBuffer(gl, 4, 3, mesh.biNormals));
+        buffers.push(WebGLMeshRenderer.uploadFloatBuffer(gl, 0, 3, mesh.getPositions()));
+        buffers.push(WebGLMeshRenderer.uploadFloatBuffer(gl, 1, 3, mesh.getNormals()));
+        buffers.push(WebGLMeshRenderer.uploadFloatBuffer(gl, 2, 2, mesh.getUvs()));
+        buffers.push(WebGLMeshRenderer.uploadFloatBuffer(gl, 3, 3, mesh.getTangents()));
+        buffers.push(WebGLMeshRenderer.uploadFloatBuffer(gl, 4, 3, mesh.getBiNormals()));
         gl.bindBuffer(gl.ARRAY_BUFFER, null);
         gl.bindVertexArray(null);
 
-        const triangleCount: number = Math.trunc(mesh.vertexCount / 3);
+        const triangleCount: number = Math.trunc(mesh.getVertexCount() / 3);
         const indices = new Uint32Array(triangleCount * 6);
         let out = 0;
         for (let triangle = 0; triangle < triangleCount; triangle++) {
@@ -602,7 +666,7 @@ export class WebGLMeshRenderer {
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
 
-        mesh.gpu.set(gl, { vertexArray, buffers, wireIndexBuffer, wireIndexCount: indices.length });
+        mesh.getGpu().set(gl, { vertexArray, buffers, wireIndexBuffer, wireIndexCount: indices.length });
     }
 
     private static uploadFloatBuffer(
@@ -635,45 +699,53 @@ export class WebGLMeshRenderer {
         gl.disable(gl.CULL_FACE);
 
         if (quality.isNormalsSet()) {
-            if (mesh.vertexNormalLinePositions === null || mesh.vertexNormalLineColors === null) {
-                mesh.vertexNormalLinePositions = MeshNormalLines.buildVertexNormalLines(
-                    mesh.positions,
-                    mesh.normals,
-                    mesh.getFrontVertexCount(),
-                    mesh.characteristicSize,
+            if (mesh.getVertexNormalLinePositions() === null || mesh.getVertexNormalLineColors() === null) {
+                mesh.setVertexNormalLinePositions(
+                    MeshNormalLines.buildVertexNormalLines(
+                        mesh.getPositions(),
+                        mesh.getNormals(),
+                        mesh.getFrontVertexCount(),
+                        mesh.getCharacteristicSize(),
+                    ),
                 );
-                mesh.vertexNormalLineColors = MeshNormalLines.buildUniformColors(
-                    mesh.vertexNormalLinePositions.length / 3,
-                    MeshNormalLines.VERTEX_NORMAL_COLOR,
+                mesh.setVertexNormalLineColors(
+                    MeshNormalLines.buildUniformColors(
+                        mesh.getVertexNormalLinePositions()!.length / 3,
+                        MeshNormalLines.VERTEX_NORMAL_COLOR,
+                    ),
                 );
             }
             await WebGLLineRenderer.drawLines(
                 gl,
                 modelViewProjection,
-                mesh.vertexNormalLinePositions,
-                mesh.vertexNormalLineColors,
+                mesh.getVertexNormalLinePositions()!,
+                mesh.getVertexNormalLineColors()!,
                 1.0,
                 WebGLMeshRenderer.NORMAL_LINE_DEPTH_BIAS_NDC,
             );
         }
 
         if (quality.isTrianglesNormalsSet()) {
-            if (mesh.triangleNormalLinePositions === null || mesh.triangleNormalLineColors === null) {
-                mesh.triangleNormalLinePositions = MeshNormalLines.buildTriangleNormalLines(
-                    mesh.positions,
-                    mesh.getFrontVertexCount(),
-                    mesh.characteristicSize,
+            if (mesh.getTriangleNormalLinePositions() === null || mesh.getTriangleNormalLineColors() === null) {
+                mesh.setTriangleNormalLinePositions(
+                    MeshNormalLines.buildTriangleNormalLines(
+                        mesh.getPositions(),
+                        mesh.getFrontVertexCount(),
+                        mesh.getCharacteristicSize(),
+                    ),
                 );
-                mesh.triangleNormalLineColors = MeshNormalLines.buildUniformColors(
-                    mesh.triangleNormalLinePositions.length / 3,
-                    MeshNormalLines.TRIANGLE_NORMAL_COLOR,
+                mesh.setTriangleNormalLineColors(
+                    MeshNormalLines.buildUniformColors(
+                        mesh.getTriangleNormalLinePositions()!.length / 3,
+                        MeshNormalLines.TRIANGLE_NORMAL_COLOR,
+                    ),
                 );
             }
             await WebGLLineRenderer.drawLines(
                 gl,
                 modelViewProjection,
-                mesh.triangleNormalLinePositions,
-                mesh.triangleNormalLineColors,
+                mesh.getTriangleNormalLinePositions()!,
+                mesh.getTriangleNormalLineColors()!,
                 1.0,
                 WebGLMeshRenderer.NORMAL_LINE_DEPTH_BIAS_NDC,
             );

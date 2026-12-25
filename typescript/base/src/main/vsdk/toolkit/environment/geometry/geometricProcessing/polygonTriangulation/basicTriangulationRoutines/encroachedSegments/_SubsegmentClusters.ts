@@ -132,8 +132,8 @@ export class _SubsegmentClusters {
             const found = this.getCluster(v, this.target(begin));
             if (found !== null) {
                 // get the cluster and erase it from the clusters map
-                this.clusterMap.get(v).splice(found.position, 1);
-                this.constructCluster(v, clusterBegin, begin, found.cluster);
+                this.clusterMap.get(v).splice(found.getPosition(), 1);
+                this.constructCluster(v, clusterBegin, begin, found.getCluster());
             } else {
                 this.constructCluster(v, clusterBegin, current);
             }
@@ -154,14 +154,14 @@ export class _SubsegmentClusters {
         end: ConstrainedEdgeCirculator,
         c: _SubsegmentClusters.Cluster = new _SubsegmentClusters.Cluster(),
     ): void {
-        if (c.members.length === 0) {
-            c.reduced = false;
+        if (c.getMembers().length === 0) {
+            c.setReduced(false);
             // c.squaredRmin is not initialized because
             // reduced=false!
-            c.minimumSquaredLength = _PlanarConstructions.squaredDistance(v.point(), this.target(begin).point());
+            c.setMinimumSquaredLength(_PlanarConstructions.squaredDistance(v.point(), this.target(begin).point()));
             const second = begin.copy();
             second.increment();
-            c.smallestAngle = new _HandlePair(this.target(begin), this.target(second));
+            c.setSmallestAngle(new _HandlePair(this.target(begin), this.target(second)));
         }
 
         // tell if all incident edges
@@ -170,9 +170,9 @@ export class _SubsegmentClusters {
         const vp = v.point();
 
         let greatestCosine = this.squaredCosineOfAngleTimes4(
-            c.smallestAngle!.first.point(),
+            c.getSmallestAngle()!.getFirst()!.point(),
             v.point(),
-            c.smallestAngle!.second.point(),
+            c.getSmallestAngle()!.getSecond()!.point(),
         );
 
         let oneFullLoopIsNeeded = allEdgesInCluster;
@@ -183,7 +183,9 @@ export class _SubsegmentClusters {
         while (!stop) {
             c.setReduced(this.target(circ), false);
             const squaredLength = _PlanarConstructions.squaredDistance(vp, this.target(circ).point());
-            c.minimumSquaredLength = c.minimumSquaredLength < squaredLength ? c.minimumSquaredLength : squaredLength;
+            c.setMinimumSquaredLength(
+                c.getMinimumSquaredLength() < squaredLength ? c.getMinimumSquaredLength() : squaredLength,
+            );
 
             if (!circ.equals(end) || oneFullLoopIsNeeded) {
                 const cosine = this.squaredCosineOfAngleTimes4(
@@ -193,7 +195,7 @@ export class _SubsegmentClusters {
                 );
                 if (cosine > greatestCosine) {
                     greatestCosine = cosine;
-                    c.smallestAngle = new _HandlePair(this.target(circ), this.target(next));
+                    c.setSmallestAngle(new _HandlePair(this.target(circ), this.target(next)));
                 }
             }
 
@@ -227,39 +229,42 @@ export class _SubsegmentClusters {
 
         const vbIndex = c.indexOf(vb);
         if (vbIndex >= 0) {
-            c.members.splice(vbIndex, 1);
+            c.getMembers().splice(vbIndex, 1);
         }
         c.setReduced(vm, reduction);
 
         if (!reduction) {
-            for (const member of c.members) {
-                member.reduced = false;
+            for (const member of c.getMembers()) {
+                member.setReduced(false);
             }
         }
 
-        if (vb === c.smallestAngle!.first) {
-            c.smallestAngle!.first = vm;
+        if (vb === c.getSmallestAngle()!.getFirst()) {
+            c.getSmallestAngle()!.setFirst(vm);
         }
-        if (vb === c.smallestAngle!.second) {
-            c.smallestAngle!.second = vm;
+        if (vb === c.getSmallestAngle()!.getSecond()) {
+            c.getSmallestAngle()!.setSecond(vm);
         }
 
         const squaredLength = _PlanarConstructions.squaredDistance(va.point(), vm.point());
-        if (squaredLength < c.minimumSquaredLength) {
-            c.minimumSquaredLength = squaredLength;
+        if (squaredLength < c.getMinimumSquaredLength()) {
+            c.setMinimumSquaredLength(squaredLength);
         }
 
         if (!c.isReduced() && c.areAllMembersReduced()) {
-            c.reduced = true;
+            c.setReduced(true);
         }
 
         // "Because all the subsegments in the cluster have the same length, r_min depends upon the
         // smallest angle in the subsegment cluster" (section [SHEW2000].6). It is half of the distance
         // between the ends of the two edges that form that angle.
         if (c.isReduced()) {
-            c.squaredRmin =
-                _PlanarConstructions.squaredDistance(c.smallestAngle!.first.point(), c.smallestAngle!.second.point()) /
-                4;
+            c.setSquaredRmin(
+                _PlanarConstructions.squaredDistance(
+                    c.getSmallestAngle()!.getFirst()!.point(),
+                    c.getSmallestAngle()!.getSecond()!.point(),
+                ) / 4,
+            );
         }
         this.clusterMap.get(va).push(c.copy());
     }
@@ -321,7 +326,7 @@ export class _SubsegmentClusters {
 
     private target(ec: ConstrainedEdgeCirculator): Vertex {
         const edge = ec.base().get();
-        return edge.first.vertex(_TriangulationCwCcw2.ccw(edge.second));
+        return edge.getFirst()!.vertex(_TriangulationCwCcw2.ccw(edge.getSecond()!));
     }
 }
 
@@ -339,10 +344,10 @@ export namespace _SubsegmentClusters {
     */
     export class Cluster {
         /** Is the cluster reduced? */
-        public reduced = false;
+        private reduced = false;
 
         /** the two vertices defining the smallest angle in the cluster. */
-        public smallestAngle: _HandlePair<Vertex, Vertex> | null = null;
+        private smallestAngle: _HandlePair<Vertex, Vertex> | null = null;
 
         /**
         Square of r_min from section [SHEW2000].6, that is the minimum insertion radius of the
@@ -350,12 +355,12 @@ export namespace _SubsegmentClusters {
         shortest edge that would appear between them.
         It has no meaning if reduced=false
         */
-        public squaredRmin = 0.0;
+        private squaredRmin = 0.0;
 
         /** Of the edges of the cluster. */
-        public minimumSquaredLength = 0.0;
+        private minimumSquaredLength = 0.0;
 
-        public readonly members: Cluster.Member[] = [];
+        private readonly members: Cluster.Member[] = [];
 
         public copy(): Cluster {
             const result = new Cluster();
@@ -364,7 +369,7 @@ export namespace _SubsegmentClusters {
             result.squaredRmin = this.squaredRmin;
             result.minimumSquaredLength = this.minimumSquaredLength;
             for (const member of this.members) {
-                result.members.push(new Cluster.Member(member.vertex, member.reduced));
+                result.members.push(new Cluster.Member(member.getVertex(), member.isReduced()));
             }
             return result;
         }
@@ -372,26 +377,32 @@ export namespace _SubsegmentClusters {
         /** Position of `v` among the members, or -1 if it is not one of them. */
         public indexOf(v: Vertex): number {
             for (let i = 0; i < this.members.length; ++i) {
-                if (this.members[i]!.vertex === v) {
+                if (this.members[i]!.getVertex() === v) {
                     return i;
                 }
             }
             return -1;
         }
 
+        public setReduced(value: boolean): void;
         /** Adds `v` if it is not a member yet. */
-        public setReduced(v: Vertex, b: boolean): void {
+        public setReduced(v: Vertex, b: boolean): void;
+        public setReduced(v: Vertex | boolean, b = false): void {
+            if (typeof v === "boolean") {
+                this.reduced = v;
+                return;
+            }
             const i = this.indexOf(v);
             if (i < 0) {
                 this.members.push(new Cluster.Member(v, b));
             } else {
-                this.members[i]!.reduced = b;
+                this.members[i]!.setReduced(b);
             }
         }
 
         public areAllMembersReduced(): boolean {
             for (const member of this.members) {
-                if (!member.reduced) {
+                if (!member.isReduced()) {
                     return false;
                 }
             }
@@ -401,31 +412,79 @@ export namespace _SubsegmentClusters {
         public isReduced(): boolean {
             return this.reduced;
         }
+
+        public getSmallestAngle(): _HandlePair<Vertex, Vertex> | null {
+            return this.smallestAngle;
+        }
+
+        public setSmallestAngle(value: _HandlePair<Vertex, Vertex> | null): void {
+            this.smallestAngle = value;
+        }
+
+        public getSquaredRmin(): number {
+            return this.squaredRmin;
+        }
+
+        public setSquaredRmin(value: number): void {
+            this.squaredRmin = value;
+        }
+
+        public getMinimumSquaredLength(): number {
+            return this.minimumSquaredLength;
+        }
+
+        public setMinimumSquaredLength(value: number): void {
+            this.minimumSquaredLength = value;
+        }
+
+        public getMembers(): Cluster.Member[] {
+            return this.members;
+        }
     }
 
     export namespace Cluster {
         /** Vertex of the cluster. */
         export class Member {
-            public readonly vertex: Vertex;
+            private readonly vertex: Vertex;
 
             /** Has the corresponding segment already been split? */
-            public reduced: boolean;
+            private reduced: boolean;
 
             public constructor(vertex: Vertex, reduced: boolean) {
                 this.vertex = vertex;
                 this.reduced = reduced;
+            }
+
+            public getVertex(): Vertex {
+                return this.vertex;
+            }
+
+            public isReduced(): boolean {
+                return this.reduced;
+            }
+
+            public setReduced(value: boolean): void {
+                this.reduced = value;
             }
         }
     }
 
     /** Result of `getCluster`. */
     export class FoundCluster {
-        public readonly cluster: Cluster;
-        public readonly position: number;
+        private readonly cluster: Cluster;
+        private readonly position: number;
 
         public constructor(cluster: Cluster, position: number) {
             this.cluster = cluster;
             this.position = position;
+        }
+
+        public getCluster(): Cluster {
+            return this.cluster;
+        }
+
+        public getPosition(): number {
+            return this.position;
         }
     }
 }

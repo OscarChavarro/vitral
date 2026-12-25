@@ -544,13 +544,13 @@ export class ProjectedLinesViewBuilder {
         if (
           edge.getStartingVertexId() < 0 ||
           edge.getEndingVertexId() < 0 ||
-          edge.rightHalf === null ||
-          edge.leftHalf === null
+          edge.getRightHalf() === null ||
+          edge.getLeftHalf() === null
         ) {
           continue;
         }
-        const p0: Vector3Dd | null = edge.rightHalf.startingVertex.position;
-        const p1: Vector3Dd | null = edge.leftHalf.startingVertex.position;
+        const p0: Vector3Dd | null = edge.getRightHalf()!.getStartingVertex().getPosition();
+        const p1: Vector3Dd | null = edge.getLeftHalf()!.getStartingVertex().getPosition();
         if (p0 !== null && p1 !== null) {
           projector.addSegment(layer.getLines(), transform, p0, p1);
         }
@@ -586,8 +586,8 @@ export class ProjectedLinesViewBuilder {
       let i: number;
       for (i = 0; i < brep.getVerticesList().size(); i++) {
         const vertex = brep.getVerticesList().get(i)!;
-        if (vertex.position !== null) {
-          projector.addPoint(layer.getLines(), transform.multiply(vertex.position));
+        if (vertex.getPosition() !== null) {
+          projector.addPoint(layer.getLines(), transform.multiply(vertex.getPosition()));
         }
       }
       return;

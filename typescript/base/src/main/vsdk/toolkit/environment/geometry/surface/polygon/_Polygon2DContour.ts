@@ -7,12 +7,12 @@ Contour of a `Polygon2D`. Java's `List<Vertex2D> vertices` (an `ArrayList`)
 is an array here.
 */
 export class _Polygon2DContour extends FundamentalEntity {
-    public vertices: Vertex2D[];
+    private vertices: Vertex2D[];
 
     // If this contour is a hole, exteriorContour is the contour that contains it.
     private exteriorContour: _Polygon2DContour | null;
 
-    public fleetingFlag: boolean = false; //Caution, not a long term flag.
+    private fleetingFlag: boolean = false; //Caution, not a long term flag.
 
     public constructor() {
         super();
@@ -50,10 +50,10 @@ export class _Polygon2DContour extends FundamentalEntity {
         const size = this.vertices.length;
         if (size > 0) {
             v = this.vertices[0]!;
-            minX = v.x;
-            minY = v.y;
-            maxX = v.x;
-            maxY = v.y;
+            minX = v.getX();
+            minY = v.getY();
+            maxX = v.getX();
+            maxY = v.getY();
         } else {
             // To operate in the same way that others getMinMax() functions.
             minX = Double.MAX_VALUE;
@@ -64,17 +64,17 @@ export class _Polygon2DContour extends FundamentalEntity {
 
         for (i = 1; i < size; ++i) {
             v = this.vertices[i]!;
-            if (v.x > maxX) {
-                maxX = v.x;
+            if (v.getX() > maxX) {
+                maxX = v.getX();
             }
-            if (v.x < minX) {
-                minX = v.x;
+            if (v.getX() < minX) {
+                minX = v.getX();
             }
-            if (v.y > maxY) {
-                maxY = v.y;
+            if (v.getY() > maxY) {
+                maxY = v.getY();
             }
-            if (v.y < minY) {
-                minY = v.y;
+            if (v.getY() < minY) {
+                minY = v.getY();
             }
         }
         minMax[0] = minX;
@@ -119,5 +119,17 @@ export class _Polygon2DContour extends FundamentalEntity {
         if (area === otherArea) return 0;
         if (area < otherArea) return -1;
         else return 1;
+    }
+
+    public getVertices(): Vertex2D[] {
+        return this.vertices;
+    }
+
+    public isFleetingFlag(): boolean {
+        return this.fleetingFlag;
+    }
+
+    public setFleetingFlag(value: boolean): void {
+        this.fleetingFlag = value;
     }
 }

@@ -78,6 +78,6 @@ export class _DiametralCircleCriterion implements _EncroachmentCriterion {
             return _PlanarPredicates.angle(va.point(), p, b.point()) < 0;
         }
         const edge = tr.isEdge(va, b)!;
-        return this.isEncroached(tr, edge.first, edge.second);
+        return this.isEncroached(tr, edge.getFirst()!, edge.getSecond()!);
     }
 }

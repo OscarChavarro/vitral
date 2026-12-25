@@ -12,10 +12,10 @@ their spaces and lose the quotes.
 */
 export class _ReaderAseLine {
     private constructor(
-        public readonly lineNumber: number,
-        public readonly key: string,
-        public readonly values: string[],
-        public readonly opensBlock: boolean,
+        private readonly lineNumber: number,
+        private readonly key: string,
+        private readonly values: string[],
+        private readonly opensBlock: boolean,
     ) {}
 
     public static parse(text: string, lineNumber: number): _ReaderAseLine {
@@ -110,5 +110,21 @@ export class _ReaderAseLine {
 
     public error(problem: string): IOException {
         return new IOException("ASE line " + this.lineNumber + " (" + this.key + ") " + problem);
+    }
+
+    public getLineNumber(): number {
+        return this.lineNumber;
+    }
+
+    public getKey(): string {
+        return this.key;
+    }
+
+    public getValues(): string[] {
+        return this.values;
+    }
+
+    public isOpensBlock(): boolean {
+        return this.opensBlock;
     }
 }

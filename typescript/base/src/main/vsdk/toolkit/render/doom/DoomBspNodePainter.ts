@@ -106,10 +106,10 @@ export class DoomBspNodePainter {
         self.addQuadrilateral(
             triangles,
             height,
-            new Vector2Dd(origin.x - half, origin.y - half),
-            new Vector2Dd(origin.x + half, origin.y - half),
-            new Vector2Dd(origin.x + half, origin.y + half),
-            new Vector2Dd(origin.x - half, origin.y + half),
+            new Vector2Dd(origin.x() - half, origin.y() - half),
+            new Vector2Dd(origin.x() + half, origin.y() - half),
+            new Vector2Dd(origin.x() + half, origin.y() + half),
+            new Vector2Dd(origin.x() - half, origin.y() + half),
         );
         self.addAll(out, triangles, self.MAGENTA);
     }
@@ -260,7 +260,7 @@ export class DoomBspNodePainter {
             return;
         }
         const along = tip.subtract(origin).multiply(1.0 / length);
-        const across = new Vector2Dd(-along.y, along.x);
+        const across = new Vector2Dd(-along.y(), along.x());
         const headLength = Math.min(
             self.HEAD_LENGTH * self.unitsPerPixel(tip, height, view, near),
             self.HEAD_PROPORTION * length,
@@ -294,7 +294,7 @@ export class DoomBspNodePainter {
             return;
         }
         const along = to.subtract(from).multiply(1.0 / length);
-        const across = new Vector2Dd(-along.y, along.x);
+        const across = new Vector2Dd(-along.y(), along.x());
         const fromHalf = (width / 2.0) * self.unitsPerPixel(from, height, view, near);
         const toHalf = (width / 2.0) * self.unitsPerPixel(to, height, view, near);
         const start = capped ? from.subtract(along.multiply(fromHalf)) : from;
@@ -345,6 +345,6 @@ export class DoomBspNodePainter {
     }
 
     private static at(point: Vector2Dd, height: number): Vector3Dd {
-        return new Vector3Dd(point.x, point.y, height);
+        return new Vector3Dd(point.x(), point.y(), height);
     }
 }

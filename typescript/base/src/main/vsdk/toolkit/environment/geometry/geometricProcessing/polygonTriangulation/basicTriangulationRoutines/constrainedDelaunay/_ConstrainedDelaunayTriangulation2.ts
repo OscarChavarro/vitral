@@ -190,8 +190,8 @@ export class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
 
         while (!edges.isEmpty()) {
             const e = edges.peekFirst()!;
-            f = e.first;
-            i = e.second;
+            f = e.getFirst()!;
+            i = e.getSecond()!;
 
             const ni = f.neighbor(i);
             this.flip(f, i);
@@ -352,7 +352,7 @@ export class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
     public getConflictsAndBoundary(p: Vector2Dd, faces: Face[], boundary: Edge[], start: Face | null = null): void {
         const place = new _Triangulation2.LocatePlace();
         const fh = this.locate(p, start, place);
-        switch (place.type) {
+        switch (place.getType()) {
             case _Triangulation2.LocateType.OUTSIDE_AFFINE_HULL:
             case _Triangulation2.LocateType.VERTEX:
                 return;
@@ -381,8 +381,8 @@ export class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
         stack.push(new _HandlePair(face, index));
         while (!stack.isEmpty()) {
             const edge = stack.pop();
-            const fh = edge.first;
-            const i = edge.second;
+            const fh = edge.getFirst()!;
+            const i = edge.getSecond()!;
             const fn = fh.neighbor(i);
             if (fh.isConstrained(i) || !this.testConflict(p, fn)) {
                 boundary.push(new _HandlePair(fn, fn.index(fh)));
@@ -451,15 +451,15 @@ export class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
 
         // initialization of the set of edges to be flip
         for (const edge of edges) {
-            if (this.isFlippable(edge.first, edge.second)) {
-                edgeSet.add(this.canonicalEdge(edge.first, edge.second));
+            if (this.isFlippable(edge.getFirst()!, edge.getSecond()!)) {
+                edgeSet.add(this.canonicalEdge(edge.getFirst()!, edge.getSecond()!));
             }
         }
 
         // flip edges and updates the set of edges to be flipped
         while (!edgeSet.isEmpty()) {
-            const f = edgeSet.first().edge.first;
-            const indf = edgeSet.first().edge.second;
+            const f = edgeSet.first().edge.getFirst()!;
+            const indf = edgeSet.first().edge.getSecond()!;
 
             // erase from edgeSet the 4 edges of the wing of the edge to be
             // flipped (the first one), i.e. the edges of the faces f and
@@ -476,7 +476,7 @@ export class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
             ];
 
             for (let i = 0; i < 4; i++) {
-                edgeSet.remove(this.canonicalEdge(e[i]!.first, e[i]!.second));
+                edgeSet.remove(this.canonicalEdge(e[i]!.getFirst()!, e[i]!.getSecond()!));
             }
 
             // here is the flip
@@ -492,8 +492,8 @@ export class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
             ];
 
             for (let i = 0; i < 4; i++) {
-                if (this.isFlippable(e[i]!.first, e[i]!.second)) {
-                    edgeSet.add(this.canonicalEdge(e[i]!.first, e[i]!.second));
+                if (this.isFlippable(e[i]!.getFirst()!, e[i]!.getSecond()!)) {
+                    edgeSet.add(this.canonicalEdge(e[i]!.getFirst()!, e[i]!.getSecond()!));
                 }
             }
         }
@@ -512,8 +512,8 @@ export namespace _ConstrainedDelaunayTriangulation2 {
 
         public constructor(e: Edge) {
             this.edge = e;
-            this.first = new Vector2Dd(e.first.vertex(ccw(e.second)).point());
-            this.second = new Vector2Dd(e.first.vertex(cw(e.second)).point());
+            this.first = new Vector2Dd(e.getFirst()!.vertex(ccw(e.getSecond()!)).point());
+            this.second = new Vector2Dd(e.getFirst()!.vertex(cw(e.getSecond()!)).point());
         }
 
         public compareTo(other: PositionedEdge): number {

@@ -207,7 +207,7 @@ describe("StlWriterTest", () => {
         const expectedVertices: string[] = [];
         let i: number;
         for (i = 0; i < solid.getVerticesList().size(); i++) {
-            expectedVertices.push(asFloatKey(solid.getVerticesList().get(i).position));
+            expectedVertices.push(asFloatKey(solid.getVerticesList().get(i).getPosition()));
         }
 
         // Assert
@@ -285,9 +285,9 @@ describe("StlWriterTest", () => {
         // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const edge = solid.getEdgesList().get(0);
-        const start = edge.rightHalf!.startingVertex;
-        const end = edge.leftHalf!.startingVertex;
-        end.position = start.position;
+        const start = edge.getRightHalf()!.getStartingVertex();
+        const end = edge.getLeftHalf()!.getStartingVertex();
+        end.setPosition(start.getPosition());
         const output = new ByteArrayOutputStream();
 
         // Action / Assert
@@ -298,9 +298,9 @@ describe("StlWriterTest", () => {
         // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const face = solid.getPolygonsList().get(0);
-        const halfEdge = face.boundariesList.get(0).boundaryStartHalfEdge!;
-        const vertex = halfEdge.startingVertex;
-        vertex.position = vertex.position.withZ(vertex.position.z() + 0.25);
+        const halfEdge = face.getBoundariesList().get(0).getBoundaryStartHalfEdge()!;
+        const vertex = halfEdge.getStartingVertex();
+        vertex.setPosition(vertex.getPosition().withZ(vertex.getPosition().z() + 0.25));
         const output = new ByteArrayOutputStream();
 
         // Action / Assert
@@ -311,7 +311,7 @@ describe("StlWriterTest", () => {
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const face = solid.getPolygonsList().get(0);
         const copy = new _PolyhedralBoundedSolidLoop(face);
-        copy.boundaryStartHalfEdge = face.boundariesList.get(0).boundaryStartHalfEdge;
+        copy.setBoundaryStartHalfEdge(face.getBoundariesList().get(0).getBoundaryStartHalfEdge());
         const output = new ByteArrayOutputStream();
 
         // Action / Assert
@@ -325,7 +325,7 @@ describe("StlWriterTest", () => {
         const withoutFace = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         withoutFace.getPolygonsList().remove(withoutFace.getPolygonsList().size() - 1);
         const withoutHalfEdge = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
-        withoutHalfEdge.getEdgesList().get(0).leftHalf = null;
+        withoutHalfEdge.getEdgesList().get(0).setLeftHalf(null);
         const output = new ByteArrayOutputStream();
 
         // Action / Assert

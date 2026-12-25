@@ -89,14 +89,14 @@ describe("TranslateGizmoInteractionTechniqueTest", () => {
     function keyEvent(unicode: string): KeyEvent {
         const event = new KeyEvent();
 
-        event.unicodeId = unicode.charCodeAt(0);
+        event.setUnicodeId(unicode.charCodeAt(0));
         return event;
     }
 
     function keyCode(keycode: number): KeyEvent {
         const event = new KeyEvent();
 
-        event.keycode = keycode;
+        event.setKeycode(keycode);
         return event;
     }
 

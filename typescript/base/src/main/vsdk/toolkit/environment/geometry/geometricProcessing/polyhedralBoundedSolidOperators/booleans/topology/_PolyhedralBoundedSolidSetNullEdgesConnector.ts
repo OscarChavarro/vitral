@@ -52,14 +52,14 @@ export class _PolyhedralBoundedSolidSetNullEdgesConnector extends _PolyhedralBou
     */
     public static connect(ctx: _SetOperationContext): void {
         let rays: ArrayList<_SetOperationCurveRay> = _PolyhedralBoundedSolidSetNullEdgesConnector.sortedBySegment(
-            ctx.rays,
+            ctx.getRays(),
         );
         let loose: ArrayList<_SetOperationCurveRay> = new ArrayList<_SetOperationCurveRay>();
         let joined: ArrayList<_SetOperationCurveRay> = new ArrayList<_SetOperationCurveRay>();
         let i: number;
 
-        ctx.sonfa = new ArrayList<_PolyhedralBoundedSolidFace>();
-        ctx.sonfb = new ArrayList<_PolyhedralBoundedSolidFace>();
+        ctx.setSonfa(new ArrayList<_PolyhedralBoundedSolidFace>());
+        ctx.setSonfb(new ArrayList<_PolyhedralBoundedSolidFace>());
 
         i = 0;
         while (i < rays.size()) {
@@ -87,7 +87,7 @@ export class _PolyhedralBoundedSolidSetNullEdgesConnector extends _PolyhedralBou
                     rays.size() +
                     " ends are loose, the " +
                     "first one at " +
-                    loose.get(0).position,
+                    loose.get(0).getPosition(),
             );
         }
         for (i = 0; i < joined.size(); i += 2) {
@@ -102,14 +102,17 @@ export class _PolyhedralBoundedSolidSetNullEdgesConnector extends _PolyhedralBou
                 joined.get(i + 1),
             );
         }
-        for (i = 0; i < ctx.sonea!.size(); i++) {
-            _PolyhedralBoundedSolidSetNullEdgesConnector.cut(ctx.sonea!.get(i), ctx.sonfa);
-            _PolyhedralBoundedSolidSetNullEdgesConnector.cut(ctx.soneb!.get(i), ctx.sonfb);
-            if (ctx.sonfa.size() !== ctx.sonfb.size()) {
+        for (i = 0; i < ctx.getSonea()!.size(); i++) {
+            _PolyhedralBoundedSolidSetNullEdgesConnector.cut(ctx.getSonea()!.get(i), ctx.getSonfa()!);
+            _PolyhedralBoundedSolidSetNullEdgesConnector.cut(ctx.getSoneb()!.get(i), ctx.getSonfb()!);
+            if (ctx.getSonfa()!.size() !== ctx.getSonfb()!.size()) {
                 throw new SolidOperationFailedException(
                     "Boolean operation: the intersection curve closes on " +
                         "one solid only, at " +
-                        ctx.rays.get(2 * i).position,
+                        ctx
+                            .getRays()
+                            .get(2 * i)
+                            .getPosition(),
                 );
             }
         }
@@ -129,25 +132,25 @@ export class _PolyhedralBoundedSolidSetNullEdgesConnector extends _PolyhedralBou
     }
 
     private static compareSegments(r: _SetOperationCurveRay, s: _SetOperationCurveRay): number {
-        if (r.segmentKind !== s.segmentKind) {
-            return r.segmentKind < s.segmentKind ? -1 : 1;
+        if (r.getSegmentKind() !== s.getSegmentKind()) {
+            return r.getSegmentKind() < s.getSegmentKind() ? -1 : 1;
         }
-        if (r.segmentId1 !== s.segmentId1) {
-            return r.segmentId1 < s.segmentId1 ? -1 : 1;
+        if (r.getSegmentId1() !== s.getSegmentId1()) {
+            return r.getSegmentId1() < s.getSegmentId1() ? -1 : 1;
         }
-        if (r.segmentId2 !== s.segmentId2) {
-            return r.segmentId2 < s.segmentId2 ? -1 : 1;
+        if (r.getSegmentId2() !== s.getSegmentId2()) {
+            return r.getSegmentId2() < s.getSegmentId2() ? -1 : 1;
         }
         // Same line: along the greater component of its direction
-        let axis = _PolyhedralBoundedSolidSetNullEdgesConnector.greatestComponent(r.direction);
+        let axis = _PolyhedralBoundedSolidSetNullEdgesConnector.greatestComponent(r.getDirection());
         let order =
-            _PolyhedralBoundedSolidSetNullEdgesConnector.component(r.position, axis) -
-            _PolyhedralBoundedSolidSetNullEdgesConnector.component(s.position, axis);
-        if (r.position === s.position) {
+            _PolyhedralBoundedSolidSetNullEdgesConnector.component(r.getPosition(), axis) -
+            _PolyhedralBoundedSolidSetNullEdgesConnector.component(s.getPosition(), axis);
+        if (r.getPosition() === s.getPosition()) {
             // Two rays of one point: first the one that comes from behind
             order =
-                _PolyhedralBoundedSolidSetNullEdgesConnector.component(r.direction, axis) -
-                _PolyhedralBoundedSolidSetNullEdgesConnector.component(s.direction, axis);
+                _PolyhedralBoundedSolidSetNullEdgesConnector.component(r.getDirection(), axis) -
+                _PolyhedralBoundedSolidSetNullEdgesConnector.component(s.getDirection(), axis);
         }
         return order < 0.0 ? -1 : order > 0.0 ? 1 : 0;
     }
@@ -169,26 +172,26 @@ export class _PolyhedralBoundedSolidSetNullEdgesConnector extends _PolyhedralBou
 
     private static areEndsOfASegment(r: _SetOperationCurveRay, s: _SetOperationCurveRay): boolean {
         return (
-            r.segmentKind === s.segmentKind &&
-            r.segmentId1 === s.segmentId1 &&
-            r.segmentId2 === s.segmentId2 &&
-            r.direction.dotProduct(s.direction) < 0.0 &&
-            s.position.subtract(r.position).dotProduct(r.direction) > 0.0
+            r.getSegmentKind() === s.getSegmentKind() &&
+            r.getSegmentId1() === s.getSegmentId1() &&
+            r.getSegmentId2() === s.getSegmentId2() &&
+            r.getDirection().dotProduct(s.getDirection()) < 0.0 &&
+            s.getPosition().subtract(r.getPosition()).dotProduct(r.getDirection()) > 0.0
         );
     }
 
     //= Null edges =========================================================
 
     private static joinOn(solid: number, r: _SetOperationCurveRay, s: _SetOperationCurveRay): void {
-        let first: _PolyhedralBoundedSolidHalfEdge = r.end[solid]!;
-        let second: _PolyhedralBoundedSolidHalfEdge = s.end[solid]!;
+        let first: _PolyhedralBoundedSolidHalfEdge = r.getEnd()[solid]!;
+        let second: _PolyhedralBoundedSolidHalfEdge = s.getEnd()[solid]!;
 
-        if (first.parentLoop.parentFace !== second.parentLoop.parentFace) {
+        if (first.getParentLoop().getParentFace() !== second.getParentLoop().getParentFace()) {
             throw new SolidOperationFailedException(
                 "Boolean operation: the ends " +
-                    r.position +
+                    r.getPosition() +
                     " and " +
-                    s.position +
+                    s.getPosition() +
                     " of a segment of the intersection curve are " +
                     "in different faces of solid " +
                     (solid === _PolyhedralBoundedSolidSetNullEdgesConnector.A ? "A" : "B"),
@@ -202,14 +205,14 @@ export class _PolyhedralBoundedSolidSetNullEdgesConnector extends _PolyhedralBou
     last one of a closed curve leaves the null face between its two copies.
     */
     private static cut(e: _PolyhedralBoundedSolidEdge, nullFaces: ArrayList<_PolyhedralBoundedSolidFace>): void {
-        let face: _PolyhedralBoundedSolidFace = e.rightHalf!.parentLoop.parentFace;
-        let solid: PolyhedralBoundedSolid = face.parentSolid;
+        let face: _PolyhedralBoundedSolidFace = e.getRightHalf()!.getParentLoop().getParentFace();
+        let solid: PolyhedralBoundedSolid = face.getParentSolid();
 
-        if (e.rightHalf!.parentLoop === e.leftHalf!.parentLoop) {
+        if (e.getRightHalf()!.getParentLoop() === e.getLeftHalf()!.getParentLoop()) {
             nullFaces.add(face);
-            PolyhedralBoundedSolidEulerOperators.lkemr(solid, e.rightHalf, e.leftHalf);
+            PolyhedralBoundedSolidEulerOperators.lkemr(solid, e.getRightHalf(), e.getLeftHalf());
         } else {
-            PolyhedralBoundedSolidEulerOperators.lkef(solid, e.rightHalf!, e.leftHalf!);
+            PolyhedralBoundedSolidEulerOperators.lkef(solid, e.getRightHalf()!, e.getLeftHalf()!);
         }
     }
 }

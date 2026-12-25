@@ -150,7 +150,7 @@ export class RotateGizmoInteractionTechnique {
 
         let axis: Vector3Dd;
 
-        switch (keyEvent.unicodeId) {
+        switch (keyEvent.getUnicodeId()) {
             case KeyEvent.charCode("x"):
             case KeyEvent.charCode("X"):
                 axis = new Vector3Dd(1, 0, 0);
@@ -167,7 +167,7 @@ export class RotateGizmoInteractionTechnique {
                 return false;
         }
 
-        const character: string = String.fromCharCode(keyEvent.unicodeId);
+        const character: string = String.fromCharCode(keyEvent.getUnicodeId());
         const angle: number =
             character === character.toUpperCase()
                 ? RotateGizmoInteractionTechnique.KEY_ROTATION_STEP

@@ -82,7 +82,7 @@ export class _StepTokenizer {
             }
             const entity: _StepEntity | null = _StepTokenizer.parseEntityString(trimmed);
             if (entity !== null) {
-                entities.put(entity.id, entity);
+                entities.put(entity.getId(), entity);
             }
         }
         return entities;

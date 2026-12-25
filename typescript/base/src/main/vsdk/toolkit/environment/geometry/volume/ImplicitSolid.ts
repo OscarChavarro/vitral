@@ -85,23 +85,25 @@ export abstract class ImplicitSolid extends Solid {
             !Double.isFinite(d.x()) ||
             !Double.isFinite(d.y()) ||
             !Double.isFinite(d.z()) ||
-            Double.isNaN(query.minT) ||
-            Double.isNaN(query.maxT) ||
-            query.minT > query.maxT
+            Double.isNaN(query.getMinT()) ||
+            Double.isNaN(query.getMaxT()) ||
+            query.getMinT() > query.getMaxT()
         )
             return RayFirstHitStatus.InvalidInput;
         length[0] = d.length();
         if (!(length[0]! > 0) || !Double.isFinite(length[0]!)) return RayFirstHitStatus.InvalidInput;
         if (
-            query.minimumChordSquared !== 0 ||
-            query.minimumExteriorApproach !== Double.NEGATIVE_INFINITY ||
-            !Double.isFinite(query.minT)
+            query.getMinimumChordSquared() !== 0 ||
+            query.getMinimumExteriorApproach() !== Double.NEGATIVE_INFINITY ||
+            !Double.isFinite(query.getMinT())
         )
             return RayFirstHitStatus.Unsupported;
         unit[0] = d.multiply(1.0 / length[0]!);
-        start[0] = o.add(d.multiply(query.minT));
+        start[0] = o.add(d.multiply(query.getMinT()));
         maximumDistance[0] =
-            query.maxT === Double.POSITIVE_INFINITY ? Double.POSITIVE_INFINITY : (query.maxT - query.minT) * length[0]!;
+            query.getMaxT() === Double.POSITIVE_INFINITY
+                ? Double.POSITIVE_INFINITY
+                : (query.getMaxT() - query.getMinT()) * length[0]!;
         if (
             !Double.isFinite(start[0].x()) ||
             !Double.isFinite(start[0].y()) ||
@@ -188,7 +190,7 @@ export abstract class ImplicitSolid extends Solid {
         result: RaySolidClassification,
     ): RaySolidQueryStatus {
         result.clear();
-        if (Double.isNaN(query.minT) || Double.isNaN(query.maxT) || query.minT >= query.maxT)
+        if (Double.isNaN(query.getMinT()) || Double.isNaN(query.getMaxT()) || query.getMinT() >= query.getMaxT())
             return RaySolidQueryStatus.InvalidInput;
         const distances = new ArrayList<number>();
         const start = [new Vector3Dd()],
@@ -206,13 +208,15 @@ export abstract class ImplicitSolid extends Solid {
         )
             return RaySolidQueryStatus.Indeterminate;
         let state = inside.get(0);
-        result.insideSegments.add(state);
+        result.getInsideSegments().add(state);
         for (let i = 0; i < distances.size(); ++i) {
             if (inside.get(i + 1) === state) continue;
             state = inside.get(i + 1);
             if (
-                !result.boundaries.add(new RaySolidBoundary(query.minT + distances.get(i) / length[0]!, this)) ||
-                !result.insideSegments.add(state)
+                !result
+                    .getBoundaries()
+                    .add(new RaySolidBoundary(query.getMinT() + distances.get(i) / length[0]!, this)) ||
+                !result.getInsideSegments().add(state)
             ) {
                 result.clear();
                 return RaySolidQueryStatus.Indeterminate;
@@ -245,7 +249,7 @@ export abstract class ImplicitSolid extends Solid {
                     : inside.get(i + 1)
                       ? RayCrossingKind.Entering
                       : RayCrossingKind.Leaving;
-            sink.crossing(new RayCrossing(query.minT + distances.get(i) / length[0]!, this, kind));
+            sink.crossing(new RayCrossing(query.getMinT() + distances.get(i) / length[0]!, this, kind));
         }
         return RayCrossingSupport.Supported;
     }
@@ -265,8 +269,8 @@ export abstract class ImplicitSolid extends Solid {
             maximumDistance = [0];
         const status = this.collectRoots(ray, query, distances, start, unit, length, maximumDistance);
         if (status !== RayFirstHitStatus.Hit) return status;
-        const t = query.minT + distances.get(0) / length[0]!;
-        if (t > query.maxT) return RayFirstHitStatus.Miss;
+        const t = query.getMinT() + distances.get(0) / length[0]!;
+        if (t > query.getMaxT()) return RayFirstHitStatus.Miss;
         if (boundary) boundary.assign(new RayBoundary(t, this));
         if (hit) {
             hit.setHitDistance(t);
@@ -278,13 +282,14 @@ export abstract class ImplicitSolid extends Solid {
 
     public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit | null): RayFirstHitStatus {
         if (hit) hit.clear();
-        if (!hit || boundary.geometry !== this || !Double.isFinite(boundary.t)) return RayFirstHitStatus.InvalidInput;
+        if (!hit || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT()))
+            return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() !== 0) return RayFirstHitStatus.Unsupported;
-        hit.setHitDistance(boundary.t);
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.t));
-        this.doExtraInformation(ray, boundary.t, hit);
-        if (boundary.normalReversed && hit.needsNormal() && hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL)
-            hit.normal = hit.normal.multiply(-1);
+        hit.setHitDistance(boundary.getT());
+        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
+        this.doExtraInformation(ray, boundary.getT(), hit);
+        if (boundary.isNormalReversed() && hit.needsNormal() && hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL)
+            hit.setNormal(hit.getNormal().multiply(-1));
         return RayFirstHitStatus.Hit;
     }
 
@@ -411,14 +416,14 @@ export abstract class ImplicitSolid extends Solid {
         hit.beginDetailEvaluation();
         const point = ray.getOrigin().add(ray.getDirection().multiply(t));
         if (hit.needsPoint()) {
-            hit.point = point;
+            hit.setPoint(point);
             hit.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         if (hit.needsNormal()) {
             const normal = this.evaluateFieldGradient(point);
             const length = normal.length();
             if (Double.isFinite(length) && length > 0) {
-                hit.normal = normal.multiply(1.0 / length);
+                hit.setNormal(normal.multiply(1.0 / length));
                 hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }

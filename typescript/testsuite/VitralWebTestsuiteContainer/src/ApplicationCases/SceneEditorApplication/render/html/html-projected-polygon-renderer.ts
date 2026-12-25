@@ -104,11 +104,11 @@ export class HtmlProjectedPolygonRenderer {
   ): Path2D {
     const path: Path2D = new Path2D();
 
-    for (const loop of polygon.getArea().loops) {
+    for (const loop of polygon.getArea().getLoops()) {
       let first = true;
-      for (const v of loop.vertices) {
-        const x: number = HtmlProjectedLineLayerRenderer.toPixelX(v.x, x0, width);
-        const y: number = HtmlProjectedLineLayerRenderer.toPixelY(v.y, y0, height);
+      for (const v of loop.getVertices()) {
+        const x: number = HtmlProjectedLineLayerRenderer.toPixelX(v.getX(), x0, width);
+        const y: number = HtmlProjectedLineLayerRenderer.toPixelY(v.getY(), y0, height);
         if (first) {
           path.moveTo(x, y);
           first = false;

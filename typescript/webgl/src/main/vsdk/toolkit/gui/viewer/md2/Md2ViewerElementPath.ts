@@ -46,14 +46,14 @@ export class Md2ViewerElementPath {
         }
         const element = Md2ViewerElementPath.element(segments, "triangles", "triangle");
         if (element !== null) {
-            if (element.index >= mesh.numTriangles || mesh.triangles === null) {
+            if (element.index >= mesh.getNumTriangles() || mesh.getTriangles() === null) {
                 return null;
             }
             const corner = Md2ViewerElementPath.corner(element.rest);
             return new Md2ViewerSelection("triangle", element.index, corner, elementName, type);
         }
         const command = Md2ViewerElementPath.element(segments, "glCommands", "glCommand");
-        if (command !== null && command.index < mesh.glCmdIsStrip.length) {
+        if (command !== null && command.index < mesh.getGlCmdIsStrip().length) {
             return Md2ViewerElementPath.selection("glCommand", command.index, elementName, type);
         }
         return null;

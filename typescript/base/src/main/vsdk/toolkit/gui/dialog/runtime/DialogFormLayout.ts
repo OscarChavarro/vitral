@@ -41,12 +41,12 @@ export class DialogFormLayout {
     }
 
     private static addFormElement(element: WidgetDialogElement, leaves: WidgetDialogElement[]): void {
-        const kind: string = element.kind;
+        const kind: string = element.getKind();
 
         if (DialogFormLayout.KIND_TEXT_INPUT === kind || DialogFormLayout.KIND_BUTTON === kind) {
             leaves.push(element);
         } else if (DialogFormLayout.KIND_ROW === kind || DialogFormLayout.KIND_COLUMN === kind) {
-            for (const child of element.children) {
+            for (const child of element.getChildren()) {
                 DialogFormLayout.addFormElement(child, leaves);
             }
         } else {
@@ -63,12 +63,12 @@ export class DialogFormLayout {
         const filters: DialogFileFilter[] = [];
 
         for (const element of definition.getElements()) {
-            if (DialogFormLayout.KIND_FILE_CHOOSER !== element.kind) {
+            if (DialogFormLayout.KIND_FILE_CHOOSER !== element.getKind()) {
                 continue;
             }
-            for (const filter of element.children) {
-                if (DialogFormLayout.KIND_FILE_FILTER === filter.kind) {
-                    filters.push(new DialogFileFilter(filter.binding!, filter.labelKey!));
+            for (const filter of element.getChildren()) {
+                if (DialogFormLayout.KIND_FILE_FILTER === filter.getKind()) {
+                    filters.push(new DialogFileFilter(filter.getBinding()!, filter.getLabelKey()!));
                 }
             }
         }

@@ -132,15 +132,15 @@ export class PolyhedralBoundedSolidDebugPainter {
         const P = PolyhedralBoundedSolidDebugPainter;
         for (let i = 0; i < solid.getEdgesList().size(); i++) {
             const edge = solid.getEdgesList().get(i)!;
-            if (edge.rightHalf === null || edge.leftHalf === null) {
+            if (edge.getRightHalf() === null || edge.getLeftHalf() === null) {
                 continue;
             }
-            const start: Vector3Dd | null = edge.rightHalf.startingVertex.position;
-            const end: Vector3Dd | null = edge.leftHalf.startingVertex.position;
+            const start: Vector3Dd | null = edge.getRightHalf()!.getStartingVertex().getPosition();
+            const end: Vector3Dd | null = edge.getLeftHalf()!.getStartingVertex().getPosition();
             if (start === null || end === null) {
                 continue;
             }
-            const c = edge.debugColor;
+            const c = edge.getDebugColor();
             const white = c.r() >= 1 - VSDK.EPSILON && c.g() >= 1 - VSDK.EPSILON && c.b() >= 1 - VSDK.EPSILON;
             out.addSegment(start, end, c, white ? P.EDGE_LINE_WIDTH : P.MARKED_EDGE_LINE_WIDTH, P.WIREFRAME_DEPTH_BIAS);
         }
@@ -153,10 +153,10 @@ export class PolyhedralBoundedSolidDebugPainter {
         const P = PolyhedralBoundedSolidDebugPainter;
         for (let i = 0; i < solid.getVerticesList().size(); i++) {
             const vertex = solid.getVerticesList().get(i)!;
-            const c = vertex.debugColor;
+            const c = vertex.getDebugColor();
             const red = c.r() >= 1 - VSDK.EPSILON && c.g() <= VSDK.EPSILON && c.b() <= VSDK.EPSILON;
             out.addPoint(
-                vertex.position,
+                vertex.getPosition(),
                 c,
                 red ? P.VERTEX_POINT_SIZE : P.MARKED_VERTEX_POINT_SIZE,
                 P.POINTS_DEPTH_BIAS,
@@ -178,19 +178,19 @@ export class PolyhedralBoundedSolidDebugPainter {
             }
             const normal = plane.getNormal().normalized();
 
-            for (let j = 0; j < face.boundariesList.size(); j++) {
-                const loop = face.boundariesList.get(j);
-                if (loop === null || loop.boundaryStartHalfEdge === null) {
+            for (let j = 0; j < face.getBoundariesList().size(); j++) {
+                const loop = face.getBoundariesList().get(j);
+                if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
                     continue;
                 }
-                let he: _PolyhedralBoundedSolidHalfEdge | null = loop.boundaryStartHalfEdge;
+                let he: _PolyhedralBoundedSolidHalfEdge | null = loop.getBoundaryStartHalfEdge()!;
                 const start = he;
                 do {
                     he = he.next();
                     if (he === null) {
                         break;
                     }
-                    const p = he.startingVertex.position;
+                    const p = he.getStartingVertex().getPosition();
                     out.addSegment(
                         p.add(normal.multiply(P.NORMAL_LINE_LENGTH / 100.0)),
                         p.add(normal.multiply(P.NORMAL_LINE_LENGTH)),
@@ -235,12 +235,12 @@ export class PolyhedralBoundedSolidDebugPainter {
             return;
         }
         const P = PolyhedralBoundedSolidDebugPainter;
-        for (let j = 0; j < face.boundariesList.size(); j++) {
-            const loop = face.boundariesList.get(j);
-            if (loop === null || loop.boundaryStartHalfEdge === null) {
+        for (let j = 0; j < face.getBoundariesList().size(); j++) {
+            const loop = face.getBoundariesList().get(j);
+            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
-            let he: _PolyhedralBoundedSolidHalfEdge = loop.boundaryStartHalfEdge;
+            let he: _PolyhedralBoundedSolidHalfEdge = loop.getBoundaryStartHalfEdge()!;
             const start = he;
             do {
                 const next = he.next();
@@ -248,8 +248,8 @@ export class PolyhedralBoundedSolidDebugPainter {
                     break;
                 }
                 out.addSegment(
-                    he.startingVertex.position,
-                    next.startingVertex.position,
+                    he.getStartingVertex().getPosition(),
+                    next.getStartingVertex().getPosition(),
                     P.DEGENERATE_FACE_COLOR,
                     P.DEGENERATE_FACE_LINE_WIDTH,
                     P.HIGHLIGHT_DEPTH_BIAS,
@@ -309,12 +309,12 @@ export class PolyhedralBoundedSolidDebugPainter {
             const width = i === faceIndex ? P.SELECTED_FACE_LINE_WIDTH : P.FACE_LINE_WIDTH;
             const color = P.colorForFaceIndex(i);
 
-            for (let j = 0; j < face.boundariesList.size(); j++) {
-                const loop = face.boundariesList.get(j);
-                if (loop === null || loop.boundaryStartHalfEdge === null) {
+            for (let j = 0; j < face.getBoundariesList().size(); j++) {
+                const loop = face.getBoundariesList().get(j);
+                if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
                     continue;
                 }
-                let he: _PolyhedralBoundedSolidHalfEdge = loop.boundaryStartHalfEdge;
+                let he: _PolyhedralBoundedSolidHalfEdge = loop.getBoundaryStartHalfEdge()!;
                 const start = he;
                 do {
                     const next = he.next();
@@ -343,18 +343,18 @@ export class PolyhedralBoundedSolidDebugPainter {
         width: number,
     ): void {
         const P = PolyhedralBoundedSolidDebugPainter;
-        if (he.startingVertex === null || next.startingVertex === null) {
+        if (he.getStartingVertex() === null || next.getStartingVertex() === null) {
             return;
         }
-        const startPoint = he.startingVertex.position;
-        const endPoint = next.startingVertex.position;
+        const startPoint = he.getStartingVertex().getPosition();
+        const endPoint = next.getStartingVertex().getPosition();
         const nextNext = next.next();
 
-        if (nextNext === null || nextNext.startingVertex === null) {
+        if (nextNext === null || nextNext.getStartingVertex() === null) {
             out.addSegment(startPoint, endPoint, color, width, P.HIGHLIGHT_DEPTH_BIAS);
             return;
         }
-        const thirdPoint = nextNext.startingVertex.position;
+        const thirdPoint = nextNext.getStartingVertex().getPosition();
         const a = endPoint.subtract(startPoint);
         const b = thirdPoint.subtract(startPoint);
         if (a.length() <= VSDK.EPSILON || b.length() <= VSDK.EPSILON) {
@@ -365,8 +365,8 @@ export class PolyhedralBoundedSolidDebugPainter {
         let planeNormal = a.normalized().crossProduct(b.normalized());
         if (planeNormal.length() <= VSDK.EPSILON) {
             const containingPlane: InfinitePlane | null =
-                he.parentLoop !== null && he.parentLoop.parentFace !== null
-                    ? he.parentLoop.parentFace.getContainingPlane()
+                he.getParentLoop() !== null && he.getParentLoop().getParentFace() !== null
+                    ? he.getParentLoop().getParentFace().getContainingPlane()
                     : null;
             if (containingPlane === null || containingPlane.getNormal().length() <= VSDK.EPSILON) {
                 out.addSegment(startPoint, endPoint, color, width, P.HIGHLIGHT_DEPTH_BIAS);
@@ -416,16 +416,16 @@ export class PolyhedralBoundedSolidDebugPainter {
             }
 
             const edge = solid.getEdgesList().get(i)!;
-            if (edge.leftHalf === null || edge.rightHalf === null) {
+            if (edge.getLeftHalf() === null || edge.getRightHalf() === null) {
                 continue;
             }
-            const start: Vector3Dd | null = edge.rightHalf.startingVertex.position;
-            const end: Vector3Dd | null = edge.leftHalf.startingVertex.position;
+            const start: Vector3Dd | null = edge.getRightHalf()!.getStartingVertex().getPosition();
+            const end: Vector3Dd | null = edge.getLeftHalf()!.getStartingVertex().getPosition();
             if (start === null || end === null) {
                 continue;
             }
-            const face1 = edge.leftHalf.parentLoop.parentFace;
-            const face2 = edge.rightHalf.parentLoop.parentFace;
+            const face1 = edge.getLeftHalf()!.getParentLoop().getParentFace();
+            const face2 = edge.getRightHalf()!.getParentLoop().getParentFace();
 
             let color = P.VISIBLE_EDGE_COLOR;
             let width = P.VISIBLE_EDGE_LINE_WIDTH;

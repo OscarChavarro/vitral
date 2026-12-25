@@ -1,11 +1,11 @@
 /** MD2 animation range metadata (Java's package private `_AnimationInfo`). */
 export class _AnimationInfo {
-    public name: string | null = null;
+    private name: string | null = null;
     //int number; // Not the number of frames but the order.
     /** Java `short` */
-    public start = 0;
+    private start = 0;
     /** Java `short` */
-    public end = 0;
+    private end = 0;
 
     public constructor();
     public constructor(ai: _AnimationInfo);
@@ -15,5 +15,29 @@ export class _AnimationInfo {
             this.start = ai.start;
             this.end = ai.end;
         }
+    }
+
+    public getName(): string | null {
+        return this.name;
+    }
+
+    public setName(value: string | null): void {
+        this.name = value;
+    }
+
+    public getStart(): number {
+        return this.start;
+    }
+
+    public setStart(value: number): void {
+        this.start = value;
+    }
+
+    public getEnd(): number {
+        return this.end;
+    }
+
+    public setEnd(value: number): void {
+        this.end = value;
     }
 }

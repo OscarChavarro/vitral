@@ -8,18 +8,18 @@ const EPS = Math.fround(1.0e-6);
 function createMesh(): Md2Mesh {
     const mesh = new Md2Mesh();
 
-    mesh.frameNames.push("run1");
-    mesh.frameNames.push("run2");
-    mesh.frameVertices.push(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]));
-    mesh.frameVertices.push(new Float32Array([2, 0, 0, 3, 0, 0, 2, 1, 0]));
-    mesh.frameNormalIndices.push(new Int16Array([0, 0, 0]));
-    mesh.frameNormalIndices.push(new Int16Array([2, 2, 2]));
-    mesh.numTriangles = 1;
-    mesh.triangles = [
+    mesh.getFrameNames().push("run1");
+    mesh.getFrameNames().push("run2");
+    mesh.getFrameVertices().push(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]));
+    mesh.getFrameVertices().push(new Float32Array([2, 0, 0, 3, 0, 0, 2, 1, 0]));
+    mesh.getFrameNormalIndices().push(new Int16Array([0, 0, 0]));
+    mesh.getFrameNormalIndices().push(new Int16Array([2, 2, 2]));
+    mesh.setNumTriangles(1);
+    mesh.setTriangles([
         [0, 1, 2],
         [0, 1, 2],
-    ];
-    mesh.texCoords = new Float32Array([0, 0, 1, 0, 0, Math.fround(0.25)]);
+    ]);
+    mesh.setTexCoords(new Float32Array([0, 0, 1, 0, 0, Math.fround(0.25)]));
     mesh.setFrameTimeSeg(Math.fround(0.25));
     return mesh;
 }
@@ -71,10 +71,10 @@ describe("Md2FrameBuilderTest", () => {
         // 1. Arrange
         const mesh = createMesh();
 
-        mesh.glCmdVertIndexStrip.push(new Int32Array([0, 1, 2, 0]));
-        mesh.glCmdTexCoordsStrip.push(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0]));
-        mesh.glCmdVertIndexFan.push(new Int32Array([2, 0, 1]));
-        mesh.glCmdTexCoordsFan.push(new Float32Array([0, 1, 0, 0, 1, 0]));
+        mesh.getGlCmdVertIndexStrip().push(new Int32Array([0, 1, 2, 0]));
+        mesh.getGlCmdTexCoordsStrip().push(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0]));
+        mesh.getGlCmdVertIndexFan().push(new Int32Array([2, 0, 1]));
+        mesh.getGlCmdTexCoordsFan().push(new Float32Array([0, 1, 0, 0, 1, 0]));
 
         // Action
         const frame = Md2FrameBuilder.buildFrame(mesh)!;

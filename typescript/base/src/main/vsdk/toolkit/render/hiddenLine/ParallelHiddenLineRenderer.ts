@@ -412,7 +412,7 @@ export class ParallelHiddenLineRenderer {
                 inCamera,
                 collectDiagnostics,
             );
-            const numberOfEdges: number = generation.cache.size();
+            const numberOfEdges: number = generation.getCache().size();
             callTimings.setNumberOfEdges(numberOfEdges);
 
             //- 3. Divide the ordered edge cache in contiguous blocks ---------
@@ -426,7 +426,7 @@ export class ParallelHiddenLineRenderer {
             }
             const numberOfBlocks: number = Math.ceil(numberOfEdges / blockSize);
 
-            if (!generation.onlyPolyhedralBoundedSolids || numberOfBlocks < 2 || this.workerFactory === null) {
+            if (!generation.isOnlyPolyhedralBoundedSolids() || numberOfBlocks < 2 || this.workerFactory === null) {
                 // Mixed geometry, a small scene or no workers: here
                 this.processInline(
                     generation,
@@ -488,8 +488,8 @@ export class ParallelHiddenLineRenderer {
                 outVisibleNonContourLineSet,
                 outHiddenLineSet,
             );
-            output.edgeDumps = generation.collectDiagnostics ? outDump.edges : null;
-            HiddenLineRenderer.processEdgeRange(generation, 0, generation.cache.size(), output);
+            output.setEdgeDumps(generation.isCollectDiagnostics() ? outDump.getEdges() : null);
+            HiddenLineRenderer.processEdgeRange(generation, 0, generation.getCache().size(), output);
             callTimings.setEdgeProcessingNanoseconds(System.nanoTime() - preparedTime);
             if (inFreeLineSets !== null) {
                 const freeStart: number = System.nanoTime();
@@ -528,10 +528,10 @@ export class ParallelHiddenLineRenderer {
     private updateGeometryVersion(generation: _AppelRenderGeneration): Int32Array {
         const solids: PolyhedralBoundedSolid[] = [];
         const indexOfSolid: Map<PolyhedralBoundedSolid, number> = new Map<PolyhedralBoundedSolid, number>();
-        const solidIndexes = new Int32Array(generation.solids.size());
+        const solidIndexes = new Int32Array(generation.getSolids().size());
 
-        for (let i = 0; i < generation.breps.size(); i++) {
-            const solid: PolyhedralBoundedSolid = generation.breps.get(i);
+        for (let i = 0; i < generation.getBreps().size(); i++) {
+            const solid: PolyhedralBoundedSolid = generation.getBreps().get(i);
             let index: number | undefined = indexOfSolid.get(solid);
             if (index === undefined) {
                 index = solids.length;
@@ -572,16 +572,16 @@ export class ParallelHiddenLineRenderer {
         const transferStart: number = System.nanoTime();
         const solidIndexes: Int32Array = this.updateGeometryVersion(generation);
         const bodies: SimpleBody[] = [];
-        for (let i = 0; i < generation.solids.size(); i++) {
-            bodies.push(generation.solids.get(i));
+        for (let i = 0; i < generation.getSolids().size(); i++) {
+            bodies.push(generation.getSolids().get(i));
         }
         const frame: ParallelHiddenLineFrame = {
             bodies: encodeHiddenLineBodies(bodies),
             solidIndexes,
-            camera: encodeHiddenLineCamera(generation.camera),
-            collectDiagnostics: generation.collectDiagnostics,
-            debugEdgeIndex: generation.debugEdgeIndex,
-            numberOfEdges: generation.cache.size(),
+            camera: encodeHiddenLineCamera(generation.getCamera()),
+            collectDiagnostics: generation.isCollectDiagnostics(),
+            debugEdgeIndex: generation.getDebugEdgeIndex(),
+            numberOfEdges: generation.getCache().size(),
         };
         this.frameVersion++;
         const geometryVersion: number = this.geometryVersion;
@@ -631,7 +631,7 @@ export class ParallelHiddenLineRenderer {
                 const sendFrame: boolean = sendGeometry || this.workerFrameVersions[workerIndex] !== frameVersion;
                 const firstEdge: number = task === FREE_LINES_TASK ? 0 : task * blockSize;
                 const endEdge: number =
-                    task === FREE_LINES_TASK ? 0 : Math.min(firstEdge + blockSize, generation.cache.size());
+                    task === FREE_LINES_TASK ? 0 : Math.min(firstEdge + blockSize, generation.getCache().size());
                 try {
                     const result: ParallelHiddenLineResult = await worker.execute(
                         {
@@ -699,10 +699,10 @@ export class ParallelHiddenLineRenderer {
             appendHiddenLineLines(outVisibleContourLineSet, block.visibleContourLines);
             appendHiddenLineLines(outVisibleNonContourLineSet, block.visibleNonContourLines);
             appendHiddenLineLines(outHiddenLineSet, block.hiddenLines);
-            if (generation.collectDiagnostics && block.edgeDumps !== null) {
+            if (generation.isCollectDiagnostics() && block.edgeDumps !== null) {
                 const dumps: ArrayList<HiddenLineRenderer.AppelEdgeDump> = decodeHiddenLineDumps(block.edgeDumps);
                 for (let j = 0; j < dumps.size(); j++) {
-                    outDump.edges.add(dumps.get(j));
+                    outDump.getEdges().add(dumps.get(j));
                 }
             }
             for (const message of block.debugMessages) {

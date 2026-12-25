@@ -25,13 +25,13 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
     const STAR_VERTEX_COUNT = 10;
 
     function loopAreaMagnitude(loop: _PolyhedralBoundedSolidLoop): number {
-        let he = loop.boundaryStartHalfEdge!;
+        let he = loop.getBoundaryStartHalfEdge()!;
         const start = he;
         let normalAccumulator = new Vector3Dd();
 
         do {
-            const p = he.startingVertex.position;
-            const q = he.next()!.startingVertex.position;
+            const p = he.getStartingVertex().getPosition();
+            const q = he.next()!.getStartingVertex().getPosition();
 
             normalAccumulator = normalAccumulator.add(
                 new Vector3Dd(
@@ -54,11 +54,11 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
         let i: number;
 
         for (i = 0; i < currentIndex; i++) {
-            const previous = loop.halfEdgesList.get(i)!;
+            const previous = loop.getHalfEdgesList().get(i)!;
             if (
                 PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                    previous.startingVertex.position,
-                    current.startingVertex.position,
+                    previous.getStartingVertex().getPosition(),
+                    current.getStartingVertex().getPosition(),
                     numericContext,
                 )
             ) {
@@ -72,8 +72,8 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
         let uniqueCount = 0;
         let i: number;
 
-        for (i = 0; i < loop.halfEdgesList.size(); i++) {
-            const he = loop.halfEdgesList.get(i)!;
+        for (i = 0; i < loop.getHalfEdgesList().size(); i++) {
+            const he = loop.getHalfEdgesList().get(i)!;
             if (!hasPreviousMatchingPosition(loop, i, he, numericContext)) {
                 uniqueCount++;
             }
@@ -87,8 +87,8 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
     ): boolean {
         if (
             loop === null ||
-            loop.boundaryStartHalfEdge === null ||
-            loop.halfEdgesList.size() < (STAR_VERTEX_COUNT - 1) * 2
+            loop.getBoundaryStartHalfEdge() === null ||
+            loop.getHalfEdgesList().size() < (STAR_VERTEX_COUNT - 1) * 2
         ) {
             return false;
         }
@@ -108,8 +108,8 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
 
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i)!;
-            for (j = 0; j < face.boundariesList.size(); j++) {
-                const loop = face.boundariesList.get(j);
+            for (j = 0; j < face.getBoundariesList().size(); j++) {
+                const loop = face.getBoundariesList().get(j);
                 if (isZeroAreaClosedStarDoubleWalkLoop(loop, numericContext)) {
                     count++;
                 }
@@ -119,16 +119,16 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
     }
 
     function loopWalkReturnsToStart(loop: _PolyhedralBoundedSolidLoop): boolean {
-        let halfEdge: _PolyhedralBoundedSolidHalfEdge | null = loop.boundaryStartHalfEdge;
+        let halfEdge: _PolyhedralBoundedSolidHalfEdge | null = loop.getBoundaryStartHalfEdge();
         let i: number;
 
-        for (i = 0; i < loop.halfEdgesList.size(); i++) {
+        for (i = 0; i < loop.getHalfEdgesList().size(); i++) {
             if (halfEdge === null) {
                 return false;
             }
             halfEdge = halfEdge.next();
         }
-        return halfEdge === loop.boundaryStartHalfEdge;
+        return halfEdge === loop.getBoundaryStartHalfEdge();
     }
 
     function hasCoincidentPartnerVertex(
@@ -143,8 +143,8 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
             if (
                 candidate !== vertex &&
                 PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                    candidate.position,
-                    vertex.position,
+                    candidate.getPosition(),
+                    vertex.getPosition(),
                     numericContext,
                 )
             ) {
@@ -161,17 +161,21 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
     ): boolean {
         let i: number;
 
-        if (loop === null || loop.boundaryStartHalfEdge === null || loop.halfEdgesList.size() < STAR_VERTEX_COUNT) {
+        if (
+            loop === null ||
+            loop.getBoundaryStartHalfEdge() === null ||
+            loop.getHalfEdgesList().size() < STAR_VERTEX_COUNT
+        ) {
             return false;
         }
 
-        for (i = 0; i < loop.halfEdgesList.size(); i++) {
-            const halfEdge = loop.halfEdgesList.get(i);
+        for (i = 0; i < loop.getHalfEdgesList().size(); i++) {
+            const halfEdge = loop.getHalfEdgesList().get(i);
             if (
                 halfEdge === null ||
                 halfEdge.next() === null ||
-                halfEdge.parentEdge === null ||
-                !hasCoincidentPartnerVertex(solid, halfEdge.startingVertex, numericContext)
+                halfEdge.getParentEdge() === null ||
+                !hasCoincidentPartnerVertex(solid, halfEdge.getStartingVertex(), numericContext)
             ) {
                 return false;
             }
@@ -189,8 +193,8 @@ describe("CsgKurlanderBowlFirstStarRegressionTest", () => {
 
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i)!;
-            for (j = 0; j < face.boundariesList.size(); j++) {
-                const loop = face.boundariesList.get(j);
+            for (j = 0; j < face.getBoundariesList().size(); j++) {
+                const loop = face.getBoundariesList().get(j);
                 if (isClosedDoubleBoundaryContour(solid, loop, numericContext)) {
                     count++;
                 }

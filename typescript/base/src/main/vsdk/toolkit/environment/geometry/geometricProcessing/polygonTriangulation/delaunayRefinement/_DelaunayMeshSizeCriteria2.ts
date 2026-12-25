@@ -59,10 +59,10 @@ export namespace _DelaunayMeshSizeCriteria2 {
     /** Quality of a face, and priority of its division. */
     export class Quality {
         /** of the minimum angle */
-        public squaredSine = 0;
+        private squaredSine = 0;
 
         /** squared, 1 is the bound */
-        public relativeSize = 0;
+        private relativeSize = 0;
 
         public size(): number {
             return this.relativeSize;
@@ -91,6 +91,22 @@ export namespace _DelaunayMeshSizeCriteria2 {
                 return false; // q is big but not this
             }
             return this.sine() < q.sine();
+        }
+
+        public getSquaredSine(): number {
+            return this.squaredSine;
+        }
+
+        public setSquaredSine(value: number): void {
+            this.squaredSine = value;
+        }
+
+        public getRelativeSize(): number {
+            return this.relativeSize;
+        }
+
+        public setRelativeSize(value: number): void {
+            this.relativeSize = value;
         }
     }
 
@@ -153,20 +169,20 @@ export namespace _DelaunayMeshSizeCriteria2 {
                 }
             }
 
-            q.relativeSize = 0;
+            q.setRelativeSize(0);
             if (this.squaredSizeBound !== 0) {
-                q.relativeSize = maximumSquaredLength / this.squaredSizeBound;
+                q.setRelativeSize(maximumSquaredLength / this.squaredSizeBound);
                 // normalized by size bound to deal
                 // with size field
                 if (q.size() > 1) {
-                    q.squaredSine = 1; // (do not compute sine)
+                    q.setSquaredSine(1); // (do not compute sine)
                     return _TriangleBadness.OVERSIZED;
                 }
             }
 
             const area = 2 * _PlanarConstructions.signedArea(pa, pb, pc);
 
-            q.squaredSine = (area * area) / (maximumSquaredLength * secondMaximumSquaredLength); // (sine)
+            q.setSquaredSine((area * area) / (maximumSquaredLength * secondMaximumSquaredLength)); // (sine)
 
             if (q.sine() < this.minimumSquaredSine) {
                 return _TriangleBadness.SKINNY;

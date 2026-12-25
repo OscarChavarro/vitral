@@ -78,7 +78,7 @@ export class DoomLineSideElevation {
             return;
         }
         // The row goes down one texel for each map unit
-        const rowAtTheFloorOfTheMap = quad.getTexels().get(0).y + low.z();
+        const rowAtTheFloorOfTheMap = quad.getTexels().get(0).y() + low.z();
         this.parts.add(
             new DoomLineSideElevationPart(
                 quad.getImage(),
@@ -86,8 +86,8 @@ export class DoomLineSideElevation {
                 DoomLineSideElevation.distance(start, high.x(), high.y()),
                 bottom,
                 top,
-                quad.getTexels().get(0).x,
-                quad.getTexels().get(2).x,
+                quad.getTexels().get(0).x(),
+                quad.getTexels().get(2).x(),
                 rowAtTheFloorOfTheMap - bottom,
                 rowAtTheFloorOfTheMap - top,
                 quad.isScrolling(),

@@ -15,7 +15,7 @@ export class _Coordinates<N extends _PlanarNumber<N>> {
         numberOf: (value: number) => N,
         point: Vector2Dd,
     ): _Coordinates<N> {
-        return new _Coordinates<N>(numberOf(point.x), numberOf(point.y));
+        return new _Coordinates<N>(numberOf(point.x()), numberOf(point.y()));
     }
 
     public static between<N extends _PlanarNumber<N>>(from: _Coordinates<N>, to: _Coordinates<N>): _Coordinates<N> {

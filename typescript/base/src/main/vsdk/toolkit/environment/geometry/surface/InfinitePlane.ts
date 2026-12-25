@@ -109,15 +109,15 @@ export class InfinitePlane extends HalfSpace<Ray, RayHit> {
             !Double.isFinite(direction.y()) ||
             !Double.isFinite(direction.z()) ||
             (direction.x() === 0 && direction.y() === 0 && direction.z() === 0) ||
-            Double.isNaN(query.minT) ||
-            Double.isNaN(query.maxT) ||
-            query.minT > query.maxT ||
-            !Double.isFinite(query.minimumChordSquared) ||
-            query.minimumChordSquared < 0 ||
-            Double.isNaN(query.minimumExteriorApproach)
+            Double.isNaN(query.getMinT()) ||
+            Double.isNaN(query.getMaxT()) ||
+            query.getMinT() > query.getMaxT() ||
+            !Double.isFinite(query.getMinimumChordSquared()) ||
+            query.getMinimumChordSquared() < 0 ||
+            Double.isNaN(query.getMinimumExteriorApproach())
         )
             return RayFirstHitStatus.InvalidInput;
-        if (query.minimumChordSquared !== 0 || query.minimumExteriorApproach !== Double.NEGATIVE_INFINITY)
+        if (query.getMinimumChordSquared() !== 0 || query.getMinimumExteriorApproach() !== Double.NEGATIVE_INFINITY)
             return RayFirstHitStatus.Unsupported;
         const normal = new Vector3Dd(a, b, c);
         const squared = normal.dotProduct(normal);
@@ -132,7 +132,15 @@ export class InfinitePlane extends HalfSpace<Ray, RayHit> {
                 (c !== 0 && direction.z() !== 0 && c * direction.z() === 0))
         )
             return RayFirstHitStatus.Indeterminate;
-        const status = InfinitePlane.intersectionDepth(numerator, denominator, 0, query.minT, query.maxT, true, depth);
+        const status = InfinitePlane.intersectionDepth(
+            numerator,
+            denominator,
+            0,
+            query.getMinT(),
+            query.getMaxT(),
+            true,
+            depth,
+        );
         if (status !== RayFirstHitStatus.Hit) return status;
         const point = origin.add(direction.multiply(depth[0]!));
         if (!Double.isFinite(point.x()) || !Double.isFinite(point.y()) || !Double.isFinite(point.z()))
@@ -173,15 +181,16 @@ export class InfinitePlane extends HalfSpace<Ray, RayHit> {
 
     public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit | null): RayFirstHitStatus {
         if (hit) hit.clear();
-        if (!hit || boundary.geometry !== this || !Double.isFinite(boundary.t)) return RayFirstHitStatus.InvalidInput;
+        if (!hit || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT()))
+            return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() !== 0) return RayFirstHitStatus.Unsupported;
-        const status = this.queryFirstHit(ray, new RayCrossingQuery(boundary.t, boundary.t), null);
+        const status = this.queryFirstHit(ray, new RayCrossingQuery(boundary.getT(), boundary.getT()), null);
         if (status !== RayFirstHitStatus.Hit) return status;
-        hit.setHitDistance(boundary.t);
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.t));
-        this.doExtraInformation(ray, boundary.t, hit);
-        if (boundary.normalReversed && hit.needsNormal() && hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL)
-            hit.normal = hit.normal.multiply(-1);
+        hit.setHitDistance(boundary.getT());
+        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
+        this.doExtraInformation(ray, boundary.getT(), hit);
+        if (boundary.isNormalReversed() && hit.needsNormal() && hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL)
+            hit.setNormal(hit.getNormal().multiply(-1));
         return RayFirstHitStatus.Hit;
     }
 
@@ -327,12 +336,14 @@ export class InfinitePlane extends HalfSpace<Ray, RayHit> {
     public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
         if ((outData as RayHit | null) === null) return;
         outData.beginDetailEvaluation();
-        outData.point = new Vector3Dd(
-            inRay.getOrigin().x() + inT * inRay.getDirection().x(),
-            inRay.getOrigin().y() + inT * inRay.getDirection().y(),
-            inRay.getOrigin().z() + inT * inRay.getDirection().z(),
+        outData.setPoint(
+            new Vector3Dd(
+                inRay.getOrigin().x() + inT * inRay.getDirection().x(),
+                inRay.getOrigin().y() + inT * inRay.getDirection().y(),
+                inRay.getOrigin().z() + inT * inRay.getDirection().z(),
+            ),
         );
-        outData.normal = this.surfaceNormal();
+        outData.setNormal(this.surfaceNormal());
         if (outData.needsPoint()) outData.markDetailAvailable(RayHit.DETAIL_POINT);
         if (outData.needsNormal()) outData.markDetailAvailable(RayHit.DETAIL_NORMAL);
     }

@@ -214,7 +214,7 @@ export class RefinementWorkerInput {
             }
             clusters.push(cluster);
         };
-        const topCluster = galerkinState.topCluster;
+        const topCluster = galerkinState.getTopCluster();
         if (topCluster !== null && topCluster.isCluster()) {
             visit(topCluster);
         }
@@ -450,7 +450,7 @@ export class RefinementWorkerInput {
             }
             clusters[c]!.setIrregularSubElements(children);
         }
-        galerkinState.topCluster = data.topCluster < 0 ? null : elements.getElement(data.topCluster);
+        galerkinState.setTopCluster(data.topCluster < 0 ? null : elements.getElement(data.topCluster));
         return {
             galerkinState,
             epsilon: data.epsilon,

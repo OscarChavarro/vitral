@@ -31,15 +31,15 @@ export class KDTree<T> {
             parent = current;
             const axis = current.discriminator();
             current =
-                point.component(axis) <= this.adapter.getKDPosition(current.data).component(axis)
-                    ? current.loson
-                    : current.hison;
+                point.component(axis) <= this.adapter.getKDPosition(current.getData()).component(axis)
+                    ? current.getLoson()
+                    : current.getHison();
         }
         if (parent === null) {
             this.root = node;
         } else {
-            const parentPoint = this.adapter.getKDPosition(parent.data);
-            if (parent.loson === null && parent.hison === null) {
+            const parentPoint = this.adapter.getKDPosition(parent.getData());
+            if (parent.getLoson() === null && parent.getHison() === null) {
                 const dx = Math.abs(point.x() - parentPoint.x());
                 const dy = Math.abs(point.y() - parentPoint.y());
                 const dz = Math.abs(point.z() - parentPoint.z());
@@ -47,8 +47,8 @@ export class KDTree<T> {
                 parent.setDiscriminator(axis);
             }
             if (point.component(parent.discriminator()) <= parentPoint.component(parent.discriminator()))
-                parent.loson = node;
-            else parent.hison = node;
+                parent.setLoson(node);
+            else parent.setHison(node);
         }
         ++this.numberOfNodes;
         ++this.unbalancedCount;
@@ -78,7 +78,7 @@ export class KDTree<T> {
         );
         if (this.balanced !== null) this.balancedQueryRec(0, q);
         if (this.root !== null) this.queryRec(this.root, q);
-        return q.found;
+        return q.getFound();
     }
     private distance(value: T, point: Vector3Dd): number {
         const position = this.adapter.getKDPosition(value);
@@ -90,62 +90,63 @@ export class KDTree<T> {
         return result + d * d;
     }
     private consider(data: T, flags: number, q: KDQuery<T>): void {
-        const dist = this.distance(data, q.point);
-        if (dist >= q.maximumDistance || (flags & q.excludeFlags) !== 0) return;
-        if (q.found < q.wanted) {
-            let child = q.found;
-            q.results[child] = data;
-            q.distances[child] = dist;
+        const dist = this.distance(data, q.getPoint());
+        if (dist >= q.getMaximumDistance() || (flags & q.getExcludeFlags()) !== 0) return;
+        if (q.getFound() < q.getWanted()) {
+            let child = q.getFound();
+            q.getResults()[child] = data;
+            q.getDistances()[child] = dist;
             while (child > 0) {
                 const parent = (child - 1) >> 1;
-                if (q.distances[parent]! >= q.distances[child]!) break;
+                if (q.getDistances()[parent]! >= q.getDistances()[child]!) break;
                 this.swapResults(q, parent, child);
                 child = parent;
             }
-            if (++q.found === q.wanted) q.maximumDistance = q.distances[0]!;
+            q.setFound(q.getFound() + 1);
+            if (q.getFound() === q.getWanted()) q.setMaximumDistance(q.getDistances()[0]!);
         } else {
-            q.results[0] = data;
-            q.distances[0] = dist;
+            q.getResults()[0] = data;
+            q.getDistances()[0] = dist;
             let parent = 0;
             let child = 1;
-            while (child < q.found) {
-                if (q.distances[child]! <= q.distances[parent]!) {
-                    if (++child >= q.found || q.distances[child]! <= q.distances[parent]!) break;
-                } else if (child + 1 < q.found && q.distances[child + 1]! > q.distances[child]!) {
+            while (child < q.getFound()) {
+                if (q.getDistances()[child]! <= q.getDistances()[parent]!) {
+                    if (++child >= q.getFound() || q.getDistances()[child]! <= q.getDistances()[parent]!) break;
+                } else if (child + 1 < q.getFound() && q.getDistances()[child + 1]! > q.getDistances()[child]!) {
                     ++child;
                 }
                 this.swapResults(q, parent, child);
                 parent = child;
                 child = (parent << 1) + 1;
             }
-            q.maximumDistance = q.distances[0]!;
+            q.setMaximumDistance(q.getDistances()[0]!);
         }
     }
     private swapResults(q: KDQuery<T>, a: number, b: number): void {
-        const value = q.results[a]!;
-        q.results[a] = q.results[b]!;
-        q.results[b] = value;
-        const dist = q.distances[a]!;
-        q.distances[a] = q.distances[b]!;
-        q.distances[b] = dist;
+        const value = q.getResults()[a]!;
+        q.getResults()[a] = q.getResults()[b]!;
+        q.getResults()[b] = value;
+        const dist = q.getDistances()[a]!;
+        q.getDistances()[a] = q.getDistances()[b]!;
+        q.getDistances()[b] = dist;
     }
     private queryRec(node: KDTreeNode<T>, q: KDQuery<T>): void {
-        this.consider(node.data, node.flags, q);
+        this.consider(node.getData(), node.getRawFlags(), q);
         let d =
-            this.adapter.getKDPosition(node.data).component(node.discriminator()) -
-            q.point.component(node.discriminator());
-        const near = d >= 0 ? node.loson : node.hison;
-        const far = d >= 0 ? node.hison : node.loson;
+            this.adapter.getKDPosition(node.getData()).component(node.discriminator()) -
+            q.getPoint().component(node.discriminator());
+        const near = d >= 0 ? node.getLoson() : node.getHison();
+        const far = d >= 0 ? node.getHison() : node.getLoson();
         if (near !== null) this.queryRec(near, q);
         d = d * d;
-        if (far !== null && ((q.found < q.wanted && d < q.squaredRadius) || d < q.maximumDistance))
+        if (far !== null && ((q.getFound() < q.getWanted() && d < q.getSquaredRadius()) || d < q.getMaximumDistance()))
             this.queryRec(far, q);
     }
     private balancedQueryRec(index: number, q: KDQuery<T>): void {
         const node = this.balanced![index]!;
         if (index < this.firstLeaf) {
             const axis = node.discriminator();
-            let d = this.adapter.getKDPosition(node.data).component(axis) - q.point.component(axis);
+            let d = this.adapter.getKDPosition(node.getData()).component(axis) - q.getPoint().component(axis);
             let near = (index << 1) + 1;
             let far = near + 1;
             if (d < 0) {
@@ -155,10 +156,13 @@ export class KDTree<T> {
             }
             if (near < this.balancedCount) this.balancedQueryRec(near, q);
             d = d * d;
-            if (far < this.balancedCount && ((q.found < q.wanted && d < q.squaredRadius) || d < q.maximumDistance))
+            if (
+                far < this.balancedCount &&
+                ((q.getFound() < q.getWanted() && d < q.getSquaredRadius()) || d < q.getMaximumDistance())
+            )
                 this.balancedQueryRec(far, q);
         }
-        this.consider(node.data, node.flags(), q);
+        this.consider(node.getData(), node.flags(), q);
     }
     public balance(): void {
         if (this.unbalancedCount === 0) return;
@@ -175,9 +179,9 @@ export class KDTree<T> {
     }
     private copyNodes(node: KDTreeNode<T> | null, dest: BalancedKDTreeNode<T>[]): void {
         if (node === null) return;
-        dest.push(new BalancedKDTreeNode(node.data, node.flags & 0xfff0));
-        this.copyNodes(node.loson, dest);
-        this.copyNodes(node.hison, dest);
+        dest.push(new BalancedKDTreeNode(node.getData(), node.getFlags()));
+        this.copyNodes(node.getLoson(), dest);
+        this.copyNodes(node.getHison(), dest);
     }
     private balanceRec(
         source: BalancedKDTreeNode<T>[],
@@ -202,7 +206,7 @@ export class KDTree<T> {
         const min = [Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE];
         const max = [-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE];
         for (let i = low; i <= high; ++i) {
-            const point = this.adapter.getKDPosition(nodes[i]!.data);
+            const point = this.adapter.getKDPosition(nodes[i]!.getData());
             for (let axis = 0; axis < 3; ++axis) {
                 const value = point.component(axis);
                 if (value < min[axis]!) min[axis] = value;
@@ -219,7 +223,7 @@ export class KDTree<T> {
         return axis;
     }
     private value(nodes: BalancedKDTreeNode<T>[], index: number, axis: number): number {
-        return this.adapter.getKDPosition(nodes[index]!.data).component(axis);
+        return this.adapter.getKDPosition(nodes[index]!.getData()).component(axis);
     }
     private swap(nodes: BalancedKDTreeNode<T>[], a: number, b: number): void {
         const temp = nodes[a]!;
@@ -277,6 +281,6 @@ export class KDTree<T> {
             Logger.reportMessage(this, Logger.ERROR, "KDTree::iterateNodes", "Cannot iterate unbalanced trees");
             return;
         }
-        for (let i = 0; i < this.balancedCount; ++i) visitor.visit(this.balanced![i]!.data);
+        for (let i = 0; i < this.balancedCount; ++i) visitor.visit(this.balanced![i]!.getData());
     }
 }

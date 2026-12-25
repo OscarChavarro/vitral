@@ -100,8 +100,8 @@ export class DoomBspLeafBoundary {
         let x = 0.0;
         let y = 0.0;
         for (const corner of this.corners) {
-            x += corner.x;
-            y += corner.y;
+            x += corner.x();
+            y += corner.y();
         }
         return new Vector2Dd(x / this.corners.length, y / this.corners.length);
     }
@@ -146,7 +146,7 @@ export class DoomBspLeafBoundary {
         if (length === 0.0) {
             return false;
         }
-        const cross = direction.x() * (point.y - origin.y()) - direction.y() * (point.x - origin.x());
+        const cross = direction.x() * (point.y() - origin.y()) - direction.y() * (point.x() - origin.x());
         return Math.abs(cross) / length <= DoomBspLeafBoundary.ON_LINE;
     }
 }

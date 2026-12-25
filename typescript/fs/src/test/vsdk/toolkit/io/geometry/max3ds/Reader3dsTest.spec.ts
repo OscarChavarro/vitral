@@ -372,8 +372,8 @@ describe("Reader3dsTest", () => {
         // Assert
         const labels = new Map<string, number>();
         for (const e of events) {
-            if (e.operation === PersistenceOperation.LABEL_START) {
-                labels.set(e.labelName!, (labels.get(e.labelName!) ?? 0) + 1);
+            if (e.getOperation() === PersistenceOperation.LABEL_START) {
+                labels.set(e.getLabelName()!, (labels.get(e.getLabelName()!) ?? 0) + 1);
             }
         }
         expect(scene.getSimpleBodies().size()).toBe(6);
@@ -398,11 +398,11 @@ describe("Reader3dsTest", () => {
             materialMapping: 7,
         });
         expect(labels.has("texCoords")).toBe(false);
-        expect(events.some((e) => e.operation === PersistenceOperation.SKIP)).toBe(true);
-        expect(events.some((e) => e.error !== null)).toBe(false);
+        expect(events.some((e) => e.getOperation() === PersistenceOperation.SKIP)).toBe(true);
+        expect(events.some((e) => e.getError() !== null)).toBe(false);
         const last = events[events.length - 1]!;
-        expect(last.operation).toBe(PersistenceOperation.CLOSE);
-        expect(last.offset).toBe(121492);
+        expect(last.getOperation()).toBe(PersistenceOperation.CLOSE);
+        expect(last.getOffset()).toBe(121492);
     });
 
     it("given_smallFile_when_readingMonitored_then_labelsNestEachChunk", () => {
@@ -413,12 +413,17 @@ describe("Reader3dsTest", () => {
             mesh(chunk(0x2100, word(1)), objectBlock("a", vertices(1), triangles([0, 0, 0], mapping("red", 0)))),
         );
         const source = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(file), (e) => {
-            if (e.operation === PersistenceOperation.LABEL_START) {
-                const depth = e.parentLabelId < 0 ? 0 : depths.get(e.parentLabelId)! + 1;
-                depths.set(e.labelId, depth);
-                const type = e.labelType!;
+            if (e.getOperation() === PersistenceOperation.LABEL_START) {
+                const depth = e.getParentLabelId() < 0 ? 0 : depths.get(e.getParentLabelId())! + 1;
+                depths.set(e.getLabelId(), depth);
+                const type = e.getLabelType()!;
                 labels.push(
-                    "  ".repeat(depth) + e.labelName + ":" + type.substring(type.lastIndexOf(".") + 1) + "@" + e.offset,
+                    "  ".repeat(depth) +
+                        e.getLabelName() +
+                        ":" +
+                        type.substring(type.lastIndexOf(".") + 1) +
+                        "@" +
+                        e.getOffset(),
                 );
             }
         });

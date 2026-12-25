@@ -46,7 +46,7 @@ class ImageDisplayPanel {
  */
 export class HtmlImageControlWindow {
   private readonly windowWidget: HtmlWindow;
-  statusMessage: HTMLElement | null = null;
+  private statusMessage: HTMLElement | null = null;
   private controlledImage: RGBImageUncompressed | null;
   private readonly workArea: ImageDisplayPanel;
   private readonly menubar: HtmlMenuBar;
@@ -65,10 +65,10 @@ export class HtmlImageControlWindow {
     const statusBar: HTMLElement = this.createStatusBar();
     this.workArea = new ImageDisplayPanel(this.controlledImage);
 
-    this.windowWidget.content.classList.add('scene-editor-image-window-content');
-    this.windowWidget.content.appendChild(this.workArea.element);
-    this.windowWidget.element.appendChild(statusBar);
-    this.windowWidget.setMenuBar(this.menubar.element);
+    this.windowWidget.getContent().classList.add('scene-editor-image-window-content');
+    this.windowWidget.getContent().appendChild(this.workArea.element);
+    this.windowWidget.getElement().appendChild(statusBar);
+    this.windowWidget.setMenuBar(this.menubar.getElement());
     this.windowWidget.addCloseListener((): void => this.menubar.dispose());
 
     this.windowWidget.setSize(640, 480);
@@ -102,5 +102,9 @@ export class HtmlImageControlWindow {
     panel.appendChild(this.statusMessage);
 
     return panel;
+  }
+
+  public getStatusMessage(): HTMLElement | null {
+    return this.statusMessage;
   }
 }

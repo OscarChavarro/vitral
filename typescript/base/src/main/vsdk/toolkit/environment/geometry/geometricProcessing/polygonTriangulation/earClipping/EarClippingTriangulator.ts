@@ -28,7 +28,7 @@ export class EarClippingTriangulator implements PolygonTriangulator {
 
         const triangulation = new PolygonTriangulation(input);
         for (const triangle of triangles) {
-            triangulation.addTriangle(triangle.point0, triangle.point1, triangle.point2);
+            triangulation.addTriangle(triangle.getPoint0(), triangle.getPoint1(), triangle.getPoint2());
         }
         _TriangulationBuilder.markEdges(triangulation, []);
         return triangulation;
@@ -90,8 +90,8 @@ export class EarClippingTriangulator implements PolygonTriangulator {
             const candidate = holes[i]![this.findRightmostVertexIndex(holes[i]!)]!;
             if (
                 vertex === null ||
-                candidate.x > vertex.x + this.EPSILON ||
-                (Math.abs(candidate.x - vertex.x) <= this.EPSILON && candidate.y < vertex.y)
+                candidate.getX() > vertex.getX() + this.EPSILON ||
+                (Math.abs(candidate.getX() - vertex.getX()) <= this.EPSILON && candidate.getY() < vertex.getY())
             ) {
                 vertex = candidate;
                 best = i;
@@ -132,8 +132,8 @@ export class EarClippingTriangulator implements PolygonTriangulator {
             if (!this.startsInsidePolygon(polygon, i, a)) continue;
             if (this.segmentCrossesBoundary(a, b, polygon, i, hole, h)) continue;
             if (remaining.some((other) => this.segmentCrossesAnyEdge(a, b, other, -1))) continue;
-            const x = (a.x + b.x) / 2,
-                y = (a.y + b.y) / 2;
+            const x = (a.getX() + b.getX()) / 2,
+                y = (a.getY() + b.getY()) / 2;
             if (!_FilledRegionFinder.containsPoint(polygon, x, y) || _FilledRegionFinder.containsPoint(hole, x, y))
                 continue;
             const d = this.squaredDistance(a, b);
@@ -184,13 +184,13 @@ export class EarClippingTriangulator implements PolygonTriangulator {
             if (
                 !_FilledRegionFinder.samePoint(a, start) &&
                 !_FilledRegionFinder.samePoint(b, start) &&
-                _FilledRegionFinder.pointOnSegment(start.x, start.y, a, b)
+                _FilledRegionFinder.pointOnSegment(start.getX(), start.getY(), a, b)
             )
                 return true;
             if (
                 allowed >= 0 &&
-                (start.originalIndex === boundary[allowed]!.originalIndex ||
-                    end.originalIndex === boundary[allowed]!.originalIndex)
+                (start.getOriginalIndex() === boundary[allowed]!.getOriginalIndex() ||
+                    end.getOriginalIndex() === boundary[allowed]!.getOriginalIndex())
             )
                 continue;
             if (this.segmentsIntersectProperly(a, b, start, end)) return true;
@@ -229,9 +229,9 @@ export class EarClippingTriangulator implements PolygonTriangulator {
                 if (contains) continue;
                 output.push(
                     new EarClippingTriangulator.Triangle(
-                        previous.originalIndex,
-                        current.originalIndex,
-                        next.originalIndex,
+                        previous.getOriginalIndex(),
+                        current.getOriginalIndex(),
+                        next.getOriginalIndex(),
                     ),
                 );
                 work.splice(i, 1);
@@ -248,9 +248,9 @@ export class EarClippingTriangulator implements PolygonTriangulator {
         ) {
             output.push(
                 new EarClippingTriangulator.Triangle(
-                    work[0]!.originalIndex,
-                    work[1]!.originalIndex,
-                    work[2]!.originalIndex,
+                    work[0]!.getOriginalIndex(),
+                    work[1]!.getOriginalIndex(),
+                    work[2]!.getOriginalIndex(),
                 ),
             );
             return true;
@@ -260,9 +260,9 @@ export class EarClippingTriangulator implements PolygonTriangulator {
 
     private static hasRepeatedVertex(a: _IndexedVertex, b: _IndexedVertex, c: _IndexedVertex): boolean {
         return (
-            a.originalIndex === b.originalIndex ||
-            b.originalIndex === c.originalIndex ||
-            a.originalIndex === c.originalIndex
+            a.getOriginalIndex() === b.getOriginalIndex() ||
+            b.getOriginalIndex() === c.getOriginalIndex() ||
+            a.getOriginalIndex() === c.getOriginalIndex()
         );
     }
 
@@ -288,8 +288,9 @@ export class EarClippingTriangulator implements PolygonTriangulator {
         let best = 0;
         for (let i = 1; i < contour.length; i++)
             if (
-                contour[i]!.x > contour[best]!.x + this.EPSILON ||
-                (Math.abs(contour[i]!.x - contour[best]!.x) <= this.EPSILON && contour[i]!.y < contour[best]!.y)
+                contour[i]!.getX() > contour[best]!.getX() + this.EPSILON ||
+                (Math.abs(contour[i]!.getX() - contour[best]!.getX()) <= this.EPSILON &&
+                    contour[i]!.getY() < contour[best]!.getY())
             )
                 best = i;
         return best;
@@ -317,12 +318,12 @@ export class EarClippingTriangulator implements PolygonTriangulator {
     }
 
     private static cross(a: _IndexedVertex, b: _IndexedVertex, c: _IndexedVertex): number {
-        return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+        return (b.getX() - a.getX()) * (c.getY() - a.getY()) - (b.getY() - a.getY()) * (c.getX() - a.getX());
     }
 
     private static squaredDistance(a: _IndexedVertex, b: _IndexedVertex): number {
-        const x = a.x - b.x,
-            y = a.y - b.y;
+        const x = a.getX() - b.getX(),
+            y = a.getY() - b.getY();
         return x * x + y * y;
     }
 
@@ -344,7 +345,10 @@ export class EarClippingTriangulator implements PolygonTriangulator {
             ca = this.cross(c, d, a),
             cb = this.cross(c, d, b);
         if ([ac, ad, ca, cb].every((x) => Math.abs(x) <= this.EPSILON))
-            return this.rangesOverlap(a.x, b.x, c.x, d.x) && this.rangesOverlap(a.y, b.y, c.y, d.y);
+            return (
+                this.rangesOverlap(a.getX(), b.getX(), c.getX(), d.getX()) &&
+                this.rangesOverlap(a.getY(), b.getY(), c.getY(), d.getY())
+            );
         return (
             ((ac > this.EPSILON && ad < -this.EPSILON) || (ac < -this.EPSILON && ad > this.EPSILON)) &&
             ((ca > this.EPSILON && cb < -this.EPSILON) || (ca < -this.EPSILON && cb > this.EPSILON))
@@ -366,9 +370,21 @@ export namespace EarClippingTriangulator {
     */
     export class Triangle {
         public constructor(
-            public readonly point0: number,
-            public readonly point1: number,
-            public readonly point2: number,
+            private readonly point0: number,
+            private readonly point1: number,
+            private readonly point2: number,
         ) {}
+
+        public getPoint0(): number {
+            return this.point0;
+        }
+
+        public getPoint1(): number {
+            return this.point1;
+        }
+
+        public getPoint2(): number {
+            return this.point2;
+        }
     }
 }

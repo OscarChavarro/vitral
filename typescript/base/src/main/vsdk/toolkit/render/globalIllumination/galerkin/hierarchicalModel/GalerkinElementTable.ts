@@ -456,9 +456,9 @@ export class GalerkinElementTable {
     }
 
     private static copyColor(cells: Float64Array, offset: number, value: ColorRgbMutable): void {
-        const r = value.red;
-        const g = value.green;
-        const b = value.blue;
+        const r = value.getRed();
+        const g = value.getGreen();
+        const b = value.getBlue();
         cells[offset] = r;
         cells[offset + 1] = g;
         cells[offset + 2] = b;

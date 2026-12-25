@@ -48,15 +48,15 @@ describe("SetIntersectorContactsTest", () => {
         expect(found.sonvb().size()).toBe(vertexOfBOnFace);
         for (i = 0; i < found.sonvv().size(); i++) {
             const contact = found.sonvv().get(i)!;
-            vertices.add(contact.va);
-            vertices.add(contact.vb);
-            expect(contact.va!.position).toEqual(contact.vb!.position);
+            vertices.add(contact.getVa());
+            vertices.add(contact.getVb());
+            expect(contact.getVa()!.getPosition()).toEqual(contact.getVb()!.getPosition());
         }
         for (i = 0; i < found.sonva().size(); i++) {
-            vertices.add(found.sonva().get(i)!.v);
+            vertices.add(found.sonva().get(i)!.getV());
         }
         for (i = 0; i < found.sonvb().size(); i++) {
-            vertices.add(found.sonvb().get(i)!.v);
+            vertices.add(found.sonvb().get(i)!.getV());
         }
         expect(vertices.size).toBe(2 * vertexVertex + vertexOfAOnFace + vertexOfBOnFace);
     }

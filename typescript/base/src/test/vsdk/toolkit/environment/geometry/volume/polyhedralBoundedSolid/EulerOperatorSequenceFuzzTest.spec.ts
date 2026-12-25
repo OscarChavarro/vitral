@@ -70,11 +70,14 @@ describe("EulerOperatorSequenceFuzzTest", () => {
             if (vertexId >= 0) {
                 // lkev removes the starting vertex of its first argument:
                 // the vertex lmev made, along the edge lmev made.
-                const he = edge.rightHalf!.startingVertex.id === vertexId ? edge.rightHalf! : edge.leftHalf!;
+                const he =
+                    edge.getRightHalf()!.getStartingVertex().getId() === vertexId
+                        ? edge.getRightHalf()!
+                        : edge.getLeftHalf()!;
                 PolyhedralBoundedSolidEulerOperators.lkev(solid, he, he.mirrorHalfEdge());
                 label += " lkev";
             } else {
-                PolyhedralBoundedSolidEulerOperators.lkef(solid, edge.rightHalf!, edge.leftHalf!);
+                PolyhedralBoundedSolidEulerOperators.lkef(solid, edge.getRightHalf()!, edge.getLeftHalf()!);
                 label += " lkef";
             }
             assertInvariants(label, solid, before, volume);
@@ -109,9 +112,9 @@ describe("EulerOperatorSequenceFuzzTest", () => {
     /** Splits a random edge at a point inside it; returns the new vertex id. */
     function splitRandomEdge(solid: PolyhedralBoundedSolid, random: Random): number {
         const edge = solid.getEdgesList().get(random.nextInt(solid.getEdgesList().size()))!;
-        const he = edge.rightHalf!;
-        const a = he.startingVertex.position;
-        const b = he.next()!.startingVertex.position;
+        const he = edge.getRightHalf()!;
+        const a = he.getStartingVertex().getPosition();
+        const b = he.next()!.getStartingVertex().getPosition();
         const t = 0.3 + 0.4 * random.nextDouble();
         const id = solid.getMaxVertexId() + 1;
         PolyhedralBoundedSolidEulerOperators.lmev(
@@ -133,10 +136,10 @@ describe("EulerOperatorSequenceFuzzTest", () => {
     */
     function splitRandomFace(solid: PolyhedralBoundedSolid, random: Random): _PolyhedralBoundedSolidEdge | null {
         const face = solid.getPolygonsList().get(random.nextInt(solid.getPolygonsList().size()))!;
-        if (face.boundariesList.size() !== 1) {
+        if (face.getBoundariesList().size() !== 1) {
             return null;
         }
-        const start = face.boundariesList.get(0)!.boundaryStartHalfEdge!;
+        const start = face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
         let count = 0;
         let he = start;
         do {
@@ -163,7 +166,9 @@ describe("EulerOperatorSequenceFuzzTest", () => {
                 solid.getMaxFaceId() + 1,
             )!;
             expect(solid.getPolygonsList().size()).toBe(faceCount + 1);
-            return made.boundariesList.get(0)!.boundaryStartHalfEdge!.parentEdge === null ? null : newestEdge(solid);
+            return made.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!.getParentEdge() === null
+                ? null
+                : newestEdge(solid);
         }
         return null;
     }
@@ -179,16 +184,16 @@ describe("EulerOperatorSequenceFuzzTest", () => {
     the loop lies inside it or on its border.
     */
     function isEar(he: _PolyhedralBoundedSolidHalfEdge, normal: Vector3Dd): boolean {
-        const a = he.startingVertex.position;
-        const b = he.next()!.startingVertex.position;
-        const c = he.next()!.next()!.startingVertex.position;
+        const a = he.getStartingVertex().getPosition();
+        const b = he.next()!.getStartingVertex().getPosition();
+        const c = he.next()!.next()!.getStartingVertex().getPosition();
         const size = b.subtract(a).length() * c.subtract(b).length();
         if (b.subtract(a).crossProduct(c.subtract(b)).dotProduct(normal) <= 1.0e-6 * size) {
             return false;
         }
         let other = he.next()!.next()!.next()!;
         while (other !== he) {
-            const p = other.startingVertex.position;
+            const p = other.getStartingVertex().getPosition();
             if (
                 side(a, b, p, normal) >= -1.0e-9 * size &&
                 side(b, c, p, normal) >= -1.0e-9 * size &&

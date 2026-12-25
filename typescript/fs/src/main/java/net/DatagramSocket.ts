@@ -46,11 +46,11 @@ export class DatagramSocket implements Closeable {
             throw new IllegalArgumentException("port out of range:" + port);
         }
         this.handle = new _DatagramSocketHandle();
-        this.handle.operationLock.lock();
+        this.handle.getOperationLock().lock();
         // As in Java, broadcast is enabled by default
         this.handle.setBroadcast(true);
         const error: number = this.handle.bind(InetAddress.getByAddress([0, 0, 0, 0]), port);
-        this.handle.operationLock.unlock();
+        this.handle.getOperationLock().unlock();
         if (error !== 0) {
             this.close();
             throw new BindException(_DatagramSocketHandle.messageOf(error));
@@ -76,14 +76,14 @@ export class DatagramSocket implements Closeable {
         }
 
         let error = 0;
-        this.handle.operationLock.lock();
+        this.handle.getOperationLock().lock();
         // Another thread may have closed it
         const usable = !this.isClosed();
         if (usable) {
             const data: Uint8Array = packet.getData().subarray(packet.getOffset(), packet.getOffset() + length);
             error = this.handle.send(data, address, packet.getPort());
         }
-        this.handle.operationLock.unlock();
+        this.handle.getOperationLock().unlock();
 
         if (!usable) {
             throw new SocketException("Socket closed");
@@ -99,19 +99,19 @@ export class DatagramSocket implements Closeable {
     @throws SocketException if the socket is closed, also while it waits
     */
     public receive(packet: DatagramPacket): void {
-        this.handle.lock.lock();
+        this.handle.getLock().lock();
         while (!this.isClosed() && !this.handle.hasDatagram()) {
-            this.handle.arrived.await();
+            this.handle.getArrived().await();
         }
         if (this.isClosed()) {
-            this.handle.lock.unlock();
+            this.handle.getLock().unlock();
             throw new SocketException("Socket closed");
         }
         const room: Uint8Array = packet
             .getData()
             .subarray(packet.getOffset(), packet.getOffset() + packet._getBufferLength());
         const datagram = this.handle.takeDatagram(room);
-        this.handle.lock.unlock();
+        this.handle.getLock().unlock();
 
         packet._setReceived(datagram.length, datagram.address, datagram.port);
     }

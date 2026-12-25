@@ -121,7 +121,7 @@ export class Md2FrameBuilder {
     @return the triangles of its current pose, or null if it has no frames
     */
     public static buildFrame(mesh: Md2Mesh | null): Md2FrameBuilderFrame | null {
-        if (mesh === null || mesh.frameVertices.length === 0 || mesh.frameNormalIndices.length === 0) {
+        if (mesh === null || mesh.getFrameVertices().length === 0 || mesh.getFrameNormalIndices().length === 0) {
             return null;
         }
         const selection = Md2FrameBuilder.selectFrames(mesh);
@@ -129,18 +129,18 @@ export class Md2FrameBuilder {
         const nextFrame = Math.trunc(selection[1]!);
         const t = selection[2]!;
         const ip = new Md2FrameBuilderInterpolation(
-            mesh.frameVertices[frame]!,
-            mesh.frameVertices[nextFrame]!,
-            mesh.frameNormalIndices[frame]!,
-            mesh.frameNormalIndices[nextFrame]!,
+            mesh.getFrameVertices()[frame]!,
+            mesh.getFrameVertices()[nextFrame]!,
+            mesh.getFrameNormalIndices()[frame]!,
+            mesh.getFrameNormalIndices()[nextFrame]!,
             t,
             Md2FrameBuilder.countVertices(mesh),
         );
 
-        if (mesh.glCmdVertIndexStrip.length !== 0 || mesh.glCmdVertIndexFan.length !== 0) {
-            for (let i = 0; i < mesh.glCmdVertIndexStrip.length; i++) {
-                const strip = mesh.glCmdVertIndexStrip[i]!;
-                const uv = mesh.glCmdTexCoordsStrip[i]!;
+        if (mesh.getGlCmdVertIndexStrip().length !== 0 || mesh.getGlCmdVertIndexFan().length !== 0) {
+            for (let i = 0; i < mesh.getGlCmdVertIndexStrip().length; i++) {
+                const strip = mesh.getGlCmdVertIndexStrip()[i]!;
+                const uv = mesh.getGlCmdTexCoordsStrip()[i]!;
                 for (let j = 2; j < strip.length; j++) {
                     // Every other triangle of a strip is turned around
                     const ia = (j & 1) === 0 ? j - 2 : j - 1;
@@ -150,9 +150,9 @@ export class Md2FrameBuilder {
                     ip.add(strip[j]!, uv[j * 2]!, uv[j * 2 + 1]!);
                 }
             }
-            for (let i = 0; i < mesh.glCmdVertIndexFan.length; i++) {
-                const fan = mesh.glCmdVertIndexFan[i]!;
-                const uv = mesh.glCmdTexCoordsFan[i]!;
+            for (let i = 0; i < mesh.getGlCmdVertIndexFan().length; i++) {
+                const fan = mesh.getGlCmdVertIndexFan()[i]!;
+                const uv = mesh.getGlCmdTexCoordsFan()[i]!;
                 for (let j = 2; j < fan.length; j++) {
                     ip.add(fan[0]!, uv[0]!, uv[1]!);
                     ip.add(fan[j - 1]!, uv[(j - 1) * 2]!, uv[(j - 1) * 2 + 1]!);
@@ -160,11 +160,11 @@ export class Md2FrameBuilder {
                 }
             }
         } else {
-            for (let i = 0; i < mesh.numTriangles; i++) {
+            for (let i = 0; i < mesh.getNumTriangles(); i++) {
                 for (let j = 0; j < 3; j++) {
-                    const vIndex = mesh.triangles![i * 2]![j]!;
-                    const tIndex = mesh.triangles![i * 2 + 1]![j]!;
-                    ip.add(vIndex, mesh.texCoords![tIndex * 2]!, mesh.texCoords![tIndex * 2 + 1]!);
+                    const vIndex = mesh.getTriangles()![i * 2]![j]!;
+                    const tIndex = mesh.getTriangles()![i * 2 + 1]![j]!;
+                    ip.add(vIndex, mesh.getTexCoords()![tIndex * 2]!, mesh.getTexCoords()![tIndex * 2 + 1]!);
                 }
             }
         }
@@ -177,16 +177,16 @@ export class Md2FrameBuilder {
     private static countVertices(mesh: Md2Mesh): number {
         let count = 0;
 
-        if (mesh.glCmdVertIndexStrip.length !== 0 || mesh.glCmdVertIndexFan.length !== 0) {
-            for (const strip of mesh.glCmdVertIndexStrip) {
+        if (mesh.getGlCmdVertIndexStrip().length !== 0 || mesh.getGlCmdVertIndexFan().length !== 0) {
+            for (const strip of mesh.getGlCmdVertIndexStrip()) {
                 count += Math.max(0, strip.length - 2) * 3;
             }
-            for (const fan of mesh.glCmdVertIndexFan) {
+            for (const fan of mesh.getGlCmdVertIndexFan()) {
                 count += Math.max(0, fan.length - 2) * 3;
             }
             return count;
         }
-        return mesh.numTriangles * 3;
+        return mesh.getNumTriangles() * 3;
     }
 }
 

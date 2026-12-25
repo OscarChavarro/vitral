@@ -95,7 +95,7 @@ function featuredOccluded(mInv: Matrix4x4d, eye: Vector3Dd, target: Vector3Dd): 
 function faceFrontSign(solid: PolyhedralBoundedSolid, m: Matrix4x4d, eye: Vector3Dd, faceId: number): number {
     let face: _PolyhedralBoundedSolidFace | null = null;
     for (let i = 0; i < solid.getPolygonsList().size(); i++) {
-        if (solid.getPolygonsList().get(i).id === faceId) {
+        if (solid.getPolygonsList().get(i).getId() === faceId) {
             face = solid.getPolygonsList().get(i);
             break;
         }
@@ -134,7 +134,10 @@ const MANT1986_PROFILE: number[][] = [
 ];
 
 function edgePointOccluded(mInv: Matrix4x4d, eye: Vector3Dd, e: HiddenLineRenderer.AppelEdgeDump, t: number): boolean {
-    const p: Vector3Dd = e.start!.multiply(1.0 - t).add(e.end!.multiply(t));
+    const p: Vector3Dd = e
+        .getStart()!
+        .multiply(1.0 - t)
+        .add(e.getEnd()!.multiply(t));
     const d: Vector3Dd = p.subtract(eye);
     const n = 3000;
     for (let i = 1; i < n; i++) {
@@ -282,18 +285,18 @@ function pointSegmentDistance2D(px: number, py: number, ax: number, ay: number, 
 
 function transformedOuterLoop(face: _PolyhedralBoundedSolidFace, m: Matrix4x4d): ArrayList<Vector3Dd> {
     const poly: ArrayList<Vector3Dd> = new ArrayList<Vector3Dd>();
-    if (face.boundariesList.size() === 0) {
+    if (face.getBoundariesList().size() === 0) {
         return poly;
     }
-    const loop: _PolyhedralBoundedSolidLoop | null = face.boundariesList.get(0);
-    if (loop === null || loop.boundaryStartHalfEdge === null) {
+    const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(0);
+    if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
         return poly;
     }
-    let he: _PolyhedralBoundedSolidHalfEdge | null = loop.boundaryStartHalfEdge;
+    let he: _PolyhedralBoundedSolidHalfEdge | null = loop.getBoundaryStartHalfEdge()!;
     const start: _PolyhedralBoundedSolidHalfEdge = he;
     do {
-        if (he.startingVertex !== null) {
-            poly.add(m.multiply(he.startingVertex.position));
+        if (he.getStartingVertex() !== null) {
+            poly.add(m.multiply(he.getStartingVertex().getPosition()));
         }
         he = he.next();
     } while (he !== null && he !== start);
@@ -426,14 +429,14 @@ function naiveQi(solid: PolyhedralBoundedSolid, eye: Vector3Dd, target: Vector3D
 }
 
 function oracleFirstVertex(face: _PolyhedralBoundedSolidFace): Vector3Dd | null {
-    for (let i = 0; i < face.boundariesList.size(); i++) {
-        const loop: _PolyhedralBoundedSolidLoop | null = face.boundariesList.get(i);
+    for (let i = 0; i < face.getBoundariesList().size(); i++) {
+        const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(i);
         if (
             loop !== null &&
-            loop.boundaryStartHalfEdge !== null &&
-            loop.boundaryStartHalfEdge.startingVertex !== null
+            loop.getBoundaryStartHalfEdge() !== null &&
+            loop.getBoundaryStartHalfEdge()!.getStartingVertex() !== null
         ) {
-            return loop.boundaryStartHalfEdge.startingVertex.position;
+            return loop.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
         }
     }
     return null;
@@ -448,22 +451,22 @@ function oraclePointInFace(face: _PolyhedralBoundedSolidFace, n: Vector3Dd, p: V
     const pv: number = oracleProj(p, drop, false);
     let inside = false;
 
-    for (let i = 0; i < face.boundariesList.size(); i++) {
-        const loop: _PolyhedralBoundedSolidLoop | null = face.boundariesList.get(i);
-        if (loop === null || loop.boundaryStartHalfEdge === null) {
+    for (let i = 0; i < face.getBoundariesList().size(); i++) {
+        const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(i);
+        if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
             continue;
         }
-        let he: _PolyhedralBoundedSolidHalfEdge = loop.boundaryStartHalfEdge;
+        let he: _PolyhedralBoundedSolidHalfEdge = loop.getBoundaryStartHalfEdge()!;
         const start: _PolyhedralBoundedSolidHalfEdge = he;
         do {
             const nx: _PolyhedralBoundedSolidHalfEdge | null = he.next();
             if (nx === null) {
                 break;
             }
-            const au: number = oracleProj(he.startingVertex.position, drop, true);
-            const av: number = oracleProj(he.startingVertex.position, drop, false);
-            const bu: number = oracleProj(nx.startingVertex.position, drop, true);
-            const bv: number = oracleProj(nx.startingVertex.position, drop, false);
+            const au: number = oracleProj(he.getStartingVertex().getPosition(), drop, true);
+            const av: number = oracleProj(he.getStartingVertex().getPosition(), drop, false);
+            const bu: number = oracleProj(nx.getStartingVertex().getPosition(), drop, true);
+            const bv: number = oracleProj(nx.getStartingVertex().getPosition(), drop, false);
             if (av > pv !== bv > pv) {
                 const uAtP: number = au + ((pv - av) / (bv - av)) * (bu - au);
                 if (pu < uAtP) {
@@ -564,8 +567,12 @@ function isEdgeEndpointPairPresentInBody(
 ): boolean {
     for (let i = 0; i < solid.getEdgesList().size(); i++) {
         const edge: _PolyhedralBoundedSolidEdge = solid.getEdgesList().get(i);
-        const edgeStart: Vector3Dd = body.getTransformationMatrix().multiply(edge.leftHalf!.startingVertex.position);
-        const edgeEnd: Vector3Dd = body.getTransformationMatrix().multiply(edge.rightHalf!.startingVertex.position);
+        const edgeStart: Vector3Dd = body
+            .getTransformationMatrix()
+            .multiply(edge.getLeftHalf()!.getStartingVertex().getPosition());
+        const edgeEnd: Vector3Dd = body
+            .getTransformationMatrix()
+            .multiply(edge.getRightHalf()!.getStartingVertex().getPosition());
         if (sameSegment(start, end, edgeStart, edgeEnd)) {
             return true;
         }
@@ -651,22 +658,22 @@ describe("HiddenLineRendererTest", () => {
         );
 
         // Assert
-        for (let i = 0; i < dump.edges.size(); i++) {
-            const edge: HiddenLineRenderer.AppelEdgeDump = dump.edges.get(i);
-            for (let j = 0; j < edge.segments.size(); j++) {
-                const segment: HiddenLineRenderer.AppelSegmentDump = edge.segments.get(j);
-                const classifiedVisible: boolean = "visible" === segment.classification;
-                const unoccluded: boolean = segment.midpointQuantitativeInvisibility === 0;
+        for (let i = 0; i < dump.getEdges().size(); i++) {
+            const edge: HiddenLineRenderer.AppelEdgeDump = dump.getEdges().get(i);
+            for (let j = 0; j < edge.getSegments().size(); j++) {
+                const segment: HiddenLineRenderer.AppelSegmentDump = edge.getSegments().get(j);
+                const classifiedVisible: boolean = "visible" === segment.getClassification();
+                const unoccluded: boolean = segment.getMidpointQuantitativeInvisibility() === 0;
                 expect(
                     classifiedVisible,
                     "Segment of edge " +
-                        edge.edgeIndex +
+                        edge.getEdgeIndex() +
                         " (type=" +
-                        edge.edgeTypeName +
+                        edge.getEdgeTypeName() +
                         ") classified '" +
-                        segment.classification +
+                        segment.getClassification() +
                         "' but midpoint QI is " +
-                        segment.midpointQuantitativeInvisibility +
+                        segment.getMidpointQuantitativeInvisibility() +
                         "; classification must agree with QI",
                 ).toBe(unoccluded);
             }
@@ -689,10 +696,10 @@ describe("HiddenLineRendererTest", () => {
         );
 
         // Assert
-        for (let i = 0; i < dump.edges.size(); i++) {
-            const edge: HiddenLineRenderer.AppelEdgeDump = dump.edges.get(i);
+        for (let i = 0; i < dump.getEdges().size(); i++) {
+            const edge: HiddenLineRenderer.AppelEdgeDump = dump.getEdges().get(i);
             expect(
-                isEdgeEndpointPairPresentInBody(solid, body, edge.start!, edge.end!),
+                isEdgeEndpointPairPresentInBody(solid, body, edge.getStart()!, edge.getEnd()!),
                 "Dumped edge endpoints must stay on transformed solid edges",
             ).toBe(true);
         }
@@ -730,31 +737,31 @@ describe("HiddenLineRendererTest", () => {
         const eye: Vector3Dd = camera.getPosition();
 
         // Action / Assert
-        for (let i = 0; i < dump.edges.size(); i++) {
-            const edge: HiddenLineRenderer.AppelEdgeDump = dump.edges.get(i);
-            for (let j = 0; j < edge.segments.size(); j++) {
-                const segment: HiddenLineRenderer.AppelSegmentDump = edge.segments.get(j);
-                const oracle: number = independentStableQiJittered(solid, eye, segment.midpoint!);
+        for (let i = 0; i < dump.getEdges().size(); i++) {
+            const edge: HiddenLineRenderer.AppelEdgeDump = dump.getEdges().get(i);
+            for (let j = 0; j < edge.getSegments().size(); j++) {
+                const segment: HiddenLineRenderer.AppelSegmentDump = edge.getSegments().get(j);
+                const oracle: number = independentStableQiJittered(solid, eye, segment.getMidpoint()!);
                 if (oracle < 0) {
                     // Oracle itself unstable here (true silhouette grazing):
                     // the point is geometrically ambiguous, so skip it.
                     continue;
                 }
-                const classifiedVisible: boolean = "visible" === segment.classification;
+                const classifiedVisible: boolean = "visible" === segment.getClassification();
                 expect(
                     classifiedVisible,
                     "Edge " +
-                        edge.edgeIndex +
+                        edge.getEdgeIndex() +
                         " segment classified '" +
-                        segment.classification +
+                        segment.getClassification() +
                         "' but independent ray oracle QI is " +
                         oracle +
                         " at midpoint (" +
-                        f(segment.midpoint!.x(), 4) +
+                        f(segment.getMidpoint()!.x(), 4) +
                         "," +
-                        f(segment.midpoint!.y(), 4) +
+                        f(segment.getMidpoint()!.y(), 4) +
                         "," +
-                        f(segment.midpoint!.z(), 4) +
+                        f(segment.getMidpoint()!.z(), 4) +
                         ")",
                 ).toBe(oracle === 0);
             }
@@ -795,37 +802,37 @@ describe("HiddenLineRendererTest", () => {
                 new Calligraphic2DBuffer(),
             );
 
-            for (let i = 0; i < dump.edges.size(); i++) {
-                const edge: HiddenLineRenderer.AppelEdgeDump = dump.edges.get(i);
-                for (let j = 0; j < edge.segments.size(); j++) {
-                    const segment: HiddenLineRenderer.AppelSegmentDump = edge.segments.get(j);
-                    const oracle: number = independentStableQi(solid, body, eye, segment.midpoint!);
+            for (let i = 0; i < dump.getEdges().size(); i++) {
+                const edge: HiddenLineRenderer.AppelEdgeDump = dump.getEdges().get(i);
+                for (let j = 0; j < edge.getSegments().size(); j++) {
+                    const segment: HiddenLineRenderer.AppelSegmentDump = edge.getSegments().get(j);
+                    const oracle: number = independentStableQi(solid, body, eye, segment.getMidpoint()!);
                     if (oracle < 0) {
                         continue;
                     }
-                    const classifiedVisible: boolean = "visible" === segment.classification;
+                    const classifiedVisible: boolean = "visible" === segment.getClassification();
                     if (classifiedVisible !== (oracle === 0)) {
                         disagreements +=
                             "angle=" +
                             f(anglesDeg[a]!, 0) +
                             " edge=" +
-                            edge.edgeIndex +
+                            edge.getEdgeIndex() +
                             " type=" +
-                            edge.edgeTypeName +
+                            edge.getEdgeTypeName() +
                             " seg=" +
                             j +
                             " class=" +
-                            segment.classification +
+                            segment.getClassification() +
                             " oracleQI=" +
                             oracle +
                             " rendererQI=" +
-                            segment.midpointQuantitativeInvisibility +
+                            segment.getMidpointQuantitativeInvisibility() +
                             " mid=(" +
-                            f(segment.midpoint!.x(), 3) +
+                            f(segment.getMidpoint()!.x(), 3) +
                             "," +
-                            f(segment.midpoint!.y(), 3) +
+                            f(segment.getMidpoint()!.y(), 3) +
                             "," +
-                            f(segment.midpoint!.z(), 3) +
+                            f(segment.getMidpoint()!.z(), 3) +
                             ")\n";
                     }
                 }
@@ -869,27 +876,36 @@ describe("HiddenLineRendererTest", () => {
 
         let bad = "";
         let edge: HiddenLineRenderer.AppelEdgeDump | null = null;
-        for (let i = 0; i < dump.edges.size(); i++) {
-            if (dump.edges.get(i).edgeIndex === 31) {
-                edge = dump.edges.get(i);
+        for (let i = 0; i < dump.getEdges().size(); i++) {
+            if (dump.getEdges().get(i).getEdgeIndex() === 31) {
+                edge = dump.getEdges().get(i);
             }
         }
         const samples = 30;
         const band: number = 1.5 / samples;
         for (let k = 1; k < samples; k++) {
             const t: number = k / samples;
-            const p: Vector3Dd = edge!.start!.multiply(1 - t).add(edge!.end!.multiply(t));
+            const p: Vector3Dd = edge!
+                .getStart()!
+                .multiply(1 - t)
+                .add(edge!.getEnd()!.multiply(t));
             const occ: boolean = featuredOccluded(mInv, eye, p);
-            const pa: Vector3Dd = edge!.start!.multiply(1 - (t - band)).add(edge!.end!.multiply(t - band));
-            const pb: Vector3Dd = edge!.start!.multiply(1 - (t + band)).add(edge!.end!.multiply(t + band));
+            const pa: Vector3Dd = edge!
+                .getStart()!
+                .multiply(1 - (t - band))
+                .add(edge!.getEnd()!.multiply(t - band));
+            const pb: Vector3Dd = edge!
+                .getStart()!
+                .multiply(1 - (t + band))
+                .add(edge!.getEnd()!.multiply(t + band));
             if (featuredOccluded(mInv, eye, pa) !== occ || featuredOccluded(mInv, eye, pb) !== occ) {
                 continue;
             }
             let cls: string | null = null;
-            for (let j = 0; j < edge!.segments.size(); j++) {
-                const sd: HiddenLineRenderer.AppelSegmentDump = edge!.segments.get(j);
-                if (t >= sd.tStart - 1e-9 && t <= sd.tEnd + 1e-9) {
-                    cls = sd.classification;
+            for (let j = 0; j < edge!.getSegments().size(); j++) {
+                const sd: HiddenLineRenderer.AppelSegmentDump = edge!.getSegments().get(j);
+                if (t >= sd.getTStart() - 1e-9 && t <= sd.getTEnd() + 1e-9) {
+                    cls = sd.getClassification();
                     break;
                 }
             }
@@ -959,8 +975,8 @@ describe("HiddenLineRendererTest", () => {
                 new Calligraphic2DBuffer(),
             );
 
-            for (let ei = 0; ei < dump.edges.size(); ei++) {
-                const e: HiddenLineRenderer.AppelEdgeDump = dump.edges.get(ei);
+            for (let ei = 0; ei < dump.getEdges().size(); ei++) {
+                const e: HiddenLineRenderer.AppelEdgeDump = dump.getEdges().get(ei);
                 const samples = 40;
                 const band: number = 1.5 / samples;
                 for (let k = 1; k < samples; k++) {
@@ -973,10 +989,10 @@ describe("HiddenLineRendererTest", () => {
                         continue;
                     }
                     let cls: string | null = null;
-                    for (let j = 0; j < e.segments.size(); j++) {
-                        const sd: HiddenLineRenderer.AppelSegmentDump = e.segments.get(j);
-                        if (t >= sd.tStart - 1e-9 && t <= sd.tEnd + 1e-9) {
-                            cls = sd.classification;
+                    for (let j = 0; j < e.getSegments().size(); j++) {
+                        const sd: HiddenLineRenderer.AppelSegmentDump = e.getSegments().get(j);
+                        if (t >= sd.getTStart() - 1e-9 && t <= sd.getTEnd() + 1e-9) {
+                            cls = sd.getClassification();
                             break;
                         }
                     }
@@ -988,7 +1004,7 @@ describe("HiddenLineRendererTest", () => {
                             "," +
                             r[1] +
                             ") edge=" +
-                            e.edgeIndex +
+                            e.getEdgeIndex() +
                             " t=" +
                             f(t, 3) +
                             " truth=" +
@@ -1057,32 +1073,32 @@ describe("HiddenLineRendererTest", () => {
                 new Calligraphic2DBuffer(),
             );
 
-            for (let i = 0; i < dump.edges.size(); i++) {
-                const e: HiddenLineRenderer.AppelEdgeDump = dump.edges.get(i);
-                const signA: number = faceFrontSign(solid, m, eye, e.face1Id);
-                const signB: number = faceFrontSign(solid, m, eye, e.face2Id);
+            for (let i = 0; i < dump.getEdges().size(); i++) {
+                const e: HiddenLineRenderer.AppelEdgeDump = dump.getEdges().get(i);
+                const signA: number = faceFrontSign(solid, m, eye, e.getFace1Id());
+                const signB: number = faceFrontSign(solid, m, eye, e.getFace2Id());
                 if (signA === 0 || signB === 0) {
                     continue; // near-silhouette face: ambiguous, skip
                 }
                 const frontA: boolean = signA > 0;
                 const frontB: boolean = signB > 0;
                 const expected: string = frontA && frontB ? "visible" : frontA || frontB ? "contour" : "hidden";
-                if (expected !== e.edgeTypeName) {
+                if (expected !== e.getEdgeTypeName()) {
                     bad +=
                         "rot(" +
                         rotations[a]![0] +
                         "," +
                         rotations[a]![1] +
                         ") edge=" +
-                        e.edgeIndex +
+                        e.getEdgeIndex() +
                         " faces=[" +
-                        e.face1Id +
+                        e.getFace1Id() +
                         "," +
-                        e.face2Id +
+                        e.getFace2Id() +
                         "] expected=" +
                         expected +
                         " renderer=" +
-                        e.edgeTypeName +
+                        e.getEdgeTypeName() +
                         "\n";
                 }
             }

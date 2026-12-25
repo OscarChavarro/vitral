@@ -117,16 +117,16 @@ export class PolyhedralBoundedSolidShading {
             }
             faceNormal = faceNormal.normalized();
 
-            for (let j: number = 0; j < face!.boundariesList.size(); j++) {
-                const loop: _PolyhedralBoundedSolidLoop | null = face!.boundariesList.get(j);
-                if (loop === null || loop.boundaryStartHalfEdge === null) {
+            for (let j: number = 0; j < face!.getBoundariesList().size(); j++) {
+                const loop: _PolyhedralBoundedSolidLoop | null = face!.getBoundariesList().get(j);
+                if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
                     continue;
                 }
-                const start: _PolyhedralBoundedSolidHalfEdge = loop.boundaryStartHalfEdge;
+                const start: _PolyhedralBoundedSolidHalfEdge = loop.getBoundaryStartHalfEdge()!;
                 let he: _PolyhedralBoundedSolidHalfEdge | null = start;
                 do {
-                    if (he.startingVertex !== null && he.startingVertex.position !== null) {
-                        const p: Vector3Dd = he.startingVertex.position;
+                    if (he.getStartingVertex() !== null && he.getStartingVertex().getPosition() !== null) {
+                        const p: Vector3Dd = he.getStartingVertex().getPosition();
                         const key: string = PolyhedralBoundedSolidShading.vertexKey(p.x(), p.y(), p.z());
                         let current: Vector3Dd[] | undefined = incidentNormals.get(key);
                         if (current === undefined) {

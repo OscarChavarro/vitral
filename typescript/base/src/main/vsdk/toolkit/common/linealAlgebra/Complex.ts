@@ -5,8 +5,8 @@ import { Math as JavaMath } from "../../../../java/lang/Math.js";
 /** Complex number with the same value-oriented operations as the Java source. */
 export class Complex extends FundamentalEntity {
     public constructor(
-        public r: number,
-        public i: number,
+        private r: number,
+        private i: number,
     ) {
         super();
     }
@@ -58,5 +58,13 @@ export class Complex extends FundamentalEntity {
         return this.i < 0
             ? `${VSDK.formatDouble(this.r)} - ${VSDK.formatDouble(-this.i)}i`
             : `${VSDK.formatDouble(this.r)} + ${VSDK.formatDouble(this.i)}i`;
+    }
+
+    public getR(): number {
+        return this.r;
+    }
+
+    public getI(): number {
+        return this.i;
     }
 }

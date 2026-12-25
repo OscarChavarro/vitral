@@ -24,13 +24,13 @@ function segment(x0: number, y0: number, x1: number, y1: number): _PlanarSegment
 }
 
 function checkCrossing(first: _PlanarSegment, other: _PlanarSegment, expected: Vector2Dd, message: string): void {
-    const reversed = new _PlanarSegment(first.target, first.source);
+    const reversed = new _PlanarSegment(first.getTarget(), first.getSource());
     for (const crossing of [
         _PlanarConstructions.closestToCrossing(first, other),
         _PlanarConstructions.closestToCrossing(other, first),
         _PlanarConstructions.closestToCrossing(reversed, other),
     ]) {
-        expect(crossing.x === expected.x && crossing.y === expected.y, message).toBe(true);
+        expect(crossing.x() === expected.x() && crossing.y() === expected.y(), message).toBe(true);
     }
 }
 
@@ -137,8 +137,8 @@ describe("PlanarGeometryTest", () => {
         // Action
         const result =
             !_PlanarConstructions.intersect(segment(0.0, 0.0, 1.0, 0.0), segment(0.0, 1.0, 1.0, 1.0), unchanged) &&
-            unchanged.x === 5.0 &&
-            unchanged.y === 5.0;
+            unchanged.x() === 5.0 &&
+            unchanged.y() === 5.0;
 
         // Assert
         expect(result, "intersection: parallel segments").toBe(true);

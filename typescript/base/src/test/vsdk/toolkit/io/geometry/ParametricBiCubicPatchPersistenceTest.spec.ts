@@ -48,7 +48,7 @@ describe("ParametricBiCubicPatchPersistenceTest", () => {
         // Assert
         expect(read.getType()).toBe(ParametricBiCubicPatch.FERGUSON);
         expect(read.getApproximationSteps()).toBe(20);
-        expect(read.contourCurve!.getPointSize()).toBe(4);
+        expect(read.getContourCurve()!.getPointSize()).toBe(4);
         for (let i = 0; i <= 4; i++) {
             for (let j = 0; j <= 4; j++) {
                 expect(read.evaluate(i / 4.0, j / 4.0).equals(patch.evaluate(i / 4.0, j / 4.0))).toBe(true);
@@ -87,8 +87,13 @@ describe("ParametricBiCubicPatchPersistenceTest", () => {
         // Assert
         expect(read.getType()).toBe(ParametricCurve.HERMITE);
         expect(read.getApproximationSteps()).toBe(new ParametricBiCubicPatch().getApproximationSteps());
-        expect(read.contourCurve!.getPoint(0)).toHaveLength(1);
-        expect(read.contourCurve!.getPoint(0)![0]!.equals(new Vector3Dd(1, 2, 3))).toBe(true);
+        expect(read.getContourCurve()!.getPoint(0)).toHaveLength(1);
+        expect(
+            read
+                .getContourCurve()!
+                .getPoint(0)![0]!
+                .equals(new Vector3Dd(1, 2, 3)),
+        ).toBe(true);
     });
 
     it("given_bezierPatch_when_writing_then_throwsXmlException", () => {

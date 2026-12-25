@@ -135,17 +135,17 @@ export class _MgfBoundaryFaceEmitter {
         maximumVertices: number,
     ): number {
         const face = solid.getPolygonsList().get(faceIndex)!;
-        if (face.boundariesList.size() !== 1) {
+        if (face.getBoundariesList().size() !== 1) {
             return -1;
         }
-        const start = face.boundariesList.get(0)!.boundaryStartHalfEdge!;
+        const start = face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
         let he = start;
         let count = 0;
         do {
             if (count >= maximumVertices) {
                 return -1;
             }
-            localPoints[count++] = he.startingVertex.position;
+            localPoints[count++] = he.getStartingVertex().getPosition();
             he = he.next()!;
         } while (he !== start);
         return count;

@@ -27,7 +27,8 @@ export class _DoomMapSurfacesSegFrame {
         this.end = inEnd;
         this.firstColumn = inFirstColumn;
         this.length = Math.sqrt(
-            (inEnd.x - inStart.x) * (inEnd.x - inStart.x) + (inEnd.y - inStart.y) * (inEnd.y - inStart.y),
+            (inEnd.x() - inStart.x()) * (inEnd.x() - inStart.x()) +
+                (inEnd.y() - inStart.y()) * (inEnd.y() - inStart.y()),
         );
         this.lightLevel = inLightLevel;
         this.scrolling = inScrolling;
@@ -61,18 +62,18 @@ export class _DoomMapSurfacesSegFrame {
         const a = this.length > 0.0 ? (from - this.firstColumn) / this.length : 0.0;
         const b = this.length > 0.0 ? (to - this.firstColumn) / this.length : 0.0;
         const p = new Vector2Dd(
-            this.start.x + a * (this.end.x - this.start.x),
-            this.start.y + a * (this.end.y - this.start.y),
+            this.start.x() + a * (this.end.x() - this.start.x()),
+            this.start.y() + a * (this.end.y() - this.start.y()),
         );
         const q = new Vector2Dd(
-            this.start.x + b * (this.end.x - this.start.x),
-            this.start.y + b * (this.end.y - this.start.y),
+            this.start.x() + b * (this.end.x() - this.start.x()),
+            this.start.y() + b * (this.end.y() - this.start.y()),
         );
         const vertices = new ArrayList<Vector3Dd>();
-        vertices.add(new Vector3Dd(p.x, p.y, bottom));
-        vertices.add(new Vector3Dd(q.x, q.y, bottom));
-        vertices.add(new Vector3Dd(q.x, q.y, top));
-        vertices.add(new Vector3Dd(p.x, p.y, top));
+        vertices.add(new Vector3Dd(p.x(), p.y(), bottom));
+        vertices.add(new Vector3Dd(q.x(), q.y(), bottom));
+        vertices.add(new Vector3Dd(q.x(), q.y(), top));
+        vertices.add(new Vector3Dd(p.x(), p.y(), top));
         const texels = new ArrayList<Vector2Dd>();
         texels.add(new Vector2Dd(from, middle - bottom));
         texels.add(new Vector2Dd(to, middle - bottom));

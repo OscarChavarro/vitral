@@ -13,10 +13,10 @@ export class RayCrossingTestCollector implements RayCrossingSink {
     public readonly instanceCounts = new ArrayList<number>();
 
     public crossing(event: RayCrossing): void {
-        this.roots.add(event.t);
-        this.kinds.add(event.kind);
-        this.geometries.add(event.geometry);
-        this.surfaceIndices.add(Math.trunc(event.surfaceIndex));
+        this.roots.add(event.getT());
+        this.kinds.add(event.getKind());
+        this.geometries.add(event.getGeometry());
+        this.surfaceIndices.add(Math.trunc(event.getSurfaceIndex()));
         this.instanceCounts.add(Math.trunc(event.getInstanceCount()));
     }
 }

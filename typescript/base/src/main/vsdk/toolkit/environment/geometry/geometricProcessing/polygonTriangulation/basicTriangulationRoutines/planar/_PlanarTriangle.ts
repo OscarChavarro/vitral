@@ -3,7 +3,7 @@ import { _PlanarPredicates } from "./_PlanarPredicates.js";
 
 /** Triangle of the plane, with its three corners in order. */
 export class _PlanarTriangle {
-    public readonly corners: readonly [Vector2Dd, Vector2Dd, Vector2Dd];
+    private readonly corners: readonly [Vector2Dd, Vector2Dd, Vector2Dd];
 
     public constructor(p: Vector2Dd, q: Vector2Dd, r: Vector2Dd) {
         this.corners = [new Vector2Dd(p), new Vector2Dd(q), new Vector2Dd(r)];
@@ -20,5 +20,9 @@ export class _PlanarTriangle {
             }
         }
         return false;
+    }
+
+    public getCorners(): readonly [Vector2Dd, Vector2Dd, Vector2Dd] {
+        return this.corners;
     }
 }

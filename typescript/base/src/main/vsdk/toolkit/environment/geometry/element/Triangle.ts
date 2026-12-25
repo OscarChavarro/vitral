@@ -65,12 +65,12 @@ export class Triangle extends FundamentalEntity {
         const p = ray.getOrigin();
         const d = ray.getDirection();
         if (
-            Double.isNaN(query.minT) ||
-            Double.isNaN(query.maxT) ||
-            query.minT > query.maxT ||
-            !Double.isFinite(query.minimumChordSquared) ||
-            query.minimumChordSquared < 0 ||
-            Double.isNaN(query.minimumExteriorApproach) ||
+            Double.isNaN(query.getMinT()) ||
+            Double.isNaN(query.getMaxT()) ||
+            query.getMinT() > query.getMaxT() ||
+            !Double.isFinite(query.getMinimumChordSquared()) ||
+            query.getMinimumChordSquared() < 0 ||
+            Double.isNaN(query.getMinimumExteriorApproach()) ||
             !Double.isFinite(p.x()) ||
             !Double.isFinite(p.y()) ||
             !Double.isFinite(p.z()) ||
@@ -89,11 +89,11 @@ export class Triangle extends FundamentalEntity {
             !Double.isFinite(v2.z())
         )
             return RayFirstHitStatus.InvalidInput;
-        if (query.minimumChordSquared !== 0 || query.minimumExteriorApproach !== Double.NEGATIVE_INFINITY)
+        if (query.getMinimumChordSquared() !== 0 || query.getMinimumExteriorApproach() !== Double.NEGATIVE_INFINITY)
             return RayFirstHitStatus.Unsupported;
         const lengthSquared = d.dotProduct(d);
         if (!Double.isFinite(lengthSquared) || lengthSquared === 0) return RayFirstHitStatus.Indeterminate;
-        return Triangle.intersectRayCore(ray, v0, v1, v2, query.minT, query.maxT, 0, true, true, t, u, v);
+        return Triangle.intersectRayCore(ray, v0, v1, v2, query.getMinT(), query.getMaxT(), 0, true, true, t, u, v);
     }
 
     public static doIntersectionWithTriangle(

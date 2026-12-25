@@ -24,11 +24,11 @@ describe("TreapTest", () => {
             } else if (operation === 1 && expected.length > 0) {
                 const position = random.nextInt(expected.length);
                 const node = expected[position]!;
-                expected.splice(position, 0, tree.addBefore(node.value, node));
+                expected.splice(position, 0, tree.addBefore(node.getValue()!, node));
             } else {
                 const value = random.nextInt(50);
                 let position = 0;
-                while (position < expected.length && expected[position]!.value <= value) {
+                while (position < expected.length && expected[position]!.getValue()! <= value) {
                     ++position;
                 }
                 expected.splice(position, 0, tree.add(value, isLess));

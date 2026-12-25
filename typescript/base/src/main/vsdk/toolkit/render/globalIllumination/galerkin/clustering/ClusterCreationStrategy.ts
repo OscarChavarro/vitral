@@ -85,7 +85,7 @@ export class ClusterCreationStrategy {
         const emittanceScale = 1.0 / galerkinElement.getArea();
         galerkinElement.getEd().scale(emittanceScale);
 
-        if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
+        if (galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
             ColorRgbMath.arrayClear(
                 galerkinElement.getUnShotRadiance() as ColorRgbMutable[],
                 galerkinElement.getBasisSize(),

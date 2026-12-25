@@ -32,12 +32,12 @@ export class ConstantTextureShader extends Shader {
 
         const texture: Image | null = surface.getTexture();
         if (texture !== null) {
-            const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(texture, info.u, 1 - info.v)!;
+            const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(texture, info.getU(), 1 - info.getV())!;
             r *= textureColor.r();
             g *= textureColor.g();
             b *= textureColor.b();
         }
 
-        return new Shader.LocalShadingResult(info.normal, new ColorRgb(r, g, b));
+        return new Shader.LocalShadingResult(info.getNormal(), new ColorRgb(r, g, b));
     }
 }

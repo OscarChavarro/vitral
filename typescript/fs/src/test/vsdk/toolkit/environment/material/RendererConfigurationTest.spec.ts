@@ -12,7 +12,7 @@ describe("RendererConfigurationTest", () => {
         quality.setShadingType(RendererConfiguration.SHADING_TYPE_PHONG);
         const controller = new RendererConfigurationController(quality);
         const event = new KeyEvent();
-        event.keycode = KeyEvent.KEY_F7;
+        event.setKeycode(KeyEvent.KEY_F7);
 
         // Action
         const isFirstProcessed = controller.processKeyPressedEvent(event);

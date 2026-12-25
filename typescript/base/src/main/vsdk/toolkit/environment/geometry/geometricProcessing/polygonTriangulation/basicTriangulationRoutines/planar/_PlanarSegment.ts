@@ -3,8 +3,8 @@ import { _PlanarPredicates } from "./_PlanarPredicates.js";
 
 /** Segment of the plane, oriented from its source to its target. */
 export class _PlanarSegment {
-    public readonly source: Vector2Dd;
-    public readonly target: Vector2Dd;
+    private readonly source: Vector2Dd;
+    private readonly target: Vector2Dd;
 
     public constructor(sourcePoint: Vector2Dd, targetPoint: Vector2Dd) {
         this.source = new Vector2Dd(sourcePoint);
@@ -17,5 +17,13 @@ export class _PlanarSegment {
             _PlanarPredicates.compareXY(this.source, other.source) === 0 &&
             _PlanarPredicates.compareXY(this.target, other.target) === 0
         );
+    }
+
+    public getSource(): Vector2Dd {
+        return this.source;
+    }
+
+    public getTarget(): Vector2Dd {
+        return this.target;
     }
 }

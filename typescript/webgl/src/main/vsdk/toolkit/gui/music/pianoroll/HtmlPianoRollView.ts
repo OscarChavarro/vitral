@@ -161,7 +161,7 @@ export class HtmlPianoRollView {
 
     private onKeyDown(event: KeyboardEvent): void {
         const keyEvent = WebSystem.toVitralKeyEvent(event);
-        if (event.ctrlKey || event.metaKey || keyEvent.keycode === KeyEvent.KEY_ESC) {
+        if (event.ctrlKey || event.metaKey || keyEvent.getKeycode() === KeyEvent.KEY_ESC) {
             return;
         }
         if (this.controller.processKeyPressedEvent(keyEvent)) {

@@ -77,21 +77,21 @@ export class _EncroachedSubsegmentsLevelVisitor implements _MeshVisitor<Edge> {
     the domain.
     */
     public beforeConflicts(e: Edge): void {
-        const fh = e.first;
-        const edgeIndex = e.second;
+        const fh = e.getFirst()!;
+        const edgeIndex = e.getSecond()!;
 
         const subsegment = new _EncroachedSubsegmentsLevelBase.SplitSubsegment();
-        subsegment.startVertex = fh.vertex(cw(edgeIndex));
-        subsegment.endVertex = fh.vertex(ccw(edgeIndex));
-        subsegment.isRightInDomain = fh.isInDomain();
-        subsegment.isLeftInDomain = fh.neighbor(edgeIndex).isInDomain();
+        subsegment.setStartVertex(fh.vertex(cw(edgeIndex)));
+        subsegment.setEndVertex(fh.vertex(ccw(edgeIndex)));
+        subsegment.setRightInDomain(fh.isInDomain());
+        subsegment.setLeftInDomain(fh.neighbor(edgeIndex).isInDomain());
         this.edgesMesher.setSplitSubsegment(subsegment);
     }
 
     public beforeInsertion(_e: Edge, p: Vector2Dd, zone: _TriangulationMesherLevelTraits2.Zone): void {
         this.facesMesher.beforeInsertionImpl(null, p, zone);
-        if (zone.place.type === _Triangulation2.LocateType.VERTEX) {
-            this.zoneFaces = [...zone.faces];
+        if (zone.getPlace().getType() === _Triangulation2.LocateType.VERTEX) {
+            this.zoneFaces = [...zone.getFaces()];
         } else {
             this.zoneFaces = [];
         }
@@ -103,8 +103,8 @@ export class _EncroachedSubsegmentsLevelVisitor implements _MeshVisitor<Edge> {
         const subsegment = this.edgesMesher.getSplitSubsegment();
 
         // set fh to the face at the right of [va,v]
-        const edge = tr.isEdge(subsegment.startVertex!, v);
-        const fh = edge === null ? null : edge.first;
+        const edge = tr.isEdge(subsegment.getStartVertex()!, v);
+        const fh = edge === null ? null : edge.getFirst()!;
 
         const fc = tr.incidentFaces(v, fh);
         const fcbegin = fc.copy();
@@ -112,14 +112,14 @@ export class _EncroachedSubsegmentsLevelVisitor implements _MeshVisitor<Edge> {
         // [va,v]
         do {
             if (!tr.isInfinite(fc.get())) {
-                fc.get().setInDomain(subsegment.isRightInDomain);
+                fc.get().setInDomain(subsegment.isRightInDomain());
             }
             fc.increment();
-        } while (fc.get().vertex(ccw(fc.get().index(v))) !== subsegment.endVertex);
+        } while (fc.get().vertex(ccw(fc.get().index(v))) !== subsegment.getEndVertex());
         // we are now at the left of [va,vb]
         do {
             if (!tr.isInfinite(fc.get())) {
-                fc.get().setInDomain(subsegment.isLeftInDomain);
+                fc.get().setInDomain(subsegment.isLeftInDomain());
             }
             fc.increment();
         } while (!fc.equals(fcbegin));

@@ -85,7 +85,7 @@ export class ParametricCurvePersistence extends FilePersistenceElement {
         curveElement.setAttribute(ParametricCurvePersistence.APPROXIMATION_STEPS, "" + curve.getApproximationSteps());
         for (let i = 0; i < curve.getPointSize(); i++) {
             const point = document.createElement(ParametricCurvePersistence.POINT);
-            point.setAttribute(ParametricCurvePersistence.TYPE, "" + curve.types[i]!);
+            point.setAttribute(ParametricCurvePersistence.TYPE, "" + curve.getTypes()[i]!);
             const vectors = curve.getPoint(i);
             for (let j = 0; vectors !== null && j < vectors.length; j++) {
                 const vector = document.createElement(ParametricCurvePersistence.VECTOR);

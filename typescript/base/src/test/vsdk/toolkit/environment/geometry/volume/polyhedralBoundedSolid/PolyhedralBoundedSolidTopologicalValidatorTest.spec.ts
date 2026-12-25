@@ -25,7 +25,7 @@ describe("PolyhedralBoundedSolidTopologicalValidatorTest", () => {
         // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const edge = solid.getEdgesList().get(0)!;
-        edge.leftHalf = null;
+        edge.setLeftHalf(null);
 
         // Action
         const result = _PolyhedralBoundedSolidTopologicalValidator.validateTopologicalIntegrity(solid);

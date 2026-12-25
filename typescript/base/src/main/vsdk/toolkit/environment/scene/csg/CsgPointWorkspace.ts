@@ -9,11 +9,11 @@ import { CsgRayWorkspace } from "./CsgRayWorkspace.js";
 // must not be shared between concurrent queries; its contents are meaningful
 // only during a query. The lists are used as stacks by the recursive queries.
 export class CsgPointWorkspace {
-    public readonly path: ArrayList<CsgExpression>;
-    public readonly results: ArrayList<GeometryContainment>;
-    public readonly events: ArrayList<CsgRayEventReference>;
+    private readonly path: ArrayList<CsgExpression>;
+    private readonly results: ArrayList<GeometryContainment>;
+    private readonly events: ArrayList<CsgRayEventReference>;
     // Scratch storage of the leaf ray queries.
-    public readonly ray: CsgRayWorkspace;
+    private readonly ray: CsgRayWorkspace;
 
     public constructor() {
         this.path = new ArrayList<CsgExpression>(8);
@@ -26,5 +26,21 @@ export class CsgPointWorkspace {
         this.path.clear();
         this.results.clear();
         this.events.clear();
+    }
+
+    public getPath(): ArrayList<CsgExpression> {
+        return this.path;
+    }
+
+    public getResults(): ArrayList<GeometryContainment> {
+        return this.results;
+    }
+
+    public getEvents(): ArrayList<CsgRayEventReference> {
+        return this.events;
+    }
+
+    public getRay(): CsgRayWorkspace {
+        return this.ray;
     }
 }

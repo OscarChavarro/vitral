@@ -23,15 +23,15 @@ describe("PolyhedralBoundedSolidEulerOperatorsRejectionTest", () => {
     beforeEach(() => {
         solid = new Box(1, 2, 3).exportToPolyhedralBoundedSolid();
         const faces = solid.getPolygonsList();
-        const first = faces.get(0)!.boundariesList.get(0)!.boundaryStartHalfEdge!;
-        const other = faces.get(1)!.boundariesList.get(0)!.boundaryStartHalfEdge!;
-        face1 = faces.get(0)!.id;
-        face2 = faces.get(1)!.id;
-        a = first.startingVertex!.id;
-        b = first.next()!.startingVertex!.id;
-        opposite = first.next()!.next()!.startingVertex!.id;
-        c = other.startingVertex!.id;
-        d = other.next()!.startingVertex!.id;
+        const first = faces.get(0)!.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
+        const other = faces.get(1)!.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
+        face1 = faces.get(0)!.getId();
+        face2 = faces.get(1)!.getId();
+        a = first.getStartingVertex()!.getId();
+        b = first.next()!.getStartingVertex()!.getId();
+        opposite = first.next()!.next()!.getStartingVertex()!.getId();
+        c = other.getStartingVertex()!.getId();
+        d = other.next()!.getStartingVertex()!.getId();
     });
 
     function expectUnchanged(): void {

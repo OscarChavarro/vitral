@@ -39,13 +39,13 @@ describe("BoxTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, solidStatus);
-        expectEq(2, workspace.solidResult().boundaries.size());
-        expectDoubleEq(2, workspace.solidResult().boundaries.get(0)!.t);
-        expectDoubleEq(4, workspace.solidResult().boundaries.get(1)!.t);
-        expectEq(box, workspace.solidResult().boundaries.get(0)!.geometry);
+        expectEq(2, workspace.solidResult().getBoundaries().size());
+        expectDoubleEq(2, workspace.solidResult().getBoundaries().get(0)!.getT());
+        expectDoubleEq(4, workspace.solidResult().getBoundaries().get(1)!.getT());
+        expectEq(box, workspace.solidResult().getBoundaries().get(0)!.getGeometry());
 
         // Action
-        const instance = workspace.solidResult().boundaries.get(0)!.getInstance(0, step);
+        const instance = workspace.solidResult().getBoundaries().get(0)!.getInstance(0, step);
         const firstContainment = body.classifyPoint(new Vector3Dd(10, 0, 0), 0.1);
         const secondContainment = body.classifyPoint(new Vector3Dd(12.05, 0, 0), 0.1);
         const thirdContainment = body.classifyPoint(new Vector3Dd(10, 2.95, 0), 0.1);
@@ -53,7 +53,7 @@ describe("BoxTest", () => {
 
         // Assert
         expectTrue(instance);
-        expectEq(body, step.instance);
+        expectEq(body, step.getInstance());
         // Certified under the reflected nonuniform placement: world x in [8,12],
         // y in [-3,3], z in [-1,1].
         expectEq(GeometryContainment.Inside, firstContainment);
@@ -77,13 +77,13 @@ describe("BoxTest", () => {
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, firstHitStatus);
-        expectDoubleEq(2, boundary.t);
-        expectEq(box, boundary.geometry);
-        expectDoubleEq(-2, hit.point.x());
-        expectDoubleEq(-1, hit.normal.x());
+        expectDoubleEq(2, boundary.getT());
+        expectEq(box, boundary.getGeometry());
+        expectDoubleEq(-2, hit.getPoint().x());
+        expectDoubleEq(-1, hit.getNormal().x());
 
         // Action
-        boundary.normalReversed = true;
+        boundary.setNormalReversed(true);
         const deferredHitStatus = box.querySurfaceDetail(ray, boundary, deferred);
         const solidStatus = box.classifyRay(ray, new RayCrossingQuery(0, 10), result);
         const containment = box.classifyPoint(new Vector3Dd(0, 0, 0), 0);
@@ -95,24 +95,24 @@ describe("BoxTest", () => {
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, deferredHitStatus);
-        expectDoubleEq(1, deferred.normal.x());
+        expectDoubleEq(1, deferred.getNormal().x());
         expectEq(RaySolidQueryStatus.Supported, solidStatus);
-        expectEq(2, result.boundaries.size());
-        expectEq(3, result.insideSegments.size());
-        expectDoubleEq(2, result.boundaries.get(0)!.t);
-        expectDoubleEq(8, result.boundaries.get(1)!.t);
-        expectFalse(result.insideSegments.get(0));
-        expectTrue(result.insideSegments.get(1));
-        expectFalse(result.insideSegments.get(2));
+        expectEq(2, result.getBoundaries().size());
+        expectEq(3, result.getInsideSegments().size());
+        expectDoubleEq(2, result.getBoundaries().get(0)!.getT());
+        expectDoubleEq(8, result.getBoundaries().get(1)!.getT());
+        expectFalse(result.getInsideSegments().get(0));
+        expectTrue(result.getInsideSegments().get(1));
+        expectFalse(result.getInsideSegments().get(2));
         expectEq(GeometryContainment.Inside, containment);
         expectTrue(isHit);
-        expectDoubleEq(-2, hit.point.x());
+        expectDoubleEq(-2, hit.getPoint().x());
         expectNe(null, clone);
         expectEq(GeometryBounds.Kind.Finite, copied.getKind());
         expectDoubleEq(-2, copied.getMinimum().x());
         expectDoubleEq(4, copied.getMaximum().x());
         expectEq(RayFirstHitStatus.Hit, thirdHitStatus);
-        expectDoubleEq(3, boundary.t);
+        expectDoubleEq(3, boundary.getT());
     });
 
     it("FirstHitCrossingsAndClippedSolidShareAffineParameters", () => {
@@ -137,9 +137,9 @@ describe("BoxTest", () => {
         expect(hits.kinds.get(1)).toBe(RayCrossingKind.Leaving);
         expect(boundaryHitStatus).toBe(RayFirstHitStatus.Hit);
         expect(hit.getHitDistance()).toBe(1);
-        expect(hit.point.x()).toBe(-1);
-        expect(hit.normal.x()).toBe(-1);
-        expect(boundary.geometry).toBe(box);
+        expect(hit.getPoint().x()).toBe(-1);
+        expect(hit.getNormal().x()).toBe(-1);
+        expect(boundary.getGeometry()).toBe(box);
         expect(hit.isDetailAvailabilityKnown()).toBe(true);
         expect(hit.getAvailableDetailMask()).toBe(DETAIL_POINT_NORMAL);
 
@@ -150,20 +150,20 @@ describe("BoxTest", () => {
         // Assert
         expect(secondHitStatus).toBe(RayFirstHitStatus.Miss);
         expect(firstSolidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(solid.insideSegments.size()).toBe(1);
-        expect(solid.insideSegments.get(0)).toBe(true);
-        expect(solid.boundaries.isEmpty()).toBe(true);
+        expect(solid.getInsideSegments().size()).toBe(1);
+        expect(solid.getInsideSegments().get(0)).toBe(true);
+        expect(solid.getBoundaries().isEmpty()).toBe(true);
 
         // Action
         const secondSolidStatus = box.classifyRay(ray, new RayCrossingQuery(1, 2), solid);
 
         // Assert
         expect(secondSolidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(solid.boundaries.size()).toBe(2);
-        expect(solid.insideSegments.size()).toBe(3);
-        expect(solid.insideSegments.get(0)).toBe(false);
-        expect(solid.insideSegments.get(1)).toBe(true);
-        expect(solid.insideSegments.get(2)).toBe(false);
+        expect(solid.getBoundaries().size()).toBe(2);
+        expect(solid.getInsideSegments().size()).toBe(3);
+        expect(solid.getInsideSegments().get(0)).toBe(false);
+        expect(solid.getInsideSegments().get(1)).toBe(true);
+        expect(solid.getInsideSegments().get(2)).toBe(false);
     });
 
     it("TangencyOverlapAndNumericalFailuresAreExplicit", () => {
@@ -187,8 +187,8 @@ describe("BoxTest", () => {
         expect(tangent.roots.get(0)).toBe(1);
         expect(tangent.kinds.get(0)).toBe(RayCrossingKind.Tangent);
         expect(cornerSolidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(solid.insideSegments.size()).toBe(1);
-        expect(solid.insideSegments.get(0)).toBe(false);
+        expect(solid.getInsideSegments().size()).toBe(1);
+        expect(solid.getInsideSegments().get(0)).toBe(false);
         expect(overlapSupport).toBe(RayCrossingSupport.Indeterminate);
 
         // Action
@@ -214,7 +214,7 @@ describe("BoxTest", () => {
 
         // Assert
         expect(alongFaceSolidStatus).toBe(RaySolidQueryStatus.Indeterminate);
-        expect(solid.insideSegments.isEmpty()).toBe(true);
+        expect(solid.getInsideSegments().isEmpty()).toBe(true);
         expect(firstHitStatus).toBe(RayFirstHitStatus.InvalidInput);
         expect(secondHitStatus).toBe(RayFirstHitStatus.Unsupported);
         expect(thirdHitStatus).toBe(RayFirstHitStatus.Indeterminate);

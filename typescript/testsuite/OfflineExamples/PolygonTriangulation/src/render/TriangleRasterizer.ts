@@ -108,12 +108,12 @@ export class TriangleRasterizer {
             const vertexB: Vector2Dd = triangulation.getTriangleVertex(i, 1);
             const vertexC: Vector2Dd = triangulation.getTriangleVertex(i, 2);
 
-            const ax: number = Math.trunc(transform.projectX(vertexA.x));
-            const ay: number = Math.trunc(transform.projectY(vertexA.y));
-            const bx: number = Math.trunc(transform.projectX(vertexB.x));
-            const by: number = Math.trunc(transform.projectY(vertexB.y));
-            const cx: number = Math.trunc(transform.projectX(vertexC.x));
-            const cy: number = Math.trunc(transform.projectY(vertexC.y));
+            const ax: number = Math.trunc(transform.projectX(vertexA.x()));
+            const ay: number = Math.trunc(transform.projectY(vertexA.y()));
+            const bx: number = Math.trunc(transform.projectX(vertexB.x()));
+            const by: number = Math.trunc(transform.projectY(vertexB.y()));
+            const cx: number = Math.trunc(transform.projectX(vertexC.x()));
+            const cy: number = Math.trunc(transform.projectY(vertexC.y()));
 
             const fillColor: RGBPixel = TriangleRasterizer.fillColorOf(i);
             TriangleRasterizer.fillTriangle(image, ax, ay, bx, by, cx, cy, fillColor);

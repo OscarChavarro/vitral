@@ -84,9 +84,9 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
     */
     protected static neighbor(h1: _PolyhedralBoundedSolidHalfEdge, h2: _PolyhedralBoundedSolidHalfEdge): boolean {
         return (
-            h1.parentLoop.parentFace === h2.parentLoop.parentFace &&
-            ((h1 === h1.parentEdge!.rightHalf && h2 === h2.parentEdge!.leftHalf) ||
-                (h1 === h1.parentEdge!.leftHalf && h2 === h2.parentEdge!.rightHalf))
+            h1.getParentLoop().getParentFace() === h2.getParentLoop().getParentFace() &&
+            ((h1 === h1.getParentEdge()!.getRightHalf() && h2 === h2.getParentEdge()!.getLeftHalf()) ||
+                (h1 === h1.getParentEdge()!.getLeftHalf() && h2 === h2.getParentEdge()!.getRightHalf()))
         );
     }
 
@@ -104,21 +104,21 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
 
         for (i = 0; i < s.getPolygonsList().size(); i++) {
             f = s.getPolygonsList().get(i)!;
-            for (j = 0; j < f.boundariesList.size(); j++) {
-                l = f.boundariesList.get(j)!;
-                he = l.boundaryStartHalfEdge!;
+            for (j = 0; j < f.getBoundariesList().size(); j++) {
+                l = f.getBoundariesList().get(j)!;
+                he = l.getBoundaryStartHalfEdge()!;
                 do {
                     //
-                    if (!_PolyhedralBoundedSolidOperator.searchForEdge(s.getEdgesList(), he.parentEdge)) {
-                        s.getEdgesList().add(he.parentEdge!);
+                    if (!_PolyhedralBoundedSolidOperator.searchForEdge(s.getEdgesList(), he.getParentEdge())) {
+                        s.getEdgesList().add(he.getParentEdge()!);
                     }
-                    if (!_PolyhedralBoundedSolidOperator.searchForVertex(s.getVerticesList(), he.startingVertex)) {
-                        s.getVerticesList().add(he.startingVertex);
-                        he.startingVertex.emanatingHalfEdge = he;
+                    if (!_PolyhedralBoundedSolidOperator.searchForVertex(s.getVerticesList(), he.getStartingVertex())) {
+                        s.getVerticesList().add(he.getStartingVertex());
+                        he.getStartingVertex().setEmanatingHalfEdge(he);
                     }
                     //
                     he = he.next()!;
-                } while (he !== l.boundaryStartHalfEdge);
+                } while (he !== l.getBoundaryStartHalfEdge());
             }
         }
     }
@@ -136,52 +136,56 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
             return;
         }
 
-        f.parentSolid.getPolygonsList().locateWindowAtElem(f);
-        f.parentSolid.getPolygonsList().removeElemAtWindow();
+        f.getParentSolid().getPolygonsList().locateWindowAtElem(f);
+        f.getParentSolid().getPolygonsList().removeElemAtWindow();
         s.getPolygonsList().add(f);
-        f.parentSolid = s;
+        f.setParentSolid(s);
 
-        for (i = 0; i < f.boundariesList.size(); i++) {
-            l = f.boundariesList.get(i)!;
-            he = l.boundaryStartHalfEdge!;
+        for (i = 0; i < f.getBoundariesList().size(); i++) {
+            l = f.getBoundariesList().get(i)!;
+            he = l.getBoundaryStartHalfEdge()!;
             do {
                 const mirror = he.mirrorHalfEdge();
-                if (mirror === null || mirror.parentLoop === null || mirror.parentLoop.parentFace === null) {
+                if (
+                    mirror === null ||
+                    mirror.getParentLoop() === null ||
+                    mirror.getParentLoop().getParentFace() === null
+                ) {
                     he = he.next()!;
                     continue;
                 }
-                f2 = mirror.parentLoop.parentFace;
-                if (f2.parentSolid !== s && _PolyhedralBoundedSolidOperator.canMoveFace(f2)) {
+                f2 = mirror.getParentLoop().getParentFace();
+                if (f2.getParentSolid() !== s && _PolyhedralBoundedSolidOperator.canMoveFace(f2)) {
                     _PolyhedralBoundedSolidOperator.movefac(f2, s);
                 }
                 he = he.next()!;
-            } while (he !== l.boundaryStartHalfEdge);
+            } while (he !== l.getBoundaryStartHalfEdge());
         }
     }
 
     private static canMoveFace(f: _PolyhedralBoundedSolidFace | null): boolean {
         let i: number;
 
-        if (f === null || f.boundariesList === null) {
+        if (f === null || f.getBoundariesList() === null) {
             return false;
         }
-        for (i = 0; i < f.boundariesList.size(); i++) {
-            const l = f.boundariesList.get(i);
+        for (i = 0; i < f.getBoundariesList().size(); i++) {
+            const l = f.getBoundariesList().get(i);
             let he: _PolyhedralBoundedSolidHalfEdge | null;
             let guard: number;
 
-            if (l === null || l.boundaryStartHalfEdge === null || l.halfEdgesList === null) {
+            if (l === null || l.getBoundaryStartHalfEdge() === null || l.getHalfEdgesList() === null) {
                 return false;
             }
-            const start = l.boundaryStartHalfEdge;
+            const start = l.getBoundaryStartHalfEdge()!;
             he = start;
             guard = 0;
             do {
                 if (
                     he === null ||
-                    he.parentEdge === null ||
-                    he.parentLoop === null ||
-                    he.startingVertex === null ||
+                    he.getParentEdge() === null ||
+                    he.getParentLoop() === null ||
+                    he.getStartingVertex() === null ||
                     he.mirrorHalfEdge() === null ||
                     he.next() === null
                 ) {
@@ -189,7 +193,7 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
                 }
                 he = he.next();
                 guard++;
-            } while (he !== start && guard <= l.halfEdgesList.size() + 1);
+            } while (he !== start && guard <= l.getHalfEdgesList().size() + 1);
             if (he !== start) {
                 return false;
             }
@@ -236,8 +240,8 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
         // regions and pending strut rings usually sit on the dividing chord,
         // so only unambiguous geometry overrides the legacy rule.
         const sides = new _RingSideTest(f1, f2);
-        for (i = 1; i < f1.boundariesList.size(); i++) {
-            l = f1.boundariesList.get(i)!;
+        for (i = 1; i < f1.getBoundariesList().size(); i++) {
+            l = f1.getBoundariesList().get(i)!;
             if (l === keep) {
                 continue;
             }
@@ -252,7 +256,7 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
             if (sides.side(l) === 1) {
                 continue;
             }
-            if (PolyhedralBoundedSolidEulerOperators.lringmv(f1.parentSolid, l, f2, false)) {
+            if (PolyhedralBoundedSolidEulerOperators.lringmv(f1.getParentSolid(), l, f2, false)) {
                 i--;
             }
         }
@@ -291,12 +295,12 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
             f1 === null ||
             f2 === null ||
             l === null ||
-            l.boundaryStartHalfEdge === null ||
-            l.boundaryStartHalfEdge.startingVertex === null
+            l.getBoundaryStartHalfEdge() === null ||
+            l.getBoundaryStartHalfEdge()!.getStartingVertex() === null
         ) {
             return true;
         }
-        const point = l.boundaryStartHalfEdge.startingVertex.position;
+        const point = l.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
         const insideF1 = _PolyhedralBoundedSolidOperator.outerLoopParityContains(f1, point);
         const insideF2 = _PolyhedralBoundedSolidOperator.outerLoopParityContains(f2, point);
         if (insideF1 === null || insideF2 === null) {
@@ -309,17 +313,17 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
             // Nested halves: the ring belongs to the inner region. Decide
             // which outer loop is nested by testing a representative vertex
             // of f2's outer loop against f1's outer loop.
-            const f2Outer = f2.boundariesList.size() > 0 ? f2.boundariesList.get(0) : null;
+            const f2Outer = f2.getBoundariesList().size() > 0 ? f2.getBoundariesList().get(0) : null;
             if (
                 f2Outer === null ||
-                f2Outer.boundaryStartHalfEdge === null ||
-                f2Outer.boundaryStartHalfEdge.startingVertex === null
+                f2Outer.getBoundaryStartHalfEdge() === null ||
+                f2Outer.getBoundaryStartHalfEdge()!.getStartingVertex() === null
             ) {
                 return true;
             }
             const f2NestedInF1 = _PolyhedralBoundedSolidOperator.outerLoopParityContains(
                 f1,
-                f2Outer.boundaryStartHalfEdge.startingVertex.position,
+                f2Outer.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition(),
             );
             if (f2NestedInF1 === null) {
                 return true;
@@ -341,11 +345,11 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
         f: _PolyhedralBoundedSolidFace | null,
         point: Vector3Dd | null,
     ): boolean | null {
-        if (f === null || point === null || f.boundariesList.size() === 0 || f.getContainingPlane() === null) {
+        if (f === null || point === null || f.getBoundariesList().size() === 0 || f.getContainingPlane() === null) {
             return null;
         }
-        const outerLoop = f.boundariesList.get(0);
-        if (outerLoop === null || outerLoop.boundaryStartHalfEdge === null) {
+        const outerLoop = f.getBoundariesList().get(0);
+        if (outerLoop === null || outerLoop.getBoundaryStartHalfEdge() === null) {
             return null;
         }
 
@@ -366,17 +370,23 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
         const pv = _PolyhedralBoundedSolidOperator.shadowProjectedV(point, dropAxis);
         let inside = false;
         let guard = 0;
-        const start = outerLoop.boundaryStartHalfEdge;
+        const start = outerLoop.getBoundaryStartHalfEdge()!;
         let he: _PolyhedralBoundedSolidHalfEdge = start;
         do {
             const next: _PolyhedralBoundedSolidHalfEdge | null = he.next();
-            if (next === null || he.startingVertex === null || next.startingVertex === null) {
+            if (next === null || he.getStartingVertex() === null || next.getStartingVertex() === null) {
                 return null;
             }
-            const au = _PolyhedralBoundedSolidOperator.shadowProjectedU(he.startingVertex.position, dropAxis);
-            const av = _PolyhedralBoundedSolidOperator.shadowProjectedV(he.startingVertex.position, dropAxis);
-            const bu = _PolyhedralBoundedSolidOperator.shadowProjectedU(next.startingVertex.position, dropAxis);
-            const bv = _PolyhedralBoundedSolidOperator.shadowProjectedV(next.startingVertex.position, dropAxis);
+            const au = _PolyhedralBoundedSolidOperator.shadowProjectedU(he.getStartingVertex().getPosition(), dropAxis);
+            const av = _PolyhedralBoundedSolidOperator.shadowProjectedV(he.getStartingVertex().getPosition(), dropAxis);
+            const bu = _PolyhedralBoundedSolidOperator.shadowProjectedU(
+                next.getStartingVertex().getPosition(),
+                dropAxis,
+            );
+            const bv = _PolyhedralBoundedSolidOperator.shadowProjectedV(
+                next.getStartingVertex().getPosition(),
+                dropAxis,
+            );
             if (av > pv !== bv > pv) {
                 const crossingU = ((bu - au) * (pv - av)) / (bv - av) + au;
                 if (pu < crossingU) {
@@ -415,24 +425,24 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
             f1 === null ||
             f2 === null ||
             l === null ||
-            f1.boundariesList.size() === 0 ||
-            l.boundaryStartHalfEdge === null ||
-            l.boundaryStartHalfEdge.startingVertex === null ||
+            f1.getBoundariesList().size() === 0 ||
+            l.getBoundaryStartHalfEdge() === null ||
+            l.getBoundaryStartHalfEdge()!.getStartingVertex() === null ||
             f1.getContainingPlane() === null
         ) {
             console.log(
                 "[LARINGMV] f1=" +
-                    (f1 === null ? "?" : f1.id) +
+                    (f1 === null ? "?" : f1.getId()) +
                     " f2=" +
-                    (f2 === null ? "?" : f2.id) +
+                    (f2 === null ? "?" : f2.getId()) +
                     " ring=untestable site=" +
                     site,
             );
             return;
         }
-        const outerLoop = f1.boundariesList.get(0)!;
-        if (outerLoop === l || outerLoop.boundaryStartHalfEdge === null) {
-            console.log("[LARINGMV] f1=" + f1.id + " f2=" + f2.id + " ring=outer? site=" + site);
+        const outerLoop = f1.getBoundariesList().get(0)!;
+        if (outerLoop === l || outerLoop.getBoundaryStartHalfEdge() === null) {
+            console.log("[LARINGMV] f1=" + f1.getId() + " f2=" + f2.getId() + " ring=outer? site=" + site);
             return;
         }
 
@@ -449,26 +459,32 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
             dropAxis = 2;
         }
 
-        const point = l.boundaryStartHalfEdge.startingVertex.position;
+        const point = l.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
         const pu = _PolyhedralBoundedSolidOperator.shadowProjectedU(point, dropAxis);
         const pv = _PolyhedralBoundedSolidOperator.shadowProjectedV(point, dropAxis);
 
         let inside = false;
         let minClearance = Number.MAX_VALUE;
         let outerSize = 0;
-        const start = outerLoop.boundaryStartHalfEdge;
+        const start = outerLoop.getBoundaryStartHalfEdge()!;
         let he: _PolyhedralBoundedSolidHalfEdge = start;
         let walkable = true;
         do {
             const next: _PolyhedralBoundedSolidHalfEdge | null = he.next();
-            if (next === null || he.startingVertex === null || next.startingVertex === null) {
+            if (next === null || he.getStartingVertex() === null || next.getStartingVertex() === null) {
                 walkable = false;
                 break;
             }
-            const au = _PolyhedralBoundedSolidOperator.shadowProjectedU(he.startingVertex.position, dropAxis);
-            const av = _PolyhedralBoundedSolidOperator.shadowProjectedV(he.startingVertex.position, dropAxis);
-            const bu = _PolyhedralBoundedSolidOperator.shadowProjectedU(next.startingVertex.position, dropAxis);
-            const bv = _PolyhedralBoundedSolidOperator.shadowProjectedV(next.startingVertex.position, dropAxis);
+            const au = _PolyhedralBoundedSolidOperator.shadowProjectedU(he.getStartingVertex().getPosition(), dropAxis);
+            const av = _PolyhedralBoundedSolidOperator.shadowProjectedV(he.getStartingVertex().getPosition(), dropAxis);
+            const bu = _PolyhedralBoundedSolidOperator.shadowProjectedU(
+                next.getStartingVertex().getPosition(),
+                dropAxis,
+            );
+            const bv = _PolyhedralBoundedSolidOperator.shadowProjectedV(
+                next.getStartingVertex().getPosition(),
+                dropAxis,
+            );
 
             const eu = bu - au;
             const ev = bv - av;
@@ -499,14 +515,14 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
             he = next;
         } while (he !== start && outerSize < 100000);
 
-        const ringSize = l.halfEdgesList === null ? -1 : l.halfEdgesList.size();
+        const ringSize = l.getHalfEdgesList() === null ? -1 : l.getHalfEdgesList().size();
         console.log(
             "[LARINGMV] f1=" +
-                f1.id +
+                f1.getId() +
                 " f2=" +
-                f2.id +
+                f2.getId() +
                 " ringV=" +
-                l.boundaryStartHalfEdge.startingVertex.id +
+                l.getBoundaryStartHalfEdge()!.getStartingVertex().getId() +
                 " ringSize=" +
                 ringSize +
                 " outerSize=" +
@@ -558,26 +574,26 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
         if (
             dividedInnerRing === null ||
             newf === null ||
-            dividedInnerRing.parentFace !== oldf ||
-            newf.boundariesList.size() < 1
+            dividedInnerRing.getParentFace() !== oldf ||
+            newf.getBoundariesList().size() < 1
         ) {
             return null;
         }
-        const newOuter = newf.boundariesList.get(0)!;
+        const newOuter = newf.getBoundariesList().get(0)!;
         if (JavaBoolean.getBoolean("vsdk.setop.tracePipelineSummary")) {
             console.log(
                 "[RINGDIV] oldf=" +
-                    oldf.id +
+                    oldf.getId() +
                     " newf=" +
-                    newf.id +
+                    newf.getId() +
                     " remainder=" +
-                    dividedInnerRing.halfEdgesList.size() +
+                    dividedInnerRing.getHalfEdgesList().size() +
                     " dot=" +
                     Double.toString(_PolyhedralBoundedSolidOperator.windingDot(dividedInnerRing, oldf)) +
                     " newfLoops=" +
-                    newf.boundariesList.size() +
+                    newf.getBoundariesList().size() +
                     " newOuter=" +
-                    newOuter.halfEdgesList.size() +
+                    newOuter.getHalfEdgesList().size() +
                     " dotVsOldf=" +
                     Double.toString(_PolyhedralBoundedSolidOperator.windingDot(newOuter, oldf)),
             );
@@ -588,13 +604,13 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
         // Both copies are measured against oldf's normal: newf's own plane
         // follows whatever winding its outer loop got, so it cannot tell.
         if (
-            newf.boundariesList.size() !== 1 ||
+            newf.getBoundariesList().size() !== 1 ||
             !_PolyhedralBoundedSolidOperator.isWoundAsHole(newOuter, oldf) ||
             !_PolyhedralBoundedSolidOperator.isWoundAsDisk(dividedInnerRing, oldf)
         ) {
             return null;
         }
-        const s = oldf.parentSolid;
+        const s = oldf.getParentSolid();
         // newf keeps one loop only while the exchange happens: first move the
         // disk in as outer loop, then send the hole piece to oldf.
         if (!PolyhedralBoundedSolidEulerOperators.lringmv(s, dividedInnerRing, newf, true)) {
@@ -624,17 +640,26 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
         loop: _PolyhedralBoundedSolidLoop | null,
         face: _PolyhedralBoundedSolidFace | null,
     ): number {
-        if (loop === null || face === null || face.getContainingPlane() === null || loop.halfEdgesList.size() < 3) {
+        if (
+            loop === null ||
+            face === null ||
+            face.getContainingPlane() === null ||
+            loop.getHalfEdgesList().size() < 3
+        ) {
             return 0.0;
         }
         let nx = 0.0;
         let ny = 0.0;
         let nz = 0.0;
         let i: number;
-        const n = loop.halfEdgesList.size();
+        const n = loop.getHalfEdgesList().size();
         for (i = 0; i < n; i++) {
-            const a = loop.halfEdgesList.get(i)!.startingVertex.position;
-            const b = loop.halfEdgesList.get((i + 1) % n)!.startingVertex.position;
+            const a = loop.getHalfEdgesList().get(i)!.getStartingVertex().getPosition();
+            const b = loop
+                .getHalfEdgesList()
+                .get((i + 1) % n)!
+                .getStartingVertex()
+                .getPosition();
             nx += (a.y() - b.y()) * (a.z() + b.z());
             ny += (a.z() - b.z()) * (a.x() + b.x());
             nz += (a.x() - b.x()) * (a.y() + b.y());
@@ -660,13 +685,13 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
             console.log("          . H2: " + h2);
         }
 
-        const oldf = h1.parentLoop.parentFace;
+        const oldf = h1.getParentLoop().getParentFace();
         newf = null;
-        const s = oldf.parentSolid;
+        const s = oldf.getParentSolid();
         let dividedInnerRing: _PolyhedralBoundedSolidLoop | null = null;
-        if (h1.parentLoop === h2.parentLoop) {
-            if (oldf.boundariesList.size() > 1 && oldf.boundariesList.get(0) !== h1.parentLoop) {
-                dividedInnerRing = h1.parentLoop;
+        if (h1.getParentLoop() === h2.getParentLoop()) {
+            if (oldf.getBoundariesList().size() > 1 && oldf.getBoundariesList().get(0) !== h1.getParentLoop()) {
+                dividedInnerRing = h1.getParentLoop();
             }
             if (h1.previous()!.previous() !== h2) {
                 const fid1 =
@@ -697,7 +722,7 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
             // MOON_BLOCK; moving only rings that clearly lie in the new half
             // (below) removed every rescue of the reference corpus and the
             // box fuzz.
-            const splitFace2 = h2.parentLoop.parentFace;
+            const splitFace2 = h2.getParentLoop().getParentFace();
             const newFace2 = PolyhedralBoundedSolidEulerOperators.lmef(s, h2, h1.next(), fid2);
             if (withDebug) {
                 //h2.next().parentEdge.debugColor = new ColorRgb(0, 0, 1);
@@ -705,19 +730,19 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
             if (
                 JavaBoolean.getBoolean("vsdk.setop.tracePipelineSummary") &&
                 splitFace2 !== null &&
-                splitFace2.boundariesList.size() >= 2
+                splitFace2.getBoundariesList().size() >= 2
             ) {
                 let shadowI: number;
-                for (shadowI = 1; shadowI < splitFace2.boundariesList.size(); shadowI++) {
+                for (shadowI = 1; shadowI < splitFace2.getBoundariesList().size(); shadowI++) {
                     _PolyhedralBoundedSolidOperator.traceRingMoveShadowDecision(
                         splitFace2,
                         newFace2,
-                        splitFace2.boundariesList.get(shadowI),
+                        splitFace2.getBoundariesList().get(shadowI),
                         "lmef2 KEEP wouldMove=" +
                             _PolyhedralBoundedSolidOperator.ringBelongsToOtherHalf(
                                 splitFace2,
                                 newFace2,
-                                splitFace2.boundariesList.get(shadowI),
+                                splitFace2.getBoundariesList().get(shadowI),
                             ),
                     );
                 }
@@ -727,8 +752,8 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
             if (splitFace2 !== null && newFace2 !== null) {
                 let k: number;
                 const sides = new _RingSideTest(splitFace2, newFace2);
-                for (k = 1; k < splitFace2.boundariesList.size(); k++) {
-                    const ring = splitFace2.boundariesList.get(k)!;
+                for (k = 1; k < splitFace2.getBoundariesList().size(); k++) {
+                    const ring = splitFace2.getBoundariesList().get(k)!;
                     if (
                         sides.side(ring) === 2 &&
                         PolyhedralBoundedSolidEulerOperators.lringmv(s, ring, newFace2, false)
@@ -737,7 +762,7 @@ export class _PolyhedralBoundedSolidOperator extends ProcessingElement {
                     }
                 }
             }
-            if (newf !== null && oldf.boundariesList.size() >= 2) {
+            if (newf !== null && oldf.getBoundariesList().size() >= 2) {
                 // Rings are redistributed on both solids and for every
                 // operation. Connect used to skip this on solid A unless
                 // the operation was an intersection; the rings that then
@@ -775,18 +800,18 @@ class _OuterLoopShadow {
 
     public constructor(f: _PolyhedralBoundedSolidFace) {
         const found: Vector3Dd[] = [];
-        const outer = f.boundariesList.get(0);
-        const start = outer === null ? null : outer.boundaryStartHalfEdge;
+        const outer = f.getBoundariesList().get(0);
+        const start = outer === null ? null : outer.getBoundaryStartHalfEdge();
         let he = start;
         let closed = start !== null;
         let guard = 0;
 
         while (closed) {
-            if (he!.startingVertex === null) {
+            if (he!.getStartingVertex() === null) {
                 closed = false;
                 break;
             }
-            found.push(he!.startingVertex.position);
+            found.push(he!.getStartingVertex().getPosition());
             he = he!.next();
             guard++;
             if (he === null) {
@@ -907,21 +932,21 @@ class _RingSideTest {
     public side(l: _PolyhedralBoundedSolidLoop | null): number {
         if (
             l === null ||
-            l.boundaryStartHalfEdge === null ||
-            l.boundaryStartHalfEdge.startingVertex === null ||
-            this.firstFace.boundariesList.size() === 0 ||
-            this.secondFace.boundariesList.size() === 0 ||
-            this.firstFace.boundariesList.get(0) === l ||
-            this.secondFace.boundariesList.get(0) === l
+            l.getBoundaryStartHalfEdge() === null ||
+            l.getBoundaryStartHalfEdge()!.getStartingVertex() === null ||
+            this.firstFace.getBoundariesList().size() === 0 ||
+            this.secondFace.getBoundariesList().size() === 0 ||
+            this.firstFace.getBoundariesList().get(0) === l ||
+            this.secondFace.getBoundariesList().get(0) === l
         ) {
             return 0;
         }
         if (this.shadow1 === null) {
             this.shadow1 = new _OuterLoopShadow(this.firstFace);
             this.shadow2 = new _OuterLoopShadow(this.secondFace);
-            this.tolerance = PolyhedralBoundedSolidNumericPolicy.forSolid(this.firstFace.parentSolid).bigEpsilon();
+            this.tolerance = PolyhedralBoundedSolidNumericPolicy.forSolid(this.firstFace.getParentSolid()).bigEpsilon();
         }
-        const point = l.boundaryStartHalfEdge.startingVertex.position;
+        const point = l.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
         if (this.shadow1.clearance(point) <= this.tolerance || this.shadow2!.clearance(point) <= this.tolerance) {
             return 0;
         }

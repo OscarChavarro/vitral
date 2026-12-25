@@ -39,13 +39,13 @@ describe("BlobSolidTest", () => {
 
             // Assert
             expectEq(RaySolidQueryStatus.Supported, solidStatus);
-            expectEq(2, classification.boundaries.size());
-            expectNear(classification.boundaries.get(0).t, 5 - radius, 1e-9);
-            expectNear(classification.boundaries.get(1).t, 5 + radius, 1e-9);
-            expectFalse(classification.insideSegments.get(0));
-            expectTrue(classification.insideSegments.get(1));
+            expectEq(2, classification.getBoundaries().size());
+            expectNear(classification.getBoundaries().get(0).getT(), 5 - radius, 1e-9);
+            expectNear(classification.getBoundaries().get(1).getT(), 5 + radius, 1e-9);
+            expectFalse(classification.getInsideSegments().get(0));
+            expectTrue(classification.getInsideSegments().get(1));
             expectTrue(isHit);
-            expectNear(hit.normal.x(), -1, 1e-12);
+            expectNear(hit.getNormal().x(), -1, 1e-12);
             expectEq(GeometryContainment.Inside, firstContainment);
             expectEq(GeometryContainment.Outside, secondContainment);
             expectEq(GeometryContainment.Boundary, thirdContainment);

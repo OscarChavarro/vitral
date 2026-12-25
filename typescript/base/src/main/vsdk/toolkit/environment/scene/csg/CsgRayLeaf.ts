@@ -31,7 +31,11 @@ export class CsgRayLeaf {
             for (let i = 0; i < other.placements.size(); ++i) {
                 const placement = other.placements.get(i);
                 this.placements.add(
-                    new CsgRayPlacement(placement.operand, placement.childToParent, placement.parentToChild),
+                    new CsgRayPlacement(
+                        placement.getOperand(),
+                        placement.getChildToParent(),
+                        placement.getParentToChild(),
+                    ),
                 );
             }
         }
@@ -72,8 +76,10 @@ export class CsgRayLeaf {
 
     public reverseOrientation(): void {
         this.path.reverseOrientation();
-        for (let i = 0; i < this.classification.boundaries.size(); ++i)
-            this.classification.boundaries.get(i).normalReversed =
-                !this.classification.boundaries.get(i).normalReversed;
+        for (let i = 0; i < this.classification.getBoundaries().size(); ++i)
+            this.classification
+                .getBoundaries()
+                .get(i)
+                .setNormalReversed(!this.classification.getBoundaries().get(i).isNormalReversed());
     }
 }

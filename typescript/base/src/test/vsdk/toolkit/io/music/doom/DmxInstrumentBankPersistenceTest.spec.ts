@@ -125,8 +125,8 @@ describe("DmxInstrumentBankPersistenceTest", () => {
         const bytes = lumpOf("#OPL_II#", -1);
         const texts = new ArrayList<string>();
         const input = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(Uint8Array.from(bytes)), (e) => {
-            if (e.operation === PersistenceOperation.LABEL_END && e.value !== null) {
-                texts.add(String(e.labelName) + "=" + String(e.value));
+            if (e.getOperation() === PersistenceOperation.LABEL_END && e.getValue() !== null) {
+                texts.add(String(e.getLabelName()) + "=" + String(e.getValue()!));
             }
         });
 

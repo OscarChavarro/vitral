@@ -108,7 +108,7 @@ export class ExtrusionSurface extends PolygonalSurface {
             }
             for (let k: number = 0; k < crossSection.size(); k++) {
                 let c: Vector2Dd = crossSection.get(k);
-                let q: Vector3Dd = rotation.multiply(new Vector3Dd(scale.x * c.x, 0, scale.y * c.y));
+                let q: Vector3Dd = rotation.multiply(new Vector3Dd(scale.x() * c.x(), 0, scale.y() * c.y()));
                 points.add(
                     spine
                         .get(i)
@@ -258,7 +258,7 @@ export class ExtrusionSurface extends PolygonalSurface {
         }
         let first: Vector2Dd = crossSection.get(0);
         let last: Vector2Dd = crossSection.get(crossSection.size() - 1);
-        return first.x === last.x && first.y === last.y;
+        return first.x() === last.x() && first.y() === last.y();
     }
 
     /**
@@ -405,15 +405,15 @@ export class ExtrusionSurface extends PolygonalSurface {
         let capMap: ArrayList<number> = new ArrayList<number>();
         let capSize: number = closedSection ? m - 1 : m;
         if (n > 0 && capSize >= 3) {
-            let minX: number = crossSection.get(0).x;
-            let minZ: number = crossSection.get(0).y;
+            let minX: number = crossSection.get(0).x();
+            let minZ: number = crossSection.get(0).y();
             let maxX: number = minX;
             let maxZ: number = minZ;
             for (let k: number = 0; k < capSize; k++) {
-                minX = JavaMath.min(minX, crossSection.get(k).x);
-                maxX = JavaMath.max(maxX, crossSection.get(k).x);
-                minZ = JavaMath.min(minZ, crossSection.get(k).y);
-                maxZ = JavaMath.max(maxZ, crossSection.get(k).y);
+                minX = JavaMath.min(minX, crossSection.get(k).x());
+                maxX = JavaMath.max(maxX, crossSection.get(k).x());
+                minZ = JavaMath.min(minZ, crossSection.get(k).y());
+                maxZ = JavaMath.max(maxZ, crossSection.get(k).y());
             }
             let size: number = JavaMath.max(maxX - minX, maxZ - minZ);
             size = size > 0 ? size : 1.0;
@@ -423,7 +423,7 @@ export class ExtrusionSurface extends PolygonalSurface {
                     capMap.add(Math.trunc(positions.size()));
                     positions.add(positions.get(row * m + k));
                     uvs.add(
-                        new Vector2Dd((crossSection.get(k).x - minX) / size, (crossSection.get(k).y - minZ) / size),
+                        new Vector2Dd((crossSection.get(k).x() - minX) / size, (crossSection.get(k).y() - minZ) / size),
                     );
                 }
             }

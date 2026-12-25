@@ -54,7 +54,7 @@ export class ReaderAse extends FilePersistenceElement {
         while ((text = this.reader.readLine()) !== null) {
             this.lineNumber++;
             const line = _ReaderAseLine.parse(text, this.lineNumber);
-            if (line.key.length > 0) {
+            if (line.getKey().length > 0) {
                 return line;
             }
         }
@@ -72,7 +72,7 @@ export class ReaderAse extends FilePersistenceElement {
     private skipBlock(line: _ReaderAseLine): void {
         let inner: _ReaderAseLine | null;
 
-        if (line.opensBlock) {
+        if (line.isOpensBlock()) {
             while ((inner = this.nextLineInBlock()) !== null) {
                 this.skipBlock(inner);
             }
@@ -84,9 +84,9 @@ export class ReaderAse extends FilePersistenceElement {
         let line: _ReaderAseLine | null;
 
         while ((line = this.nextLineInBlock()) !== null) {
-            if (line.key === "*GEOMOBJECT" && line.opensBlock) {
+            if (line.getKey() === "*GEOMOBJECT" && line.isOpensBlock()) {
                 this.readGeometricObject();
-            } else if (line.key === "*GROUP" && line.opensBlock) {
+            } else if (line.getKey() === "*GROUP" && line.isOpensBlock()) {
                 this.readNodes();
             } else {
                 this.skipBlock(line);
@@ -100,9 +100,9 @@ export class ReaderAse extends FilePersistenceElement {
         let geometry: TriangleMeshGroup | null = null;
 
         while ((line = this.nextLineInBlock()) !== null) {
-            if (line.key === "*NODE_NAME") {
+            if (line.getKey() === "*NODE_NAME") {
                 name = line.value(0);
-            } else if (line.key === "*MESH" && line.opensBlock) {
+            } else if (line.getKey() === "*MESH" && line.isOpensBlock()) {
                 geometry = this.readMesh();
             } else {
                 this.skipBlock(line);
@@ -122,9 +122,9 @@ export class ReaderAse extends FilePersistenceElement {
         let line: _ReaderAseLine | null;
 
         while ((line = this.nextLineInBlock()) !== null) {
-            if (line.key === "*MESH_VERTEX_LIST" && line.opensBlock) {
+            if (line.getKey() === "*MESH_VERTEX_LIST" && line.isOpensBlock()) {
                 this.readVertexList(mesh);
-            } else if (line.key === "*MESH_FACE_LIST" && line.opensBlock) {
+            } else if (line.getKey() === "*MESH_FACE_LIST" && line.isOpensBlock()) {
                 this.readFaceList(mesh);
             } else {
                 this.skipBlock(line);
@@ -138,7 +138,7 @@ export class ReaderAse extends FilePersistenceElement {
         let line: _ReaderAseLine | null;
 
         while ((line = this.nextLineInBlock()) !== null) {
-            if (line.key !== "*MESH_VERTEX") {
+            if (line.getKey() !== "*MESH_VERTEX") {
                 this.skipBlock(line);
                 continue;
             }
@@ -160,7 +160,7 @@ export class ReaderAse extends FilePersistenceElement {
         let line: _ReaderAseLine | null;
 
         while ((line = this.nextLineInBlock()) !== null) {
-            if (line.key !== "*MESH_FACE") {
+            if (line.getKey() !== "*MESH_FACE") {
                 this.skipBlock(line);
                 continue;
             }

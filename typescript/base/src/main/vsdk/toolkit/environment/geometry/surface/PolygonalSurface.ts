@@ -66,7 +66,7 @@ export class PolygonalSurface extends Surface {
         let owned: RayCrossingSink = {
             crossing: (event: RayCrossing): void => {
                 const relabeled: RayCrossing = new RayCrossing(event);
-                relabeled.geometry = this;
+                relabeled.setGeometry(this);
                 sink.crossing(relabeled);
             },
         };
@@ -88,26 +88,26 @@ export class PolygonalSurface extends Surface {
             return status;
         }
         if (boundary !== null) {
-            boundary.assign(new RayBoundary(inner.t, this, false, inner.surfaceIndex));
+            boundary.assign(new RayBoundary(inner.getT(), this, false, inner.getSurfaceIndex()));
         }
         if (result !== null && result.needsAnySurfaceData()) {
-            this.refineDetail(Math.trunc(inner.surfaceIndex), false, result);
+            this.refineDetail(Math.trunc(inner.getSurfaceIndex()), false, result);
         }
         return status;
     }
 
     public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit): RayFirstHitStatus {
-        if (boundary.geometry !== this) {
+        if (boundary.getGeometry() !== this) {
             if (hit !== null) {
                 hit.clear();
             }
             return RayFirstHitStatus.InvalidInput;
         }
         let inner: RayBoundary = new RayBoundary(boundary);
-        inner.geometry = this.mesh;
+        inner.setGeometry(this.mesh);
         let status: RayFirstHitStatus = this.mesh.querySurfaceDetail(ray, inner, hit);
         if (status === RayFirstHitStatus.Hit) {
-            this.refineDetail(Math.trunc(boundary.surfaceIndex), boundary.normalReversed, hit);
+            this.refineDetail(Math.trunc(boundary.getSurfaceIndex()), boundary.isNormalReversed(), hit);
         }
         return status;
     }

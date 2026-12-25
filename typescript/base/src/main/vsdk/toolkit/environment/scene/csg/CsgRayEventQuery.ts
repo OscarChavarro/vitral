@@ -18,13 +18,18 @@ export class CsgRayEventQuery {
         cursors.clear();
         for (let i = 0; i < leaves.size(); ++i) {
             const c = leaves.get(i)!.getClassification();
-            if (c.insideSegments.size() !== c.boundaries.size() + 1) return RaySolidQueryStatus.Indeterminate;
-            for (let j = 0; j < c.boundaries.size(); ++j) {
+            if (c.getInsideSegments().size() !== c.getBoundaries().size() + 1) return RaySolidQueryStatus.Indeterminate;
+            for (let j = 0; j < c.getBoundaries().size(); ++j) {
                 if (
-                    c.boundaries.get(j).geometry === null ||
-                    !Double.isFinite(c.boundaries.get(j).t) ||
-                    (j > 0 && c.boundaries.get(j).t < c.boundaries.get(j - 1).t) ||
-                    c.insideSegments.get(j) === c.insideSegments.get(j + 1)
+                    c.getBoundaries().get(j).getGeometry() === null ||
+                    !Double.isFinite(c.getBoundaries().get(j).getT()) ||
+                    (j > 0 &&
+                        c.getBoundaries().get(j).getT() <
+                            c
+                                .getBoundaries()
+                                .get(j - 1)
+                                .getT()) ||
+                    c.getInsideSegments().get(j) === c.getInsideSegments().get(j + 1)
                 )
                     return RaySolidQueryStatus.Indeterminate;
             }
@@ -44,22 +49,25 @@ export class CsgRayEventQuery {
         for (let i = 0; i < leaves.size() && i < cursors.size(); ++i) {
             const c = leaves.get(i)!.getClassification();
             if (
-                cursors.get(i).index < c.boundaries.size() &&
-                (!found || c.boundaries.get(cursors.get(i).index).t < t[0]!)
+                cursors.get(i).getIndex() < c.getBoundaries().size() &&
+                (!found || c.getBoundaries().get(cursors.get(i).getIndex()).getT() < t[0]!)
             ) {
-                t[0] = c.boundaries.get(cursors.get(i).index).t;
+                t[0] = c.getBoundaries().get(cursors.get(i).getIndex()).getT();
                 found = true;
             }
         }
         if (!found) return false;
         for (let i = 0; i < leaves.size() && i < cursors.size(); ++i) {
             const c = leaves.get(i)!.getClassification();
-            while (cursors.get(i).index < c.boundaries.size() && c.boundaries.get(cursors.get(i).index).t === t[0]) {
-                if (!group.add(new CsgRayEventReference(i, cursors.get(i).index))) {
+            while (
+                cursors.get(i).getIndex() < c.getBoundaries().size() &&
+                c.getBoundaries().get(cursors.get(i).getIndex()).getT() === t[0]
+            ) {
+                if (!group.add(new CsgRayEventReference(i, cursors.get(i).getIndex()))) {
                     group.clear();
                     return false;
                 }
-                ++cursors.get(i).index;
+                cursors.get(i).setIndex(cursors.get(i).getIndex() + 1);
             }
         }
         return true;

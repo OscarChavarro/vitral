@@ -30,20 +30,20 @@ export class CubemapBackground extends Background {
         const hit = new RayHit();
         if (!this.boundingCube.doIntersectionFirstHit(ray, hit)) return new ColorRgb();
 
-        const plane = this.classifyPlane(hit.normal);
-        let u = 1 - hit.u;
-        let v = 1 - hit.v;
+        const plane = this.classifyPlane(hit.getNormal());
+        let u = 1 - hit.getU();
+        let v = 1 - hit.getV();
         let image: RGBAImageUncompressed;
         switch (plane) {
             case 1:
                 image = this.images[5]!;
-                u = 1 - hit.v;
-                v = hit.u;
+                u = 1 - hit.getV();
+                v = hit.getU();
                 break;
             case 2:
                 image = this.images[4]!;
-                u = hit.v;
-                v = 1 - hit.u;
+                u = hit.getV();
+                v = 1 - hit.getU();
                 break;
             case 3:
                 image = this.images[0]!;

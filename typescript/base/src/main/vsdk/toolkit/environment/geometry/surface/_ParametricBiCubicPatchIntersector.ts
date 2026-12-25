@@ -68,18 +68,90 @@ Result of a ray/patch query, in patch parameter space. (Java's package
 private static nested class `_ParametricBiCubicPatchIntersector.PatchHit`.)
 */
 export class _PatchHit {
-    public t: number;
-    public u = 0;
-    public v = 0;
-    public pointX = 0;
-    public pointY = 0;
-    public pointZ = 0;
-    public triangleNx = 0;
-    public triangleNy = 0;
-    public triangleNz = 0;
+    private t: number;
+    private u = 0;
+    private v = 0;
+    private pointX = 0;
+    private pointY = 0;
+    private pointZ = 0;
+    private triangleNx = 0;
+    private triangleNy = 0;
+    private triangleNz = 0;
 
     public constructor() {
         this.t = Double.MAX_VALUE;
+    }
+
+    public getT(): number {
+        return this.t;
+    }
+
+    public setT(value: number): void {
+        this.t = value;
+    }
+
+    public getU(): number {
+        return this.u;
+    }
+
+    public setU(value: number): void {
+        this.u = value;
+    }
+
+    public getV(): number {
+        return this.v;
+    }
+
+    public setV(value: number): void {
+        this.v = value;
+    }
+
+    public getPointX(): number {
+        return this.pointX;
+    }
+
+    public setPointX(value: number): void {
+        this.pointX = value;
+    }
+
+    public getPointY(): number {
+        return this.pointY;
+    }
+
+    public setPointY(value: number): void {
+        this.pointY = value;
+    }
+
+    public getPointZ(): number {
+        return this.pointZ;
+    }
+
+    public setPointZ(value: number): void {
+        this.pointZ = value;
+    }
+
+    public getTriangleNx(): number {
+        return this.triangleNx;
+    }
+
+    public setTriangleNx(value: number): void {
+        this.triangleNx = value;
+    }
+
+    public getTriangleNy(): number {
+        return this.triangleNy;
+    }
+
+    public setTriangleNy(value: number): void {
+        this.triangleNy = value;
+    }
+
+    public getTriangleNz(): number {
+        return this.triangleNz;
+    }
+
+    public setTriangleNz(value: number): void {
+        this.triangleNz = value;
     }
 }
 
@@ -222,7 +294,7 @@ export class _ParametricBiCubicPatchIntersector {
 
         const best = new _PatchHit();
         this.walkTree(this.root, o, d, directionLengthSquared, best);
-        if (best.t === Double.MAX_VALUE) {
+        if (best.getT() === Double.MAX_VALUE) {
             return null;
         }
         return best;
@@ -511,7 +583,7 @@ export class _ParametricBiCubicPatchIntersector {
         directionLengthSquared: number,
         best: _PatchHit,
     ): void {
-        if (!_ParametricBiCubicPatchIntersector.sphericalBoundsCheck(node, o, d, directionLengthSquared, best.t)) {
+        if (!_ParametricBiCubicPatchIntersector.sphericalBoundsCheck(node, o, d, directionLengthSquared, best.getT())) {
             return;
         }
         if (node.children !== null) {
@@ -525,12 +597,18 @@ export class _ParametricBiCubicPatchIntersector {
         // triangles (0, 1, 2) and (0, 2, 3)
         const c = node.corners!;
         const result = [0, 0, 0];
-        if (_ParametricBiCubicPatchIntersector.intersectTriangle(o, d, c, 0, 1, 2, result) && result[0]! < best.t) {
+        if (
+            _ParametricBiCubicPatchIntersector.intersectTriangle(o, d, c, 0, 1, 2, result) &&
+            result[0]! < best.getT()
+        ) {
             const u = node.uMin + result[2]! * (node.uMax - node.uMin);
             const v = node.vMin + (result[1]! + result[2]!) * (node.vMax - node.vMin);
             this.acceptHit(node, o, d, c, 0, 1, 2, result[0]!, u, v, best);
         }
-        if (_ParametricBiCubicPatchIntersector.intersectTriangle(o, d, c, 0, 2, 3, result) && result[0]! < best.t) {
+        if (
+            _ParametricBiCubicPatchIntersector.intersectTriangle(o, d, c, 0, 2, 3, result) &&
+            result[0]! < best.getT()
+        ) {
             const u = node.uMin + (result[1]! + result[2]!) * (node.uMax - node.uMin);
             const v = node.vMin + result[1]! * (node.vMax - node.vMin);
             this.acceptHit(node, o, d, c, 0, 2, 3, result[0]!, u, v, best);
@@ -673,16 +751,16 @@ export class _ParametricBiCubicPatchIntersector {
             v = refined[1]!;
             t = refined[2]!;
         }
-        if (t >= best.t) {
+        if (t >= best.getT()) {
             return;
         }
 
-        best.t = t;
-        best.u = _ParametricBiCubicPatchIntersector.clamp01(u);
-        best.v = _ParametricBiCubicPatchIntersector.clamp01(v);
-        best.pointX = o[0]! + t * d[0]!;
-        best.pointY = o[1]! + t * d[1]!;
-        best.pointZ = o[2]! + t * d[2]!;
+        best.setT(t);
+        best.setU(_ParametricBiCubicPatchIntersector.clamp01(u));
+        best.setV(_ParametricBiCubicPatchIntersector.clamp01(v));
+        best.setPointX(o[0]! + t * d[0]!);
+        best.setPointY(o[1]! + t * d[1]!);
+        best.setPointZ(o[2]! + t * d[2]!);
 
         const e1x = corners[3 * b]! - corners[3 * a]!;
         const e1y = corners[3 * b + 1]! - corners[3 * a + 1]!;
@@ -690,9 +768,9 @@ export class _ParametricBiCubicPatchIntersector {
         const e2x = corners[3 * c]! - corners[3 * a]!;
         const e2y = corners[3 * c + 1]! - corners[3 * a + 1]!;
         const e2z = corners[3 * c + 2]! - corners[3 * a + 2]!;
-        best.triangleNx = e1y * e2z - e1z * e2y;
-        best.triangleNy = e1z * e2x - e1x * e2z;
-        best.triangleNz = e1x * e2y - e1y * e2x;
+        best.setTriangleNx(e1y * e2z - e1z * e2y);
+        best.setTriangleNy(e1z * e2x - e1x * e2z);
+        best.setTriangleNz(e1x * e2y - e1y * e2x);
     }
 
     /**

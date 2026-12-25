@@ -20,7 +20,7 @@ describe("CameraControllerGoogleEarthTest", () => {
 
     function key(keycode: number): KeyEvent {
         const event = new KeyEvent();
-        event.keycode = keycode;
+        event.setKeycode(keycode);
         return event;
     }
 

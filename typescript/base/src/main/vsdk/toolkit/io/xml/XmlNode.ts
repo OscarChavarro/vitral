@@ -27,7 +27,7 @@ export class XmlNode extends FilePersistenceElement {
         super();
         if (content !== undefined) {
             const p = new XmlNodeParam(XmlNode.CONTENT_PARAM);
-            p.value = content;
+            p.setValue(content);
             this.params.add(p);
         }
     }
@@ -49,11 +49,11 @@ export class XmlNode extends FilePersistenceElement {
         if (
             this.name !== XmlNode.NOTAG_NAME ||
             this.params.size() !== 1 ||
-            this.params.get(0).param !== XmlNode.CONTENT_PARAM
+            this.params.get(0).getParam() !== XmlNode.CONTENT_PARAM
         ) {
             return false;
         }
-        const content = this.params.get(0).value;
+        const content = this.params.get(0).getValue();
         if (content === null) {
             return true;
         }
@@ -74,7 +74,7 @@ export class XmlNode extends FilePersistenceElement {
     /** Sets the value of the last parameter added by `addIdentifier`, if any. */
     public addString(val: string): void {
         if (this.currentParam !== null) {
-            this.currentParam.value = val;
+            this.currentParam.setValue(val);
         }
     }
 
@@ -84,8 +84,8 @@ export class XmlNode extends FilePersistenceElement {
     */
     public getValueByParam(key: string): string | null {
         for (const p of this.params) {
-            if (p.param === key) {
-                return p.value;
+            if (p.getParam() === key) {
+                return p.getValue();
             }
         }
         return null;
@@ -104,8 +104,8 @@ export class XmlNode extends FilePersistenceElement {
         let msg = this.getName();
         for (let i = 0; i < this.params.size(); i++) {
             msg += i === 0 ? ": " : ", ";
-            msg += this.params.get(i).param;
-            const val = this.params.get(i).value;
+            msg += this.params.get(i).getParam();
+            const val = this.params.get(i).getValue();
             if (val !== null && val.length > 0) {
                 msg += "=" + val;
             }

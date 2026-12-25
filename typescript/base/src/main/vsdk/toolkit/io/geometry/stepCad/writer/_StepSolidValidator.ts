@@ -50,19 +50,19 @@ export class _StepSolidValidator {
         let i: number;
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i)!;
-            if (face.boundariesList.size() < 1) {
+            if (face.getBoundariesList().size() < 1) {
                 continue;
             }
-            const loop = face.boundariesList.get(0)!;
-            if (loop.boundaryStartHalfEdge === null) {
+            const loop = face.getBoundariesList().get(0)!;
+            if (loop.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
-            const start = loop.boundaryStartHalfEdge;
-            const anchor = start.startingVertex.position;
+            const start = loop.getBoundaryStartHalfEdge()!;
+            const anchor = start.getStartingVertex().getPosition();
             let he = start.next()!;
             while (he.next() !== start) {
-                const b = he.startingVertex.position;
-                const c = he.next()!.startingVertex.position;
+                const b = he.getStartingVertex().getPosition();
+                const c = he.next()!.getStartingVertex().getPosition();
                 volume += anchor.dotProduct(b.crossProduct(c)) / 6.0;
                 he = he.next()!;
             }

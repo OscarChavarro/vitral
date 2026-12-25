@@ -33,13 +33,13 @@ export class _Treap<T> {
 
     /** Null for the last node. */
     public next(node: _Treap.Node<T>): _Treap.Node<T> | null {
-        if (node.right !== null) {
-            return _Treap.leftmost(node.right);
+        if (node.getRight() !== null) {
+            return _Treap.leftmost(node.getRight()!);
         }
-        while (node.parent !== null && node === node.parent.right) {
-            node = node.parent;
+        while (node.getParent() !== null && node === node.getParent()!.getRight()) {
+            node = node.getParent()!;
         }
-        return node.parent;
+        return node.getParent();
     }
 
     /**
@@ -50,9 +50,9 @@ export class _Treap<T> {
     public add(value: T, goesBefore: (value: T, other: T) => boolean): _Treap.Node<T> {
         let parent: _Treap.Node<T> | null = null;
         let atLeft = false;
-        for (let node = this.root; node !== null; node = atLeft ? node.left : node.right) {
+        for (let node = this.root; node !== null; node = atLeft ? node.getLeft() : node.getRight()) {
             parent = node;
-            atLeft = goesBefore(value, node.value);
+            atLeft = goesBefore(value, node.getValue());
         }
         return this.addLeaf(value, parent, atLeft);
     }
@@ -63,12 +63,12 @@ export class _Treap<T> {
     end of the right spine of that subtree.
     */
     public addBefore(value: T, position: _Treap.Node<T>): _Treap.Node<T> {
-        if (position.left === null) {
+        if (position.getLeft() === null) {
             return this.addLeaf(value, position, true);
         }
-        let previous = position.left;
-        while (previous.right !== null) {
-            previous = previous.right;
+        let previous = position.getLeft()!;
+        while (previous.getRight() !== null) {
+            previous = previous.getRight()!;
         }
         return this.addLeaf(value, previous, false);
     }
@@ -79,19 +79,22 @@ export class _Treap<T> {
     the larger priority goes up (section [SEID1996].5.2).
     */
     public remove(node: _Treap.Node<T>): void {
-        while (node.left !== null || node.right !== null) {
-            if (node.right === null || (node.left !== null && node.left.priority > node.right.priority)) {
-                this.rotateUp(node.left!);
+        while (node.getLeft() !== null || node.getRight() !== null) {
+            if (
+                node.getRight() === null ||
+                (node.getLeft() !== null && node.getLeft()!.getPriority() > node.getRight()!.getPriority())
+            ) {
+                this.rotateUp(node.getLeft()!);
             } else {
-                this.rotateUp(node.right);
+                this.rotateUp(node.getRight()!);
             }
         }
-        this.replaceChild(node.parent, node, null);
+        this.replaceChild(node.getParent(), node, null);
     }
 
     private static leftmost<T>(node: _Treap.Node<T>): _Treap.Node<T> {
-        while (node.left !== null) {
-            node = node.left;
+        while (node.getLeft() !== null) {
+            node = node.getLeft()!;
         }
         return node;
     }
@@ -105,12 +108,12 @@ export class _Treap<T> {
         if (parent === null) {
             this.root = node;
         } else if (atLeft) {
-            parent.left = node;
+            parent.setLeft(node);
         } else {
-            parent.right = node;
+            parent.setRight(node);
         }
 
-        while (node.parent !== null && node.parent.priority < node.priority) {
+        while (node.getParent() !== null && node.getParent()!.getPriority() < node.getPriority()) {
             this.rotateUp(node);
         }
         return node;
@@ -123,13 +126,13 @@ export class _Treap<T> {
     ): void {
         if (parent === null) {
             this.root = replacement;
-        } else if (parent.left === child) {
-            parent.left = replacement;
+        } else if (parent.getLeft() === child) {
+            parent.setLeft(replacement);
         } else {
-            parent.right = replacement;
+            parent.setRight(replacement);
         }
         if (replacement !== null) {
-            replacement.parent = parent;
+            replacement.setParent(parent);
         }
     }
 
@@ -139,36 +142,68 @@ export class _Treap<T> {
     (section [SEID1996].5.3).
     */
     private rotateUp(node: _Treap.Node<T>): void {
-        const parent = node.parent!;
-        const moved = node === parent.left ? node.right : node.left;
+        const parent = node.getParent()!;
+        const moved = node === parent.getLeft() ? node.getRight() : node.getLeft();
 
-        this.replaceChild(parent.parent, parent, node);
-        if (node === parent.left) {
-            parent.left = moved;
-            node.right = parent;
+        this.replaceChild(parent.getParent(), parent, node);
+        if (node === parent.getLeft()) {
+            parent.setLeft(moved);
+            node.setRight(parent);
         } else {
-            parent.right = moved;
-            node.left = parent;
+            parent.setRight(moved);
+            node.setLeft(parent);
         }
         if (moved !== null) {
-            moved.parent = parent;
+            moved.setParent(parent);
         }
-        parent.parent = node;
+        parent.setParent(node);
     }
 }
 
 export namespace _Treap {
     export class Node<T> {
-        public readonly value: T;
-        public readonly priority: number;
-        public parent: Node<T> | null;
-        public left: Node<T> | null = null;
-        public right: Node<T> | null = null;
+        private readonly value: T;
+        private readonly priority: number;
+        private parent: Node<T> | null;
+        private left: Node<T> | null = null;
+        private right: Node<T> | null = null;
 
         public constructor(value: T, priority: number, parent: Node<T> | null) {
             this.value = value;
             this.priority = priority;
             this.parent = parent;
+        }
+
+        public getValue(): T {
+            return this.value;
+        }
+
+        public getPriority(): number {
+            return this.priority;
+        }
+
+        public getParent(): Node<T> | null {
+            return this.parent;
+        }
+
+        public setParent(value: Node<T> | null): void {
+            this.parent = value;
+        }
+
+        public getLeft(): Node<T> | null {
+            return this.left;
+        }
+
+        public setLeft(value: Node<T> | null): void {
+            this.left = value;
+        }
+
+        public getRight(): Node<T> | null {
+            return this.right;
+        }
+
+        public setRight(value: Node<T> | null): void {
+            this.right = value;
         }
     }
 }

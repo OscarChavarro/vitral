@@ -40,14 +40,14 @@ describe("InputGizmoTest", () => {
     function character(unicode: string): KeyEvent {
         let event = new KeyEvent();
 
-        event.unicodeId = unicode.charCodeAt(0);
+        event.setUnicodeId(unicode.charCodeAt(0));
         return event;
     }
 
     function key(keycode: number): KeyEvent {
         let event = new KeyEvent();
 
-        event.keycode = keycode;
+        event.setKeycode(keycode);
         return event;
     }
 
@@ -175,7 +175,7 @@ describe("InputGizmoTest", () => {
         let gizmo = createGizmo();
         let shiftTab = key(KeyEvent.KEY_TAB);
 
-        shiftTab.modifierMask = KeyEvent.MASK_SHIFT;
+        shiftTab.setModifierMask(KeyEvent.MASK_SHIFT);
 
         // Assert
         isEqualTo(gizmo.getSelectedField(), 0);
@@ -377,7 +377,7 @@ describe("InputGizmoTest", () => {
         let gizmo = createGizmo();
         let ctrlOne = character("1");
 
-        ctrlOne.modifierMask = KeyEvent.MASK_CTRL;
+        ctrlOne.setModifierMask(KeyEvent.MASK_CTRL);
 
         // Action
         const isCtrlOneConsumed = gizmo.consumesKey(ctrlOne);
@@ -465,7 +465,7 @@ describe("InputGizmoTest", () => {
         let gizmo = createGizmo();
         let ctrlUp = key(KeyEvent.KEY_UP);
 
-        ctrlUp.modifierMask = KeyEvent.MASK_CTRL;
+        ctrlUp.setModifierMask(KeyEvent.MASK_CTRL);
 
         // Action
         const isCtrlUpConsumed = gizmo.consumesKey(ctrlUp);

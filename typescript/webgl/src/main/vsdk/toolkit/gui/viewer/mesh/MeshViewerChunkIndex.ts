@@ -60,7 +60,7 @@ export class MeshViewerChunkIndex {
     private indexedChunks: MeshViewerEditorChunk[] | null = null;
 
     /** The sink to give the `MonitoredPersistenceElement` that reads the file. */
-    public readonly sink: PersistenceEventSink = (event: PersistenceEvent) => this.accept(event);
+    private readonly sink: PersistenceEventSink = (event: PersistenceEvent) => this.accept(event);
 
     /** The chunks of the editor, in file order: `editorChunks()[k]` is `editor.chunk[k]`. */
     public editorChunks(): readonly MeshViewerEditorChunk[] {
@@ -72,15 +72,15 @@ export class MeshViewerChunkIndex {
     }
 
     private accept(event: PersistenceEvent): void {
-        if (event.operation === PersistenceOperation.LABEL_START) {
-            const label: ReadLabel = { name: event.labelName ?? "", children: [], values: [] };
-            this.labels.set(event.labelId, label);
-            const parent = this.labels.get(event.parentLabelId);
+        if (event.getOperation() === PersistenceOperation.LABEL_START) {
+            const label: ReadLabel = { name: event.getLabelName() ?? "", children: [], values: [] };
+            this.labels.set(event.getLabelId(), label);
+            const parent = this.labels.get(event.getParentLabelId());
             (parent === undefined ? this.roots : parent.children).push(label);
-        } else if (event.operation === PersistenceOperation.READ && event.value !== null) {
-            const parent = this.labels.get(event.parentLabelId);
+        } else if (event.getOperation() === PersistenceOperation.READ && event.getValue() !== null) {
+            const parent = this.labels.get(event.getParentLabelId());
             if (parent !== undefined && MeshViewerChunkIndex.KEPT_VALUES.has(parent.name)) {
-                parent.values.push(event.value);
+                parent.values.push(event.getValue()!);
             }
         }
     }
@@ -166,5 +166,9 @@ export class MeshViewerChunkIndex {
             queue.push(...label.children);
         }
         return null;
+    }
+
+    public getSink(): PersistenceEventSink {
+        return this.sink;
     }
 }

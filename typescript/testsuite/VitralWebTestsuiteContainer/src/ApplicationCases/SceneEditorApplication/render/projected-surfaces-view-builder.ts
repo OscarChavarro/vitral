@@ -147,10 +147,10 @@ export class ProjectedSurfacesViewBuilder {
       const colors: Map<string, ColorRgb> = new Map<string, ColorRgb>();
       for (const polygon of visible) {
         const key: object[] = [];
-        key.push(polygon.face);
-        key.push(polygon.body);
-        if (polygon.lights !== null) {
-          key.push(...polygon.lights);
+        key.push(polygon.getFace());
+        key.push(polygon.getBody());
+        if (polygon.getLights() !== null) {
+          key.push(...polygon.getLights()!);
         }
         const keyText: string = this.identityKey(key);
         let color: ColorRgb | undefined = colors.get(keyText);
@@ -159,11 +159,11 @@ export class ProjectedSurfacesViewBuilder {
             polygon,
             scene,
             camera,
-            polygon.lights !== null ? polygon.lights : lights,
+            polygon.getLights() !== null ? polygon.getLights()! : lights,
           );
           colors.set(keyText, color);
         }
-        polygons.push(new ProjectedPolygon(polygon.area, color));
+        polygons.push(new ProjectedPolygon(polygon.getArea(), color));
       }
     }
 
@@ -205,9 +205,12 @@ export class ProjectedSurfacesViewBuilder {
     camera: Camera,
     lights: ArrayList<Light> | null,
   ): ColorRgb {
-    let material: SimpleMaterial | null = polygon.body.getMaterial();
-    const normal: Vector3Dd = polygon.worldPlane.getNormal();
-    const center: Vector3Dd = ProjectedSurfacesViewBuilder.faceCenter(polygon.face, polygon.body);
+    let material: SimpleMaterial | null = polygon.getBody().getMaterial();
+    const normal: Vector3Dd = polygon.getWorldPlane().getNormal();
+    const center: Vector3Dd = ProjectedSurfacesViewBuilder.faceCenter(
+      polygon.getFace(),
+      polygon.getBody(),
+    );
     let toEye: Vector3Dd;
 
     if (material === null) {
@@ -218,7 +221,7 @@ export class ProjectedSurfacesViewBuilder {
     } else {
       toEye = camera.getPosition().subtract(center).normalized();
     }
-    if (polygon.lights === null && (lights === null || lights.isEmpty())) {
+    if (polygon.getLights() === null && (lights === null || lights.isEmpty())) {
       // Without lights, a light at the eye
       const factor: number = Math.abs(normal.dotProduct(toEye));
       const diffuse: ColorRgb = material.getDiffuse();
@@ -231,8 +234,8 @@ export class ProjectedSurfacesViewBuilder {
     }
 
     const hit: RayHit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
-    hit.point = center;
-    hit.normal = normal;
+    hit.setPoint(center);
+    hit.setNormal(normal);
     const color: ColorRgb = this.shader
       .shadeLocal(
         hit,
@@ -258,20 +261,20 @@ export class ProjectedSurfacesViewBuilder {
     let z = 0.0;
     let n = 0;
 
-    for (let i = 0; i < face.boundariesList.size(); i++) {
-      const loop = face.boundariesList.get(i);
-      if (loop === null || loop.boundaryStartHalfEdge === null) {
+    for (let i = 0; i < face.getBoundariesList().size(); i++) {
+      const loop = face.getBoundariesList().get(i);
+      if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
         continue;
       }
-      let he: _PolyhedralBoundedSolidHalfEdge | null = loop.boundaryStartHalfEdge;
+      let he: _PolyhedralBoundedSolidHalfEdge | null = loop.getBoundaryStartHalfEdge()!;
       const heStart: _PolyhedralBoundedSolidHalfEdge = he;
       do {
-        if (he === null || he.startingVertex === null) {
+        if (he === null || he.getStartingVertex() === null) {
           break;
         }
-        x += he.startingVertex.position.x();
-        y += he.startingVertex.position.y();
-        z += he.startingVertex.position.z();
+        x += he.getStartingVertex().getPosition().x();
+        y += he.getStartingVertex().getPosition().y();
+        z += he.getStartingVertex().getPosition().z();
         n++;
         he = he.next();
       } while (he !== heStart);

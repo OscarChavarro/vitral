@@ -16,9 +16,9 @@ export class TriangulationPrinter {
                 "constraint vertex #" +
                     i +
                     ": " +
-                    TriangulationPrinter.formatGeneral(vertex.x, 17) +
+                    TriangulationPrinter.formatGeneral(vertex.x(), 17) +
                     " " +
-                    TriangulationPrinter.formatGeneral(vertex.y, 17),
+                    TriangulationPrinter.formatGeneral(vertex.y(), 17),
             );
         }
     }
@@ -31,9 +31,9 @@ export class TriangulationPrinter {
                 "added vertex #" +
                     i +
                     ": " +
-                    TriangulationPrinter.formatGeneral(vertex.x, 17) +
+                    TriangulationPrinter.formatGeneral(vertex.x(), 17) +
                     " " +
-                    TriangulationPrinter.formatGeneral(vertex.y, 17),
+                    TriangulationPrinter.formatGeneral(vertex.y(), 17),
             );
         }
     }

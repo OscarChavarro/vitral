@@ -81,7 +81,7 @@ describe("PolyhedralBoundedSolidSplitterDegeneratePlaneTest", () => {
         expect(strict, "strict validation: " + strictReport.toString()).toBe(true);
         for (i = 0; i < piece.getVerticesList().size(); i++) {
             expect(
-                side * plane.pointDistance(piece.getVerticesList().get(i)!.position),
+                side * plane.pointDistance(piece.getVerticesList().get(i)!.getPosition()),
                 "vertex side",
             ).toBeGreaterThanOrEqual(-TOLERANCE);
         }

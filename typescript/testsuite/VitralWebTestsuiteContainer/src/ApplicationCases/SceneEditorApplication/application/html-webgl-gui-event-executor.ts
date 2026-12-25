@@ -180,12 +180,12 @@ export class HtmlWebGLGuiEventExecutor implements HtmlCommandExecutor {
     const chooser: HtmlFileChooser = new HtmlFileChooser(folder);
     chooser.setAcceptAllFileFilterUsed(false);
     for (const element of definition.getElements()) {
-      if (element.kind !== DialogFormLayout.KIND_FILE_CHOOSER) continue;
-      for (const filter of element.children) {
-        if (filter.kind !== DialogFormLayout.KIND_FILE_FILTER) continue;
+      if (element.getKind() !== DialogFormLayout.KIND_FILE_CHOOSER) continue;
+      for (const filter of element.getChildren()) {
+        if (filter.getKind() !== DialogFormLayout.KIND_FILE_FILTER) continue;
         // HtmlFileFilter applies the suffix policy of DialogFileFilter
         chooser.addChoosableFileFilter(
-          new HtmlFileFilter(filter.binding!.toLowerCase(), filter.labelKey!),
+          new HtmlFileFilter(filter.getBinding()!.toLowerCase(), filter.getLabelKey()!),
         );
       }
     }
@@ -205,7 +205,7 @@ export class HtmlWebGLGuiEventExecutor implements HtmlCommandExecutor {
     const definition: WidgetDialog | null = messages.getDialogById('tangible.connect');
     const session = new DialogSession(definition!);
     const dialog = new HtmlWindow(messages.getMessage(definition!.getTitleKey()!));
-    dialog.element.dataset['name'] = definition!.getId() ?? '';
+    dialog.getElement().dataset['name'] = definition!.getId() ?? '';
     const content = document.createElement('div');
     content.className = 'scene-editor-tangible-dialog';
     const buttonsPanel = document.createElement('div');
@@ -238,28 +238,28 @@ export class HtmlWebGLGuiEventExecutor implements HtmlCommandExecutor {
       });
     };
     const addElement = (element: WidgetDialogElement): void => {
-      if (element.kind === DialogFormLayout.KIND_TEXT_INPUT) {
+      if (element.getKind() === DialogFormLayout.KIND_TEXT_INPUT) {
         const label = document.createElement('label');
-        label.textContent = messages.getMessage(element.labelKey!);
+        label.textContent = messages.getMessage(element.getLabelKey()!);
         const field = document.createElement('input');
         field.type = 'text';
         field.size = 36;
-        field.name = element.binding!;
-        fields.set(element.binding!, field);
+        field.name = element.getBinding()!;
+        fields.set(element.getBinding()!, field);
         label.appendChild(field);
         content.appendChild(label);
       } else {
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = messages.getMessage(element.labelKey!);
-        button.name = element.action!;
-        actions.set(element.action!, button);
-        button.onclick = (): void => onAction(element.action!);
+        button.textContent = messages.getMessage(element.getLabelKey()!);
+        button.name = element.getAction()!;
+        actions.set(element.getAction()!, button);
+        button.onclick = (): void => onAction(element.getAction()!);
         buttonsPanel.appendChild(button);
       }
     };
     for (const element of DialogFormLayout.flattenFormElements(definition!)) addElement(element);
-    dialog.content.append(content, buttonsPanel);
+    dialog.getContent().append(content, buttonsPanel);
     dialog.addCloseListener((): void => session.close());
     fields.get('serviceUrl')!.value = this.parent.getTangibleServiceUrl();
     dialog.setVisible(true);

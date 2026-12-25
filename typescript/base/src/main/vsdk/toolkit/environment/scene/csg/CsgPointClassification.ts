@@ -283,10 +283,10 @@ export class CsgPointClassification {
                 candidateAttribution.clear();
             }
             const stored = new CsgPointCandidate();
-            stored.result = result;
-            stored.witness.assign(candidate);
-            stored.proof.assign(candidateProof);
-            stored.attribution.assign(candidateAttribution);
+            stored.setResult(result);
+            stored.getWitness().assign(candidate);
+            stored.getProof().assign(candidateProof);
+            stored.getAttribution().assign(candidateAttribution);
             if (!candidates.add(stored)) {
                 path.remove(path.size() - 1);
                 return GeometryContainment.Indeterminate;
@@ -299,8 +299,8 @@ export class CsgPointClassification {
             const target = candidates.get(i);
             const destination = expression.getOperand(i);
             if (
-                (target.result !== GeometryContainment.Unsupported &&
-                    target.result !== GeometryContainment.Indeterminate) ||
+                (target.getResult() !== GeometryContainment.Unsupported &&
+                    target.getResult() !== GeometryContainment.Indeterminate) ||
                 destination === null
             )
                 continue;
@@ -317,10 +317,10 @@ export class CsgPointClassification {
                 if (
                     i === j ||
                     source === null ||
-                    (known.result !== GeometryContainment.Inside &&
-                        known.result !== GeometryContainment.Outside &&
-                        known.result !== GeometryContainment.Boundary) ||
-                    !known.proof.isAvailable() ||
+                    (known.getResult() !== GeometryContainment.Inside &&
+                        known.getResult() !== GeometryContainment.Outside &&
+                        known.getResult() !== GeometryContainment.Boundary) ||
+                    !known.getProof().isAvailable() ||
                     !destination.isSameSolid(source) ||
                     !source.isSameSolid(destination)
                 )
@@ -335,17 +335,17 @@ export class CsgPointClassification {
                 const sourceView = new CsgPointWitness();
                 const recipient = new CsgPointWitness();
                 if (!sourceView.prepend(source) || !recipient.prepend(destination)) break;
-                target.proof.assign(known.proof);
-                if (!target.proof.add(new CsgPointEvidence(sourceView, recipient, point, tolerance))) {
-                    target.proof.clear();
+                target.getProof().assign(known.getProof());
+                if (!target.getProof().add(new CsgPointEvidence(sourceView, recipient, point, tolerance))) {
+                    target.getProof().clear();
                     break;
                 }
-                target.result = known.result;
+                target.setResult(known.getResult());
                 if (destinationChild === null) {
-                    target.witness.assign(recipient);
-                    if (target.result === GeometryContainment.Boundary) {
-                        target.attribution.begin();
-                        target.attribution.add(recipient);
+                    target.getWitness().assign(recipient);
+                    if (target.getResult() === GeometryContainment.Boundary) {
+                        target.getAttribution().begin();
+                        target.getAttribution().add(recipient);
                     }
                 }
                 break;
@@ -353,10 +353,10 @@ export class CsgPointClassification {
         }
         for (let i = 0; i < count; ++i) {
             const operand = expression.getOperand(i);
-            let result = candidates.get(i).result;
-            const candidate = new CsgPointWitness(candidates.get(i).witness);
-            const candidateProof = new CsgPointProof(candidates.get(i).proof);
-            const candidateAttribution = new CsgPointAttribution(candidates.get(i).attribution);
+            let result = candidates.get(i).getResult();
+            const candidate = new CsgPointWitness(candidates.get(i).getWitness());
+            const candidateProof = new CsgPointProof(candidates.get(i).getProof());
+            const candidateAttribution = new CsgPointAttribution(candidates.get(i).getAttribution());
             if (i === 0) {
                 first = result;
                 firstWitness.assign(candidate);
@@ -497,8 +497,8 @@ export class CsgPointClassification {
             tolerance < 0
         )
             return GeometryContainment.InvalidInput;
-        workspace.path.clear();
-        workspace.results.clear();
+        workspace.getPath().clear();
+        workspace.getResults().clear();
         return CsgPointClassification.containmentOfExpression(expression, point, tolerance, workspace);
     }
 
@@ -517,13 +517,14 @@ export class CsgPointClassification {
             tolerance < 0
         )
             return GeometryContainment.InvalidInput;
-        workspace.path.clear();
-        workspace.results.clear();
+        workspace.getPath().clear();
+        workspace.getResults().clear();
         return CsgPointClassification.containmentOfOperand(operand, point, tolerance, workspace);
     }
 
     private static truncate(workspace: CsgPointWorkspace, resultCount: number): void {
-        while (workspace.results.size() > resultCount) workspace.results.remove(workspace.results.size() - 1);
+        while (workspace.getResults().size() > resultCount)
+            workspace.getResults().remove(workspace.getResults().size() - 1);
     }
 
     // Mirrors the operand step of classifyExpression.
@@ -623,7 +624,7 @@ export class CsgPointClassification {
         tolerance: number,
         workspace: CsgPointWorkspace,
     ): GeometryContainment {
-        if (workspace.path.contains(expression)) return GeometryContainment.InvalidInput;
+        if (workspace.getPath().contains(expression)) return GeometryContainment.InvalidInput;
         const count = expression.getOperandCount();
         const operation = expression.getOperation();
         if (
@@ -633,8 +634,8 @@ export class CsgPointClassification {
                 operation !== CsgOperation.DIFFERENCE)
         )
             return GeometryContainment.InvalidInput;
-        if (!workspace.path.add(expression)) return GeometryContainment.Indeterminate;
-        const base = workspace.results.size();
+        if (!workspace.getPath().add(expression)) return GeometryContainment.Indeterminate;
+        const base = workspace.getResults().size();
         for (let i = 0; i < count; ++i) {
             const result = CsgPointClassification.containmentOfOperand(
                 expression.getOperand(i),
@@ -642,13 +643,13 @@ export class CsgPointClassification {
                 tolerance,
                 workspace,
             );
-            if (!workspace.results.add(result)) {
+            if (!workspace.getResults().add(result)) {
                 CsgPointClassification.truncate(workspace, base);
-                workspace.path.remove(workspace.path.size() - 1);
+                workspace.getPath().remove(workspace.getPath().size() - 1);
                 return GeometryContainment.Indeterminate;
             }
         }
-        const results = workspace.results;
+        const results = workspace.getResults();
         for (let i = 0; i < count; ++i) {
             const target = results.get(base + i);
             const destination = expression.getOperand(i);
@@ -735,7 +736,7 @@ export class CsgPointClassification {
             hasInvalid ||= result === GeometryContainment.InvalidInput;
         }
         CsgPointClassification.truncate(workspace, base);
-        workspace.path.remove(workspace.path.size() - 1);
+        workspace.getPath().remove(workspace.getPath().size() - 1);
         if (hasInvalid) return GeometryContainment.InvalidInput;
         if (hasConflict) return GeometryContainment.Indeterminate;
         if (subtractsSelf) return GeometryContainment.Outside;

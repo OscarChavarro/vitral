@@ -72,27 +72,27 @@ export class QuadMesh extends Surface<Ray, RayHit> {
     }
 
     public getVertexAt(i: number, vertex: Vertex): void {
-        vertex.position = vertex.position.withX(JavaArray.get(this.vertexPositions, 3 * i));
-        vertex.position = vertex.position.withY(JavaArray.get(this.vertexPositions, 3 * i + 1));
-        vertex.position = vertex.position.withZ(JavaArray.get(this.vertexPositions, 3 * i + 2));
+        vertex.setPosition(vertex.getPosition().withX(JavaArray.get(this.vertexPositions, 3 * i)));
+        vertex.setPosition(vertex.getPosition().withY(JavaArray.get(this.vertexPositions, 3 * i + 1)));
+        vertex.setPosition(vertex.getPosition().withZ(JavaArray.get(this.vertexPositions, 3 * i + 2)));
         if (this.vertexNormals !== null) {
             vertex.normal = vertex.normal.withX(JavaArray.get(this.vertexNormals, 3 * i));
             vertex.normal = vertex.normal.withY(JavaArray.get(this.vertexNormals, 3 * i + 1));
             vertex.normal = vertex.normal.withZ(JavaArray.get(this.vertexNormals, 3 * i + 2));
         }
         if (this.vertexBinormals !== null) {
-            vertex.binormal = vertex.binormal.withX(JavaArray.get(this.vertexBinormals, 3 * i));
-            vertex.binormal = vertex.binormal.withY(JavaArray.get(this.vertexBinormals, 3 * i + 1));
-            vertex.binormal = vertex.binormal.withZ(JavaArray.get(this.vertexBinormals, 3 * i + 2));
+            vertex.setBinormal(vertex.getBinormal().withX(JavaArray.get(this.vertexBinormals, 3 * i)));
+            vertex.setBinormal(vertex.getBinormal().withY(JavaArray.get(this.vertexBinormals, 3 * i + 1)));
+            vertex.setBinormal(vertex.getBinormal().withZ(JavaArray.get(this.vertexBinormals, 3 * i + 2)));
         }
         if (this.vertexTangents !== null) {
-            vertex.tangent = vertex.tangent.withX(JavaArray.get(this.vertexTangents, 3 * i));
-            vertex.tangent = vertex.tangent.withY(JavaArray.get(this.vertexTangents, 3 * i + 1));
-            vertex.tangent = vertex.tangent.withZ(JavaArray.get(this.vertexTangents, 3 * i + 2));
+            vertex.setTangent(vertex.getTangent().withX(JavaArray.get(this.vertexTangents, 3 * i)));
+            vertex.setTangent(vertex.getTangent().withY(JavaArray.get(this.vertexTangents, 3 * i + 1)));
+            vertex.setTangent(vertex.getTangent().withZ(JavaArray.get(this.vertexTangents, 3 * i + 2)));
         }
         if (this.vertexUvs !== null) {
-            vertex.u = JavaArray.get(this.vertexUvs, 2 * i);
-            vertex.v = JavaArray.get(this.vertexUvs, 2 * i + 1);
+            vertex.setU(JavaArray.get(this.vertexUvs, 2 * i));
+            vertex.setV(JavaArray.get(this.vertexUvs, 2 * i + 1));
         }
     }
 
@@ -138,9 +138,9 @@ export class QuadMesh extends Surface<Ray, RayHit> {
         this.initVertexNormalsArray();
         for (i = 0; i < n; i++) {
             const vertex = QuadMesh.nonNull(vertexes[i] ?? null);
-            JavaArray.set(this.vertexPositions, 3 * i, vertex.position.x());
-            JavaArray.set(this.vertexPositions, 3 * i + 1, vertex.position.y());
-            JavaArray.set(this.vertexPositions, 3 * i + 2, vertex.position.z());
+            JavaArray.set(this.vertexPositions, 3 * i, vertex.getPosition().x());
+            JavaArray.set(this.vertexPositions, 3 * i + 1, vertex.getPosition().y());
+            JavaArray.set(this.vertexPositions, 3 * i + 2, vertex.getPosition().z());
             JavaArray.set(this.vertexNormals, 3 * i, vertex.normal.x());
             JavaArray.set(this.vertexNormals, 3 * i + 1, vertex.normal.y());
             JavaArray.set(this.vertexNormals, 3 * i + 2, vertex.normal.z());
@@ -157,27 +157,27 @@ export class QuadMesh extends Surface<Ray, RayHit> {
     PRE: 0 <= i < vertexPositions.length/3
     */
     public setVertexAt(i: number, vertex: Vertex): void {
-        JavaArray.set(this.vertexPositions, 3 * i, vertex.position.x());
-        JavaArray.set(this.vertexPositions, 3 * i + 1, vertex.position.y());
-        JavaArray.set(this.vertexPositions, 3 * i + 2, vertex.position.z());
+        JavaArray.set(this.vertexPositions, 3 * i, vertex.getPosition().x());
+        JavaArray.set(this.vertexPositions, 3 * i + 1, vertex.getPosition().y());
+        JavaArray.set(this.vertexPositions, 3 * i + 2, vertex.getPosition().z());
         if (this.vertexNormals !== null) {
             JavaArray.set(this.vertexNormals, 3 * i, vertex.normal.x());
             JavaArray.set(this.vertexNormals, 3 * i + 1, vertex.normal.y());
             JavaArray.set(this.vertexNormals, 3 * i + 2, vertex.normal.z());
         }
         if (this.vertexBinormals !== null) {
-            JavaArray.set(this.vertexBinormals, 3 * i, vertex.binormal.x());
-            JavaArray.set(this.vertexBinormals, 3 * i + 1, vertex.binormal.y());
-            JavaArray.set(this.vertexBinormals, 3 * i + 2, vertex.binormal.z());
+            JavaArray.set(this.vertexBinormals, 3 * i, vertex.getBinormal().x());
+            JavaArray.set(this.vertexBinormals, 3 * i + 1, vertex.getBinormal().y());
+            JavaArray.set(this.vertexBinormals, 3 * i + 2, vertex.getBinormal().z());
         }
         if (this.vertexTangents !== null) {
-            JavaArray.set(this.vertexTangents, 3 * i, vertex.tangent.x());
-            JavaArray.set(this.vertexTangents, 3 * i + 1, vertex.tangent.y());
-            JavaArray.set(this.vertexTangents, 3 * i + 2, vertex.tangent.z());
+            JavaArray.set(this.vertexTangents, 3 * i, vertex.getTangent().x());
+            JavaArray.set(this.vertexTangents, 3 * i + 1, vertex.getTangent().y());
+            JavaArray.set(this.vertexTangents, 3 * i + 2, vertex.getTangent().z());
         }
         if (this.vertexUvs !== null) {
-            JavaArray.set(this.vertexUvs, 2 * i, vertex.u);
-            JavaArray.set(this.vertexUvs, 2 * i + 1, vertex.v);
+            JavaArray.set(this.vertexUvs, 2 * i, vertex.getU());
+            JavaArray.set(this.vertexUvs, 2 * i + 1, vertex.getV());
         }
     }
 

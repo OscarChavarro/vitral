@@ -137,10 +137,10 @@ describe("DoomTextureDefinitionPersistenceTest", () => {
         addName(bytes, "DOOR2");
         let read = "";
         const input = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(Uint8Array.from(bytes)), (e) => {
-            if (e.operation === PersistenceOperation.LABEL_START) {
-                read += `${String(e.labelName)}:${String(e.labelType)}@${String(e.offset)} `;
-            } else if (e.operation === PersistenceOperation.READ) {
-                read += `${String(e.length)}@${String(e.offset)} `;
+            if (e.getOperation() === PersistenceOperation.LABEL_START) {
+                read += `${String(e.getLabelName())}:${String(e.getLabelType())}@${String(e.getOffset())} `;
+            } else if (e.getOperation() === PersistenceOperation.READ) {
+                read += `${String(e.getLength())}@${String(e.getOffset())} `;
             }
         });
 
@@ -207,14 +207,14 @@ describe("DoomTextureDefinitionPersistenceTest", () => {
         const bytes = oneTexture(1);
         let read = "";
         const input = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(Uint8Array.from(bytes)), (e) => {
-            if (e.operation === PersistenceOperation.LABEL_START) {
-                read += `${String(e.labelName)}( `;
-            } else if (e.operation === PersistenceOperation.LABEL_END) {
-                read += e.value === null || e.value === "" ? ") " : `'${String(e.value)}' ) `;
-            } else if (e.operation === PersistenceOperation.READ) {
-                read += `${String(e.length)}@${String(e.offset)} `;
+            if (e.getOperation() === PersistenceOperation.LABEL_START) {
+                read += `${String(e.getLabelName())}( `;
+            } else if (e.getOperation() === PersistenceOperation.LABEL_END) {
+                read += e.getValue() === null || e.getValue() === "" ? ") " : `'${String(e.getValue()!)}' ) `;
+            } else if (e.getOperation() === PersistenceOperation.READ) {
+                read += `${String(e.getLength())}@${String(e.getOffset())} `;
             } else {
-                read += `${String(e.operation)} `;
+                read += `${String(e.getOperation())} `;
             }
         });
 

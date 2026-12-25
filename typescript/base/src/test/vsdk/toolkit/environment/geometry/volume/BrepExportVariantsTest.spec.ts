@@ -23,7 +23,7 @@ quadrilaterals (or triangles) instead of two faces with a hole.
 */
 describe("BrepExportVariantsTest", () => {
     function loopSize(loop: _PolyhedralBoundedSolidLoop): number {
-        const start = loop.boundaryStartHalfEdge!;
+        const start = loop.getBoundaryStartHalfEdge()!;
         let he: _PolyhedralBoundedSolidHalfEdge = start;
         let count = 0;
         do {
@@ -34,12 +34,12 @@ describe("BrepExportVariantsTest", () => {
     }
 
     function faceCentroid(face: _PolyhedralBoundedSolidFace): Vector3Dd {
-        const start = face.boundariesList.get(0)!.boundaryStartHalfEdge!;
+        const start = face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
         let he: _PolyhedralBoundedSolidHalfEdge = start;
         let sum = new Vector3Dd(0, 0, 0);
         let count = 0;
         do {
-            sum = sum.add(he.startingVertex.position);
+            sum = sum.add(he.getStartingVertex().getPosition());
             count++;
             he = he.next()!;
         } while (he !== start);
@@ -67,14 +67,14 @@ describe("BrepExportVariantsTest", () => {
     function expectOpenLaminaSides(solid: PolyhedralBoundedSolid, n: number, verticesPerFace: number): void {
         for (let i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i)!;
-            expect(face.boundariesList.size()).toBe(1);
-            expect(loopSize(face.boundariesList.get(0)!)).toBe(verticesPerFace);
+            expect(face.getBoundariesList().size()).toBe(1);
+            expect(loopSize(face.getBoundariesList().get(0)!)).toBe(verticesPerFace);
             expect(PolyhedralBoundedSolidGeometricValidator.validateFaceIsPlanar(face)).toBe(true);
             const normal = containingPlaneNormal(face);
             const centroid = faceCentroid(face);
             const radial = normal.x() * centroid.x() + normal.y() * centroid.y();
-            const outer = face.id === 1 || (face.id >= 3 && face.id <= n + 1);
-            expect(radial > 0, "face " + face.id).toBe(outer);
+            const outer = face.getId() === 1 || (face.getId() >= 3 && face.getId() <= n + 1);
+            expect(radial > 0, "face " + face.getId()).toBe(outer);
         }
     }
 
@@ -86,12 +86,12 @@ describe("BrepExportVariantsTest", () => {
     function expectFlatLaminaSides(solid: PolyhedralBoundedSolid, n: number, verticesPerFace: number, h: number): void {
         for (let i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i)!;
-            expect(face.boundariesList.size()).toBe(1);
-            expect(loopSize(face.boundariesList.get(0)!)).toBe(verticesPerFace);
+            expect(face.getBoundariesList().size()).toBe(1);
+            expect(loopSize(face.getBoundariesList().get(0)!)).toBe(verticesPerFace);
             expect(PolyhedralBoundedSolidGeometricValidator.validateFaceIsPlanar(face)).toBe(true);
             expectNear(faceCentroid(face).z(), h, 1e-12);
-            const up = face.id === 1 || (face.id >= 3 && face.id <= n + 1);
-            expectNear(containingPlaneNormal(face).z(), up ? 1.0 : -1.0, 1e-9, "face " + face.id);
+            const up = face.getId() === 1 || (face.getId() >= 3 && face.getId() <= n + 1);
+            expectNear(containingPlaneNormal(face).z(), up ? 1.0 : -1.0, 1e-9, "face " + face.getId());
         }
     }
 
@@ -112,7 +112,7 @@ describe("BrepExportVariantsTest", () => {
             const topZ = Math.abs(faceCentroid(face).z());
 
             // Action
-            const size = loopSize(face.boundariesList.get(0)!);
+            const size = loopSize(face.getBoundariesList().get(0)!);
 
             // Assert
             // The centroids of the fans are the farthest from the equator
@@ -140,7 +140,7 @@ describe("BrepExportVariantsTest", () => {
         for (let i = 0; i < solid.getPolygonsList().size(); i++) {
             // 1. Arrange
             const face = solid.getPolygonsList().get(i)!;
-            const size = loopSize(face.boundariesList.get(0)!);
+            const size = loopSize(face.getBoundariesList().get(0)!);
             if (size === 3) {
                 triangles++;
             } else if (size === 4) {
@@ -192,7 +192,7 @@ describe("BrepExportVariantsTest", () => {
         expectTopology(solid, 2 * n, 4 * n, 2 * n);
         expectOpenLaminaSides(solid, n, 4);
         for (let i = 0; i < solid.getVerticesList().size(); i++) {
-            const p = solid.getVerticesList().get(i)!.position;
+            const p = solid.getVerticesList().get(i)!.getPosition();
             expectNear(Math.hypot(p.x(), p.y()), 1.5, 1e-9);
             expect(p.z() === 0.0 || p.z() === 3.0).toBe(true);
         }
@@ -211,7 +211,7 @@ describe("BrepExportVariantsTest", () => {
         expectTopology(solid, 2 * n, 4 * n, 2 * n);
         expectOpenLaminaSides(solid, n, 4);
         for (let i = 0; i < solid.getVerticesList().size(); i++) {
-            const p = solid.getVerticesList().get(i)!.position;
+            const p = solid.getVerticesList().get(i)!.getPosition();
             const expectedRadius = p.z() === 0.0 ? 2.0 : 0.5;
             expectNear(Math.hypot(p.x(), p.y()), expectedRadius, 1e-9);
         }
@@ -243,8 +243,8 @@ describe("BrepExportVariantsTest", () => {
         expectTopology(solid, 2 * n, 4 * n, 2 * n);
         expectFlatLaminaSides(solid, n, 4, 0.25);
         for (let k = 0; k < n; k++) {
-            const external = solid.findVertex(k + 1)!.position;
-            const internal = solid.findVertex(n + 1 + ((n - k) % n))!.position;
+            const external = solid.findVertex(k + 1)!.getPosition();
+            const internal = solid.findVertex(n + 1 + ((n - k) % n))!.getPosition();
             expectNear(internal.x(), external.x() * 0.25, 1e-12);
             expectNear(internal.y(), external.y() * 0.25, 1e-12);
         }
@@ -259,8 +259,18 @@ describe("BrepExportVariantsTest", () => {
         // Action / Assert
         expectTopology(solid, n + 2, 3 * n, 2 * n);
         expectFlatLaminaSides(solid, n, 3, -1.0);
-        expect(solid.findVertex(n + 1)!.position.x()).toBe(0.0);
-        expect(solid.findVertex(n + 2)!.position.z()).toBe(-1.0);
+        expect(
+            solid
+                .findVertex(n + 1)!
+                .getPosition()
+                .x(),
+        ).toBe(0.0);
+        expect(
+            solid
+                .findVertex(n + 2)!
+                .getPosition()
+                .z(),
+        ).toBe(-1.0);
         expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false)).toBe(true);
     });
 
@@ -270,7 +280,7 @@ describe("BrepExportVariantsTest", () => {
 
         // Action / Assert
         expectTopology(solid, 16, 16, 2);
-        expect(solid.findFace(1)!.boundariesList.size()).toBe(2);
-        expect(solid.findFace(2)!.boundariesList.size()).toBe(2);
+        expect(solid.findFace(1)!.getBoundariesList().size()).toBe(2);
+        expect(solid.findFace(2)!.getBoundariesList().size()).toBe(2);
     });
 });

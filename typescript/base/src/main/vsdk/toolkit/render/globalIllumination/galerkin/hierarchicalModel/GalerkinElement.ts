@@ -432,7 +432,7 @@ export class GalerkinElement {
             GalerkinBasis.push(this, this.getRadiance(), child, child.getRadiance(), epsilon);
             child.setPotential(this.getPotential());
             child.setDirectPotential(this.getDirectPotential());
-            if (this.galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
+            if (this.galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
                 GalerkinBasis.push(this, this.getUnShotRadiance(), child, child.getUnShotRadiance(), epsilon);
                 child.setUnShotPotential(this.getUnShotPotential());
             }
@@ -535,32 +535,32 @@ export class GalerkinElement {
         if (topTrans !== null) {
             uv = topTrans.transformPoint(uv);
         }
-        p[0] = face.uniformPointAt(uv.x, uv.y);
+        p[0] = face.uniformPointAt(uv.x(), uv.y());
 
         uv = new Vector2Dd(1.0, 0.0);
         if (topTrans !== null) {
             uv = topTrans.transformPoint(uv);
         }
-        p[1] = face.uniformPointAt(uv.x, uv.y);
+        p[1] = face.uniformPointAt(uv.x(), uv.y());
 
         if (face.getNumberOfVertices() === 4) {
             uv = new Vector2Dd(1.0, 1.0);
             if (topTrans !== null) {
                 uv = topTrans.transformPoint(uv);
             }
-            p[2] = face.uniformPointAt(uv.x, uv.y);
+            p[2] = face.uniformPointAt(uv.x(), uv.y());
 
             uv = new Vector2Dd(0.0, 1.0);
             if (topTrans !== null) {
                 uv = topTrans.transformPoint(uv);
             }
-            p[3] = face.uniformPointAt(uv.x, uv.y);
+            p[3] = face.uniformPointAt(uv.x(), uv.y());
         } else {
             uv = new Vector2Dd(0.0, 1.0);
             if (topTrans !== null) {
                 uv = topTrans.transformPoint(uv);
             }
-            p[2] = face.uniformPointAt(uv.x, uv.y);
+            p[2] = face.uniformPointAt(uv.x(), uv.y());
             if (p.length > 3) {
                 p[3] = new Vector3Dd(0.0, 0.0, 0.0);
             }
@@ -588,13 +588,13 @@ export class GalerkinElement {
             radiances[3] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 0.0, 1.0);
         }
 
-        if (this.galerkinState.useAmbientRadiance !== 0) {
+        if (this.galerkinState.getUseAmbientRadiance() !== 0) {
             const reflectivity = this.galerkinState.getFaces()!.getRd(this.faceIndex);
-            const ambientRadiance = this.galerkinState.ambientRadiance;
+            const ambientRadiance = this.galerkinState.getAmbientRadiance();
             const ambient = new ColorRgbMutable(
-                reflectivity.getR() * ambientRadiance.red,
-                reflectivity.getG() * ambientRadiance.green,
-                reflectivity.getB() * ambientRadiance.blue,
+                reflectivity.getR() * ambientRadiance.getRed(),
+                reflectivity.getG() * ambientRadiance.getGreen(),
+                reflectivity.getB() * ambientRadiance.getBlue(),
             );
             for (let i = 0; i < numberOfVertices; i++) {
                 radiances[i]!.add(radiances[i]!, ambient);
@@ -676,7 +676,7 @@ export class GalerkinElement {
         if (this.isCluster()) {
             localBasisSize = 1;
         } else {
-            switch (this.galerkinState.basisType) {
+            switch (this.galerkinState.getBasisType()) {
                 case GalerkinBasisType.GALERKIN_CONSTANT:
                     localBasisSize = 1;
                     break;
@@ -695,7 +695,7 @@ export class GalerkinElement {
                         this,
                         VsdkLogger.FATAL_ERROR,
                         "galerkinElementReAllocCoefficients",
-                        "Invalid basis type " + this.galerkinState.basisType,
+                        "Invalid basis type " + this.galerkinState.getBasisType(),
                     );
             }
         }
@@ -714,7 +714,7 @@ export class GalerkinElement {
         GalerkinElement.clearCoefficients(this.radianceViews, keptBasisSize, localBasisSize);
         GalerkinElement.clearCoefficients(this.receivedRadianceViews, keptBasisSize, localBasisSize);
 
-        if (this.galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
+        if (this.galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
             if (this.isCluster()) {
                 // A new cleared array, as the previous one was replaced by a cleared one
                 this.table.setHasUnShotRadiance(this.number, false);
@@ -729,7 +729,7 @@ export class GalerkinElement {
                 const topLevelElement =
                     this.getParent() === null ? this : this.galerkinState.topLevelElement(this.faceIndex);
                 const ed = topLevelElement.getEd();
-                this.getUnShotRadiance()![0]!.set(ed.red, ed.green, ed.blue); // C++: getUnShotRadiance()[0] = topLevelElement->getEd()
+                this.getUnShotRadiance()![0]!.set(ed.getRed(), ed.getGreen(), ed.getBlue()); // C++: getUnShotRadiance()[0] = topLevelElement->getEd()
             }
         } else {
             this.table.setHasUnShotRadiance(this.number, false);

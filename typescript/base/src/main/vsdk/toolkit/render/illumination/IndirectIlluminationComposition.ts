@@ -114,7 +114,7 @@ export class IndirectIlluminationComposition {
         const texture: Image | null = query.getTexture();
         if (hit !== null && texture !== null) {
             // The same texel the direct diffuse term of the shaders reads
-            diffuse = diffuse.multiply(CpuTextureSamplingConfig.sample(texture, hit.u, 1 - hit.v)!);
+            diffuse = diffuse.multiply(CpuTextureSamplingConfig.sample(texture, hit.getU(), 1 - hit.getV())!);
         }
         return diffuse;
     }

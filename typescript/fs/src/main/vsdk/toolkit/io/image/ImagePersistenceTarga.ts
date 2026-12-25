@@ -41,7 +41,7 @@ export class ImagePersistenceTarga extends ImagePersistenceFileHelper {
     private pixelDepth = 0;
     private imageDescriptor = 0;
     /** The pixels as red, green, blue (and alpha) bytes, in the order of the file */
-    public pixels: Int8Array | null = null;
+    private pixels: Int8Array | null = null;
 
     public constructor() {
         super();
@@ -274,5 +274,9 @@ export class ImagePersistenceTarga extends ImagePersistenceFileHelper {
             }
         }
         return img;
+    }
+
+    public getPixels(): Int8Array | null {
+        return this.pixels;
     }
 }

@@ -112,7 +112,7 @@ export class _Triangulation2 extends _TriangulationCwCcw2 {
             return this.isInfinite(element.vertex(ccw(i))) || this.isInfinite(element.vertex(cw(i)));
         }
         if (element instanceof _HandlePair) {
-            return this.isInfinite(element.first, element.second);
+            return this.isInfinite(element.getFirst()!, element.getSecond()!);
         }
         return element === this.infiniteVertexHandle;
     }
@@ -134,8 +134,8 @@ export class _Triangulation2 extends _TriangulationCwCcw2 {
             do {
                 //find the index of the other vertex of *ec
                 const edge = ec.get();
-                const indv = 3 - edge.first.index(va) - edge.second;
-                const v = edge.first.vertex(indv);
+                const indv = 3 - edge.getFirst()!.index(va) - edge.getSecond()!;
+                const v = edge.getFirst()!.vertex(indv);
                 if (!this.isInfinite(v)) {
                     if (v === vb) {
                         return new _HandlePair(vb, edge);
@@ -154,7 +154,10 @@ export class _Triangulation2 extends _TriangulationCwCcw2 {
 
     // GEOMETRIC FEATURES AND CONSTRUCTION
     public segment(e: Edge): _PlanarSegment {
-        return new _PlanarSegment(e.first.vertex(ccw(e.second)).point(), e.first.vertex(cw(e.second)).point());
+        return new _PlanarSegment(
+            e.getFirst()!.vertex(ccw(e.getSecond()!)).point(),
+            e.getFirst()!.vertex(cw(e.getSecond()!)).point(),
+        );
     }
 
     public triangle(f: Face): _PlanarTriangle {
@@ -288,7 +291,7 @@ export class _Triangulation2 extends _TriangulationCwCcw2 {
     public insertOutsideAffineHull(p: Vector2Dd): Vertex {
         let conform = false;
         if (this.dimension() === 1) {
-            const f = this.finiteEdgesBegin().get().first;
+            const f = this.finiteEdgesBegin().get().getFirst()!;
             const orient = this.orientation(f.vertex(0).point(), f.vertex(1).point(), p);
             conform = orient === _Sign.COUNTERCLOCKWISE;
         }
@@ -310,24 +313,24 @@ export class _Triangulation2 extends _TriangulationCwCcw2 {
         }
 
         if (this.numberOfVertices() === 1) {
-            if (place.type === _Triangulation2.LocateType.VERTEX) {
+            if (place.getType() === _Triangulation2.LocateType.VERTEX) {
                 return this.finiteVertex();
             } else {
                 return this.insertSecond(p);
             }
         }
 
-        switch (place.type) {
+        switch (place.getType()) {
             case _Triangulation2.LocateType.FACE:
                 return this.insertInFace(p, loc!);
             case _Triangulation2.LocateType.EDGE:
-                return this.insertInEdge(p, loc!, place.index);
+                return this.insertInEdge(p, loc!, place.getIndex());
             case _Triangulation2.LocateType.OUTSIDE_CONVEX_HULL:
                 return this.insertOutsideConvexHull(p, loc!);
             case _Triangulation2.LocateType.OUTSIDE_AFFINE_HULL:
                 return this.insertOutsideAffineHull(p);
             case _Triangulation2.LocateType.VERTEX:
-                return loc!.vertex(place.index);
+                return loc!.vertex(place.getIndex());
         }
     }
 
@@ -676,12 +679,28 @@ export namespace _Triangulation2 {
 
     /** Place of a point in the face that `locate` returns: the index is the one of the vertex, or of the edge. */
     export class LocatePlace {
-        public type: LocateType;
-        public index: number;
+        private type: LocateType;
+        private index: number;
 
         public constructor(type: LocateType = LocateType.OUTSIDE_AFFINE_HULL, index = 4) {
             this.type = type;
             this.index = index;
+        }
+
+        public getType(): LocateType {
+            return this.type;
+        }
+
+        public setType(value: LocateType): void {
+            this.type = value;
+        }
+
+        public getIndex(): number {
+            return this.index;
+        }
+
+        public setIndex(value: number): void {
+            this.index = value;
         }
     }
 }

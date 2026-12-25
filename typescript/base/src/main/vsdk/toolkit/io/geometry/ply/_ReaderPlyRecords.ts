@@ -12,10 +12,10 @@ record is a run of scalars of the types of the header.
 */
 export abstract class _ReaderPlyRecords {
     public static of(header: _ReaderPlyHeader, input: InputStream): _ReaderPlyRecords {
-        if (header.format === _ReaderPlyHeader.ASCII) {
+        if (header.getFormat() === _ReaderPlyHeader.ASCII) {
             return new _ReaderPlyAsciiRecords(input);
         }
-        return new _ReaderPlyBinaryRecords(input, header.format === _ReaderPlyHeader.BINARY_BIG_ENDIAN);
+        return new _ReaderPlyBinaryRecords(input, header.getFormat() === _ReaderPlyHeader.BINARY_BIG_ENDIAN);
     }
 
     /**
@@ -38,9 +38,9 @@ export abstract class _ReaderPlyRecords {
 
     /** Skips a list property, with as many values as the record has. */
     public skipList(property: _ReaderPlyProperty): void {
-        const count = this.readInt(property.countType!);
+        const count = this.readInt(property.getCountType()!);
         for (let i = 0; i < count && this.hasMore(); i++) {
-            this.skip(property.type);
+            this.skip(property.getType());
         }
     }
 }
@@ -176,11 +176,11 @@ class _ReaderPlyBinaryRecords extends _ReaderPlyRecords {
     }
 
     public skipRest(element: _ReaderPlyElement): void {
-        for (const property of element.properties) {
-            if (property.list) {
+        for (const property of element.getProperties()) {
+            if (property.isList()) {
                 this.skipList(property);
             } else {
-                this.skip(property.type);
+                this.skip(property.getType());
             }
         }
     }

@@ -53,8 +53,8 @@ describe("CsgBodyTest", () => {
         // Assert
         expectTrue(isFirstHit);
         expectNear(3, hit.getHitDistance(), 1e-12);
-        expectNear(-1, hit.normal.x(), 1e-12);
-        expectNear(-2, hit.point.x(), 1e-12);
+        expectNear(-1, hit.getNormal().x(), 1e-12);
+        expectNear(-2, hit.getPoint().x(), 1e-12);
         expectEq(outer.getMaterial(), body.getAppearance(hit.getMaterialIndex()).getMaterial());
 
         // Action
@@ -67,7 +67,7 @@ describe("CsgBodyTest", () => {
         // Assert
         expectTrue(isSecondHit);
         expectNear(4.5, hit.getHitDistance(), 1e-12);
-        expectNear(1, hit.normal.x(), 1e-12);
+        expectNear(1, hit.getNormal().x(), 1e-12);
         expectEq(hole.getMaterial(), body.getAppearance(hit.getMaterialIndex()).getMaterial());
 
         // Action
@@ -94,16 +94,16 @@ describe("CsgBodyTest", () => {
         expectFalse(isThirdHit);
         expectTrue(isFourthHit);
         expectNear(3, hit.getHitDistance(), 1e-12);
-        expectNear(10, hit.point.z(), 1e-12);
+        expectNear(10, hit.getPoint().z(), 1e-12);
         expectEq(GeometryBounds.Kind.Finite, bounds.getKind());
         expectLe(bounds.getMinimum().z(), 8);
         expectGe(bounds.getMaximum().z(), 12);
         expectEq(GeometryContainment.Inside, firstContainment);
         expectEq(GeometryContainment.Outside, secondContainment);
         expectEq(RaySolidQueryStatus.Supported, solidStatus);
-        expectEq(2, solid.boundaries.size());
-        expectNear(3, solid.boundaries.get(0)!.t, 1e-12);
-        expectNear(5.5, solid.boundaries.get(1)!.t, 1e-12);
+        expectEq(2, solid.getBoundaries().size());
+        expectNear(3, solid.getBoundaries().get(0)!.getT(), 1e-12);
+        expectNear(5.5, solid.getBoundaries().get(1)!.getT(), 1e-12);
     });
 
     it("EvaluatorsDifferOnNestedUnionInternalSurfaces", () => {
@@ -155,7 +155,7 @@ describe("CsgBodyTest", () => {
         expectTrue(isPovHit);
         expectNear(3, roth.getHitDistance(), 1e-12);
         expectNear(1, pov.getHitDistance(), 1e-12);
-        expectNear(-1, roth.normal.x(), 1e-12);
-        expectNear(-1, pov.normal.x(), 1e-12);
+        expectNear(-1, roth.getNormal().x(), 1e-12);
+        expectNear(-1, pov.getNormal().x(), 1e-12);
     });
 });

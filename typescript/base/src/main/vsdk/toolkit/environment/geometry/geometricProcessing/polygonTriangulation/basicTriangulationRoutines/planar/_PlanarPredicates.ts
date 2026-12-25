@@ -137,12 +137,12 @@ export class _PlanarPredicates {
         // Everything is relative to the first corner of the triangle, where the
         // circumcenter is (q2*r.y - r2*q.y, r2*q.x - q2*r.x) / (2*determinant(q, r)),
         // with q2 and r2 the squared lengths of q and r.
-        const origin = _Coordinates.ofPoint(numberOf, triangle.corners[0]);
-        const q = _Coordinates.between(origin, _Coordinates.ofPoint(numberOf, triangle.corners[1]));
-        const r = _Coordinates.between(origin, _Coordinates.ofPoint(numberOf, triangle.corners[2]));
-        const source = _Coordinates.ofPoint(numberOf, segment.source);
+        const origin = _Coordinates.ofPoint(numberOf, triangle.getCorners()[0]);
+        const q = _Coordinates.between(origin, _Coordinates.ofPoint(numberOf, triangle.getCorners()[1]));
+        const r = _Coordinates.between(origin, _Coordinates.ofPoint(numberOf, triangle.getCorners()[2]));
+        const source = _Coordinates.ofPoint(numberOf, segment.getSource());
         const start = _Coordinates.between(origin, source);
-        const direction = _Coordinates.between(source, _Coordinates.ofPoint(numberOf, segment.target));
+        const direction = _Coordinates.between(source, _Coordinates.ofPoint(numberOf, segment.getTarget()));
         const doubleArea = _PlanarPredicates.determinant(q, r);
         const result = _PlanarPredicates
             .dotProduct(r, r)
@@ -165,17 +165,17 @@ export class _PlanarPredicates {
     }
 
     public static compareX(p: Vector2Dd, q: Vector2Dd): number {
-        return _PlanarPredicates.compare(p.x, q.x);
+        return _PlanarPredicates.compare(p.x(), q.x());
     }
 
     public static compareY(p: Vector2Dd, q: Vector2Dd): number {
-        return _PlanarPredicates.compare(p.y, q.y);
+        return _PlanarPredicates.compare(p.y(), q.y());
     }
 
     /** Lexicographic order: first x, then y. */
     public static compareXY(p: Vector2Dd, q: Vector2Dd): number {
-        const order = _PlanarPredicates.compare(p.x, q.x);
-        return order !== 0 ? order : _PlanarPredicates.compare(p.y, q.y);
+        const order = _PlanarPredicates.compare(p.x(), q.x());
+        return order !== 0 ? order : _PlanarPredicates.compare(p.y(), q.y());
     }
 
     /**
@@ -194,10 +194,10 @@ export class _PlanarPredicates {
     the one that the article proves, 8.8872057372592758e-16, so the filter is still valid.
     */
     public static orientation(p: Vector2Dd, q: Vector2Dd, r: Vector2Dd): number {
-        const pqx = q.x - p.x;
-        const pqy = q.y - p.y;
-        const prx = r.x - p.x;
-        const pry = r.y - p.y;
+        const pqx = q.x() - p.x();
+        const pqy = q.y() - p.y();
+        const prx = r.x() - p.x();
+        const pry = r.y() - p.y();
         const xExtent = _PlanarPredicates.larger(Math.abs(pqx), Math.abs(prx));
         const yExtent = _PlanarPredicates.larger(Math.abs(pqy), Math.abs(pry));
         const smallest = _PlanarPredicates.smaller(xExtent, yExtent);
@@ -233,16 +233,16 @@ export class _PlanarPredicates {
     constants: they are the ones of CGAL.
     */
     public static sideOfOrientedCircle(p: Vector2Dd, q: Vector2Dd, r: Vector2Dd, t: Vector2Dd): number {
-        const pqx = q.x - p.x;
-        const pqy = q.y - p.y;
-        const prx = r.x - p.x;
-        const pry = r.y - p.y;
-        const ptx = t.x - p.x;
-        const pty = t.y - p.y;
-        const qtx = t.x - q.x;
-        const qty = t.y - q.y;
-        const qrx = r.x - q.x;
-        const qry = r.y - q.y;
+        const pqx = q.x() - p.x();
+        const pqy = q.y() - p.y();
+        const prx = r.x() - p.x();
+        const pry = r.y() - p.y();
+        const ptx = t.x() - p.x();
+        const pty = t.y() - p.y();
+        const qtx = t.x() - q.x();
+        const qty = t.y() - q.y();
+        const qrx = r.x() - q.x();
+        const qry = r.y() - q.y();
         let xExtent = _PlanarPredicates.larger(Math.abs(pqx), Math.abs(prx));
         xExtent = _PlanarPredicates.larger(
             xExtent,
@@ -310,25 +310,25 @@ export class _PlanarPredicates {
 
     /** Whether the segment and the box have some point in common. */
     public static intersects(box: _PlanarBox, segment: _PlanarSegment): boolean {
-        const p = segment.source;
-        const q = segment.target;
+        const p = segment.getSource();
+        const q = segment.getTarget();
         if (
-            _PlanarPredicates.larger(p.x, q.x) < box.xMin ||
-            _PlanarPredicates.smaller(p.x, q.x) > box.xMax ||
-            _PlanarPredicates.larger(p.y, q.y) < box.yMin ||
-            _PlanarPredicates.smaller(p.y, q.y) > box.yMax
+            _PlanarPredicates.larger(p.x(), q.x()) < box.getXMin() ||
+            _PlanarPredicates.smaller(p.x(), q.x()) > box.getXMax() ||
+            _PlanarPredicates.larger(p.y(), q.y()) < box.getYMin() ||
+            _PlanarPredicates.smaller(p.y(), q.y()) > box.getYMax()
         ) {
             return false;
         }
 
         // The line of the segment only misses the box when it leaves the four
         // corners strictly on the same side.
-        const side = _PlanarPredicates.orientation(p, q, new Vector2Dd(box.xMin, box.yMin));
+        const side = _PlanarPredicates.orientation(p, q, new Vector2Dd(box.getXMin(), box.getYMin()));
         return (
             side === 0 ||
-            side !== _PlanarPredicates.orientation(p, q, new Vector2Dd(box.xMax, box.yMin)) ||
-            side !== _PlanarPredicates.orientation(p, q, new Vector2Dd(box.xMax, box.yMax)) ||
-            side !== _PlanarPredicates.orientation(p, q, new Vector2Dd(box.xMin, box.yMax))
+            side !== _PlanarPredicates.orientation(p, q, new Vector2Dd(box.getXMax(), box.getYMin())) ||
+            side !== _PlanarPredicates.orientation(p, q, new Vector2Dd(box.getXMax(), box.getYMax())) ||
+            side !== _PlanarPredicates.orientation(p, q, new Vector2Dd(box.getXMin(), box.getYMax()))
         );
     }
 }

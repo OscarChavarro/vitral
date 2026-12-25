@@ -100,7 +100,7 @@ export class HtmlInstrumentView {
 
     private onKeyDown(event: KeyboardEvent): void {
         const keyEvent = WebSystem.toVitralKeyEvent(event);
-        if (event.ctrlKey || event.metaKey || event.altKey || keyEvent.keycode === KeyEvent.KEY_ESC) {
+        if (event.ctrlKey || event.metaKey || event.altKey || keyEvent.getKeycode() === KeyEvent.KEY_ESC) {
             return;
         }
         if (this.controller.processKeyPressedEvent(keyEvent)) {

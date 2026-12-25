@@ -96,15 +96,17 @@ export class ScratchVisibilityStrategy {
     Create a scratch software renderer for various operations on clusters
     */
     public static scratchInit(galerkinState: GalerkinState): void {
-        galerkinState.scratchVisibilityWorkspace = new ScratchVisibilityWorkspace(galerkinState.scratchFrameBufferSize);
+        galerkinState.setScratchVisibilityWorkspace(
+            new ScratchVisibilityWorkspace(galerkinState.getScratchFrameBufferSize()),
+        );
     }
 
     /**
     Terminates scratch rendering
     */
     public static scratchTerminate(galerkinState: GalerkinState): void {
-        if (galerkinState.scratchVisibilityWorkspace !== null) {
-            galerkinState.scratchVisibilityWorkspace = null;
+        if (galerkinState.getScratchVisibilityWorkspace() !== null) {
+            galerkinState.setScratchVisibilityWorkspace(null);
         }
     }
 
@@ -191,18 +193,18 @@ export class ScratchVisibilityStrategy {
                 const element = scratch.getSample(x, y);
                 if (element !== null) {
                     if (
-                        galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL ||
+                        galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL ||
                         galerkinState.isJacobi()
                     ) {
                         const radiance = (element.getRadiance() as ColorRgbMutable[])[0]!;
-                        rad0 += radiance.red;
-                        rad1 += radiance.green;
-                        rad2 += radiance.blue;
+                        rad0 += radiance.getRed();
+                        rad1 += radiance.getGreen();
+                        rad2 += radiance.getBlue();
                     } else {
                         const unShotRadiance = (element.getUnShotRadiance() as ColorRgbMutable[])[0]!;
-                        rad0 += unShotRadiance.red;
-                        rad1 += unShotRadiance.green;
-                        rad2 += unShotRadiance.blue;
+                        rad0 += unShotRadiance.getRed();
+                        rad1 += unShotRadiance.getGreen();
+                        rad2 += unShotRadiance.getBlue();
                     }
                     nonBackground++;
                 }

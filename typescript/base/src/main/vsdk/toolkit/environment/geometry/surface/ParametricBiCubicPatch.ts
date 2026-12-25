@@ -21,9 +21,9 @@ import { NullPointerException } from "../../../../../java/lang/NullPointerExcept
 import { platformPrintln } from "../../../../../java/lang/_PlatformConsole.js";
 
 export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
-    public geometryMatrixX: Matrix4x4d = new Matrix4x4d();
-    public geometryMatrixY: Matrix4x4d = new Matrix4x4d();
-    public geometryMatrixZ: Matrix4x4d = new Matrix4x4d();
+    private geometryMatrixX: Matrix4x4d = new Matrix4x4d();
+    private geometryMatrixY: Matrix4x4d = new Matrix4x4d();
+    private geometryMatrixZ: Matrix4x4d = new Matrix4x4d();
 
     private sParameterMatrix: Matrix4x4d | null;
     private tParameterMatrix: Matrix4x4d | null;
@@ -39,9 +39,9 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
 
     /// Note that the contourCurve must have 4 points with its respective
     /// control parameters.
-    public contourCurve: ParametricCurve | null;
+    private contourCurve: ParametricCurve | null;
     private controlMeshPoints: Vector3Dd[][] | null = null;
-    public type: number;
+    private type: number;
 
     // Number of steps for curve approximation
     private static readonly INITIAL_APPROXIMATION_STEPS = 12;
@@ -650,7 +650,7 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
             if (hit === null) {
                 return null;
             }
-            return inRay.withT(hit.t);
+            return inRay.withT(hit.getT());
         }
         if (inRay === null || intersector === null) {
             return false;
@@ -662,13 +662,13 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
 
         if (outHit !== null) {
             if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
-                const hitRay = inRay.withT(hit.t);
+                const hitRay = inRay.withT(hit.getT());
                 outHit.setRay(hitRay);
                 if (outHit.needsAnySurfaceData()) {
                     ParametricBiCubicPatch.fillHitInformation(intersector, hit, inRay, outHit);
                 }
             } else {
-                outHit.setHitDistance(hit.t);
+                outHit.setHitDistance(hit.getT());
             }
         }
         return true;
@@ -693,10 +693,12 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
         const hit = intersector.intersect(inRay);
         if (hit === null) {
             if (outData.needsPoint()) {
-                outData.point = new Vector3Dd(
-                    inRay.getOrigin().x() + intT * inRay.getDirection().x(),
-                    inRay.getOrigin().y() + intT * inRay.getDirection().y(),
-                    inRay.getOrigin().z() + intT * inRay.getDirection().z(),
+                outData.setPoint(
+                    new Vector3Dd(
+                        inRay.getOrigin().x() + intT * inRay.getDirection().x(),
+                        inRay.getOrigin().y() + intT * inRay.getDirection().y(),
+                        inRay.getOrigin().z() + intT * inRay.getDirection().z(),
+                    ),
                 );
             }
             return;
@@ -716,17 +718,17 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
         outData: RayHit,
     ): void {
         if (outData.needsPoint()) {
-            outData.point = new Vector3Dd(hit.pointX, hit.pointY, hit.pointZ);
+            outData.setPoint(new Vector3Dd(hit.getPointX(), hit.getPointY(), hit.getPointZ()));
         }
         if (!outData.needsNormal() && !outData.needsTangent() && !outData.needsTextureCoordinates()) {
             return;
         }
 
         const derivatives = new Float64Array(9);
-        intersector.evaluate(hit.u, hit.v, derivatives);
+        intersector.evaluate(hit.getU(), hit.getV(), derivatives);
         const dQds = new Vector3Dd(derivatives[3]!, derivatives[4]!, derivatives[5]!);
         const dQdt = new Vector3Dd(derivatives[6]!, derivatives[7]!, derivatives[8]!);
-        const triangleNormal = new Vector3Dd(hit.triangleNx, hit.triangleNy, hit.triangleNz);
+        const triangleNormal = new Vector3Dd(hit.getTriangleNx(), hit.getTriangleNy(), hit.getTriangleNz());
 
         let normal = dQds.crossProduct(dQdt);
         if (normal.length() <= VSDK.EPSILON * VSDK.EPSILON) {
@@ -739,18 +741,18 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
         }
 
         if (outData.needsNormal()) {
-            outData.normal = normal;
+            outData.setNormal(normal);
         }
         if (outData.needsTangent()) {
             let tangent = dQds;
             if (tangent.length() <= VSDK.EPSILON * VSDK.EPSILON) {
                 tangent = dQdt;
             }
-            outData.tangent = tangent.normalized();
+            outData.setTangent(tangent.normalized());
         }
         if (outData.needsTextureCoordinates()) {
-            outData.u = hit.u;
-            outData.v = hit.v;
+            outData.setU(hit.getU());
+            outData.setV(hit.getV());
         }
     }
 
@@ -845,5 +847,25 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
             throw new NullPointerException();
         }
         return value;
+    }
+
+    public getGeometryMatrixX(): Matrix4x4d {
+        return this.geometryMatrixX;
+    }
+
+    public getGeometryMatrixY(): Matrix4x4d {
+        return this.geometryMatrixY;
+    }
+
+    public getGeometryMatrixZ(): Matrix4x4d {
+        return this.geometryMatrixZ;
+    }
+
+    public getContourCurve(): ParametricCurve | null {
+        return this.contourCurve;
+    }
+
+    public setContourCurve(value: ParametricCurve | null): void {
+        this.contourCurve = value;
     }
 }

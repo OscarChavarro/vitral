@@ -12,9 +12,9 @@ export class ColorRgbMutable {
     // Declared, not defined: the constructor creates them on plain instances
     // (in the same order as before), and a subclass can provide them as
     // accessors on its prototype (ColorRgbCell), which an own property would hide
-    declare public red: number;
-    declare public green: number;
-    declare public blue: number;
+    declare protected red: number;
+    declare protected green: number;
+    declare protected blue: number;
 
     public constructor();
     public constructor(inR?: number, inG?: number, inB?: number);
@@ -253,5 +253,17 @@ export class ColorRgbMutable {
         this.red = c.getR();
         this.green = c.getG();
         this.blue = c.getB();
+    }
+
+    public setRed(value: number): void {
+        this.red = value;
+    }
+
+    public setGreen(value: number): void {
+        this.green = value;
+    }
+
+    public setBlue(value: number): void {
+        this.blue = value;
     }
 }

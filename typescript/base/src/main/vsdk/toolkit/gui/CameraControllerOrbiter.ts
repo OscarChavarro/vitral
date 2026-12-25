@@ -122,7 +122,7 @@ export class CameraControllerOrbiter extends CameraController {
         const angleStep = CameraController.angleStepForFov(this.camera.getFov());
         const delta = this.deltaMovement;
 
-        switch (keyEvent.keycode) {
+        switch (keyEvent.getKeycode()) {
             case KeyEvent.KEY_UP:
                 return this.orbitAroundPointOfInterest(0, -angleStep);
             case KeyEvent.KEY_DOWN:
@@ -162,7 +162,7 @@ export class CameraControllerOrbiter extends CameraController {
                 return false;
 
             default:
-                return CameraController.changeViewVolumeWithKey(this.camera, keyEvent.keycode);
+                return CameraController.changeViewVolumeWithKey(this.camera, keyEvent.getKeycode());
         }
     }
 

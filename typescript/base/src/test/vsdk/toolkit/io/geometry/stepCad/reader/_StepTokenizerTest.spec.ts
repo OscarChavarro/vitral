@@ -37,10 +37,10 @@ describe("_StepTokenizerTest", () => {
 
         // Assert
         expect(Array.from(entities.keySet()).sort()).toEqual([1, 2, 7]);
-        expect(entities.get(1)!.name).toBe("NAME");
-        expect(entities.get(1)!.params).toEqual(["'a;b,(c''d)'", "(#2,(#3))", ".T."]);
-        expect(entities.get(2)!.name).toBe(_StepEntity.COMPLEX_NAME);
-        expect(entities.get(2)!.params).toEqual(["( A() B('))') )"]);
+        expect(entities.get(1)!.getName()).toBe("NAME");
+        expect(entities.get(1)!.getParams()).toEqual(["'a;b,(c''d)'", "(#2,(#3))", ".T."]);
+        expect(entities.get(2)!.getName()).toBe(_StepEntity.COMPLEX_NAME);
+        expect(entities.get(2)!.getParams()).toEqual(["( A() B('))') )"]);
         expect(entities.get(7)!.toString()).toBe("#7=LOWER[1.5E0, $]");
     });
 

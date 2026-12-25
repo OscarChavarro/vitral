@@ -668,7 +668,7 @@ export class SolidTextureModel {
           const t: number = hit.getHitDistance();
           if (t > 1e-6 && t < closestT) {
             closestT = t;
-            closest = new Intersection(t, hit.point, hit.normal);
+            closest = new Intersection(t, hit.getPoint(), hit.getNormal());
           }
         }
       }

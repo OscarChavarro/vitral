@@ -67,7 +67,7 @@ export class WebGLPolygon2DRenderer {
         lineB: number,
         resources: WebGLPolygon2DRendererResources,
     ): void {
-        if (polygon === null || polygon.loops.length === 0 || quality === null) {
+        if (polygon === null || polygon.getLoops().length === 0 || quality === null) {
             return;
         }
 

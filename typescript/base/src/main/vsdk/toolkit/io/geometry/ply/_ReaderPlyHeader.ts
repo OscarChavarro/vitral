@@ -9,12 +9,12 @@ A property of an element: a scalar of a type, or a list of values of a type
 preceded by their count, of the count type.
 */
 export class _ReaderPlyProperty {
-    public readonly list: boolean;
+    private readonly list: boolean;
 
     public constructor(
-        public readonly name: string,
-        public readonly countType: string | null,
-        public readonly type: string,
+        private readonly name: string,
+        private readonly countType: string | null,
+        private readonly type: string,
     ) {
         this.list = countType !== null;
     }
@@ -23,15 +23,43 @@ export class _ReaderPlyProperty {
     public isFaceIndexList(): boolean {
         return this.list && (this.name === "vertex_indices" || this.name === "vertex_index");
     }
+
+    public isList(): boolean {
+        return this.list;
+    }
+
+    public getName(): string {
+        return this.name;
+    }
+
+    public getCountType(): string | null {
+        return this.countType;
+    }
+
+    public getType(): string {
+        return this.type;
+    }
 }
 
 export class _ReaderPlyElement {
-    public readonly properties: _ReaderPlyProperty[] = [];
+    private readonly properties: _ReaderPlyProperty[] = [];
 
     public constructor(
-        public readonly name: string,
-        public readonly count: number,
+        private readonly name: string,
+        private readonly count: number,
     ) {}
+
+    public getProperties(): _ReaderPlyProperty[] {
+        return this.properties;
+    }
+
+    public getName(): string {
+        return this.name;
+    }
+
+    public getCount(): number {
+        return this.count;
+    }
 }
 
 /**
@@ -44,8 +72,8 @@ export class _ReaderPlyHeader {
     public static readonly BINARY_BIG_ENDIAN = 2;
 
     private constructor(
-        public readonly format: number,
-        public readonly elements: readonly _ReaderPlyElement[],
+        private readonly format: number,
+        private readonly elements: readonly _ReaderPlyElement[],
     ) {}
 
     /**
@@ -77,7 +105,7 @@ export class _ReaderPlyHeader {
                 _ReaderPlyHeader.requireTokens(tokens, 3, line);
                 elements.push(new _ReaderPlyElement(tokens[1]!, Integer.parseInt(tokens[2]!)));
             } else if (keyword === "property" && elements.length > 0) {
-                elements[elements.length - 1]!.properties.push(_ReaderPlyHeader.property(tokens, line));
+                elements[elements.length - 1]!.getProperties().push(_ReaderPlyHeader.property(tokens, line));
             }
             // comment, obj_info and properties before any element are ignored
         }
@@ -139,5 +167,13 @@ export class _ReaderPlyHeader {
             tokens.push(tokenizer.nextToken().toString());
         }
         return tokens;
+    }
+
+    public getFormat(): number {
+        return this.format;
+    }
+
+    public getElements(): readonly _ReaderPlyElement[] {
+        return this.elements;
     }
 }

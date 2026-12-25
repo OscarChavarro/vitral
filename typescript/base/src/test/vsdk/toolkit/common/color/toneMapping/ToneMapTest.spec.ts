@@ -11,7 +11,7 @@ import { FerwerdaToneMap } from "vsdk/toolkit/common/color/toneMapping/FerwerdaT
 
 function displayValueOf(toneMap: ToneMap, worldAdaptationLuminance: number, radiance: ColorRgb): ColorRgb {
     const context = new ToneMappingContext(1.0e-6);
-    context.realWorldAdaptionLuminance = worldAdaptationLuminance;
+    context.setRealWorldAdaptionLuminance(worldAdaptationLuminance);
     toneMap.init(context);
     return toneMap.scaleForDisplay(radiance);
 }
@@ -23,8 +23,8 @@ describe("ToneMapTest", () => {
         const context = new ToneMappingContext(1.0e-6);
         const ward = new WardToneMap();
         ward.init(context);
-        const ldMax = context.maximumDisplayLuminance;
-        const lwa = context.realWorldAdaptionLuminance;
+        const ldMax = context.getMaximumDisplayLuminance();
+        const lwa = context.getRealWorldAdaptionLuminance();
         const sf =
             JavaMath.pow((1.219 + JavaMath.pow(ldMax / 2.0, 0.4)) / (1.219 + JavaMath.pow(lwa, 0.4)), 2.5) / ldMax;
         const expected = 0.01 * context.getColorSpace().getEfficacyInLumensPerWatt() * sf;

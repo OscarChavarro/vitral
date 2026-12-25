@@ -262,16 +262,18 @@ export class Torus extends Solid {
             inRay.getOrigin().y() + intT * inRay.getDirection().y(),
             inRay.getOrigin().z() + intT * inRay.getDirection().z(),
         );
-        outData.point = hitPoint;
+        outData.setPoint(hitPoint);
         const r2 = this.minorRadius * this.minorRadius;
         const R2 = this.majorRadius * this.majorRadius;
         const hitNormSquared = hitPoint.x() * hitPoint.x() + hitPoint.y() * hitPoint.y() + hitPoint.z() * hitPoint.z();
 
-        outData.normal = new Vector3Dd(
-            4 * hitPoint.x() * (hitNormSquared - r2 - R2),
-            4 * hitPoint.y() * (hitNormSquared - r2 - R2),
-            4 * hitPoint.z() * (hitNormSquared - r2 - R2) + 8 * R2 * hitPoint.z(),
-        ).normalized();
+        outData.setNormal(
+            new Vector3Dd(
+                4 * hitPoint.x() * (hitNormSquared - r2 - R2),
+                4 * hitPoint.y() * (hitNormSquared - r2 - R2),
+                4 * hitPoint.z() * (hitNormSquared - r2 - R2) + 8 * R2 * hitPoint.z(),
+            ).normalized(),
+        );
     }
 
     /**
@@ -348,7 +350,10 @@ export class Torus extends Solid {
         R = R.axisRotation(-Math.PI / 2.0, 1, 0, 0);
         const M = T.multiply(R);
         for (i = 0; i < solid.getVerticesList().size(); i++) {
-            solid.getVerticesList().get(i)!.position = M.multiply(solid.getVerticesList().get(i)!.position);
+            solid
+                .getVerticesList()
+                .get(i)!
+                .setPosition(M.multiply(solid.getVerticesList().get(i)!.getPosition()));
         }
 
         //- Rotational sweep of face 1 about the Z axis -------------------
@@ -362,7 +367,7 @@ export class Torus extends Solid {
         const headFace = solid.findFace(2);
         const tailFace = solid.findFace(1);
         PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, headFace, tailFace);
-        PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, headFace!.id);
+        PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, headFace!.getId());
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
 
         return solid;

@@ -59,27 +59,27 @@ export class CsgRaySurfaceEvents {
     public getT(index: number): number {
         const reference = this.get(index);
         if (reference === null) return Double.NaN;
-        const leaf = this.leaves.get(reference.leafIndex);
+        const leaf = this.leaves.get(reference.getLeafIndex());
         if (
             leaf === null ||
-            reference.boundaryIndex < 0 ||
-            reference.boundaryIndex >= leaf.getClassification().boundaries.size()
+            reference.getBoundaryIndex() < 0 ||
+            reference.getBoundaryIndex() >= leaf.getClassification().getBoundaries().size()
         )
             return Double.NaN;
-        return leaf.getClassification().boundaries.get(reference.boundaryIndex).t;
+        return leaf.getClassification().getBoundaries().get(reference.getBoundaryIndex()).getT();
     }
 
     // Inserts keeping the (t, leaf, boundary) order.
     public add(value: CsgRayEventReference): boolean {
-        const leaf = this.leaves.get(value.leafIndex);
+        const leaf = this.leaves.get(value.getLeafIndex());
         if (
             leaf === null ||
-            value.boundaryIndex < 0 ||
-            value.boundaryIndex >= leaf.getClassification().boundaries.size()
+            value.getBoundaryIndex() < 0 ||
+            value.getBoundaryIndex() >= leaf.getClassification().getBoundaries().size()
         )
             return false;
         const reference = new CsgRayEventReference(value);
-        const t = leaf.getClassification().boundaries.get(reference.boundaryIndex).t;
+        const t = leaf.getClassification().getBoundaries().get(reference.getBoundaryIndex()).getT();
         let position = this.events.size();
         while (position > 0) {
             const before = this.events.get(position - 1);
@@ -87,8 +87,9 @@ export class CsgRaySurfaceEvents {
             if (
                 beforeT < t ||
                 (beforeT === t &&
-                    (before.leafIndex < reference.leafIndex ||
-                        (before.leafIndex === reference.leafIndex && before.boundaryIndex < reference.boundaryIndex)))
+                    (before.getLeafIndex() < reference.getLeafIndex() ||
+                        (before.getLeafIndex() === reference.getLeafIndex() &&
+                            before.getBoundaryIndex() < reference.getBoundaryIndex())))
             )
                 break;
             --position;

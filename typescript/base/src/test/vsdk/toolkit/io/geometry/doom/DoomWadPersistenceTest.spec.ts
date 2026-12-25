@@ -51,15 +51,15 @@ describe("DoomWadPersistenceTest", () => {
         let contents = "";
         const depths = new Map<number, number>();
         const input = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(wad), (e) => {
-            if (e.operation !== PersistenceOperation.LABEL_START) {
+            if (e.getOperation() !== PersistenceOperation.LABEL_START) {
                 return;
             }
-            const parent = depths.get(e.parentLabelId);
-            if (e.labelName === "contents") {
-                depths.set(e.labelId, 0);
+            const parent = depths.get(e.getParentLabelId());
+            if (e.getLabelName() === "contents") {
+                depths.set(e.getLabelId(), 0);
             } else if (parent !== undefined && parent < 2) {
-                depths.set(e.labelId, parent + 1);
-                contents += `${">".repeat(parent + 1)}${String(e.labelName)}:${String(e.labelType)} `;
+                depths.set(e.getLabelId(), parent + 1);
+                contents += `${">".repeat(parent + 1)}${String(e.getLabelName())}:${String(e.getLabelType())} `;
             }
         });
         DoomWadPersistence.importWad(input);

@@ -126,7 +126,7 @@ export class _BoundedVoronoiDiagram {
     triangles do not start a traversal.
     */
     private tagNeighborsBlind(constraint: Edge): void {
-        const seed = constraint.first;
+        const seed = constraint.getFirst()!;
 
         if (
             !this.cdt.isInfinite(seed) &&
@@ -231,7 +231,7 @@ export class _BoundedVoronoiDiagram {
     private intersect(line: _PlanarLine, constraint: Edge): Vector2Dd {
         const segment = this.cdt.segment(constraint);
         const point = new Vector2Dd();
-        _PlanarConstructions.intersect(line, new _PlanarLine(segment.source, segment.target), point);
+        _PlanarConstructions.intersect(line, new _PlanarLine(segment.getSource(), segment.getTarget()), point);
         return point;
     }
 

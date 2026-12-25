@@ -133,9 +133,9 @@ export class CameraControllerWalker extends CameraController {
     }
 
     private setKey(keyEvent: KeyEvent, down: boolean): boolean {
-        this.running = (keyEvent.modifierMask & KeyEvent.MASK_SHIFT) !== 0;
-        this.strafing = (keyEvent.modifierMask & KeyEvent.MASK_ALT) !== 0;
-        switch (keyEvent.keycode) {
+        this.running = (keyEvent.getModifierMask() & KeyEvent.MASK_SHIFT) !== 0;
+        this.strafing = (keyEvent.getModifierMask() & KeyEvent.MASK_ALT) !== 0;
+        switch (keyEvent.getKeycode()) {
             case KeyEvent.KEY_UP:
             case KeyEvent.KEY_w:
             case KeyEvent.KEY_W:

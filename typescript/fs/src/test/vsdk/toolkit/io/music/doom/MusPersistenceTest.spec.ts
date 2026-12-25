@@ -200,8 +200,8 @@ describe("MusPersistenceTest", () => {
         const input = new MonitoredPersistenceElement(
             FilePersistenceElement.ofBytes(Uint8Array.from(bytes)),
             (event) => {
-                if (event.operation === PersistenceOperation.LABEL_END && event.value !== null) {
-                    texts.push(event.labelName + ": " + event.value);
+                if (event.getOperation() === PersistenceOperation.LABEL_END && event.getValue() !== null) {
+                    texts.push(event.getLabelName() + ": " + event.getValue()!);
                 }
             },
         );

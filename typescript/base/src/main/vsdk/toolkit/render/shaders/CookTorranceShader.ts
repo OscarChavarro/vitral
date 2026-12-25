@@ -92,7 +92,7 @@ export class CookTorranceShader extends Shader {
     ): Shader.LocalShadingResult {
         const material: SimpleMaterial = surface.getMaterial()!;
         const texture: Image | null = surface.getTexture();
-        let surfaceNormal: Vector3Dd = info.normal;
+        let surfaceNormal: Vector3Dd = info.getNormal();
         if (this.bumpMapEnabled) {
             surfaceNormal = CookTorranceShader.computeBlinnPerturbedNormal(info, surface.getNormalMap(), surfaceNormal);
         }
@@ -124,7 +124,7 @@ export class CookTorranceShader extends Shader {
             }
             const lightEmission: ColorRgb = light.getEmission();
 
-            const lightDirection: Light.LightDirection = light.getDirectionAndDistance(info.point);
+            const lightDirection: Light.LightDirection = light.getDirectionAndDistance(info.getPoint());
             if (lightDirection.maxShadowDistance() <= VSDK.EPSILON) {
                 continue;
             }
@@ -132,7 +132,7 @@ export class CookTorranceShader extends Shader {
             const lightDirY: number = lightDirection.direction().y();
             const lightDirZ: number = lightDirection.direction().z();
 
-            const lightSourceRay: Ray = new Ray(info.point, lightDirection.direction());
+            const lightSourceRay: Ray = new Ray(info.getPoint(), lightDirection.direction());
             let attenuation: number = light.evaluateLightResponseFactor(lightSourceRay);
             if (attenuation <= 0.0) {
                 continue;
@@ -188,7 +188,11 @@ export class CookTorranceShader extends Shader {
             let diffuseG: number = baseDiffuse.g();
             let diffuseB: number = baseDiffuse.b();
             if (this.textureEnabled && texture !== null) {
-                const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(texture, info.u, 1.0 - info.v)!;
+                const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(
+                    texture,
+                    info.getU(),
+                    1.0 - info.getV(),
+                )!;
                 diffuseR *= textureColor.r();
                 diffuseG *= textureColor.g();
                 diffuseB *= textureColor.b();
@@ -271,16 +275,17 @@ export class CookTorranceShader extends Shader {
         }
         const normalVariation: Vector3Dd | null = CpuTextureSamplingConfig.sampleNormal(
             normalMap,
-            info.u,
-            1.0 - info.v,
+            info.getU(),
+            1.0 - info.getV(),
         );
         if (normalVariation === null) {
             return surfaceNormal;
         }
 
         const baseNormal: Vector3Dd = surfaceNormal.normalized();
-        const surfaceTangentU: Vector3Dd = info.tangent
-            .subtract(baseNormal.multiply(baseNormal.dotProduct(info.tangent)))
+        const surfaceTangentU: Vector3Dd = info
+            .getTangent()
+            .subtract(baseNormal.multiply(baseNormal.dotProduct(info.getTangent())))
             .normalized();
         const surfaceTangentV: Vector3Dd = baseNormal.crossProduct(surfaceTangentU).normalized();
         const nCrossPv: Vector3Dd = baseNormal.crossProduct(surfaceTangentV);
@@ -311,9 +316,9 @@ export class CookTorranceShader extends Shader {
             return 0.0;
         }
         const shadowOrigin: Vector3Dd = new Vector3Dd(
-            info.point.x() + VSDK.EPSILON * lightDirX,
-            info.point.y() + VSDK.EPSILON * lightDirY,
-            info.point.z() + VSDK.EPSILON * lightDirZ,
+            info.getPoint().x() + VSDK.EPSILON * lightDirX,
+            info.getPoint().y() + VSDK.EPSILON * lightDirY,
+            info.getPoint().z() + VSDK.EPSILON * lightDirZ,
         );
         const shadowDirection: Vector3Dd = new Vector3Dd(lightDirX, lightDirY, lightDirZ);
         const shadowRay: Ray = new Ray(shadowOrigin, shadowDirection);

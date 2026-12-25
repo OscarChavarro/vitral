@@ -48,8 +48,8 @@ describe("ComputationalGeometryTest", () => {
 
         // Assert
         expect(result.accepted()).toBe(true);
-        expect(result.clipped0().x).toBeCloseTo(-0.5, 12);
-        expect(result.clipped1().x).toBeCloseTo(4.5, 12);
+        expect(result.clipped0().x()).toBeCloseTo(-0.5, 12);
+        expect(result.clipped1().x()).toBeCloseTo(4.5, 12);
     });
 
     it("rejects the lines when the tolerance is larger than the rectangle", () => {

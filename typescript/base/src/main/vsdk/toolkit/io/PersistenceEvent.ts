@@ -48,20 +48,20 @@ export class PersistenceEvent {
     @param error for `ERROR`, and for labels closed implicitly, the message
     */
     public constructor(
-        public readonly sequence: number,
-        public readonly operation: PersistenceOperation,
-        public readonly dataType: PersistenceDataType,
-        public readonly byteOrder: PersistenceByteOrder,
-        public readonly offset: number,
-        public readonly length: number,
-        public readonly targetOffset: number,
-        public readonly value: string | null,
-        public readonly labelId: number,
-        public readonly parentLabelId: number,
-        public readonly labelType: string | null,
-        public readonly labelName: string | null,
-        public readonly callSite: PersistenceCallSite | null,
-        public readonly error: string | null,
+        private readonly sequence: number,
+        private readonly operation: PersistenceOperation,
+        private readonly dataType: PersistenceDataType,
+        private readonly byteOrder: PersistenceByteOrder,
+        private readonly offset: number,
+        private readonly length: number,
+        private readonly targetOffset: number,
+        private readonly value: string | null,
+        private readonly labelId: number,
+        private readonly parentLabelId: number,
+        private readonly labelType: string | null,
+        private readonly labelName: string | null,
+        private readonly callSite: PersistenceCallSite | null,
+        private readonly error: string | null,
     ) {}
 
     /** The fields of the wire format, in its order, without the absent ones. */
@@ -110,5 +110,61 @@ export class PersistenceEvent {
     /** An event from one line of NDJSON. */
     public static fromJson(line: string): PersistenceEvent {
         return PersistenceEvent.fromJsonObject(JSON.parse(line) as PersistenceEventData);
+    }
+
+    public getSequence(): number {
+        return this.sequence;
+    }
+
+    public getOperation(): PersistenceOperation {
+        return this.operation;
+    }
+
+    public getDataType(): PersistenceDataType {
+        return this.dataType;
+    }
+
+    public getByteOrder(): PersistenceByteOrder {
+        return this.byteOrder;
+    }
+
+    public getOffset(): number {
+        return this.offset;
+    }
+
+    public getLength(): number {
+        return this.length;
+    }
+
+    public getTargetOffset(): number {
+        return this.targetOffset;
+    }
+
+    public getValue(): string | null {
+        return this.value;
+    }
+
+    public getLabelId(): number {
+        return this.labelId;
+    }
+
+    public getParentLabelId(): number {
+        return this.parentLabelId;
+    }
+
+    public getLabelType(): string | null {
+        return this.labelType;
+    }
+
+    public getLabelName(): string | null {
+        return this.labelName;
+    }
+
+    public getCallSite(): PersistenceCallSite | null {
+        return this.callSite;
+    }
+
+    public getError(): string | null {
+        return this.error;
     }
 }

@@ -90,10 +90,10 @@ describe("StepReaderTest", () => {
         // Assert
         for (let i = 0; i < back.getVerticesList().size(); i++) {
             const vertex = back.getVerticesList().get(i);
-            expect(vertex.id).toBe(i + 1);
-            expect(vertex.emanatingHalfEdge!.startingVertex).toBe(vertex);
+            expect(vertex.getId()).toBe(i + 1);
+            expect(vertex.getEmanatingHalfEdge()!.getStartingVertex()).toBe(vertex);
         }
-        expect(back.getEdgesList().get(0).rightHalf!.startingVertex.id).toBe(1);
+        expect(back.getEdgesList().get(0).getRightHalf()!.getStartingVertex().getId()).toBe(1);
     });
 
     it("given_faceWithTheOppositeSense_when_reading_then_buildsTheSameSolid", () => {
@@ -109,11 +109,11 @@ describe("StepReaderTest", () => {
         expect(reversed).toContain(",.F.);");
         const same = read(text);
         expect(positions(back)).toEqual(positions(same));
-        const loop = back.getPolygonsList().get(0).boundariesList.get(0);
-        const sameLoop = same.getPolygonsList().get(0).boundariesList.get(0);
-        for (let i = 0; i < loop.halfEdgesList.size(); i++) {
-            expect(loop.halfEdgesList.get(i).startingVertex.position).toEqual(
-                sameLoop.halfEdgesList.get(i).startingVertex.position,
+        const loop = back.getPolygonsList().get(0).getBoundariesList().get(0);
+        const sameLoop = same.getPolygonsList().get(0).getBoundariesList().get(0);
+        for (let i = 0; i < loop.getHalfEdgesList().size(); i++) {
+            expect(loop.getHalfEdgesList().get(i).getStartingVertex().getPosition()).toEqual(
+                sameLoop.getHalfEdgesList().get(i).getStartingVertex().getPosition(),
             );
         }
         expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(back, false)).toBe(true);
@@ -148,7 +148,7 @@ describe("StepReaderTest", () => {
             // Assert
             let top = 0;
             for (let v = 0; v < back.getVerticesList().size(); v++) {
-                top = Math.max(top, back.getVerticesList().get(v).position.z());
+                top = Math.max(top, back.getVerticesList().get(v).getPosition().z());
             }
             expect(top, prefix).toBe(3.0 * scales[i]!);
         });

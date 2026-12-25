@@ -59,13 +59,16 @@ class ExtrusionSurfaceTest {
         let sum: number = 0;
         for (let i: number = 0; i < solid.getPolygonsList().size(); i++) {
             let face: _PolyhedralBoundedSolidFace | null = solid.getPolygonsList().get(i);
-            for (let j: number = 0; j < face!.boundariesList.size(); j++) {
-                let first: _PolyhedralBoundedSolidHalfEdge | null = face!.boundariesList.get(j)!.boundaryStartHalfEdge;
+            for (let j: number = 0; j < face!.getBoundariesList().size(); j++) {
+                let first: _PolyhedralBoundedSolidHalfEdge | null = face!
+                    .getBoundariesList()
+                    .get(j)!
+                    .getBoundaryStartHalfEdge();
                 let he: _PolyhedralBoundedSolidHalfEdge | null = first;
                 do {
-                    let a: Vector3Dd = he!.startingVertex.position;
-                    let b: Vector3Dd = he!.next()!.startingVertex.position;
-                    sum += first!.startingVertex.position.dotProduct(a.crossProduct(b)) / 6.0;
+                    let a: Vector3Dd = he!.getStartingVertex().getPosition();
+                    let b: Vector3Dd = he!.next()!.getStartingVertex().getPosition();
+                    sum += first!.getStartingVertex().getPosition().dotProduct(a.crossProduct(b)) / 6.0;
                     he = he!.next();
                 } while (he !== first);
             }
@@ -112,22 +115,37 @@ class ExtrusionSurfaceTest {
 
         // Assert
         expect(JavaMath.abs(sideT - 4.0)).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
-        expect(JavaMath.abs(side.normal.subtract(new Vector3Dd(1, 0, 0)).length() - 0.0)).toBeLessThanOrEqual(
-            ExtrusionSurfaceTest.TOLERANCE,
-        );
+        expect(
+            JavaMath.abs(
+                side
+                    .getNormal()
+                    .subtract(new Vector3Dd(1, 0, 0))
+                    .length() - 0.0,
+            ),
+        ).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
         // A quarter of the edge from (1, 1) to (1, -1), which is a quarter of the square's length
-        expect(JavaMath.abs(0.25 / 4 - side.u)).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
-        expect(JavaMath.abs(side.v - 0.25)).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
+        expect(JavaMath.abs(0.25 / 4 - side.getU())).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
+        expect(JavaMath.abs(side.getV() - 0.25)).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
         expect(JavaMath.abs(topT - 4.0)).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
-        expect(JavaMath.abs(top.normal.subtract(new Vector3Dd(0, 1, 0)).length() - 0.0)).toBeLessThanOrEqual(
-            ExtrusionSurfaceTest.TOLERANCE,
-        );
-        expect(JavaMath.abs(top.u - 0.75)).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
-        expect(JavaMath.abs(top.v - 0.5)).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
+        expect(
+            JavaMath.abs(
+                top
+                    .getNormal()
+                    .subtract(new Vector3Dd(0, 1, 0))
+                    .length() - 0.0,
+            ),
+        ).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
+        expect(JavaMath.abs(top.getU() - 0.75)).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
+        expect(JavaMath.abs(top.getV() - 0.5)).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
         expect(JavaMath.abs(bottomT - 5.0)).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
-        expect(JavaMath.abs(bottom.normal.subtract(new Vector3Dd(0, -1, 0)).length() - 0.0)).toBeLessThanOrEqual(
-            ExtrusionSurfaceTest.TOLERANCE,
-        );
+        expect(
+            JavaMath.abs(
+                bottom
+                    .getNormal()
+                    .subtract(new Vector3Dd(0, -1, 0))
+                    .length() - 0.0,
+            ),
+        ).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
         // 8 side triangles and 2 caps
         expect(box.getPolygonCount()).toEqual(10);
         expect(solid).not.toBeNull();
@@ -179,9 +197,14 @@ class ExtrusionSurfaceTest {
 
         // Assert
         expect(JavaMath.abs(endT - 5.0)).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
-        expect(JavaMath.abs(end.normal.subtract(new Vector3Dd(1, 0, 0)).length() - 0.0)).toBeLessThanOrEqual(
-            ExtrusionSurfaceTest.TOLERANCE,
-        );
+        expect(
+            JavaMath.abs(
+                end
+                    .getNormal()
+                    .subtract(new Vector3Dd(1, 0, 0))
+                    .length() - 0.0,
+            ),
+        ).toBeLessThanOrEqual(ExtrusionSurfaceTest.TOLERANCE);
         expect(outsideT).toEqual(-1.0);
     }
 

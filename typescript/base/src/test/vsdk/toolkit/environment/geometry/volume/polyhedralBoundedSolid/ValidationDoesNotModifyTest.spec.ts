@@ -31,7 +31,7 @@ describe("ValidationDoesNotModifyTest", () => {
     }
 
     function halfEdge(he: _PolyhedralBoundedSolidHalfEdge | null): string {
-        return he === null ? "null" : "h" + he.id;
+        return he === null ? "null" : "h" + he.getId();
     }
 
     /** Every list order, link, id and position of the solid, as text. */
@@ -43,22 +43,24 @@ describe("ValidationDoesNotModifyTest", () => {
 
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i)!;
-            text += "F" + face.id + (face.parentSolid === solid ? "" : " foreign");
-            for (j = 0; j < face.boundariesList.size(); j++) {
-                const loop = face.boundariesList.get(j)!;
+            text += "F" + face.getId() + (face.getParentSolid() === solid ? "" : " foreign");
+            for (j = 0; j < face.getBoundariesList().size(); j++) {
+                const loop = face.getBoundariesList().get(j)!;
                 text +=
-                    " L[start=" + halfEdge(loop.boundaryStartHalfEdge) + (loop.parentFace === face ? "" : " foreign");
-                for (k = 0; k < loop.halfEdgesList.size(); k++) {
-                    const he = loop.halfEdgesList.get(k)!;
-                    const start = he.startingVertex as typeof he.startingVertex | null;
+                    " L[start=" +
+                    halfEdge(loop.getBoundaryStartHalfEdge()) +
+                    (loop.getParentFace() === face ? "" : " foreign");
+                for (k = 0; k < loop.getHalfEdgesList().size(); k++) {
+                    const he = loop.getHalfEdgesList().get(k)!;
+                    const start = he.getStartingVertex() as ReturnType<typeof he.getStartingVertex> | null;
                     text +=
                         " " +
                         halfEdge(he) +
-                        (he.parentLoop === loop ? "" : "!") +
+                        (he.getParentLoop() === loop ? "" : "!") +
                         "v" +
-                        (start === null ? "null" : "" + start.id) +
+                        (start === null ? "null" : "" + start.getId()) +
                         "e" +
-                        (he.parentEdge === null ? "null" : "" + he.parentEdge.id);
+                        (he.getParentEdge() === null ? "null" : "" + he.getParentEdge()!.getId());
                 }
                 text += "]";
             }
@@ -66,21 +68,22 @@ describe("ValidationDoesNotModifyTest", () => {
         }
         for (i = 0; i < solid.getEdgesList().size(); i++) {
             const edge = solid.getEdgesList().get(i)!;
-            text += "E" + edge.id + " " + halfEdge(edge.rightHalf) + " " + halfEdge(edge.leftHalf) + "\n";
+            text +=
+                "E" + edge.getId() + " " + halfEdge(edge.getRightHalf()) + " " + halfEdge(edge.getLeftHalf()) + "\n";
         }
         for (i = 0; i < solid.getVerticesList().size(); i++) {
             const v = solid.getVerticesList().get(i)!;
             text +=
                 "V" +
-                v.id +
+                v.getId() +
                 " " +
-                halfEdge(v.emanatingHalfEdge) +
+                halfEdge(v.getEmanatingHalfEdge()) +
                 " " +
-                doubleToLongBits(v.position.x()) +
+                doubleToLongBits(v.getPosition().x()) +
                 " " +
-                doubleToLongBits(v.position.y()) +
+                doubleToLongBits(v.getPosition().y()) +
                 " " +
-                doubleToLongBits(v.position.z()) +
+                doubleToLongBits(v.getPosition().z()) +
                 "\n";
         }
         text += "maxF=" + solid.getMaxFaceId() + " maxV=" + solid.getMaxVertexId();
@@ -137,7 +140,7 @@ describe("ValidationDoesNotModifyTest", () => {
         // 1. Arrange
         const solid = PrismFixtures.prism(PrismFixtures.regularPolygon(6, 1.0), 1.0);
         const vertex = solid.getVerticesList().get(3)!;
-        vertex.emanatingHalfEdge = null;
+        vertex.setEmanatingHalfEdge(null);
         const broken = snapshot(solid);
 
         // Action
@@ -147,7 +150,7 @@ describe("ValidationDoesNotModifyTest", () => {
         // Assert
         expect(isIntermediateValid).toBe(false);
         expect(isFirstStrictValid).toBe(false);
-        expect(vertex.emanatingHalfEdge).toBeNull();
+        expect(vertex.getEmanatingHalfEdge()).toBeNull();
 
         // Action
         const solidSnapshot = snapshot(solid);
@@ -158,7 +161,7 @@ describe("ValidationDoesNotModifyTest", () => {
         expect(solidSnapshot).toBe(broken);
         expect(report.getRelinkedVertices()).toBe(1);
         expect(report.getRemovedVertices()).toBe(0);
-        expect(vertex.emanatingHalfEdge).not.toBeNull();
+        expect(vertex.getEmanatingHalfEdge()).not.toBeNull();
 
         // Action
         const isSecondStrictValid = PolyhedralBoundedSolidValidationEngine.validateStrict(solid, new StringBuilder());
@@ -178,13 +181,13 @@ describe("ValidationDoesNotModifyTest", () => {
         const solid = PrismFixtures.prism(PrismFixtures.regularPolygon(6, 1.0), 1.0);
         const other = PrismFixtures.prism(PrismFixtures.regularPolygon(4, 1.0), 1.0);
         const edge = solid.getEdgesList().get(0)!;
-        const he = edge.rightHalf!;
+        const he = edge.getRightHalf()!;
         PolyhedralBoundedSolidEulerOperators.lmev(
             solid,
             he,
             he.mirrorHalfEdge()!.next(),
             solid.getMaxVertexId() + 1,
-            he.startingVertex.position,
+            he.getStartingVertex().getPosition(),
         );
         const message = new StringBuilder();
 

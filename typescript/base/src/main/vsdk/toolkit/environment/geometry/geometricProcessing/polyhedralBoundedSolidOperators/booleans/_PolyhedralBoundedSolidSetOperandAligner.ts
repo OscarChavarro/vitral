@@ -115,16 +115,19 @@ export class _PolyhedralBoundedSolidSetOperandAligner extends _PolyhedralBounded
         }
         for (i = 0; i < solidB.getVerticesList().size(); i++) {
             const vertex = solidB.getVerticesList().get(i)!;
-            vertex.position = vertex.position.add(displacement);
+            vertex.setPosition(vertex.getPosition().add(displacement));
         }
         return displacement;
     }
 
     private static firstVertex(face: _PolyhedralBoundedSolidFace): Vector3Dd | null {
-        if (face.boundariesList.size() < 1 || face.boundariesList.get(0)!.boundaryStartHalfEdge === null) {
+        if (
+            face.getBoundariesList().size() < 1 ||
+            face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge() === null
+        ) {
             return null;
         }
-        return face.boundariesList.get(0)!.boundaryStartHalfEdge!.startingVertex.position;
+        return face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
     }
 
     private static unit(vector: Vector3Dd): Vector3Dd {

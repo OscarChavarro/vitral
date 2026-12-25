@@ -34,8 +34,8 @@ describe("SphereTest", () => {
         // Assert
         expectTrue(isHit);
         expectDoubleEq(1, hit.getHitDistance());
-        expectDoubleEq(-1, hit.point.x());
-        expectDoubleEq(-1, hit.normal.x());
+        expectDoubleEq(-1, hit.getPoint().x());
+        expectDoubleEq(-1, hit.getNormal().x());
         expectNe(null, hit.getRay());
         expectDoubleEq(2, hit.getRay()!.getDirection().x());
         expectEq(2, crossings.roots.size());
@@ -58,8 +58,8 @@ describe("SphereTest", () => {
         // Assert
         expectTrue(isFirstHit);
         expectDoubleEq(0.5, hit.getHitDistance());
-        expectDoubleEq(1, hit.point.x());
-        expectDoubleEq(1, hit.normal.x());
+        expectDoubleEq(1, hit.getPoint().x());
+        expectDoubleEq(1, hit.getNormal().x());
 
         // Action
         const isSecondHit = sphere.doIntersectionFirstHit(ray, new RayCrossingQuery(1.25, 2), hit);
@@ -67,7 +67,7 @@ describe("SphereTest", () => {
         // Assert
         expectTrue(isSecondHit);
         expectDoubleEq(2, hit.getHitDistance());
-        expectDoubleEq(1, hit.point.x());
+        expectDoubleEq(1, hit.getPoint().x());
 
         // Action
         const isThirdHit = sphere.doIntersectionFirstHit(ray, new RayCrossingQuery(1.25, 1.75), hit);
@@ -127,8 +127,8 @@ describe("SphereTest", () => {
         expectTrue(isSecondHit);
         expectDoubleEq(1, distance.getHitDistance());
         expectDoubleEq(distance.getHitDistance(), detail.getHitDistance());
-        expectDoubleEq(9, detail.point.x());
-        expectDoubleEq(-1, detail.normal.x());
+        expectDoubleEq(9, detail.getPoint().x());
+        expectDoubleEq(-1, detail.getNormal().x());
         expectNe(null, detail.getRay());
         expectDoubleEq(2, detail.getRay()!.getDirection().x());
 
@@ -141,7 +141,7 @@ describe("SphereTest", () => {
         expectTrue(isFourthHit);
         expectDoubleEq(0.5, distance.getHitDistance());
         expectDoubleEq(distance.getHitDistance(), detail.getHitDistance());
-        expectDoubleEq(11, detail.point.x());
+        expectDoubleEq(11, detail.getPoint().x());
     });
 
     it("NegativeNonuniformScalePreservesWorldParameter", () => {
@@ -161,8 +161,8 @@ describe("SphereTest", () => {
         // Assert
         expectTrue(isFirstHit);
         expectDoubleEq(2, hit.getHitDistance());
-        expectDoubleEq(8, hit.point.x());
-        expectDoubleEq(-1, hit.normal.x());
+        expectDoubleEq(8, hit.getPoint().x());
+        expectDoubleEq(-1, hit.getNormal().x());
         expectNe(null, hit.getRay());
         expectDoubleEq(2, hit.getRay()!.getDirection().x());
 
@@ -172,8 +172,8 @@ describe("SphereTest", () => {
         // Assert
         expectTrue(isSecondHit);
         expectDoubleEq(1, hit.getHitDistance());
-        expectDoubleEq(12, hit.point.x());
-        expectDoubleEq(1, hit.normal.x());
+        expectDoubleEq(12, hit.getPoint().x());
+        expectDoubleEq(1, hit.getNormal().x());
     });
 
     it("InwardShadowBiasFindsTheAnalyticExit", () => {
@@ -251,8 +251,8 @@ describe("SphereTest", () => {
     function sphereUvToward(direction: Vector3Dd, u: number[], v: number[]): void {
         const hit = sphereHitToward(direction);
         expectNe(0, hit.getAvailableDetailMask() & RayHit.DETAIL_UV);
-        u[0] = hit.u - Math.floor(hit.u);
-        v[0] = hit.v;
+        u[0] = hit.getU() - Math.floor(hit.getU());
+        v[0] = hit.getV();
     }
 
     /** u grows counterclockwise about +Z from the +X meridian, also on the meridian x = 0 and near it */

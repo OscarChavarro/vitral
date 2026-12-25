@@ -9,9 +9,9 @@ character. `keycode` is one of the `KEY_*` constants and `modifierMask` a
 combination of the `MASK_*` ones.
 */
 export class KeyEvent extends PresentationElement {
-    public keycode: number;
-    public unicodeId: number;
-    public modifierMask: number;
+    private keycode: number;
+    private unicodeId: number;
+    private modifierMask: number;
 
     public static readonly MASK_CTRL = 0x0001;
     public static readonly MASK_LCTRL = 0x0002;
@@ -229,6 +229,30 @@ export class KeyEvent extends PresentationElement {
             default:
                 return KeyEvent.KEY_NONE;
         }
+    }
+
+    public getKeycode(): number {
+        return this.keycode;
+    }
+
+    public setKeycode(value: number): void {
+        this.keycode = value;
+    }
+
+    public getUnicodeId(): number {
+        return this.unicodeId;
+    }
+
+    public setUnicodeId(value: number): void {
+        this.unicodeId = value;
+    }
+
+    public getModifierMask(): number {
+        return this.modifierMask;
+    }
+
+    public setModifierMask(value: number): void {
+        this.modifierMask = value;
     }
 }
 

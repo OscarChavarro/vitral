@@ -140,23 +140,31 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         let contacts: ArrayList<_Contact> = new ArrayList<_Contact>();
         let i: number;
 
-        for (i = 0; i < this.ctx.sonvv!.size(); i++) {
-            let found: _PolyhedralBoundedSolidSetOperatorVertexVertex = this.ctx.sonvv!.get(i);
-            if (!this.isFree(found.va!) || !this.isFree(found.vb!)) {
+        for (i = 0; i < this.ctx.getSonvv()!.size(); i++) {
+            let found: _PolyhedralBoundedSolidSetOperatorVertexVertex = this.ctx.getSonvv()!.get(i);
+            if (!this.isFree(found.getVa()!) || !this.isFree(found.getVb()!)) {
                 continue;
             }
-            this.vertexContacts.set(found.va!, found.vb!);
-            this.vertexContacts.set(found.vb!, found.va!);
+            this.vertexContacts.set(found.getVa()!, found.getVb()!);
+            this.vertexContacts.set(found.getVb()!, found.getVa()!);
             let contact: _Contact = new _Contact();
-            contact.vertex[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A] = found.va;
-            contact.vertex[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B] = found.vb;
+            contact.vertex[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A] = found.getVa();
+            contact.vertex[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B] = found.getVb();
             contacts.add(contact);
         }
-        for (i = 0; i < this.ctx.sonva!.size(); i++) {
-            this.addVertexOnFace(this.ctx.sonva!.get(i), _PolyhedralBoundedSolidSetNeighborhoodClassifier.A, contacts);
+        for (i = 0; i < this.ctx.getSonva()!.size(); i++) {
+            this.addVertexOnFace(
+                this.ctx.getSonva()!.get(i),
+                _PolyhedralBoundedSolidSetNeighborhoodClassifier.A,
+                contacts,
+            );
         }
-        for (i = 0; i < this.ctx.sonvb!.size(); i++) {
-            this.addVertexOnFace(this.ctx.sonvb!.get(i), _PolyhedralBoundedSolidSetNeighborhoodClassifier.B, contacts);
+        for (i = 0; i < this.ctx.getSonvb()!.size(); i++) {
+            this.addVertexOnFace(
+                this.ctx.getSonvb()!.get(i),
+                _PolyhedralBoundedSolidSetNeighborhoodClassifier.B,
+                contacts,
+            );
         }
         for (i = 0; i < contacts.size(); i++) {
             let contact: _Contact = contacts.get(i);
@@ -184,13 +192,13 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         solidOfVertex: number,
         contacts: ArrayList<_Contact>,
     ): void {
-        if (!this.isFree(found.v!)) {
+        if (!this.isFree(found.getV()!)) {
             return;
         }
-        this.faceContacts.set(found.v!, found.f!);
+        this.faceContacts.set(found.getV()!, found.getF()!);
         let contact: _Contact = new _Contact();
-        contact.vertex[solidOfVertex] = found.v;
-        contact.face = found.f;
+        contact.vertex[solidOfVertex] = found.getV();
+        contact.face = found.getF();
         contacts.add(contact);
     }
 
@@ -201,13 +209,13 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         if (other === null) {
             return (this.faceContacts.get(v) ?? null) === face;
         }
-        let he: _PolyhedralBoundedSolidHalfEdge = other.emanatingHalfEdge!;
+        let he: _PolyhedralBoundedSolidHalfEdge = other.getEmanatingHalfEdge()!;
         do {
-            if (he.parentLoop.parentFace === face) {
+            if (he.getParentLoop().getParentFace() === face) {
                 return true;
             }
             he = he.mirrorHalfEdge()!.next()!;
-        } while (he !== other.emanatingHalfEdge);
+        } while (he !== other.getEmanatingHalfEdge());
         return false;
     }
 
@@ -230,7 +238,7 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
             for (j = 0; j < b.numberOfSectors(); j++) {
                 let faceOfA: _PolyhedralBoundedSolidFace = a.faceOfSector(i);
                 let faceOfB: _PolyhedralBoundedSolidFace = b.faceOfSector(j);
-                let sine = a.normals.get(i).crossProduct(b.normals.get(j)).length();
+                let sine = a.getNormals().get(i).crossProduct(b.getNormals().get(j)).length();
                 if (
                     _PolyhedralBoundedSolidSetNeighborhoodClassifier.areCoplanar(contact, faceOfA, faceOfB) ||
                     sine >= _PolyhedralBoundedSolidSetNeighborhoodClassifier.NEARLY_PARALLEL
@@ -239,7 +247,7 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
                 }
                 if (
                     sine <=
-                    this.ctx.reachFactor * _PolyhedralBoundedSolidOperator.numericContext.unitVectorTolerance()
+                    this.ctx.getReachFactor() * _PolyhedralBoundedSolidOperator.numericContext.unitVectorTolerance()
                 ) {
                     contact.addCoplanarFaces(faceOfA, faceOfB);
                 } else if (this.haveDifferentDirections(this.sharedSpokes(contact, faceOfA, faceOfB))) {
@@ -277,7 +285,7 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
             let neighbor: _Contact | null = null;
             let hasTwo = false;
             for (j = 0; j < shared.size(); j++) {
-                let next = this.contactOf.get(shared.get(j).next()!.startingVertex) ?? null;
+                let next = this.contactOf.get(shared.get(j).next()!.getStartingVertex()) ?? null;
                 hasTwo = hasTwo || (neighbor !== null && next !== neighbor);
                 neighbor = next;
                 if (!corners.contains(next!)) {
@@ -302,7 +310,7 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
                 if (
                     u.crossProduct(v).length() >
                     2.0 *
-                        _PolyhedralBoundedSolidSetIntersector.reach(this.ctx.reachFactor) *
+                        _PolyhedralBoundedSolidSetIntersector.reach(this.ctx.getReachFactor()) *
                         Math.max(u.length(), v.length())
                 ) {
                     return true;
@@ -343,12 +351,12 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
     ): void {
         let i: number;
 
-        for (i = 0; i < side.spokes.size(); i++) {
+        for (i = 0; i < side.getSpokes().size(); i++) {
             if (
                 (side.faceOfSector(i) === own || side.faceOfSector(side.nextSector(i)) === own) &&
                 this.touches(side.spokeEnd(i), other)
             ) {
-                shared.add(side.spokes.get(i));
+                shared.add(side.getSpokes().get(i));
             }
         }
     }
@@ -391,7 +399,7 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         if (this.touches(own.spokeEnd(spoke), other.faceOfSector(otherSector))) {
             return 0;
         }
-        return Math.sign(own.spokeVectors.get(spoke).dotProduct(other.normals.get(otherSector)));
+        return Math.sign(own.getSpokeVectors().get(spoke).dotProduct(other.getNormals().get(otherSector)));
     }
 
     //= Rays of the curve ==================================================
@@ -403,22 +411,22 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         let i: number;
         let j: number;
 
-        for (i = 0; i < a.spokes.size(); i++) {
+        for (i = 0; i < a.getSpokes().size(); i++) {
             j = this.spokeAlong(a, i, b);
             if (j >= 0) {
-                meetings.add(this.meeting(contact, a.spokeVectors.get(i), i, true, j, true));
+                meetings.add(this.meeting(contact, a.getSpokeVectors().get(i), i, true, j, true));
                 continue;
             }
             j = this.sectorAlong(a, i, b);
             if (j >= 0) {
-                meetings.add(this.meeting(contact, a.spokeVectors.get(i), i, true, j, false));
+                meetings.add(this.meeting(contact, a.getSpokeVectors().get(i), i, true, j, false));
             }
         }
-        for (j = 0; j < b.spokes.size(); j++) {
+        for (j = 0; j < b.getSpokes().size(); j++) {
             if (this.spokeAlong(b, j, a) < 0) {
                 i = this.sectorAlong(b, j, a);
                 if (i >= 0) {
-                    meetings.add(this.meeting(contact, b.spokeVectors.get(j), i, false, j, true));
+                    meetings.add(this.meeting(contact, b.getSpokeVectors().get(j), i, false, j, true));
                 }
             }
         }
@@ -432,14 +440,16 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         for (i = 0; i < meetings.size(); i++) {
             let ray: _SetOperationCurveRay = meetings.get(i);
             let crossesA =
-                ray.insideBefore[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A] !==
-                ray.insideAfter[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A];
+                ray.getInsideBefore()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A] !==
+                ray.getInsideAfter()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A];
             let crossesB =
-                ray.insideBefore[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B] !==
-                ray.insideAfter[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B];
+                ray.getInsideBefore()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B] !==
+                ray.getInsideAfter()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B];
             if (crossesA !== crossesB) {
                 throw new SolidOperationFailedException(
-                    "Boolean operation: the two solids disagree about the " + "intersection curve at " + ray.position,
+                    "Boolean operation: the two solids disagree about the " +
+                        "intersection curve at " +
+                        ray.getPosition(),
                 );
             }
             if (crossesA) {
@@ -448,14 +458,14 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
             } else if (
                 this.keeps(
                     _PolyhedralBoundedSolidSetNeighborhoodClassifier.A,
-                    ray.insideBefore[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!,
+                    ray.getInsideBefore()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!,
                 ) &&
                 this.keeps(
                     _PolyhedralBoundedSolidSetNeighborhoodClassifier.B,
-                    ray.insideBefore[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!,
+                    ray.getInsideBefore()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!,
                 )
             ) {
-                throw _PolyhedralBoundedSolidSetNeighborhoodClassifier.touching(ray.position, "along an edge");
+                throw _PolyhedralBoundedSolidSetNeighborhoodClassifier.touching(ray.getPosition(), "along an edge");
             }
         }
         this.sortAround(contact, _PolyhedralBoundedSolidSetNeighborhoodClassifier.A);
@@ -472,7 +482,7 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         let end = this.vertexContacts.get(own.spokeEnd(spoke)) ?? null;
         let i: number;
 
-        for (i = 0; end !== null && i < other.spokes.size(); i++) {
+        for (i = 0; end !== null && i < other.getSpokes().size(); i++) {
             if (other.spokeEnd(i) === end) {
                 return i;
             }
@@ -486,13 +496,13 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
     has divided the edges where they leave it.
     */
     private sectorAlong(own: _SetOperationNeighborhood, spoke: number, other: _SetOperationNeighborhood): number {
-        let vector: Vector3Dd = own.spokeVectors.get(spoke);
+        let vector: Vector3Dd = own.getSpokeVectors().get(spoke);
         let best = Double.MAX_VALUE;
         let found = -1;
         let i: number;
 
         for (i = 0; i < other.numberOfSectors(); i++) {
-            let distance = Math.abs(vector.dotProduct(other.normals.get(i)));
+            let distance = Math.abs(vector.dotProduct(other.getNormals().get(i)));
             if (
                 distance < best &&
                 this.touches(own.spokeEnd(spoke), other.faceOfSector(i)) &&
@@ -514,37 +524,37 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         alongSpokeB: boolean,
     ): _SetOperationCurveRay {
         let ray: _SetOperationCurveRay = new _SetOperationCurveRay(
-            contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!.position,
+            contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!.getPosition(),
             new Vector3Dd(vector).normalized(),
         );
         let k: number;
 
-        ray.place[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A] = placeA;
-        ray.place[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B] = placeB;
-        ray.alongSpoke[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A] = alongSpokeA;
-        ray.alongSpoke[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B] = alongSpokeB;
+        ray.getPlace()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A] = placeA;
+        ray.getPlace()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B] = placeB;
+        ray.getAlongSpoke()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A] = alongSpokeA;
+        ray.getAlongSpoke()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B] = alongSpokeB;
         for (k = 0; k < 2; k++) {
-            if (!ray.alongSpoke[k]) {
-                ray.angle[k] = contact.side[k]!.angleInSector(ray.place[k]!, ray.direction);
-                ray.face[k] = contact.side[k]!.faceOfSector(ray.place[k]!);
+            if (!ray.getAlongSpoke()[k]) {
+                ray.getAngle()[k] = contact.side[k]!.angleInSector(ray.getPlace()[k]!, ray.getDirection());
+                ray.getFace()[k] = contact.side[k]!.faceOfSector(ray.getPlace()[k]!);
             }
         }
         if (alongSpokeA) {
             _PolyhedralBoundedSolidSetNeighborhoodClassifier.nameEdge(
                 ray,
                 _SetOperationCurveRay.ALONG_EDGE_OF_A,
-                contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!.spokes.get(placeA),
+                contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!.getSpokes().get(placeA),
             );
         } else if (alongSpokeB) {
             _PolyhedralBoundedSolidSetNeighborhoodClassifier.nameEdge(
                 ray,
                 _SetOperationCurveRay.ALONG_EDGE_OF_B,
-                contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!.spokes.get(placeB),
+                contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!.getSpokes().get(placeB),
             );
         } else {
-            ray.segmentKind = _SetOperationCurveRay.ACROSS_TWO_FACES;
-            ray.segmentId1 = ray.face[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!.id;
-            ray.segmentId2 = ray.face[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!.id;
+            ray.setSegmentKind(_SetOperationCurveRay.ACROSS_TWO_FACES);
+            ray.setSegmentId1(ray.getFace()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!.getId());
+            ray.setSegmentId2(ray.getFace()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!.getId());
         }
         if (alongSpokeA || alongSpokeB) {
             this.classifySides(contact, ray);
@@ -553,12 +563,12 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
     }
 
     private static nameEdge(ray: _SetOperationCurveRay, kind: number, he: _PolyhedralBoundedSolidHalfEdge): void {
-        let first = he.startingVertex.id;
-        let second = he.next()!.startingVertex.id;
+        let first = he.getStartingVertex().getId();
+        let second = he.next()!.getStartingVertex().getId();
 
-        ray.segmentKind = kind;
-        ray.segmentId1 = Math.min(first, second);
-        ray.segmentId2 = Math.max(first, second);
+        ray.setSegmentKind(kind);
+        ray.setSegmentId1(Math.min(first, second));
+        ray.setSegmentId2(Math.max(first, second));
     }
 
     /**
@@ -588,18 +598,19 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         }
         let ray: _SetOperationCurveRay = this.meeting(
             contact,
-            contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!.normals.get(i)
-                .crossProduct(contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!.normals.get(j))
+            contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!.getNormals()
+                .get(i)
+                .crossProduct(contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!.getNormals().get(j))
                 .multiply(sign),
             i,
             false,
             j,
             false,
         );
-        ray.insideBefore[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A] = sign > 0;
-        ray.insideAfter[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A] = sign < 0;
-        ray.insideBefore[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B] = sign < 0;
-        ray.insideAfter[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B] = sign > 0;
+        ray.getInsideBefore()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A] = sign > 0;
+        ray.getInsideAfter()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A] = sign < 0;
+        ray.getInsideBefore()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B] = sign < 0;
+        ray.getInsideAfter()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B] = sign > 0;
         meetings.add(ray);
     }
 
@@ -611,7 +622,7 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         let own: _SetOperationNeighborhood = contact.side[solid]!;
         let other: _SetOperationNeighborhood = contact.side[1 - solid]!;
 
-        if (own.face !== null) {
+        if (own.getFace() !== null) {
             return true;
         }
         let afterOwnSpoke = sign * this.sideOfSpoke(own, sector, other, otherSector) > 0;
@@ -654,7 +665,11 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
                 if (axis === null) {
                     axis = halfPlane;
                 }
-                angle[k]![h] = _PolyhedralBoundedSolidSetNeighborhoodClassifier.turn(axis, halfPlane, ray.direction);
+                angle[k]![h] = _PolyhedralBoundedSolidSetNeighborhoodClassifier.turn(
+                    axis,
+                    halfPlane,
+                    ray.getDirection(),
+                );
             }
         }
         for (h = 0; h < 2; h++) {
@@ -672,9 +687,11 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
                     g,
                 );
                 let isSame =
-                    contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!.normals.get(i).dotProduct(
-                        contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!.normals.get(j),
-                    ) > 0.0;
+                    contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!.getNormals()
+                        .get(i)
+                        .dotProduct(
+                            contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!.getNormals().get(j),
+                        ) > 0.0;
                 let difference = _PolyhedralBoundedSolidSetNeighborhoodClassifier.wrapped(
                     angle[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]![h]! -
                         angle[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]![g]!,
@@ -709,12 +726,12 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
             }
         }
         for (k = 0; k < 2; k++) {
-            ray.insideBefore[k] = _PolyhedralBoundedSolidSetNeighborhoodClassifier.countsAsInside(
+            ray.getInsideBefore()[k] = _PolyhedralBoundedSolidSetNeighborhoodClassifier.countsAsInside(
                 k,
                 _PolyhedralBoundedSolidSetNeighborhoodClassifier.stateOf(angle, coplanarWith, k, 0),
                 this.operation,
             );
-            ray.insideAfter[k] = _PolyhedralBoundedSolidSetNeighborhoodClassifier.countsAsInside(
+            ray.getInsideAfter()[k] = _PolyhedralBoundedSolidSetNeighborhoodClassifier.countsAsInside(
                 k,
                 _PolyhedralBoundedSolidSetNeighborhoodClassifier.stateOf(angle, coplanarWith, k, 1),
                 this.operation,
@@ -740,7 +757,9 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         solid: number,
         which: number,
     ): number {
-        return which === 1 && ray.alongSpoke[solid] ? side.nextSector(ray.place[solid]!) : ray.place[solid]!;
+        return which === 1 && ray.getAlongSpoke()[solid]
+            ? side.nextSector(ray.getPlace()[solid]!)
+            : ray.getPlace()[solid]!;
     }
 
     private static halfPlane(
@@ -749,11 +768,13 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         solid: number,
         which: number,
     ): Vector3Dd {
-        let normal: Vector3Dd = side.normals.get(
-            _PolyhedralBoundedSolidSetNeighborhoodClassifier.sectorOf(side, ray, solid, which),
-        );
+        let normal: Vector3Dd = side
+            .getNormals()
+            .get(_PolyhedralBoundedSolidSetNeighborhoodClassifier.sectorOf(side, ray, solid, which));
 
-        return (which === 0 ? normal.crossProduct(ray.direction) : ray.direction.crossProduct(normal)).normalized();
+        return (
+            which === 0 ? normal.crossProduct(ray.getDirection()) : ray.getDirection().crossProduct(normal)
+        ).normalized();
     }
 
     /**
@@ -770,7 +791,7 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
     ): number {
         let a: _SetOperationNeighborhood = contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!;
 
-        if (!ray.alongSpoke[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]) {
+        if (!ray.getAlongSpoke()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]) {
             return 0;
         }
         let angle = a.angleOfSector(i);
@@ -860,13 +881,13 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
     //= Order of the rays around each neighborhood =========================
 
     private static comesBefore(first: _SetOperationCurveRay, second: _SetOperationCurveRay, solid: number): boolean {
-        if (first.place[solid] !== second.place[solid]) {
-            return first.place[solid]! < second.place[solid]!;
+        if (first.getPlace()[solid] !== second.getPlace()[solid]) {
+            return first.getPlace()[solid]! < second.getPlace()[solid]!;
         }
-        if (first.alongSpoke[solid] !== second.alongSpoke[solid]) {
-            return second.alongSpoke[solid]!;
+        if (first.getAlongSpoke()[solid] !== second.getAlongSpoke()[solid]) {
+            return second.getAlongSpoke()[solid]!;
         }
-        return first.angle[solid]! > second.angle[solid]!;
+        return first.getAngle()[solid]! > second.getAngle()[solid]!;
     }
 
     private sortAround(contact: _Contact, solid: number): void {
@@ -887,11 +908,11 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
             rays.set(j, ray);
         }
         for (i = 0; i < n; i++) {
-            if (rays.get(i).insideAfter[solid] !== rays.get((i + 1) % n).insideBefore[solid]) {
+            if (rays.get(i).getInsideAfter()[solid] !== rays.get((i + 1) % n).getInsideBefore()[solid]) {
                 throw new SolidOperationFailedException(
                     "Boolean operation: inconsistent sides around the " +
                         "contact point " +
-                        rays.get(i).position +
+                        rays.get(i).getPosition() +
                         " of solid " +
                         (solid === _PolyhedralBoundedSolidSetNeighborhoodClassifier.A ? "A" : "B"),
                 );
@@ -935,7 +956,7 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
             this.keeps(_PolyhedralBoundedSolidSetNeighborhoodClassifier.B, insideB)
         ) {
             throw _PolyhedralBoundedSolidSetNeighborhoodClassifier.touching(
-                contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!.position,
+                contact.side[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!.getPosition(),
                 "at a point",
             );
         }
@@ -960,7 +981,7 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
             steps += 2;
         } while (ray !== start && steps <= aroundA.size());
         if (steps !== aroundA.size()) {
-            throw _PolyhedralBoundedSolidSetNeighborhoodClassifier.touching(start.position, "at a point");
+            throw _PolyhedralBoundedSolidSetNeighborhoodClassifier.touching(start.getPosition(), "at a point");
         }
     }
 
@@ -970,7 +991,7 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         let i = rays.indexOf(ray);
         let n = rays.size();
 
-        return this.keeps(solid, ray.insideAfter[solid]!) ? rays.get((i + 1) % n) : rays.get((i + n - 1) % n);
+        return this.keeps(solid, ray.getInsideAfter()[solid]!) ? rays.get((i + 1) % n) : rays.get((i + n - 1) % n);
     }
 
     //= Null edges =========================================================
@@ -1019,22 +1040,30 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
                 secondB,
                 center[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!,
             );
-            this.ctx.sonea!.add(first.end[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!.parentEdge!);
-            this.ctx.soneb!.add(first.end[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!.parentEdge!);
-            this.ctx.rays.add(first);
-            this.ctx.rays.add(second);
+            this.ctx
+                .getSonea()!
+                .add(first.getEnd()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!.getParentEdge()!);
+            this.ctx
+                .getSoneb()!
+                .add(first.getEnd()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!.getParentEdge()!);
+            this.ctx.getRays().add(first);
+            this.ctx.getRays().add(second);
             aroundA.removeElement(first);
             aroundA.removeElement(second);
             aroundB.removeElement(first);
             aroundB.removeElement(second);
-            this.ctx.insideByVertex.set(
-                center[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!,
-                first.insideBefore[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!,
-            );
-            this.ctx.insideByVertex.set(
-                center[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!,
-                firstB.insideBefore[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!,
-            );
+            this.ctx
+                .getInsideByVertex()
+                .set(
+                    center[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!,
+                    first.getInsideBefore()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!,
+                );
+            this.ctx
+                .getInsideByVertex()
+                .set(
+                    center[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!,
+                    firstB.getInsideBefore()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!,
+                );
         }
     }
 
@@ -1065,13 +1094,13 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
                 // the rest, and the vertex of the result stays one.
                 let keptA = this.keeps(
                     _PolyhedralBoundedSolidSetNeighborhoodClassifier.A,
-                    first.insideAfter[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!,
+                    first.getInsideAfter()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.A]!,
                 );
                 let keptB = this.keeps(
                     _PolyhedralBoundedSolidSetNeighborhoodClassifier.B,
                     order === 1
-                        ? first.insideAfter[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!
-                        : first.insideBefore[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!,
+                        ? first.getInsideAfter()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!
+                        : first.getInsideBefore()[_PolyhedralBoundedSolidSetNeighborhoodClassifier.B]!,
                 );
                 if (keptA !== keptB) {
                     return [i, order];
@@ -1083,7 +1112,7 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         }
         if (found === null) {
             throw new SolidOperationFailedException(
-                "Boolean operation: the intersection curve crosses itself " + "at " + aroundA.get(0).position,
+                "Boolean operation: the intersection curve crosses itself " + "at " + aroundA.get(0).getPosition(),
             );
         }
         return found;
@@ -1103,22 +1132,26 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         let i: number;
 
         for (i = 0; i < side.numberOfSectors(); i++) {
-            while (next < rays.size() && rays.get(next).place[solid] === i && !rays.get(next).alongSpoke[solid]) {
+            while (
+                next < rays.size() &&
+                rays.get(next).getPlace()[solid] === i &&
+                !rays.get(next).getAlongSpoke()[solid]
+            ) {
                 tokens.add(new _Token(null, rays.get(next)));
                 next++;
             }
             let along: _SetOperationCurveRay | null =
-                next < rays.size() && rays.get(next).place[solid] === i ? rays.get(next) : null;
+                next < rays.size() && rays.get(next).getPlace()[solid] === i ? rays.get(next) : null;
             if (along !== null) {
                 next++;
-                if (!along.insideBefore[solid]) {
+                if (!along.getInsideBefore()[solid]) {
                     tokens.add(new _Token(null, along));
                 }
             }
-            if (side.face === null) {
-                tokens.add(new _Token(side.spokes.get(i), null));
+            if (side.getFace() === null) {
+                tokens.add(new _Token(side.getSpokes().get(i), null));
             }
-            if (along !== null && along.insideBefore[solid]) {
+            if (along !== null && along.getInsideBefore()[solid]) {
                 tokens.add(new _Token(null, along));
             }
         }
@@ -1142,13 +1175,23 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
         side: _SetOperationNeighborhood,
         tokens: ArrayList<_Token>,
     ): _PolyhedralBoundedSolidVertex {
-        let he: _PolyhedralBoundedSolidHalfEdge = side.face!.boundariesList.get(0)!.boundaryStartHalfEdge!;
+        let he: _PolyhedralBoundedSolidHalfEdge = side
+            .getFace()!
+            .getBoundariesList()
+            .get(0)!
+            .getBoundaryStartHalfEdge()!;
 
-        PolyhedralBoundedSolidEulerOperators.lmev(this.solids[solid]!, he, he, this.nextVertexId(solid), side.position);
+        PolyhedralBoundedSolidEulerOperators.lmev(
+            this.solids[solid]!,
+            he,
+            he,
+            this.nextVertexId(solid),
+            side.getPosition(),
+        );
         he = he.previous()!;
         PolyhedralBoundedSolidEulerOperators.lkemr(this.solids[solid]!, he.mirrorHalfEdge(), he);
         tokens.add(new _Token(he, null));
-        return he.startingVertex;
+        return he.getStartingVertex();
     }
 
     private static indexOf(tokens: ArrayList<_Token>, ray: _SetOperationCurveRay): number {
@@ -1210,7 +1253,7 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
             from,
             to,
             this.nextVertexId(solid),
-            center.position,
+            center.getPosition(),
         );
         toRest = to.previous()!;
 
@@ -1222,9 +1265,9 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
             fromRest = toRest;
             toRest = fromRest.mirrorHalfEdge()!;
         }
-        first.end[solid] = fromRest;
-        second.end[solid] = toRest;
-        this.ctx.insideByVertex.set(toRest.startingVertex, first.insideAfter[solid]!);
+        first.getEnd()[solid] = fromRest;
+        second.getEnd()[solid] = toRest;
+        this.ctx.getInsideByVertex().set(toRest.getStartingVertex(), first.getInsideAfter()[solid]!);
         tokens.clear();
         tokens.add(new _Token(fromRest, null));
         for (i = 0; i < rest.size(); i++) {
@@ -1233,7 +1276,7 @@ export class _PolyhedralBoundedSolidSetNeighborhoodClassifier extends _Polyhedra
                 tokens.add(rest.get(i));
             }
         }
-        return fromRest.startingVertex;
+        return fromRest.getStartingVertex();
     }
 }
 
@@ -1271,7 +1314,7 @@ class _Contact {
             this.side[k] =
                 this.vertex[k] !== null
                     ? new _SetOperationNeighborhood(this.vertex[k]!, normals)
-                    : new _SetOperationNeighborhood(this.face!, normals, this.vertex[1 - k]!.position);
+                    : new _SetOperationNeighborhood(this.face!, normals, this.vertex[1 - k]!.getPosition());
         }
     }
 }

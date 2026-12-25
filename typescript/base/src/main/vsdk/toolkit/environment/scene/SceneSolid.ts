@@ -291,8 +291,8 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
             return status;
         }
         const step = new RayInstanceStep(this, childToParent[0]!, parentToChild[0]!);
-        for (let i = 0; i < result.boundaries.size(); i++) {
-            if (!result.boundaries.get(i).appendInstance(step)) {
+        for (let i = 0; i < result.getBoundaries().size(); i++) {
+            if (!result.getBoundaries().get(i).appendInstance(step)) {
                 result.clear();
                 return RaySolidQueryStatus.Indeterminate;
             }

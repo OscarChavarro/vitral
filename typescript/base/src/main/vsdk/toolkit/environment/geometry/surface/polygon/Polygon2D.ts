@@ -12,7 +12,7 @@ Planar polygon made of contours. Java's `List<_Polygon2DContour> loops` (an
 `ArrayList`) is an array here.
 */
 export class Polygon2D extends Surface<Ray, RayHit> {
-    public loops: _Polygon2DContour[];
+    private loops: _Polygon2DContour[];
     private currentLoop!: _Polygon2DContour;
 
     // headNode is the head node of the n-ary tree codified in a binary tree
@@ -68,7 +68,7 @@ export class Polygon2D extends Surface<Ray, RayHit> {
 
     public invert(): void {
         for (const p2DContour of this.loops) {
-            Collections.reverse(p2DContour.vertices);
+            Collections.reverse(p2DContour.getVertices());
         }
     }
 
@@ -88,19 +88,19 @@ export class Polygon2D extends Surface<Ray, RayHit> {
         let maxY = -Double.MAX_VALUE;
 
         for (i = 0; i < this.loops.length; i++) {
-            for (j = 0; j < this.loops[i]!.vertices.length; j++) {
-                v = this.loops[i]!.vertices[j]!;
-                if (v.x > maxX) {
-                    maxX = v.x;
+            for (j = 0; j < this.loops[i]!.getVertices().length; j++) {
+                v = this.loops[i]!.getVertices()[j]!;
+                if (v.getX() > maxX) {
+                    maxX = v.getX();
                 }
-                if (v.x < minX) {
-                    minX = v.x;
+                if (v.getX() < minX) {
+                    minX = v.getX();
                 }
-                if (v.y > maxY) {
-                    maxY = v.y;
+                if (v.getY() > maxY) {
+                    maxY = v.getY();
                 }
-                if (v.y < minY) {
-                    minY = v.y;
+                if (v.getY() < minY) {
+                    minY = v.getY();
                 }
             }
         }
@@ -157,7 +157,7 @@ export class Polygon2D extends Surface<Ray, RayHit> {
         for (i = 0; i < polygon.loops.length; ++i) {
             p2DContour = polygon.loops[i]!;
             // Indicates that the contour is in the binary tree.
-            p2DContour.fleetingFlag = false;
+            p2DContour.setFleetingFlag(false);
             // The contour could be a hole in a previous classification.
             p2DContour.setExteriorContour(null);
         }
@@ -169,7 +169,7 @@ export class Polygon2D extends Surface<Ray, RayHit> {
         // Fill tempList and create the binary tree.
         for (i = 0; i < polygon.loops.length; ++i) {
             p2DContour = polygon.loops[i]!;
-            if (p2DContour.fleetingFlag) {
+            if (p2DContour.isFleetingFlag()) {
                 // Already in the tree, with one of the contours it contains.
                 continue;
             }
@@ -177,9 +177,9 @@ export class Polygon2D extends Surface<Ray, RayHit> {
             tempList.push(p2DContour);
             for (j = i + 1; j < polygon.loops.length; ++j) {
                 p2DContourTest = polygon.loops[j]!;
-                if (!p2DContourTest.fleetingFlag) {
+                if (!p2DContourTest.isFleetingFlag()) {
                     // If p2DContourTest is not in the binary tree:
-                    if (Polygon2D.isContourInsideContour(p2DContour.vertices, p2DContourTest.vertices)) {
+                    if (Polygon2D.isContourInsideContour(p2DContour.getVertices(), p2DContourTest.getVertices())) {
                         tempList.push(p2DContourTest);
                     }
                 }
@@ -238,7 +238,7 @@ export class Polygon2D extends Surface<Ray, RayHit> {
             lastChild = child;
         }
         // Indicates that the contour is in the binary tree.
-        list[0]!.fleetingFlag = true;
+        list[0]!.setFleetingFlag(true);
 
         // Fill the binary tree with the rest of elements of list.
         for (i = 1; i < list.length; ++i) {
@@ -250,7 +250,7 @@ export class Polygon2D extends Surface<Ray, RayHit> {
             }
             child = new BinaryTreeNode<_Polygon2DContour | null>(p2DContour);
             lastChild.setChild(child);
-            child.getData()!.fleetingFlag = true;
+            child.getData()!.setFleetingFlag(true);
             lastChild = child;
         }
     }
@@ -273,7 +273,7 @@ export class Polygon2D extends Surface<Ray, RayHit> {
             child = headNode.getChild();
             isTheContainingContourNode = true;
             while (child !== null) {
-                if (Polygon2D.isContourInsideContour(p2DContour.vertices, child.getData()!.vertices)) {
+                if (Polygon2D.isContourInsideContour(p2DContour.getVertices(), child.getData()!.getVertices())) {
                     isTheContainingContourNode = false;
                     headNode = child;
                     ++levelOfContainingContourNode[0]!;
@@ -337,23 +337,24 @@ export class Polygon2D extends Surface<Ray, RayHit> {
             polPoint = polygon[i]!;
             if (i === polSize - 1) polPointNext = polygon[0]!;
             else polPointNext = polygon[i + 1]!;
-            temp = polPoint.y - polPointNext.y;
+            temp = polPoint.getY() - polPointNext.getY();
             if (Math.abs(temp) < Polygon2D.EPSILON) {
                 //Horizontal line.
-                if (Math.abs(point.y - (polPointNext.y + temp / 2)) < Polygon2D.EPSILON) {
-                    if ((polPointNext.x - point.x) * (point.x - polPoint.x) >= 0) {
+                if (Math.abs(point.getY() - (polPointNext.getY() + temp / 2)) < Polygon2D.EPSILON) {
+                    if ((polPointNext.getX() - point.getX()) * (point.getX() - polPoint.getX()) >= 0) {
                         return 0;
                     }
                 }
             }
-            if (point.y < polPoint.y !== point.y < polPointNext.y) {
+            if (point.getY() < polPoint.getY() !== point.getY() < polPointNext.getY()) {
                 temp =
-                    ((polPointNext.x - polPoint.x) * (point.y - polPoint.y)) / (polPointNext.y - polPoint.y) +
-                    polPoint.x;
-                if (Math.abs(point.x - temp) < Polygon2D.EPSILON) {
+                    ((polPointNext.getX() - polPoint.getX()) * (point.getY() - polPoint.getY())) /
+                        (polPointNext.getY() - polPoint.getY()) +
+                    polPoint.getX();
+                if (Math.abs(point.getX() - temp) < Polygon2D.EPSILON) {
                     return 0;
                 }
-                if (point.x < temp) {
+                if (point.getX() < temp) {
                     isInside = !isInside;
                 }
             }
@@ -363,5 +364,13 @@ export class Polygon2D extends Surface<Ray, RayHit> {
         } else {
             return -1;
         }
+    }
+
+    public getLoops(): _Polygon2DContour[] {
+        return this.loops;
+    }
+
+    public setLoops(value: _Polygon2DContour[]): void {
+        this.loops = value;
     }
 }

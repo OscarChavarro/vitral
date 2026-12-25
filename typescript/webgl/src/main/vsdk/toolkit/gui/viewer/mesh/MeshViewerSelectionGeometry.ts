@@ -13,11 +13,11 @@ export class MeshViewerSelectionGeometry implements ViewerSelectionPrimitives {
     private static readonly MIN_NORMAL_LENGTH = 1.0e-12;
 
     private constructor(
-        public readonly triangles: Float32Array,
-        public readonly edges: Float32Array,
-        public readonly center: Vector3Dd,
+        private readonly triangles: Float32Array,
+        private readonly edges: Float32Array,
+        private readonly center: Vector3Dd,
         /** The unit vector the selection faces, toward a viewer of its outer side; null for none. */
-        public readonly normal: Vector3Dd | null,
+        private readonly normal: Vector3Dd | null,
     ) {}
 
     /** @return the geometry of the selection, or null when it has nothing to draw */
@@ -171,5 +171,21 @@ export class MeshViewerSelectionGeometry implements ViewerSelectionPrimitives {
             const to = center.add(axis.multiply(size));
             edges.push(from.x(), from.y(), from.z(), to.x(), to.y(), to.z());
         }
+    }
+
+    public getTriangles(): Float32Array {
+        return this.triangles;
+    }
+
+    public getEdges(): Float32Array {
+        return this.edges;
+    }
+
+    public getCenter(): Vector3Dd {
+        return this.center;
+    }
+
+    public getNormal(): Vector3Dd | null {
+        return this.normal;
     }
 }

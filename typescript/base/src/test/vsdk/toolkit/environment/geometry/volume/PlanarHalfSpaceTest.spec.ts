@@ -37,19 +37,19 @@ describe("PlanarHalfSpaceTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, solidStatus);
-        expectEq(1, workspace.solidResult().boundaries.size());
-        expectDoubleEq(2, workspace.solidResult().boundaries.get(0)!.t);
-        expectEq(half, workspace.solidResult().boundaries.get(0)!.geometry);
-        expectEq(2, workspace.solidResult().insideSegments.size());
-        expectFalse(workspace.solidResult().insideSegments.get(0));
-        expectTrue(workspace.solidResult().insideSegments.get(1));
+        expectEq(1, workspace.solidResult().getBoundaries().size());
+        expectDoubleEq(2, workspace.solidResult().getBoundaries().get(0)!.getT());
+        expectEq(half, workspace.solidResult().getBoundaries().get(0)!.getGeometry());
+        expectEq(2, workspace.solidResult().getInsideSegments().size());
+        expectFalse(workspace.solidResult().getInsideSegments().get(0));
+        expectTrue(workspace.solidResult().getInsideSegments().get(1));
 
         // Action
-        const instance = workspace.solidResult().boundaries.get(0)!.getInstance(0, step);
+        const instance = workspace.solidResult().getBoundaries().get(0)!.getInstance(0, step);
 
         // Assert
         expectTrue(instance);
-        expectEq(body, step.instance);
+        expectEq(body, step.getInstance());
     });
 
     it("DeferredDetailPreservesLeafAndOrientation", () => {
@@ -64,17 +64,17 @@ describe("PlanarHalfSpaceTest", () => {
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, firstHitStatus);
-        expectEq(solid, boundary.geometry);
-        expectDoubleEq(5, boundary.t);
+        expectEq(solid, boundary.getGeometry());
+        expectDoubleEq(5, boundary.getT());
 
         // Action
-        boundary.normalReversed = true;
+        boundary.setNormalReversed(true);
         const detailHitStatus = solid.querySurfaceDetail(ray, boundary, detail);
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, detailHitStatus);
-        expectDoubleEq(2, detail.point.x());
-        expectDoubleEq(-1, detail.normal.x());
+        expectDoubleEq(2, detail.getPoint().x());
+        expectDoubleEq(-1, detail.getNormal().x());
     });
 
     it("ContainmentBoundsAndIndependentCopy", () => {
@@ -136,14 +136,14 @@ describe("PlanarHalfSpaceTest", () => {
         expect(crossings.kinds.get(0)).toBe(RayCrossingKind.Leaving);
         expect(crossings.geometries.get(0)).toBe(half);
         expect(hitStatus).toBe(RayFirstHitStatus.Hit);
-        expect(boundary.geometry).toBe(half);
-        expect(hit.point.x()).toBe(1);
-        expect(hit.normal.x()).toBe(1);
+        expect(boundary.getGeometry()).toBe(half);
+        expect(hit.getPoint().x()).toBe(1);
+        expect(hit.getNormal().x()).toBe(1);
         expect(leavingSolidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(solid.boundaries.size()).toBe(1);
-        expect(solid.insideSegments.size()).toBe(2);
-        expect(solid.insideSegments.get(0)).toBe(true);
-        expect(solid.insideSegments.get(1)).toBe(false);
+        expect(solid.getBoundaries().size()).toBe(1);
+        expect(solid.getInsideSegments().size()).toBe(2);
+        expect(solid.getInsideSegments().get(0)).toBe(true);
+        expect(solid.getInsideSegments().get(1)).toBe(false);
         expect(oppositeSupport).toBe(RayCrossingSupport.Supported);
         expect(opposite.roots.size()).toBe(1);
         expect(opposite.roots.get(0)).toBe(1);
@@ -154,9 +154,9 @@ describe("PlanarHalfSpaceTest", () => {
 
         // Assert
         expect(enteringSolidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(solid.insideSegments.size()).toBe(2);
-        expect(solid.insideSegments.get(0)).toBe(false);
-        expect(solid.insideSegments.get(1)).toBe(true);
+        expect(solid.getInsideSegments().size()).toBe(2);
+        expect(solid.getInsideSegments().get(0)).toBe(false);
+        expect(solid.getInsideSegments().get(1)).toBe(true);
     });
 
     it("ParallelAndClippedIntervalsRemainDistinct", () => {
@@ -173,8 +173,8 @@ describe("PlanarHalfSpaceTest", () => {
 
         // Assert
         expect(firstSolidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(solid.insideSegments.size()).toBe(1);
-        expect(solid.insideSegments.get(0)).toBe(true);
+        expect(solid.getInsideSegments().size()).toBe(1);
+        expect(solid.getInsideSegments().get(0)).toBe(true);
 
         // Action
         const secondSolidStatus = half.classifyRay(
@@ -185,8 +185,8 @@ describe("PlanarHalfSpaceTest", () => {
 
         // Assert
         expect(secondSolidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(solid.insideSegments.size()).toBe(1);
-        expect(solid.insideSegments.get(0)).toBe(false);
+        expect(solid.getInsideSegments().size()).toBe(1);
+        expect(solid.getInsideSegments().get(0)).toBe(false);
 
         // Action
         const thirdSolidStatus = half.classifyRay(
@@ -197,7 +197,7 @@ describe("PlanarHalfSpaceTest", () => {
 
         // Assert
         expect(thirdSolidStatus).toBe(RaySolidQueryStatus.Indeterminate);
-        expect(solid.insideSegments.isEmpty()).toBe(true);
+        expect(solid.getInsideSegments().isEmpty()).toBe(true);
 
         // Action
         const fourthSolidStatus = half.classifyRay(
@@ -208,8 +208,8 @@ describe("PlanarHalfSpaceTest", () => {
 
         // Assert
         expect(fourthSolidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(solid.insideSegments.size()).toBe(1);
-        expect(solid.insideSegments.get(0)).toBe(true);
-        expect(solid.boundaries.isEmpty()).toBe(true);
+        expect(solid.getInsideSegments().size()).toBe(1);
+        expect(solid.getInsideSegments().get(0)).toBe(true);
+        expect(solid.getBoundaries().isEmpty()).toBe(true);
     });
 });

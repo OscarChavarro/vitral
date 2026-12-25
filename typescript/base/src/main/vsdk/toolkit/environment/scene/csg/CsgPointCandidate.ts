@@ -5,10 +5,10 @@ import { CsgPointWitness } from "./CsgPointWitness.js";
 
 // Working value for one operand at a single point and tolerance.
 export class CsgPointCandidate {
-    public result: GeometryContainment;
-    public readonly witness: CsgPointWitness;
-    public readonly proof: CsgPointProof;
-    public readonly attribution: CsgPointAttribution;
+    private result: GeometryContainment;
+    private readonly witness: CsgPointWitness;
+    private readonly proof: CsgPointProof;
+    private readonly attribution: CsgPointAttribution;
 
     public constructor();
     /** C++ copy constructor. */
@@ -30,5 +30,25 @@ export class CsgPointCandidate {
             this.attribution.assign(other.attribution);
         }
         return this;
+    }
+
+    public getResult(): GeometryContainment {
+        return this.result;
+    }
+
+    public setResult(value: GeometryContainment): void {
+        this.result = value;
+    }
+
+    public getWitness(): CsgPointWitness {
+        return this.witness;
+    }
+
+    public getProof(): CsgPointProof {
+        return this.proof;
+    }
+
+    public getAttribution(): CsgPointAttribution {
+        return this.attribution;
     }
 }

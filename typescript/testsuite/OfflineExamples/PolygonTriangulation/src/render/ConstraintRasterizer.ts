@@ -57,18 +57,18 @@ export class ConstraintRasterizer {
             const end = constraints.getSegmentEnd(i);
             ConstraintRasterizer.drawThickLine(
                 image,
-                Math.trunc(transform.projectX(start.x)),
-                Math.trunc(transform.projectY(start.y)),
-                Math.trunc(transform.projectX(end.x)),
-                Math.trunc(transform.projectY(end.y)),
+                Math.trunc(transform.projectX(start.x())),
+                Math.trunc(transform.projectY(start.y())),
+                Math.trunc(transform.projectX(end.x())),
+                Math.trunc(transform.projectY(end.y())),
                 color,
             );
         }
         for (let i = 0; i < constraints.getPointCount(); ++i) {
             ConstraintRasterizer.drawPoint(
                 image,
-                constraints.getPoint(i).x,
-                constraints.getPoint(i).y,
+                constraints.getPoint(i).x(),
+                constraints.getPoint(i).y(),
                 transform,
                 color,
             );
@@ -92,10 +92,10 @@ export class ConstraintRasterizer {
                 const end = triangulation.getTriangleVertex(triangle, (corner + 1) % 3);
                 ConstraintRasterizer.drawThickLine(
                     image,
-                    Math.trunc(transform.projectX(start.x)),
-                    Math.trunc(transform.projectY(start.y)),
-                    Math.trunc(transform.projectX(end.x)),
-                    Math.trunc(transform.projectY(end.y)),
+                    Math.trunc(transform.projectX(start.x())),
+                    Math.trunc(transform.projectY(start.y())),
+                    Math.trunc(transform.projectX(end.x())),
+                    Math.trunc(transform.projectY(end.y())),
                     color,
                 );
             }
@@ -105,8 +105,8 @@ export class ConstraintRasterizer {
             if (vertex >= 0) {
                 ConstraintRasterizer.drawPoint(
                     image,
-                    triangulation.getVertex(vertex).x,
-                    triangulation.getVertex(vertex).y,
+                    triangulation.getVertex(vertex).x(),
+                    triangulation.getVertex(vertex).y(),
                     transform,
                     color,
                 );

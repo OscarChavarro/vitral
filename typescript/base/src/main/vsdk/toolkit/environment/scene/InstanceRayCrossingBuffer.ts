@@ -32,9 +32,9 @@ export class InstanceRayCrossingBuffer implements RayCrossingSink {
         if (
             !boundary.appendInstance(this.instance) ||
             !this.boundaries.add(boundary) ||
-            !this.kinds.add(event.kind) ||
-            !this.bodies.add(event.body ? event.body : this.body) ||
-            !this.materials.add(event.material ? event.material : this.material)
+            !this.kinds.add(event.getKind()) ||
+            !this.bodies.add(event.getBody() ? event.getBody()! : this.body) ||
+            !this.materials.add(event.getMaterial() ? event.getMaterial()! : this.material)
         )
             this.failed = true;
     }
@@ -46,11 +46,15 @@ export class InstanceRayCrossingBuffer implements RayCrossingSink {
     public deliver(sink: RayCrossingSink): void {
         if (this.failed) return;
         for (let i = 0; i < this.boundaries.size(); ++i) {
-            const event = new RayCrossing(this.boundaries.get(i).t, this.boundaries.get(i).geometry, this.kinds.get(i));
+            const event = new RayCrossing(
+                this.boundaries.get(i).getT(),
+                this.boundaries.get(i).getGeometry(),
+                this.kinds.get(i),
+            );
             // static_cast<RayBoundary&>(event) = boundaries[i]
             RayBoundary.prototype.assign.call(event, this.boundaries.get(i));
-            event.body = this.bodies.get(i);
-            event.material = this.materials.get(i);
+            event.setBody(this.bodies.get(i));
+            event.setMaterial(this.materials.get(i));
             sink.crossing(event);
         }
     }

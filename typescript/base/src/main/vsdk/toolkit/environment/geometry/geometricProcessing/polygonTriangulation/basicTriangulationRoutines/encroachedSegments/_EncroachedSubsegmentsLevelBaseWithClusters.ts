@@ -90,8 +90,8 @@ export abstract class _EncroachedSubsegmentsLevelBaseWithClusters extends _Encro
     its midpoint, so each half only has one cluster.
     */
     public override refinementPointImpl(edge: Edge): Vector2Dd {
-        this.startVertex = edge.first.vertex(cw(edge.second));
-        this.endVertex = edge.first.vertex(ccw(edge.second));
+        this.startVertex = edge.getFirst()!.vertex(cw(edge.getSecond()!));
+        this.endVertex = edge.getFirst()!.vertex(ccw(edge.getSecond()!));
 
         this.startVertexHasACluster = false;
         this.endVertexHasACluster = false;
@@ -188,11 +188,11 @@ export abstract class _EncroachedSubsegmentsLevelBaseWithClusters extends _Encro
         let status = _RefinementPointStatus.PERMITTED;
 
         // r_g^2. p is the circumcenter of zone.parentFace.
-        const squaredRg = this.shortestEdgeSquaredLength(zone.parentFace!);
+        const squaredRg = this.shortestEdgeSquaredLength(zone.getParentFace()!);
 
-        for (const boundaryEdge of zone.boundaryEdges) {
-            const fh = boundaryEdge.first;
-            const i = boundaryEdge.second;
+        for (const boundaryEdge of zone.getBoundaryEdges()) {
+            const fh = boundaryEdge.getFirst()!;
+            const i = boundaryEdge.getSecond()!;
 
             if (
                 fh.isConstrained(i) &&
@@ -232,8 +232,8 @@ export abstract class _EncroachedSubsegmentsLevelBaseWithClusters extends _Encro
         if (found === null) {
             return false;
         }
-        this.startCluster = found.cluster;
-        this.startClusterIndex = found.position;
+        this.startCluster = found.getCluster();
+        this.startClusterIndex = found.getPosition();
         return true;
     }
 
@@ -243,8 +243,8 @@ export abstract class _EncroachedSubsegmentsLevelBaseWithClusters extends _Encro
         if (found === null) {
             return false;
         }
-        this.endCluster = found.cluster;
-        this.endClusterIndex = found.position;
+        this.endCluster = found.getCluster();
+        this.endClusterIndex = found.getPosition();
         return true;
     }
 
@@ -280,7 +280,7 @@ export abstract class _EncroachedSubsegmentsLevelBaseWithClusters extends _Encro
             return true;
         }
 
-        const conditionA = cluster.squaredRmin >= squaredRg;
+        const conditionA = cluster.getSquaredRmin() >= squaredRg;
         return conditionA;
     }
 
@@ -324,7 +324,7 @@ export abstract class _EncroachedSubsegmentsLevelBaseWithClusters extends _Encro
 
             let shellRadiusVector = midpoint
                 .subtract(a)
-                .multiply(Math.sqrt(c.minimumSquaredLength / _PlanarConstructions.squaredDistance(a, b)));
+                .multiply(Math.sqrt(c.getMinimumSquaredLength() / _PlanarConstructions.squaredDistance(a, b)));
 
             let innerShellPoint: Vector2Dd;
             let outerShellPoint: Vector2Dd;

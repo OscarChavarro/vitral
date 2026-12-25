@@ -1,7 +1,7 @@
 // Indexes into the input leaf batch and that leaf's boundary array.
 export class CsgRayEventReference {
-    public leafIndex: number;
-    public boundaryIndex: number;
+    private leafIndex: number;
+    private boundaryIndex: number;
 
     public constructor();
     public constructor(leaf: number, boundary: number);
@@ -15,5 +15,13 @@ export class CsgRayEventReference {
             this.leafIndex = leaf ?? -1;
             this.boundaryIndex = boundary ?? -1;
         }
+    }
+
+    public getLeafIndex(): number {
+        return this.leafIndex;
+    }
+
+    public getBoundaryIndex(): number {
+        return this.boundaryIndex;
     }
 }

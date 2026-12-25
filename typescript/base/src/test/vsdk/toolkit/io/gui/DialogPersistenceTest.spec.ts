@@ -42,11 +42,11 @@ describe("DialogPersistenceTest", () => {
         const dialog = widget.getDialogById("a")!;
         expect(dialog.isModal()).toBe(false);
         const column = dialog.getElements()[0]!;
-        expect(column.children.map((e) => e.kind)).toEqual(["slider", "label", "checkbox", "fileChooser"]);
+        expect(column.getChildren().map((e) => e.getKind())).toEqual(["slider", "label", "checkbox", "fileChooser"]);
         // A blank field is missing
-        expect(column.children[1]!.labelKey).toBeNull();
-        expect(column.children[2]!.id).toBe("check");
-        expect(column.children[3]!.binding).toBeNull();
+        expect(column.getChildren()[1]!.getLabelKey()).toBeNull();
+        expect(column.getChildren()[2]!.getId()).toBe("check");
+        expect(column.getChildren()[3]!.getBinding()).toBeNull();
     });
 
     it("given_invalidDefinitions_when_importingThem_then_rejectsThemNamingTheWrongNode", () => {

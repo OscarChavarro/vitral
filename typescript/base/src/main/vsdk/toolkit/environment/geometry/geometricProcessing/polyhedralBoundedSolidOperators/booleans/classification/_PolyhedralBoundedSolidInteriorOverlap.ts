@@ -183,9 +183,9 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
     ): void {
         let i: number;
 
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            const loop = face.boundariesList.get(i)!;
-            const start = loop.boundaryStartHalfEdge;
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop = face.getBoundariesList().get(i)!;
+            const start = loop.getBoundaryStartHalfEdge();
             let he = start;
             if (he === null) {
                 continue;
@@ -196,8 +196,8 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
                     break;
                 }
                 _PolyhedralBoundedSolidInteriorOverlap.addCut(
-                    he!.startingVertex.position,
-                    next.startingVertex.position,
+                    he!.getStartingVertex().getPosition(),
+                    next.getStartingVertex().getPosition(),
                     origin,
                     u,
                     v,
@@ -228,9 +228,9 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
         let i: number;
         let j: number;
 
-        for (i = 0; i < otherFace.boundariesList.size(); i++) {
-            const loop = otherFace.boundariesList.get(i)!;
-            const start = loop.boundaryStartHalfEdge;
+        for (i = 0; i < otherFace.getBoundariesList().size(); i++) {
+            const loop = otherFace.getBoundariesList().get(i)!;
+            const start = loop.getBoundaryStartHalfEdge();
             let he = start;
             if (he === null) {
                 continue;
@@ -240,8 +240,8 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
                 if (next === null) {
                     break;
                 }
-                const p = he!.startingVertex.position;
-                const q = next.startingVertex.position;
+                const p = he!.getStartingVertex().getPosition();
+                const q = next.getStartingVertex().getPosition();
                 const dp = plane.pointDistance(p);
                 const dq = plane.pointDistance(q);
                 const pOn = Math.abs(dp) <= eps;
@@ -499,10 +499,13 @@ export class _PolyhedralBoundedSolidInteriorOverlap extends _PolyhedralBoundedSo
     }
 
     private static firstVertex(face: _PolyhedralBoundedSolidFace): Vector3Dd | null {
-        if (face.boundariesList.size() < 1 || face.boundariesList.get(0)!.boundaryStartHalfEdge === null) {
+        if (
+            face.getBoundariesList().size() < 1 ||
+            face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge() === null
+        ) {
             return null;
         }
-        return face.boundariesList.get(0)!.boundaryStartHalfEdge!.startingVertex.position;
+        return face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
     }
 
     private static unit(vector: Vector3Dd): Vector3Dd | null {

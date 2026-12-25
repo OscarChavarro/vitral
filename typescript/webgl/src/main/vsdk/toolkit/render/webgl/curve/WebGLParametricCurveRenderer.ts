@@ -60,8 +60,8 @@ export class WebGLParametricCurveRenderer {
             curve === null ||
             camera === null ||
             quality === null ||
-            curve.types === null ||
-            curve.types.length < 2
+            curve.getTypes() === null ||
+            curve.getTypes().length < 2
         ) {
             return;
         }

@@ -24,8 +24,8 @@ describe("DoomBspPartitionLineTest", () => {
         const line = DoomBspPartitionLine.clip(node(32, 16, 0, -8), WINDOW)!;
 
         // Assert: from the top to the bottom, as the direction goes
-        expectPoint(line.getStart().x, line.getStart().y, 32.0, 64.0);
-        expectPoint(line.getEnd().x, line.getEnd().y, 32.0, 0.0);
+        expectPoint(line.getStart().x(), line.getStart().y(), 32.0, 64.0);
+        expectPoint(line.getEnd().x(), line.getEnd().y(), 32.0, 0.0);
     });
 
     it("diagonalLineFromOutsideTheWindow", () => {
@@ -33,8 +33,8 @@ describe("DoomBspPartitionLineTest", () => {
         const line = DoomBspPartitionLine.clip(node(-100, -100, 16, 16), WINDOW)!;
 
         // Assert
-        expectPoint(line.getStart().x, line.getStart().y, 0.0, 0.0);
-        expectPoint(line.getEnd().x, line.getEnd().y, 64.0, 64.0);
+        expectPoint(line.getStart().x(), line.getStart().y(), 0.0, 0.0);
+        expectPoint(line.getEnd().x(), line.getEnd().y(), 64.0, 64.0);
     });
 
     it("lineThatMissesTheWindowOrHasNoDirection", () => {

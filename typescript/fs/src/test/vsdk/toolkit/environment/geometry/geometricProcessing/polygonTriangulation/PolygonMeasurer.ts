@@ -24,7 +24,10 @@ class Segment {
     ) {}
 
     public xAt(y: number): number {
-        return this.low.x + (this.high.x - this.low.x) * ((y - this.low.y) / (this.high.y - this.low.y));
+        return (
+            this.low.getX() +
+            (this.high.getX() - this.low.getX()) * ((y - this.low.getY()) / (this.high.getY() - this.low.getY()))
+        );
     }
 }
 
@@ -35,14 +38,14 @@ not depend on any triangulation, so they are used to verify them.
 export class PolygonMeasurer {
     private static collectNonHorizontalSegments(polygon: Polygon2D): Segment[] {
         const segments: Segment[] = [];
-        for (const contour of polygon.loops) {
-            const loop = contour.vertices;
+        for (const contour of polygon.getLoops()) {
+            const loop = contour.getVertices();
             for (let j = 0; j < loop.length; ++j) {
                 const a = loop[j]!;
                 const b = loop[(j + 1) % loop.length]!;
-                if (a.y < b.y) {
+                if (a.getY() < b.getY()) {
                     segments.push(new Segment(a, b));
-                } else if (b.y < a.y) {
+                } else if (b.getY() < a.getY()) {
                     segments.push(new Segment(b, a));
                 }
             }
@@ -51,8 +54,8 @@ export class PolygonMeasurer {
     }
 
     private static addCrossingHeight(s: Segment, t: Segment, heights: number[]): void {
-        const yMin = JavaMath.max(s.low.y, t.low.y);
-        const yMax = JavaMath.min(s.high.y, t.high.y);
+        const yMin = JavaMath.max(s.low.getY(), t.low.getY());
+        const yMax = JavaMath.min(s.high.getY(), t.high.getY());
         if (yMin >= yMax) {
             return;
         }
@@ -76,8 +79,8 @@ export class PolygonMeasurer {
         const segments = PolygonMeasurer.collectNonHorizontalSegments(polygon);
         const heights: number[] = [];
         for (let i = 0; i < segments.length; ++i) {
-            heights.push(segments[i]!.low.y);
-            heights.push(segments[i]!.high.y);
+            heights.push(segments[i]!.low.getY());
+            heights.push(segments[i]!.high.getY());
             for (let j = i + 1; j < segments.length; ++j) {
                 PolygonMeasurer.addCrossingHeight(segments[i]!, segments[j]!, heights);
             }
@@ -94,7 +97,7 @@ export class PolygonMeasurer {
             const y = heights[i]! + slabHeight / 2.0;
             crossings.length = 0;
             for (const segment of segments) {
-                if (segment.low.y <= y && y < segment.high.y) {
+                if (segment.low.getY() <= y && y < segment.high.getY()) {
                     crossings.push(segment.xAt(y));
                 }
             }
@@ -109,7 +112,7 @@ export class PolygonMeasurer {
     public static contains(polygon: Polygon2D, x: number, y: number): boolean {
         let inside = false;
         for (const segment of PolygonMeasurer.collectNonHorizontalSegments(polygon)) {
-            if (segment.low.y <= y && y < segment.high.y && x < segment.xAt(y)) {
+            if (segment.low.getY() <= y && y < segment.high.getY() && x < segment.xAt(y)) {
                 inside = !inside;
             }
         }

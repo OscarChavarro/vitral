@@ -335,19 +335,19 @@ export class Cone extends Solid {
         let y: number = inOutRay.getOrigin().y() + inOutRay.getDirection().y() * t;
         let z: number = inOutRay.getOrigin().z() + inOutRay.getDirection().z() * t;
         if (part[0] === Cone.PART_BOTTOM) {
-            outHit.point = new Vector3Dd(x, y, 0);
-            outHit.normal = new Vector3Dd(0, 0, -1);
+            outHit.setPoint(new Vector3Dd(x, y, 0));
+            outHit.setNormal(new Vector3Dd(0, 0, -1));
         } else if (part[0] === Cone.PART_TOP) {
-            outHit.point = new Vector3Dd(x, y, this.height);
-            outHit.normal = new Vector3Dd(0, 0, 1);
+            outHit.setPoint(new Vector3Dd(x, y, this.height));
+            outHit.setNormal(new Vector3Dd(0, 0, 1));
         } else {
             let slope: number = (this.topRadius - this.bottomRadius) / this.height;
-            outHit.point = new Vector3Dd(x, y, z);
-            outHit.normal = new Vector3Dd(x, y, -slope * (this.bottomRadius + slope * z)).normalized();
+            outHit.setPoint(new Vector3Dd(x, y, z));
+            outHit.setNormal(new Vector3Dd(x, y, -slope * (this.bottomRadius + slope * z)).normalized());
         }
-        outHit.tangent = new Vector3Dd(0, 0, 0);
-        outHit.u = 0;
-        outHit.v = 0;
+        outHit.setTangent(new Vector3Dd(0, 0, 0));
+        outHit.setU(0);
+        outHit.setV(0);
         outHit.setMaterialIndex(-1);
         return true;
     }
@@ -439,12 +439,12 @@ export class Cone extends Solid {
             normal = new Vector3Dd(p.x(), p.y(), -slope * (this.bottomRadius + slope * p.z()));
         }
         if (hit.needsPoint()) {
-            hit.point = p;
+            hit.setPoint(p);
             hit.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         // The apex has no normal
         if (hit.needsNormal() && normal.length() > 0) {
-            hit.normal = normal.normalized();
+            hit.setNormal(normal.normalized());
             hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }
@@ -454,16 +454,16 @@ export class Cone extends Solid {
     */
     private validateQuery(ray: Ray, query: RayCrossingQuery): RayFirstHitStatus | null {
         if (
-            Double.isNaN(query.minT) ||
-            Double.isNaN(query.maxT) ||
-            query.minT > query.maxT ||
-            !Double.isFinite(query.minimumChordSquared) ||
-            query.minimumChordSquared < 0 ||
-            Double.isNaN(query.minimumExteriorApproach)
+            Double.isNaN(query.getMinT()) ||
+            Double.isNaN(query.getMaxT()) ||
+            query.getMinT() > query.getMaxT() ||
+            !Double.isFinite(query.getMinimumChordSquared()) ||
+            query.getMinimumChordSquared() < 0 ||
+            Double.isNaN(query.getMinimumExteriorApproach())
         ) {
             return RayFirstHitStatus.InvalidInput;
         }
-        if (query.minimumChordSquared !== 0 || query.minimumExteriorApproach !== Double.NEGATIVE_INFINITY) {
+        if (query.getMinimumChordSquared() !== 0 || query.getMinimumExteriorApproach() !== Double.NEGATIVE_INFINITY) {
             return RayFirstHitStatus.Unsupported;
         }
         let o: Vector3Dd = ray.getOrigin();
@@ -686,15 +686,15 @@ export class Cone extends Solid {
                 return RayCrossingSupport.Indeterminate;
             }
             if (start === end) {
-                if (start >= query.minT && start <= query.maxT) {
+                if (start >= query.getMinT() && start <= query.getMaxT()) {
                     sink.crossing(new RayCrossing(start, this, RayCrossingKind.Tangent));
                 }
                 return RayCrossingSupport.Supported;
             }
-            if (start >= query.minT && start <= query.maxT) {
+            if (start >= query.getMinT() && start <= query.getMaxT()) {
                 sink.crossing(new RayCrossing(start, this, RayCrossingKind.Entering));
             }
-            if (end >= query.minT && end <= query.maxT) {
+            if (end >= query.getMinT() && end <= query.getMaxT()) {
                 sink.crossing(new RayCrossing(end, this, RayCrossingKind.Leaving));
             }
             return RayCrossingSupport.Supported;
@@ -708,7 +708,7 @@ export class Cone extends Solid {
             }
         }
         for (let i: number = 0; i < count; i++) {
-            if (hits[i]! >= query.minT && hits[i]! <= query.maxT) {
+            if (hits[i]! >= query.getMinT() && hits[i]! <= query.getMaxT()) {
                 sink.crossing(new RayCrossing(hits[i]!, this, RayCrossingKind.Tangent));
             }
         }
@@ -735,8 +735,8 @@ export class Cone extends Solid {
         // The first hit at or after minT: searched strictly after the
         // parameter just below minT
         let part: Int32Array = new Int32Array([Cone.PART_NONE]);
-        let t: number = this.firstSurfaceHit(ray, JavaMath.nextAfter(query.minT, Double.NEGATIVE_INFINITY), part);
-        if (t >= Cone.NO_HIT || t > query.maxT) {
+        let t: number = this.firstSurfaceHit(ray, JavaMath.nextAfter(query.getMinT(), Double.NEGATIVE_INFINITY), part);
+        if (t >= Cone.NO_HIT || t > query.getMaxT()) {
             return RayFirstHitStatus.Miss;
         }
         if (boundary !== null) {
@@ -758,19 +758,22 @@ export class Cone extends Solid {
         if (hit !== null) {
             hit.clear();
         }
-        if (hit === null || boundary.geometry !== this || !Double.isFinite(boundary.t)) {
+        if (hit === null || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT())) {
             return RayFirstHitStatus.InvalidInput;
         }
         if (boundary.getInstanceCount() !== 0) {
             return RayFirstHitStatus.Unsupported;
         }
-        let invalid: RayFirstHitStatus | null = this.validateQuery(ray, new RayCrossingQuery(boundary.t, boundary.t));
+        let invalid: RayFirstHitStatus | null = this.validateQuery(
+            ray,
+            new RayCrossingQuery(boundary.getT(), boundary.getT()),
+        );
         if (invalid !== null) {
             return invalid;
         }
         let part: Int32Array = new Int32Array([Cone.PART_NONE]);
-        let t: number = this.firstSurfaceHit(ray, JavaMath.nextAfter(boundary.t, Double.NEGATIVE_INFINITY), part);
-        if (t !== boundary.t) {
+        let t: number = this.firstSurfaceHit(ray, JavaMath.nextAfter(boundary.getT(), Double.NEGATIVE_INFINITY), part);
+        if (t !== boundary.getT()) {
             return RayFirstHitStatus.Miss;
         }
         hit.setHitDistance(t);
@@ -779,11 +782,11 @@ export class Cone extends Solid {
         }
         this.fillSurfaceData(ray, t, part[0]!, hit);
         if (
-            boundary.normalReversed &&
+            boundary.isNormalReversed() &&
             hit.needsNormal() &&
             (hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) !== 0
         ) {
-            hit.normal = hit.normal.multiply(-1);
+            hit.setNormal(hit.getNormal().multiply(-1));
         }
         return RayFirstHitStatus.Hit;
     }
@@ -799,7 +802,7 @@ export class Cone extends Solid {
         result: RaySolidClassification,
     ): RaySolidQueryStatus {
         result.clear();
-        if (query.minT >= query.maxT) {
+        if (query.getMinT() >= query.getMaxT()) {
             return RaySolidQueryStatus.InvalidInput;
         }
         let invalid: RayFirstHitStatus | null = this.validateQuery(ray, query);
@@ -821,14 +824,14 @@ export class Cone extends Solid {
         if (crosses && (!Double.isFinite(start) || !Double.isFinite(end))) {
             return RaySolidQueryStatus.Indeterminate;
         }
-        result.insideSegments.add(crosses && query.minT > start && query.minT <= end);
-        if (crosses && start >= query.minT && start <= query.maxT) {
-            result.boundaries.add(new RaySolidBoundary(start, this));
-            result.insideSegments.add(true);
+        result.getInsideSegments().add(crosses && query.getMinT() > start && query.getMinT() <= end);
+        if (crosses && start >= query.getMinT() && start <= query.getMaxT()) {
+            result.getBoundaries().add(new RaySolidBoundary(start, this));
+            result.getInsideSegments().add(true);
         }
-        if (crosses && end >= query.minT && end <= query.maxT) {
-            result.boundaries.add(new RaySolidBoundary(end, this));
-            result.insideSegments.add(false);
+        if (crosses && end >= query.getMinT() && end <= query.getMaxT()) {
+            result.getBoundaries().add(new RaySolidBoundary(end, this));
+            result.getInsideSegments().add(false);
         }
         return RaySolidQueryStatus.Supported;
     }
@@ -1088,8 +1091,8 @@ export class Cone extends Solid {
             //- Cone with apex: both faces of a disk as fans, center moved ----
             // The fans of faces 1 and 2 end at the vertices n+1 and n+2
             solid = Tube.createWasherLamina(0.0, apexIsBelow ? this.topRadius : this.bottomRadius, diskZ, nsides, true);
-            solid.findVertex(nsides + 1)!.position = new Vector3Dd(0.0, 0.0, apexZ);
-            solid.findVertex(nsides + 2)!.position = new Vector3Dd(0.0, 0.0, apexZ);
+            solid.findVertex(nsides + 1)!.setPosition(new Vector3Dd(0.0, 0.0, apexZ));
+            solid.findVertex(nsides + 2)!.setPosition(new Vector3Dd(0.0, 0.0, apexZ));
             PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
             return solid;
         }
@@ -1105,7 +1108,9 @@ export class Cone extends Solid {
         for (k = 0; k < nsides; k++) {
             let bottom: _PolyhedralBoundedSolidVertex | null = solid.findVertex(k + 1);
             let top: _PolyhedralBoundedSolidVertex | null = solid.findVertex(nsides + 1 + ((nsides - k) % nsides));
-            top!.position = new Vector3Dd(bottom!.position.x() * scale, bottom!.position.y() * scale, this.height);
+            top!.setPosition(
+                new Vector3Dd(bottom!.getPosition().x() * scale, bottom!.getPosition().y() * scale, this.height),
+            );
         }
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;

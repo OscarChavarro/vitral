@@ -5,19 +5,19 @@ describe("SolidTextureStatisticsTest", () => {
     it("aggregates and resets", () => {
         // 1. Arrange
         const a = new SolidTextureStatistics();
-        a.callsToNoise = 4n;
-        a.callsToDNoise = 2n;
+        a.setCallsToNoise(4n);
+        a.setCallsToDNoise(2n);
 
         // Action
         const total = new SolidTextureStatistics([a]);
 
         // Assert
-        expect([total.callsToNoise, total.callsToDNoise]).toEqual([4n, 2n]);
+        expect([total.getCallsToNoise(), total.getCallsToDNoise()]).toEqual([4n, 2n]);
 
         // Action
         total.reset();
 
         // Assert
-        expect([total.callsToNoise, total.callsToDNoise]).toEqual([0n, 0n]);
+        expect([total.getCallsToNoise(), total.getCallsToDNoise()]).toEqual([0n, 0n]);
     });
 });

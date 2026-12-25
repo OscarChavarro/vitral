@@ -23,7 +23,7 @@ export class PianoTypingKeys {
     The semitones from the first C to the key that an event plays, or -1
     */
     public static findSemitone(e: KeyEvent): number {
-        const letter = PianoTypingKeys.letterOf(e.keycode);
+        const letter = PianoTypingKeys.letterOf(e.getKeycode());
         if (letter === " ") {
             return -1;
         }

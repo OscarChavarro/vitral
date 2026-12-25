@@ -9,20 +9,21 @@ export class CircularListBase {
 
     public addLink(data: CircularListLink): void {
         if (this.last !== null) {
-            data.nextLink = this.last.nextLink;
+            data.setNextLink(this.last.getNextLink());
         } else {
             this.last = data;
         }
-        this.last.nextLink = data;
+        this.last.setNextLink(data);
     }
 
     public appendLink(data: CircularListLink): void {
         if (this.last !== null) {
-            data.nextLink = this.last.nextLink;
-            this.last = this.last.nextLink = data;
+            data.setNextLink(this.last.getNextLink());
+            this.last.setNextLink(data);
+            this.last = data;
         } else {
             this.last = data;
-            data.nextLink = data;
+            data.setNextLink(data);
         }
     }
 
@@ -31,11 +32,11 @@ export class CircularListBase {
             return null;
         }
 
-        const first = this.last.nextLink as CircularListLink;
+        const first = this.last.getNextLink() as CircularListLink;
         if (first === this.last) {
             this.last = null;
         } else {
-            this.last.nextLink = first.nextLink;
+            this.last.setNextLink(first.getNextLink());
         }
 
         return first;

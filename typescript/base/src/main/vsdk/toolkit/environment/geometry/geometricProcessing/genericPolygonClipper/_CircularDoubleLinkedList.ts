@@ -26,22 +26,22 @@ export class _CircularDoubleLinkedList<E> {
         const newNode = this.node(possibleData);
         if (ind === 0) {
             const oldHead = this.head;
-            oldHead.previous.next = newNode;
-            newNode.previous = oldHead.previous;
-            newNode.next = oldHead;
-            newNode.isHead = true;
-            oldHead.previous = newNode;
-            oldHead.isHead = false;
+            oldHead.getPrevious().setNext(newNode);
+            newNode.setPrevious(oldHead.getPrevious());
+            newNode.setNext(oldHead);
+            newNode.setHead(true);
+            oldHead.setPrevious(newNode);
+            oldHead.setHead(false);
             this.head = newNode;
             this.currentSize++;
             return;
         }
         let iterator = this.head;
-        for (let i = 0; i < ind; i++) iterator = iterator.next;
-        iterator.previous.next = newNode;
-        newNode.previous = iterator.previous;
-        newNode.next = iterator;
-        iterator.previous = newNode;
+        for (let i = 0; i < ind; i++) iterator = iterator.getNext();
+        iterator.getPrevious().setNext(newNode);
+        newNode.setPrevious(iterator.getPrevious());
+        newNode.setNext(iterator);
+        iterator.setPrevious(newNode);
         this.currentSize++;
     }
 
@@ -62,21 +62,21 @@ export class _CircularDoubleLinkedList<E> {
             return;
         }
         if (ind === 0) {
-            oldHead.previous.next = oldHead.next;
-            oldHead.next.previous = oldHead.previous;
-            this.head = oldHead.next;
-            this.head.isHead = true;
+            oldHead.getPrevious().setNext(oldHead.getNext());
+            oldHead.getNext().setPrevious(oldHead.getPrevious());
+            this.head = oldHead.getNext();
+            this.head.setHead(true);
         } else {
             let iterator = oldHead;
-            for (let i = 0; i < ind; i++) iterator = iterator.next;
-            iterator.previous.next = iterator.next;
-            iterator.next.previous = iterator.previous;
+            for (let i = 0; i < ind; i++) iterator = iterator.getNext();
+            iterator.getPrevious().setNext(iterator.getNext());
+            iterator.getNext().setPrevious(iterator.getPrevious());
         }
         this.currentSize--;
     }
 
     public insertBefore(data: E, node: _DoubleLinkedListNode<E>): _DoubleLinkedListNode<E> | null {
-        if ((node.isHead && node !== this.head) || this.head === null) {
+        if ((node.isHead() && node !== this.head) || this.head === null) {
             Logger.reportMessage(
                 this,
                 VSDK.FATAL_ERROR,
@@ -87,18 +87,18 @@ export class _CircularDoubleLinkedList<E> {
         }
         const newNode = this.node(data);
         if (node === this.head) {
-            node.previous.next = newNode;
-            newNode.isHead = true;
-            newNode.previous = node.previous;
-            newNode.next = node;
-            node.isHead = false;
-            node.previous = newNode;
+            node.getPrevious().setNext(newNode);
+            newNode.setHead(true);
+            newNode.setPrevious(node.getPrevious());
+            newNode.setNext(node);
+            node.setHead(false);
+            node.setPrevious(newNode);
             this.head = newNode;
         } else {
-            node.previous.next = newNode;
-            newNode.previous = node.previous;
-            newNode.next = node;
-            node.previous = newNode;
+            node.getPrevious().setNext(newNode);
+            newNode.setPrevious(node.getPrevious());
+            newNode.setNext(node);
+            node.setPrevious(newNode);
         }
         this.currentSize++;
         return newNode;
@@ -111,23 +111,23 @@ export class _CircularDoubleLinkedList<E> {
     private append(data: E): void {
         const newNode = this.node(data);
         if (this.head === null) {
-            newNode.previous = newNode;
-            newNode.next = newNode;
-            newNode.isHead = true;
+            newNode.setPrevious(newNode);
+            newNode.setNext(newNode);
+            newNode.setHead(true);
             this.head = newNode;
             this.currentSize = 1;
             return;
         }
-        newNode.previous = this.head.previous;
-        newNode.next = this.head;
-        this.head.previous.next = newNode;
-        this.head.previous = newNode;
+        newNode.setPrevious(this.head.getPrevious());
+        newNode.setNext(this.head);
+        this.head.getPrevious().setNext(newNode);
+        this.head.setPrevious(newNode);
         this.currentSize++;
     }
 
     private node(data: E): _DoubleLinkedListNode<E> {
         const node = new _DoubleLinkedListNode<E>();
-        node.data = data;
+        node.setData(data);
         return node;
     }
 }

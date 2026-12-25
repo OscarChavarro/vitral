@@ -22,6 +22,6 @@ export class ConstantShader extends Shader {
         _workspace: TraceWorkspace,
     ): Shader.LocalShadingResult {
         const diffuse: ColorRgb = surface.getMaterial()!.getDiffuseReference();
-        return new Shader.LocalShadingResult(info.normal, new ColorRgb(diffuse));
+        return new Shader.LocalShadingResult(info.getNormal(), new ColorRgb(diffuse));
     }
 }

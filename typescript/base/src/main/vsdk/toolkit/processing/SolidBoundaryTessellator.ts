@@ -88,7 +88,7 @@ export class SolidBoundaryTessellator {
     }
 
     private classifyNodesByPoints(j: number, k: number): void {
-        this.report.pointClassifiedLines++;
+        this.report.setPointClassifiedLines(this.report.getPointClassifiedLines() + 1);
         for (let i = 1; i < this.nodeCounts[0]! - 1; i++) {
             const p = this.nodePoint(i, j, k);
             let c = this.body.classifyPoint(p, 0);
@@ -96,7 +96,7 @@ export class SolidBoundaryTessellator {
             if (c === GeometryContainment.Inside)
                 this.inside.set(this.nodeIndex(i, j, k), SolidBoundaryTessellator.INSIDE_NODE);
             else if (c !== GeometryContainment.Outside && c !== GeometryContainment.Boundary)
-                this.report.unknownNodes++;
+                this.report.setUnknownNodes(this.report.getUnknownNodes() + 1);
         }
     }
 
@@ -112,7 +112,7 @@ export class SolidBoundaryTessellator {
                 const status = this.body.classifyRay(line, new RayCrossingQuery(0, length), classification);
                 if (
                     status !== RaySolidQueryStatus.Supported ||
-                    classification.insideSegments.size() !== classification.boundaries.size() + 1
+                    classification.getInsideSegments().size() !== classification.getBoundaries().size() + 1
                 ) {
                     this.classifyNodesByPoints(j, k);
                     continue;
@@ -120,9 +120,12 @@ export class SolidBoundaryTessellator {
                 let segment = 0;
                 for (let i = 1; i < this.nodeCounts[0]! - 1; i++) {
                     const t = i * this.cellSize;
-                    while (segment < classification.boundaries.size() && classification.boundaries.get(segment).t < t)
+                    while (
+                        segment < classification.getBoundaries().size() &&
+                        classification.getBoundaries().get(segment).getT() < t
+                    )
                         segment++;
-                    if (classification.insideSegments.get(segment))
+                    if (classification.getInsideSegments().get(segment))
                         this.inside.set(this.nodeIndex(i, j, k), SolidBoundaryTessellator.INSIDE_NODE);
                 }
             }
@@ -150,7 +153,7 @@ export class SolidBoundaryTessellator {
         hit.setRay(hitRay);
         this.body.doExtraInformation(hitRay, distance, hit);
         point[0] = from.add(ray.getDirection().multiply(distance));
-        normal[0] = hit.normal;
+        normal[0] = hit.getNormal();
         const size = normal[0].length();
         if (!(size > 0) || !Double.isFinite(size)) return false;
         normal[0] = normal[0].multiply(1.0 / size);
@@ -178,16 +181,16 @@ export class SolidBoundaryTessellator {
         const normal = [new Vector3Dd()];
         if (this.firstHit(outer, inward, this.cellSize * (1 + 1e-9), point, normal)) {
             if (normal[0]!.dotProduct(inward) > 0) normal[0] = normal[0]!.multiply(-1);
-            this.report.exactCrossings++;
+            this.report.setExactCrossings(this.report.getExactCrossings() + 1);
         } else if (outerIsBorder) {
             // The solid continues beyond the region: close it at the inner node.
             point[0] = inner;
             normal[0] = inward.multiply(-1);
-            this.report.regionCrossings++;
+            this.report.setRegionCrossings(this.report.getRegionCrossings() + 1);
         } else {
             point[0] = a.add(b).multiply(0.5);
             normal[0] = inward.multiply(-1);
-            this.report.midpointCrossings++;
+            this.report.setMidpointCrossings(this.report.getMidpointCrossings() + 1);
         }
         const index = this.crossingPoints.size();
         this.crossingPoints.add(point[0]!);
@@ -262,8 +265,8 @@ export class SolidBoundaryTessellator {
                 }
             }
         } else normal = new Vector3Dd(0, 0, 1);
-        if (projected) this.report.boundaryVertices++;
-        else this.report.cellVertices++;
+        if (projected) this.report.setBoundaryVertices(this.report.getBoundaryVertices() + 1);
+        else this.report.setCellVertices(this.report.getCellVertices() + 1);
         const index = this.vertexPoints.size();
         this.vertexPoints.add(point);
         this.vertexNormals.add(normal);
@@ -396,9 +399,9 @@ export class SolidBoundaryTessellator {
             let cells = Math.ceil(extent[a]! / tessellator.cellSize - 1e-9);
             if (cells < 1) cells = 1;
             tessellator.nodeCounts[a] = cells + 3;
-            report.nodeCounts[a] = tessellator.nodeCounts[a]!;
+            report.getNodeCounts()[a] = tessellator.nodeCounts[a]!;
         }
-        report.cellSize = tessellator.cellSize;
+        report.setCellSize(tessellator.cellSize);
         tessellator.origin = new Vector3Dd(
             low.x() - tessellator.cellSize,
             low.y() - tessellator.cellSize,
@@ -414,7 +417,7 @@ export class SolidBoundaryTessellator {
             (tessellator.nodeCounts[0]! - 1) * (tessellator.nodeCounts[1]! - 1) * (tessellator.nodeCounts[2]! - 1);
         for (let c = 0; c < cells; c++) tessellator.cellVertices.add(-1);
         for (let a = 0; a < 3; a++) tessellator.emitQuads(a);
-        report.triangles = Math.trunc(tessellator.triangleIndices.size() / 3);
+        report.setTriangles(Math.trunc(tessellator.triangleIndices.size() / 3));
         return tessellator.buildMesh();
     }
 }

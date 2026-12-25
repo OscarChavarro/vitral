@@ -41,7 +41,7 @@ export class WebGLMd2ViewerRenderer {
         const selection = this.model.getSelection();
         const geometry =
             selection === null ? null : Md2ViewerSelectionGeometry.build(this.model.getMd2Mesh(), selection);
-        if (lights.length !== 0 && this.model.getMd2Mesh().numFrames > 0) {
+        if (lights.length !== 0 && this.model.getMd2Mesh().getNumFrames() > 0) {
             if (geometry !== null) {
                 await WebGLViewerSelectionRenderer.drawUnderlay(gl, this.model.getCamera(), geometry);
                 WebGLViewerSelectionRenderer.beginTranslucentSurface(gl);

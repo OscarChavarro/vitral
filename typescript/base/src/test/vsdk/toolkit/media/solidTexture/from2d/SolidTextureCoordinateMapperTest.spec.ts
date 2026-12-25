@@ -30,8 +30,8 @@ function expectMapped(
     const isOutside = new SolidTextureCoordinateMapper().map(x, y, z, image, coordinate, TOLERANCE);
 
     expect(isOutside).toBe(false);
-    expect(periodicDistance(coordinate.x, column * WIDTH, WIDTH)).toBeLessThan(3 * TOLERANCE);
-    expect(periodicDistance(coordinate.y, (1 - height) * HEIGHT, HEIGHT)).toBeLessThan(3 * TOLERANCE);
+    expect(periodicDistance(coordinate.getX(), column * WIDTH, WIDTH)).toBeLessThan(3 * TOLERANCE);
+    expect(periodicDistance(coordinate.getY(), (1 - height) * HEIGHT, HEIGHT)).toBeLessThan(3 * TOLERANCE);
 }
 
 describe("SolidTextureCoordinateMapperTest", () => {

@@ -35,13 +35,13 @@ export class PolyhedralBoundedSolidTopologyEditing {
 
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i)!;
-            for (j = 0; j < face.boundariesList.size(); j++) {
-                const loop = face.boundariesList.get(j)!;
-                loop.parentFace = face;
-                if (loop.halfEdgesList.size() > 0) {
-                    loop.boundaryStartHalfEdge = loop.halfEdgesList.get(0);
+            for (j = 0; j < face.getBoundariesList().size(); j++) {
+                const loop = face.getBoundariesList().get(j)!;
+                loop.setParentFace(face);
+                if (loop.getHalfEdgesList().size() > 0) {
+                    loop.setBoundaryStartHalfEdge(loop.getHalfEdgesList().get(0));
                 } else {
-                    loop.boundaryStartHalfEdge = null;
+                    loop.setBoundaryStartHalfEdge(null);
                 }
             }
         }
@@ -73,12 +73,12 @@ export class PolyhedralBoundedSolidTopologyEditing {
             Logger.reportMessage(solid, VSDK.WARNING, "loopGlue", "Null face received.");
             return;
         }
-        if (face.boundariesList.size() < 2) {
+        if (face.getBoundariesList().size() < 2) {
             Logger.reportMessage(
                 solid,
                 VSDK.WARNING,
                 "loopGlue",
-                "Face " + face.id + " does not contain at least two loops.",
+                "Face " + face.getId() + " does not contain at least two loops.",
             );
             return;
         }
@@ -91,12 +91,12 @@ export class PolyhedralBoundedSolidTopologyEditing {
         let gluePair: _PolyhedralBoundedSolidHalfEdge[] | null = null;
         let i: number;
         let j: number;
-        for (i = 0; i < face.boundariesList.size() && gluePair === null; i++) {
-            for (j = i + 1; j < face.boundariesList.size(); j++) {
+        for (i = 0; i < face.getBoundariesList().size() && gluePair === null; i++) {
+            for (j = i + 1; j < face.getBoundariesList().size(); j++) {
                 gluePair = PolyhedralBoundedSolidTopologyEditing.findMatchingLoopVertices(
                     solid,
-                    face.boundariesList.get(i)!.boundaryStartHalfEdge,
-                    face.boundariesList.get(j)!.boundaryStartHalfEdge,
+                    face.getBoundariesList().get(i)!.getBoundaryStartHalfEdge(),
+                    face.getBoundariesList().get(j)!.getBoundaryStartHalfEdge(),
                 );
                 if (gluePair !== null) {
                     break;
@@ -117,24 +117,24 @@ export class PolyhedralBoundedSolidTopologyEditing {
         h2 = gluePair[1]!;
 
         if (
-            PolyhedralBoundedSolidTopologyEditing.isDegenerateLoop(solid, h1.parentLoop) &&
-            PolyhedralBoundedSolidTopologyEditing.isDegenerateLoop(solid, h2.parentLoop)
+            PolyhedralBoundedSolidTopologyEditing.isDegenerateLoop(solid, h1.getParentLoop()) &&
+            PolyhedralBoundedSolidTopologyEditing.isDegenerateLoop(solid, h2.getParentLoop())
         ) {
-            PolyhedralBoundedSolidTopologyEditing.removeLoop(face, h1.parentLoop);
-            PolyhedralBoundedSolidTopologyEditing.removeLoop(face, h2.parentLoop);
+            PolyhedralBoundedSolidTopologyEditing.removeLoop(face, h1.getParentLoop());
+            PolyhedralBoundedSolidTopologyEditing.removeLoop(face, h2.getParentLoop());
             PolyhedralBoundedSolidTopologyEditing.remakeLoopBoundaryStartHalfEdgesReferences(solid);
             return;
         }
         // §9.5: A degenerate ring (size < 3) cannot be bridged by lmekr
         // without creating a self-loop edge. The gluePair search may return
         // either loop as h1 or h2 — check both to cover the swapped case.
-        if (PolyhedralBoundedSolidTopologyEditing.isDegenerateLoop(solid, h2.parentLoop)) {
-            PolyhedralBoundedSolidTopologyEditing.removeLoop(face, h2.parentLoop);
+        if (PolyhedralBoundedSolidTopologyEditing.isDegenerateLoop(solid, h2.getParentLoop())) {
+            PolyhedralBoundedSolidTopologyEditing.removeLoop(face, h2.getParentLoop());
             PolyhedralBoundedSolidTopologyEditing.remakeLoopBoundaryStartHalfEdgesReferences(solid);
             return;
         }
-        if (PolyhedralBoundedSolidTopologyEditing.isDegenerateLoop(solid, h1.parentLoop)) {
-            PolyhedralBoundedSolidTopologyEditing.removeLoop(face, h1.parentLoop);
+        if (PolyhedralBoundedSolidTopologyEditing.isDegenerateLoop(solid, h1.getParentLoop())) {
+            PolyhedralBoundedSolidTopologyEditing.removeLoop(face, h1.getParentLoop());
             PolyhedralBoundedSolidTopologyEditing.remakeLoopBoundaryStartHalfEdgesReferences(solid);
             return;
         }
@@ -163,29 +163,35 @@ export class PolyhedralBoundedSolidTopologyEditing {
         let j: number;
 
         for (i = 0; i < solid.getVerticesList().size(); i++) {
-            solid.getVerticesList().get(i)!.id = i + 1;
+            solid
+                .getVerticesList()
+                .get(i)!
+                .setId(i + 1);
         }
         solid.setMaxVertexId(i);
         for (i = 0; i < solid.getEdgesList().size(); i++) {
-            solid.getEdgesList().get(i)!.id = i + 1;
+            solid
+                .getEdgesList()
+                .get(i)!
+                .setId(i + 1);
         }
 
         let k = 1;
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i)!;
-            face.id = i + 1;
-            for (j = 0; j < face.boundariesList.size(); j++) {
+            face.setId(i + 1);
+            for (j = 0; j < face.getBoundariesList().size(); j++) {
                 let he: _PolyhedralBoundedSolidHalfEdge | null;
 
-                const loop = face.boundariesList.get(j)!;
+                const loop = face.getBoundariesList().get(j)!;
 
-                he = loop.boundaryStartHalfEdge;
+                he = loop.getBoundaryStartHalfEdge();
                 if (he === null) {
                     continue;
                 }
                 const heStart = he;
                 do {
-                    he!.id = k;
+                    he!.setId(k);
                     k++;
                     he = he!.next();
                     if (he === null) {
@@ -247,20 +253,20 @@ export class PolyhedralBoundedSolidTopologyEditing {
     @return true when the loop is degenerate, false otherwise.
     */
     private static isDegenerateLoop(solid: PolyhedralBoundedSolid, loop: _PolyhedralBoundedSolidLoop | null): boolean {
-        if (loop === null || loop.halfEdgesList.size() < 3) {
+        if (loop === null || loop.getHalfEdgesList().size() < 3) {
             return true;
         }
 
         const numericContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
         let distinctCount = 0;
         let i: number;
-        for (i = 0; i < loop.halfEdgesList.size(); i++) {
+        for (i = 0; i < loop.getHalfEdgesList().size(); i++) {
             let j: number;
             for (j = 0; j < i; j++) {
                 if (
                     PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                        loop.halfEdgesList.get(i)!.startingVertex.position,
-                        loop.halfEdgesList.get(j)!.startingVertex.position,
+                        loop.getHalfEdgesList().get(i)!.getStartingVertex().getPosition(),
+                        loop.getHalfEdgesList().get(j)!.getStartingVertex().getPosition(),
                         numericContext,
                     )
                 ) {
@@ -272,9 +278,9 @@ export class PolyhedralBoundedSolidTopologyEditing {
                         "isDegenerateLoop",
                         "finish: skipped degenerate loop with self-touching boundary " +
                             "(vertex " +
-                            loop.halfEdgesList.get(i)!.startingVertex.id +
+                            loop.getHalfEdgesList().get(i)!.getStartingVertex().getId() +
                             " coincides with vertex " +
-                            loop.halfEdgesList.get(j)!.startingVertex.id +
+                            loop.getHalfEdgesList().get(j)!.getStartingVertex().getId() +
                             ")",
                     );
                     return true;
@@ -298,9 +304,9 @@ export class PolyhedralBoundedSolidTopologyEditing {
     */
     private static removeLoop(face: _PolyhedralBoundedSolidFace, loop: _PolyhedralBoundedSolidLoop): void {
         let i: number;
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            if (face.boundariesList.get(i) === loop) {
-                face.boundariesList.remove(i);
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            if (face.getBoundariesList().get(i) === loop) {
+                face.getBoundariesList().remove(i);
                 return;
             }
         }
@@ -329,7 +335,7 @@ export class PolyhedralBoundedSolidTopologyEditing {
         if (multiLoopFace === null || simpleFace === null || multiLoopFace === simpleFace) {
             return false;
         }
-        if (multiLoopFace.boundariesList.size() < 2 || simpleFace.boundariesList.size() !== 1) {
+        if (multiLoopFace.getBoundariesList().size() < 2 || simpleFace.getBoundariesList().size() !== 1) {
             return false;
         }
         const multiLoopPlane = multiLoopFace.getContainingPlane();
@@ -347,10 +353,10 @@ export class PolyhedralBoundedSolidTopologyEditing {
             return false;
         }
 
-        const simpleLoop = simpleFace.boundariesList.get(0)!;
+        const simpleLoop = simpleFace.getBoundariesList().get(0)!;
         const coincidentLoops: _PolyhedralBoundedSolidLoop[] = [];
-        for (i = 0; i < multiLoopFace.boundariesList.size(); i++) {
-            const candidate = multiLoopFace.boundariesList.get(i)!;
+        for (i = 0; i < multiLoopFace.getBoundariesList().size(); i++) {
+            const candidate = multiLoopFace.getBoundariesList().get(i)!;
             if (
                 _PolyhedralBoundedSolidBooleanTopologyPredicates.loopsCoincident(candidate, simpleLoop, numericContext)
             ) {
@@ -365,8 +371,8 @@ export class PolyhedralBoundedSolidTopologyEditing {
         const outerGlueLoop = coincidentLoops[0]!;
         const duplicateGlueLoop = coincidentLoops[1]!;
         const loopsToMove: _PolyhedralBoundedSolidLoop[] = [];
-        for (i = 0; i < multiLoopFace.boundariesList.size(); i++) {
-            const candidate = multiLoopFace.boundariesList.get(i)!;
+        for (i = 0; i < multiLoopFace.getBoundariesList().size(); i++) {
+            const candidate = multiLoopFace.getBoundariesList().get(i)!;
             if (candidate !== outerGlueLoop && candidate !== duplicateGlueLoop) {
                 loopsToMove.push(candidate);
             }
@@ -382,12 +388,12 @@ export class PolyhedralBoundedSolidTopologyEditing {
             }
         }
 
-        if (multiLoopFace.boundariesList.size() !== 2) {
+        if (multiLoopFace.getBoundariesList().size() !== 2) {
             return false;
         }
 
         PolyhedralBoundedSolidEulerOperators.lringmv(solid, outerGlueLoop, multiLoopFace, true);
-        PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, multiLoopFace.id);
+        PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, multiLoopFace.getId());
         return true;
     }
 
@@ -413,18 +419,18 @@ export class PolyhedralBoundedSolidTopologyEditing {
         if (
             multiLoopFace === null ||
             simpleFace === null ||
-            multiLoopFace.boundariesList.size() < 2 ||
-            simpleFace.boundariesList.size() !== 1
+            multiLoopFace.getBoundariesList().size() < 2 ||
+            simpleFace.getBoundariesList().size() !== 1
         ) {
             return 0;
         }
 
-        const simpleLoop = simpleFace.boundariesList.get(0)!;
+        const simpleLoop = simpleFace.getBoundariesList().get(0)!;
         coincidentCount = 0;
-        for (i = 0; i < multiLoopFace.boundariesList.size(); i++) {
+        for (i = 0; i < multiLoopFace.getBoundariesList().size(); i++) {
             if (
                 _PolyhedralBoundedSolidBooleanTopologyPredicates.loopsCoincident(
-                    multiLoopFace.boundariesList.get(i)!,
+                    multiLoopFace.getBoundariesList().get(i)!,
                     simpleLoop,
                     numericContext,
                 )
@@ -459,12 +465,12 @@ export class PolyhedralBoundedSolidTopologyEditing {
             return;
         }
 
-        if (loop.halfEdgesList.size() === 0) {
-            face.boundariesList.locateWindowAtElem(loop);
-            face.boundariesList.removeElemAtWindow();
+        if (loop.getHalfEdgesList().size() === 0) {
+            face.getBoundariesList().locateWindowAtElem(loop);
+            face.getBoundariesList().removeElemAtWindow();
         }
 
-        if (face.boundariesList.size() === 0) {
+        if (face.getBoundariesList().size() === 0) {
             solid.getPolygonsList().locateWindowAtElem(face);
             solid.getPolygonsList().removeElemAtWindow();
         }
@@ -495,28 +501,28 @@ export class PolyhedralBoundedSolidTopologyEditing {
         if (
             firstMirror === null ||
             secondMirror === null ||
-            firstMirror.parentLoop === null ||
-            secondMirror.parentLoop === null ||
-            firstMirror.parentLoop.parentFace === null ||
-            secondMirror.parentLoop.parentFace === null ||
-            firstMirror.parentLoop.parentFace === secondMirror.parentLoop.parentFace
+            firstMirror.getParentLoop() === null ||
+            secondMirror.getParentLoop() === null ||
+            firstMirror.getParentLoop().getParentFace() === null ||
+            secondMirror.getParentLoop().getParentFace() === null ||
+            firstMirror.getParentLoop().getParentFace() === secondMirror.getParentLoop().getParentFace()
         ) {
             return false;
         }
 
-        const keptEdge = first.parentEdge!;
-        const droppedEdge = second.parentEdge;
-        const degenerateLoop = first.parentLoop;
-        const degenerateFace = degenerateLoop.parentFace;
+        const keptEdge = first.getParentEdge()!;
+        const droppedEdge = second.getParentEdge();
+        const degenerateLoop = first.getParentLoop();
+        const degenerateFace = degenerateLoop.getParentFace();
 
         degenerateLoop.unlistHalfEdge(first);
         degenerateLoop.unlistHalfEdge(second);
 
         PolyhedralBoundedSolidTopologyEditing.removeEdgeRecord(solid, droppedEdge);
-        keptEdge.rightHalf = firstMirror;
-        keptEdge.leftHalf = secondMirror;
-        firstMirror.parentEdge = keptEdge;
-        secondMirror.parentEdge = keptEdge;
+        keptEdge.setRightHalf(firstMirror);
+        keptEdge.setLeftHalf(secondMirror);
+        firstMirror.setParentEdge(keptEdge);
+        secondMirror.setParentEdge(keptEdge);
 
         PolyhedralBoundedSolidEulerOperators.lkef(solid, firstMirror, secondMirror);
         PolyhedralBoundedSolidTopologyEditing.removeEmptyLoopAndFaceIfNeeded(solid, degenerateFace, degenerateLoop);
@@ -551,33 +557,33 @@ export class PolyhedralBoundedSolidTopologyEditing {
 
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i)!;
-            for (j = 0; j < face.boundariesList.size(); j++) {
-                const loop = face.boundariesList.get(j)!;
+            for (j = 0; j < face.getBoundariesList().size(); j++) {
+                const loop = face.getBoundariesList().get(j)!;
                 let k: number;
 
-                if (loop.halfEdgesList.size() < 2) {
+                if (loop.getHalfEdgesList().size() < 2) {
                     continue;
                 }
 
-                for (k = 0; k < loop.halfEdgesList.size(); k++) {
-                    first = loop.halfEdgesList.get(k)!;
+                for (k = 0; k < loop.getHalfEdgesList().size(); k++) {
+                    first = loop.getHalfEdgesList().get(k)!;
                     second = first.next();
                     if (
                         second === null ||
                         first === second ||
-                        first.parentEdge === null ||
-                        second.parentEdge === null ||
-                        first.parentEdge === second.parentEdge ||
-                        first.startingVertex === null ||
-                        second.startingVertex === null
+                        first.getParentEdge() === null ||
+                        second.getParentEdge() === null ||
+                        first.getParentEdge() === second.getParentEdge() ||
+                        first.getStartingVertex() === null ||
+                        second.getStartingVertex() === null
                     ) {
                         continue;
                     }
 
                     if (
                         !PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                            first.startingVertex.position,
-                            second.startingVertex.position,
+                            first.getStartingVertex().getPosition(),
+                            second.getStartingVertex().getPosition(),
                             numericContext,
                         )
                     ) {
@@ -589,17 +595,17 @@ export class PolyhedralBoundedSolidTopologyEditing {
                     if (
                         firstMirror === null ||
                         secondMirror === null ||
-                        firstMirror.parentLoop === null ||
-                        secondMirror.parentLoop === null ||
-                        firstMirror.parentLoop.parentFace === null ||
-                        secondMirror.parentLoop.parentFace === null ||
-                        firstMirror.parentLoop.parentFace === secondMirror.parentLoop.parentFace
+                        firstMirror.getParentLoop() === null ||
+                        secondMirror.getParentLoop() === null ||
+                        firstMirror.getParentLoop().getParentFace() === null ||
+                        secondMirror.getParentLoop().getParentFace() === null ||
+                        firstMirror.getParentLoop().getParentFace() === secondMirror.getParentLoop().getParentFace()
                     ) {
                         continue;
                     }
 
-                    firstMirrorPlane = firstMirror.parentLoop.parentFace.getContainingPlane();
-                    secondMirrorPlane = secondMirror.parentLoop.parentFace.getContainingPlane();
+                    firstMirrorPlane = firstMirror.getParentLoop().getParentFace().getContainingPlane();
+                    secondMirrorPlane = secondMirror.getParentLoop().getParentFace().getContainingPlane();
                     if (firstMirrorPlane === null || secondMirrorPlane === null) {
                         continue;
                     }
@@ -644,22 +650,22 @@ export class PolyhedralBoundedSolidTopologyEditing {
         let start: _PolyhedralBoundedSolidHalfEdge | null;
         let cur: _PolyhedralBoundedSolidHalfEdge | null;
 
-        start = rightHalf.parentLoop.boundaryStartHalfEdge;
+        start = rightHalf.getParentLoop().getBoundaryStartHalfEdge();
         cur = start;
         if (cur !== null) {
             do {
-                if (cur.startingVertex !== null && cur.startingVertex.position !== null) {
-                    points.push(cur.startingVertex.position);
+                if (cur.getStartingVertex() !== null && cur.getStartingVertex().getPosition() !== null) {
+                    points.push(cur.getStartingVertex().getPosition());
                 }
                 cur = cur.next();
             } while (cur !== null && cur !== start);
         }
-        start = leftHalf.parentLoop.boundaryStartHalfEdge;
+        start = leftHalf.getParentLoop().getBoundaryStartHalfEdge();
         cur = start;
         if (cur !== null) {
             do {
-                if (cur.startingVertex !== null && cur.startingVertex.position !== null) {
-                    points.push(cur.startingVertex.position);
+                if (cur.getStartingVertex() !== null && cur.getStartingVertex().getPosition() !== null) {
+                    points.push(cur.getStartingVertex().getPosition());
                 }
                 cur = cur.next();
             } while (cur !== null && cur !== start);
@@ -706,24 +712,24 @@ export class PolyhedralBoundedSolidTopologyEditing {
             //- Collapse residual line-faces --------------------------------
             for (i = 0; i < solid.getPolygonsList().size(); i++) {
                 const face = solid.getPolygonsList().get(i)!;
-                if (face.boundariesList.size() !== 1) {
+                if (face.getBoundariesList().size() !== 1) {
                     continue;
                 }
-                const loop = face.boundariesList.get(0)!;
-                if (loop.halfEdgesList.size() !== 2) {
+                const loop = face.getBoundariesList().get(0)!;
+                if (loop.getHalfEdgesList().size() !== 2) {
                     continue;
                 }
-                const collapseHe = loop.boundaryStartHalfEdge;
+                const collapseHe = loop.getBoundaryStartHalfEdge();
                 if (collapseHe === null) {
                     continue;
                 }
                 const neighborHe = collapseHe.mirrorHalfEdge();
                 if (
-                    collapseHe.parentEdge === null ||
+                    collapseHe.getParentEdge() === null ||
                     neighborHe === null ||
-                    neighborHe.parentLoop === null ||
-                    neighborHe.parentLoop.parentFace === null ||
-                    neighborHe.parentLoop.parentFace === face
+                    neighborHe.getParentLoop() === null ||
+                    neighborHe.getParentLoop().getParentFace() === null ||
+                    neighborHe.getParentLoop().getParentFace() === face
                 ) {
                     continue;
                 }
@@ -738,10 +744,10 @@ export class PolyhedralBoundedSolidTopologyEditing {
             //- Eliminate null edges --------------------------------------
             for (i = 0; i < solid.getEdgesList().size(); i++) {
                 e = solid.getEdgesList().get(i)!;
-                p1 = e.rightHalf!.startingVertex.position;
-                p2 = e.leftHalf!.startingVertex.position;
+                p1 = e.getRightHalf()!.getStartingVertex().getPosition();
+                p2 = e.getLeftHalf()!.getStartingVertex().getPosition();
                 if (PolyhedralBoundedSolidNumericPolicy.pointsCoincident(p1, p2, numericContext)) {
-                    PolyhedralBoundedSolidEulerOperators.lkev(solid, e.rightHalf, e.leftHalf);
+                    PolyhedralBoundedSolidEulerOperators.lkev(solid, e.getRightHalf(), e.getLeftHalf());
                     restart = true;
                     break;
                 }
@@ -765,13 +771,13 @@ export class PolyhedralBoundedSolidTopologyEditing {
             //- Join coplanar faces ---------------------------------------
             for (i = 0; i < solid.getEdgesList().size(); i++) {
                 e = solid.getEdgesList().get(i)!;
-                const rightHalf = e.rightHalf!;
-                const leftHalf = e.leftHalf!;
-                a = rightHalf.parentLoop.parentFace.getContainingPlane();
-                b = leftHalf.parentLoop.parentFace.getContainingPlane();
+                const rightHalf = e.getRightHalf()!;
+                const leftHalf = e.getLeftHalf()!;
+                a = rightHalf.getParentLoop().getParentFace().getContainingPlane();
+                b = leftHalf.getParentLoop().getParentFace().getContainingPlane();
                 if (
-                    rightHalf.parentLoop.parentFace === leftHalf.parentLoop.parentFace &&
-                    rightHalf.parentLoop !== leftHalf.parentLoop
+                    rightHalf.getParentLoop().getParentFace() === leftHalf.getParentLoop().getParentFace() &&
+                    rightHalf.getParentLoop() !== leftHalf.getParentLoop()
                 ) {
                     // Case 1: need to remove an edge separating to
                     // different coplanar faces (join faces). Order doesn't
@@ -783,12 +789,12 @@ export class PolyhedralBoundedSolidTopologyEditing {
                     a !== null &&
                     b !== null &&
                     a.overlapsWith(b, numericContext.epsilon()) &&
-                    rightHalf.parentLoop !== leftHalf.parentLoop
+                    rightHalf.getParentLoop() !== leftHalf.getParentLoop()
                 ) {
                     if (
                         PolyhedralBoundedSolidTopologyEditing.hasCoincidentMultiLoopReductionCandidate(
-                            rightHalf.parentLoop.parentFace,
-                            leftHalf.parentLoop.parentFace,
+                            rightHalf.getParentLoop().getParentFace(),
+                            leftHalf.getParentLoop().getParentFace(),
                             numericContext,
                         )
                     ) {
@@ -811,8 +817,8 @@ export class PolyhedralBoundedSolidTopologyEditing {
                     restart = true;
                     break;
                 } else if (
-                    rightHalf.parentLoop.parentFace === leftHalf.parentLoop.parentFace &&
-                    rightHalf.parentLoop === leftHalf.parentLoop &&
+                    rightHalf.getParentLoop().getParentFace() === leftHalf.getParentLoop().getParentFace() &&
+                    rightHalf.getParentLoop() === leftHalf.getParentLoop() &&
                     (leftHalf === rightHalf.next() || rightHalf === leftHalf.next())
                 ) {
                     // Case 3:. Need to remove a dangling edge, with two
@@ -830,8 +836,8 @@ export class PolyhedralBoundedSolidTopologyEditing {
                     restart = true;
                     break;
                 } else if (
-                    rightHalf.parentLoop.parentFace === leftHalf.parentLoop.parentFace &&
-                    rightHalf.parentLoop === leftHalf.parentLoop &&
+                    rightHalf.getParentLoop().getParentFace() === leftHalf.getParentLoop().getParentFace() &&
+                    rightHalf.getParentLoop() === leftHalf.getParentLoop() &&
                     leftHalf !== rightHalf.next() &&
                     rightHalf !== leftHalf.next()
                 ) {
@@ -857,7 +863,7 @@ export class PolyhedralBoundedSolidTopologyEditing {
                             // Loop is not closed!
                             break;
                         }
-                        p = he.startingVertex.position;
+                        p = he.getStartingVertex().getPosition();
                         if (p.x() > max.x()) max = max.withX(p.x());
                         if (p.y() > max.y()) max = max.withY(p.y());
                         if (p.z() > max.z()) max = max.withZ(p.z());
@@ -878,7 +884,7 @@ export class PolyhedralBoundedSolidTopologyEditing {
                             // Loop is not closed!
                             break;
                         }
-                        p = he.startingVertex.position;
+                        p = he.getStartingVertex().getPosition();
                         if (p.x() > max.x()) max = max.withX(p.x());
                         if (p.y() > max.y()) max = max.withY(p.y());
                         if (p.z() > max.z()) max = max.withZ(p.z());
@@ -958,7 +964,7 @@ export class PolyhedralBoundedSolidTopologyEditing {
 
             for (i = 0; i < solid.getVerticesList().size(); i++) {
                 v = solid.getVerticesList().get(i)!;
-                heStart = v.emanatingHalfEdge;
+                heStart = v.getEmanatingHalfEdge();
                 if (heStart === null) {
                     continue;
                 }
@@ -989,9 +995,9 @@ export class PolyhedralBoundedSolidTopologyEditing {
                 } while (he !== heStart);
 
                 if (nedges === 2) {
-                    p0 = heStart.startingVertex.position;
-                    p1 = heStart.next()!.startingVertex.position.subtract(p0);
-                    p2 = heStart.previous()!.startingVertex.position.subtract(p0);
+                    p0 = heStart.getStartingVertex().getPosition();
+                    p1 = heStart.next()!.getStartingVertex().getPosition().subtract(p0);
+                    p2 = heStart.previous()!.getStartingVertex().getPosition().subtract(p0);
                     if (PolyhedralBoundedSolidNumericPolicy.vectorsColinear(p1, p2, numericContext)) {
                         if (p1.dotProduct(p2) < 0) {
                             PolyhedralBoundedSolidEulerOperators.lkev(solid, heStart, heStart.mirrorHalfEdge());
@@ -1010,24 +1016,27 @@ export class PolyhedralBoundedSolidTopologyEditing {
             // Any loop with edges will do: merging faces can leave the
             // single vertex first in the list
             j = 0;
-            while (j < face.boundariesList.size() - 1 && face.boundariesList.get(j)!.halfEdgesList.size() === 1) {
+            while (
+                j < face.getBoundariesList().size() - 1 &&
+                face.getBoundariesList().get(j)!.getHalfEdgesList().size() === 1
+            ) {
                 j++;
             }
-            const outerloophe = face.boundariesList.get(j)!.boundaryStartHalfEdge!;
+            const outerloophe = face.getBoundariesList().get(j)!.getBoundaryStartHalfEdge()!;
 
             // Backwards, because each ring found is removed from the list
-            for (j = face.boundariesList.size() - 1; j >= 0; j--) {
-                const loop = face.boundariesList.get(j)!;
-                if (loop === outerloophe.parentLoop) {
+            for (j = face.getBoundariesList().size() - 1; j >= 0; j--) {
+                const loop = face.getBoundariesList().get(j)!;
+                if (loop === outerloophe.getParentLoop()) {
                     continue;
                 }
-                he = loop.boundaryStartHalfEdge;
+                he = loop.getBoundaryStartHalfEdge();
                 if (he === null) {
                     throw new VSDKFatalException("maximizeFaces: Inconsistent model! Ring without half-edges. Check.");
                 }
-                if (he.parentEdge === null || loop.halfEdgesList.size() === 1) {
+                if (he.getParentEdge() === null || loop.getHalfEdgesList().size() === 1) {
                     // Kill ring
-                    const vtodelete = he.startingVertex;
+                    const vtodelete = he.getStartingVertex();
                     PolyhedralBoundedSolidEulerOperators.lmekr(solid, outerloophe, he);
 
                     // Kill edge and vertex
@@ -1039,7 +1048,7 @@ export class PolyhedralBoundedSolidTopologyEditing {
                             // Loop is not closed!
                             break;
                         }
-                        if (hej.startingVertex === vtodelete) {
+                        if (hej.getStartingVertex() === vtodelete) {
                             PolyhedralBoundedSolidEulerOperators.lkev(solid, hej, hej.mirrorHalfEdge());
                             break;
                         }
@@ -1080,17 +1089,17 @@ export class PolyhedralBoundedSolidTopologyEditing {
                 edge = solid.getEdgesList().get(i);
                 if (
                     edge === null ||
-                    edge.rightHalf === null ||
-                    edge.leftHalf === null ||
-                    edge.rightHalf.startingVertex === null ||
-                    edge.leftHalf.startingVertex === null
+                    edge.getRightHalf() === null ||
+                    edge.getLeftHalf() === null ||
+                    edge.getRightHalf()!.getStartingVertex() === null ||
+                    edge.getLeftHalf()!.getStartingVertex() === null
                 ) {
                     continue;
                 }
-                v1 = edge.rightHalf.startingVertex;
-                v2 = edge.leftHalf.startingVertex;
-                if (PolyhedralBoundedSolidNumericPolicy.pointsCoincident(v1.position, v2.position, context)) {
-                    PolyhedralBoundedSolidEulerOperators.lkev(solid, edge.rightHalf, edge.leftHalf);
+                v1 = edge.getRightHalf()!.getStartingVertex();
+                v2 = edge.getLeftHalf()!.getStartingVertex();
+                if (PolyhedralBoundedSolidNumericPolicy.pointsCoincident(v1.getPosition(), v2.getPosition(), context)) {
+                    PolyhedralBoundedSolidEulerOperators.lkev(solid, edge.getRightHalf()!, edge.getLeftHalf()!);
                     weldCount++;
                     found = true;
                     break;

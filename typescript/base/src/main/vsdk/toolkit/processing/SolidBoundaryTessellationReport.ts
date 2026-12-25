@@ -1,26 +1,26 @@
 // Resolution and accuracy of a SolidBoundaryTessellator mesh.
 export class SolidBoundaryTessellationReport {
     // Side of the cubic cells of the sampling grid, in world units.
-    public cellSize = 0;
+    private cellSize = 0;
     // Grid nodes along x, y and z.
-    public readonly nodeCounts: number[] = [0, 0, 0];
+    private readonly nodeCounts: number[] = [0, 0, 0];
     // Grid lines whose ray classification failed; their nodes were
     // classified one by one.
-    public pointClassifiedLines = 0;
+    private pointClassifiedLines = 0;
     // Nodes whose containment stayed unknown; they count as outside.
-    public unknownNodes = 0;
+    private unknownNodes = 0;
     // Edge crossings found by a ray hit on the body; the others are the edge
     // midpoints.
-    public exactCrossings = 0;
-    public midpointCrossings = 0;
+    private exactCrossings = 0;
+    private midpointCrossings = 0;
     // Mesh vertices moved onto the body's boundary by a ray hit; the others
     // stay at the mean of their cell's crossings.
-    public boundaryVertices = 0;
-    public cellVertices = 0;
+    private boundaryVertices = 0;
+    private cellVertices = 0;
     // Crossings on the region's sides, where the mesh closes a solid that
     // continues beyond the region.
-    public regionCrossings = 0;
-    public triangles = 0;
+    private regionCrossings = 0;
+    private triangles = 0;
 
     public constructor() {
         this.clear();
@@ -37,5 +37,81 @@ export class SolidBoundaryTessellationReport {
         this.cellVertices = 0;
         this.regionCrossings = 0;
         this.triangles = 0;
+    }
+
+    public getCellSize(): number {
+        return this.cellSize;
+    }
+
+    public setCellSize(value: number): void {
+        this.cellSize = value;
+    }
+
+    public getNodeCounts(): number[] {
+        return this.nodeCounts;
+    }
+
+    public getPointClassifiedLines(): number {
+        return this.pointClassifiedLines;
+    }
+
+    public setPointClassifiedLines(value: number): void {
+        this.pointClassifiedLines = value;
+    }
+
+    public getUnknownNodes(): number {
+        return this.unknownNodes;
+    }
+
+    public setUnknownNodes(value: number): void {
+        this.unknownNodes = value;
+    }
+
+    public getExactCrossings(): number {
+        return this.exactCrossings;
+    }
+
+    public setExactCrossings(value: number): void {
+        this.exactCrossings = value;
+    }
+
+    public getMidpointCrossings(): number {
+        return this.midpointCrossings;
+    }
+
+    public setMidpointCrossings(value: number): void {
+        this.midpointCrossings = value;
+    }
+
+    public getBoundaryVertices(): number {
+        return this.boundaryVertices;
+    }
+
+    public setBoundaryVertices(value: number): void {
+        this.boundaryVertices = value;
+    }
+
+    public getCellVertices(): number {
+        return this.cellVertices;
+    }
+
+    public setCellVertices(value: number): void {
+        this.cellVertices = value;
+    }
+
+    public getRegionCrossings(): number {
+        return this.regionCrossings;
+    }
+
+    public setRegionCrossings(value: number): void {
+        this.regionCrossings = value;
+    }
+
+    public getTriangles(): number {
+        return this.triangles;
+    }
+
+    public setTriangles(value: number): void {
+        this.triangles = value;
     }
 }

@@ -89,13 +89,13 @@ export class _MarkDomainInTriangulation {
         _MarkDomainInTriangulation.markNestingLevel(cdt, nestingLevel, cdt.infiniteFace(), 0, border, borders);
         while (!border.isEmpty()) {
             const e = border.removeFirst();
-            const n = e.first.neighbor(e.second);
+            const n = e.getFirst()!.neighbor(e.getSecond()!);
             if (nestingLevel.get(n) === -1) {
                 _MarkDomainInTriangulation.markNestingLevel(
                     cdt,
                     nestingLevel,
                     n,
-                    nestingLevel.get(e.first) + 1,
+                    nestingLevel.get(e.getFirst()!) + 1,
                     border,
                     borders,
                 );

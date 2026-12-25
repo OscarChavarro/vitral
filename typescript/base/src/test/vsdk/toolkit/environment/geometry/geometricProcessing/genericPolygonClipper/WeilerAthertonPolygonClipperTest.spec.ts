@@ -43,7 +43,7 @@ function addStar(
         vertexes.push(new Vertex2D(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)));
     }
     if (hole) vertexes.reverse();
-    for (const v of vertexes) polygon.addVertex(v.x, v.y);
+    for (const v of vertexes) polygon.addVertex(v.getX(), v.getY());
 }
 
 // Columns with integer coordinates: two of them have many edges in common
@@ -97,29 +97,37 @@ function buildPolygon(...coordinates: number[]): Polygon2D {
 }
 
 function edgesOf(polygon: Polygon2D): [Vertex2D, Vertex2D][] {
-    return polygon.loops.flatMap((loop) =>
-        loop.vertices.map((v, i): [Vertex2D, Vertex2D] => [v, loop.vertices[(i + 1) % loop.vertices.length]!]),
-    );
+    return polygon
+        .getLoops()
+        .flatMap((loop) =>
+            loop
+                .getVertices()
+                .map((v, i): [Vertex2D, Vertex2D] => [v, loop.getVertices()[(i + 1) % loop.getVertices().length]!]),
+        );
 }
 
 function areaOf(polygon: Polygon2D): number {
-    return edgesOf(polygon).reduce((area, [a, b]) => area + (a.x * b.y - b.x * a.y) / 2, 0);
+    return edgesOf(polygon).reduce((area, [a, b]) => area + (a.getX() * b.getY() - b.getX() * a.getY()) / 2, 0);
 }
 
 function contains(polygon: Polygon2D, x: number, y: number): boolean {
     let inside = false;
     for (const [a, b] of edgesOf(polygon)) {
-        if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+        if (
+            a.getY() > y !== b.getY() > y &&
+            x < ((b.getX() - a.getX()) * (y - a.getY())) / (b.getY() - a.getY()) + a.getX()
+        )
+            inside = !inside;
     }
     return inside;
 }
 
 function isNearBorder(polygon: Polygon2D, x: number, y: number): boolean {
     return edgesOf(polygon).some(([a, b]) => {
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy)));
-        return Math.hypot(a.x + t * dx - x, a.y + t * dy - y) < MARGIN;
+        const dx = b.getX() - a.getX();
+        const dy = b.getY() - a.getY();
+        const t = Math.max(0, Math.min(1, ((x - a.getX()) * dx + (y - a.getY()) * dy) / (dx * dx + dy * dy)));
+        return Math.hypot(a.getX() + t * dx - x, a.getY() + t * dy - y) < MARGIN;
     });
 }
 
@@ -132,12 +140,12 @@ function diagonalOf(a: Polygon2D, b: Polygon2D): number {
     let minY = 1e300;
     let maxY = -1e300;
     for (const polygon of [a, b]) {
-        for (const contour of polygon.loops) {
-            for (const v of contour.vertices) {
-                minX = v.x < minX ? v.x : minX;
-                maxX = v.x > maxX ? v.x : maxX;
-                minY = v.y < minY ? v.y : minY;
-                maxY = v.y > maxY ? v.y : maxY;
+        for (const contour of polygon.getLoops()) {
+            for (const v of contour.getVertices()) {
+                minX = v.getX() < minX ? v.getX() : minX;
+                maxX = v.getX() > maxX ? v.getX() : maxX;
+                minY = v.getY() < minY ? v.getY() : minY;
+                maxY = v.getY() > maxY ? v.getY() : maxY;
             }
         }
     }
@@ -146,18 +154,18 @@ function diagonalOf(a: Polygon2D, b: Polygon2D): number {
 
 function distanceToBorder(polygon: Polygon2D, x: number, y: number): number {
     let best = 1e300;
-    for (const contour of polygon.loops) {
-        const n = contour.vertices.length;
+    for (const contour of polygon.getLoops()) {
+        const n = contour.getVertices().length;
         for (let j = 0; j < n; j++) {
-            const a = contour.vertices[j]!;
-            const b = contour.vertices[(j + 1) % n]!;
-            const dx = b.x - a.x;
-            const dy = b.y - a.y;
+            const a = contour.getVertices()[j]!;
+            const b = contour.getVertices()[(j + 1) % n]!;
+            const dx = b.getX() - a.getX();
+            const dy = b.getY() - a.getY();
             const length2 = dx * dx + dy * dy;
-            let t = length2 > 0 ? ((x - a.x) * dx + (y - a.y) * dy) / length2 : 0;
+            let t = length2 > 0 ? ((x - a.getX()) * dx + (y - a.getY()) * dy) / length2 : 0;
             t = t < 0 ? 0 : t > 1 ? 1 : t;
-            const ex = a.x + t * dx - x;
-            const ey = a.y + t * dy - y;
+            const ex = a.getX() + t * dx - x;
+            const ey = a.getY() + t * dy - y;
             const d = Math.sqrt(ex * ex + ey * ey);
             best = d < best ? d : best;
         }
@@ -166,18 +174,18 @@ function distanceToBorder(polygon: Polygon2D, x: number, y: number): number {
 }
 
 function sideOf(a: Vertex2D, b: Vertex2D, c: Vertex2D): number {
-    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    return (b.getX() - a.getX()) * (c.getY() - a.getY()) - (b.getY() - a.getY()) * (c.getX() - a.getX());
 }
 
 // Edges that cross at a point inside both; collinear ones do not count
 function countCrossings(polygon: Polygon2D): number {
     const starts: Vertex2D[] = [];
     const ends: Vertex2D[] = [];
-    for (const contour of polygon.loops) {
-        const n = contour.vertices.length;
+    for (const contour of polygon.getLoops()) {
+        const n = contour.getVertices().length;
         for (let j = 0; j < n; j++) {
-            starts.push(contour.vertices[j]!);
-            ends.push(contour.vertices[(j + 1) % n]!);
+            starts.push(contour.getVertices()[j]!);
+            ends.push(contour.getVertices()[(j + 1) % n]!);
         }
     }
     let crossings = 0;
@@ -189,8 +197,12 @@ function countCrossings(polygon: Polygon2D): number {
             const d = ends[j]!;
             const tolerance =
                 1.0e-12 *
-                Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)) *
-                Math.sqrt((d.x - c.x) * (d.x - c.x) + (d.y - c.y) * (d.y - c.y));
+                Math.sqrt(
+                    (b.getX() - a.getX()) * (b.getX() - a.getX()) + (b.getY() - a.getY()) * (b.getY() - a.getY()),
+                ) *
+                Math.sqrt(
+                    (d.getX() - c.getX()) * (d.getX() - c.getX()) + (d.getY() - c.getY()) * (d.getY() - c.getY()),
+                );
             const s1 = sideOf(c, d, a);
             const s2 = sideOf(c, d, b);
             const s3 = sideOf(a, b, c);
@@ -236,12 +248,12 @@ function checkOperations(clip: Polygon2D, subject: Polygon2D, samples: number, l
     let minY = 1e300;
     let maxY = -1e300;
     for (const polygon of [clip, subject]) {
-        for (const contour of polygon.loops) {
-            for (const v of contour.vertices) {
-                minX = v.x < minX ? v.x : minX;
-                maxX = v.x > maxX ? v.x : maxX;
-                minY = v.y < minY ? v.y : minY;
-                maxY = v.y > maxY ? v.y : maxY;
+        for (const contour of polygon.getLoops()) {
+            for (const v of contour.getVertices()) {
+                minX = v.getX() < minX ? v.getX() : minX;
+                maxX = v.getX() > maxX ? v.getX() : maxX;
+                minY = v.getY() < minY ? v.getY() : minY;
+                maxY = v.getY() > maxY ? v.getY() : maxY;
             }
         }
     }
@@ -546,11 +558,11 @@ describe("WeilerAthertonPolygonClipperTest", () => {
             clipper.unionPolygons(accumulated, piece, joined);
             expect(clipper.isLastClipAbandoned()).toBe(false);
             expect(countCrossings(joined)).toBe(0);
-            accumulated.loops.length = 0;
-            for (const contour of joined.loops) {
+            accumulated.getLoops().length = 0;
+            for (const contour of joined.getLoops()) {
                 accumulated.nextLoop();
-                for (const v of contour.vertices) {
-                    accumulated.addVertex(v.x, v.y);
+                for (const v of contour.getVertices()) {
+                    accumulated.addVertex(v.getX(), v.getY());
                 }
             }
         }
@@ -617,9 +629,9 @@ describe("WeilerAthertonPolygonClipperTest", () => {
         clipper.unionPolygons(a, b, both);
 
         // Assert
-        expect(both.loops.length).toBe(2);
-        expect(both.loops[0]!.vertices.length).toBe(4);
-        expect(both.loops[1]!.vertices.length).toBe(4);
+        expect(both.getLoops().length).toBe(2);
+        expect(both.getLoops()[0]!.getVertices().length).toBe(4);
+        expect(both.getLoops()[1]!.getVertices().length).toBe(4);
         expect(Math.abs(2.0 - areaOf(both))).toBeLessThanOrEqual(1.0e-12);
     });
 

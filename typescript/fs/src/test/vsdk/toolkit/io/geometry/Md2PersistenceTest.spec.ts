@@ -102,15 +102,15 @@ describe("Md2PersistenceTest", () => {
 
         // Assert
         expect(isRead).toBe(true);
-        expect(mesh.numVertices).toBe(365);
-        expect(mesh.texCoords).toHaveLength(2 * 307);
-        expect(mesh.triangles).toHaveLength(2 * 634);
-        expect(mesh.frameVertices).toHaveLength(198);
-        expect(mesh.frameNames).toHaveLength(198);
-        expect(mesh.glCmdVertIndexStrip).toHaveLength(32);
-        expect(mesh.glCmdTexCoordsFan).toHaveLength(208);
-        expect(mesh.skins).toHaveLength(1);
-        expect(mesh.skins![0]).toBe(skin);
+        expect(mesh.getNumVertices()).toBe(365);
+        expect(mesh.getTexCoords()).toHaveLength(2 * 307);
+        expect(mesh.getTriangles()).toHaveLength(2 * 634);
+        expect(mesh.getFrameVertices()).toHaveLength(198);
+        expect(mesh.getFrameNames()).toHaveLength(198);
+        expect(mesh.getGlCmdVertIndexStrip()).toHaveLength(32);
+        expect(mesh.getGlCmdTexCoordsFan()).toHaveLength(208);
+        expect(mesh.getSkins()).toHaveLength(1);
+        expect(mesh.getSkins()![0]).toBe(skin);
     });
 
     it("given_sampleModel_when_readingMonitored_then_reportsEachFieldOnce", () => {
@@ -131,14 +131,14 @@ describe("Md2PersistenceTest", () => {
         const reads = new Map<string, number>();
         const labels = new Map<string, number>();
         for (const e of events) {
-            if (e.operation === PersistenceOperation.READ) {
-                reads.set(e.dataType, (reads.get(e.dataType) ?? 0) + 1);
-            } else if (e.operation === PersistenceOperation.LABEL_START) {
-                labels.set(e.labelName!, (labels.get(e.labelName!) ?? 0) + 1);
+            if (e.getOperation() === PersistenceOperation.READ) {
+                reads.set(e.getDataType(), (reads.get(e.getDataType()) ?? 0) + 1);
+            } else if (e.getOperation() === PersistenceOperation.LABEL_START) {
+                labels.set(e.getLabelName()!, (labels.get(e.getLabelName()!) ?? 0) + 1);
             }
         }
-        const commands = mesh.glCmdVertIndexStrip.length + mesh.glCmdVertIndexFan.length;
-        const commandVertices = [...mesh.glCmdVertIndexStrip, ...mesh.glCmdVertIndexFan].reduce(
+        const commands = mesh.getGlCmdVertIndexStrip().length + mesh.getGlCmdVertIndexFan().length;
+        const commandVertices = [...mesh.getGlCmdVertIndexStrip(), ...mesh.getGlCmdVertIndexFan()].reduce(
             (sum, c) => sum + c.length,
             0,
         );
@@ -170,10 +170,10 @@ describe("Md2PersistenceTest", () => {
             glCommands: 1,
             glCommand: commands + 1,
         });
-        expect(events.filter((e) => e.operation === PersistenceOperation.SEEK)).toHaveLength(6);
-        expect(events.some((e) => e.error !== null || e.operation === PersistenceOperation.SKIP)).toBe(false);
-        expect(events[events.length - 1]!.operation).toBe(PersistenceOperation.CLOSE);
-        expect(events[events.length - 1]!.offset).toBe(320236);
+        expect(events.filter((e) => e.getOperation() === PersistenceOperation.SEEK)).toHaveLength(6);
+        expect(events.some((e) => e.getError() !== null || e.getOperation() === PersistenceOperation.SKIP)).toBe(false);
+        expect(events[events.length - 1]!.getOperation()).toBe(PersistenceOperation.CLOSE);
+        expect(events[events.length - 1]!.getOffset()).toBe(320236);
     });
 
     it("given_smallModel_when_readingMonitored_then_labelsNestEachPart", () => {
@@ -181,11 +181,16 @@ describe("Md2PersistenceTest", () => {
         const labels: string[] = [];
         const depths = new Map<number, number>();
         const source = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(smallModel(1)), (e) => {
-            if (e.operation === PersistenceOperation.LABEL_START) {
-                const depth = e.parentLabelId < 0 ? 0 : depths.get(e.parentLabelId)! + 1;
-                depths.set(e.labelId, depth);
+            if (e.getOperation() === PersistenceOperation.LABEL_START) {
+                const depth = e.getParentLabelId() < 0 ? 0 : depths.get(e.getParentLabelId())! + 1;
+                depths.set(e.getLabelId(), depth);
                 labels.push(
-                    "  ".repeat(depth) + String(e.labelName) + ":" + String(e.labelType) + "@" + String(e.offset),
+                    "  ".repeat(depth) +
+                        String(e.getLabelName()) +
+                        ":" +
+                        String(e.getLabelType()) +
+                        "@" +
+                        String(e.getOffset()),
                 );
             }
         });
@@ -228,20 +233,20 @@ describe("Md2PersistenceTest", () => {
         const mesh = read(model, null);
 
         // Assert
-        expect(mesh.skinNames).toEqual(["models/skin.pcx"]);
-        expect(Array.from(mesh.texCoords!)).toEqual([-0.25, 0.5, 1, 2]);
-        expect(mesh.triangles).toEqual([
+        expect(mesh.getSkinNames()).toEqual(["models/skin.pcx"]);
+        expect(Array.from(mesh.getTexCoords()!)).toEqual([-0.25, 0.5, 1, 2]);
+        expect(mesh.getTriangles()).toEqual([
             [0, 1, 65535],
             [1, 0, 1],
         ]);
-        expect(mesh.frameNames).toEqual(["stand01"]);
-        expect(Array.from(mesh.frameVertices[0]!)).toEqual([11, 4, 126.5, 10, 0, -1]);
-        expect(Array.from(mesh.frameNormalIndices[0]!)).toEqual([7, 161]);
-        expect(Array.from(mesh.glCmdTexCoordsStrip[0]!)).toEqual([0.25, 0.5, 0.75, 1]);
-        expect(Array.from(mesh.glCmdVertIndexStrip[0]!)).toEqual([0, 1]);
-        expect(Array.from(mesh.glCmdVertIndexFan[0]!)).toEqual([1]);
-        expect(mesh.skins).toHaveLength(1);
-        expect(mesh.skins![0]).toBeUndefined();
+        expect(mesh.getFrameNames()).toEqual(["stand01"]);
+        expect(Array.from(mesh.getFrameVertices()[0]!)).toEqual([11, 4, 126.5, 10, 0, -1]);
+        expect(Array.from(mesh.getFrameNormalIndices()[0]!)).toEqual([7, 161]);
+        expect(Array.from(mesh.getGlCmdTexCoordsStrip()[0]!)).toEqual([0.25, 0.5, 0.75, 1]);
+        expect(Array.from(mesh.getGlCmdVertIndexStrip()[0]!)).toEqual([0, 1]);
+        expect(Array.from(mesh.getGlCmdVertIndexFan()[0]!)).toEqual([1]);
+        expect(mesh.getSkins()).toHaveLength(1);
+        expect(mesh.getSkins()![0]).toBeUndefined();
     });
 
     it("given_otherFiles_when_reading_then_answersFalse", () => {

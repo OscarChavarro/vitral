@@ -176,13 +176,13 @@ export class _MgfVertexFaceEntitySupport {
         for (i = 0; i < numberOfVertices; i++) {
             v2d[i] = _MgfVertexFaceEntitySupport.vectorProject(points[i]!, index);
         }
-        p = new Vector2Dd(v2d[3]!.x - v2d[2]!.x, v2d[3]!.y - v2d[2]!.y);
-        c = new Vector2Dd(v2d[0]!.x - v2d[3]!.x, v2d[0]!.y - v2d[3]!.y);
-        const sign = p.x * c.y > c.x * p.y ? 1 : -1;
+        p = new Vector2Dd(v2d[3]!.x() - v2d[2]!.x(), v2d[3]!.y() - v2d[2]!.y());
+        c = new Vector2Dd(v2d[0]!.x() - v2d[3]!.x(), v2d[0]!.y() - v2d[3]!.y());
+        const sign = p.x() * c.y() > c.x() * p.y() ? 1 : -1;
         for (i = 1; i < numberOfVertices; i++) {
-            p = new Vector2Dd(c.x, c.y);
-            c = new Vector2Dd(v2d[i]!.x - v2d[i - 1]!.x, v2d[i]!.y - v2d[i - 1]!.y);
-            if ((p.x * c.y > c.x * p.y ? 1 : -1) !== sign) {
+            p = new Vector2Dd(c.x(), c.y());
+            c = new Vector2Dd(v2d[i]!.x() - v2d[i - 1]!.x(), v2d[i]!.y() - v2d[i - 1]!.y());
+            if ((p.x() * c.y() > c.x() * p.y() ? 1 : -1) !== sign) {
                 return false;
             }
         }
@@ -200,12 +200,12 @@ export class _MgfVertexFaceEntitySupport {
         epsilon: number,
     ): boolean {
         // From Graphics Gems I, Didier Badouel, An Efficient Ray-Polygon Intersection, p390
-        const u0 = p.x - p1.x;
-        const v0 = p.y - p1.y;
-        const u1 = p2.x - p1.x;
-        const v1 = p2.y - p1.y;
-        const u2 = p3.x - p1.x;
-        const v2 = p3.y - p1.y;
+        const u0 = p.x() - p1.x();
+        const v0 = p.y() - p1.y();
+        const u1 = p2.x() - p1.x();
+        const v1 = p2.y() - p1.y();
+        const u2 = p3.x() - p1.x();
+        const v2 = p3.y() - p1.y();
         let a = 10.0;
         let b = 10.0; // Values large enough so the result would be false
         if (Math.abs(u1) < epsilon) {
@@ -246,20 +246,20 @@ export class _MgfVertexFaceEntitySupport {
         let c: number;
         let coLinear = false;
         // From Graphics Gems II, Mukesh Prasad, Intersection of Line Segments, p7
-        let du = Math.abs(p2.x - p1.x);
-        let dv = Math.abs(p2.y - p1.y);
+        let du = Math.abs(p2.x() - p1.x());
+        let dv = Math.abs(p2.y() - p1.y());
         if (du > epsilon || dv > epsilon) {
             if (dv > du) {
                 a = 1.0;
-                b = -(p2.x - p1.x) / (p2.y - p1.y);
-                c = -(p1.x + b * p1.y);
+                b = -(p2.x() - p1.x()) / (p2.y() - p1.y());
+                c = -(p1.x() + b * p1.y());
             } else {
-                a = -(p2.y - p1.y) / (p2.x - p1.x);
+                a = -(p2.y() - p1.y()) / (p2.x() - p1.x());
                 b = 1.0;
-                c = -(a * p1.x + p1.y);
+                c = -(a * p1.x() + p1.y());
             }
-            const r3 = a * p3.x + b * p3.y + c;
-            const r4 = a * p4.x + b * p4.y + c;
+            const r3 = a * p3.x() + b * p3.y() + c;
+            const r4 = a * p4.x() + b * p4.y() + c;
             if (Math.abs(r3) < epsilon && Math.abs(r4) < epsilon) {
                 coLinear = true;
             } else if ((r3 > -epsilon && r4 > -epsilon) || (r3 < epsilon && r4 < epsilon)) {
@@ -267,20 +267,20 @@ export class _MgfVertexFaceEntitySupport {
             }
         }
         if (!coLinear) {
-            du = Math.abs(p4.x - p3.x);
-            dv = Math.abs(p4.y - p3.y);
+            du = Math.abs(p4.x() - p3.x());
+            dv = Math.abs(p4.y() - p3.y());
             if (du > epsilon || dv > epsilon) {
                 if (dv > du) {
                     a = 1.0;
-                    b = -(p4.x - p3.x) / (p4.y - p3.y);
-                    c = -(p3.x + b * p3.y);
+                    b = -(p4.x() - p3.x()) / (p4.y() - p3.y());
+                    c = -(p3.x() + b * p3.y());
                 } else {
-                    a = -(p4.y - p3.y) / (p4.x - p3.x);
+                    a = -(p4.y() - p3.y()) / (p4.x() - p3.x());
                     b = 1.0;
-                    c = -(a * p3.x + p3.y);
+                    c = -(a * p3.x() + p3.y());
                 }
-                const r1 = a * p1.x + b * p1.y + c;
-                const r2 = a * p2.x + b * p2.y + c;
+                const r1 = a * p1.x() + b * p1.y() + c;
+                const r2 = a * p2.x() + b * p2.y() + c;
                 if (Math.abs(r1) < epsilon && Math.abs(r2) < epsilon) {
                     coLinear = true;
                 } else if ((r1 > -epsilon && r2 > -epsilon) || (r1 < epsilon && r2 < epsilon)) {

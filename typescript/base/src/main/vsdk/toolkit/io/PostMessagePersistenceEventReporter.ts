@@ -23,7 +23,7 @@ export class PostMessagePersistenceEventReporter {
     private pending: PersistenceEventData[] = [];
 
     /** The sink to give to a `MonitoredPersistenceElement`. */
-    public readonly sink: PersistenceEventSink = (event) => {
+    private readonly sink: PersistenceEventSink = (event) => {
         this.pending.push(event.toJsonObject());
         if (this.pending.length >= this.batchSize) {
             this.flush();
@@ -58,5 +58,9 @@ export class PostMessagePersistenceEventReporter {
     /** The events of a posted message. */
     public static eventsOf(message: PersistenceEventBatchMessage): PersistenceEvent[] {
         return message.events.map((data) => PersistenceEvent.fromJsonObject(data));
+    }
+
+    public getSink(): PersistenceEventSink {
+        return this.sink;
     }
 }

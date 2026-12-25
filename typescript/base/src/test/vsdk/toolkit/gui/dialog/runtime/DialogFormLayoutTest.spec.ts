@@ -29,7 +29,7 @@ describe("DialogFormLayoutTest", () => {
         const leaves = DialogFormLayout.flattenFormElements(dialog);
 
         // Assert
-        expect(leaves.map((e) => e.id)).toEqual(["name", "ok", "cancel", "path"]);
+        expect(leaves.map((e) => e.getId())).toEqual(["name", "ok", "cancel", "path"]);
     });
 
     it("given_unsupportedElement_when_flattened_then_throws", () => {

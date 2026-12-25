@@ -24,12 +24,24 @@ export class _StepEntity {
     public static readonly COMPLEX_NAME = "**COMPLEX**";
 
     public constructor(
-        public readonly id: number,
-        public readonly name: string,
-        public readonly params: readonly string[],
+        private readonly id: number,
+        private readonly name: string,
+        private readonly params: readonly string[],
     ) {}
 
     public toString(): string {
         return "#" + this.id + "=" + this.name + "[" + this.params.join(", ") + "]";
+    }
+
+    public getId(): number {
+        return this.id;
+    }
+
+    public getName(): string {
+        return this.name;
+    }
+
+    public getParams(): readonly string[] {
+        return this.params;
     }
 }

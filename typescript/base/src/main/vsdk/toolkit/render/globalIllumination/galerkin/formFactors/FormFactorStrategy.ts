@@ -151,7 +151,7 @@ export class FormFactorStrategy {
             if (topTransform !== null) {
                 node = topTransform.transformPoint(node);
             }
-            x[k] = element.getFace().uniformPointAt(node.x, node.y);
+            x[k] = element.getFace().uniformPointAt(node.x(), node.y());
         }
     }
 
@@ -203,7 +203,7 @@ export class FormFactorStrategy {
         let visibilityFactor: number;
         if (shadowGeometryList === null || shadowGeometryList.size() === 0) {
             visibilityFactor = 1.0;
-        } else if (galerkinState.multiResolutionVisibility === 0) {
+        } else if (galerkinState.getMultiResolutionVisibility() === 0) {
             const h = FormFactorStrategy.shadowTestDiscretization(
                 ray,
                 shadowGeometryList,
@@ -234,7 +234,8 @@ export class FormFactorStrategy {
             const minimumFeatureSize =
                 2.0 *
                 globalThis.Math.sqrt(
-                    (galerkinState.getRadiometry().getTotalArea() * galerkinState.relMinElemArea) / globalThis.Math.PI,
+                    (galerkinState.getRadiometry().getTotalArea() * galerkinState.getRelMinElemArea()) /
+                        globalThis.Math.PI,
                 );
             visibilityFactor = FormFactorClusteredStrategy.geomListMultiResolutionVisibility(
                 shadowGeometryList,
@@ -437,12 +438,12 @@ export class FormFactorStrategy {
                     (receiverCubatureRule.getNumberOfNodes() * sourceCubatureRule.getNumberOfNodes()),
             ),
         );
-        if (galerkinState.exactVisibility !== 0 && geometryShadowList !== null && link.getVisibility() === 255) {
+        if (galerkinState.getExactVisibility() !== 0 && geometryShadowList !== null && link.getVisibility() === 255) {
             link.setVisibility(254);
         }
 
         if (
-            galerkinState.clusteringStrategy === GalerkinClusteringStrategy.ISOTROPIC &&
+            galerkinState.getClusteringStrategy() === GalerkinClusteringStrategy.ISOTROPIC &&
             (receiverElement.isCluster() || sourceElement.isCluster())
         ) {
             link.setDeltaK(maximumKernelValue * sourceElement.getArea());
@@ -512,7 +513,7 @@ export class FormFactorStrategy {
             : GalerkinBasis.basisForVertexCount(sourceElement.getFace().getNumberOfVertices());
 
         const sourceRadiance =
-            galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL
+            galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL
                 ? (sourceElement.getUnShotRadiance() as ColorRgbMutable[])
                 : (sourceElement.getRadiance() as ColorRgbMutable[]);
 
@@ -605,7 +606,7 @@ export class FormFactorStrategy {
                     alpha < twoPatchesInteraction.getNumberOfBasisFunctionsOnReceiver() && receiverBasis !== null;
                     alpha++
                 ) {
-                    receiverPhi[alpha]![k] = receiverBasis.function[alpha]!(
+                    receiverPhi[alpha]![k] = receiverBasis.getFunction(alpha)(
                         receiverCubatureRule.getU(k),
                         receiverCubatureRule.getV(k),
                     );
@@ -625,7 +626,10 @@ export class FormFactorStrategy {
                 }
             } else {
                 for (let l = 0; l < sourceCubatureRule.getNumberOfNodes() && sourceBasis !== null; l++) {
-                    sourcePhi[l] = sourceBasis.function[beta]!(sourceCubatureRule.getU(l), sourceCubatureRule.getV(l));
+                    sourcePhi[l] = sourceBasis.getFunction(beta)(
+                        sourceCubatureRule.getU(l),
+                        sourceCubatureRule.getV(l),
+                    );
                 }
             }
 

@@ -27,10 +27,10 @@ describe("Matrix2x2Test", () => {
         const q = g.transformPoint(new Vector2Dd(0.6, 0.1));
 
         // Assert
-        expect(p.x).toBe(1.0);
-        expect(p.y).toBe(0.5);
-        expect(q.x).toBe(0.3 * 0.6 + 0.7 * 0.1 + 0.2);
-        expect(q.y).toBe(1.1 * 0.6 + 1.3 * 0.1 + 0.9);
+        expect(p.x()).toBe(1.0);
+        expect(p.y()).toBe(0.5);
+        expect(q.x()).toBe(0.3 * 0.6 + 0.7 * 0.1 + 0.2);
+        expect(q.y()).toBe(1.1 * 0.6 + 1.3 * 0.1 + 0.9);
     });
     it("multiply composes", () => {
         // 1. Arrange
@@ -44,8 +44,8 @@ describe("Matrix2x2Test", () => {
         const product = new Matrix2x2().multiply(a);
 
         // Assert
-        expect(composed.x).toBe(stepwise.x);
-        expect(composed.y).toBe(stepwise.y);
+        expect(composed.x()).toBe(stepwise.x());
+        expect(composed.y()).toBe(stepwise.y());
         expect(product.equals(a)).toBe(true);
     });
 });

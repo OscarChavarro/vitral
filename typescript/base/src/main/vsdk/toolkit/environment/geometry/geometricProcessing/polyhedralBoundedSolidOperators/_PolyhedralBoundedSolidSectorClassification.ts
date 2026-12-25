@@ -23,12 +23,52 @@ export class _PolyhedralBoundedSolidSectorClassification extends _PolyhedralBoun
     public static readonly CROSSING_EDGE = 30;
     public static readonly UNDEFINED = 40;
 
-    public sector!: _PolyhedralBoundedSolidHalfEdge;
-    public classification = 0;
+    private sector!: _PolyhedralBoundedSolidHalfEdge;
+    private classification = 0;
 
     // Following attributes are not taken from [MANT1988], and all operations
     // on them are fine tunning options aditional to original algorithm.
-    public isWide = false;
-    public position!: Vector3Dd;
-    public situation = _PolyhedralBoundedSolidSectorClassification.UNDEFINED;
+    private wide = false;
+    private position!: Vector3Dd;
+    private situation = _PolyhedralBoundedSolidSectorClassification.UNDEFINED;
+
+    public getSector(): _PolyhedralBoundedSolidHalfEdge {
+        return this.sector;
+    }
+
+    public setSector(value: _PolyhedralBoundedSolidHalfEdge): void {
+        this.sector = value;
+    }
+
+    public getClassification(): number {
+        return this.classification;
+    }
+
+    public setClassification(value: number): void {
+        this.classification = value;
+    }
+
+    public isWide(): boolean {
+        return this.wide;
+    }
+
+    public setWide(value: boolean): void {
+        this.wide = value;
+    }
+
+    public getPosition(): Vector3Dd {
+        return this.position;
+    }
+
+    public setPosition(value: Vector3Dd): void {
+        this.position = value;
+    }
+
+    public getSituation(): number {
+        return this.situation;
+    }
+
+    public setSituation(value: number): void {
+        this.situation = value;
+    }
 }

@@ -51,7 +51,7 @@ export class _StepTopologyEmitter {
     public constructor(buffer: _StepEntityBuffer, geometry: _StepGeometryEmitter, lengthUnit: StepLengthUnit) {
         this.buffer = buffer;
         this.geometry = geometry;
-        this.scale = lengthUnit.metreScale;
+        this.scale = lengthUnit.getMetreScale();
         this.vertexPointByVertexId = new Map();
         this.cartesianPointByVertexId = new Map();
         this.edgeCurveByEdgeId = new Map();
@@ -83,13 +83,13 @@ export class _StepTopologyEmitter {
         for (i = 0; i < solid.getVerticesList().size(); i++) {
             const v = solid.getVerticesList().get(i)!;
             const cpId = this.geometry.emitCartesianPoint(
-                v.position.x() * this.scale,
-                v.position.y() * this.scale,
-                v.position.z() * this.scale,
+                v.getPosition().x() * this.scale,
+                v.getPosition().y() * this.scale,
+                v.getPosition().z() * this.scale,
             );
             const vpId = this.geometry.emitVertexPoint(cpId);
-            this.cartesianPointByVertexId.set(v.id, cpId);
-            this.vertexPointByVertexId.set(v.id, vpId);
+            this.cartesianPointByVertexId.set(v.getId(), cpId);
+            this.vertexPointByVertexId.set(v.getId(), vpId);
         }
     }
 
@@ -97,33 +97,33 @@ export class _StepTopologyEmitter {
         let i: number;
         for (i = 0; i < solid.getEdgesList().size(); i++) {
             const edge = solid.getEdgesList().get(i)!;
-            this.edgeCurveByEdgeId.set(edge.id, this.emitEdgeCurve(edge));
+            this.edgeCurveByEdgeId.set(edge.getId(), this.emitEdgeCurve(edge));
         }
     }
 
     private emitEdgeCurve(edge: _PolyhedralBoundedSolidEdge): number {
-        const rightHe = edge.rightHalf;
-        const leftHe = edge.leftHalf;
+        const rightHe = edge.getRightHalf();
+        const leftHe = edge.getLeftHalf();
         if (rightHe === null || leftHe === null) {
             throw new IllegalStateException(
-                "Edge " + edge.id + " has a missing half-edge; " + "solid topology is not manifold.",
+                "Edge " + edge.getId() + " has a missing half-edge; " + "solid topology is not manifold.",
             );
         }
 
-        const startVertex = rightHe.startingVertex;
-        const endVertex = leftHe.startingVertex;
-        const start = startVertex.position;
-        const end = endVertex.position;
+        const startVertex = rightHe.getStartingVertex();
+        const endVertex = leftHe.getStartingVertex();
+        const start = startVertex.getPosition();
+        const end = endVertex.getPosition();
         const delta = end.subtract(start);
         const length = delta.length();
         if (length <= 0.0) {
             throw new IllegalStateException(
                 "Edge " +
-                    edge.id +
+                    edge.getId() +
                     " has zero length between vertices " +
-                    startVertex.id +
+                    startVertex.getId() +
                     " and " +
-                    endVertex.id +
+                    endVertex.getId() +
                     ".",
             );
         }
@@ -132,12 +132,12 @@ export class _StepTopologyEmitter {
         const directionId = this.geometry.emitDirection(direction.x(), direction.y(), direction.z());
         const vectorId = this.geometry.emitVector(directionId, length * this.scale);
         const lineId = this.geometry.emitLine(
-            _StepTopologyEmitter.unbox(this.cartesianPointByVertexId.get(startVertex.id)),
+            _StepTopologyEmitter.unbox(this.cartesianPointByVertexId.get(startVertex.getId())),
             vectorId,
         );
 
-        const vpStart = _StepTopologyEmitter.unbox(this.vertexPointByVertexId.get(startVertex.id));
-        const vpEnd = _StepTopologyEmitter.unbox(this.vertexPointByVertexId.get(endVertex.id));
+        const vpStart = _StepTopologyEmitter.unbox(this.vertexPointByVertexId.get(startVertex.getId()));
+        const vpEnd = _StepTopologyEmitter.unbox(this.vertexPointByVertexId.get(endVertex.getId()));
 
         const id = this.buffer.nextId();
         this.buffer.appendEntity(id, "EDGE_CURVE('',#" + vpStart + ",#" + vpEnd + ",#" + lineId + ",.T.)");
@@ -158,7 +158,7 @@ export class _StepTopologyEmitter {
         const plane = face.getContainingPlane();
         if (plane === null) {
             throw new IllegalStateException(
-                "Face " + face.id + " has no containing plane; " + "geometry is degenerate.",
+                "Face " + face.getId() + " has no containing plane; " + "geometry is degenerate.",
             );
         }
         const normal = plane.getNormal().normalized();
@@ -177,8 +177,8 @@ export class _StepTopologyEmitter {
 
         const boundIds: number[] = [];
         let i: number;
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            const loop = face.boundariesList.get(i)!;
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop = face.getBoundariesList().get(i)!;
             const edgeLoopId = this.emitEdgeLoop(loop);
             const boundId = this.buffer.nextId();
             if (i === 0) {
@@ -195,17 +195,17 @@ export class _StepTopologyEmitter {
     }
 
     private emitEdgeLoop(loop: _PolyhedralBoundedSolidLoop): number {
-        if (loop.boundaryStartHalfEdge === null) {
-            throw new IllegalStateException("Loop without starting half-edge in face " + loop.parentFace.id);
+        if (loop.getBoundaryStartHalfEdge() === null) {
+            throw new IllegalStateException("Loop without starting half-edge in face " + loop.getParentFace().getId());
         }
         const orientedEdgeIds: number[] = [];
-        const start = loop.boundaryStartHalfEdge;
+        const start = loop.getBoundaryStartHalfEdge()!;
         let he: _PolyhedralBoundedSolidHalfEdge | null = start;
         do {
             orientedEdgeIds.push(this.emitOrientedEdge(he));
             he = he.next();
             if (he === null) {
-                throw new IllegalStateException("Open loop detected in face " + loop.parentFace.id);
+                throw new IllegalStateException("Open loop detected in face " + loop.getParentFace().getId());
             }
         } while (he !== start);
 
@@ -215,14 +215,14 @@ export class _StepTopologyEmitter {
     }
 
     private emitOrientedEdge(he: _PolyhedralBoundedSolidHalfEdge): number {
-        if (he.parentEdge === null) {
-            throw new IllegalStateException("Half-edge " + he.id + " has no parent edge.");
+        if (he.getParentEdge() === null) {
+            throw new IllegalStateException("Half-edge " + he.getId() + " has no parent edge.");
         }
-        const ecId = this.edgeCurveByEdgeId.get(he.parentEdge.id);
+        const ecId = this.edgeCurveByEdgeId.get(he.getParentEdge()!.getId());
         if (ecId === undefined) {
-            throw new IllegalStateException("Edge " + he.parentEdge.id + " was not emitted as EDGE_CURVE.");
+            throw new IllegalStateException("Edge " + he.getParentEdge()!.getId() + " was not emitted as EDGE_CURVE.");
         }
-        const orientation = he === he.parentEdge.rightHalf ? ".T." : ".F.";
+        const orientation = he === he.getParentEdge()!.getRightHalf() ? ".T." : ".F.";
         const id = this.buffer.nextId();
         this.buffer.appendEntity(id, "ORIENTED_EDGE('',*,*,#" + ecId + "," + orientation + ")");
         return id;
@@ -243,8 +243,8 @@ export class _StepTopologyEmitter {
     //=================================================================
 
     private static chooseFaceAnchor(face: _PolyhedralBoundedSolidFace): Vector3Dd {
-        const outer = face.boundariesList.get(0)!;
-        return outer.boundaryStartHalfEdge!.startingVertex.position;
+        const outer = face.getBoundariesList().get(0)!;
+        return outer.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
     }
 
     private static chooseReferenceX(normal: Vector3Dd): Vector3Dd {

@@ -15,9 +15,9 @@ the constructor below for the same reason: the snapshot is posted from one
 place and read from another, and neither may see the other's later edits.
 */
 export class PlaneSnapshot {
-    public readonly plane: InfinitePlane;
-    public readonly point: Vector3Dd;
-    public readonly normal: Vector3Dd;
+    private readonly plane: InfinitePlane;
+    private readonly point: Vector3Dd;
+    private readonly normal: Vector3Dd;
 
     public constructor(plane: InfinitePlane | null, point: Vector3Dd | null, normal: Vector3Dd | null) {
         if (plane === null) {
@@ -32,6 +32,18 @@ export class PlaneSnapshot {
         this.plane = new InfinitePlane(plane);
         this.point = new Vector3Dd(point);
         this.normal = normal.normalized();
+    }
+
+    public getPlane(): InfinitePlane {
+        return this.plane;
+    }
+
+    public getPoint(): Vector3Dd {
+        return this.point;
+    }
+
+    public getNormal(): Vector3Dd {
+        return this.normal;
     }
 }
 
@@ -122,9 +134,9 @@ export class InfinitePlaneGizmo extends Gizmo {
             return null;
         }
 
-        this.currentPlane = new InfinitePlane(snap.plane);
-        this.currentPoint = new Vector3Dd(snap.point);
-        this.currentNormal = snap.normal.normalized();
+        this.currentPlane = new InfinitePlane(snap.getPlane());
+        this.currentPoint = new Vector3Dd(snap.getPoint());
+        this.currentNormal = snap.getNormal().normalized();
         return snap;
     }
 

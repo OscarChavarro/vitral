@@ -1,7 +1,7 @@
 /** Per-worker solid-texture counters, represented exactly as Java longs. */
 export class SolidTextureStatistics {
-    public callsToNoise = 0n;
-    public callsToDNoise = 0n;
+    private callsToNoise = 0n;
+    private callsToDNoise = 0n;
     public constructor(partsPerThread: readonly SolidTextureStatistics[] | null = null) {
         this.reset();
         if (partsPerThread !== null)
@@ -13,5 +13,21 @@ export class SolidTextureStatistics {
     public reset(): void {
         this.callsToNoise = 0n;
         this.callsToDNoise = 0n;
+    }
+
+    public getCallsToNoise(): bigint {
+        return this.callsToNoise;
+    }
+
+    public setCallsToNoise(value: bigint): void {
+        this.callsToNoise = value;
+    }
+
+    public getCallsToDNoise(): bigint {
+        return this.callsToDNoise;
+    }
+
+    public setCallsToDNoise(value: bigint): void {
+        this.callsToDNoise = value;
     }
 }

@@ -55,7 +55,7 @@ export class RayGizmoInteractionTechniques {
             return false;
         }
         this.active = this.gizmo.isVisible();
-        if (this.isActivationKey(event) || event.keycode === KeyEvent.KEY_NUM5) {
+        if (this.isActivationKey(event) || event.getKeycode() === KeyEvent.KEY_NUM5) {
             this.setActive(!this.active);
             return true;
         }
@@ -94,7 +94,7 @@ export class RayGizmoInteractionTechniques {
         const step: number = RayGizmoInteractionTechniques.ORIGIN_STEP;
         const angleStep: number = RayGizmoInteractionTechniques.ANGLE_STEP_DEGREES;
 
-        switch (event.keycode) {
+        switch (event.getKeycode()) {
             case KeyEvent.KEY_NUM4:
                 this.origin = this.origin.add(new Vector3Dd(-step, 0, 0));
                 return true;
@@ -140,7 +140,7 @@ export class RayGizmoInteractionTechniques {
 
     private isActivationKey(event: KeyEvent): boolean {
         for (const key of this.activationKeys) {
-            if (event.keycode === key) {
+            if (event.getKeycode() === key) {
                 return true;
             }
         }

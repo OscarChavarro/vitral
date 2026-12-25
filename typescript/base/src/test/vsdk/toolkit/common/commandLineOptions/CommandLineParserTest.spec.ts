@@ -182,8 +182,8 @@ describe("CommandLineParserTest", () => {
         expect(general.getCameraPosition().getValue().x()).toBe(1.0);
         expect(general.getCameraPosition().getValue().y()).toBe(-2.5);
         expect(general.getCameraPosition().getValue().z()).toBe(300.0);
-        expect(general.getWhitePoint().getValue().x).toBe(0.31);
-        expect(general.getWhitePoint().getValue().y).toBe(0.33);
+        expect(general.getWhitePoint().getValue().x()).toBe(0.31);
+        expect(general.getWhitePoint().getValue().y()).toBe(0.33);
         expect(general.getOutput().getValue()).toBe("out.png");
         expect(general.getSeed().getValue()).toBe(-7n);
         expect(result.getOperandCount()).toBe(1);
@@ -582,13 +582,13 @@ describe("CommandLineParserTest", () => {
 
         // Assert
         expect(oneResult.getStatus()).toBe(CommandLineParseResult.OK);
-        expect(oneValue.warp.getValue().x).toBe(5.0);
-        expect(oneValue.warp.getValue().y).toBe(1.0);
+        expect(oneValue.warp.getValue().x()).toBe(5.0);
+        expect(oneValue.warp.getValue().y()).toBe(1.0);
         expect(oneValue.turbo.getValue()).toBe(200);
         expect(oneValue.skill.getValue()).toBe(4);
         expect(allResult.getStatus()).toBe(CommandLineParseResult.OK);
         expect(allValues.turbo.getValue()).toBe(-50);
-        expect(allValues.warp.getValue().y).toBe(-3.0);
+        expect(allValues.warp.getValue().y()).toBe(-3.0);
         expect(allResult.getOperandCount()).toBe(1);
         expect(endResult.getStatus()).toBe(CommandLineParseResult.OK);
         expect(atTheEnd.turbo.getValue()).toBe(200);

@@ -75,8 +75,8 @@ describe("TriangleMeshGroupTest", () => {
             expect(hit0.getTriangleIndex() >= 0, "ray " + k).toBe(found0);
             if (found0) {
                 hits++;
-                expectVectorEq(hit0.point, hit1.point, "ray " + k);
-                expectVectorEq(hit0.normal, hit1.normal, "ray " + k);
+                expectVectorEq(hit0.getPoint(), hit1.getPoint(), "ray " + k);
+                expectVectorEq(hit0.getNormal(), hit1.getNormal(), "ray " + k);
             }
         }
 

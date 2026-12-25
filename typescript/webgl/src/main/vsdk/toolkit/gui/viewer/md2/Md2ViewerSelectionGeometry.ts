@@ -28,35 +28,35 @@ export class Md2ViewerSelectionGeometry {
     private static readonly MIN_NORMAL_LENGTH = 1.0e-9;
 
     private constructor(
-        public readonly triangles: Float32Array,
-        public readonly edges: Float32Array,
-        public readonly corners: readonly Md2ViewerCornerLabel[],
-        public readonly description: string,
-        public readonly center: Vector3Dd,
+        private readonly triangles: Float32Array,
+        private readonly edges: Float32Array,
+        private readonly corners: readonly Md2ViewerCornerLabel[],
+        private readonly description: string,
+        private readonly center: Vector3Dd,
         /**
         The unit vector the selection faces, from its center toward a viewer
         that sees its outer side; null when its triangles have no area.
         */
-        public readonly normal: Vector3Dd | null,
+        private readonly normal: Vector3Dd | null,
     ) {}
 
     /** @return the geometry of the selection in the current pose, or null when the model has no frames */
     public static build(mesh: Md2Mesh, selection: Md2ViewerSelection): Md2ViewerSelectionGeometry | null {
-        if (mesh.frameVertices.length === 0 || mesh.frameNormalIndices.length === 0) {
+        if (mesh.getFrameVertices().length === 0 || mesh.getFrameNormalIndices().length === 0) {
             return null;
         }
         const pose = Md2ViewerSelectionGeometry.pose(mesh);
-        return selection.kind === "triangle"
+        return selection.getKind() === "triangle"
             ? Md2ViewerSelectionGeometry.triangle(mesh, selection, pose)
             : Md2ViewerSelectionGeometry.command(mesh, selection, pose);
     }
 
     /** Which strip or fan an OpenGL command is: its kind and its index in the list of that kind. */
     public static commandList(mesh: Md2Mesh, command: number): { strip: boolean; index: number } {
-        const strip = mesh.glCmdIsStrip[command]!;
+        const strip = mesh.getGlCmdIsStrip()[command]!;
         let index = 0;
         for (let i = 0; i < command; i++) {
-            if (mesh.glCmdIsStrip[i] === strip) {
+            if (mesh.getGlCmdIsStrip()[i] === strip) {
                 index++;
             }
         }
@@ -70,10 +70,10 @@ export class Md2ViewerSelectionGeometry {
         const t = frames[2]!;
         const f = Math.fround;
         const lerp = (a: number, b: number): number => f(a + f(t * f(b - a)));
-        const from = mesh.frameVertices[frame]!;
-        const to = mesh.frameVertices[nextFrame]!;
-        const fromNormals = mesh.frameNormalIndices[frame]!;
-        const toNormals = mesh.frameNormalIndices[nextFrame]!;
+        const from = mesh.getFrameVertices()[frame]!;
+        const to = mesh.getFrameVertices()[nextFrame]!;
+        const fromNormals = mesh.getFrameNormalIndices()[frame]!;
+        const toNormals = mesh.getFrameNormalIndices()[nextFrame]!;
         return {
             position: (vertex) =>
                 new Vector3Dd(
@@ -94,16 +94,16 @@ export class Md2ViewerSelectionGeometry {
         selection: Md2ViewerSelection,
         pose: Md2ViewerPose,
     ): Md2ViewerSelectionGeometry {
-        const vertices = mesh.triangles![2 * selection.index]!;
-        const texCoords = mesh.triangles![2 * selection.index + 1]!;
+        const vertices = mesh.getTriangles()![2 * selection.getIndex()]!;
+        const texCoords = mesh.getTriangles()![2 * selection.getIndex() + 1]!;
         const corners = vertices.map((vertex, j) => ({
             position: pose.position(vertex),
             text: "v " + String(vertex) + " · t " + String(texCoords[j]),
-            emphasized: j === selection.corner,
+            emphasized: j === selection.getCorner(),
         }));
         const description =
             "triangle " +
-            String(selection.index) +
+            String(selection.getIndex()) +
             " · vertices " +
             vertices.join(", ") +
             " · texture coordinates " +
@@ -116,8 +116,10 @@ export class Md2ViewerSelectionGeometry {
         selection: Md2ViewerSelection,
         pose: Md2ViewerPose,
     ): Md2ViewerSelectionGeometry {
-        const list = Md2ViewerSelectionGeometry.commandList(mesh, selection.index);
-        const indices = Array.from((list.strip ? mesh.glCmdVertIndexStrip : mesh.glCmdVertIndexFan)[list.index]!);
+        const list = Md2ViewerSelectionGeometry.commandList(mesh, selection.getIndex());
+        const indices = Array.from(
+            (list.strip ? mesh.getGlCmdVertIndexStrip() : mesh.getGlCmdVertIndexFan())[list.index]!,
+        );
         const triangles: number[][] = [];
         for (let j = 2; j < indices.length; j++) {
             if (list.strip) {
@@ -138,7 +140,7 @@ export class Md2ViewerSelectionGeometry {
                   }));
         const description =
             "glCommand " +
-            String(selection.index) +
+            String(selection.getIndex()) +
             " · triangle " +
             (list.strip ? "strip" : "fan") +
             " of " +
@@ -197,5 +199,29 @@ export class Md2ViewerSelectionGeometry {
             outward = outward.add(pose.normal(vertex));
         }
         return normal.dotProduct(outward) < 0 ? normal.multiply(-1) : normal;
+    }
+
+    public getTriangles(): Float32Array {
+        return this.triangles;
+    }
+
+    public getEdges(): Float32Array {
+        return this.edges;
+    }
+
+    public getCorners(): readonly Md2ViewerCornerLabel[] {
+        return this.corners;
+    }
+
+    public getDescription(): string {
+        return this.description;
+    }
+
+    public getCenter(): Vector3Dd {
+        return this.center;
+    }
+
+    public getNormal(): Vector3Dd | null {
+        return this.normal;
     }
 }

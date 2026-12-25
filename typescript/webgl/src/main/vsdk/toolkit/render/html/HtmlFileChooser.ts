@@ -20,8 +20,8 @@ export class HtmlFileFilter {
     @param description description of the kind of files, as shown to the user
     */
     public constructor(
-        public readonly suffix: string,
-        public readonly description: string,
+        private readonly suffix: string,
+        private readonly description: string,
     ) {}
 
     /**
@@ -31,6 +31,14 @@ export class HtmlFileFilter {
     public accept(name: string): boolean {
         const i: number = name.lastIndexOf(".");
         return i > 0 && i < name.length - 1 && name.substring(i + 1).toLowerCase() === this.suffix;
+    }
+
+    public getSuffix(): string {
+        return this.suffix;
+    }
+
+    public getDescription(): string {
+        return this.description;
     }
 }
 
@@ -45,9 +53,9 @@ export class HtmlChosenFile {
     @param file local file, or null for a server one
     */
     public constructor(
-        public readonly name: string,
-        public readonly path: string | null,
-        public readonly file: File | null,
+        private readonly name: string,
+        private readonly path: string | null,
+        private readonly file: File | null,
     ) {}
 
     /**
@@ -81,6 +89,18 @@ export class HtmlChosenFile {
     */
     public async readText(): Promise<string> {
         return new TextDecoder().decode(await this.readBytes());
+    }
+
+    public getName(): string {
+        return this.name;
+    }
+
+    public getPath(): string | null {
+        return this.path;
+    }
+
+    public getFile(): File | null {
+        return this.file;
     }
 }
 
@@ -253,7 +273,7 @@ export class HtmlFileChooser {
             for (let i: number = 0; i < this.filters.length; i++) {
                 const option: HTMLOptionElement = document.createElement("option");
                 option.value = String(i);
-                option.textContent = this.filters[i]!.description + " (*." + this.filters[i]!.suffix + ")";
+                option.textContent = this.filters[i]!.getDescription() + " (*." + this.filters[i]!.getSuffix() + ")";
                 filterSelect.appendChild(option);
             }
             if (this.acceptAllFileFilterUsed || this.filters.length === 0) {
@@ -278,7 +298,7 @@ export class HtmlFileChooser {
             body.appendChild(nameRow);
             body.appendChild(filterRow);
             body.appendChild(buttons);
-            dialog.content.appendChild(body);
+            dialog.getContent().appendChild(body);
 
             const localInput: HTMLInputElement = document.createElement("input");
             localInput.type = "file";
@@ -355,7 +375,7 @@ export class HtmlFileChooser {
             });
             local.addEventListener("click", (): void => {
                 const filter: HtmlFileFilter | null = currentFilter();
-                localInput.accept = filter !== null ? "." + filter.suffix : "";
+                localInput.accept = filter !== null ? "." + filter.getSuffix() : "";
                 localInput.click();
             });
             localInput.addEventListener("change", (): void => {

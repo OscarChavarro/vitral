@@ -319,110 +319,110 @@ export class WebSystem {
 
         //-----------------------------------------------------------------
         if (event.altKey) {
-            evsdk.modifierMask |= KeyEvent.MASK_ALT;
+            evsdk.setModifierMask(evsdk.getModifierMask() | KeyEvent.MASK_ALT);
         }
         if (event.ctrlKey) {
-            evsdk.modifierMask |= KeyEvent.MASK_CTRL;
+            evsdk.setModifierMask(evsdk.getModifierMask() | KeyEvent.MASK_CTRL);
         }
         if (event.shiftKey) {
-            evsdk.modifierMask |= KeyEvent.MASK_SHIFT;
+            evsdk.setModifierMask(evsdk.getModifierMask() | KeyEvent.MASK_SHIFT);
         }
 
         //-----------------------------------------------------------------
         // AWT gives these keys their key code and returns before taking the
         // character, so their `unicodeId` stays `KEY_NONE`
         if (event.key === "Escape") {
-            evsdk.keycode = KeyEvent.KEY_ESC;
+            evsdk.setKeycode(KeyEvent.KEY_ESC);
             return evsdk;
         }
         switch (code) {
             case "NumpadDivide":
-                evsdk.keycode = KeyEvent.KEY_NUMSLASH;
+                evsdk.setKeycode(KeyEvent.KEY_NUMSLASH);
                 return evsdk;
             case "NumpadMultiply":
-                evsdk.keycode = KeyEvent.KEY_NUMASTERISK;
+                evsdk.setKeycode(KeyEvent.KEY_NUMASTERISK);
                 return evsdk;
             case "NumpadSubtract":
-                evsdk.keycode = KeyEvent.KEY_NUMMINUS;
+                evsdk.setKeycode(KeyEvent.KEY_NUMMINUS);
                 return evsdk;
             case "NumpadAdd":
-                evsdk.keycode = KeyEvent.KEY_NUMPLUS;
+                evsdk.setKeycode(KeyEvent.KEY_NUMPLUS);
                 return evsdk;
             case "NumpadDecimal":
-                evsdk.keycode = KeyEvent.KEY_NUMPERIOD;
+                evsdk.setKeycode(KeyEvent.KEY_NUMPERIOD);
                 return evsdk;
             default:
                 break;
         }
         if (/^Numpad[0-9]$/.test(code) && event.key.length === 1 && /[0-9]/.test(event.key)) {
-            evsdk.keycode = KeyEvent.KEY_NUM0 + (code.charCodeAt(6) - 48);
+            evsdk.setKeycode(KeyEvent.KEY_NUM0 + (code.charCodeAt(6) - 48));
             return evsdk;
         }
         switch (event.key) {
             case "Enter":
-                evsdk.keycode = code === "NumpadEnter" ? KeyEvent.KEY_NUMENTER : KeyEvent.KEY_ENTER;
+                evsdk.setKeycode(code === "NumpadEnter" ? KeyEvent.KEY_NUMENTER : KeyEvent.KEY_ENTER);
                 break;
             case "Backspace":
-                evsdk.keycode = KeyEvent.KEY_BACKSPACE;
+                evsdk.setKeycode(KeyEvent.KEY_BACKSPACE);
                 break;
             case "Tab":
-                evsdk.keycode = KeyEvent.KEY_TAB;
+                evsdk.setKeycode(KeyEvent.KEY_TAB);
                 break;
             case "Delete":
-                evsdk.keycode = KeyEvent.KEY_DELETE;
+                evsdk.setKeycode(KeyEvent.KEY_DELETE);
                 break;
             default:
                 break;
         }
         if (code === "Equal") {
-            evsdk.keycode = KeyEvent.KEY_EQUALS;
+            evsdk.setKeycode(KeyEvent.KEY_EQUALS);
         } else if (code === "Minus") {
-            evsdk.keycode = KeyEvent.KEY_MINUS;
+            evsdk.setKeycode(KeyEvent.KEY_MINUS);
         }
 
-        evsdk.unicodeId = unicodeId;
+        evsdk.setUnicodeId(unicodeId);
         if (unicodeId === KeyEvent.KEY_NONE) {
-            evsdk.unicodeId = KeyEvent.KEY_NONE;
+            evsdk.setUnicodeId(KeyEvent.KEY_NONE);
             const f: RegExpMatchArray | null = /^F([1-9]|1[0-2])$/.exec(event.key);
             if (f !== null) {
-                evsdk.keycode = KeyEvent.KEY_F1 + (Number(f[1]) - 1);
+                evsdk.setKeycode(KeyEvent.KEY_F1 + (Number(f[1]) - 1));
             }
             switch (event.key) {
                 case "ArrowUp":
-                    evsdk.keycode = KeyEvent.KEY_UP;
+                    evsdk.setKeycode(KeyEvent.KEY_UP);
                     break;
                 case "ArrowDown":
-                    evsdk.keycode = KeyEvent.KEY_DOWN;
+                    evsdk.setKeycode(KeyEvent.KEY_DOWN);
                     break;
                 case "ArrowLeft":
-                    evsdk.keycode = KeyEvent.KEY_LEFT;
+                    evsdk.setKeycode(KeyEvent.KEY_LEFT);
                     break;
                 case "ArrowRight":
-                    evsdk.keycode = KeyEvent.KEY_RIGHT;
+                    evsdk.setKeycode(KeyEvent.KEY_RIGHT);
                     break;
                 case "PageUp":
-                    evsdk.keycode = KeyEvent.KEY_PAGEUP;
+                    evsdk.setKeycode(KeyEvent.KEY_PAGEUP);
                     break;
                 case "PageDown":
-                    evsdk.keycode = KeyEvent.KEY_PAGEDOWN;
+                    evsdk.setKeycode(KeyEvent.KEY_PAGEDOWN);
                     break;
                 case "Home":
-                    evsdk.keycode = KeyEvent.KEY_HOME;
+                    evsdk.setKeycode(KeyEvent.KEY_HOME);
                     break;
                 case "End":
-                    evsdk.keycode = KeyEvent.KEY_END;
+                    evsdk.setKeycode(KeyEvent.KEY_END);
                     break;
                 case "Alt":
-                    evsdk.keycode = KeyEvent.KEY_LALT;
+                    evsdk.setKeycode(KeyEvent.KEY_LALT);
                     break;
                 case "Control":
-                    evsdk.keycode = KeyEvent.KEY_LCTRL;
+                    evsdk.setKeycode(KeyEvent.KEY_LCTRL);
                     break;
                 case "Pause":
-                    evsdk.keycode = KeyEvent.KEY_PAUSE;
+                    evsdk.setKeycode(KeyEvent.KEY_PAUSE);
                     break;
                 case "ScrollLock":
-                    evsdk.keycode = KeyEvent.KEY_SCROLLLOCK;
+                    evsdk.setKeycode(KeyEvent.KEY_SCROLLLOCK);
                     break;
                 default:
                     break;
@@ -430,48 +430,48 @@ export class WebSystem {
         } else {
             const c: string = String.fromCharCode(unicodeId);
             if (c >= "A" && c <= "Z") {
-                evsdk.keycode = KeyEvent.KEY_A + (unicodeId - 65);
+                evsdk.setKeycode(KeyEvent.KEY_A + (unicodeId - 65));
             } else if (c >= "a" && c <= "z") {
-                evsdk.keycode = KeyEvent.KEY_a + (unicodeId - 97);
+                evsdk.setKeycode(KeyEvent.KEY_a + (unicodeId - 97));
             } else if (c >= "0" && c <= "9") {
-                evsdk.keycode = KeyEvent.KEY_0 + (unicodeId - 48);
+                evsdk.setKeycode(KeyEvent.KEY_0 + (unicodeId - 48));
             } else {
                 switch (c) {
                     case ",":
-                        evsdk.keycode = KeyEvent.KEY_COMMA;
+                        evsdk.setKeycode(KeyEvent.KEY_COMMA);
                         break;
                     case ".":
-                        evsdk.keycode = KeyEvent.KEY_PERIOD;
+                        evsdk.setKeycode(KeyEvent.KEY_PERIOD);
                         break;
                     case " ":
-                        evsdk.keycode = KeyEvent.KEY_SPACE;
+                        evsdk.setKeycode(KeyEvent.KEY_SPACE);
                         break;
                     case ";":
-                        evsdk.keycode = KeyEvent.KEY_SEMICOLON;
+                        evsdk.setKeycode(KeyEvent.KEY_SEMICOLON);
                         break;
                     case "'":
-                        evsdk.keycode = KeyEvent.KEY_APOSTROPHE;
+                        evsdk.setKeycode(KeyEvent.KEY_APOSTROPHE);
                         break;
                     case "`":
-                        evsdk.keycode = KeyEvent.KEY_GRAVE;
+                        evsdk.setKeycode(KeyEvent.KEY_GRAVE);
                         break;
                     case "[":
-                        evsdk.keycode = KeyEvent.KEY_LEFTBRACKET;
+                        evsdk.setKeycode(KeyEvent.KEY_LEFTBRACKET);
                         break;
                     case "]":
-                        evsdk.keycode = KeyEvent.KEY_RIGHTBRACKET;
+                        evsdk.setKeycode(KeyEvent.KEY_RIGHTBRACKET);
                         break;
                     case "\\":
-                        evsdk.keycode = KeyEvent.KEY_BACKSLASH;
+                        evsdk.setKeycode(KeyEvent.KEY_BACKSLASH);
                         break;
                     case "/":
-                        evsdk.keycode = KeyEvent.KEY_SLASH;
+                        evsdk.setKeycode(KeyEvent.KEY_SLASH);
                         break;
                     case "\n":
-                        evsdk.keycode = KeyEvent.KEY_ENTER;
+                        evsdk.setKeycode(KeyEvent.KEY_ENTER);
                         break;
                     case "\b":
-                        evsdk.keycode = KeyEvent.KEY_BACKSPACE;
+                        evsdk.setKeycode(KeyEvent.KEY_BACKSPACE);
                         break;
                     default:
                         break;

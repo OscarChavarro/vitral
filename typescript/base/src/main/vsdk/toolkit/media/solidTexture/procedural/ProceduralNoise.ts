@@ -130,7 +130,7 @@ export class ProceduralNoise {
     public noise(x: number, y: number, z: number): number {
         this.ensureInitialized();
         if (this.solidTextureStatistics !== null) {
-            this.solidTextureStatistics.callsToNoise++;
+            this.solidTextureStatistics.setCallsToNoise(this.solidTextureStatistics.getCallsToNoise() + 1n);
         }
 
         const l: _Lattice = this.setupLattice(x, y, z);
@@ -211,7 +211,7 @@ export class ProceduralNoise {
     public differentialNoise(x: number, y: number, z: number): Vector3Dd {
         this.ensureInitialized();
         if (this.solidTextureStatistics !== null) {
-            this.solidTextureStatistics.callsToDNoise++;
+            this.solidTextureStatistics.setCallsToDNoise(this.solidTextureStatistics.getCallsToDNoise() + 1n);
         }
 
         const l: _Lattice = this.setupLattice(x, y, z);

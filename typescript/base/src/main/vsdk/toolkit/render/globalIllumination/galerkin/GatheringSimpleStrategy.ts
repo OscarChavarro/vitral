@@ -54,7 +54,7 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
         // Don't gather to patches without importance. This optimisation can not
         // be combined with lazy linking based on radiance
         if (
-            galerkinState.importanceDriven !== 0 &&
+            galerkinState.getImportanceDriven() !== 0 &&
             topLevelElement.getPotential() < galerkinState.getDirectPotentials()!.getMaximumPotential() * epsilon
         ) {
             return;
@@ -63,9 +63,9 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
         // Build the interactions lazily, if not yet done, when doing Gauss-Seidel,
         // or when the solution is importance-driven, or without lazy linking
         if (
-            (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL ||
-                galerkinState.lazyLinking === 0 ||
-                galerkinState.importanceDriven !== 0) &&
+            (galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL ||
+                galerkinState.getLazyLinking() === 0 ||
+                galerkinState.getImportanceDriven() !== 0) &&
             (topLevelElement.getFlags() & GalerkinElementFlags.INTERACTIONS_CREATED_MASK) === 0
         ) {
             LinkingSimpleStrategy.createInitialLinks(galerkinState, GalerkinRole.RECEIVER, topLevelElement, epsilon);
@@ -79,7 +79,7 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
         // consistent and recompute the color of the patch when doing Gauss-Seidel.
         // The new radiance values are immediately used in subsequent steps of
         // the current iteration
-        if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL) {
+        if (galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.GAUSS_SEIDEL) {
             GatheringSimpleStrategy.patchUpdateRadiance(patch, galerkinState, epsilon);
         }
     }
@@ -98,9 +98,9 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
 
         // Not importance-driven Jacobi iterations with lazy linking
         if (
-            galerkinState.galerkinIterationMethod !== GalerkinIterationMethod.GAUSS_SEIDEL &&
-            galerkinState.lazyLinking !== 0 &&
-            galerkinState.importanceDriven === 0
+            galerkinState.getGalerkinIterationMethod() !== GalerkinIterationMethod.GAUSS_SEIDEL &&
+            galerkinState.getLazyLinking() !== 0 &&
+            galerkinState.getImportanceDriven() === 0
         ) {
             for (let i = 0; i < faces.getNumberOfOrderedFaces(); i++) {
                 GatheringSimpleStrategy.patchLazyCreateInteractions(faces.getFaceInOrder(i), galerkinState, epsilon);
@@ -108,7 +108,7 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
         }
 
         // No visualisation with ambient term for gathering radiosity algorithms
-        galerkinState.ambientRadiance.clear();
+        galerkinState.getAmbientRadiance().clear();
 
         // One iteration = gather to all patches
         for (let i = 0; i < faces.getNumberOfOrderedFaces(); i++) {
@@ -124,7 +124,7 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
             }
         }
 
-        if (galerkinState.importanceDriven !== 0) {
+        if (galerkinState.getImportanceDriven() !== 0) {
             for (let i = 0; i < faces.getNumberOfOrderedFaces(); i++) {
                 GatheringSimpleStrategy.patchUpdatePotential(
                     faces.getFaceInOrder(i),

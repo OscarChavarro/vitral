@@ -5,7 +5,7 @@ import type { HtmlApplicationHost } from './html-application-host';
  * panel) is selected, the panel starts editing the selected body.
  */
 export class HtmlModifyTabChangeListener {
-  parent: HtmlApplicationHost;
+  private parent: HtmlApplicationHost;
 
   constructor(parent: HtmlApplicationHost) {
     this.parent = parent;
@@ -21,5 +21,9 @@ export class HtmlModifyTabChangeListener {
     } else {
       this.parent.getApplicationModel().getGuiState().setModifyPanelSelected(false);
     }
+  }
+
+  public getParent(): HtmlApplicationHost {
+    return this.parent;
   }
 }

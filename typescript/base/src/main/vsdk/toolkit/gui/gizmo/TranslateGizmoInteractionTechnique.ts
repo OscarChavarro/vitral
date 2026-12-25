@@ -190,16 +190,16 @@ export class TranslateGizmoInteractionTechnique {
             return false;
         }
 
-        if (keyEvent.unicodeId !== KeyEvent.KEY_NONE) {
+        if (keyEvent.getUnicodeId() !== KeyEvent.KEY_NONE) {
             const p: Vector3Dd = this.gizmo.getPosition();
-            const isMovementKey: boolean = "xXyYzZ".indexOf(String.fromCharCode(keyEvent.unicodeId)) >= 0;
+            const isMovementKey: boolean = "xXyYzZ".indexOf(String.fromCharCode(keyEvent.getUnicodeId())) >= 0;
             const step: number = TranslateGizmoInteractionTechnique.KEY_MOVEMENT_STEP;
 
             if (isMovementKey) {
                 this.gizmo.getInputGizmo().cancelEditing();
             }
 
-            switch (keyEvent.unicodeId) {
+            switch (keyEvent.getUnicodeId()) {
                 case KeyEvent.charCode("x"):
                     this.gizmo.setPosition(new Vector3Dd(p.x() - step, p.y(), p.z()));
                     updateNeeded = true;

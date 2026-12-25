@@ -27,9 +27,9 @@ export class PolygonTriangulation {
 
     /** It has the vertices of the polygon, and no triangles. */
     public constructor(polygon: Polygon2D) {
-        for (const loop of polygon.loops) {
-            for (const vertex of loop.vertices) {
-                this.vertices.push(new Vector2Dd(vertex.x, vertex.y));
+        for (const loop of polygon.getLoops()) {
+            for (const vertex of loop.getVertices()) {
+                this.vertices.push(new Vector2Dd(vertex.getX(), vertex.getY()));
             }
         }
         this.inputVertexCount = this.vertices.length;
@@ -121,7 +121,7 @@ export class PolygonTriangulation {
         const a = this.getTriangleVertex(triangleIndex, 0);
         const b = this.getTriangleVertex(triangleIndex, 1);
         const c = this.getTriangleVertex(triangleIndex, 2);
-        return ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) / 2.0;
+        return ((b.x() - a.x()) * (c.y() - a.y()) - (b.y() - a.y()) * (c.x() - a.x())) / 2.0;
     }
 
     /**

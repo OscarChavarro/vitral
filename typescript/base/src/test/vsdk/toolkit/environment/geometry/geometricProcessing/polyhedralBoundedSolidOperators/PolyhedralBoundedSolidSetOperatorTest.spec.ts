@@ -336,7 +336,7 @@ describe("PolyhedralBoundedSolidSetOperatorTest", () => {
         expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(result, false)).toBe(true);
         expect(PolyhedralBoundedSolidValidationEngine.validateStrict(result)).toBe(true);
         expect(result.findFace(1)).not.toBeNull();
-        expect(result.findFace(1)!.boundariesList.size()).toBe(2);
+        expect(result.findFace(1)!.getBoundariesList().size()).toBe(2);
         expect(Array.from(result.getMinMax())).toEqual([0.0, 0.0, 0.0, 0.775, 1.0, 0.6]);
     });
 

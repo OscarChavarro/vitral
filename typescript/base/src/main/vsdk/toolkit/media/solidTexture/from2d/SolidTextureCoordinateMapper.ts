@@ -10,9 +10,25 @@ between samples — exactly as they are in Java.
 */
 export class SolidTextureCoordinate {
     public constructor(
-        public x = 0.0,
-        public y = 0.0,
+        private x = 0.0,
+        private y = 0.0,
     ) {}
+
+    public getX(): number {
+        return this.x;
+    }
+
+    public setX(value: number): void {
+        this.x = value;
+    }
+
+    public getY(): number {
+        return this.y;
+    }
+
+    public setY(value: number): void {
+        this.y = value;
+    }
 }
 
 /**
@@ -55,26 +71,26 @@ export class SolidTextureCoordinateMapper {
             return true;
         }
 
-        coordinate.y += smallTolerance;
-        coordinate.x += smallTolerance;
-        coordinate.y = image.getYSize() - coordinate.y;
+        coordinate.setY(coordinate.getY() + smallTolerance);
+        coordinate.setX(coordinate.getX() + smallTolerance);
+        coordinate.setY(image.getYSize() - coordinate.getY());
 
-        if (coordinate.x < 0.0) {
-            coordinate.x += image.getXSize();
-        } else if (coordinate.x >= image.getXSize()) {
-            coordinate.x -= image.getXSize();
+        if (coordinate.getX() < 0.0) {
+            coordinate.setX(coordinate.getX() + image.getXSize());
+        } else if (coordinate.getX() >= image.getXSize()) {
+            coordinate.setX(coordinate.getX() - image.getXSize());
         }
-        if (coordinate.y < 0.0) {
-            coordinate.y += image.getYSize();
-        } else if (coordinate.y >= image.getYSize()) {
-            coordinate.y -= image.getYSize();
+        if (coordinate.getY() < 0.0) {
+            coordinate.setY(coordinate.getY() + image.getYSize());
+        } else if (coordinate.getY() >= image.getYSize()) {
+            coordinate.setY(coordinate.getY() - image.getYSize());
         }
 
         if (
-            coordinate.x >= image.getXSize() ||
-            coordinate.y >= image.getYSize() ||
-            coordinate.x < 0.0 ||
-            coordinate.y < 0.0
+            coordinate.getX() >= image.getXSize() ||
+            coordinate.getY() >= image.getYSize() ||
+            coordinate.getX() < 0.0 ||
+            coordinate.getY() < 0.0
         ) {
             throw new Error("Picture index out of range");
         }
@@ -91,7 +107,7 @@ export class SolidTextureCoordinateMapper {
         if (image.getOnceFlag() && (y < 0.0 || y > 1.0)) {
             return false;
         }
-        coordinate.y = (y * image.getYSize()) % image.getYSize();
+        coordinate.setY((y * image.getYSize()) % image.getYSize());
         let len: number = Math.sqrt(x * x + y * y + z * z);
         if (len === 0.0) {
             return false;
@@ -113,7 +129,7 @@ export class SolidTextureCoordinateMapper {
             }
         }
         theta /= 2.0 * Math.PI;
-        coordinate.x = theta * image.getXSize();
+        coordinate.setX(theta * image.getXSize());
         return true;
     }
 
@@ -148,8 +164,8 @@ export class SolidTextureCoordinateMapper {
         }
         theta /= 2.0 * Math.PI;
         phi /= 2.0 * Math.PI;
-        coordinate.x = -theta * image.getXSize();
-        coordinate.y = phi * image.getYSize();
+        coordinate.setX(-theta * image.getXSize());
+        coordinate.setY(phi * image.getYSize());
         return true;
     }
 
@@ -182,8 +198,8 @@ export class SolidTextureCoordinateMapper {
             }
         }
         theta /= 2.0 * Math.PI;
-        coordinate.x = theta * image.getXSize();
-        coordinate.y = phi * image.getYSize();
+        coordinate.setX(theta * image.getXSize());
+        coordinate.setY(phi * image.getYSize());
         return true;
     }
 
@@ -196,18 +212,18 @@ export class SolidTextureCoordinateMapper {
     ): boolean {
         if (image.getImageGradient().x() !== 0.0) {
             if (image.getOnceFlag() && (x < 0.0 || x > 1.0)) return false;
-            if (image.getImageGradient().x() > 0.0) coordinate.x = (x * image.getXSize()) % image.getXSize();
-            else coordinate.y = (x * image.getYSize()) % image.getYSize();
+            if (image.getImageGradient().x() > 0.0) coordinate.setX((x * image.getXSize()) % image.getXSize());
+            else coordinate.setY((x * image.getYSize()) % image.getYSize());
         }
         if (image.getImageGradient().y() !== 0.0) {
             if (image.getOnceFlag() && (y < 0.0 || y > 1.0)) return false;
-            if (image.getImageGradient().y() > 0.0) coordinate.x = (y * image.getXSize()) % image.getXSize();
-            else coordinate.y = (y * image.getYSize()) % image.getYSize();
+            if (image.getImageGradient().y() > 0.0) coordinate.setX((y * image.getXSize()) % image.getXSize());
+            else coordinate.setY((y * image.getYSize()) % image.getYSize());
         }
         if (image.getImageGradient().z() !== 0.0) {
             if (image.getOnceFlag() && (z < 0.0 || z > 1.0)) return false;
-            if (image.getImageGradient().z() > 0.0) coordinate.x = (z * image.getXSize()) % image.getXSize();
-            else coordinate.y = (z * image.getYSize()) % image.getYSize();
+            if (image.getImageGradient().z() > 0.0) coordinate.setX((z * image.getXSize()) % image.getXSize());
+            else coordinate.setY((z * image.getYSize()) % image.getYSize());
         }
         return true;
     }

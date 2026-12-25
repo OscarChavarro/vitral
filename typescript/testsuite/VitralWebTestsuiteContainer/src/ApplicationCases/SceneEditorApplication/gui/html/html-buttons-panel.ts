@@ -12,7 +12,7 @@ import type { HtmlCommandExecutor } from './html-command-executor';
  * the right panel, group 101 is the icon bar.
  */
 export class HtmlButtonsPanel implements HtmlActionListener {
-  readonly element: HTMLDivElement;
+  private readonly element: HTMLDivElement;
   private readonly parent: HtmlApplicationHost;
   private readonly guiEventExecutor: HtmlCommandExecutor;
 
@@ -76,5 +76,9 @@ export class HtmlButtonsPanel implements HtmlActionListener {
       label,
       this.parent.getHtmlModel().getMainWindowWidget(),
     );
+  }
+
+  public getElement(): HTMLDivElement {
+    return this.element;
   }
 }

@@ -37,7 +37,7 @@ export class _StepUnitContextEmitter {
         this.lengthUnitId = this.emitLengthUnit();
         this.planeAngleUnitId = this.emitPlaneAngleUnit();
         this.solidAngleUnitId = this.emitSolidAngleUnit();
-        this.uncertaintyId = this.emitUncertainty(toleranceMeters * this.lengthUnit.metreScale);
+        this.uncertaintyId = this.emitUncertainty(toleranceMeters * this.lengthUnit.getMetreScale());
         return this.emitGeometricRepresentationContext();
     }
 
@@ -47,7 +47,7 @@ export class _StepUnitContextEmitter {
         const id = this.buffer.nextId();
         this.buffer.appendEntity(
             id,
-            "( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(" + this.lengthUnit.siPrefix + ",.METRE.) )",
+            "( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(" + this.lengthUnit.getSiPrefix() + ",.METRE.) )",
         );
         return id;
     }

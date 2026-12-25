@@ -54,7 +54,7 @@ export class _StlFaceTriangulator {
         const numericContext: ToleranceContext = PolyhedralBoundedSolidNumericPolicy.forFace(face);
         const plane: InfinitePlane | null = face.getContainingPlane();
         if (plane === null) {
-            throw new IllegalStateException("STL export rejected: face " + face.id + " has no containing plane");
+            throw new IllegalStateException("STL export rejected: face " + face.getId() + " has no containing plane");
         }
 
         const basis: FaceBasis = _StlFaceTriangulator.buildBasis(face, plane);
@@ -73,7 +73,7 @@ export class _StlFaceTriangulator {
         const triangleCount: number = triangulator.triangulate(polygon, triangles);
         if (triangleCount <= 0 || triangles.length === 0) {
             throw new IllegalStateException(
-                "STL export rejected: face " + face.id + " triangulation produced no triangles",
+                "STL export rejected: face " + face.getId() + " triangulation produced no triangles",
             );
         }
 
@@ -105,28 +105,28 @@ export class _StlFaceTriangulator {
         originalVertices: Vector3Dd[],
     ): Polygon2D {
         const polygon = new Polygon2D();
-        polygon.loops.length = 0;
+        polygon.getLoops().length = 0;
 
         let i: number;
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            const loop: _PolyhedralBoundedSolidLoop | null = face.boundariesList.get(i);
-            if (loop === null || loop.boundaryStartHalfEdge === null) {
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(i);
+            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + i + " has no traversable half-edge",
+                    "STL export rejected: face " + face.getId() + " loop " + i + " has no traversable half-edge",
                 );
             }
 
             const loopVertices: ProjectedVertex[] = _StlFaceTriangulator.collectLoopVertices(face, i, loop, basis);
             if (loopVertices.length < 3) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + i + " has fewer than 3 vertices",
+                    "STL export rejected: face " + face.getId() + " loop " + i + " has fewer than 3 vertices",
                 );
             }
 
             const area: number = _StlFaceTriangulator.signedArea(loopVertices);
             if (Math.abs(area) <= PolyhedralBoundedSolidNumericPolicy.areaTolerance2D(numericContext)) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + i + " has near-zero projected area",
+                    "STL export rejected: face " + face.getId() + " loop " + i + " has near-zero projected area",
                 );
             }
 
@@ -140,7 +140,7 @@ export class _StlFaceTriangulator {
             }
         }
 
-        if (polygon.loops.length !== 0 && polygon.loops[0]!.vertices.length === 0) {
+        if (polygon.getLoops().length !== 0 && polygon.getLoops()[0]!.getVertices().length === 0) {
             polygon.eraseLastLoop();
         }
         return polygon;
@@ -153,21 +153,25 @@ export class _StlFaceTriangulator {
         basis: FaceBasis,
     ): ProjectedVertex[] {
         const vertices: ProjectedVertex[] = [];
-        const start: _PolyhedralBoundedSolidHalfEdge | null = loop.boundaryStartHalfEdge;
+        const start: _PolyhedralBoundedSolidHalfEdge | null = loop.getBoundaryStartHalfEdge();
         let current: _PolyhedralBoundedSolidHalfEdge | null = start;
         do {
-            if (current === null || current.startingVertex === null || current.startingVertex.position === null) {
+            if (
+                current === null ||
+                current.getStartingVertex() === null ||
+                current.getStartingVertex().getPosition() === null
+            ) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + loopIndex + " is not traversable",
+                    "STL export rejected: face " + face.getId() + " loop " + loopIndex + " is not traversable",
                 );
             }
-            const point: Vector3Dd = current.startingVertex.position;
+            const point: Vector3Dd = current.getStartingVertex().getPosition();
             const delta: Vector3Dd = point.subtract(basis.origin);
             vertices.push(new ProjectedVertex(point, delta.dotProduct(basis.u), delta.dotProduct(basis.v)));
             current = current.next();
             if (current === null) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + loopIndex + " is not closed",
+                    "STL export rejected: face " + face.getId() + " loop " + loopIndex + " is not closed",
                 );
             }
         } while (current !== start);
@@ -184,9 +188,9 @@ export class _StlFaceTriangulator {
     ): _StlFacetEmitter.Facet {
         _StlFaceTriangulator.validateTriangleIndices(face, triangle, originalVertices.length);
 
-        const a: Vector3Dd = originalVertices[triangle.point0]!;
-        let b: Vector3Dd = originalVertices[triangle.point1]!;
-        let c: Vector3Dd = originalVertices[triangle.point2]!;
+        const a: Vector3Dd = originalVertices[triangle.getPoint0()]!;
+        let b: Vector3Dd = originalVertices[triangle.getPoint1()]!;
+        let c: Vector3Dd = originalVertices[triangle.getPoint2()]!;
 
         if (
             !PolyhedralBoundedSolidNumericPolicy.pointsSeparated(a, b, numericContext) ||
@@ -195,7 +199,7 @@ export class _StlFaceTriangulator {
         ) {
             throw new IllegalStateException(
                 "STL export rejected: face " +
-                    face.id +
+                    face.getId() +
                     " triangulation produced " +
                     "a repeated-vertex triangle at index " +
                     triangleIndex,
@@ -207,7 +211,7 @@ export class _StlFaceTriangulator {
         if (normalLength <= PolyhedralBoundedSolidNumericPolicy.areaTolerance2D(numericContext)) {
             throw new IllegalStateException(
                 "STL export rejected: face " +
-                    face.id +
+                    face.getId() +
                     " triangulation produced " +
                     "a zero-area triangle at index " +
                     triangleIndex,
@@ -234,15 +238,15 @@ export class _StlFaceTriangulator {
         vertexCount: number,
     ): void {
         if (
-            triangle.point0 < 0 ||
-            triangle.point0 >= vertexCount ||
-            triangle.point1 < 0 ||
-            triangle.point1 >= vertexCount ||
-            triangle.point2 < 0 ||
-            triangle.point2 >= vertexCount
+            triangle.getPoint0() < 0 ||
+            triangle.getPoint0() >= vertexCount ||
+            triangle.getPoint1() < 0 ||
+            triangle.getPoint1() >= vertexCount ||
+            triangle.getPoint2() < 0 ||
+            triangle.getPoint2() >= vertexCount
         ) {
             throw new IllegalStateException(
-                "STL export rejected: face " + face.id + " triangulation returned an out-of-range index",
+                "STL export rejected: face " + face.getId() + " triangulation returned an out-of-range index",
             );
         }
     }
@@ -260,17 +264,17 @@ export class _StlFaceTriangulator {
 
     private static chooseFaceAnchor(face: _PolyhedralBoundedSolidFace): Vector3Dd {
         let i: number;
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            const loop: _PolyhedralBoundedSolidLoop | null = face.boundariesList.get(i);
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(i);
             if (
                 loop !== null &&
-                loop.boundaryStartHalfEdge !== null &&
-                loop.boundaryStartHalfEdge.startingVertex !== null
+                loop.getBoundaryStartHalfEdge() !== null &&
+                loop.getBoundaryStartHalfEdge()!.getStartingVertex() !== null
             ) {
-                return loop.boundaryStartHalfEdge.startingVertex.position;
+                return loop.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
             }
         }
-        throw new IllegalStateException("STL export rejected: face " + face.id + " has no anchor vertex");
+        throw new IllegalStateException("STL export rejected: face " + face.getId() + " has no anchor vertex");
     }
 
     private static chooseReferenceAxis(normal: Vector3Dd): Vector3Dd {

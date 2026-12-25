@@ -127,11 +127,16 @@ describe("ParametricBiCubicPatchTest", () => {
         // Assert
         expect(intersects).toBe(true);
         expectCloseTo(hit.getHitDistance(), 5.0);
-        expect(hit.point.subtract(new Vector3Dd(0.3, 0.6, 0)).length()).toBeLessThan(EPS);
-        expectCloseTo(hit.normal.z(), 1.0);
-        expectCloseTo(hit.u, 0.3);
-        expectCloseTo(hit.v, 0.6);
-        expectCloseTo(hit.tangent.x(), 1.0);
+        expect(
+            hit
+                .getPoint()
+                .subtract(new Vector3Dd(0.3, 0.6, 0))
+                .length(),
+        ).toBeLessThan(EPS);
+        expectCloseTo(hit.getNormal().z(), 1.0);
+        expectCloseTo(hit.getU(), 0.3);
+        expectCloseTo(hit.getV(), 0.6);
+        expectCloseTo(hit.getTangent().x(), 1.0);
     });
 
     it("given_planarBezierPatch_when_rayMissesOrPointsAway_then_reportsNoHit", () => {
@@ -196,9 +201,9 @@ describe("ParametricBiCubicPatchTest", () => {
                         // beyond the aimed point, and its (u, v) are coherent
                         expect(intersects).toBe(true);
                         expect(hit.getHitDistance()).toBeLessThanOrEqual(targetDistance + 1.0e-6);
-                        const onSurface = patch.evaluate(hit.u, hit.v);
-                        expect(onSurface.subtract(hit.point).length()).toBeLessThan(1.0e-6);
-                        expect(hit.normal.dotProduct(direction)).toBeLessThanOrEqual(0.0);
+                        const onSurface = patch.evaluate(hit.getU(), hit.getV());
+                        expect(onSurface.subtract(hit.getPoint()).length()).toBeLessThan(1.0e-6);
+                        expect(hit.getNormal().dotProduct(direction)).toBeLessThanOrEqual(0.0);
                     }
                 }
             }

@@ -64,43 +64,47 @@ export class GatheringClusteredStrategy extends GatheringStrategy {
                 const potentialIncrement = galerkinState.getDirectPotentials()!.get(patch) - top.getDirectPotential();
                 GatheringClusteredStrategy.updateClusterDirectPotential(top, potentialIncrement);
             }
-            GatheringClusteredStrategy.updatePotential(galerkinState.topCluster as GalerkinElement);
+            GatheringClusteredStrategy.updatePotential(galerkinState.getTopCluster() as GalerkinElement);
         }
 
-        System.out.print(`Galerkin (clustered) iteration ${galerkinState.iterationNumber}\n`);
+        System.out.print(`Galerkin (clustered) iteration ${galerkinState.getIterationNumber()}\n`);
 
-        if (galerkinState.iterationNumber <= 1) {
+        if (galerkinState.getIterationNumber() <= 1) {
             LinkingClusteredStrategy.createInitialLinks(
-                galerkinState.topCluster as GalerkinElement,
+                galerkinState.getTopCluster() as GalerkinElement,
                 GalerkinRole.RECEIVER,
                 galerkinState,
             );
         }
 
-        const userErrorThreshold = galerkinState.relLinkErrorThreshold;
-        if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.PARALLEL_JACOBI) {
+        const userErrorThreshold = galerkinState.getRelLinkErrorThreshold();
+        if (galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.PARALLEL_JACOBI) {
             HierarchicalRefinementStrategy.refineInteractionsInParallel(
-                galerkinState.topCluster as GalerkinElement,
+                galerkinState.getTopCluster() as GalerkinElement,
                 galerkinState,
                 epsilon,
             );
         } else {
             HierarchicalRefinementStrategy.refineInteractions(
-                galerkinState.topCluster as GalerkinElement,
+                galerkinState.getTopCluster() as GalerkinElement,
                 galerkinState,
                 epsilon,
             );
         }
-        galerkinState.relLinkErrorThreshold = userErrorThreshold;
+        galerkinState.setRelLinkErrorThreshold(userErrorThreshold);
 
-        GalerkinBasis.pushPullRadiance(galerkinState.topCluster, galerkinState, epsilon);
+        GalerkinBasis.pushPullRadiance(galerkinState.getTopCluster(), galerkinState, epsilon);
 
-        if (galerkinState.importanceDriven !== 0) {
-            GatheringStrategy.pushPullPotential(galerkinState.topCluster, 0.0, galerkinState.getDirectPotentials()!);
+        if (galerkinState.getImportanceDriven() !== 0) {
+            GatheringStrategy.pushPullPotential(
+                galerkinState.getTopCluster(),
+                0.0,
+                galerkinState.getDirectPotentials()!,
+            );
         }
 
         // No visualisation with ambient term for gathering radiosity algorithms
-        galerkinState.ambientRadiance.clear();
+        galerkinState.getAmbientRadiance().clear();
 
         // The radiance of every face may have changed
         galerkinState.setRadianceChanged(true);

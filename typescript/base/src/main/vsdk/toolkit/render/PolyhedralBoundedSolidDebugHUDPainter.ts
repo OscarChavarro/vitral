@@ -45,8 +45,10 @@ class VertexLabelGroup {
 
         for (let i = 0; i < this.vertices.length; i++) {
             if (
-                PolyhedralBoundedSolidDebugHUDPainter.distanceSquared3D(this.vertices[i]!.position, vertex.position) <=
-                spatialToleranceSquared
+                PolyhedralBoundedSolidDebugHUDPainter.distanceSquared3D(
+                    this.vertices[i]!.getPosition(),
+                    vertex.getPosition(),
+                ) <= spatialToleranceSquared
             ) {
                 return true;
             }
@@ -136,7 +138,7 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
         out.addOverlayLabel(
             PolyhedralBoundedSolidDebugHUDPainter.javaRound(projectedMidpoint.x()),
             PolyhedralBoundedSolidDebugHUDPainter.javaRound(projectedMidpoint.y()),
-            String(face.id),
+            String(face.getId()),
             PolyhedralBoundedSolidDebugHUDPainter.FACE_LABEL_COLOR,
             fontSize,
             Gizmo2DDrawList.Alignment.LOWER_LEFT,
@@ -210,7 +212,7 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
         for (let i = 0; i < solid.getVerticesList().size(); i++) {
             const vertex: _PolyhedralBoundedSolidVertex = solid.getVerticesList().get(i)!;
             const projectedPosition: Vector3Dd | null = PolyhedralBoundedSolidDebugHUDPainter.projectVertexToViewport(
-                vertex.position,
+                vertex.getPosition(),
                 camera,
                 viewportWidth,
                 viewportHeight,
@@ -259,22 +261,22 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
         // Java's LinkedHashSet<Integer>: only membership is observed.
         const visitedVertexIds = new Set<number>();
 
-        for (let i = 0; i < face.boundariesList.size(); i++) {
-            const loop: _PolyhedralBoundedSolidLoop | null = face.boundariesList.get(i);
-            if (loop === null || loop.boundaryStartHalfEdge === null) {
+        for (let i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(i);
+            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
 
-            const start: _PolyhedralBoundedSolidHalfEdge = loop.boundaryStartHalfEdge;
+            const start: _PolyhedralBoundedSolidHalfEdge = loop.getBoundaryStartHalfEdge()!;
             let he: _PolyhedralBoundedSolidHalfEdge | null = start;
             do {
-                const vertex: _PolyhedralBoundedSolidVertex | null = he!.startingVertex;
-                if (vertex !== null && !visitedVertexIds.has(vertex.id)) {
-                    visitedVertexIds.add(vertex.id);
-                    if (vertex.position !== null) {
+                const vertex: _PolyhedralBoundedSolidVertex | null = he!.getStartingVertex();
+                if (vertex !== null && !visitedVertexIds.has(vertex.getId())) {
+                    visitedVertexIds.add(vertex.getId());
+                    if (vertex.getPosition() !== null) {
                         const projectedVertex: Vector3Dd | null =
                             PolyhedralBoundedSolidDebugHUDPainter.projectVertexToViewport(
-                                vertex.position,
+                                vertex.getPosition(),
                                 camera,
                                 viewportWidth,
                                 viewportHeight,
@@ -349,12 +351,13 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
         solid: PolyhedralBoundedSolid,
         camera: Camera | null,
     ): boolean {
-        if (vertex === null || vertex.position === null || camera === null) {
+        if (vertex === null || vertex.getPosition() === null || camera === null) {
             return true;
         }
 
-        const visibilityRay = new Ray(camera.getPosition(), vertex.position.subtract(camera.getPosition()));
-        const vertexRayT: number = vertex.position
+        const visibilityRay = new Ray(camera.getPosition(), vertex.getPosition().subtract(camera.getPosition()));
+        const vertexRayT: number = vertex
+            .getPosition()
             .subtract(visibilityRay.getOrigin())
             .dotProduct(visibilityRay.getDirection());
         if (vertexRayT <= VSDK.EPSILON) {
@@ -365,7 +368,7 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
         const closestPointOnRay: Vector3Dd = visibilityRay
             .getOrigin()
             .add(visibilityRay.getDirection().multiply(vertexRayT));
-        if (closestPointOnRay.subtract(vertex.position).length() >= numericContext.bigEpsilon()) {
+        if (closestPointOnRay.subtract(vertex.getPosition()).length() >= numericContext.bigEpsilon()) {
             return true;
         }
 
@@ -415,7 +418,7 @@ export class PolyhedralBoundedSolidDebugHUDPainter {
             if (i > 0) {
                 label += ", ";
             }
-            label += vertices[i]!.id;
+            label += vertices[i]!.getId();
         }
         return label;
     }

@@ -210,9 +210,9 @@ export class CsgBody extends SimpleBody {
                 RaySolidQueryStatus.Supported
             )
                 return false;
-            const boundaries = classification.getSolid().boundaries;
+            const boundaries = classification.getSolid().getBoundaries();
             for (let i = 0; i < boundaries.size(); i++) {
-                const candidate = boundaries.get(i).t;
+                const candidate = boundaries.get(i).getT();
                 if (firstVisible) {
                     if (candidate > VSDK.EPSILON) {
                         selected = i;
@@ -252,14 +252,14 @@ export class CsgBody extends SimpleBody {
         }
         if (selected < 0) return false;
         const reference = events.get(selected);
-        const leaf = reference !== null ? events.getLeaves().get(reference.leafIndex) : null;
+        const leaf = reference !== null ? events.getLeaves().get(reference.getLeafIndex()) : null;
         if (
             leaf === null ||
-            reference!.boundaryIndex < 0 ||
-            reference!.boundaryIndex >= leaf.getClassification().boundaries.size()
+            reference!.getBoundaryIndex() < 0 ||
+            reference!.getBoundaryIndex() >= leaf.getClassification().getBoundaries().size()
         )
             return false;
-        result.assign(leaf.getClassification().boundaries.get(reference!.boundaryIndex));
+        result.assign(leaf.getClassification().getBoundaries().get(reference!.getBoundaryIndex()));
         return true;
     }
 
@@ -269,7 +269,7 @@ export class CsgBody extends SimpleBody {
         const step = new RayInstanceStep();
         if (!boundary.getInstance(0, step)) return -1;
         for (let i = 0; i < this.leaves.size(); i++) {
-            if (this.leaves.get(i) === step.instance) return i;
+            if (this.leaves.get(i) === step.getInstance()) return i;
         }
         return -1;
     }
@@ -305,7 +305,7 @@ export class CsgBody extends SimpleBody {
             !this.findBoundary(localRay[0]!, true, 0.0, boundary)
         )
             return false;
-        const t = boundary.t;
+        const t = boundary.getT();
         if (outHit !== null) {
             if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
                 const worldRay = inOutRay.withT(t);
@@ -334,18 +334,20 @@ export class CsgBody extends SimpleBody {
         outData!.setRay(leafRay);
         leaf.doExtraInformation(leafRay, inT, outData);
         if (outData!.needsNormal()) {
-            let n = outData!.normal;
-            if (boundary.normalReversed) n = new Vector3Dd(-n.x(), -n.y(), -n.z());
+            let n = outData!.getNormal();
+            if (boundary.isNormalReversed()) n = new Vector3Dd(-n.x(), -n.y(), -n.z());
             const m = inverse[0]!;
-            outData!.normal = new Vector3Dd(
-                m.get(0, 0) * n.x() + m.get(1, 0) * n.y() + m.get(2, 0) * n.z(),
-                m.get(0, 1) * n.x() + m.get(1, 1) * n.y() + m.get(2, 1) * n.z(),
-                m.get(0, 2) * n.x() + m.get(1, 2) * n.y() + m.get(2, 2) * n.z(),
-            ).normalized();
+            outData!.setNormal(
+                new Vector3Dd(
+                    m.get(0, 0) * n.x() + m.get(1, 0) * n.y() + m.get(2, 0) * n.z(),
+                    m.get(0, 1) * n.x() + m.get(1, 1) * n.y() + m.get(2, 1) * n.z(),
+                    m.get(0, 2) * n.x() + m.get(1, 2) * n.y() + m.get(2, 2) * n.z(),
+                ).normalized(),
+            );
         }
-        if (outData!.needsPoint()) outData!.point = forward[0]!.multiply(outData!.point);
+        if (outData!.needsPoint()) outData!.setPoint(forward[0]!.multiply(outData!.getPoint()));
         if (outData!.needsTangent())
-            outData!.tangent = forward[0]!.withoutTranslation().multiply(outData!.tangent).normalized();
+            outData!.setTangent(forward[0]!.withoutTranslation().multiply(outData!.getTangent()).normalized());
         let firstMaterialIndex = 1;
         for (let i = 0; i < leafIndex; i++) firstMaterialIndex += this.leaves.get(i).getNumberOfAppearances();
         const leafMaterialIndex = outData!.getMaterialIndex() > 0 ? outData!.getMaterialIndex() : 0;
@@ -368,8 +370,8 @@ export class CsgBody extends SimpleBody {
         if (status !== RaySolidQueryStatus.Supported) return status;
         result.assign(classification.getSolid());
         const step = new RayInstanceStep(this, forward[0]!, inverse[0]!);
-        for (let i = 0; i < result.boundaries.size(); i++) {
-            if (!result.boundaries.get(i).appendInstance(step)) {
+        for (let i = 0; i < result.getBoundaries().size(); i++) {
+            if (!result.getBoundaries().get(i).appendInstance(step)) {
                 result.clear();
                 return RaySolidQueryStatus.Indeterminate;
             }

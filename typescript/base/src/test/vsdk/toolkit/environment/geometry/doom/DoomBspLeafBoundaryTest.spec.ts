@@ -40,8 +40,8 @@ describe("DoomBspLeafBoundaryTest", () => {
             } else {
                 expect(boundary.getEdgeLineSegment(i)).toBe(DoomBspLeafBoundary.NO_LINE_SEGMENT);
                 expect(boundary.getEdgePartitionNode(i)).toBe(0);
-                expect(boundary.getEdgeStart(i).x).toBeCloseTo(64.0, 6);
-                expect(boundary.getEdgeEnd(i).x).toBeCloseTo(64.0, 6);
+                expect(boundary.getEdgeStart(i).x()).toBeCloseTo(64.0, 6);
+                expect(boundary.getEdgeEnd(i).x()).toBeCloseTo(64.0, 6);
             }
         }
         expect(walls).toBe(3);
@@ -57,13 +57,13 @@ describe("DoomBspLeafBoundaryTest", () => {
         const center = boundary.getCenter();
 
         // Assert
-        expect(center.x).toBeCloseTo(32.0, 6);
-        expect(center.y).toBeCloseTo(64.0, 6);
+        expect(center.x()).toBeCloseTo(32.0, 6);
+        expect(center.y()).toBeCloseTo(64.0, 6);
         for (let i = 0; i < boundary.getEdgeCount(); i++) {
             const end = boundary.getEdgeEnd(i);
             const next = boundary.getEdgeStart((i + 1) % boundary.getEdgeCount());
-            expect(end.x).toBeCloseTo(next.x, 6);
-            expect(end.y).toBeCloseTo(next.y, 6);
+            expect(end.x()).toBeCloseTo(next.x(), 6);
+            expect(end.y()).toBeCloseTo(next.y(), 6);
         }
     });
 
@@ -76,6 +76,6 @@ describe("DoomBspLeafBoundaryTest", () => {
 
         // Assert
         expect(boundary.getEdgeCount()).toBe(0);
-        expect(boundary.getCenter().x).toBeCloseTo(0.0, 6);
+        expect(boundary.getCenter().x()).toBeCloseTo(0.0, 6);
     });
 });

@@ -469,7 +469,7 @@ export class GeometryTessellator {
         const base = prism.getBase();
         let key = "prism/" + d(prism.getHeight()) + "/" + base.size();
         for (let i = 0; i < base.size(); i++) {
-            key += "/" + d(base.get(i).x) + "/" + d(base.get(i).y);
+            key += "/" + d(base.get(i).x()) + "/" + d(base.get(i).y());
         }
         return key;
     }
@@ -491,15 +491,15 @@ export class GeometryTessellator {
 
         // Texture coordinates as `Prism.doExtraInformation`: the caps are
         // mapped from the box of the base, the walls around the perimeter
-        let minX = base.get(0).x;
-        let minY = base.get(0).y;
+        let minX = base.get(0).x();
+        let minY = base.get(0).y();
         let maxX = minX;
         let maxY = minY;
         for (let i = 1; i < n; i++) {
-            minX = Math.min(minX, base.get(i).x);
-            minY = Math.min(minY, base.get(i).y);
-            maxX = Math.max(maxX, base.get(i).x);
-            maxY = Math.max(maxY, base.get(i).y);
+            minX = Math.min(minX, base.get(i).x());
+            minY = Math.min(minY, base.get(i).y());
+            maxX = Math.max(maxX, base.get(i).x());
+            maxY = Math.max(maxY, base.get(i).y());
         }
         const width = maxX - minX;
         const depth = maxY - minY;
@@ -508,26 +508,26 @@ export class GeometryTessellator {
         for (let i = 0; i < n; i++) {
             const a = base.get(i);
             const b = base.get((i + 1) % n);
-            const ex = b.x - a.x;
-            const ey = b.y - a.y;
+            const ex = b.x() - a.x();
+            const ey = b.y() - a.y();
             const length = Math.sqrt(ex * ex + ey * ey);
             const normal = new Vector3Dd(ey / length, -ex / length, 0);
             const u0 = i / n;
             const u1 = (i + 1) / n;
             builder.addQuad(
-                new Vector3Dd(a.x, a.y, 0),
+                new Vector3Dd(a.x(), a.y(), 0),
                 normal,
                 u0,
                 0,
-                new Vector3Dd(b.x, b.y, 0),
+                new Vector3Dd(b.x(), b.y(), 0),
                 normal,
                 u1,
                 0,
-                new Vector3Dd(b.x, b.y, h),
+                new Vector3Dd(b.x(), b.y(), h),
                 normal,
                 u1,
                 1,
-                new Vector3Dd(a.x, a.y, h),
+                new Vector3Dd(a.x(), a.y(), h),
                 normal,
                 u0,
                 1,
@@ -541,36 +541,36 @@ export class GeometryTessellator {
             const a = base.get(triangles.get(i));
             const b = base.get(triangles.get(i + 1));
             const c = base.get(triangles.get(i + 2));
-            const ua = (a.x - minX) / width;
-            const va = (a.y - minY) / depth;
-            const ub = (b.x - minX) / width;
-            const vb = (b.y - minY) / depth;
-            const uc = (c.x - minX) / width;
-            const vc = (c.y - minY) / depth;
+            const ua = (a.x() - minX) / width;
+            const va = (a.y() - minY) / depth;
+            const ub = (b.x() - minX) / width;
+            const vb = (b.y() - minY) / depth;
+            const uc = (c.x() - minX) / width;
+            const vc = (c.y() - minY) / depth;
             builder.addTriangle(
-                new Vector3Dd(a.x, a.y, h),
+                new Vector3Dd(a.x(), a.y(), h),
                 up,
                 ua,
                 va,
-                new Vector3Dd(b.x, b.y, h),
+                new Vector3Dd(b.x(), b.y(), h),
                 up,
                 ub,
                 vb,
-                new Vector3Dd(c.x, c.y, h),
+                new Vector3Dd(c.x(), c.y(), h),
                 up,
                 uc,
                 vc,
             );
             builder.addTriangle(
-                new Vector3Dd(a.x, a.y, 0),
+                new Vector3Dd(a.x(), a.y(), 0),
                 down,
                 ua,
                 va,
-                new Vector3Dd(c.x, c.y, 0),
+                new Vector3Dd(c.x(), c.y(), 0),
                 down,
                 uc,
                 vc,
-                new Vector3Dd(b.x, b.y, 0),
+                new Vector3Dd(b.x(), b.y(), 0),
                 down,
                 ub,
                 vb,
@@ -1027,11 +1027,11 @@ export class GeometryTessellator {
             "/" +
             patch.getApproximationSteps() +
             "/" +
-            patch.geometryMatrixX.hashCode() +
+            patch.getGeometryMatrixX().hashCode() +
             "/" +
-            patch.geometryMatrixY.hashCode() +
+            patch.getGeometryMatrixY().hashCode() +
             "/" +
-            patch.geometryMatrixZ.hashCode()
+            patch.getGeometryMatrixZ().hashCode()
         );
     }
 

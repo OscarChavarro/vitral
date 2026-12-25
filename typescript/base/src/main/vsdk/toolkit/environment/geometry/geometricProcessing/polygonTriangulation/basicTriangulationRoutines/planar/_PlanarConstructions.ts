@@ -33,18 +33,18 @@ export class _PlanarConstructions {
     p0p1 and q0q1 go from left to right, and p0 is not to the right of q0.
     */
     private static crossingPoint(p0: Vector2Dd, p1: Vector2Dd, q0: Vector2Dd, q1: Vector2Dd): Vector2Dd {
-        if (p0.x === p1.x && q0.y === q1.y) {
-            return new Vector2Dd(p0.x, q0.y);
+        if (p0.x() === p1.x() && q0.y() === q1.y()) {
+            return new Vector2Dd(p0.x(), q0.y());
         }
-        if (p0.y === p1.y && q0.x === q1.x) {
-            return new Vector2Dd(q0.x, p0.y);
+        if (p0.y() === p1.y() && q0.x() === q1.x()) {
+            return new Vector2Dd(q0.x(), p0.y());
         }
-        const px = p0.x - p1.x;
-        const py = p0.y - p1.y;
-        const qx = q1.x - q0.x;
-        const qy = q1.y - q0.y;
-        const lx = q1.x - p1.x;
-        const ly = q1.y - p1.y;
+        const px = p0.x() - p1.x();
+        const py = p0.y() - p1.y();
+        const qx = q1.x() - q0.x();
+        const qy = q1.y() - q0.y();
+        const lx = q1.x() - p1.x();
+        const ly = q1.y() - p1.y();
         let weight = Math.fma(lx, qy, -ly * qx) / Math.fma(px, qy, -py * qx);
         if (Number.isNaN(weight)) {
             weight = 0.5;
@@ -54,7 +54,7 @@ export class _PlanarConstructions {
             weight = 1.0;
         }
         const otherWeight = 1.0 - weight;
-        return new Vector2Dd(weight * p0.x + otherWeight * p1.x, weight * p0.y + otherWeight * p1.y);
+        return new Vector2Dd(weight * p0.x() + otherWeight * p1.x(), weight * p0.y() + otherWeight * p1.y());
     }
 
     /** Both segments go from left to right and p0 < q0 <= p1 in lexicographic order. */
@@ -131,8 +131,8 @@ export class _PlanarConstructions {
     private static exactDeterminant(a: Vector2Dd, b: Vector2Dd, c: Vector2Dd, d: Vector2Dd, result: CsgDyadic): void {
         const first = new CsgDyadic();
         const second = new CsgDyadic();
-        _PlanarConstructions.multiplyDifferences(b.x, a.x, d.y, c.y, first);
-        _PlanarConstructions.multiplyDifferences(b.y, a.y, d.x, c.x, second);
+        _PlanarConstructions.multiplyDifferences(b.x(), a.x(), d.y(), c.y(), first);
+        _PlanarConstructions.multiplyDifferences(b.y(), a.y(), d.x(), c.x(), second);
         _PlanarConstructions.check(CsgDyadic.subtract(first, second, result));
     }
 
@@ -204,12 +204,12 @@ export class _PlanarConstructions {
     }
 
     public static dotProduct(u: Vector2Dd, v: Vector2Dd): number {
-        return u.x * v.x + u.y * v.y;
+        return u.x() * v.x() + u.y() * v.y();
     }
 
     /** Positive for counterclockwise triangles. */
     public static signedArea(p: Vector2Dd, q: Vector2Dd, r: Vector2Dd): number {
-        return _PlanarConstructions.determinant(q.x - p.x, q.y - p.y, r.x - p.x, r.y - p.y) / 2.0;
+        return _PlanarConstructions.determinant(q.x() - p.x(), q.y() - p.y(), r.x() - p.x(), r.y() - p.y()) / 2.0;
     }
 
     public static squaredDistance(p: Vector2Dd, q: Vector2Dd): number;
@@ -226,29 +226,33 @@ export class _PlanarConstructions {
     }
 
     private static squaredDistanceToLine(point: Vector2Dd, line: _PlanarLine): number {
-        const value = line.xCoefficient * point.x + line.yCoefficient * point.y + line.constantCoefficient;
-        return (value * value) / (line.xCoefficient * line.xCoefficient + line.yCoefficient * line.yCoefficient);
+        const value =
+            line.getXCoefficient() * point.x() + line.getYCoefficient() * point.y() + line.getConstantCoefficient();
+        return (
+            (value * value) /
+            (line.getXCoefficient() * line.getXCoefficient() + line.getYCoefficient() * line.getYCoefficient())
+        );
     }
 
     private static squaredDistanceToSegment(point: Vector2Dd, segment: _PlanarSegment): number {
-        const toPoint = point.subtract(segment.source);
-        const toTarget = segment.target.subtract(segment.source);
+        const toPoint = point.subtract(segment.getSource());
+        const toTarget = segment.getTarget().subtract(segment.getSource());
         const projection = _PlanarConstructions.dotProduct(toPoint, toTarget);
         if (projection <= 0.0) {
             return toPoint.lengthSquared();
         }
         if (projection > toTarget.lengthSquared()) {
-            return _PlanarConstructions.squaredDistance(point, segment.target);
+            return _PlanarConstructions.squaredDistance(point, segment.getTarget());
         }
-        return _PlanarConstructions.squaredDistance(point, new _PlanarLine(segment.source, segment.target));
+        return _PlanarConstructions.squaredDistance(point, new _PlanarLine(segment.getSource(), segment.getTarget()));
     }
 
     public static midpoint(p: Vector2Dd, q: Vector2Dd): Vector2Dd {
-        return new Vector2Dd((p.x + q.x) / 2.0, (p.y + q.y) / 2.0);
+        return new Vector2Dd((p.x() + q.x()) / 2.0, (p.y() + q.y()) / 2.0);
     }
 
     public static centroid(p: Vector2Dd, q: Vector2Dd, r: Vector2Dd): Vector2Dd {
-        return new Vector2Dd((p.x + q.x + r.x) / 3.0, (p.y + q.y + r.y) / 3.0);
+        return new Vector2Dd((p.x() + q.x() + r.x()) / 3.0, (p.y() + q.y() + r.y()) / 3.0);
     }
 
     public static circumcenter(p: Vector2Dd, q: Vector2Dd, r: Vector2Dd): Vector2Dd {
@@ -257,10 +261,10 @@ export class _PlanarConstructions {
         const pr = r.subtract(p);
         const q2 = pq.lengthSquared();
         const r2 = pr.lengthSquared();
-        const denominator = 2.0 * _PlanarConstructions.determinant(pq.x, pq.y, pr.x, pr.y);
-        const x = _PlanarConstructions.determinant(pr.y, pq.y, r2, q2) / denominator;
-        const y = -_PlanarConstructions.determinant(pr.x, pq.x, r2, q2) / denominator;
-        return new Vector2Dd(x + p.x, y + p.y);
+        const denominator = 2.0 * _PlanarConstructions.determinant(pq.x(), pq.y(), pr.x(), pr.y());
+        const x = _PlanarConstructions.determinant(pr.y(), pq.y(), r2, q2) / denominator;
+        const y = -_PlanarConstructions.determinant(pr.x(), pq.x(), r2, q2) / denominator;
+        return new Vector2Dd(x + p.x(), y + p.y());
     }
 
     /**
@@ -284,15 +288,18 @@ export class _PlanarConstructions {
     }
 
     private static intersectLines(line: _PlanarLine, other: _PlanarLine, point: Vector2Dd): boolean {
-        const denominator = line.xCoefficient * other.yCoefficient - other.xCoefficient * line.yCoefficient;
+        const denominator =
+            line.getXCoefficient() * other.getYCoefficient() - other.getXCoefficient() * line.getYCoefficient();
         if (denominator === 0.0) {
             return false;
         }
         const x =
-            (line.yCoefficient * other.constantCoefficient - other.yCoefficient * line.constantCoefficient) /
+            (line.getYCoefficient() * other.getConstantCoefficient() -
+                other.getYCoefficient() * line.getConstantCoefficient()) /
             denominator;
         const y =
-            (other.xCoefficient * line.constantCoefficient - line.xCoefficient * other.constantCoefficient) /
+            (other.getXCoefficient() * line.getConstantCoefficient() -
+                line.getXCoefficient() * other.getConstantCoefficient()) /
             denominator;
         if (!Number.isFinite(x) || !Number.isFinite(y)) {
             return false;
@@ -302,12 +309,12 @@ export class _PlanarConstructions {
     }
 
     private static intersectSegments(segment: _PlanarSegment, other: _PlanarSegment, point: Vector2Dd): boolean {
-        const isForward = _PlanarPredicates.compareXY(segment.source, segment.target) < 0;
-        const p0 = isForward ? segment.source : segment.target;
-        const p1 = isForward ? segment.target : segment.source;
-        const isOtherForward = _PlanarPredicates.compareXY(other.source, other.target) < 0;
-        const q0 = isOtherForward ? other.source : other.target;
-        const q1 = isOtherForward ? other.target : other.source;
+        const isForward = _PlanarPredicates.compareXY(segment.getSource(), segment.getTarget()) < 0;
+        const p0 = isForward ? segment.getSource() : segment.getTarget();
+        const p1 = isForward ? segment.getTarget() : segment.getSource();
+        const isOtherForward = _PlanarPredicates.compareXY(other.getSource(), other.getTarget()) < 0;
+        const q0 = isOtherForward ? other.getSource() : other.getTarget();
+        const q1 = isOtherForward ? other.getTarget() : other.getSource();
 
         // In the lexicographic order, the segments have to overlap.
         if (_PlanarPredicates.compareXY(p1, q0) < 0 || _PlanarPredicates.compareXY(q1, p0) < 0) {
@@ -349,19 +356,19 @@ export class _PlanarConstructions {
     */
     public static closestToCrossing(segment: _PlanarSegment, other: _PlanarSegment): Vector2Dd {
         // Each end is weighted by its side to the other segment.
-        const p = segment.source;
-        const q = segment.target;
+        const p = segment.getSource();
+        const q = segment.getTarget();
         const sourceWeight = new CsgDyadic();
         const targetWeight = new CsgDyadic();
-        _PlanarConstructions.exactDeterminant(other.source, other.target, other.source, q, sourceWeight);
-        _PlanarConstructions.exactDeterminant(other.source, other.target, p, other.source, targetWeight);
+        _PlanarConstructions.exactDeterminant(other.getSource(), other.getTarget(), other.getSource(), q, sourceWeight);
+        _PlanarConstructions.exactDeterminant(other.getSource(), other.getTarget(), p, other.getSource(), targetWeight);
         if (sourceWeight.getSign() < 0 || targetWeight.getSign() < 0) {
             sourceWeight.negate();
             targetWeight.negate();
         }
         return new Vector2Dd(
-            _PlanarConstructions.closestToAverage(p.x, sourceWeight, q.x, targetWeight),
-            _PlanarConstructions.closestToAverage(p.y, sourceWeight, q.y, targetWeight),
+            _PlanarConstructions.closestToAverage(p.x(), sourceWeight, q.x(), targetWeight),
+            _PlanarConstructions.closestToAverage(p.y(), sourceWeight, q.y(), targetWeight),
         );
     }
 }

@@ -333,7 +333,7 @@ export class ApplicationModel {
           const t: number = hit.getHitDistance();
           if (t > VSDK.EPSILON && t < closestT) {
             closestT = t;
-            closest = new Intersection(t, hit.point, hit.normal);
+            closest = new Intersection(t, hit.getPoint(), hit.getNormal());
           }
         }
       }

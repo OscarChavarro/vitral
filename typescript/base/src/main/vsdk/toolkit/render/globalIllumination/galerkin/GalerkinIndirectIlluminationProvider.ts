@@ -77,21 +77,33 @@ export class GalerkinIndirectIlluminationProvider extends IndirectIlluminationPr
         }
 
         const uv = new Vector2Dd();
-        faces.getFace(faceIndex).uniformParameters(hit.point, uv);
-        const u = [uv.x];
-        const v = [uv.y];
+        faces.getFace(faceIndex).uniformParameters(hit.getPoint(), uv);
+        const u = [uv.x()];
+        const v = [uv.y()];
         const leaf = topLevelElement.regularLeafAtPoint(u, v);
         const radiance = GalerkinBasis.radianceAtPoint(leaf, leaf.getRadiance(), u[0]!, v[0]!);
         const emitted = topLevelElement.getEd();
         const reflectance = topLevelElement.getRd();
 
-        let r = GalerkinIndirectIlluminationProvider.irradianceOverPi(radiance.red, emitted.red, reflectance.red);
-        let g = GalerkinIndirectIlluminationProvider.irradianceOverPi(radiance.green, emitted.green, reflectance.green);
-        let b = GalerkinIndirectIlluminationProvider.irradianceOverPi(radiance.blue, emitted.blue, reflectance.blue);
-        if (galerkinState.useAmbientRadiance !== 0) {
-            r += galerkinState.ambientRadiance.red;
-            g += galerkinState.ambientRadiance.green;
-            b += galerkinState.ambientRadiance.blue;
+        let r = GalerkinIndirectIlluminationProvider.irradianceOverPi(
+            radiance.getRed(),
+            emitted.getRed(),
+            reflectance.getRed(),
+        );
+        let g = GalerkinIndirectIlluminationProvider.irradianceOverPi(
+            radiance.getGreen(),
+            emitted.getGreen(),
+            reflectance.getGreen(),
+        );
+        let b = GalerkinIndirectIlluminationProvider.irradianceOverPi(
+            radiance.getBlue(),
+            emitted.getBlue(),
+            reflectance.getBlue(),
+        );
+        if (galerkinState.getUseAmbientRadiance() !== 0) {
+            r += galerkinState.getAmbientRadiance().getRed();
+            g += galerkinState.getAmbientRadiance().getGreen();
+            b += galerkinState.getAmbientRadiance().getBlue();
         }
         return new ColorRgb(r, g, b);
     }

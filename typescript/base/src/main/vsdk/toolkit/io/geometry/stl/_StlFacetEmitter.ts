@@ -37,10 +37,10 @@ export class _StlFacetEmitter {
         let i: number;
         for (i = 0; i < facets.length; i++) {
             const facet: _StlFacetEmitter.Facet = facets[i]!;
-            _StlFacetEmitter.writeVector(outputStream, facet.normal, 1.0, "normal", i);
-            _StlFacetEmitter.writeVector(outputStream, facet.vertex0, scaleFactor, "vertex a", i);
-            _StlFacetEmitter.writeVector(outputStream, facet.vertex1, scaleFactor, "vertex b", i);
-            _StlFacetEmitter.writeVector(outputStream, facet.vertex2, scaleFactor, "vertex c", i);
+            _StlFacetEmitter.writeVector(outputStream, facet.getNormal(), 1.0, "normal", i);
+            _StlFacetEmitter.writeVector(outputStream, facet.getVertex0(), scaleFactor, "vertex a", i);
+            _StlFacetEmitter.writeVector(outputStream, facet.getVertex1(), scaleFactor, "vertex b", i);
+            _StlFacetEmitter.writeVector(outputStream, facet.getVertex2(), scaleFactor, "vertex c", i);
             FilePersistenceElement.writeSignedShortLE(outputStream, 0);
         }
     }
@@ -83,10 +83,26 @@ export class _StlFacetEmitter {
 export namespace _StlFacetEmitter {
     export class Facet {
         public constructor(
-            public readonly normal: Vector3Dd,
-            public readonly vertex0: Vector3Dd,
-            public readonly vertex1: Vector3Dd,
-            public readonly vertex2: Vector3Dd,
+            private readonly normal: Vector3Dd,
+            private readonly vertex0: Vector3Dd,
+            private readonly vertex1: Vector3Dd,
+            private readonly vertex2: Vector3Dd,
         ) {}
+
+        public getNormal(): Vector3Dd {
+            return this.normal;
+        }
+
+        public getVertex0(): Vector3Dd {
+            return this.vertex0;
+        }
+
+        public getVertex1(): Vector3Dd {
+            return this.vertex1;
+        }
+
+        public getVertex2(): Vector3Dd {
+            return this.vertex2;
+        }
     }
 }

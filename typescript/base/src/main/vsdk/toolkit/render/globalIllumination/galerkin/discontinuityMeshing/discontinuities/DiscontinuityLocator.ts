@@ -553,8 +553,8 @@ export class DiscontinuityLocator {
         segments: DiscontinuitySegment[],
     ): void {
         const pieces: Vector2Dd[] = [];
-        for (let l = 0; l < polygon.loops.length; l++) {
-            const loop = polygon.loops[l]!.vertices;
+        for (let l = 0; l < polygon.getLoops().length; l++) {
+            const loop = polygon.getLoops()[l]!.getVertices();
             const n = loop.length;
             if (n < 3) {
                 continue;
@@ -563,8 +563,8 @@ export class DiscontinuityLocator {
                 pieces.length = 0;
                 PlanarClipping.clipSegmentToClosedPolygon(
                     penumbra,
-                    new Vector2Dd(loop[i]!.x, loop[i]!.y),
-                    new Vector2Dd(loop[(i + 1) % n]!.x, loop[(i + 1) % n]!.y),
+                    new Vector2Dd(loop[i]!.getX(), loop[i]!.getY()),
+                    new Vector2Dd(loop[(i + 1) % n]!.getX(), loop[(i + 1) % n]!.getY()),
                     tolerance,
                     pieces,
                 );
@@ -835,7 +835,7 @@ export class DiscontinuityLocator {
             const s = segments[i]!;
             let a = s.getStart();
             let b = s.getEnd();
-            if (b.x < a.x || (b.x === a.x && b.y < a.y)) {
+            if (b.x() < a.x() || (b.x() === a.x() && b.y() < a.y())) {
                 const t = a;
                 a = b;
                 b = t;
@@ -867,18 +867,21 @@ export class DiscontinuityLocator {
                 const d = kept[i]!.getEnd().subtract(a);
                 const length = d.length();
                 const u = d.multiply(1.0 / length);
-                const reach = kept[i]!.getEnd().x + tolerance;
-                for (let j = i + 1; j < kept.length && kept[j]!.getStart().x <= reach; j++) {
+                const reach = kept[i]!.getEnd().x() + tolerance;
+                for (let j = i + 1; j < kept.length && kept[j]!.getStart().x() <= reach; j++) {
                     if (removed[j]) {
                         continue;
                     }
                     const p = kept[j]!.getStart().subtract(a);
                     const q = kept[j]!.getEnd().subtract(a);
-                    if (Math.abs(u.x * p.y - u.y * p.x) > tolerance || Math.abs(u.x * q.y - u.y * q.x) > tolerance) {
+                    if (
+                        Math.abs(u.x() * p.y() - u.y() * p.x()) > tolerance ||
+                        Math.abs(u.x() * q.y() - u.y() * q.x()) > tolerance
+                    ) {
                         continue;
                     }
-                    const tp = u.x * p.x + u.y * p.y;
-                    const tq = u.x * q.x + u.y * q.y;
+                    const tp = u.x() * p.x() + u.y() * p.y();
+                    const tq = u.x() * q.x() + u.y() * q.y();
                     const lo = DiscontinuityLocator.min(tp, tq);
                     const hi = DiscontinuityLocator.max(tp, tq);
                     if (lo > length + tolerance || hi < -tolerance) {
@@ -912,8 +915,8 @@ export class DiscontinuityLocator {
     }
 
     private static precedes(a: DiscontinuitySegment, b: DiscontinuitySegment, byStartX: boolean): boolean {
-        if (byStartX && a.getStart().x !== b.getStart().x) {
-            return a.getStart().x < b.getStart().x;
+        if (byStartX && a.getStart().x() !== b.getStart().x()) {
+            return a.getStart().x() < b.getStart().x();
         }
         return a.compareTo(b) < 0;
     }

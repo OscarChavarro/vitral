@@ -350,8 +350,8 @@ export class Scene {
    */
   async importMitScene(file: ChosenFile): Promise<void> {
     const imported: SimpleScene = new SimpleScene();
-    if (file.path !== null) {
-      await WebReaderMitScene.importEnvironment(file.path, imported);
+    if (file.getPath() !== null) {
+      await WebReaderMitScene.importEnvironment(file.getPath()!, imported);
     } else {
       await WebReaderMitScene.importEnvironmentFromBytes(await file.readBytes(), imported);
     }
@@ -409,16 +409,16 @@ export class Scene {
     const backgroundsBefore: number = this.scene.getBackgrounds().size();
 
     const bodiesBefore: number = this.scene.getSimpleBodies().size();
-    if (file.path !== null) {
+    if (file.getPath() !== null) {
       await WebEnvironmentPersistence.importEnvironment(
-        file.path,
+        file.getPath()!,
         this.scene,
         createPlyWorker,
         messages,
       );
     } else {
       await WebEnvironmentPersistence.importEnvironmentFromBytes(
-        file.name,
+        file.getName(),
         await file.readBytes(),
         this.scene,
         createPlyWorker,

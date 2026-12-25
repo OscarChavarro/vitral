@@ -78,7 +78,7 @@ export class Reader3ds {
     ): void {
         _Reader3dsChunk.labeled(source, _Reader3dsChunk.TYPE, "chunk", () => {
             const main = _Reader3dsChunk.readMain(source);
-            if (main.id !== _Reader3dsChunk.ID_MAIN) {
+            if (main.getId() !== _Reader3dsChunk.ID_MAIN) {
                 throw new IOException(
                     '"' + sourceName + "\" is not a 3DS format file, doesn't start with 0x4D4D header chunk.",
                 );
@@ -89,9 +89,9 @@ export class Reader3ds {
     }
 
     private readMain(main: _Reader3dsChunk): void {
-        _Reader3dsChunk.labeled(main.data, Reader3ds.SIMPLE_SCENE, "scene", () =>
+        _Reader3dsChunk.labeled(main.getData(), Reader3ds.SIMPLE_SCENE, "scene", () =>
             main.readSubChunks((chunk) => {
-                if (chunk.id === _Reader3dsChunk.ID_MESH) {
+                if (chunk.getId() === _Reader3dsChunk.ID_MESH) {
                     this.readMesh(chunk);
                 }
             }),
@@ -99,11 +99,11 @@ export class Reader3ds {
     }
 
     private readMesh(mesh: _Reader3dsChunk): void {
-        _Reader3dsChunk.labeled(mesh.data, Reader3ds.SIMPLE_SCENE, "editor", () =>
+        _Reader3dsChunk.labeled(mesh.getData(), Reader3ds.SIMPLE_SCENE, "editor", () =>
             mesh.readSubChunks((chunk) => {
-                if (chunk.id === _Reader3dsChunk.ID_MATERIAL) {
+                if (chunk.getId() === _Reader3dsChunk.ID_MATERIAL) {
                     this.materials.read(chunk);
-                } else if (chunk.id === _Reader3dsChunk.ID_OBJECT_BLOCK) {
+                } else if (chunk.getId() === _Reader3dsChunk.ID_OBJECT_BLOCK) {
                     this.readObjectBlock(chunk);
                 }
             }),
@@ -112,11 +112,11 @@ export class Reader3ds {
 
     /** An object block is a name followed by the chunks of the object. */
     private readObjectBlock(objectBlock: _Reader3dsChunk): void {
-        const data = objectBlock.data;
+        const data = objectBlock.getData();
         _Reader3dsChunk.labeled(data, Reader3ds.SIMPLE_BODY, "object", () => {
             const name = data.readAsciiString();
             objectBlock.readSubChunks((chunk) => {
-                if (chunk.id === _Reader3dsChunk.ID_TRIANGLE_MESH) {
+                if (chunk.getId() === _Reader3dsChunk.ID_TRIANGLE_MESH) {
                     const body = _ImportedBody.create(
                         _Reader3dsMeshBuilder.read(chunk, this.materials),
                         _ImportedBody.defaultMaterial(true),

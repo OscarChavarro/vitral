@@ -3,9 +3,9 @@ import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
 
 // Identity is borrowed; transforms are owned snapshots from child to parent and back.
 export class RayInstanceStep {
-    public instance: Entity | null;
-    public childToParent: Matrix4x4d;
-    public parentToChild: Matrix4x4d;
+    private instance: Entity | null;
+    private childToParent: Matrix4x4d;
+    private parentToChild: Matrix4x4d;
     public constructor();
     public constructor(instance: Entity | null, childToParent: Matrix4x4d, parentToChild: Matrix4x4d);
     /** C++ copy constructor. */
@@ -27,5 +27,17 @@ export class RayInstanceStep {
         this.childToParent = other.childToParent;
         this.parentToChild = other.parentToChild;
         return this;
+    }
+
+    public getInstance(): Entity | null {
+        return this.instance;
+    }
+
+    public getChildToParent(): Matrix4x4d {
+        return this.childToParent;
+    }
+
+    public getParentToChild(): Matrix4x4d {
+        return this.parentToChild;
     }
 }

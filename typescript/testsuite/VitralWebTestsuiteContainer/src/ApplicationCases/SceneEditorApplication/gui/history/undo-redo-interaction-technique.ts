@@ -75,18 +75,18 @@ export class UndoRedoInteractionTechnique {
   static recognize(event: KeyEvent | null): UndoRedoCommand | null {
     if (
       event === null ||
-      (event.modifierMask & KeyEvent.MASK_CTRL) === 0 ||
-      (event.modifierMask & KeyEvent.MASK_ALT) !== 0
+      (event.getModifierMask() & KeyEvent.MASK_CTRL) === 0 ||
+      (event.getModifierMask() & KeyEvent.MASK_ALT) !== 0
     ) {
       return null;
     }
-    const shift: boolean = (event.modifierMask & KeyEvent.MASK_SHIFT) !== 0;
-    let z: boolean = event.keycode === KeyEvent.KEY_z || event.keycode === KeyEvent.KEY_Z;
-    let y: boolean = event.keycode === KeyEvent.KEY_y || event.keycode === KeyEvent.KEY_Y;
-    if (event.keycode === KeyEvent.KEY_NONE) {
+    const shift: boolean = (event.getModifierMask() & KeyEvent.MASK_SHIFT) !== 0;
+    let z: boolean = event.getKeycode() === KeyEvent.KEY_z || event.getKeycode() === KeyEvent.KEY_Z;
+    let y: boolean = event.getKeycode() === KeyEvent.KEY_y || event.getKeycode() === KeyEvent.KEY_Y;
+    if (event.getKeycode() === KeyEvent.KEY_NONE) {
       // Technologies that do not give the key of Ctrl chords
-      z = event.unicodeId === UndoRedoInteractionTechnique.CONTROL_Z;
-      y = event.unicodeId === UndoRedoInteractionTechnique.CONTROL_Y;
+      z = event.getUnicodeId() === UndoRedoInteractionTechnique.CONTROL_Z;
+      y = event.getUnicodeId() === UndoRedoInteractionTechnique.CONTROL_Y;
     }
     if (z) {
       return shift ? UndoRedoCommand.UNDO_VIEWPORT : UndoRedoCommand.UNDO_SCENE;

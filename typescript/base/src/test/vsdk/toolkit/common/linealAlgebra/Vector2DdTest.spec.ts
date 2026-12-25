@@ -79,8 +79,8 @@ describe("Vector2DdTest", () => {
         const lengthSquared = d.lengthSquared();
 
         // Assert
-        expect(d.x).toBe(3.0);
-        expect(d.y).toBe(-4.0);
+        expect(d.x()).toBe(3.0);
+        expect(d.y()).toBe(-4.0);
         expect(lengthSquared).toBe(25.0);
     });
 });

@@ -7,8 +7,8 @@ import type { RaySolidBoundary } from "./RaySolidBoundary.js";
 // just outside the query interval. Point tangencies do not create solid segments.
 // On failure both arrays are empty. Clear retains storage for query/worker reuse.
 export class RaySolidClassification {
-    public readonly boundaries = new ArrayList<RaySolidBoundary>();
-    public readonly insideSegments = new ArrayList<boolean>();
+    private readonly boundaries = new ArrayList<RaySolidBoundary>();
+    private readonly insideSegments = new ArrayList<boolean>();
 
     public constructor();
     /** C++ copy constructor. */
@@ -31,5 +31,13 @@ export class RaySolidClassification {
             for (let i = 0; i < other.insideSegments.size(); i++) this.insideSegments.add(other.insideSegments.get(i));
         }
         return this;
+    }
+
+    public getBoundaries(): ArrayList<RayBoundary> {
+        return this.boundaries;
+    }
+
+    public getInsideSegments(): ArrayList<boolean> {
+        return this.insideSegments;
     }
 }

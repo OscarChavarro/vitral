@@ -15,37 +15,37 @@ Java `short` and `float` fields keep their Java value ranges (`toShort`,
 @author
 */
 export class Md2Mesh {
-    public ident = 0; // magic number: "IDP2" (844121161)
-    public version = 0; // version: must be 8
-    public skinWidth = 0; // texture width
-    public skinHeight = 0; // texture height
-    public frameSize = 0; // size in bytes of a frame
-    public numSkins = 0; // number of skins
-    public numVertices = 0; // number of vertices per frame
-    public numTexCoords = 0; // number of texture coordinates
-    public numTriangles = 0; // number of triangles
-    public numGlCommands = 0; // number of opengl commands
-    public numFrames = 0; // number of frames
-    public offsetSkins = 0; // offset skin data
-    public offsetTexCoords = 0; // offset texture coordinate data
-    public offsetTriangles = 0; // offset triangle data
-    public offsetFrames = 0; // offset frame data
-    public offsetGlCommands = 0; // offset OpenGL command data
-    public offsetEnd = 0; // offset end of file
+    private ident = 0; // magic number: "IDP2" (844121161)
+    private version = 0; // version: must be 8
+    private skinWidth = 0; // texture width
+    private skinHeight = 0; // texture height
+    private frameSize = 0; // size in bytes of a frame
+    private numSkins = 0; // number of skins
+    private numVertices = 0; // number of vertices per frame
+    private numTexCoords = 0; // number of texture coordinates
+    private numTriangles = 0; // number of triangles
+    private numGlCommands = 0; // number of opengl commands
+    private numFrames = 0; // number of frames
+    private offsetSkins = 0; // offset skin data
+    private offsetTexCoords = 0; // offset texture coordinate data
+    private offsetTriangles = 0; // offset triangle data
+    private offsetFrames = 0; // offset frame data
+    private offsetGlCommands = 0; // offset OpenGL command data
+    private offsetEnd = 0; // offset end of file
 
-    public skinNames: string[] = [];
-    public skins: Image[] | null = null;
-    public frameNames: string[] = [];
-    public frameVertices: Float32Array[] = [];
-    public frameNormalIndices: Int16Array[] = [];
-    public glCmdTexCoordsStrip: Float32Array[] = [];
-    public glCmdVertIndexStrip: Int32Array[] = [];
-    public glCmdTexCoordsFan: Float32Array[] = [];
-    public glCmdVertIndexFan: Int32Array[] = [];
+    private skinNames: string[] = [];
+    private skins: Image[] | null = null;
+    private frameNames: string[] = [];
+    private frameVertices: Float32Array[] = [];
+    private frameNormalIndices: Int16Array[] = [];
+    private glCmdTexCoordsStrip: Float32Array[] = [];
+    private glCmdVertIndexStrip: Int32Array[] = [];
+    private glCmdTexCoordsFan: Float32Array[] = [];
+    private glCmdVertIndexFan: Int32Array[] = [];
     /** One entry per OpenGL command, in the order of the file: true for a strip, false for a fan. */
-    public glCmdIsStrip: boolean[] = [];
-    public texCoords: Float32Array | null = null;
-    public triangles: number[][] | null = null;
+    private glCmdIsStrip: boolean[] = [];
+    private texCoords: Float32Array | null = null;
+    private triangles: number[][] | null = null;
     private aniInfos: _AnimationInfo[] = [];
     private frameTimeSeg: number = Math.fround(0.25);
     private elapsedTimeSeg = 0;
@@ -159,14 +159,14 @@ export class Md2Mesh {
         }
         if (typeof query === "number") {
             const info = Md2Mesh.listGet(this.aniInfos, Md2Mesh.toShort(query));
-            outStartEnd[0] = info.start;
-            outStartEnd[1] = info.end;
+            outStartEnd[0] = info.getStart();
+            outStartEnd[1] = info.getEnd();
             return;
         }
         const ai = this.getAniInfo(query);
         if (ai !== null) {
-            outStartEnd[0] = ai.start;
-            outStartEnd[1] = ai.end;
+            outStartEnd[0] = ai.getStart();
+            outStartEnd[1] = ai.getEnd();
         } else {
             outStartEnd[0] = 0;
             outStartEnd[1] = 0;
@@ -192,12 +192,12 @@ export class Md2Mesh {
             safeIndex = this.aniInfos.length - 1;
         }
         // fillAniInfo names every entry it adds.
-        return this.aniInfos[safeIndex]!.name as string;
+        return this.aniInfos[safeIndex]!.getName() as string;
     }
 
     private getAniInfo(nameAnim: string): _AnimationInfo | null {
         for (const ai of this.aniInfos) {
-            if (ai.name === Md2Mesh.javaTrim(nameAnim)) return ai;
+            if (ai.getName() === Md2Mesh.javaTrim(nameAnim)) return ai;
         }
         return null;
     }
@@ -211,7 +211,7 @@ export class Md2Mesh {
         aniInfoT = new _AnimationInfo();
         // aniInfoT.name initially must be different from any frame name,
         // this is guaranteed with a length superior to 16.
-        aniInfoT.name = "12345678901234567890";
+        aniInfoT.setName("12345678901234567890");
         for (i = 0; i < this.frameNames.length; i = Md2Mesh.toShort(i + 1)) {
             fName = this.frameNames[i]!;
             fName = Md2Mesh.javaTrim(fName);
@@ -221,18 +221,18 @@ export class Md2Mesh {
             pos--;
             while (pos !== -1 && Md2Mesh.javaIsDigit(fName.charAt(pos))) --pos;
             fName = fName.substring(0, pos + 1);
-            if (fName !== aniInfoT.name) {
+            if (fName !== aniInfoT.getName()) {
                 if (i !== 0) {
-                    aniInfoT.end = Md2Mesh.toShort(i - 1);
+                    aniInfoT.setEnd(Md2Mesh.toShort(i - 1));
                     this.aniInfos.push(aniInfoT);
                 }
                 aniInfoT = new _AnimationInfo();
-                aniInfoT.name = fName;
-                aniInfoT.start = i;
+                aniInfoT.setName(fName);
+                aniInfoT.setStart(i);
             }
         }
         // The last animation(needs the 'i' final value).
-        aniInfoT.end = Md2Mesh.toShort(i - 1);
+        aniInfoT.setEnd(Md2Mesh.toShort(i - 1));
         this.aniInfos.push(aniInfoT);
         this.maxAnimationInd = Md2Mesh.toShort(this.aniInfos.length - 1);
     }
@@ -424,4 +424,200 @@ export class Md2Mesh {
         [Math.fround(-0.587785), Math.fround(-0.425325), Math.fround(-0.688191)],
         [Math.fround(-0.688191), Math.fround(-0.587785), Math.fround(-0.425325)],
     ];
+
+    public getIdent(): number {
+        return this.ident;
+    }
+
+    public setIdent(value: number): void {
+        this.ident = value;
+    }
+
+    public getVersion(): number {
+        return this.version;
+    }
+
+    public setVersion(value: number): void {
+        this.version = value;
+    }
+
+    public getSkinWidth(): number {
+        return this.skinWidth;
+    }
+
+    public setSkinWidth(value: number): void {
+        this.skinWidth = value;
+    }
+
+    public getSkinHeight(): number {
+        return this.skinHeight;
+    }
+
+    public setSkinHeight(value: number): void {
+        this.skinHeight = value;
+    }
+
+    public getFrameSize(): number {
+        return this.frameSize;
+    }
+
+    public setFrameSize(value: number): void {
+        this.frameSize = value;
+    }
+
+    public getNumSkins(): number {
+        return this.numSkins;
+    }
+
+    public setNumSkins(value: number): void {
+        this.numSkins = value;
+    }
+
+    public getNumVertices(): number {
+        return this.numVertices;
+    }
+
+    public setNumVertices(value: number): void {
+        this.numVertices = value;
+    }
+
+    public getNumTexCoords(): number {
+        return this.numTexCoords;
+    }
+
+    public setNumTexCoords(value: number): void {
+        this.numTexCoords = value;
+    }
+
+    public getNumTriangles(): number {
+        return this.numTriangles;
+    }
+
+    public setNumTriangles(value: number): void {
+        this.numTriangles = value;
+    }
+
+    public getNumGlCommands(): number {
+        return this.numGlCommands;
+    }
+
+    public setNumGlCommands(value: number): void {
+        this.numGlCommands = value;
+    }
+
+    public getNumFrames(): number {
+        return this.numFrames;
+    }
+
+    public setNumFrames(value: number): void {
+        this.numFrames = value;
+    }
+
+    public getOffsetSkins(): number {
+        return this.offsetSkins;
+    }
+
+    public setOffsetSkins(value: number): void {
+        this.offsetSkins = value;
+    }
+
+    public getOffsetTexCoords(): number {
+        return this.offsetTexCoords;
+    }
+
+    public setOffsetTexCoords(value: number): void {
+        this.offsetTexCoords = value;
+    }
+
+    public getOffsetTriangles(): number {
+        return this.offsetTriangles;
+    }
+
+    public setOffsetTriangles(value: number): void {
+        this.offsetTriangles = value;
+    }
+
+    public getOffsetFrames(): number {
+        return this.offsetFrames;
+    }
+
+    public setOffsetFrames(value: number): void {
+        this.offsetFrames = value;
+    }
+
+    public getOffsetGlCommands(): number {
+        return this.offsetGlCommands;
+    }
+
+    public setOffsetGlCommands(value: number): void {
+        this.offsetGlCommands = value;
+    }
+
+    public getOffsetEnd(): number {
+        return this.offsetEnd;
+    }
+
+    public setOffsetEnd(value: number): void {
+        this.offsetEnd = value;
+    }
+
+    public getSkinNames(): string[] {
+        return this.skinNames;
+    }
+
+    public getSkins(): Image[] | null {
+        return this.skins;
+    }
+
+    public setSkins(value: Image[] | null): void {
+        this.skins = value;
+    }
+
+    public getFrameNames(): string[] {
+        return this.frameNames;
+    }
+
+    public getFrameVertices(): Float32Array[] {
+        return this.frameVertices;
+    }
+
+    public getFrameNormalIndices(): Int16Array[] {
+        return this.frameNormalIndices;
+    }
+
+    public getGlCmdTexCoordsStrip(): Float32Array[] {
+        return this.glCmdTexCoordsStrip;
+    }
+
+    public getGlCmdVertIndexStrip(): Int32Array[] {
+        return this.glCmdVertIndexStrip;
+    }
+
+    public getGlCmdTexCoordsFan(): Float32Array[] {
+        return this.glCmdTexCoordsFan;
+    }
+
+    public getGlCmdVertIndexFan(): Int32Array[] {
+        return this.glCmdVertIndexFan;
+    }
+
+    public getGlCmdIsStrip(): boolean[] {
+        return this.glCmdIsStrip;
+    }
+
+    public getTexCoords(): Float32Array | null {
+        return this.texCoords;
+    }
+
+    public setTexCoords(value: Float32Array | null): void {
+        this.texCoords = value;
+    }
+
+    public getTriangles(): number[][] | null {
+        return this.triangles;
+    }
+
+    public setTriangles(value: number[][] | null): void {
+        this.triangles = value;
+    }
 }

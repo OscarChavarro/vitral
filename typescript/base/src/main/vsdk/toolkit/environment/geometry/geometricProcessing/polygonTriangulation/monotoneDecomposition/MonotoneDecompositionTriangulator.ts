@@ -31,7 +31,7 @@ export class MonotoneDecompositionTriangulator implements PolygonTriangulator {
         const triangulation = new PolygonTriangulation(input);
         for (let i = 0; i < triangleCount; ++i) {
             const triangle = triangles[i]!;
-            triangulation.addTriangle(triangle.point0, triangle.point1, triangle.point2);
+            triangulation.addTriangle(triangle.getPoint0(), triangle.getPoint1(), triangle.getPoint2());
         }
         _TriangulationBuilder.markEdges(triangulation, []);
         return triangulation;
@@ -48,9 +48,9 @@ export class MonotoneDecompositionTriangulator implements PolygonTriangulator {
         for (const contour of [region.getOuter(), ...region.getHoles()]) {
             contourSizes.push(contour.length);
             for (const vertex of contour) {
-                originalIndices.push(vertex.originalIndex);
-                vertices.push(vertex.x);
-                vertices.push(vertex.y);
+                originalIndices.push(vertex.getOriginalIndex());
+                vertices.push(vertex.getX());
+                vertices.push(vertex.getY());
             }
         }
 
@@ -139,9 +139,21 @@ export class MonotoneDecompositionTriangulator implements PolygonTriangulator {
 export namespace MonotoneDecompositionTriangulator {
     export class Triangle {
         public constructor(
-            public readonly point0: number,
-            public readonly point1: number,
-            public readonly point2: number,
+            private readonly point0: number,
+            private readonly point1: number,
+            private readonly point2: number,
         ) {}
+
+        public getPoint0(): number {
+            return this.point0;
+        }
+
+        public getPoint1(): number {
+            return this.point1;
+        }
+
+        public getPoint2(): number {
+            return this.point2;
+        }
     }
 }

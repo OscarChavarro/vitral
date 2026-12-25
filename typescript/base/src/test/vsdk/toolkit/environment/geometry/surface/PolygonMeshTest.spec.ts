@@ -57,13 +57,16 @@ class PolygonMeshTest {
         let sum: number = 0;
         for (let i: number = 0; i < solid.getPolygonsList().size(); i++) {
             let face: _PolyhedralBoundedSolidFace | null = solid.getPolygonsList().get(i);
-            for (let j: number = 0; j < face!.boundariesList.size(); j++) {
-                let first: _PolyhedralBoundedSolidHalfEdge | null = face!.boundariesList.get(j)!.boundaryStartHalfEdge;
+            for (let j: number = 0; j < face!.getBoundariesList().size(); j++) {
+                let first: _PolyhedralBoundedSolidHalfEdge | null = face!
+                    .getBoundariesList()
+                    .get(j)!
+                    .getBoundaryStartHalfEdge();
                 let he: _PolyhedralBoundedSolidHalfEdge | null = first;
                 do {
-                    let a: Vector3Dd = he!.startingVertex.position;
-                    let b: Vector3Dd = he!.next()!.startingVertex.position;
-                    sum += first!.startingVertex.position.dotProduct(a.crossProduct(b)) / 6.0;
+                    let a: Vector3Dd = he!.getStartingVertex().getPosition();
+                    let b: Vector3Dd = he!.next()!.getStartingVertex().getPosition();
+                    sum += first!.getStartingVertex().getPosition().dotProduct(a.crossProduct(b)) / 6.0;
                     he = he!.next();
                 } while (he !== first);
             }
@@ -156,11 +159,16 @@ class PolygonMeshTest {
 
         // Assert
         expect(status).toEqual(RayFirstHitStatus.Hit);
-        expect(boundary.surfaceIndex).toEqual(0);
-        expect(JavaMath.abs(hit.u - 0.15)).toBeLessThanOrEqual(PolygonMeshTest.TOLERANCE);
-        expect(JavaMath.abs(hit.v - 0.8)).toBeLessThanOrEqual(PolygonMeshTest.TOLERANCE);
+        expect(boundary.getSurfaceIndex()).toEqual(0);
+        expect(JavaMath.abs(hit.getU() - 0.15)).toBeLessThanOrEqual(PolygonMeshTest.TOLERANCE);
+        expect(JavaMath.abs(hit.getV() - 0.8)).toBeLessThanOrEqual(PolygonMeshTest.TOLERANCE);
         expect(
-            JavaMath.abs(hit.normal.subtract(new Vector3Dd(-0.7, 0, 1).normalized()).length() - 0.0),
+            JavaMath.abs(
+                hit
+                    .getNormal()
+                    .subtract(new Vector3Dd(-0.7, 0, 1).normalized())
+                    .length() - 0.0,
+            ),
         ).toBeLessThanOrEqual(PolygonMeshTest.TOLERANCE);
         expect(mesh.isConvex()).toBe(false);
         expect(mesh.isSolid()).toBe(true);
@@ -172,7 +180,7 @@ class PolygonMeshTest {
 
         // Assert
         expect(status2).toEqual(RayFirstHitStatus.Hit);
-        expect(JavaMath.abs(detail.u - 0.15)).toBeLessThanOrEqual(PolygonMeshTest.TOLERANCE);
+        expect(JavaMath.abs(detail.getU() - 0.15)).toBeLessThanOrEqual(PolygonMeshTest.TOLERANCE);
     }
 
     public EmitsEveryFaceCrossedInOrder(): void {

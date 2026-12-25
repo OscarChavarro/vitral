@@ -8,9 +8,9 @@ one vertex of the mesh.
 */
 export class _ReaderObjVertex {
     public constructor(
-        public readonly position: number,
-        public readonly textureCoordinate: number,
-        public readonly normal: number,
+        private readonly position: number,
+        private readonly textureCoordinate: number,
+        private readonly normal: number,
     ) {}
 
     /**
@@ -49,5 +49,17 @@ export class _ReaderObjVertex {
     /** The key of the corner, for the vertexes that the mesh shares. */
     public key(): string {
         return this.position + "/" + this.textureCoordinate + "/" + this.normal;
+    }
+
+    public getPosition(): number {
+        return this.position;
+    }
+
+    public getTextureCoordinate(): number {
+        return this.textureCoordinate;
+    }
+
+    public getNormal(): number {
+        return this.normal;
     }
 }

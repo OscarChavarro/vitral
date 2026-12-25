@@ -42,11 +42,11 @@ describe("SetOpDeterminismTest", () => {
         }
         let text = PolyhedralBoundedSolidTopologySummary.from(result).toString();
         for (let i = 0; i < result.getVerticesList().size(); i++) {
-            const p = result.getVerticesList().get(i)!.position;
+            const p = result.getVerticesList().get(i)!.getPosition();
             text += "\n" + doubleToLongBits(p.x()) + " " + doubleToLongBits(p.y()) + " " + doubleToLongBits(p.z());
         }
         for (let i = 0; i < result.getPolygonsList().size(); i++) {
-            text += "\n" + result.getPolygonsList().get(i)!.boundariesList.size();
+            text += "\n" + result.getPolygonsList().get(i)!.getBoundariesList().size();
         }
         return text;
     }

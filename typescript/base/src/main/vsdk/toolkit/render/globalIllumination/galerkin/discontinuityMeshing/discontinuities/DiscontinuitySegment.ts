@@ -101,10 +101,10 @@ export class DiscontinuitySegment {
             }
         }
         const coordinates = [
-            this.start.x - other.start.x,
-            this.start.y - other.start.y,
-            this.end.x - other.end.x,
-            this.end.y - other.end.y,
+            this.start.x() - other.start.x(),
+            this.start.y() - other.start.y(),
+            this.end.x() - other.end.x(),
+            this.end.y() - other.end.y(),
         ];
         for (let i = 0; i < 4; i++) {
             if (coordinates[i] !== 0.0) {

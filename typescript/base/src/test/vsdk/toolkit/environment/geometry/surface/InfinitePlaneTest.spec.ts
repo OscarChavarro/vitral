@@ -39,9 +39,9 @@ describe("InfinitePlaneTest", () => {
         expect(crossings.geometries.get(0)).toBe(plane);
         expect(boundaryHitStatus).toBe(RayFirstHitStatus.Hit);
         expect(hit.getHitDistance()).toBe(2);
-        expect(hit.point.x()).toBe(1);
-        expect(hit.normal.x()).toBe(1);
-        expect(boundary.geometry).toBe(plane);
+        expect(hit.getPoint().x()).toBe(1);
+        expect(hit.getNormal().x()).toBe(1);
+        expect(boundary.getGeometry()).toBe(plane);
         expect(hit.getAvailableDetailMask()).toBe(DETAIL_POINT_NORMAL);
 
         // Action

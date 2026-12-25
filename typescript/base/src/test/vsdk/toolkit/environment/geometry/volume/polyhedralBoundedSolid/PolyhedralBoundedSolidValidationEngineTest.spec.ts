@@ -42,8 +42,8 @@ describe("PolyhedralBoundedSolidValidationEngineTest", () => {
         // 1. Arrange
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const face = solid.getPolygonsList().get(0)!;
-        const loop = face.boundariesList.get(0)!;
-        loop.boundaryStartHalfEdge = null;
+        const loop = face.getBoundariesList().get(0)!;
+        loop.setBoundaryStartHalfEdge(null);
 
         // Action
         const result = PolyhedralBoundedSolidValidationEngine.validateStrict(solid);
@@ -60,9 +60,9 @@ describe("PolyhedralBoundedSolidValidationEngineTest", () => {
         const malformed = new _PolyhedralBoundedSolidLoop(face);
         const first = new _PolyhedralBoundedSolidHalfEdge(solid.getVerticesList().get(0)!, malformed, solid);
         const second = new _PolyhedralBoundedSolidHalfEdge(solid.getVerticesList().get(1)!, malformed, solid);
-        malformed.halfEdgesList.add(first);
-        malformed.halfEdgesList.add(second);
-        malformed.boundaryStartHalfEdge = first;
+        malformed.getHalfEdgesList().add(first);
+        malformed.getHalfEdgesList().add(second);
+        malformed.setBoundaryStartHalfEdge(first);
         const message = new StringBuilder();
 
         // Action

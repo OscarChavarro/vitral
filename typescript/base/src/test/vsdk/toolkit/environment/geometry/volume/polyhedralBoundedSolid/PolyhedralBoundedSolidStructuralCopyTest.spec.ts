@@ -52,11 +52,13 @@ describe("PolyhedralBoundedSolidStructuralCopyTest", () => {
             expect(copy.getMaxFaceId()).toBe(source.getMaxFaceId());
             for (i = 0; i < source.getVerticesList().size(); i++) {
                 expect(copy.getVerticesList().get(i)).not.toBe(source.getVerticesList().get(i));
-                expect(copy.getVerticesList().get(i)!.position).not.toBe(source.getVerticesList().get(i)!.position);
-                expect(copy.getVerticesList().get(i)!.id).toBe(source.getVerticesList().get(i)!.id);
+                expect(copy.getVerticesList().get(i)!.getPosition()).not.toBe(
+                    source.getVerticesList().get(i)!.getPosition(),
+                );
+                expect(copy.getVerticesList().get(i)!.getId()).toBe(source.getVerticesList().get(i)!.getId());
             }
             for (i = 0; i < source.getPolygonsList().size(); i++) {
-                expect(copy.getPolygonsList().get(i)!.parentSolid).toBe(copy);
+                expect(copy.getPolygonsList().get(i)!.getParentSolid()).toBe(copy);
             }
         },
     );
@@ -74,11 +76,17 @@ describe("PolyhedralBoundedSolidStructuralCopyTest", () => {
         const faces = copy.getPolygonsList().size();
 
         for (i = 0; i < source.getVerticesList().size(); i++) {
-            source.getVerticesList().get(i)!.position = source.getVerticesList().get(i)!.position.multiply(3.0);
+            source.getVerticesList().get(i)!.setPosition(source.getVerticesList().get(i)!.getPosition().multiply(3.0));
         }
         // Java assigns null to the (non-null typed) field; the cast keeps the same corruption.
-        source.getPolygonsList().get(0)!.boundariesList.get(0)!.halfEdgesList.get(0)!.startingVertex =
-            null as unknown as _PolyhedralBoundedSolidVertex;
+        source
+            .getPolygonsList()
+            .get(0)!
+            .getBoundariesList()
+            .get(0)!
+            .getHalfEdgesList()
+            .get(0)!
+            .setStartingVertex(null as unknown as _PolyhedralBoundedSolidVertex);
         expect(PolyhedralBoundedSolidVolumeOracle.solidVolume(copy)).toBe(volume);
         expect(copy.getPolygonsList().size()).toBe(faces);
 

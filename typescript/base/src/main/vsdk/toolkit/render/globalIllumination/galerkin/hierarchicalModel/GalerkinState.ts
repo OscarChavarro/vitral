@@ -30,46 +30,46 @@ import { FormFactorWorkspace } from "./FormFactorWorkspace.js";
 import type { ScratchVisibilityWorkspace } from "./ScratchVisibilityWorkspace.js";
 
 export class GalerkinState {
-    public iterationNumber: number;
-    public hierarchical: boolean;
-    public importanceDriven: number;
-    public clustered: number;
-    public galerkinIterationMethod: GalerkinIterationMethod;
-    public numberOfThreads: number; // Threads of PARALLEL_JACOBI; 0 for one per online processor
-    public lazyLinking: number;
-    public exactVisibility: number;
-    public multiResolutionVisibility: number;
-    public useConstantRadiance: number;
-    public useAmbientRadiance: number;
-    public constantRadiance: ColorRgbMutable;
-    public ambientRadiance: ColorRgbMutable;
-    public shaftCullMode: GalerkinShaftCullMode;
+    private iterationNumber: number;
+    private hierarchical: boolean;
+    private importanceDriven: number;
+    private clustered: number;
+    private galerkinIterationMethod: GalerkinIterationMethod;
+    private numberOfThreads: number; // Threads of PARALLEL_JACOBI; 0 for one per online processor
+    private lazyLinking: number;
+    private exactVisibility: number;
+    private multiResolutionVisibility: number;
+    private useConstantRadiance: number;
+    private useAmbientRadiance: number;
+    private constantRadiance: ColorRgbMutable;
+    private ambientRadiance: ColorRgbMutable;
+    private shaftCullMode: GalerkinShaftCullMode;
 
-    public topCluster: GalerkinElement | null;
+    private topCluster: GalerkinElement | null;
 
-    public errorNorm: GalerkinErrorNorm;
-    public relMinElemArea: number;
-    public relLinkErrorThreshold: number;
+    private errorNorm: GalerkinErrorNorm;
+    private relMinElemArea: number;
+    private relLinkErrorThreshold: number;
 
     // Cached once per refineInteractions() call so hierarchic refinement does not
     // repeat the same radiometry lookups and error-threshold arithmetic for every interaction
-    public refinementMinimumArea: number;
-    public refinementRadianceErrorThreshold: number;
-    public refinementPowerErrorThresholdNumerator: number;
-    public refinementMaxDirectPotential: number;
+    private refinementMinimumArea: number;
+    private refinementRadianceErrorThreshold: number;
+    private refinementPowerErrorThresholdNumerator: number;
+    private refinementMaxDirectPotential: number;
 
-    public basisType: GalerkinBasisType;
-    public clusteringStrategy: GalerkinClusteringStrategy;
+    private basisType: GalerkinBasisType;
+    private clusteringStrategy: GalerkinClusteringStrategy;
 
     // Scratch offscreen renderer of the serial solver for the Z-visibility
     // clustering strategy (parallel Jacobi workers have their own)
-    public scratchVisibilityWorkspace: ScratchVisibilityWorkspace | null;
-    public scratchFrameBufferSize: number;
+    private scratchVisibilityWorkspace: ScratchVisibilityWorkspace | null;
+    private scratchFrameBufferSize: number;
 
-    public lastClock: number; // System.nanoTime of the start of the step
-    public cpuSeconds: number;
+    private lastClock: number; // System.nanoTime of the start of the step
+    private cpuSeconds: number;
 
-    public shaftCullStrategy: ShaftCullStrategy;
+    private shaftCullStrategy: ShaftCullStrategy;
 
     // The faces of the scene, the input of the solve (not owned)
     private faces: GalerkinFaceTable | null = null;
@@ -102,7 +102,7 @@ export class GalerkinState {
     private readonly shadowStatistics = new RenderRayStatistics();
 
     // Form factor scratch owned by the solver
-    public readonly formFactorWorkspace = new FormFactorWorkspace(this.shadowStatistics);
+    private readonly formFactorWorkspace = new FormFactorWorkspace(this.shadowStatistics);
 
     private static readonly MINIMUM_TOP_LEVEL_CAPACITY = 64;
     private static readonly DEFAULT_GAL_HIERARCHICAL = true;
@@ -529,11 +529,15 @@ export class GalerkinState {
             }
         }
         values["constantRadiance"] = [
-            this.constantRadiance.red,
-            this.constantRadiance.green,
-            this.constantRadiance.blue,
+            this.constantRadiance.getRed(),
+            this.constantRadiance.getGreen(),
+            this.constantRadiance.getBlue(),
         ];
-        values["ambientRadiance"] = [this.ambientRadiance.red, this.ambientRadiance.green, this.ambientRadiance.blue];
+        values["ambientRadiance"] = [
+            this.ambientRadiance.getRed(),
+            this.ambientRadiance.getGreen(),
+            this.ambientRadiance.getBlue(),
+        ];
         return values;
     }
 
@@ -553,5 +557,205 @@ export class GalerkinState {
         const ambient = values["ambientRadiance"] as number[];
         this.constantRadiance.set(constant[0]!, constant[1]!, constant[2]!);
         this.ambientRadiance.set(ambient[0]!, ambient[1]!, ambient[2]!);
+    }
+
+    public getIterationNumber(): number {
+        return this.iterationNumber;
+    }
+
+    public setIterationNumber(value: number): void {
+        this.iterationNumber = value;
+    }
+
+    public isHierarchical(): boolean {
+        return this.hierarchical;
+    }
+
+    public setHierarchical(value: boolean): void {
+        this.hierarchical = value;
+    }
+
+    public getImportanceDriven(): number {
+        return this.importanceDriven;
+    }
+
+    public setImportanceDriven(value: number): void {
+        this.importanceDriven = value;
+    }
+
+    public getClustered(): number {
+        return this.clustered;
+    }
+
+    public setClustered(value: number): void {
+        this.clustered = value;
+    }
+
+    public getGalerkinIterationMethod(): GalerkinIterationMethod {
+        return this.galerkinIterationMethod;
+    }
+
+    public setGalerkinIterationMethod(value: GalerkinIterationMethod): void {
+        this.galerkinIterationMethod = value;
+    }
+
+    public getNumberOfThreads(): number {
+        return this.numberOfThreads;
+    }
+
+    public setNumberOfThreads(value: number): void {
+        this.numberOfThreads = value;
+    }
+
+    public getLazyLinking(): number {
+        return this.lazyLinking;
+    }
+
+    public setLazyLinking(value: number): void {
+        this.lazyLinking = value;
+    }
+
+    public getExactVisibility(): number {
+        return this.exactVisibility;
+    }
+
+    public getMultiResolutionVisibility(): number {
+        return this.multiResolutionVisibility;
+    }
+
+    public getUseConstantRadiance(): number {
+        return this.useConstantRadiance;
+    }
+
+    public getUseAmbientRadiance(): number {
+        return this.useAmbientRadiance;
+    }
+
+    public setUseAmbientRadiance(value: number): void {
+        this.useAmbientRadiance = value;
+    }
+
+    public getConstantRadiance(): ColorRgbMutable {
+        return this.constantRadiance;
+    }
+
+    public getAmbientRadiance(): ColorRgbMutable {
+        return this.ambientRadiance;
+    }
+
+    public getShaftCullMode(): GalerkinShaftCullMode {
+        return this.shaftCullMode;
+    }
+
+    public setShaftCullMode(value: GalerkinShaftCullMode): void {
+        this.shaftCullMode = value;
+    }
+
+    public getTopCluster(): GalerkinElement | null {
+        return this.topCluster;
+    }
+
+    public setTopCluster(value: GalerkinElement | null): void {
+        this.topCluster = value;
+    }
+
+    public getErrorNorm(): GalerkinErrorNorm {
+        return this.errorNorm;
+    }
+
+    public getRelMinElemArea(): number {
+        return this.relMinElemArea;
+    }
+
+    public setRelMinElemArea(value: number): void {
+        this.relMinElemArea = value;
+    }
+
+    public getRelLinkErrorThreshold(): number {
+        return this.relLinkErrorThreshold;
+    }
+
+    public setRelLinkErrorThreshold(value: number): void {
+        this.relLinkErrorThreshold = value;
+    }
+
+    public getRefinementMinimumArea(): number {
+        return this.refinementMinimumArea;
+    }
+
+    public setRefinementMinimumArea(value: number): void {
+        this.refinementMinimumArea = value;
+    }
+
+    public getRefinementRadianceErrorThreshold(): number {
+        return this.refinementRadianceErrorThreshold;
+    }
+
+    public setRefinementRadianceErrorThreshold(value: number): void {
+        this.refinementRadianceErrorThreshold = value;
+    }
+
+    public getRefinementPowerErrorThresholdNumerator(): number {
+        return this.refinementPowerErrorThresholdNumerator;
+    }
+
+    public setRefinementPowerErrorThresholdNumerator(value: number): void {
+        this.refinementPowerErrorThresholdNumerator = value;
+    }
+
+    public getRefinementMaxDirectPotential(): number {
+        return this.refinementMaxDirectPotential;
+    }
+
+    public setRefinementMaxDirectPotential(value: number): void {
+        this.refinementMaxDirectPotential = value;
+    }
+
+    public getBasisType(): GalerkinBasisType {
+        return this.basisType;
+    }
+
+    public getClusteringStrategy(): GalerkinClusteringStrategy {
+        return this.clusteringStrategy;
+    }
+
+    public setClusteringStrategy(value: GalerkinClusteringStrategy): void {
+        this.clusteringStrategy = value;
+    }
+
+    public getScratchVisibilityWorkspace(): ScratchVisibilityWorkspace | null {
+        return this.scratchVisibilityWorkspace;
+    }
+
+    public setScratchVisibilityWorkspace(value: ScratchVisibilityWorkspace | null): void {
+        this.scratchVisibilityWorkspace = value;
+    }
+
+    public getScratchFrameBufferSize(): number {
+        return this.scratchFrameBufferSize;
+    }
+
+    public getLastClock(): number {
+        return this.lastClock;
+    }
+
+    public setLastClock(value: number): void {
+        this.lastClock = value;
+    }
+
+    public getCpuSeconds(): number {
+        return this.cpuSeconds;
+    }
+
+    public setCpuSeconds(value: number): void {
+        this.cpuSeconds = value;
+    }
+
+    public getShaftCullStrategy(): ShaftCullStrategy {
+        return this.shaftCullStrategy;
+    }
+
+    public getFormFactorWorkspace(): FormFactorWorkspace {
+        return this.formFactorWorkspace;
     }
 }

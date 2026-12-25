@@ -70,10 +70,10 @@ export class _RayPickVolumesDefaults {
         _RayPickVolumesDefaults.collect(ray, self.getPickVolumeCount(), self, intervals);
         for (let k: number = 0; k < intervals.getBoundaryCount(); k++) {
             let t: number = intervals.getBoundary(k);
-            if (t < query.minT) {
+            if (t < query.getMinT()) {
                 continue;
             }
-            if (t > query.maxT) {
+            if (t > query.getMaxT()) {
                 break;
             }
             if (!Double.isFinite(t)) {
@@ -107,26 +107,26 @@ export class _RayPickVolumesDefaults {
         }
         if (
             hit === null ||
-            boundary.geometry !== owner ||
-            boundary.surfaceIndex < 0 ||
-            boundary.surfaceIndex >= self.getPickVolumeCount() ||
-            !Double.isFinite(boundary.t)
+            boundary.getGeometry() !== owner ||
+            boundary.getSurfaceIndex() < 0 ||
+            boundary.getSurfaceIndex() >= self.getPickVolumeCount() ||
+            !Double.isFinite(boundary.getT())
         ) {
             return RayFirstHitStatus.InvalidInput;
         }
         if (boundary.getInstanceCount() !== 0) {
             return RayFirstHitStatus.Unsupported;
         }
-        hit.setHitDistance(boundary.t);
+        hit.setHitDistance(boundary.getT());
         if (hit.shouldStoreRay()) {
-            hit.setRay(ray.withT(boundary.t));
+            hit.setRay(ray.withT(boundary.getT()));
         }
         _RayPickVolumesDefaults.fillDetail(
             self,
-            Math.trunc(boundary.surfaceIndex),
+            Math.trunc(boundary.getSurfaceIndex()),
             ray,
-            boundary.t,
-            boundary.normalReversed,
+            boundary.getT(),
+            boundary.isNormalReversed(),
             hit,
         );
         return RayFirstHitStatus.Hit;
@@ -155,9 +155,9 @@ export class _RayPickVolumesDefaults {
         }
         for (let k: number = 0; k < intervals.getBoundaryCount(); k++) {
             let t: number = intervals.getBoundary(k);
-            if (t >= query.minT && t <= query.maxT) {
+            if (t >= query.getMinT() && t <= query.getMaxT()) {
                 let event: RayCrossing = new RayCrossing(t, owner, RayCrossingKind.Unclassified);
-                event.surfaceIndex = intervals.getBoundaryOwner(k);
+                event.setSurfaceIndex(intervals.getBoundaryOwner(k));
                 sink.crossing(event);
             }
         }
@@ -179,13 +179,13 @@ export class _RayPickVolumesDefaults {
         hit.beginDetailEvaluation();
         let p: Vector3Dd = ray.getOrigin().add(ray.getDirection().multiply(t));
         if (hit.needsPoint()) {
-            hit.point = p;
+            hit.setPoint(p);
             hit.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         let normal: Vector3Dd = self.pickNormal(index, p);
         if (hit.needsNormal() && normal.length() > 0) {
             normal = normal.normalized();
-            hit.normal = normalReversed ? normal.multiply(-1) : normal;
+            hit.setNormal(normalReversed ? normal.multiply(-1) : normal);
             hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }

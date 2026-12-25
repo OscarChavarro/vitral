@@ -20,29 +20,29 @@ const SAMPLE = Uint8Array.of(4, 3, 2, 1, 0x12, 0x34, 0, 0, 0xc0, 0x3f, 0x61, 0x6
 
 function describeEvent(e: PersistenceEvent): string {
     let text =
-        String(e.sequence) +
+        String(e.getSequence()) +
         " " +
-        e.operation +
+        e.getOperation() +
         " " +
-        e.dataType +
+        e.getDataType() +
         " " +
-        e.byteOrder +
+        e.getByteOrder() +
         " " +
-        String(e.offset) +
+        String(e.getOffset()) +
         "+" +
-        String(e.length);
-    if (e.operation === PersistenceOperation.SEEK) {
-        text += "->" + String(e.targetOffset);
+        String(e.getLength());
+    if (e.getOperation() === PersistenceOperation.SEEK) {
+        text += "->" + String(e.getTargetOffset());
     }
-    if (e.value !== null) {
-        text += " value=" + e.value;
+    if (e.getValue() !== null) {
+        text += " value=" + e.getValue()!;
     }
-    text += " label=" + String(e.labelId) + "/" + String(e.parentLabelId);
-    if (e.labelName !== null) {
-        text += " " + String(e.labelType) + ":" + e.labelName;
+    text += " label=" + String(e.getLabelId()) + "/" + String(e.getParentLabelId());
+    if (e.getLabelName() !== null) {
+        text += " " + String(e.getLabelType()) + ":" + e.getLabelName()!;
     }
-    if (e.error !== null) {
-        text += e.operation === PersistenceOperation.ERROR ? " error" : " error=" + e.error;
+    if (e.getError() !== null) {
+        text += e.getOperation() === PersistenceOperation.ERROR ? " error" : " error=" + e.getError()!;
     }
     return text;
 }
@@ -135,18 +135,18 @@ describe("MonitoredPersistenceElementTest", () => {
 
         // Assert
         expect(position).toBe(4);
-        expect(innerEvents.map((e) => e.operation)).toEqual([
+        expect(innerEvents.map((e) => e.getOperation())).toEqual([
             PersistenceOperation.LABEL_START,
             PersistenceOperation.READ,
             PersistenceOperation.LABEL_END,
         ]);
-        expect(outerEvents.map((e) => e.operation)).toEqual([
+        expect(outerEvents.map((e) => e.getOperation())).toEqual([
             PersistenceOperation.LABEL_START,
             PersistenceOperation.READ,
             PersistenceOperation.LABEL_END,
             PersistenceOperation.SEEK,
         ]);
-        expect(outerEvents[1]!.callSite).toBeNull();
+        expect(outerEvents[1]!.getCallSite()).toBeNull();
     });
 
     it("given_events_when_writtenAsJson_then_followTheWireFormat", () => {
@@ -201,12 +201,12 @@ describe("MonitoredPersistenceElementTest", () => {
     it("given_aQueue_when_iterated_then_givesEveryEventUntilClosed", async () => {
         // 1. Arrange
         const queue = new PersistenceEventQueue();
-        const input = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(SAMPLE), queue.sink);
+        const input = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(SAMPLE), queue.getSink());
         input.readInt8();
         const received: number[] = [];
         const consumer = (async () => {
             for await (const event of queue) {
-                received.push(event.offset);
+                received.push(event.getOffset());
             }
         })();
 
@@ -226,7 +226,7 @@ describe("MonitoredPersistenceElementTest", () => {
         // 1. Arrange
         const messages: unknown[] = [];
         const reporter = new PostMessagePersistenceEventReporter({ postMessage: (m) => messages.push(m) }, 2);
-        const input = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(SAMPLE), reporter.sink);
+        const input = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(SAMPLE), reporter.getSink());
 
         // Action
         input.readInt8();
@@ -243,8 +243,8 @@ describe("MonitoredPersistenceElementTest", () => {
                 ? PostMessagePersistenceEventReporter.eventsOf(m)
                 : [],
         );
-        expect(events.map((e) => e.offset)).toEqual([0, 1, 2]);
+        expect(events.map((e) => e.getOffset())).toEqual([0, 1, 2]);
         expect(events[2]).toBeInstanceOf(PersistenceEvent);
-        expect(events[2]!.dataType).toBe(PersistenceDataType.INT8);
+        expect(events[2]!.getDataType()).toBe(PersistenceDataType.INT8);
     });
 });

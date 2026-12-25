@@ -107,7 +107,7 @@ export class WebGLTriangularRenderer {
     if (resources === null) {
       return;
     }
-    if (polygon === null || polygon.loops.length === 0) {
+    if (polygon === null || polygon.getLoops().length === 0) {
       return;
     }
     if (config === null) {
@@ -188,9 +188,9 @@ export class WebGLTriangularRenderer {
       const t = triangles[i]!;
       WebGLTriangularRenderer.addFillTriangle(
         out,
-        vertices[t.point0]!,
-        vertices[t.point1]!,
-        vertices[t.point2]!,
+        vertices[t.getPoint0()]!,
+        vertices[t.getPoint1()]!,
+        vertices[t.getPoint2()]!,
       );
     }
     return out;
@@ -208,9 +208,9 @@ export class WebGLTriangularRenderer {
   ): void {
     for (let i = 0; i < triangleCount; i++) {
       const t = triangles[i]!;
-      const a: number[] = vertices[t.point0]!;
-      const b2: number[] = vertices[t.point1]!;
-      const c: number[] = vertices[t.point2]!;
+      const a: number[] = vertices[t.getPoint0()]!;
+      const b2: number[] = vertices[t.getPoint1()]!;
+      const c: number[] = vertices[t.getPoint2()]!;
       WebGLTriangularRenderer.addLineEdge(positions, colors, a, b2, r, g, b);
       WebGLTriangularRenderer.addLineEdge(positions, colors, b2, c, r, g, b);
       WebGLTriangularRenderer.addLineEdge(positions, colors, c, a, r, g, b);
@@ -229,9 +229,9 @@ export class WebGLTriangularRenderer {
   ): void {
     for (let i = 0; i < triangleCount; i++) {
       const t = triangles[i]!;
-      WebGLTriangularRenderer.addLinePoint(positions, colors, vertices[t.point0]!, r, g, b);
-      WebGLTriangularRenderer.addLinePoint(positions, colors, vertices[t.point1]!, r, g, b);
-      WebGLTriangularRenderer.addLinePoint(positions, colors, vertices[t.point2]!, r, g, b);
+      WebGLTriangularRenderer.addLinePoint(positions, colors, vertices[t.getPoint0()]!, r, g, b);
+      WebGLTriangularRenderer.addLinePoint(positions, colors, vertices[t.getPoint1()]!, r, g, b);
+      WebGLTriangularRenderer.addLinePoint(positions, colors, vertices[t.getPoint2()]!, r, g, b);
     }
   }
 
@@ -453,9 +453,9 @@ export class WebGLTriangularRenderer {
       return vertices;
     }
 
-    for (const contour of polygon.loops) {
-      for (const vertex of contour.vertices) {
-        vertices.push([vertex.x, vertex.y]);
+    for (const contour of polygon.getLoops()) {
+      for (const vertex of contour.getVertices()) {
+        vertices.push([vertex.getX(), vertex.getY()]);
       }
     }
     return vertices;

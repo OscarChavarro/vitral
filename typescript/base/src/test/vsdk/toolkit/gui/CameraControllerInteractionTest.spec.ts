@@ -108,7 +108,7 @@ describe("CameraControllerInteractionTest", () => {
 
     function keyEvent(keyCode: number): KeyEvent {
         let event = new KeyEvent();
-        event.keycode = keyCode;
+        event.setKeycode(keyCode);
         return event;
     }
 

@@ -37,6 +37,7 @@ import { WebGLDoomSectorReachPairRenderer } from "../../../render/webgl/WebGLDoo
 import { WebGLDoomBspNodeRenderer } from "../../../render/webgl/WebGLDoomBspNodeRenderer.js";
 import { WebGLDoomSectorFlatsRenderer } from "../../../render/webgl/WebGLDoomSectorFlatsRenderer.js";
 import { WebGLDoomMapThingRenderer } from "../../../render/webgl/WebGLDoomMapThingRenderer.js";
+import { WebGLDoomMapThingViewerRenderer } from "../../../render/webgl/WebGLDoomMapThingViewerRenderer.js";
 import { WebGLDoomMapLineRenderer } from "../../../render/webgl/WebGLDoomMapLineRenderer.js";
 import { WebGLDoomMapVertexRenderer } from "../../../render/webgl/WebGLDoomMapVertexRenderer.js";
 import { WebSystem } from "../../WebSystem.js";
@@ -48,7 +49,6 @@ import { DoomMapBlockGridViewer } from "./DoomMapBlockGridViewer.js";
 import { DoomMapSectorReachViewer } from "./DoomMapSectorReachViewer.js";
 import { DoomMapNodeViewer } from "./DoomMapNodeViewer.js";
 import { DoomMapSectorViewer } from "./DoomMapSectorViewer.js";
-import { DoomMapThingViewer } from "./DoomMapThingViewer.js";
 import { DoomMapVertexViewer } from "./DoomMapVertexViewer.js";
 
 /**
@@ -95,7 +95,7 @@ interface DoomMapViewerBeforePlan {
  * and only the one sided walls stop it. Home puts the player at its start
  * again. Tab goes to the free camera, over the whole map and looking at its
  * center, with a yellow arrow where the player is and facing where it looks
- * (`DoomMapThingViewer`), which flies with the keys and the mouse of
+ * (`WebGLDoomMapThingViewerRenderer`), which flies with the keys and the mouse of
  * `CameraControllerAquynza` (Home puts it over the map again), and back to the
  * player where it was. The function keys change the configuration of the
  * renderer (`RendererConfigurationController`: F2 wires, F3 surfaces, F7 the
@@ -119,7 +119,7 @@ interface DoomMapViewerBeforePlan {
  * maps do not change while it plays; `stopDemo` goes back to the mode before
  * it.
  *
- * `selectThings` shows things of the map in its scene (`DoomMapThingViewer`):
+ * `selectThings` shows things of the map in its scene (`WebGLDoomMapThingViewerRenderer`):
  * all of them or one, as blocks of the shape and the color of their category
  * (yellow arrows for the starts of the players, red arrows for the monsters,
  * cyan stars for the destinations of the teleports...), in both modes: over
@@ -278,7 +278,7 @@ export class DoomMapViewer {
     private readonly qualityController: RendererConfigurationController;
     private scene: DoomMapScene | null;
     /** The selected things of the map, and where the player is in the free mode */
-    private readonly things: DoomMapThingViewer;
+    private readonly things: WebGLDoomMapThingViewerRenderer;
     private readonly vertices: DoomMapVertexViewer;
     private readonly lines: DoomMapLineViewer;
     private readonly sectors: DoomMapSectorViewer;
@@ -346,7 +346,7 @@ export class DoomMapViewer {
         this.quality = new RendererConfiguration();
         this.qualityController = new RendererConfigurationController(this.quality);
         this.scene = null;
-        this.things = new DoomMapThingViewer();
+        this.things = new WebGLDoomMapThingViewerRenderer();
         this.vertices = new DoomMapVertexViewer();
         this.lines = new DoomMapLineViewer();
         this.sectors = new DoomMapSectorViewer();
@@ -1680,7 +1680,7 @@ export class DoomMapViewer {
             this.keyPressedInTheDemo(keyEvent);
             return;
         }
-        switch (keyEvent.keycode) {
+        switch (keyEvent.getKeycode()) {
             case KeyEvent.KEY_PAGEDOWN:
                 this.show((this.current + 1) % this.maps.size());
                 break;
@@ -1689,7 +1689,7 @@ export class DoomMapViewer {
                 break;
             case KeyEvent.KEY_2:
                 // Shift-2: the next map, none after the last one
-                if ((keyEvent.modifierMask & KeyEvent.MASK_SHIFT) === 0) {
+                if ((keyEvent.getModifierMask() & KeyEvent.MASK_SHIFT) === 0) {
                     this.activeController().processKeyPressedEvent(keyEvent);
                 } else if (this.current + 1 < this.maps.size()) {
                     this.show(this.current + 1);
@@ -1697,7 +1697,7 @@ export class DoomMapViewer {
                 break;
             case KeyEvent.KEY_1:
                 // Shift-1: the previous map, none before the first one
-                if ((keyEvent.modifierMask & KeyEvent.MASK_SHIFT) === 0) {
+                if ((keyEvent.getModifierMask() & KeyEvent.MASK_SHIFT) === 0) {
                     this.activeController().processKeyPressedEvent(keyEvent);
                 } else if (this.current > 0) {
                     this.show(this.current - 1);
@@ -1732,7 +1732,7 @@ export class DoomMapViewer {
      * camera flies and Home puts it over the map again; the maps do not change
      */
     private keyPressedInTheDemo(keyEvent: KeyEvent): void {
-        switch (keyEvent.keycode) {
+        switch (keyEvent.getKeycode()) {
             case KeyEvent.KEY_TAB:
                 this.setMode(this.mode === DoomMapViewer.GAME_MODE ? DoomMapViewer.FREE_MODE : DoomMapViewer.GAME_MODE);
                 break;

@@ -147,26 +147,33 @@ export class Rasterizer2D extends RenderingElement {
         let i: number;
         let j: number;
 
-        for (i = 0; i < p.loops.length; i++) {
-            const contour: _Polygon2DContour = p.loops[i]!;
-            if (contour.vertices.length < 2) {
+        for (i = 0; i < p.getLoops().length; i++) {
+            const contour: _Polygon2DContour = p.getLoops()[i]!;
+            if (contour.getVertices().length < 2) {
                 continue;
             }
-            for (j = 0; j < contour.vertices.length - 1; j++) {
-                va = contour.vertices[j]!;
-                vb = contour.vertices[j + 1]!;
+            for (j = 0; j < contour.getVertices().length - 1; j++) {
+                va = contour.getVertices()[j]!;
+                vb = contour.getVertices()[j + 1]!;
                 Rasterizer2D.drawLine(
                     img,
-                    Math.trunc(va.x),
-                    Math.trunc(va.y),
-                    Math.trunc(vb.x),
-                    Math.trunc(vb.y),
+                    Math.trunc(va.getX()),
+                    Math.trunc(va.getY()),
+                    Math.trunc(vb.getX()),
+                    Math.trunc(vb.getY()),
                     color,
                 );
             }
             va = vb!;
-            vb = contour.vertices[0]!;
-            Rasterizer2D.drawLine(img, Math.trunc(va.x), Math.trunc(va.y), Math.trunc(vb.x), Math.trunc(vb.y), color);
+            vb = contour.getVertices()[0]!;
+            Rasterizer2D.drawLine(
+                img,
+                Math.trunc(va.getX()),
+                Math.trunc(va.getY()),
+                Math.trunc(vb.getX()),
+                Math.trunc(vb.getY()),
+                color,
+            );
         }
     }
 
@@ -188,8 +195,8 @@ export class Rasterizer2D extends RenderingElement {
         yRange: number[],
         sortOrder: number,
     ): void {
-        let dx = b.x - a.x;
-        let dy = b.y - a.y;
+        let dx = b.getX() - a.getX();
+        let dy = b.getY() - a.getY();
 
         if (Math.abs(dx) < VSDK.EPSILON && Math.abs(dy) < VSDK.EPSILON) {
             return;
@@ -200,7 +207,7 @@ export class Rasterizer2D extends RenderingElement {
 
         let top = a;
         let bottom = b;
-        if (a.y > b.y) {
+        if (a.getY() > b.getY()) {
             top = b;
             bottom = a;
             dx = -dx;
@@ -208,8 +215,8 @@ export class Rasterizer2D extends RenderingElement {
         }
 
         const inverseSlope = dx / dy;
-        const yMin = Math.trunc(Math.ceil(top.y));
-        const yMaxExclusive = Math.trunc(Math.ceil(bottom.y));
+        const yMin = Math.trunc(Math.ceil(top.getY()));
+        const yMaxExclusive = Math.trunc(Math.ceil(bottom.getY()));
 
         if (yMin >= yMaxExclusive) {
             return;
@@ -226,7 +233,7 @@ export class Rasterizer2D extends RenderingElement {
         edge.yMin = clippedYMin;
         edge.yMaxExclusive = clippedYMaxExclusive;
         edge.inverseSlope = inverseSlope;
-        edge.xAtCurrentY = top.x + (clippedYMin - top.y) * inverseSlope;
+        edge.xAtCurrentY = top.getX() + (clippedYMin - top.getY()) * inverseSlope;
         edge.sortOrder = sortOrder;
 
         buckets[clippedYMin]!.push(edge);
@@ -253,16 +260,16 @@ export class Rasterizer2D extends RenderingElement {
         let i: number;
         let j: number;
 
-        for (i = 0; i < polygon.loops.length; i++) {
-            const contour: _Polygon2DContour = polygon.loops[i]!;
-            const vertexCount = contour.vertices.length;
+        for (i = 0; i < polygon.getLoops().length; i++) {
+            const contour: _Polygon2DContour = polygon.getLoops()[i]!;
+            const vertexCount = contour.getVertices().length;
             if (vertexCount < 2) {
                 continue;
             }
 
             for (j = 0; j < vertexCount; j++) {
-                const a: Vertex2D = contour.vertices[j]!;
-                const b: Vertex2D = contour.vertices[(j + 1) % vertexCount]!;
+                const a: Vertex2D = contour.getVertices()[j]!;
+                const b: Vertex2D = contour.getVertices()[(j + 1) % vertexCount]!;
                 Rasterizer2D.addFillEdge(buckets, a, b, imageHeight, yRange, sortOrder);
                 sortOrder++;
             }
@@ -365,14 +372,15 @@ export class Rasterizer2D extends RenderingElement {
         let outG = 0.0;
         let outB = 0.0;
 
-        for (i = 0; i < p.loops.length; i++) {
-            for (j = 0; j < p.loops[i]!.vertices.length; j++) {
-                va = p.loops[i]!.vertices[j]!;
-                distance = 1.0 / (1.0 + Math.sqrt((va.x - x) * (va.x - x) + (va.y - y) * (va.y - y)));
+        for (i = 0; i < p.getLoops().length; i++) {
+            for (j = 0; j < p.getLoops()[i]!.getVertices().length; j++) {
+                va = p.getLoops()[i]!.getVertices()[j]!;
+                distance =
+                    1.0 / (1.0 + Math.sqrt((va.getX() - x) * (va.getX() - x) + (va.getY() - y) * (va.getY() - y)));
                 totaldistance += distance;
-                outR += va.color.r() * distance;
-                outG += va.color.g() * distance;
-                outB += va.color.b() * distance;
+                outR += va.getColor().r() * distance;
+                outG += va.getColor().g() * distance;
+                outB += va.getColor().b() * distance;
             }
         }
 

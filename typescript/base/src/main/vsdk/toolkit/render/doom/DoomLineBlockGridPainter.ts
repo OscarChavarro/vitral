@@ -192,9 +192,9 @@ export class DoomLineBlockGridPainter {
                 triangles,
                 height,
                 minimum,
-                new Vector2Dd(maximum.x, minimum.y),
+                new Vector2Dd(maximum.x(), minimum.y()),
                 maximum,
-                new Vector2Dd(minimum.x, maximum.y),
+                new Vector2Dd(minimum.x(), maximum.y()),
             );
         }
         self.addAll(out, triangles, self.CYAN, self.BLOCK_VEIL_OPACITY);
@@ -610,10 +610,10 @@ export class DoomLineBlockGridPainter {
         DoomLineBlockGridPainter.addQuadrilateral(
             triangles,
             height,
-            new Vector2Dd(center.x - half, center.y - half),
-            new Vector2Dd(center.x + half, center.y - half),
-            new Vector2Dd(center.x + half, center.y + half),
-            new Vector2Dd(center.x - half, center.y + half),
+            new Vector2Dd(center.x() - half, center.y() - half),
+            new Vector2Dd(center.x() + half, center.y() - half),
+            new Vector2Dd(center.x() + half, center.y() + half),
+            new Vector2Dd(center.x() - half, center.y() + half),
         );
     }
 
@@ -625,11 +625,11 @@ export class DoomLineBlockGridPainter {
         c: Vector2Dd,
         d: Vector2Dd,
     ): void {
-        triangles.add(new Vector3Dd(a.x, a.y, height));
-        triangles.add(new Vector3Dd(b.x, b.y, height));
-        triangles.add(new Vector3Dd(c.x, c.y, height));
-        triangles.add(new Vector3Dd(a.x, a.y, height));
-        triangles.add(new Vector3Dd(c.x, c.y, height));
-        triangles.add(new Vector3Dd(d.x, d.y, height));
+        triangles.add(new Vector3Dd(a.x(), a.y(), height));
+        triangles.add(new Vector3Dd(b.x(), b.y(), height));
+        triangles.add(new Vector3Dd(c.x(), c.y(), height));
+        triangles.add(new Vector3Dd(a.x(), a.y(), height));
+        triangles.add(new Vector3Dd(c.x(), c.y(), height));
+        triangles.add(new Vector3Dd(d.x(), d.y(), height));
     }
 }

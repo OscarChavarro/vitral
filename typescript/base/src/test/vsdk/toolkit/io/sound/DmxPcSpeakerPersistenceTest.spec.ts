@@ -53,11 +53,16 @@ describe("DmxPcSpeakerPersistenceTest", () => {
         const labels: string[] = [];
         const depths = new Map<number, number>();
         const input = new MonitoredPersistenceElement(FilePersistenceElement.ofBytes(Uint8Array.from(bytes)), (e) => {
-            if (e.operation === PersistenceOperation.LABEL_START) {
-                const depth = e.parentLabelId < 0 ? 0 : depths.get(e.parentLabelId)! + 1;
-                depths.set(e.labelId, depth);
+            if (e.getOperation() === PersistenceOperation.LABEL_START) {
+                const depth = e.getParentLabelId() < 0 ? 0 : depths.get(e.getParentLabelId())! + 1;
+                depths.set(e.getLabelId(), depth);
                 labels.push(
-                    "  ".repeat(depth) + String(e.labelName) + ":" + String(e.labelType) + "@" + String(e.offset),
+                    "  ".repeat(depth) +
+                        String(e.getLabelName()) +
+                        ":" +
+                        String(e.getLabelType()) +
+                        "@" +
+                        String(e.getOffset()),
                 );
             }
         });

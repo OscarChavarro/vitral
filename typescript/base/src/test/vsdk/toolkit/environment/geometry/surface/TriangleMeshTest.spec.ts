@@ -69,8 +69,8 @@ describe("TriangleMeshTest", () => {
 
         // Assert
         expect(isAcceleratedHit).toBe(true);
-        expectVectorEq(bruteHit.point, acceleratedHit.point, "point");
-        expectVectorEq(bruteHit.normal, acceleratedHit.normal, "normal");
+        expectVectorEq(bruteHit.getPoint(), acceleratedHit.getPoint(), "point");
+        expectVectorEq(bruteHit.getNormal(), acceleratedHit.getNormal(), "normal");
         expect(copy.getAccelerationStructure() !== null).toBe(true);
         expect(copy.getAccelerationStructure() !== built).toBe(true); // deep copy
 
@@ -130,34 +130,34 @@ describe("TriangleMeshTest", () => {
         expect(events.geometries.get(0)).toBe(mesh);
         expect(queryHitStatus).toBe(RayFirstHitStatus.Hit);
         expectDoubleEq(2, hit.getHitDistance());
-        expectDoubleEq(2, hit.point.z());
-        expectDoubleEq(1, hit.normal.z());
-        expectDoubleEq(0.25, hit.u);
-        expectDoubleEq(0.25, hit.v);
-        expect(boundary.surfaceIndex).toBe(1);
-        expect(boundary.geometry).toBe(mesh);
+        expectDoubleEq(2, hit.getPoint().z());
+        expectDoubleEq(1, hit.getNormal().z());
+        expectDoubleEq(0.25, hit.getU());
+        expectDoubleEq(0.25, hit.getV());
+        expect(boundary.getSurfaceIndex()).toBe(1);
+        expect(boundary.getGeometry()).toBe(mesh);
         expect(hit.getAvailableDetailMask()).toBe(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL | RayHit.DETAIL_UV);
-        expect(copied.surfaceIndex).toBe(1);
+        expect(copied.getSurfaceIndex()).toBe(1);
 
         // Action
         assigned.assign(copied);
         const secondHitStatus = mesh.querySurfaceDetail(ray, boundary, deferred);
 
         // Assert
-        boundary.normalReversed = true;
-        expect(assigned.surfaceIndex).toBe(1);
+        boundary.setNormalReversed(true);
+        expect(assigned.getSurfaceIndex()).toBe(1);
         expect(secondHitStatus).toBe(RayFirstHitStatus.Hit);
-        expectDoubleEq(1, deferred.normal.z());
-        expectDoubleEq(0.25, deferred.u);
-        expectDoubleEq(0.25, deferred.v);
+        expectDoubleEq(1, deferred.getNormal().z());
+        expectDoubleEq(0.25, deferred.getU());
+        expectDoubleEq(0.25, deferred.getV());
 
         // Action
         const thirdHitStatus = mesh.querySurfaceDetail(ray, boundary, deferred);
 
         // Assert
-        boundary.surfaceIndex = 99;
+        boundary.setSurfaceIndex(99);
         expect(thirdHitStatus).toBe(RayFirstHitStatus.Hit);
-        expectDoubleEq(-1, deferred.normal.z());
+        expectDoubleEq(-1, deferred.getNormal().z());
 
         // Action
         const fourthHitStatus = mesh.querySurfaceDetail(ray, boundary, deferred);
@@ -168,7 +168,7 @@ describe("TriangleMeshTest", () => {
         expect(deferred.hasHitDistance()).toBe(false);
         expect(fifthHitStatus).toBe(RayFirstHitStatus.Miss);
         expect(hit.hasHitDistance()).toBe(false);
-        expect(boundary.surfaceIndex).toBe(-1);
+        expect(boundary.getSurfaceIndex()).toBe(-1);
     });
 
     it("CoplanarityInvalidMeshAndEmptyAreExplicit", () => {
@@ -251,6 +251,6 @@ describe("TriangleMeshTest", () => {
 
         // Assert
         expect(hitStatus).toBe(RayFirstHitStatus.Hit);
-        expect(boundary.geometry).toBe(copied);
+        expect(boundary.getGeometry()).toBe(copied);
     });
 });

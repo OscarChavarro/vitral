@@ -17,12 +17,12 @@ describe("PolyhedralBoundedSolidIdNamespaceTest", () => {
 
         // Assert
         for (let i = 0; i < second.getVerticesList().size(); i++) {
-            expect(second.getVerticesList().get(i)!.id).toBeGreaterThan(maxVertex);
-            expect(second.getVerticesList().get(i)!.id).toBeLessThanOrEqual(second.getMaxVertexId());
+            expect(second.getVerticesList().get(i)!.getId()).toBeGreaterThan(maxVertex);
+            expect(second.getVerticesList().get(i)!.getId()).toBeLessThanOrEqual(second.getMaxVertexId());
         }
         for (let i = 0; i < second.getPolygonsList().size(); i++) {
-            expect(second.getPolygonsList().get(i)!.id).toBeGreaterThan(maxFace);
-            expect(second.getPolygonsList().get(i)!.id).toBeLessThanOrEqual(second.getMaxFaceId());
+            expect(second.getPolygonsList().get(i)!.getId()).toBeGreaterThan(maxFace);
+            expect(second.getPolygonsList().get(i)!.getId()).toBeLessThanOrEqual(second.getMaxFaceId());
         }
     });
 

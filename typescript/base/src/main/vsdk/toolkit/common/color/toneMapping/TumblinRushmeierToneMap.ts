@@ -33,9 +33,9 @@ export class TumblinRushmeierToneMap extends ToneMap {
     }
 
     protected override initParameters(toneMapOptions: ToneMappingContext): void {
-        const lwa = toneMapOptions.realWorldAdaptionLuminance;
-        const maximumDisplayLuminance = toneMapOptions.maximumDisplayLuminance;
-        const maximumDisplayContrast = toneMapOptions.maximumDisplayContrast;
+        const lwa = toneMapOptions.getRealWorldAdaptionLuminance();
+        const maximumDisplayLuminance = toneMapOptions.getMaximumDisplayLuminance();
+        const maximumDisplayContrast = toneMapOptions.getMaximumDisplayContrast();
         // Equation [TUMB1993](14): display adaptation L_w(d) = L_dmax / sqrt(C_max),
         // the midpoint of the display range on a logarithmic scale
         this.lda = maximumDisplayLuminance / JavaMath.sqrt(maximumDisplayContrast);

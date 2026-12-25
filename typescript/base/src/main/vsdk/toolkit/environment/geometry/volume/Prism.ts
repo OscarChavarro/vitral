@@ -164,7 +164,7 @@ export class Prism extends Solid {
         for (let i = 0; i < n; i++) {
             const a = value.get(i);
             const b = value.get((i + 1) % n);
-            twiceArea += a.x * b.y - b.x * a.y;
+            twiceArea += a.x() * b.y() - b.x() * a.y();
         }
         // C++ copies the vertices by value: the source may be this.base
         const copies: Vector2Dd[] = [];
@@ -212,7 +212,7 @@ export class Prism extends Solid {
 
     /** C++ `Vector2Dd::operator==`: exact comparison of the coordinates. */
     private static sameVertex(a: Vector2Dd, b: Vector2Dd): boolean {
-        return a.x === b.x && a.y === b.y;
+        return a.x() === b.x() && a.y() === b.y();
     }
 
     public getCircumradius(): number {
@@ -247,33 +247,33 @@ export class Prism extends Solid {
     @return true if the closed segments ab and cd share a point
     */
     private static segmentsIntersect(a: Vector2Dd, b: Vector2Dd, c: Vector2Dd, d: Vector2Dd): boolean {
-        const d1 = Prism.cross(b.x - a.x, b.y - a.y, c.x - a.x, c.y - a.y);
-        const d2 = Prism.cross(b.x - a.x, b.y - a.y, d.x - a.x, d.y - a.y);
-        const d3 = Prism.cross(d.x - c.x, d.y - c.y, a.x - c.x, a.y - c.y);
-        const d4 = Prism.cross(d.x - c.x, d.y - c.y, b.x - c.x, b.y - c.y);
+        const d1 = Prism.cross(b.x() - a.x(), b.y() - a.y(), c.x() - a.x(), c.y() - a.y());
+        const d2 = Prism.cross(b.x() - a.x(), b.y() - a.y(), d.x() - a.x(), d.y() - a.y());
+        const d3 = Prism.cross(d.x() - c.x(), d.y() - c.y(), a.x() - c.x(), a.y() - c.y());
+        const d4 = Prism.cross(d.x() - c.x(), d.y() - c.y(), b.x() - c.x(), b.y() - c.y());
 
         if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) {
             return true;
         }
         // Collinear cases: an endpoint on the other segment
-        const minX1 = JavaMath.min(a.x, b.x);
-        const maxX1 = JavaMath.max(a.x, b.x);
-        const minY1 = JavaMath.min(a.y, b.y);
-        const maxY1 = JavaMath.max(a.y, b.y);
-        const minX2 = JavaMath.min(c.x, d.x);
-        const maxX2 = JavaMath.max(c.x, d.x);
-        const minY2 = JavaMath.min(c.y, d.y);
-        const maxY2 = JavaMath.max(c.y, d.y);
-        if (d1 === 0 && c.x >= minX1 && c.x <= maxX1 && c.y >= minY1 && c.y <= maxY1) {
+        const minX1 = JavaMath.min(a.x(), b.x());
+        const maxX1 = JavaMath.max(a.x(), b.x());
+        const minY1 = JavaMath.min(a.y(), b.y());
+        const maxY1 = JavaMath.max(a.y(), b.y());
+        const minX2 = JavaMath.min(c.x(), d.x());
+        const maxX2 = JavaMath.max(c.x(), d.x());
+        const minY2 = JavaMath.min(c.y(), d.y());
+        const maxY2 = JavaMath.max(c.y(), d.y());
+        if (d1 === 0 && c.x() >= minX1 && c.x() <= maxX1 && c.y() >= minY1 && c.y() <= maxY1) {
             return true;
         }
-        if (d2 === 0 && d.x >= minX1 && d.x <= maxX1 && d.y >= minY1 && d.y <= maxY1) {
+        if (d2 === 0 && d.x() >= minX1 && d.x() <= maxX1 && d.y() >= minY1 && d.y() <= maxY1) {
             return true;
         }
-        if (d3 === 0 && a.x >= minX2 && a.x <= maxX2 && a.y >= minY2 && a.y <= maxY2) {
+        if (d3 === 0 && a.x() >= minX2 && a.x() <= maxX2 && a.y() >= minY2 && a.y() <= maxY2) {
             return true;
         }
-        if (d4 === 0 && b.x >= minX2 && b.x <= maxX2 && b.y >= minY2 && b.y <= maxY2) {
+        if (d4 === 0 && b.x() >= minX2 && b.x() <= maxX2 && b.y() >= minY2 && b.y() <= maxY2) {
             return true;
         }
         return false;
@@ -286,13 +286,13 @@ export class Prism extends Solid {
         this.maxX = this.maxY = Double.NEGATIVE_INFINITY;
         for (let i = 0; i < n; i++) {
             const p = this.base.get(i);
-            if (!Double.isFinite(p.x) || !Double.isFinite(p.y)) {
+            if (!Double.isFinite(p.x()) || !Double.isFinite(p.y())) {
                 this.validBase = false;
             }
-            this.minX = JavaMath.min(this.minX, p.x);
-            this.minY = JavaMath.min(this.minY, p.y);
-            this.maxX = JavaMath.max(this.maxX, p.x);
-            this.maxY = JavaMath.max(this.maxY, p.y);
+            this.minX = JavaMath.min(this.minX, p.x());
+            this.minY = JavaMath.min(this.minY, p.y());
+            this.maxX = JavaMath.max(this.maxX, p.x());
+            this.maxY = JavaMath.max(this.maxY, p.y());
         }
         if (!this.validBase) {
             return;
@@ -303,7 +303,7 @@ export class Prism extends Solid {
         for (let i = 0; i < n; i++) {
             const a = this.base.get(i);
             const b = this.base.get((i + 1) % n);
-            twiceArea += a.x * b.y - b.x * a.y;
+            twiceArea += a.x() * b.y() - b.x() * a.y();
         }
         if (!(twiceArea > 0.0)) {
             this.validBase = false;
@@ -329,13 +329,14 @@ export class Prism extends Solid {
                     const other1 = j === i + 1 ? a : b;
                     const other2 = j === i + 1 ? d : c;
                     const side = Prism.cross(
-                        other1.x - shared.x,
-                        other1.y - shared.y,
-                        other2.x - shared.x,
-                        other2.y - shared.y,
+                        other1.x() - shared.x(),
+                        other1.y() - shared.y(),
+                        other2.x() - shared.x(),
+                        other2.y() - shared.y(),
                     );
                     const dot =
-                        (other1.x - shared.x) * (other2.x - shared.x) + (other1.y - shared.y) * (other2.y - shared.y);
+                        (other1.x() - shared.x()) * (other2.x() - shared.x()) +
+                        (other1.y() - shared.y()) * (other2.y() - shared.y());
                     if (side === 0 && dot > 0) {
                         this.validBase = false;
                         break;
@@ -381,7 +382,7 @@ export class Prism extends Solid {
                 const b = this.base.get(remaining.get(i));
                 const c = this.base.get(remaining.get((i + 1) % m));
                 // Convex corner of a counterclockwise polygon
-                if (!(Prism.cross(b.x - a.x, b.y - a.y, c.x - b.x, c.y - b.y) > 0)) {
+                if (!(Prism.cross(b.x() - a.x(), b.y() - a.y(), c.x() - b.x(), c.y() - b.y()) > 0)) {
                     continue;
                 }
                 let ear = true;
@@ -393,9 +394,9 @@ export class Prism extends Solid {
                     if (Prism.sameVertex(p, a) || Prism.sameVertex(p, b) || Prism.sameVertex(p, c)) {
                         continue;
                     }
-                    const s1 = Prism.cross(b.x - a.x, b.y - a.y, p.x - a.x, p.y - a.y);
-                    const s2 = Prism.cross(c.x - b.x, c.y - b.y, p.x - b.x, p.y - b.y);
-                    const s3 = Prism.cross(a.x - c.x, a.y - c.y, p.x - c.x, p.y - c.y);
+                    const s1 = Prism.cross(b.x() - a.x(), b.y() - a.y(), p.x() - a.x(), p.y() - a.y());
+                    const s2 = Prism.cross(c.x() - b.x(), c.y() - b.y(), p.x() - b.x(), p.y() - b.y());
+                    const s3 = Prism.cross(a.x() - c.x(), a.y() - c.y(), p.x() - c.x(), p.y() - c.y());
                     if (s1 >= 0 && s2 >= 0 && s3 >= 0) {
                         ear = false;
                     }
@@ -435,17 +436,17 @@ export class Prism extends Solid {
         for (let i = 0; i < n; i++) {
             const a = this.base.get(i);
             const b = this.base.get((i + 1) % n);
-            const ex = b.x - a.x;
-            const ey = b.y - a.y;
+            const ex = b.x() - a.x();
+            const ey = b.y() - a.y();
             const lengthSquared = ex * ex + ey * ey;
-            let s = lengthSquared > 0 ? ((x - a.x) * ex + (y - a.y) * ey) / lengthSquared : 0.0;
+            let s = lengthSquared > 0 ? ((x - a.x()) * ex + (y - a.y()) * ey) / lengthSquared : 0.0;
             if (s < 0) {
                 s = 0;
             } else if (s > 1) {
                 s = 1;
             }
-            const dx = x - (a.x + s * ex);
-            const dy = y - (a.y + s * ey);
+            const dx = x - (a.x() + s * ex);
+            const dy = y - (a.y() + s * ey);
             const d = JavaMath.sqrt(dx * dx + dy * dy);
             if (d < best) {
                 best = d;
@@ -465,19 +466,19 @@ export class Prism extends Solid {
         for (let i = 0; i < n; i++) {
             const a = this.base.get(i);
             const b = this.base.get((i + 1) % n);
-            const side = Prism.cross(b.x - a.x, b.y - a.y, x - a.x, y - a.y);
+            const side = Prism.cross(b.x() - a.x(), b.y() - a.y(), x - a.x(), y - a.y());
             if (
                 side === 0 &&
-                x >= JavaMath.min(a.x, b.x) &&
-                x <= JavaMath.max(a.x, b.x) &&
-                y >= JavaMath.min(a.y, b.y) &&
-                y <= JavaMath.max(a.y, b.y)
+                x >= JavaMath.min(a.x(), b.x()) &&
+                x <= JavaMath.max(a.x(), b.x()) &&
+                y >= JavaMath.min(a.y(), b.y()) &&
+                y <= JavaMath.max(a.y(), b.y())
             ) {
                 return 0;
             }
             // Crossing number with the half-open rule on y
-            if (a.y > y !== b.y > y) {
-                const xCross = a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y);
+            if (a.y() > y !== b.y() > y) {
+                const xCross = a.x() + ((y - a.y()) * (b.x() - a.x())) / (b.y() - a.y());
                 if (xCross > x) {
                     inside = !inside;
                 }
@@ -560,8 +561,8 @@ export class Prism extends Solid {
             for (let i = 0; i < n; i++) {
                 const a = this.base.get(i);
                 const b = this.base.get((i + 1) % n);
-                const sideA = Prism.cross(dx, dy, a.x - ox, a.y - oy);
-                const sideB = Prism.cross(dx, dy, b.x - ox, b.y - oy);
+                const sideA = Prism.cross(dx, dy, a.x() - ox, a.y() - oy);
+                const sideB = Prism.cross(dx, dy, b.x() - ox, b.y() - oy);
                 if (sideA === 0.0 && sideB === 0.0) {
                     // The edge is on the line: the line (which crosses the
                     // slab) runs along its wall
@@ -571,9 +572,9 @@ export class Prism extends Solid {
                 if (sideA < 0.0 === sideB < 0.0) {
                     continue;
                 }
-                const ex = b.x - a.x;
-                const ey = b.y - a.y;
-                const t = Prism.cross(a.x - ox, a.y - oy, ex, ey) / Prism.cross(dx, dy, ex, ey);
+                const ex = b.x() - a.x();
+                const ey = b.y() - a.y();
+                const t = Prism.cross(a.x() - ox, a.y() - oy, ex, ey) / Prism.cross(dx, dy, ex, ey);
                 // Insertion in increasing order of t
                 let position = crossings.size();
                 crossings.add(new PrismEdgeCrossing(t, i));
@@ -747,32 +748,32 @@ export class Prism extends Solid {
             }
             const a = this.base.get(edge);
             const b = this.base.get((edge + 1) % n);
-            const ex = b.x - a.x;
-            const ey = b.y - a.y;
+            const ex = b.x() - a.x();
+            const ey = b.y() - a.y();
             const length = JavaMath.sqrt(ex * ex + ey * ey);
             // Counterclockwise base: the exterior is on the right of each edge
             normal = new Vector3Dd(ey / length, -ex / length, 0);
             tangent = new Vector3Dd(ex / length, ey / length, 0);
-            const s = ((p.x() - a.x) * ex + (p.y() - a.y) * ey) / (length * length);
+            const s = ((p.x() - a.x()) * ex + (p.y() - a.y()) * ey) / (length * length);
             u = (edge + s) / n;
             v = this.height > 0 ? p.z() / this.height : 0;
         }
 
         if (outData.needsPoint()) {
-            outData.point = p;
+            outData.setPoint(p);
             outData.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         if (outData.needsNormal()) {
-            outData.normal = normal;
+            outData.setNormal(normal);
             outData.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
         if (outData.needsTangent()) {
-            outData.tangent = tangent;
+            outData.setTangent(tangent);
             outData.markDetailAvailable(RayHit.DETAIL_TANGENT);
         }
         if (outData.needsTextureCoordinates()) {
-            outData.u = u;
-            outData.v = v;
+            outData.setU(u);
+            outData.setV(v);
             outData.markDetailAvailable(RayHit.DETAIL_UV);
         }
     }
@@ -786,16 +787,16 @@ export class Prism extends Solid {
     */
     private validateQuery(ray: Ray, query: RayCrossingQuery): RayFirstHitStatus | null {
         if (
-            Double.isNaN(query.minT) ||
-            Double.isNaN(query.maxT) ||
-            query.minT > query.maxT ||
-            !Double.isFinite(query.minimumChordSquared) ||
-            query.minimumChordSquared < 0 ||
-            Double.isNaN(query.minimumExteriorApproach)
+            Double.isNaN(query.getMinT()) ||
+            Double.isNaN(query.getMaxT()) ||
+            query.getMinT() > query.getMaxT() ||
+            !Double.isFinite(query.getMinimumChordSquared()) ||
+            query.getMinimumChordSquared() < 0 ||
+            Double.isNaN(query.getMinimumExteriorApproach())
         ) {
             return RayFirstHitStatus.InvalidInput;
         }
-        if (query.minimumChordSquared !== 0 || query.minimumExteriorApproach !== Double.NEGATIVE_INFINITY) {
+        if (query.getMinimumChordSquared() !== 0 || query.getMinimumExteriorApproach() !== Double.NEGATIVE_INFINITY) {
             return RayFirstHitStatus.Unsupported;
         }
         const o = ray.getOrigin();
@@ -838,14 +839,14 @@ export class Prism extends Solid {
         for (let i = 0; i < intervals.size(); i++) {
             const entry = intervals.get(i).start;
             const exit = intervals.get(i).end;
-            if (entry >= query.minT && entry <= query.maxT) {
+            if (entry >= query.getMinT() && entry <= query.getMaxT()) {
                 const crossing = new RayCrossing(entry, this, RayCrossingKind.Entering);
-                crossing.surfaceIndex = intervals.get(i).startSurface;
+                crossing.setSurfaceIndex(intervals.get(i).startSurface);
                 sink.crossing(crossing);
             }
-            if (exit >= query.minT && exit <= query.maxT) {
+            if (exit >= query.getMinT() && exit <= query.getMaxT()) {
                 const crossing = new RayCrossing(exit, this, RayCrossingKind.Leaving);
-                crossing.surfaceIndex = intervals.get(i).endSurface;
+                crossing.setSurfaceIndex(intervals.get(i).endSurface);
                 sink.crossing(crossing);
             }
         }
@@ -873,12 +874,17 @@ export class Prism extends Solid {
         // strictly after a parameter slightly smaller than minT
         const surface = [Prism.SURFACE_NONE];
         const overlap = [false];
-        const t = this.firstSurfaceHit(ray, JavaMath.nextAfter(query.minT, Double.NEGATIVE_INFINITY), surface, overlap);
+        const t = this.firstSurfaceHit(
+            ray,
+            JavaMath.nextAfter(query.getMinT(), Double.NEGATIVE_INFINITY),
+            surface,
+            overlap,
+        );
 
         if (overlap[0]) {
             return RayFirstHitStatus.Indeterminate;
         }
-        if (Double.isNaN(t) || t > query.maxT) {
+        if (Double.isNaN(t) || t > query.getMaxT()) {
             return RayFirstHitStatus.Miss;
         }
         if (boundary !== null) {
@@ -900,33 +906,33 @@ export class Prism extends Solid {
         if (hit !== null) {
             hit.clear();
         }
-        if (hit === null || boundary.geometry !== this || !Double.isFinite(boundary.t)) {
+        if (hit === null || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT())) {
             return RayFirstHitStatus.InvalidInput;
         }
         if (boundary.getInstanceCount() !== 0) {
             return RayFirstHitStatus.Unsupported;
         }
         const found = new RayBoundary();
-        const status = this.queryFirstHit(ray, new RayCrossingQuery(boundary.t, boundary.t), null, found);
+        const status = this.queryFirstHit(ray, new RayCrossingQuery(boundary.getT(), boundary.getT()), null, found);
         if (status !== RayFirstHitStatus.Hit) {
             return status;
         }
-        hit.setHitDistance(boundary.t);
+        hit.setHitDistance(boundary.getT());
         if (hit.shouldStoreRay()) {
-            hit.setRay(ray.withT(boundary.t));
+            hit.setRay(ray.withT(boundary.getT()));
         }
         const surface =
-            boundary.surfaceIndex >= Prism.SURFACE_BOTTOM &&
-            boundary.surfaceIndex < Prism.SURFACE_FIRST_WALL + this.base.size()
-                ? boundary.surfaceIndex
-                : found.surfaceIndex;
-        this.fillSurfaceData(ray, boundary.t, surface, hit);
+            boundary.getSurfaceIndex() >= Prism.SURFACE_BOTTOM &&
+            boundary.getSurfaceIndex() < Prism.SURFACE_FIRST_WALL + this.base.size()
+                ? boundary.getSurfaceIndex()
+                : found.getSurfaceIndex();
+        this.fillSurfaceData(ray, boundary.getT(), surface, hit);
         if (
-            boundary.normalReversed &&
+            boundary.isNormalReversed() &&
             hit.needsNormal() &&
             (hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) !== 0
         ) {
-            hit.normal = hit.normal.multiply(-1);
+            hit.setNormal(hit.getNormal().multiply(-1));
         }
         return RayFirstHitStatus.Hit;
     }
@@ -944,7 +950,7 @@ export class Prism extends Solid {
         result: RaySolidClassification,
     ): RaySolidQueryStatus {
         result.clear();
-        if (query.minT >= query.maxT) {
+        if (query.getMinT() >= query.getMaxT()) {
             return RaySolidQueryStatus.InvalidInput;
         }
         const invalid = this.validateQuery(ray, query);
@@ -961,29 +967,31 @@ export class Prism extends Solid {
         let startsInside = false;
 
         for (let i = 0; i < intervals.size(); i++) {
-            if (query.minT > intervals.get(i).start && query.minT <= intervals.get(i).end) {
+            if (query.getMinT() > intervals.get(i).start && query.getMinT() <= intervals.get(i).end) {
                 startsInside = true;
             }
         }
-        if (!result.insideSegments.add(startsInside)) {
+        if (!result.getInsideSegments().add(startsInside)) {
             return RaySolidQueryStatus.Indeterminate;
         }
         for (let i = 0; i < intervals.size(); i++) {
             const entry = intervals.get(i).start;
             const exit = intervals.get(i).end;
-            if (entry >= query.minT && entry <= query.maxT) {
+            if (entry >= query.getMinT() && entry <= query.getMaxT()) {
                 if (
-                    !result.boundaries.add(new RaySolidBoundary(entry, this, false, intervals.get(i).startSurface)) ||
-                    !result.insideSegments.add(true)
+                    !result
+                        .getBoundaries()
+                        .add(new RaySolidBoundary(entry, this, false, intervals.get(i).startSurface)) ||
+                    !result.getInsideSegments().add(true)
                 ) {
                     result.clear();
                     return RaySolidQueryStatus.Indeterminate;
                 }
             }
-            if (exit >= query.minT && exit <= query.maxT) {
+            if (exit >= query.getMinT() && exit <= query.getMaxT()) {
                 if (
-                    !result.boundaries.add(new RaySolidBoundary(exit, this, false, intervals.get(i).endSurface)) ||
-                    !result.insideSegments.add(false)
+                    !result.getBoundaries().add(new RaySolidBoundary(exit, this, false, intervals.get(i).endSurface)) ||
+                    !result.getInsideSegments().add(false)
                 ) {
                     result.clear();
                     return RaySolidQueryStatus.Indeterminate;
@@ -1086,7 +1094,7 @@ export class Prism extends Solid {
 
         PolyhedralBoundedSolidEulerOperators.mvfs(
             solid,
-            new Vector3Dd(this.base.get(0).x, this.base.get(0).y, 0.0),
+            new Vector3Dd(this.base.get(0).x(), this.base.get(0).y(), 0.0),
             1,
             1,
         );
@@ -1096,7 +1104,7 @@ export class Prism extends Solid {
                 1,
                 i,
                 i + 1,
-                new Vector3Dd(this.base.get(i).x, this.base.get(i).y, 0.0),
+                new Vector3Dd(this.base.get(i).x(), this.base.get(i).y(), 0.0),
             );
         }
         PolyhedralBoundedSolidEulerOperators.smef(solid, 1, n, 1, 2);

@@ -16,24 +16,24 @@ export class _IncrementalSegmentInserter {
 
     private static normalizeSegmentForInsertion(segment: _TriangulationSegment, swapped: { value: boolean }): void {
         swapped.value = false;
-        if (_Construct.greaterThan(segment.endPoint, segment.startPoint)) {
-            const point = new Vector2Dd(segment.startPoint),
-                node = segment.startPointQueryNode;
-            segment.startPoint.set(segment.endPoint);
-            segment.endPoint.set(point);
-            segment.startPointQueryNode = segment.endPointQueryNode;
-            segment.endPointQueryNode = node;
+        if (_Construct.greaterThan(segment.getEndPoint(), segment.getStartPoint())) {
+            const point = new Vector2Dd(segment.getStartPoint()),
+                node = segment.getStartPointQueryNode();
+            segment.getStartPoint().set(segment.getEndPoint());
+            segment.getEndPoint().set(point);
+            segment.setStartPointQueryNode(segment.getEndPointQueryNode());
+            segment.setEndPointQueryNode(node);
             swapped.value = true;
         }
     }
 
     private static updateLowerNeighbourLinksAfterSplit(split: number, originalUpper: number): void {
         const trapezoid = this.trap(split);
-        for (const lower of [trapezoid.lowerLeftTrapezoidIndex, trapezoid.lowerRightTrapezoidIndex]) {
+        for (const lower of [trapezoid.getLowerLeftTrapezoidIndex(), trapezoid.getLowerRightTrapezoidIndex()]) {
             if (lower <= 0) continue;
             const neighbour = this.trap(lower);
-            if (neighbour.upperLeftTrapezoidIndex === originalUpper) neighbour.upperLeftTrapezoidIndex = split;
-            if (neighbour.upperRightTrapezoidIndex === originalUpper) neighbour.upperRightTrapezoidIndex = split;
+            if (neighbour.getUpperLeftTrapezoidIndex() === originalUpper) neighbour.setUpperLeftTrapezoidIndex(split);
+            if (neighbour.getUpperRightTrapezoidIndex() === originalUpper) neighbour.setUpperRightTrapezoidIndex(split);
         }
     }
 
@@ -42,9 +42,9 @@ export class _IncrementalSegmentInserter {
     becomes a Y node.
     */
     private static splitTrapezoidAtEndpoint(index: number, segment: _TriangulationSegment, first: boolean): number {
-        const endpoint = first ? segment.startPoint : segment.endPoint;
-        const other = first ? segment.endPoint : segment.startPoint;
-        const root = first ? segment.startPointQueryNode : segment.endPointQueryNode;
+        const endpoint = first ? segment.getStartPoint() : segment.getEndPoint();
+        const other = first ? segment.getEndPoint() : segment.getStartPoint();
+        const root = first ? segment.getStartPointQueryNode() : segment.getEndPointQueryNode();
         const upper = root!.locateEndpoint(endpoint, other),
             lower = _Construct.allocateTrapezoidIndex();
         if (lower < 0) return -1;
@@ -52,38 +52,42 @@ export class _IncrementalSegmentInserter {
             copy = new _TriangulationTrapezoid();
         copy.copyFrom(old);
         _Construct.setTrapezoidAt(lower, copy);
-        old.lowerPoint.set(endpoint);
-        copy.upperPoint.set(endpoint);
-        old.lowerLeftTrapezoidIndex = lower;
-        old.lowerRightTrapezoidIndex = 0;
-        copy.upperLeftTrapezoidIndex = upper;
-        copy.upperRightTrapezoidIndex = 0;
+        old.getLowerPoint().set(endpoint);
+        copy.getUpperPoint().set(endpoint);
+        old.setLowerLeftTrapezoidIndex(lower);
+        old.setLowerRightTrapezoidIndex(0);
+        copy.setUpperLeftTrapezoidIndex(upper);
+        copy.setUpperRightTrapezoidIndex(0);
         this.updateLowerNeighbourLinksAfterSplit(lower, upper);
         const upperSink = _Construct.allocateQueryNode(),
             lowerSink = _Construct.allocateQueryNode(),
-            query = old.sinkNode;
+            query = old.getSinkNode();
         if (!upperSink || !lowerSink || !query) return -1;
-        query.queryNodeType = _Construct.T_Y;
-        query.splitPoint.set(endpoint);
-        query.segmentIndex = index;
-        query.leftChild = lowerSink;
-        query.rightChild = upperSink;
-        upperSink.queryNodeType = _Construct.T_SINK;
-        upperSink.trapezoidIndex = upper;
-        upperSink.parent = query;
-        lowerSink.queryNodeType = _Construct.T_SINK;
-        lowerSink.trapezoidIndex = lower;
-        lowerSink.parent = query;
-        old.sinkNode = upperSink;
-        copy.sinkNode = lowerSink;
+        query.setQueryNodeType(_Construct.T_Y);
+        query.getSplitPoint().set(endpoint);
+        query.setSegmentIndex(index);
+        query.setLeftChild(lowerSink);
+        query.setRightChild(upperSink);
+        upperSink.setQueryNodeType(_Construct.T_SINK);
+        upperSink.setTrapezoidIndex(upper);
+        upperSink.setParent(query);
+        lowerSink.setQueryNodeType(_Construct.T_SINK);
+        lowerSink.setTrapezoidIndex(lower);
+        lowerSink.setParent(query);
+        old.setSinkNode(upperSink);
+        copy.setSinkNode(lowerSink);
         return first ? lower : upper;
     }
 
     private static inserted(index: number, endpoint: number): boolean {
         const segment = _Construct.segmentAt(index);
-        return _Construct.segmentAt(
-            endpoint === _Construct.SEGMENT_FIRST_ENDPOINT ? segment.previousSegmentIndex : segment.nextSegmentIndex,
-        ).hasBeenInserted;
+        return _Construct
+            .segmentAt(
+                endpoint === _Construct.SEGMENT_FIRST_ENDPOINT
+                    ? segment.getPreviousSegmentIndex()
+                    : segment.getNextSegmentIndex(),
+            )
+            .isInserted();
     }
 
     private static locateOrInsertEndpointTrapezoid(
@@ -95,10 +99,10 @@ export class _IncrementalSegmentInserter {
     ): number {
         inserted.value = false;
         if (known) {
-            const endpoint = first ? segment.startPoint : segment.endPoint;
-            return (first ? segment.startPointQueryNode : segment.endPointQueryNode)!.locateEndpoint(
+            const endpoint = first ? segment.getStartPoint() : segment.getEndPoint();
+            return (first ? segment.getStartPointQueryNode() : segment.getEndPointQueryNode())!.locateEndpoint(
                 endpoint,
-                first ? segment.endPoint : segment.startPoint,
+                first ? segment.getEndPoint() : segment.getStartPoint(),
             );
         }
         inserted.value = true;
@@ -113,39 +117,40 @@ export class _IncrementalSegmentInserter {
         let current = first;
         while (
             current > 0 &&
-            _Construct.greaterThanEqualTo(this.trap(current).lowerPoint, this.trap(last).lowerPoint)
+            _Construct.greaterThanEqualTo(this.trap(current).getLowerPoint(), this.trap(last).getLowerPoint())
         ) {
             const cell = this.trap(current);
-            const candidates = [cell.lowerLeftTrapezoidIndex, cell.lowerRightTrapezoidIndex];
+            const candidates = [cell.getLowerLeftTrapezoidIndex(), cell.getLowerRightTrapezoidIndex()];
             const next =
                 candidates.find(
                     (value) =>
                         value > 0 &&
                         (side === _Construct.S_LEFT
-                            ? this.trap(value).rightSegmentIndex
-                            : this.trap(value).leftSegmentIndex) === segmentIndex,
+                            ? this.trap(value).getRightSegmentIndex()
+                            : this.trap(value).getLeftSegmentIndex()) === segmentIndex,
                 ) ?? 0;
             if (next <= 0) break;
             const following = this.trap(next);
             if (
-                cell.leftSegmentIndex !== following.leftSegmentIndex ||
-                cell.rightSegmentIndex !== following.rightSegmentIndex
+                cell.getLeftSegmentIndex() !== following.getLeftSegmentIndex() ||
+                cell.getRightSegmentIndex() !== following.getRightSegmentIndex()
             ) {
                 current = next;
                 continue;
             }
-            const parent = following.sinkNode!.parent!;
-            if (parent.leftChild === following.sinkNode) parent.leftChild = cell.sinkNode;
-            else parent.rightChild = cell.sinkNode;
+            const parent = following.getSinkNode()!.getParent()!;
+            if (parent.getLeftChild() === following.getSinkNode()) parent.setLeftChild(cell.getSinkNode());
+            else parent.setRightChild(cell.getSinkNode());
             for (const field of ["lowerLeftTrapezoidIndex", "lowerRightTrapezoidIndex"] as const) {
                 cell[field] = following[field];
                 if (cell[field] <= 0) continue;
                 const neighbour = this.trap(cell[field]);
-                if (neighbour.upperLeftTrapezoidIndex === next) neighbour.upperLeftTrapezoidIndex = current;
-                else if (neighbour.upperRightTrapezoidIndex === next) neighbour.upperRightTrapezoidIndex = current;
+                if (neighbour.getUpperLeftTrapezoidIndex() === next) neighbour.setUpperLeftTrapezoidIndex(current);
+                else if (neighbour.getUpperRightTrapezoidIndex() === next)
+                    neighbour.setUpperRightTrapezoidIndex(current);
             }
-            cell.lowerPoint.set(following.lowerPoint);
-            following.status = _Construct.ST_INVALID;
+            cell.getLowerPoint().set(following.getLowerPoint());
+            following.setStatus(_Construct.ST_INVALID);
         }
         return 0;
     }
@@ -169,13 +174,13 @@ export class _IncrementalSegmentInserter {
         let tmptriseg: number;
 
         const src = _Construct.segmentAt(segmentIndex);
-        s.startPoint.set(src.startPoint);
-        s.endPoint.set(src.endPoint);
-        s.hasBeenInserted = src.hasBeenInserted;
-        s.startPointQueryNode = src.startPointQueryNode;
-        s.endPointQueryNode = src.endPointQueryNode;
-        s.nextSegmentIndex = src.nextSegmentIndex;
-        s.previousSegmentIndex = src.previousSegmentIndex;
+        s.getStartPoint().set(src.getStartPoint());
+        s.getEndPoint().set(src.getEndPoint());
+        s.setInserted(src.isInserted());
+        s.setStartPointQueryNode(src.getStartPointQueryNode());
+        s.setEndPointQueryNode(src.getEndPointQueryNode());
+        s.setNextSegmentIndex(src.getNextSegmentIndex());
+        s.setPreviousSegmentIndex(src.getPreviousSegmentIndex());
         this.normalizeSegmentForInsertion(s, isSwapped);
 
         const insertedFirstEndpoint = { value: false };
@@ -206,289 +211,304 @@ export class _IncrementalSegmentInserter {
         tribot = insertedLastEndpoint.value ? 0 : 1;
 
         t = tfirst;
-        while (t > 0 && _Construct.greaterThanEqualTo(this.trap(t).lowerPoint, this.trap(tlast).lowerPoint)) {
+        while (t > 0 && _Construct.greaterThanEqualTo(this.trap(t).getLowerPoint(), this.trap(tlast).getLowerPoint())) {
             const savedTrapezoidIndex = t;
-            sk = this.trap(t).sinkNode!;
+            sk = this.trap(t).getSinkNode()!;
             i1 = _Construct.allocateQueryNode()!;
             i2 = _Construct.allocateQueryNode()!;
 
-            sk.queryNodeType = _Construct.T_X;
-            sk.segmentIndex = segmentIndex;
-            sk.leftChild = i1;
-            sk.rightChild = i2;
+            sk.setQueryNodeType(_Construct.T_X);
+            sk.setSegmentIndex(segmentIndex);
+            sk.setLeftChild(i1);
+            sk.setRightChild(i2);
 
-            i1.queryNodeType = _Construct.T_SINK;
-            i1.trapezoidIndex = t;
-            i1.parent = sk;
+            i1.setQueryNodeType(_Construct.T_SINK);
+            i1.setTrapezoidIndex(t);
+            i1.setParent(sk);
 
-            i2.queryNodeType = _Construct.T_SINK;
+            i2.setQueryNodeType(_Construct.T_SINK);
             tn = _Construct.allocateTrapezoidIndex();
             if (tn < 0) return -1;
             _Construct.setTrapezoidAt(tn, new _TriangulationTrapezoid());
-            i2.trapezoidIndex = tn;
-            this.trap(tn).status = _Construct.ST_VALID;
-            i2.parent = sk;
+            i2.setTrapezoidIndex(tn);
+            this.trap(tn).setStatus(_Construct.ST_VALID);
+            i2.setParent(sk);
 
             if (t === tfirst) tfirstr = tn;
-            if (_Construct.equalTo(this.trap(t).lowerPoint, this.trap(tlast).lowerPoint)) tlastr = tn;
+            if (_Construct.equalTo(this.trap(t).getLowerPoint(), this.trap(tlast).getLowerPoint())) tlastr = tn;
 
             this.trap(tn).copyFrom(this.trap(t));
-            this.trap(t).sinkNode = i1;
-            this.trap(tn).sinkNode = i2;
+            this.trap(t).setSinkNode(i1);
+            this.trap(tn).setSinkNode(i2);
             const savedNewTrapezoidIndex = tn;
 
-            if (this.trap(t).lowerLeftTrapezoidIndex <= 0 && this.trap(t).lowerRightTrapezoidIndex <= 0) {
+            if (this.trap(t).getLowerLeftTrapezoidIndex() <= 0 && this.trap(t).getLowerRightTrapezoidIndex() <= 0) {
                 break;
-            } else if (this.trap(t).lowerLeftTrapezoidIndex > 0 && this.trap(t).lowerRightTrapezoidIndex <= 0) {
-                if (this.trap(t).upperLeftTrapezoidIndex > 0 && this.trap(t).upperRightTrapezoidIndex > 0) {
-                    if (this.trap(t).savedUpperNeighborIndex > 0) {
-                        if (this.trap(t).savedUpperNeighborSide === _Construct.S_LEFT) {
-                            this.trap(tn).upperLeftTrapezoidIndex = this.trap(t).upperRightTrapezoidIndex;
-                            this.trap(t).upperRightTrapezoidIndex = -1;
-                            this.trap(tn).upperRightTrapezoidIndex = this.trap(t).savedUpperNeighborIndex;
-                            this.trap(this.trap(t).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = t;
-                            this.trap(this.trap(tn).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = tn;
-                            this.trap(this.trap(tn).upperRightTrapezoidIndex).lowerLeftTrapezoidIndex = tn;
+            } else if (
+                this.trap(t).getLowerLeftTrapezoidIndex() > 0 &&
+                this.trap(t).getLowerRightTrapezoidIndex() <= 0
+            ) {
+                if (this.trap(t).getUpperLeftTrapezoidIndex() > 0 && this.trap(t).getUpperRightTrapezoidIndex() > 0) {
+                    if (this.trap(t).getSavedUpperNeighborIndex() > 0) {
+                        if (this.trap(t).getSavedUpperNeighborSide() === _Construct.S_LEFT) {
+                            this.trap(tn).setUpperLeftTrapezoidIndex(this.trap(t).getUpperRightTrapezoidIndex());
+                            this.trap(t).setUpperRightTrapezoidIndex(-1);
+                            this.trap(tn).setUpperRightTrapezoidIndex(this.trap(t).getSavedUpperNeighborIndex());
+                            this.trap(this.trap(t).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(t);
+                            this.trap(this.trap(tn).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(tn);
+                            this.trap(this.trap(tn).getUpperRightTrapezoidIndex()).setLowerLeftTrapezoidIndex(tn);
                         } else {
-                            this.trap(tn).upperRightTrapezoidIndex = -1;
-                            this.trap(tn).upperLeftTrapezoidIndex = this.trap(t).upperRightTrapezoidIndex;
-                            this.trap(t).upperRightTrapezoidIndex = this.trap(t).upperLeftTrapezoidIndex;
-                            this.trap(t).upperLeftTrapezoidIndex = this.trap(t).savedUpperNeighborIndex;
-                            this.trap(this.trap(t).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = t;
-                            this.trap(this.trap(t).upperRightTrapezoidIndex).lowerLeftTrapezoidIndex = t;
-                            this.trap(this.trap(tn).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = tn;
+                            this.trap(tn).setUpperRightTrapezoidIndex(-1);
+                            this.trap(tn).setUpperLeftTrapezoidIndex(this.trap(t).getUpperRightTrapezoidIndex());
+                            this.trap(t).setUpperRightTrapezoidIndex(this.trap(t).getUpperLeftTrapezoidIndex());
+                            this.trap(t).setUpperLeftTrapezoidIndex(this.trap(t).getSavedUpperNeighborIndex());
+                            this.trap(this.trap(t).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(t);
+                            this.trap(this.trap(t).getUpperRightTrapezoidIndex()).setLowerLeftTrapezoidIndex(t);
+                            this.trap(this.trap(tn).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(tn);
                         }
-                        this.trap(t).savedUpperNeighborIndex = 0;
-                        this.trap(tn).savedUpperNeighborIndex = 0;
+                        this.trap(t).setSavedUpperNeighborIndex(0);
+                        this.trap(tn).setSavedUpperNeighborIndex(0);
                     } else {
-                        this.trap(tn).upperLeftTrapezoidIndex = this.trap(t).upperRightTrapezoidIndex;
-                        this.trap(t).upperRightTrapezoidIndex = -1;
-                        this.trap(tn).upperRightTrapezoidIndex = -1;
-                        this.trap(this.trap(tn).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = tn;
+                        this.trap(tn).setUpperLeftTrapezoidIndex(this.trap(t).getUpperRightTrapezoidIndex());
+                        this.trap(t).setUpperRightTrapezoidIndex(-1);
+                        this.trap(tn).setUpperRightTrapezoidIndex(-1);
+                        this.trap(this.trap(tn).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(tn);
                     }
                 } else {
-                    const tmpUpperIndex = this.trap(t).upperLeftTrapezoidIndex;
-                    const td0 = this.trap(tmpUpperIndex).lowerLeftTrapezoidIndex;
-                    const td1 = this.trap(tmpUpperIndex).lowerRightTrapezoidIndex;
+                    const tmpUpperIndex = this.trap(t).getUpperLeftTrapezoidIndex();
+                    const td0 = this.trap(tmpUpperIndex).getLowerLeftTrapezoidIndex();
+                    const td1 = this.trap(tmpUpperIndex).getLowerRightTrapezoidIndex();
                     if (td0 > 0 && td1 > 0) {
                         if (
-                            this.trap(td0).rightSegmentIndex > 0 &&
-                            !_Construct.isLeftOfSegment(this.trap(td0).rightSegmentIndex, s.endPoint)
+                            this.trap(td0).getRightSegmentIndex() > 0 &&
+                            !_Construct.isLeftOfSegment(this.trap(td0).getRightSegmentIndex(), s.getEndPoint())
                         ) {
-                            this.trap(t).upperLeftTrapezoidIndex = -1;
-                            this.trap(t).upperRightTrapezoidIndex = -1;
-                            this.trap(tn).upperRightTrapezoidIndex = -1;
-                            this.trap(this.trap(tn).upperLeftTrapezoidIndex).lowerRightTrapezoidIndex = tn;
+                            this.trap(t).setUpperLeftTrapezoidIndex(-1);
+                            this.trap(t).setUpperRightTrapezoidIndex(-1);
+                            this.trap(tn).setUpperRightTrapezoidIndex(-1);
+                            this.trap(this.trap(tn).getUpperLeftTrapezoidIndex()).setLowerRightTrapezoidIndex(tn);
                         } else {
-                            this.trap(tn).upperLeftTrapezoidIndex = -1;
-                            this.trap(tn).upperRightTrapezoidIndex = -1;
-                            this.trap(t).upperRightTrapezoidIndex = -1;
-                            this.trap(this.trap(t).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = t;
+                            this.trap(tn).setUpperLeftTrapezoidIndex(-1);
+                            this.trap(tn).setUpperRightTrapezoidIndex(-1);
+                            this.trap(t).setUpperRightTrapezoidIndex(-1);
+                            this.trap(this.trap(t).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(t);
                         }
                     } else {
-                        this.trap(this.trap(t).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = t;
-                        this.trap(this.trap(t).upperLeftTrapezoidIndex).lowerRightTrapezoidIndex = tn;
+                        this.trap(this.trap(t).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(t);
+                        this.trap(this.trap(t).getUpperLeftTrapezoidIndex()).setLowerRightTrapezoidIndex(tn);
                     }
                 }
 
-                if (_Construct.equalTo(this.trap(t).lowerPoint, this.trap(tlast).lowerPoint) && tribot !== 0) {
+                if (
+                    _Construct.equalTo(this.trap(t).getLowerPoint(), this.trap(tlast).getLowerPoint()) &&
+                    tribot !== 0
+                ) {
                     tmptriseg = isSwapped.value
-                        ? _Construct.segmentAt(segmentIndex).previousSegmentIndex
-                        : _Construct.segmentAt(segmentIndex).nextSegmentIndex;
-                    if (tmptriseg > 0 && _Construct.isLeftOfSegment(tmptriseg, s.startPoint)) {
-                        this.trap(this.trap(t).lowerLeftTrapezoidIndex).upperLeftTrapezoidIndex = t;
-                        this.trap(tn).lowerLeftTrapezoidIndex = -1;
-                        this.trap(tn).lowerRightTrapezoidIndex = -1;
+                        ? _Construct.segmentAt(segmentIndex).getPreviousSegmentIndex()
+                        : _Construct.segmentAt(segmentIndex).getNextSegmentIndex();
+                    if (tmptriseg > 0 && _Construct.isLeftOfSegment(tmptriseg, s.getStartPoint())) {
+                        this.trap(this.trap(t).getLowerLeftTrapezoidIndex()).setUpperLeftTrapezoidIndex(t);
+                        this.trap(tn).setLowerLeftTrapezoidIndex(-1);
+                        this.trap(tn).setLowerRightTrapezoidIndex(-1);
                     } else {
-                        this.trap(this.trap(tn).lowerLeftTrapezoidIndex).upperRightTrapezoidIndex = tn;
-                        this.trap(t).lowerLeftTrapezoidIndex = -1;
-                        this.trap(t).lowerRightTrapezoidIndex = -1;
+                        this.trap(this.trap(tn).getLowerLeftTrapezoidIndex()).setUpperRightTrapezoidIndex(tn);
+                        this.trap(t).setLowerLeftTrapezoidIndex(-1);
+                        this.trap(t).setLowerRightTrapezoidIndex(-1);
                     }
                 } else {
-                    const lower = this.trap(this.trap(t).lowerLeftTrapezoidIndex);
-                    if (lower.upperLeftTrapezoidIndex > 0 && lower.upperRightTrapezoidIndex > 0) {
-                        if (lower.upperLeftTrapezoidIndex === t) {
-                            lower.savedUpperNeighborIndex = lower.upperRightTrapezoidIndex;
-                            lower.savedUpperNeighborSide = _Construct.S_LEFT;
+                    const lower = this.trap(this.trap(t).getLowerLeftTrapezoidIndex());
+                    if (lower.getUpperLeftTrapezoidIndex() > 0 && lower.getUpperRightTrapezoidIndex() > 0) {
+                        if (lower.getUpperLeftTrapezoidIndex() === t) {
+                            lower.setSavedUpperNeighborIndex(lower.getUpperRightTrapezoidIndex());
+                            lower.setSavedUpperNeighborSide(_Construct.S_LEFT);
                         } else {
-                            lower.savedUpperNeighborIndex = lower.upperLeftTrapezoidIndex;
-                            lower.savedUpperNeighborSide = _Construct.S_RIGHT;
+                            lower.setSavedUpperNeighborIndex(lower.getUpperLeftTrapezoidIndex());
+                            lower.setSavedUpperNeighborSide(_Construct.S_RIGHT);
                         }
                     }
-                    lower.upperLeftTrapezoidIndex = t;
-                    lower.upperRightTrapezoidIndex = tn;
+                    lower.setUpperLeftTrapezoidIndex(t);
+                    lower.setUpperRightTrapezoidIndex(tn);
                 }
-                t = this.trap(t).lowerLeftTrapezoidIndex;
-            } else if (this.trap(t).lowerLeftTrapezoidIndex <= 0 && this.trap(t).lowerRightTrapezoidIndex > 0) {
-                if (this.trap(t).upperLeftTrapezoidIndex > 0 && this.trap(t).upperRightTrapezoidIndex > 0) {
-                    if (this.trap(t).savedUpperNeighborIndex > 0) {
-                        if (this.trap(t).savedUpperNeighborSide === _Construct.S_LEFT) {
-                            this.trap(tn).upperLeftTrapezoidIndex = this.trap(t).upperRightTrapezoidIndex;
-                            this.trap(t).upperRightTrapezoidIndex = -1;
-                            this.trap(tn).upperRightTrapezoidIndex = this.trap(t).savedUpperNeighborIndex;
-                            this.trap(this.trap(t).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = t;
-                            this.trap(this.trap(tn).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = tn;
-                            this.trap(this.trap(tn).upperRightTrapezoidIndex).lowerLeftTrapezoidIndex = tn;
+                t = this.trap(t).getLowerLeftTrapezoidIndex();
+            } else if (
+                this.trap(t).getLowerLeftTrapezoidIndex() <= 0 &&
+                this.trap(t).getLowerRightTrapezoidIndex() > 0
+            ) {
+                if (this.trap(t).getUpperLeftTrapezoidIndex() > 0 && this.trap(t).getUpperRightTrapezoidIndex() > 0) {
+                    if (this.trap(t).getSavedUpperNeighborIndex() > 0) {
+                        if (this.trap(t).getSavedUpperNeighborSide() === _Construct.S_LEFT) {
+                            this.trap(tn).setUpperLeftTrapezoidIndex(this.trap(t).getUpperRightTrapezoidIndex());
+                            this.trap(t).setUpperRightTrapezoidIndex(-1);
+                            this.trap(tn).setUpperRightTrapezoidIndex(this.trap(t).getSavedUpperNeighborIndex());
+                            this.trap(this.trap(t).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(t);
+                            this.trap(this.trap(tn).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(tn);
+                            this.trap(this.trap(tn).getUpperRightTrapezoidIndex()).setLowerLeftTrapezoidIndex(tn);
                         } else {
-                            this.trap(tn).upperRightTrapezoidIndex = -1;
-                            this.trap(tn).upperLeftTrapezoidIndex = this.trap(t).upperRightTrapezoidIndex;
-                            this.trap(t).upperRightTrapezoidIndex = this.trap(t).upperLeftTrapezoidIndex;
-                            this.trap(t).upperLeftTrapezoidIndex = this.trap(t).savedUpperNeighborIndex;
-                            this.trap(this.trap(t).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = t;
-                            this.trap(this.trap(t).upperRightTrapezoidIndex).lowerLeftTrapezoidIndex = t;
-                            this.trap(this.trap(tn).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = tn;
+                            this.trap(tn).setUpperRightTrapezoidIndex(-1);
+                            this.trap(tn).setUpperLeftTrapezoidIndex(this.trap(t).getUpperRightTrapezoidIndex());
+                            this.trap(t).setUpperRightTrapezoidIndex(this.trap(t).getUpperLeftTrapezoidIndex());
+                            this.trap(t).setUpperLeftTrapezoidIndex(this.trap(t).getSavedUpperNeighborIndex());
+                            this.trap(this.trap(t).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(t);
+                            this.trap(this.trap(t).getUpperRightTrapezoidIndex()).setLowerLeftTrapezoidIndex(t);
+                            this.trap(this.trap(tn).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(tn);
                         }
-                        this.trap(t).savedUpperNeighborIndex = 0;
-                        this.trap(tn).savedUpperNeighborIndex = 0;
+                        this.trap(t).setSavedUpperNeighborIndex(0);
+                        this.trap(tn).setSavedUpperNeighborIndex(0);
                     } else {
-                        this.trap(tn).upperLeftTrapezoidIndex = this.trap(t).upperRightTrapezoidIndex;
-                        this.trap(t).upperRightTrapezoidIndex = -1;
-                        this.trap(tn).upperRightTrapezoidIndex = -1;
-                        this.trap(this.trap(tn).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = tn;
+                        this.trap(tn).setUpperLeftTrapezoidIndex(this.trap(t).getUpperRightTrapezoidIndex());
+                        this.trap(t).setUpperRightTrapezoidIndex(-1);
+                        this.trap(tn).setUpperRightTrapezoidIndex(-1);
+                        this.trap(this.trap(tn).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(tn);
                     }
                 } else {
-                    const tmpUpperIndex = this.trap(t).upperLeftTrapezoidIndex;
-                    const td0 = this.trap(tmpUpperIndex).lowerLeftTrapezoidIndex;
-                    const td1 = this.trap(tmpUpperIndex).lowerRightTrapezoidIndex;
+                    const tmpUpperIndex = this.trap(t).getUpperLeftTrapezoidIndex();
+                    const td0 = this.trap(tmpUpperIndex).getLowerLeftTrapezoidIndex();
+                    const td1 = this.trap(tmpUpperIndex).getLowerRightTrapezoidIndex();
                     if (td0 > 0 && td1 > 0) {
                         if (
-                            this.trap(td0).rightSegmentIndex > 0 &&
-                            !_Construct.isLeftOfSegment(this.trap(td0).rightSegmentIndex, s.endPoint)
+                            this.trap(td0).getRightSegmentIndex() > 0 &&
+                            !_Construct.isLeftOfSegment(this.trap(td0).getRightSegmentIndex(), s.getEndPoint())
                         ) {
-                            this.trap(t).upperLeftTrapezoidIndex = -1;
-                            this.trap(t).upperRightTrapezoidIndex = -1;
-                            this.trap(tn).upperRightTrapezoidIndex = -1;
-                            this.trap(this.trap(tn).upperLeftTrapezoidIndex).lowerRightTrapezoidIndex = tn;
+                            this.trap(t).setUpperLeftTrapezoidIndex(-1);
+                            this.trap(t).setUpperRightTrapezoidIndex(-1);
+                            this.trap(tn).setUpperRightTrapezoidIndex(-1);
+                            this.trap(this.trap(tn).getUpperLeftTrapezoidIndex()).setLowerRightTrapezoidIndex(tn);
                         } else {
-                            this.trap(tn).upperLeftTrapezoidIndex = -1;
-                            this.trap(tn).upperRightTrapezoidIndex = -1;
-                            this.trap(t).upperRightTrapezoidIndex = -1;
-                            this.trap(this.trap(t).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = t;
+                            this.trap(tn).setUpperLeftTrapezoidIndex(-1);
+                            this.trap(tn).setUpperRightTrapezoidIndex(-1);
+                            this.trap(t).setUpperRightTrapezoidIndex(-1);
+                            this.trap(this.trap(t).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(t);
                         }
                     } else {
-                        this.trap(this.trap(t).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = t;
-                        this.trap(this.trap(t).upperLeftTrapezoidIndex).lowerRightTrapezoidIndex = tn;
+                        this.trap(this.trap(t).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(t);
+                        this.trap(this.trap(t).getUpperLeftTrapezoidIndex()).setLowerRightTrapezoidIndex(tn);
                     }
                 }
 
-                if (_Construct.equalTo(this.trap(t).lowerPoint, this.trap(tlast).lowerPoint) && tribot !== 0) {
+                if (
+                    _Construct.equalTo(this.trap(t).getLowerPoint(), this.trap(tlast).getLowerPoint()) &&
+                    tribot !== 0
+                ) {
                     tmptriseg = isSwapped.value
-                        ? _Construct.segmentAt(segmentIndex).previousSegmentIndex
-                        : _Construct.segmentAt(segmentIndex).nextSegmentIndex;
-                    if (tmptriseg > 0 && _Construct.isLeftOfSegment(tmptriseg, s.startPoint)) {
-                        this.trap(this.trap(t).lowerRightTrapezoidIndex).upperLeftTrapezoidIndex = t;
-                        this.trap(tn).lowerLeftTrapezoidIndex = -1;
-                        this.trap(tn).lowerRightTrapezoidIndex = -1;
+                        ? _Construct.segmentAt(segmentIndex).getPreviousSegmentIndex()
+                        : _Construct.segmentAt(segmentIndex).getNextSegmentIndex();
+                    if (tmptriseg > 0 && _Construct.isLeftOfSegment(tmptriseg, s.getStartPoint())) {
+                        this.trap(this.trap(t).getLowerRightTrapezoidIndex()).setUpperLeftTrapezoidIndex(t);
+                        this.trap(tn).setLowerLeftTrapezoidIndex(-1);
+                        this.trap(tn).setLowerRightTrapezoidIndex(-1);
                     } else {
-                        this.trap(this.trap(tn).lowerRightTrapezoidIndex).upperRightTrapezoidIndex = tn;
-                        this.trap(t).lowerLeftTrapezoidIndex = -1;
-                        this.trap(t).lowerRightTrapezoidIndex = -1;
+                        this.trap(this.trap(tn).getLowerRightTrapezoidIndex()).setUpperRightTrapezoidIndex(tn);
+                        this.trap(t).setLowerLeftTrapezoidIndex(-1);
+                        this.trap(t).setLowerRightTrapezoidIndex(-1);
                     }
                 } else {
-                    const lower = this.trap(this.trap(t).lowerRightTrapezoidIndex);
-                    if (lower.upperLeftTrapezoidIndex > 0 && lower.upperRightTrapezoidIndex > 0) {
-                        if (lower.upperLeftTrapezoidIndex === t) {
-                            lower.savedUpperNeighborIndex = lower.upperRightTrapezoidIndex;
-                            lower.savedUpperNeighborSide = _Construct.S_LEFT;
+                    const lower = this.trap(this.trap(t).getLowerRightTrapezoidIndex());
+                    if (lower.getUpperLeftTrapezoidIndex() > 0 && lower.getUpperRightTrapezoidIndex() > 0) {
+                        if (lower.getUpperLeftTrapezoidIndex() === t) {
+                            lower.setSavedUpperNeighborIndex(lower.getUpperRightTrapezoidIndex());
+                            lower.setSavedUpperNeighborSide(_Construct.S_LEFT);
                         } else {
-                            lower.savedUpperNeighborIndex = lower.upperLeftTrapezoidIndex;
-                            lower.savedUpperNeighborSide = _Construct.S_RIGHT;
+                            lower.setSavedUpperNeighborIndex(lower.getUpperLeftTrapezoidIndex());
+                            lower.setSavedUpperNeighborSide(_Construct.S_RIGHT);
                         }
                     }
-                    lower.upperLeftTrapezoidIndex = t;
-                    lower.upperRightTrapezoidIndex = tn;
+                    lower.setUpperLeftTrapezoidIndex(t);
+                    lower.setUpperRightTrapezoidIndex(tn);
                 }
-                t = this.trap(t).lowerRightTrapezoidIndex;
+                t = this.trap(t).getLowerRightTrapezoidIndex();
             } else {
                 let tnext: number;
                 // The two lower neighbours meet at the lower point
-                const isD0 = !_Construct.isLeftOf(s.startPoint, s.endPoint, this.trap(t).lowerPoint);
+                const isD0 = !_Construct.isLeftOf(s.getStartPoint(), s.getEndPoint(), this.trap(t).getLowerPoint());
 
-                if (this.trap(t).upperLeftTrapezoidIndex > 0 && this.trap(t).upperRightTrapezoidIndex > 0) {
-                    if (this.trap(t).savedUpperNeighborIndex > 0) {
-                        if (this.trap(t).savedUpperNeighborSide === _Construct.S_LEFT) {
-                            this.trap(tn).upperLeftTrapezoidIndex = this.trap(t).upperRightTrapezoidIndex;
-                            this.trap(t).upperRightTrapezoidIndex = -1;
-                            this.trap(tn).upperRightTrapezoidIndex = this.trap(t).savedUpperNeighborIndex;
-                            this.trap(this.trap(t).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = t;
-                            this.trap(this.trap(tn).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = tn;
-                            this.trap(this.trap(tn).upperRightTrapezoidIndex).lowerLeftTrapezoidIndex = tn;
+                if (this.trap(t).getUpperLeftTrapezoidIndex() > 0 && this.trap(t).getUpperRightTrapezoidIndex() > 0) {
+                    if (this.trap(t).getSavedUpperNeighborIndex() > 0) {
+                        if (this.trap(t).getSavedUpperNeighborSide() === _Construct.S_LEFT) {
+                            this.trap(tn).setUpperLeftTrapezoidIndex(this.trap(t).getUpperRightTrapezoidIndex());
+                            this.trap(t).setUpperRightTrapezoidIndex(-1);
+                            this.trap(tn).setUpperRightTrapezoidIndex(this.trap(t).getSavedUpperNeighborIndex());
+                            this.trap(this.trap(t).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(t);
+                            this.trap(this.trap(tn).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(tn);
+                            this.trap(this.trap(tn).getUpperRightTrapezoidIndex()).setLowerLeftTrapezoidIndex(tn);
                         } else {
-                            this.trap(tn).upperRightTrapezoidIndex = -1;
-                            this.trap(tn).upperLeftTrapezoidIndex = this.trap(t).upperRightTrapezoidIndex;
-                            this.trap(t).upperRightTrapezoidIndex = this.trap(t).upperLeftTrapezoidIndex;
-                            this.trap(t).upperLeftTrapezoidIndex = this.trap(t).savedUpperNeighborIndex;
-                            this.trap(this.trap(t).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = t;
-                            this.trap(this.trap(t).upperRightTrapezoidIndex).lowerLeftTrapezoidIndex = t;
-                            this.trap(this.trap(tn).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = tn;
+                            this.trap(tn).setUpperRightTrapezoidIndex(-1);
+                            this.trap(tn).setUpperLeftTrapezoidIndex(this.trap(t).getUpperRightTrapezoidIndex());
+                            this.trap(t).setUpperRightTrapezoidIndex(this.trap(t).getUpperLeftTrapezoidIndex());
+                            this.trap(t).setUpperLeftTrapezoidIndex(this.trap(t).getSavedUpperNeighborIndex());
+                            this.trap(this.trap(t).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(t);
+                            this.trap(this.trap(t).getUpperRightTrapezoidIndex()).setLowerLeftTrapezoidIndex(t);
+                            this.trap(this.trap(tn).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(tn);
                         }
-                        this.trap(t).savedUpperNeighborIndex = 0;
-                        this.trap(tn).savedUpperNeighborIndex = 0;
+                        this.trap(t).setSavedUpperNeighborIndex(0);
+                        this.trap(tn).setSavedUpperNeighborIndex(0);
                     } else {
-                        this.trap(tn).upperLeftTrapezoidIndex = this.trap(t).upperRightTrapezoidIndex;
-                        this.trap(tn).upperRightTrapezoidIndex = -1;
-                        this.trap(t).upperRightTrapezoidIndex = -1;
-                        this.trap(this.trap(tn).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = tn;
+                        this.trap(tn).setUpperLeftTrapezoidIndex(this.trap(t).getUpperRightTrapezoidIndex());
+                        this.trap(tn).setUpperRightTrapezoidIndex(-1);
+                        this.trap(t).setUpperRightTrapezoidIndex(-1);
+                        this.trap(this.trap(tn).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(tn);
                     }
                 } else {
-                    const tmpUpperIndex = this.trap(t).upperLeftTrapezoidIndex;
-                    const td0 = this.trap(tmpUpperIndex).lowerLeftTrapezoidIndex;
-                    const td1 = this.trap(tmpUpperIndex).lowerRightTrapezoidIndex;
+                    const tmpUpperIndex = this.trap(t).getUpperLeftTrapezoidIndex();
+                    const td0 = this.trap(tmpUpperIndex).getLowerLeftTrapezoidIndex();
+                    const td1 = this.trap(tmpUpperIndex).getLowerRightTrapezoidIndex();
                     if (td0 > 0 && td1 > 0) {
                         if (
-                            this.trap(td0).rightSegmentIndex > 0 &&
-                            !_Construct.isLeftOfSegment(this.trap(td0).rightSegmentIndex, s.endPoint)
+                            this.trap(td0).getRightSegmentIndex() > 0 &&
+                            !_Construct.isLeftOfSegment(this.trap(td0).getRightSegmentIndex(), s.getEndPoint())
                         ) {
-                            this.trap(t).upperLeftTrapezoidIndex = -1;
-                            this.trap(t).upperRightTrapezoidIndex = -1;
-                            this.trap(tn).upperRightTrapezoidIndex = -1;
-                            this.trap(this.trap(tn).upperLeftTrapezoidIndex).lowerRightTrapezoidIndex = tn;
+                            this.trap(t).setUpperLeftTrapezoidIndex(-1);
+                            this.trap(t).setUpperRightTrapezoidIndex(-1);
+                            this.trap(tn).setUpperRightTrapezoidIndex(-1);
+                            this.trap(this.trap(tn).getUpperLeftTrapezoidIndex()).setLowerRightTrapezoidIndex(tn);
                         } else {
-                            this.trap(tn).upperLeftTrapezoidIndex = -1;
-                            this.trap(tn).upperRightTrapezoidIndex = -1;
-                            this.trap(t).upperRightTrapezoidIndex = -1;
-                            this.trap(this.trap(t).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = t;
+                            this.trap(tn).setUpperLeftTrapezoidIndex(-1);
+                            this.trap(tn).setUpperRightTrapezoidIndex(-1);
+                            this.trap(t).setUpperRightTrapezoidIndex(-1);
+                            this.trap(this.trap(t).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(t);
                         }
                     } else {
-                        this.trap(this.trap(t).upperLeftTrapezoidIndex).lowerLeftTrapezoidIndex = t;
-                        this.trap(this.trap(t).upperLeftTrapezoidIndex).lowerRightTrapezoidIndex = tn;
+                        this.trap(this.trap(t).getUpperLeftTrapezoidIndex()).setLowerLeftTrapezoidIndex(t);
+                        this.trap(this.trap(t).getUpperLeftTrapezoidIndex()).setLowerRightTrapezoidIndex(tn);
                     }
                 }
 
-                if (_Construct.equalTo(this.trap(t).lowerPoint, this.trap(tlast).lowerPoint) && tribot !== 0) {
-                    this.trap(this.trap(t).lowerLeftTrapezoidIndex).upperLeftTrapezoidIndex = t;
-                    this.trap(this.trap(t).lowerLeftTrapezoidIndex).upperRightTrapezoidIndex = -1;
-                    this.trap(this.trap(t).lowerRightTrapezoidIndex).upperLeftTrapezoidIndex = tn;
-                    this.trap(this.trap(t).lowerRightTrapezoidIndex).upperRightTrapezoidIndex = -1;
-                    this.trap(tn).lowerLeftTrapezoidIndex = this.trap(t).lowerRightTrapezoidIndex;
-                    this.trap(t).lowerRightTrapezoidIndex = -1;
-                    this.trap(tn).lowerRightTrapezoidIndex = -1;
-                    tnext = this.trap(t).lowerRightTrapezoidIndex;
+                if (
+                    _Construct.equalTo(this.trap(t).getLowerPoint(), this.trap(tlast).getLowerPoint()) &&
+                    tribot !== 0
+                ) {
+                    this.trap(this.trap(t).getLowerLeftTrapezoidIndex()).setUpperLeftTrapezoidIndex(t);
+                    this.trap(this.trap(t).getLowerLeftTrapezoidIndex()).setUpperRightTrapezoidIndex(-1);
+                    this.trap(this.trap(t).getLowerRightTrapezoidIndex()).setUpperLeftTrapezoidIndex(tn);
+                    this.trap(this.trap(t).getLowerRightTrapezoidIndex()).setUpperRightTrapezoidIndex(-1);
+                    this.trap(tn).setLowerLeftTrapezoidIndex(this.trap(t).getLowerRightTrapezoidIndex());
+                    this.trap(t).setLowerRightTrapezoidIndex(-1);
+                    this.trap(tn).setLowerRightTrapezoidIndex(-1);
+                    tnext = this.trap(t).getLowerRightTrapezoidIndex();
                 } else if (isD0) {
-                    this.trap(this.trap(t).lowerLeftTrapezoidIndex).upperLeftTrapezoidIndex = t;
-                    this.trap(this.trap(t).lowerLeftTrapezoidIndex).upperRightTrapezoidIndex = tn;
-                    this.trap(this.trap(t).lowerRightTrapezoidIndex).upperLeftTrapezoidIndex = tn;
-                    this.trap(this.trap(t).lowerRightTrapezoidIndex).upperRightTrapezoidIndex = -1;
-                    this.trap(t).lowerRightTrapezoidIndex = -1;
-                    tnext = this.trap(t).lowerLeftTrapezoidIndex;
+                    this.trap(this.trap(t).getLowerLeftTrapezoidIndex()).setUpperLeftTrapezoidIndex(t);
+                    this.trap(this.trap(t).getLowerLeftTrapezoidIndex()).setUpperRightTrapezoidIndex(tn);
+                    this.trap(this.trap(t).getLowerRightTrapezoidIndex()).setUpperLeftTrapezoidIndex(tn);
+                    this.trap(this.trap(t).getLowerRightTrapezoidIndex()).setUpperRightTrapezoidIndex(-1);
+                    this.trap(t).setLowerRightTrapezoidIndex(-1);
+                    tnext = this.trap(t).getLowerLeftTrapezoidIndex();
                 } else {
-                    this.trap(this.trap(t).lowerLeftTrapezoidIndex).upperLeftTrapezoidIndex = t;
-                    this.trap(this.trap(t).lowerLeftTrapezoidIndex).upperRightTrapezoidIndex = -1;
-                    this.trap(this.trap(t).lowerRightTrapezoidIndex).upperLeftTrapezoidIndex = t;
-                    this.trap(this.trap(t).lowerRightTrapezoidIndex).upperRightTrapezoidIndex = tn;
-                    this.trap(tn).lowerLeftTrapezoidIndex = this.trap(t).lowerRightTrapezoidIndex;
-                    this.trap(tn).lowerRightTrapezoidIndex = -1;
-                    tnext = this.trap(t).lowerRightTrapezoidIndex;
+                    this.trap(this.trap(t).getLowerLeftTrapezoidIndex()).setUpperLeftTrapezoidIndex(t);
+                    this.trap(this.trap(t).getLowerLeftTrapezoidIndex()).setUpperRightTrapezoidIndex(-1);
+                    this.trap(this.trap(t).getLowerRightTrapezoidIndex()).setUpperLeftTrapezoidIndex(t);
+                    this.trap(this.trap(t).getLowerRightTrapezoidIndex()).setUpperRightTrapezoidIndex(tn);
+                    this.trap(tn).setLowerLeftTrapezoidIndex(this.trap(t).getLowerRightTrapezoidIndex());
+                    this.trap(tn).setLowerRightTrapezoidIndex(-1);
+                    tnext = this.trap(t).getLowerRightTrapezoidIndex();
                 }
                 t = tnext;
             }
-            this.trap(savedTrapezoidIndex).rightSegmentIndex = segmentIndex;
-            this.trap(savedNewTrapezoidIndex).leftSegmentIndex = segmentIndex;
+            this.trap(savedTrapezoidIndex).setRightSegmentIndex(segmentIndex);
+            this.trap(savedNewTrapezoidIndex).setLeftSegmentIndex(segmentIndex);
         }
 
         this.mergeTrapezoids(segmentIndex, tfirst, tlast, _Construct.S_LEFT);
         this.mergeTrapezoids(segmentIndex, tfirstr, tlastr, _Construct.S_RIGHT);
-        _Construct.segmentAt(segmentIndex).hasBeenInserted = true;
+        _Construct.segmentAt(segmentIndex).setInserted(true);
         return 0;
     }
 }

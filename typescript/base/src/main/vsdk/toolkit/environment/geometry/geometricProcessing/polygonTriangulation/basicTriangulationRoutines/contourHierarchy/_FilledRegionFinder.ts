@@ -23,10 +23,10 @@ export class _FilledRegionFinder {
 
         const regions: _FilledRegion[] = [];
         for (const contour of contours) {
-            if (contour.depth % 2 === 0) continue;
+            if (contour.getDepth() % 2 === 0) continue;
             const region = new _FilledRegion(this.prepareContour(contour, true));
             if (region.getOuter().length < 3) continue;
-            for (const child of contour.childContours) {
+            for (const child of contour.getChildContours()) {
                 const hole = this.prepareContour(contours[child]!, false);
                 if (hole.length >= 3) region.getHoles().push(hole);
             }
@@ -36,7 +36,7 @@ export class _FilledRegionFinder {
     }
 
     private static prepareContour(contour: _ContourData, isCounterClockwise: boolean): _IndexedVertex[] {
-        const vertices = [...contour.vertices];
+        const vertices = [...contour.getVertices()];
         this.normalizeOrientation(vertices, isCounterClockwise);
         return this.removeConsecutiveDuplicates(vertices);
     }
@@ -51,12 +51,12 @@ export class _FilledRegionFinder {
         let maximumX = -Infinity;
         let minimumY = Infinity;
         let maximumY = -Infinity;
-        for (const contour of input.loops) {
-            for (const vertex of contour.vertices) {
-                minimumX = Math.min(minimumX, vertex.x);
-                maximumX = Math.max(maximumX, vertex.x);
-                minimumY = Math.min(minimumY, vertex.y);
-                maximumY = Math.max(maximumY, vertex.y);
+        for (const contour of input.getLoops()) {
+            for (const vertex of contour.getVertices()) {
+                minimumX = Math.min(minimumX, vertex.getX());
+                maximumX = Math.max(maximumX, vertex.getX());
+                minimumY = Math.min(minimumY, vertex.getY());
+                maximumY = Math.max(maximumY, vertex.getY());
             }
         }
         const size = Math.max(maximumX - minimumX, maximumY - minimumY);
@@ -73,13 +73,15 @@ export class _FilledRegionFinder {
         const scale = this.computeScale(input);
         const result: _ContourData[] = [];
         let flattened = 0;
-        for (const loop of input.loops) {
-            if (loop.vertices.length === 0) continue;
+        for (const loop of input.getLoops()) {
+            if (loop.getVertices().length === 0) continue;
             const contour = new _ContourData();
-            for (const vertex of loop.vertices)
-                contour.vertices.push(new _IndexedVertex(scale * vertex.x, scale * vertex.y, flattened++));
-            contour.signedArea = this.signedArea(contour.vertices);
-            if (Math.abs(contour.signedArea) > this.EPSILON) result.push(contour);
+            for (const vertex of loop.getVertices())
+                contour
+                    .getVertices()
+                    .push(new _IndexedVertex(scale * vertex.getX(), scale * vertex.getY(), flattened++));
+            contour.setSignedArea(this.signedArea(contour.getVertices()));
+            if (Math.abs(contour.getSignedArea()) > this.EPSILON) result.push(contour);
         }
         return result;
     }
@@ -87,29 +89,32 @@ export class _FilledRegionFinder {
     private static classifyContourHierarchy(contours: _ContourData[]): void {
         for (let i = 0; i < contours.length; i++) {
             const contour = contours[i]!,
-                probe = contour.vertices[0]!;
+                probe = contour.getVertices()[0]!;
             let best = Infinity;
             for (let j = 0; j < contours.length; j++) {
                 if (i === j) continue;
                 const candidate = contours[j]!,
-                    area = Math.abs(candidate.signedArea);
-                if (area <= Math.abs(contour.signedArea) + this.EPSILON) continue;
-                if (this.containsPoint(candidate.vertices, probe.x, probe.y) && area < best) {
+                    area = Math.abs(candidate.getSignedArea());
+                if (area <= Math.abs(contour.getSignedArea()) + this.EPSILON) continue;
+                if (this.containsPoint(candidate.getVertices(), probe.getX(), probe.getY()) && area < best) {
                     best = area;
-                    contour.parentContour = j;
+                    contour.setParentContour(j);
                 }
             }
         }
         for (let i = 0; i < contours.length; i++) this.computeDepth(contours, i);
         for (let i = 0; i < contours.length; i++)
-            if (contours[i]!.parentContour >= 0) contours[contours[i]!.parentContour]!.childContours.push(i);
+            if (contours[i]!.getParentContour() >= 0)
+                contours[contours[i]!.getParentContour()]!.getChildContours().push(i);
     }
 
     private static computeDepth(contours: _ContourData[], index: number): number {
         const contour = contours[index]!;
-        if (contour.depth >= 0) return contour.depth;
-        contour.depth = contour.parentContour < 0 ? 1 : this.computeDepth(contours, contour.parentContour) + 1;
-        return contour.depth;
+        if (contour.getDepth() >= 0) return contour.getDepth();
+        contour.setDepth(
+            contour.getParentContour() < 0 ? 1 : this.computeDepth(contours, contour.getParentContour()) + 1,
+        );
+        return contour.getDepth();
     }
 
     private static normalizeOrientation(vertices: _IndexedVertex[], ccw: boolean): void {
@@ -122,31 +127,35 @@ export class _FilledRegionFinder {
             const a = contour[i]!,
                 b = contour[j]!;
             if (this.pointOnSegment(x, y, a, b)) return true;
-            if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+            if (
+                a.getY() > y !== b.getY() > y &&
+                x < ((b.getX() - a.getX()) * (y - a.getY())) / (b.getY() - a.getY()) + a.getX()
+            )
+                inside = !inside;
         }
         return inside;
     }
 
     public static pointOnSegment(x: number, y: number, a: _IndexedVertex, b: _IndexedVertex): boolean {
-        const area = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
+        const area = (b.getX() - a.getX()) * (y - a.getY()) - (b.getY() - a.getY()) * (x - a.getX());
         return (
             Math.abs(area) <= this.EPSILON &&
-            x >= Math.min(a.x, b.x) - this.EPSILON &&
-            x <= Math.max(a.x, b.x) + this.EPSILON &&
-            y >= Math.min(a.y, b.y) - this.EPSILON &&
-            y <= Math.max(a.y, b.y) + this.EPSILON
+            x >= Math.min(a.getX(), b.getX()) - this.EPSILON &&
+            x <= Math.max(a.getX(), b.getX()) + this.EPSILON &&
+            y >= Math.min(a.getY(), b.getY()) - this.EPSILON &&
+            y <= Math.max(a.getY(), b.getY()) + this.EPSILON
         );
     }
 
     public static samePoint(a: _IndexedVertex, b: _IndexedVertex): boolean {
-        return Math.abs(a.x - b.x) <= this.EPSILON && Math.abs(a.y - b.y) <= this.EPSILON;
+        return Math.abs(a.getX() - b.getX()) <= this.EPSILON && Math.abs(a.getY() - b.getY()) <= this.EPSILON;
     }
 
     public static signedArea(vertices: _IndexedVertex[]): number {
         let area = 0;
         for (let i = 0; i < vertices.length; i++) {
             const next = vertices[(i + 1) % vertices.length]!;
-            area += vertices[i]!.x * next.y - next.x * vertices[i]!.y;
+            area += vertices[i]!.getX() * next.getY() - next.getX() * vertices[i]!.getY();
         }
         return area / 2;
     }

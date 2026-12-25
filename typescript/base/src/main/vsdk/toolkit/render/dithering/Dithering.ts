@@ -6,8 +6,20 @@ export enum DitheringMethod {
 }
 
 export class DitheringPalette {
-    public count = 0;
-    public readonly rgb = new Int32Array(256 * 3);
+    private count = 0;
+    private readonly rgb = new Int32Array(256 * 3);
+
+    public getCount(): number {
+        return this.count;
+    }
+
+    public setCount(value: number): void {
+        this.count = value;
+    }
+
+    public getRgb(): Int32Array<ArrayBuffer> {
+        return this.rgb;
+    }
 }
 
 interface CutBox {
@@ -24,9 +36,9 @@ class Finder {
     private readonly palette: Int32Array;
     private readonly cache = new Int32Array(32768).fill(-1);
     public constructor(private readonly source: DitheringPalette) {
-        this.palette = new Int32Array(source.count * 3);
+        this.palette = new Int32Array(source.getCount() * 3);
         for (let i = 0; i < this.palette.length; i++) {
-            const v = source.rgb[i]! & 63;
+            const v = source.getRgb()[i]! & 63;
             this.palette[i] = (v << 2) | (v >> 4);
         }
     }
@@ -38,7 +50,7 @@ class Finder {
         if (this.cache[key]! >= 0) return this.cache[key]!;
         let best = 0,
             distance = 1 << 30;
-        for (let i = 0; i < this.source.count; i++) {
+        for (let i = 0; i < this.source.getCount(); i++) {
             const dr = r - this.palette[i * 3]!,
                 dg = g - this.palette[i * 3 + 1]!,
                 db = b - this.palette[i * 3 + 2]!;
@@ -87,9 +99,9 @@ export class Dithering {
         indices: Uint8Array,
     ): boolean {
         if (
-            !Number.isInteger(palette.count) ||
-            palette.count <= 0 ||
-            palette.count > 256 ||
+            !Number.isInteger(palette.getCount()) ||
+            palette.getCount() <= 0 ||
+            palette.getCount() > 256 ||
             !Number.isInteger(width) ||
             !Number.isInteger(height) ||
             width < 0 ||
@@ -106,7 +118,7 @@ export class Dithering {
             return false;
         const finder = new Finder(palette);
         let levels = 2;
-        while (levels * levels * levels < palette.count) levels++;
+        while (levels * levels * levels < palette.getCount()) levels++;
         const spread = Math.floor(255 / (levels - 1));
         if (method !== DitheringMethod.FloydSteinberg) {
             for (let y = 0; y < height; y++)
@@ -238,7 +250,7 @@ export class Dithering {
             measure(upper);
             boxes.push(upper);
         }
-        out.count = colors;
+        out.setCount(colors);
         for (let b = 0; b < colors; b++) {
             const sum = [0, 0, 0];
             if (b < boxes.length) {
@@ -248,8 +260,8 @@ export class Dithering {
                         const v = channel(entries[i]!.key, c);
                         sum[c]! += ((v << 3) | (v >> 2)) * entries[i]!.count;
                     }
-                for (let c = 0; c < 3; c++) out.rgb[b * 3 + c] = Math.floor(sum[c]! / box.pixels) >> 2;
-            } else for (let c = 0; c < 3; c++) out.rgb[b * 3 + c] = boxes.length ? out.rgb[c]! : 0;
+                for (let c = 0; c < 3; c++) out.getRgb()[b * 3 + c] = Math.floor(sum[c]! / box.pixels) >> 2;
+            } else for (let c = 0; c < 3; c++) out.getRgb()[b * 3 + c] = boxes.length ? out.getRgb()[c]! : 0;
         }
         return true;
     }

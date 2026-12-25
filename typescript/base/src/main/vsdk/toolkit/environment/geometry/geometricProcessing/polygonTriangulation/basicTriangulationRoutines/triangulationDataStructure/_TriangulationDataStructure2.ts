@@ -169,7 +169,7 @@ export class _TriangulationDataStructure2 extends _TriangulationCwCcw2 {
     }
 
     public mirrorEdge(e: Edge): Edge {
-        return new _HandlePair(e.first.neighbor(e.second), this.mirrorIndex(e.first, e.second));
+        return new _HandlePair(e.getFirst()!.neighbor(e.getSecond()!), this.mirrorIndex(e.getFirst()!, e.getSecond()!));
     }
 
     // MODIFY
@@ -565,16 +565,16 @@ export class _TriangulationDataStructure2 extends _TriangulationCwCcw2 {
         const newv = this.createVertex();
         const reused = [0];
 
-        let fn = boundary[0]!.first;
-        let ni = boundary[0]!.second;
+        let fn = boundary[0]!.getFirst()!;
+        let ni = boundary[0]!.getSecond()!;
         fn.vertex(cw(ni)).setFace(fn);
         const firstF = this.resetOrCreateFace(fn, ni, newv, reusable, reused);
         let previousF = firstF;
         let nextF = firstF;
 
         for (let i = 1; i < boundary.length; ++i) {
-            fn = boundary[i]!.first;
-            ni = boundary[i]!.second;
+            fn = boundary[i]!.getFirst()!;
+            ni = boundary[i]!.getSecond()!;
             fn.vertex(cw(ni)).setFace(fn);
             nextF = this.resetOrCreateFace(fn, ni, newv, reusable, reused);
             this.setAdjacency(nextF, 1, previousF, 0);

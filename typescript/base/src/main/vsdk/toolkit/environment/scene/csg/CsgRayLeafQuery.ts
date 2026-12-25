@@ -51,15 +51,15 @@ export class CsgRayLeafQuery {
             !Double.isFinite(direction.y()) ||
             !Double.isFinite(direction.z()) ||
             (direction.x() === 0 && direction.y() === 0 && direction.z() === 0) ||
-            Double.isNaN(query.minT) ||
-            Double.isNaN(query.maxT) ||
-            query.minT >= query.maxT ||
-            query.minimumChordSquared !== 0 ||
-            query.minimumExteriorApproach !== Double.NEGATIVE_INFINITY
+            Double.isNaN(query.getMinT()) ||
+            Double.isNaN(query.getMaxT()) ||
+            query.getMinT() >= query.getMaxT() ||
+            query.getMinimumChordSquared() !== 0 ||
+            query.getMinimumExteriorApproach() !== Double.NEGATIVE_INFINITY
         )
             return RaySolidQueryStatus.InvalidInput;
-        workspace.path.clear();
-        const status = CsgRayLeafQuery.collect(expression, ray, query, workspace.path, result);
+        workspace.getPath().clear();
+        const status = CsgRayLeafQuery.collect(expression, ray, query, workspace.getPath(), result);
         if (status !== RaySolidQueryStatus.Supported) result.clear();
         return status;
     }
@@ -128,21 +128,26 @@ export class CsgRayLeafQuery {
                 else status = operand.classifyRay(ray, query, leaf.getClassification());
                 if (status === RaySolidQueryStatus.Supported) {
                     const classification = leaf!.getClassification();
-                    if (classification.insideSegments.size() !== classification.boundaries.size() + 1)
+                    if (classification.getInsideSegments().size() !== classification.getBoundaries().size() + 1)
                         status = RaySolidQueryStatus.Indeterminate;
                     for (
                         let k = 0;
-                        status === RaySolidQueryStatus.Supported && k < classification.boundaries.size();
+                        status === RaySolidQueryStatus.Supported && k < classification.getBoundaries().size();
                         ++k
                     ) {
-                        const t = classification.boundaries.get(k).t;
+                        const t = classification.getBoundaries().get(k).getT();
                         if (
-                            classification.boundaries.get(k).geometry === null ||
+                            classification.getBoundaries().get(k).getGeometry() === null ||
                             !Double.isFinite(t) ||
-                            t < query.minT ||
-                            t > query.maxT ||
-                            (k > 0 && t < classification.boundaries.get(k - 1).t) ||
-                            classification.insideSegments.get(k) === classification.insideSegments.get(k + 1)
+                            t < query.getMinT() ||
+                            t > query.getMaxT() ||
+                            (k > 0 &&
+                                t <
+                                    classification
+                                        .getBoundaries()
+                                        .get(k - 1)
+                                        .getT()) ||
+                            classification.getInsideSegments().get(k) === classification.getInsideSegments().get(k + 1)
                         )
                             status = RaySolidQueryStatus.Indeterminate;
                     }

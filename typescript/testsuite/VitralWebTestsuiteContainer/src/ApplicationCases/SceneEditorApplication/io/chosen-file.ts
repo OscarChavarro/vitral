@@ -4,10 +4,10 @@
  * computer. `HtmlChosenFile` of `@vitral/webgl` is one.
  */
 export interface ChosenFile {
-  /** Name of the file (Java's `File.getName()`) */
-  readonly name: string;
-  /** Path of a server file, or null for a file of the user's computer */
-  readonly path: string | null;
+  /** @return the name of the file (Java's `File.getName()`) */
+  getName(): string;
+  /** @return the path of a server file, or null for a file of the user's computer */
+  getPath(): string | null;
 
   /**
    * @return the folder of a server file (Java's `getParentFile()`), or null

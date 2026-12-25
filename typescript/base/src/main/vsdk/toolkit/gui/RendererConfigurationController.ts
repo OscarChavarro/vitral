@@ -49,7 +49,7 @@ export class RendererConfigurationController extends Controller {
             return false;
         }
 
-        switch (keyEvent.keycode) {
+        switch (keyEvent.getKeycode()) {
             case KeyEvent.KEY_F1:
                 qualitySelection.changePoints();
                 return true;

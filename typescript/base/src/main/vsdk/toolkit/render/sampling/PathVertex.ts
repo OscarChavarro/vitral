@@ -12,24 +12,24 @@ as direction densities, which are measured over solid angle, as a BSDF
 samples them.
 */
 export class PathVertex {
-    public inDirT: Vector3Dd = new Vector3Dd(); // Incoming direction, towards the surface
-    public inDirF: Vector3Dd = new Vector3Dd(); // The same one, from the surface
-    public normal: Vector3Dd = new Vector3Dd();
+    private inDirT: Vector3Dd = new Vector3Dd(); // Incoming direction, towards the surface
+    private inDirF: Vector3Dd = new Vector3Dd(); // The same one, from the surface
+    private normal: Vector3Dd = new Vector3Dd();
 
-    public geometricFactor = 0; // Geometry factor from the previous vertex to this one
-    public pdfFromPrev = 0; // Density of this vertex, sampled from the previous one
-    public pdfFromNext = 0; // Density of this vertex, sampled from the next one
-    public rrPdfFromNext = 0; // Survival probability of the roulette there: the
+    private geometricFactor = 0; // Geometry factor from the previous vertex to this one
+    private pdfFromPrev = 0; // Density of this vertex, sampled from the previous one
+    private pdfFromNext = 0; // Density of this vertex, sampled from the next one
+    private rrPdfFromNext = 0; // Survival probability of the roulette there: the
     // length of the path in that direction is not known beforehand
-    public accumulatedRussianRouletteFactors = 0;
+    private accumulatedRussianRouletteFactors = 0;
 
-    public bsdfEval: ColorRgbMutable = new ColorRgbMutable();
+    private bsdfEval: ColorRgbMutable = new ColorRgbMutable();
 
-    public usedComponents = 0; // Scattering components sampled at this vertex
-    public accUsedComponents = 0; // The ones of all the previous vertices of the path
+    private usedComponents = 0; // Scattering components sampled at this vertex
+    private accUsedComponents = 0; // The ones of all the previous vertices of the path
 
-    public rayType: PathRayType = PathRayType.STARTS;
-    public depth = 0; // The first vertex of a path has depth 0
+    private rayType: PathRayType = PathRayType.STARTS;
+    private depth = 0; // The first vertex of a path has depth 0
 
     /**
     Converts a direction density to an area density
@@ -63,5 +63,109 @@ export class PathVertex {
     */
     public previousAreaDensity(directionDensity: number, cosineHere: number): number {
         return (directionDensity * this.geometricFactor) / cosineHere;
+    }
+
+    public getInDirT(): Vector3Dd {
+        return this.inDirT;
+    }
+
+    public setInDirT(value: Vector3Dd): void {
+        this.inDirT = value;
+    }
+
+    public getInDirF(): Vector3Dd {
+        return this.inDirF;
+    }
+
+    public setInDirF(value: Vector3Dd): void {
+        this.inDirF = value;
+    }
+
+    public getNormal(): Vector3Dd {
+        return this.normal;
+    }
+
+    public setNormal(value: Vector3Dd): void {
+        this.normal = value;
+    }
+
+    public getGeometricFactor(): number {
+        return this.geometricFactor;
+    }
+
+    public setGeometricFactor(value: number): void {
+        this.geometricFactor = value;
+    }
+
+    public getPdfFromPrev(): number {
+        return this.pdfFromPrev;
+    }
+
+    public setPdfFromPrev(value: number): void {
+        this.pdfFromPrev = value;
+    }
+
+    public getPdfFromNext(): number {
+        return this.pdfFromNext;
+    }
+
+    public setPdfFromNext(value: number): void {
+        this.pdfFromNext = value;
+    }
+
+    public getRrPdfFromNext(): number {
+        return this.rrPdfFromNext;
+    }
+
+    public setRrPdfFromNext(value: number): void {
+        this.rrPdfFromNext = value;
+    }
+
+    public getAccumulatedRussianRouletteFactors(): number {
+        return this.accumulatedRussianRouletteFactors;
+    }
+
+    public setAccumulatedRussianRouletteFactors(value: number): void {
+        this.accumulatedRussianRouletteFactors = value;
+    }
+
+    public getBsdfEval(): ColorRgbMutable {
+        return this.bsdfEval;
+    }
+
+    public setBsdfEval(value: ColorRgbMutable): void {
+        this.bsdfEval = value;
+    }
+
+    public getUsedComponents(): number {
+        return this.usedComponents;
+    }
+
+    public setUsedComponents(value: number): void {
+        this.usedComponents = value;
+    }
+
+    public getAccUsedComponents(): number {
+        return this.accUsedComponents;
+    }
+
+    public setAccUsedComponents(value: number): void {
+        this.accUsedComponents = value;
+    }
+
+    public getRayType(): PathRayType {
+        return this.rayType;
+    }
+
+    public setRayType(value: PathRayType): void {
+        this.rayType = value;
+    }
+
+    public getDepth(): number {
+        return this.depth;
+    }
+
+    public setDepth(value: number): void {
+        this.depth = value;
     }
 }

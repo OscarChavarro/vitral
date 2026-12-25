@@ -92,7 +92,7 @@ export class WebGLPolyhedralBoundedSolidDebugRenderer {
             solid,
             faceIndex,
         );
-        if (mesh.vertexCount === 0) {
+        if (mesh.getVertexCount() === 0) {
             return;
         }
 

@@ -47,13 +47,13 @@ export class LinkingSimpleStrategy {
 
         const oldCandidateList = candidateList[0];
         if (
-            (galerkinState.exactVisibility !== 0 ||
-                galerkinState.shaftCullMode === GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING) &&
+            (galerkinState.getExactVisibility() !== 0 ||
+                galerkinState.getShaftCullMode() === GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING) &&
             oldCandidateList !== null
         ) {
             const shaft = new Shaft(faces, galerkinState.getGeometries()!);
 
-            if (galerkinState.exactVisibility !== 0) {
+            if (galerkinState.getExactVisibility() !== 0) {
                 const receiverPolygon = new ShaftPolygon();
                 const sourcePolygon = new ShaftPolygon();
                 receiverElement.initPolygon(receiverPolygon);
@@ -67,7 +67,7 @@ export class LinkingSimpleStrategy {
             shaft.setShaftOmit(topElement.getFaceIndex());
             shaft.setShaftOmit(face);
             const culled = new GalerkinCandidateList();
-            shaft.doCulling(oldCandidateList ?? null, culled, galerkinState.shaftCullStrategy, epsilon);
+            shaft.doCulling(oldCandidateList ?? null, culled, galerkinState.getShaftCullStrategy(), epsilon);
             candidateList[0] = culled;
 
             if (shaft.isCut()) {
@@ -89,7 +89,7 @@ export class LinkingSimpleStrategy {
         const geometryListReferences = candidateList[0];
         FormFactorStrategy.computeAreaToAreaFormFactorVisibility(
             galerkinState.getVisibilityWorkspace(),
-            galerkinState.formFactorWorkspace,
+            galerkinState.getFormFactorWorkspace(),
             geometryListReferences ?? null,
             isSceneGeometry,
             isClusteredGeometry,
@@ -99,15 +99,15 @@ export class LinkingSimpleStrategy {
         );
 
         if (
-            galerkinState.exactVisibility !== 0 ||
-            galerkinState.shaftCullMode === GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING
+            galerkinState.getExactVisibility() !== 0 ||
+            galerkinState.getShaftCullMode() === GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING
         ) {
             candidateList[0] = oldCandidateList ?? null;
         }
 
         if ((link.getVisibility() & 0xff) > 0) {
             const newLink = Interaction.interactionDuplicate(link);
-            if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
+            if (galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
                 sourceElement.addInteraction(newLink);
             } else {
                 receiverElement.addInteraction(newLink);
@@ -148,7 +148,7 @@ export class LinkingSimpleStrategy {
             shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox, epsilon);
             shaft.setShaftOmit(topElement.getFaceIndex());
             const culled = new GalerkinCandidateList();
-            shaft.doCulling(oldCandidateList, culled, galerkinState.shaftCullStrategy, epsilon);
+            shaft.doCulling(oldCandidateList, culled, galerkinState.getShaftCullStrategy(), epsilon);
             candidateList[0] = culled;
         }
 

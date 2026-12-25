@@ -27,13 +27,13 @@ export class TriangleSplitter {
 
     private static signedDistance(point: Vector2Dd, origin: Vector2Dd, direction: Vector2Dd): number {
         const p = point.subtract(origin);
-        return direction.x * p.y - direction.y * p.x;
+        return direction.x() * p.y() - direction.y() * p.x();
     }
 
     private static triangleArea(a: Vector2Dd, b: Vector2Dd, c: Vector2Dd): number {
         const ab = b.subtract(a);
         const ac = c.subtract(a);
-        return 0.5 * (ab.x * ac.y - ab.y * ac.x);
+        return 0.5 * (ab.x() * ac.y() - ab.y() * ac.x());
     }
 
     private static acceptable(a: Vector2Dd, b: Vector2Dd, c: Vector2Dd, minimumArea: number): boolean {

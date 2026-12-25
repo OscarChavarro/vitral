@@ -212,14 +212,18 @@ export class PolyhedralBoundedSolidVolumeOracle {
             let anchor: Vector3Dd | null = null;
             let j: number;
 
-            for (j = 0; j < face.boundariesList.size(); j++) {
-                const loop = face.boundariesList.get(j)!;
-                const n = loop.halfEdgesList.size();
+            for (j = 0; j < face.getBoundariesList().size(); j++) {
+                const loop = face.getBoundariesList().get(j)!;
+                const n = loop.getHalfEdgesList().size();
                 let k: number;
 
                 for (k = 0; k < n; k++) {
-                    const a = loop.halfEdgesList.get(k)!.startingVertex.position;
-                    const b = loop.halfEdgesList.get((k + 1) % n)!.startingVertex.position;
+                    const a = loop.getHalfEdgesList().get(k)!.getStartingVertex().getPosition();
+                    const b = loop
+                        .getHalfEdgesList()
+                        .get((k + 1) % n)!
+                        .getStartingVertex()
+                        .getPosition();
                     if (anchor === null) {
                         anchor = a;
                     }

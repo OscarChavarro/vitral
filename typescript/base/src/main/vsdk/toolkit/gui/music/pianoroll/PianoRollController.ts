@@ -679,7 +679,7 @@ export class PianoRollController extends Controller {
     }
 
     public processKeyPressedEvent(e: KeyEvent): boolean {
-        switch (e.keycode) {
+        switch (e.getKeycode()) {
             case KeyEvent.KEY_SPACE:
                 this.playOrPause();
                 return true;

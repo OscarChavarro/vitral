@@ -59,7 +59,7 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
         let i: number;
         for (i = 0; i < solid.getVerticesList().size(); i++) {
             const vertex = solid.getVerticesList().get(i)!;
-            vertex.position = transformation.multiply(vertex.position);
+            vertex.setPosition(transformation.multiply(vertex.getPosition()));
         }
     }
 
@@ -67,12 +67,12 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
         let first: _PolyhedralBoundedSolidHalfEdge;
         let last: _PolyhedralBoundedSolidHalfEdge;
 
-        first = solid.getPolygonsList().get(0)!.boundariesList.get(0)!.boundaryStartHalfEdge!;
-        while (first.parentEdge !== first.next()!.parentEdge) {
+        first = solid.getPolygonsList().get(0)!.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
+        while (first.getParentEdge() !== first.next()!.getParentEdge()) {
             first = first.next()!;
         }
         last = first.next()!;
-        while (last.parentEdge !== last.next()!.parentEdge) {
+        while (last.getParentEdge() !== last.next()!.getParentEdge()) {
             last = last.next()!;
         }
         return [first, last];
@@ -88,15 +88,15 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
         }
 
         let i: number;
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            const loop = face.boundariesList.get(i)!;
-            const start = loop.boundaryStartHalfEdge;
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop = face.getBoundariesList().get(i)!;
+            const start = loop.getBoundaryStartHalfEdge();
             let he = start;
             if (he === null) {
                 continue;
             }
             do {
-                he!.startingVertex.position = new Vector3Dd(x, 0.0, 0.0);
+                he!.getStartingVertex().setPosition(new Vector3Dd(x, 0.0, 0.0));
                 he = he!.next();
             } while (he !== null && he !== start);
         }
@@ -125,8 +125,8 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
         const headf = solid.getPolygonsList().get(0);
 
         const axisTolerance = VSDK.EPSILON * 100.0;
-        const firstEndpointPosition = new Vector3Dd(first.next()!.startingVertex.position);
-        const lastEndpointPosition = new Vector3Dd(last.next()!.startingVertex.position);
+        const firstEndpointPosition = new Vector3Dd(first.next()!.getStartingVertex().getPosition());
+        const lastEndpointPosition = new Vector3Dd(last.next()!.getStartingVertex().getPosition());
         const firstEndpointOnAxis = PolyhedralBoundedSolidModeler.isOnXAxis(firstEndpointPosition, axisTolerance);
         const lastEndpointOnAxis = PolyhedralBoundedSolidModeler.isOnXAxis(lastEndpointPosition, axisTolerance);
 
@@ -141,7 +141,7 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
 
         let i: number;
         for (i = 0; i < numberOfFaces - 1; i++) {
-            v = rotation.multiply(cfirst.next()!.startingVertex.position);
+            v = rotation.multiply(cfirst.next()!.getStartingVertex().getPosition());
             PolyhedralBoundedSolidEulerOperators.lmev(
                 solid,
                 cfirst.next(),
@@ -152,7 +152,7 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
             scan = cfirst.next();
 
             while (scan !== last.next()) {
-                v = rotation.multiply(scan!.previous()!.startingVertex.position);
+                v = rotation.multiply(scan!.previous()!.getStartingVertex().getPosition());
                 PolyhedralBoundedSolidEulerOperators.lmev(
                     solid,
                     scan!.previous(),
@@ -207,7 +207,7 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
     }
 
     private static isBreakMarker(curve: ParametricCurve, segmentIndex: number): boolean {
-        return curve.types[segmentIndex] === ParametricCurve.BREAK;
+        return curve.getTypes()[segmentIndex] === ParametricCurve.BREAK;
     }
 
     private static sampleCurveSegment(curve: ParametricCurve, segmentIndex: number): Vector3Dd[] {
@@ -363,7 +363,7 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
             }
         }
 
-        for (i = 1; i < curve.types.length; i++) {
+        for (i = 1; i < curve.getTypes().length; i++) {
             if (PolyhedralBoundedSolidModeler.isBreakMarker(curve, i)) {
                 i++;
                 PolyhedralBoundedSolidModeler.closeLoopWithMef(state);

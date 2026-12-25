@@ -76,8 +76,8 @@ describe("CsgCrossingMembershipFilterTest", () => {
         expectEq(2, events.size());
         expectDoubleEq(3.5, events.getT(0));
         expectDoubleEq(4, events.getT(1));
-        expectEq(1, events.get(0)!.leafIndex);
-        expectEq(0, events.get(1)!.leafIndex);
+        expectEq(1, events.get(0)!.getLeafIndex());
+        expectEq(0, events.get(1)!.getLeafIndex());
 
         // Action
         const differenceSolidStatus = CsgCrossingMembershipFilter.select(
@@ -95,8 +95,13 @@ describe("CsgCrossingMembershipFilterTest", () => {
         expectDoubleEq(2, events.getT(0));
         expectDoubleEq(3.5, events.getT(1));
         expectTrue(
-            events.getLeaves().get(hole.leafIndex)!.getClassification().boundaries.get(hole.boundaryIndex)!
-                .normalReversed,
+            events
+                .getLeaves()
+                .get(hole.getLeafIndex())!
+                .getClassification()
+                .getBoundaries()
+                .get(hole.getBoundaryIndex())!
+                .isNormalReversed(),
         );
     });
 
@@ -127,8 +132,8 @@ describe("CsgCrossingMembershipFilterTest", () => {
             expectEq(4, events.size());
             expectDoubleEq(2, events.getT(0));
             expectDoubleEq(2, events.getT(1));
-            expectEq(0, events.get(0)!.leafIndex);
-            expectEq(1, events.get(1)!.leafIndex);
+            expectEq(0, events.get(0)!.getLeafIndex());
+            expectEq(1, events.get(1)!.getLeafIndex());
 
             const opaque = new UncertifiedTestBody();
             opaque.setGeometry(new Sphere(1));

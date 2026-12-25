@@ -26,14 +26,14 @@ export class BrepMeasures {
     ): void {
         for (let i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i)!;
-            for (let j = 0; j < face.boundariesList.size(); j++) {
-                const first = face.boundariesList.get(j)!.boundaryStartHalfEdge!;
+            for (let j = 0; j < face.getBoundariesList().size(); j++) {
+                const first = face.getBoundariesList().get(j)!.getBoundaryStartHalfEdge()!;
                 let he = first;
                 do {
                     visitor(
-                        first.startingVertex!.position,
-                        he.startingVertex!.position,
-                        he.next()!.startingVertex!.position,
+                        first.getStartingVertex()!.getPosition(),
+                        he.getStartingVertex()!.getPosition(),
+                        he.next()!.getStartingVertex()!.getPosition(),
                     );
                     he = he.next()!;
                 } while (he !== first);

@@ -274,7 +274,7 @@ export class WebGLPolyhedralBoundedSolidRenderer {
         const activeLights: Light[] = WebGLLightRenderer.getActiveLights(gl);
         const cameraPosition: Vector3Dd = camera.getPosition();
 
-        if (quality.isSurfacesSet() && mesh.vertexCount > 0) {
+        if (quality.isSurfacesSet() && mesh.getVertexCount() > 0) {
             gl.enable(gl.DEPTH_TEST);
             gl.depthMask(true);
             gl.depthFunc(gl.LESS);
@@ -293,8 +293,8 @@ export class WebGLPolyhedralBoundedSolidRenderer {
             if (quality.getShadingType() === RendererConfiguration.SHADING_TYPE_FLAT) {
                 const flatSurfaces: PolyhedralBoundedSolidShading.FlatShadedTriangles =
                     PolyhedralBoundedSolidShading.buildFlatShadedTriangles(
-                        mesh.positions,
-                        mesh.normals,
+                        mesh.getPositions(),
+                        mesh.getNormals(),
                         modelMatrix,
                         modelViewITLocal,
                         material,
@@ -468,21 +468,21 @@ export class WebGLPolyhedralBoundedSolidRenderer {
         gl.bindVertexArray(resources.meshVaoId);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, resources.meshPositionVboId);
-        WebGLPolyhedralBoundedSolidRenderer.upload(gl, mesh.positions);
+        WebGLPolyhedralBoundedSolidRenderer.upload(gl, mesh.getPositions());
         gl.enableVertexAttribArray(0);
         gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, resources.meshNormalVboId);
-        WebGLPolyhedralBoundedSolidRenderer.upload(gl, mesh.normals);
+        WebGLPolyhedralBoundedSolidRenderer.upload(gl, mesh.getNormals());
         gl.enableVertexAttribArray(1);
         gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, resources.meshUvVboId);
-        WebGLPolyhedralBoundedSolidRenderer.upload(gl, mesh.uvs);
+        WebGLPolyhedralBoundedSolidRenderer.upload(gl, mesh.getUvs());
         gl.enableVertexAttribArray(2);
         gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
 
-        gl.drawArrays(mode, 0, mesh.vertexCount);
+        gl.drawArrays(mode, 0, mesh.getVertexCount());
 
         gl.disableVertexAttribArray(0);
         gl.disableVertexAttribArray(1);
@@ -664,24 +664,24 @@ export class WebGLPolyhedralBoundedSolidRenderer {
         const v: Vector3Dd = normal.crossProduct(u).normalized();
 
         const polygon = new Polygon2D();
-        polygon.loops.length = 0;
+        polygon.getLoops().length = 0;
         const originalVertices: Vector3Dd[] = [];
         let origin: Vector3Dd | null = null;
 
-        for (let i = 0; i < face.boundariesList.size(); i++) {
-            const loop: _PolyhedralBoundedSolidLoop | null = face.boundariesList.get(i);
-            if (loop === null || loop.boundaryStartHalfEdge === null) {
+        for (let i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(i);
+            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
             polygon.nextLoop();
-            let he: _PolyhedralBoundedSolidHalfEdge | null = loop.boundaryStartHalfEdge;
+            let he: _PolyhedralBoundedSolidHalfEdge | null = loop.getBoundaryStartHalfEdge()!;
             const start: _PolyhedralBoundedSolidHalfEdge = he;
             do {
                 he = he!.next();
                 if (he === null) {
                     break;
                 }
-                const p: Vector3Dd = he.startingVertex.position;
+                const p: Vector3Dd = he.getStartingVertex().getPosition();
                 if (origin === null) {
                     origin = p;
                 }
@@ -703,9 +703,9 @@ export class WebGLPolyhedralBoundedSolidRenderer {
         }
 
         for (const triangle of triangles) {
-            const a: Vector3Dd | undefined = originalVertices[triangle.point0];
-            let b: Vector3Dd | undefined = originalVertices[triangle.point1];
-            let c: Vector3Dd | undefined = originalVertices[triangle.point2];
+            const a: Vector3Dd | undefined = originalVertices[triangle.getPoint0()];
+            let b: Vector3Dd | undefined = originalVertices[triangle.getPoint1()];
+            let c: Vector3Dd | undefined = originalVertices[triangle.getPoint2()];
             if (a === undefined || b === undefined || c === undefined) {
                 continue;
             }
@@ -746,14 +746,30 @@ export class WebGLPolyhedralBoundedSolidRenderer {
 export namespace WebGLPolyhedralBoundedSolidRenderer {
     /** Java's package-private `MeshData`: four position, three normal and two texture floats a vertex. */
     export class MeshData {
-        public readonly vertexCount: number;
+        private readonly vertexCount: number;
 
         public constructor(
-            public readonly positions: Float32Array,
-            public readonly normals: Float32Array,
-            public readonly uvs: Float32Array,
+            private readonly positions: Float32Array,
+            private readonly normals: Float32Array,
+            private readonly uvs: Float32Array,
         ) {
             this.vertexCount = positions.length / 4;
+        }
+
+        public getVertexCount(): number {
+            return this.vertexCount;
+        }
+
+        public getPositions(): Float32Array {
+            return this.positions;
+        }
+
+        public getNormals(): Float32Array {
+            return this.normals;
+        }
+
+        public getUvs(): Float32Array {
+            return this.uvs;
         }
     }
 }

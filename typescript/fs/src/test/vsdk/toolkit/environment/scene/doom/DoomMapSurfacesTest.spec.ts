@@ -46,8 +46,8 @@ describe("DoomMapSurfacesTest", () => {
     */
     const expectCorner = (wall: DoomSurface, corner: number, z: number, column: number, row: number): void => {
         expectDoubleEq(z, wall.getVertices().get(corner).z(), "corner " + corner);
-        expectDoubleEq(column, wall.getTexels().get(corner).x, "corner " + corner);
-        expectDoubleEq(row, wall.getTexels().get(corner).y, "corner " + corner);
+        expectDoubleEq(column, wall.getTexels().get(corner).x(), "corner " + corner);
+        expectDoubleEq(row, wall.getTexels().get(corner).y(), "corner " + corner);
     };
 
     it("TheSurfacesOfASectorAreItsFlatsAndTheWallsThatFaceIt", () => {
@@ -247,8 +247,8 @@ describe("DoomMapSurfacesTest", () => {
         const floors = surfacesOf(plain, "FLOOR");
         const floor = floors.get(0);
         for (let i = 0; i < floor.getVertices().size(); i++) {
-            expectDoubleEq(floor.getVertices().get(i).x(), floor.getTexels().get(i).x);
-            expectDoubleEq(-floor.getVertices().get(i).y(), floor.getTexels().get(i).y);
+            expectDoubleEq(floor.getVertices().get(i).x(), floor.getTexels().get(i).x());
+            expectDoubleEq(-floor.getVertices().get(i).y(), floor.getTexels().get(i).y());
         }
         expectTrue(floor.isFlat());
     });

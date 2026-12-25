@@ -9,12 +9,12 @@ export class _Reader3dsMaterialMapping {
     private static readonly TYPE = "vsdk.toolkit.io.geometry._Reader3dsMaterialMapping";
 
     private constructor(
-        public readonly materialName: string,
-        public readonly triangles: Int32Array,
+        private readonly materialName: string,
+        private readonly triangles: Int32Array,
     ) {}
 
     public static read(chunk: _Reader3dsChunk): _Reader3dsMaterialMapping {
-        const data = chunk.data;
+        const data = chunk.getData();
         return _Reader3dsChunk.labeled(data, _Reader3dsMaterialMapping.TYPE, "materialMapping", () => {
             const materialName = data.readAsciiString();
             const count = data.readUInt16LE();
@@ -24,5 +24,13 @@ export class _Reader3dsMaterialMapping {
             }
             return new _Reader3dsMaterialMapping(materialName, triangles);
         });
+    }
+
+    public getMaterialName(): string {
+        return this.materialName;
+    }
+
+    public getTriangles(): Int32Array {
+        return this.triangles;
     }
 }

@@ -26,7 +26,7 @@ describe("PolyhedralBoundedSolidFaceGeometryTest", () => {
     function samplePoint(random: Random, solid: PolyhedralBoundedSolid, box: number[], k: number): Vector3Dd {
         const size = Math.max(box[3]! - box[0]!, Math.max(box[4]! - box[1]!, box[5]! - box[2]!));
         if (k % 3 === 0) {
-            const v = solid.getVerticesList().get(random.nextInt(solid.getVerticesList().size()))!.position;
+            const v = solid.getVerticesList().get(random.nextInt(solid.getVerticesList().size()))!.getPosition();
             const r = (random.nextInt(4) + 1) * TOLERANCE;
             return v.add(
                 new Vector3Dd(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).multiply(r),
@@ -62,7 +62,7 @@ describe("PolyhedralBoundedSolidFaceGeometryTest", () => {
                         const status = face.testPointInside(p, TOLERANCE, geometry.getPlane());
                         if (geometry.projectionExcludes(p, TOLERANCE)) {
                             rejected++;
-                            expect(status, `${sample} face ${face.id} point ${p}`).toBe(Geometry.OUTSIDE);
+                            expect(status, `${sample} face ${face.getId()} point ${p}`).toBe(Geometry.OUTSIDE);
                         }
                         if (status !== Geometry.OUTSIDE) {
                             accepted++;

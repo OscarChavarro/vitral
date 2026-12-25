@@ -294,8 +294,8 @@ export class CameraControlGizmo extends Gizmo {
                 const positions = new Float32Array(6 * n);
                 for (let e = 0; e < n; e++) {
                     const edge: _PolyhedralBoundedSolidEdge = brep.getEdgesList().get(e)!;
-                    const a = edge.rightHalf!.startingVertex.position.add(offset);
-                    const b = edge.leftHalf!.startingVertex.position.add(offset);
+                    const a = edge.getRightHalf()!.getStartingVertex().getPosition().add(offset);
+                    const b = edge.getLeftHalf()!.getStartingVertex().getPosition().add(offset);
                     positions[6 * e] = a.x();
                     positions[6 * e + 1] = a.y();
                     positions[6 * e + 2] = a.z();

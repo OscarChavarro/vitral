@@ -39,9 +39,9 @@ export class _Reader3dsMaterialLibrary {
         let textureFilename: string | null = null;
         const self = _Reader3dsMaterialLibrary;
 
-        _Reader3dsChunk.labeled(materialChunk.data, self.SIMPLE_MATERIAL, "material", () =>
+        _Reader3dsChunk.labeled(materialChunk.getData(), self.SIMPLE_MATERIAL, "material", () =>
             materialChunk.readSubChunks((chunk) => {
-                switch (chunk.id) {
+                switch (chunk.getId()) {
                     case _Reader3dsChunk.ID_MATERIAL_NAME:
                         material = material.withName(self.readName(chunk));
                         break;
@@ -131,27 +131,27 @@ export class _Reader3dsMaterialLibrary {
     }
 
     private static readName(chunk: _Reader3dsChunk): string {
-        return _Reader3dsChunk.labeled(chunk.data, _Reader3dsMaterialLibrary.STRING, "name", () =>
-            chunk.data.readAsciiString(),
+        return _Reader3dsChunk.labeled(chunk.getData(), _Reader3dsMaterialLibrary.STRING, "name", () =>
+            chunk.getData().readAsciiString(),
         );
     }
 
     /** Color of a color chunk: black when it has no color sub-chunk. */
     private static readColor(colorChunk: _Reader3dsChunk, role: string): ColorRgb {
-        const data = colorChunk.data;
+        const data = colorChunk.getData();
         const type = _Reader3dsMaterialLibrary.COLOR;
         let color = new ColorRgb();
 
         _Reader3dsChunk.labeled(data, type, role, () =>
             colorChunk.readSubChunks((chunk) => {
-                if (chunk.id === _Reader3dsChunk.ID_COLOR_BYTES) {
+                if (chunk.getId() === _Reader3dsChunk.ID_COLOR_BYTES) {
                     color = _Reader3dsChunk.labeled(data, type, "color", () => {
                         const r = data.readUInt8() / 255.0;
                         const g = data.readUInt8() / 255.0;
                         const b = data.readUInt8() / 255.0;
                         return new ColorRgb(r, g, b);
                     });
-                } else if (chunk.id === _Reader3dsChunk.ID_COLOR_FLOAT) {
+                } else if (chunk.getId() === _Reader3dsChunk.ID_COLOR_FLOAT) {
                     color = _Reader3dsChunk.labeled(data, type, "color", () => {
                         const r = data.readFloat32LE();
                         const g = data.readFloat32LE();
@@ -166,13 +166,13 @@ export class _Reader3dsMaterialLibrary {
 
     /** Percentage of a chunk: 0 when it has no percentage sub-chunk. */
     private static readPercentage(percentageChunk: _Reader3dsChunk, role: string): number {
-        const data = percentageChunk.data;
+        const data = percentageChunk.getData();
         const type = _Reader3dsMaterialLibrary.INTEGER;
         let percentage = 0;
 
         _Reader3dsChunk.labeled(data, type, role, () =>
             percentageChunk.readSubChunks((chunk) => {
-                if (chunk.id === _Reader3dsChunk.ID_PERCENTAGE) {
+                if (chunk.getId() === _Reader3dsChunk.ID_PERCENTAGE) {
                     percentage = _Reader3dsChunk.labeled(data, type, "percentage", () => data.readUInt16LE());
                 }
             }),
@@ -181,12 +181,12 @@ export class _Reader3dsMaterialLibrary {
     }
 
     private static readMapFilename(mapChunk: _Reader3dsChunk): string | null {
-        const data = mapChunk.data;
+        const data = mapChunk.getData();
         let filename: string | null = null;
 
         _Reader3dsChunk.labeled(data, _Reader3dsMaterialLibrary.IMAGE, "textureMap", () =>
             mapChunk.readSubChunks((chunk) => {
-                if (chunk.id === _Reader3dsChunk.ID_MATERIAL_MAP_FILENAME) {
+                if (chunk.getId() === _Reader3dsChunk.ID_MATERIAL_MAP_FILENAME) {
                     filename = _Reader3dsChunk.labeled(data, _Reader3dsMaterialLibrary.STRING, "filename", () =>
                         data.readAsciiString(),
                     );

@@ -19,8 +19,8 @@ export class HtmlSelectorDialog {
     //-----------------------------------------------------------------
     const mainFrameWidget: HTMLDivElement = document.createElement('div');
     mainFrameWidget.className = 'scene-editor-selector-dialog';
-    this.dialog.element.style.minWidth = '526px';
-    this.dialog.element.style.minHeight = '530px';
+    this.dialog.getElement().style.minWidth = '526px';
+    this.dialog.getElement().style.minHeight = '530px';
     this.dialog.setSize(526, 530);
 
     //-----------------------------------------------------------------
@@ -84,7 +84,7 @@ export class HtmlSelectorDialog {
     };
     centralAreaWidget.appendChild(b);
 
-    this.dialog.content.appendChild(mainFrameWidget);
+    this.dialog.getContent().appendChild(mainFrameWidget);
     rebuild();
     //-----------------------------------------------------------------
   }

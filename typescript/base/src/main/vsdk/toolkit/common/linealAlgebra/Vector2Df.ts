@@ -18,8 +18,8 @@ export class Vector2Df extends FundamentalEntity {
             this.xv = a.x();
             this.yv = a.y();
         } else {
-            this.xv = f(a.x);
-            this.yv = f(a.y);
+            this.xv = f(a.x());
+            this.yv = f(a.y());
         }
     }
     public multiply(a: number): Vector2Df {

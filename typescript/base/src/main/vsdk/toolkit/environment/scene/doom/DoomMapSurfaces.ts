@@ -325,12 +325,12 @@ export class DoomMapSurfaces {
         const ceilingTexels = new ArrayList<Vector2Dd>();
         for (let j = 0; j < polygon.size(); j++) {
             const point = polygon.get(j);
-            floor.add(new Vector3Dd(point.x, point.y, floorHeight));
-            floorTexels.add(new Vector2Dd(point.x, -point.y));
+            floor.add(new Vector3Dd(point.x(), point.y(), floorHeight));
+            floorTexels.add(new Vector2Dd(point.x(), -point.y()));
             // Clockwise seen from above, so that it faces down
             const reversed = polygon.get(polygon.size() - 1 - j);
-            ceiling.add(new Vector3Dd(reversed.x, reversed.y, ceilingHeight));
-            ceilingTexels.add(new Vector2Dd(reversed.x, -reversed.y));
+            ceiling.add(new Vector3Dd(reversed.x(), reversed.y(), ceilingHeight));
+            ceilingTexels.add(new Vector2Dd(reversed.x(), -reversed.y()));
         }
         if (!DoomMapSurfaces.isSky(map, floorFlat)) {
             this.surfaces.add(new DoomSurface(DoomSurface.FLOOR, floorFlat, light, floor, floorTexels));

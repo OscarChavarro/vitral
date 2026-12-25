@@ -162,10 +162,10 @@ export class ComputationalGeometry extends ProcessingElement {
     ): ClippedLine2DResult {
         let clipped0: Vector2Dd = p0;
         let clipped1: Vector2Dd = p1;
-        const minX: number = Math.min(min.x, max.x);
-        const maxX: number = Math.max(min.x, max.x);
-        const minY: number = Math.min(min.y, max.y);
-        const maxY: number = Math.max(min.y, max.y);
+        const minX: number = Math.min(min.x(), max.x());
+        const maxX: number = Math.max(min.x(), max.x());
+        const minY: number = Math.min(min.y(), max.y());
+        const maxY: number = Math.max(min.y(), max.y());
         const clipMin: Vector2Dd = new Vector2Dd(minX, minY);
         const clipMax: Vector2Dd = new Vector2Dd(maxX, maxY);
 
@@ -210,33 +210,37 @@ export class ComputationalGeometry extends ProcessingElement {
                     ComputationalGeometry.COHEN_SUTHERLAND_2D_TOP
                 ) {
                     x =
-                        clipped0.x +
-                        ((clipped1.x - clipped0.x) * (clipMax.y - e - clipped0.y)) / (clipped1.y - clipped0.y);
-                    y = clipMax.y - e;
+                        clipped0.x() +
+                        ((clipped1.x() - clipped0.x()) * (clipMax.y() - e - clipped0.y())) /
+                            (clipped1.y() - clipped0.y());
+                    y = clipMax.y() - e;
                 } else if (
                     (outCodeOut & ComputationalGeometry.COHEN_SUTHERLAND_2D_BOTTOM) ===
                     ComputationalGeometry.COHEN_SUTHERLAND_2D_BOTTOM
                 ) {
                     x =
-                        clipped0.x +
-                        ((clipped1.x - clipped0.x) * (clipMin.y + e - clipped0.y)) / (clipped1.y - clipped0.y);
-                    y = clipMin.y + e;
+                        clipped0.x() +
+                        ((clipped1.x() - clipped0.x()) * (clipMin.y() + e - clipped0.y())) /
+                            (clipped1.y() - clipped0.y());
+                    y = clipMin.y() + e;
                 } else if (
                     (outCodeOut & ComputationalGeometry.COHEN_SUTHERLAND_2D_RIGHT) ===
                     ComputationalGeometry.COHEN_SUTHERLAND_2D_RIGHT
                 ) {
                     y =
-                        clipped0.y +
-                        ((clipped1.y - clipped0.y) * (clipMax.x - e - clipped0.x)) / (clipped1.x - clipped0.x);
-                    x = clipMax.x - e;
+                        clipped0.y() +
+                        ((clipped1.y() - clipped0.y()) * (clipMax.x() - e - clipped0.x())) /
+                            (clipped1.x() - clipped0.x());
+                    x = clipMax.x() - e;
                 } else if (
                     (outCodeOut & ComputationalGeometry.COHEN_SUTHERLAND_2D_LEFT) ===
                     ComputationalGeometry.COHEN_SUTHERLAND_2D_LEFT
                 ) {
                     y =
-                        clipped0.y +
-                        ((clipped1.y - clipped0.y) * (clipMin.x + e - clipped0.x)) / (clipped1.x - clipped0.x);
-                    x = clipMin.x + e;
+                        clipped0.y() +
+                        ((clipped1.y() - clipped0.y()) * (clipMin.x() + e - clipped0.x())) /
+                            (clipped1.x() - clipped0.x());
+                    x = clipMin.x() + e;
                 }
             }
             if (outCodeOut === outCode0) {
@@ -266,16 +270,16 @@ export class ComputationalGeometry extends ProcessingElement {
         outCode = ComputationalGeometry.COHEN_SUTHERLAND_2D_INSIDE;
         const e: number = tolerance;
 
-        if (p.x < min.x + e) {
+        if (p.x() < min.x() + e) {
             outCode |= ComputationalGeometry.COHEN_SUTHERLAND_2D_LEFT;
         }
-        if (p.x > max.x - e) {
+        if (p.x() > max.x() - e) {
             outCode |= ComputationalGeometry.COHEN_SUTHERLAND_2D_RIGHT;
         }
-        if (p.y < min.y + e) {
+        if (p.y() < min.y() + e) {
             outCode |= ComputationalGeometry.COHEN_SUTHERLAND_2D_BOTTOM;
         }
-        if (p.y > max.y - e) {
+        if (p.y() > max.y() - e) {
             outCode |= ComputationalGeometry.COHEN_SUTHERLAND_2D_TOP;
         }
         return outCode;

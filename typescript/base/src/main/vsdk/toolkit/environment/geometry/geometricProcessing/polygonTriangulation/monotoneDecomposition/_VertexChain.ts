@@ -1,7 +1,27 @@
 import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
 export class _VertexChain {
-    public point = new Vector2Dd();
-    public adjacentVertexIndices = new Int32Array(4);
-    public chainNodeIndicesByAdjacency = new Int32Array(4);
-    public adjacencySlotCount = 0;
+    private point = new Vector2Dd();
+    private adjacentVertexIndices = new Int32Array(4);
+    private chainNodeIndicesByAdjacency = new Int32Array(4);
+    private adjacencySlotCount = 0;
+
+    public getPoint(): Vector2Dd {
+        return this.point;
+    }
+
+    public getAdjacentVertexIndices(): Int32Array<ArrayBuffer> {
+        return this.adjacentVertexIndices;
+    }
+
+    public getChainNodeIndicesByAdjacency(): Int32Array<ArrayBuffer> {
+        return this.chainNodeIndicesByAdjacency;
+    }
+
+    public getAdjacencySlotCount(): number {
+        return this.adjacencySlotCount;
+    }
+
+    public setAdjacencySlotCount(value: number): void {
+        this.adjacencySlotCount = value;
+    }
 }

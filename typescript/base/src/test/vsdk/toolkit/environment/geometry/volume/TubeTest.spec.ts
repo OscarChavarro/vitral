@@ -43,7 +43,7 @@ describe("TubeTest", () => {
         // Assert
         expect(isHit).toBe(true);
         expectNear(3, hit.getRay()!.getT(), EPS);
-        expectNear(-1, hit.normal.x(), EPS);
+        expectNear(-1, hit.getNormal().x(), EPS);
     });
 
     it("given_tube_when_rayStartsInHole_then_hitsInternalWallWithNormalToAxis", () => {
@@ -57,7 +57,7 @@ describe("TubeTest", () => {
         // Assert
         expect(isHit).toBe(true);
         expectNear(1, hit.getRay()!.getT(), EPS);
-        expectNear(-1, hit.normal.x(), EPS);
+        expectNear(-1, hit.getNormal().x(), EPS);
     });
 
     it("given_tube_when_verticalRayOverWallOrHole_then_capOrNothingIsHit", () => {
@@ -73,7 +73,7 @@ describe("TubeTest", () => {
         // Assert
         expect(isFirstHit).toBe(true);
         expectNear(7, hit.getRay()!.getT(), EPS);
-        expectNear(1, hit.normal.z(), EPS);
+        expectNear(1, hit.getNormal().z(), EPS);
         expect(isSecondHit).toBe(false);
         expect(isThirdHit).toBe(false);
     });
@@ -88,9 +88,9 @@ describe("TubeTest", () => {
 
         // Assert
         expect(solidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(c.boundaries.size()).toBe(2);
-        expectNear(3, c.boundaries.get(0).t, EPS);
-        expectNear(7, c.boundaries.get(1).t, EPS);
+        expect(c.getBoundaries().size()).toBe(2);
+        expectNear(3, c.getBoundaries().get(0).getT(), EPS);
+        expectNear(7, c.getBoundaries().get(1).getT(), EPS);
     });
 
     it("given_tube_when_rayCrossesHole_then_twoInteriorIntervals", () => {
@@ -104,11 +104,11 @@ describe("TubeTest", () => {
 
         // Assert
         expect(solidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(c.insideSegments.get(0)).toBe(false);
-        expect(c.boundaries.size()).toBe(4);
+        expect(c.getInsideSegments().get(0)).toBe(false);
+        expect(c.getBoundaries().size()).toBe(4);
         for (let i = 0; i < 4; i++) {
-            expectNear(expected[i]!, c.boundaries.get(i).t, EPS);
-            expect(c.insideSegments.get(i + 1)).toBe(i % 2 === 0);
+            expectNear(expected[i]!, c.getBoundaries().get(i).getT(), EPS);
+            expect(c.getInsideSegments().get(i + 1)).toBe(i % 2 === 0);
         }
     });
 
@@ -121,9 +121,9 @@ describe("TubeTest", () => {
         tube.classifyRay(ray(-5, 0, 1, 1, 0, 0), new RayCrossingQuery(3.5, 100), c);
 
         // Assert
-        expect(c.insideSegments.get(0)).toBe(true);
-        expect(c.boundaries.size()).toBe(3);
-        expectNear(4, c.boundaries.get(0).t, EPS);
+        expect(c.getInsideSegments().get(0)).toBe(true);
+        expect(c.getBoundaries().size()).toBe(3);
+        expectNear(4, c.getBoundaries().get(0).getT(), EPS);
     });
 
     it("given_tube_when_pointsClassified_then_wallHoleAndCapsAreRespected", () => {
@@ -166,7 +166,7 @@ describe("TubeTest", () => {
         // Assert
         expect(isFirstHit).toBe(true);
         expectNear(5, hit.getRay()!.getT(), EPS);
-        expectNear(1, hit.normal.z(), EPS);
+        expectNear(1, hit.getNormal().z(), EPS);
 
         // Action
         const isSecondHit = washer.doIntersectionFirstHit(ray(1.5, 0, -5, 0, 0, 1), hit);
@@ -177,11 +177,11 @@ describe("TubeTest", () => {
 
         // Assert
         expect(isSecondHit).toBe(true);
-        expectNear(-1, hit.normal.z(), EPS);
+        expectNear(-1, hit.getNormal().z(), EPS);
         expect(isThirdHit).toBe(false);
         expect(firstContainment).toBe(Geometry.LIMIT);
         expect(secondContainment).toBe(Geometry.OUTSIDE);
-        expect(c.boundaries.isEmpty()).toBe(true);
+        expect(c.getBoundaries().isEmpty()).toBe(true);
     });
 
     function assertValidBrep(
@@ -215,7 +215,7 @@ describe("TubeTest", () => {
         for (let i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i)!;
             const normal = face.getContainingPlane()!.getNormal();
-            const p = face.boundariesList.get(0)!.boundaryStartHalfEdge!.startingVertex.position;
+            const p = face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!.getStartingVertex().getPosition();
             const centroid = faceCentroid(face);
             if (Math.abs(normal.z()) > 0.5) {
                 // Caps: outward along Z
@@ -242,7 +242,7 @@ describe("TubeTest", () => {
         expect(topology.getEdgeCount()).toBe(2 * n);
         expect(topology.getFaceCount()).toBe(2);
         for (let i = 0; i < solid.getPolygonsList().size(); i++) {
-            expect(solid.getPolygonsList().get(i)!.boundariesList.size()).toBe(2);
+            expect(solid.getPolygonsList().get(i)!.getBoundariesList().size()).toBe(2);
         }
     });
 
@@ -258,12 +258,12 @@ describe("TubeTest", () => {
     });
 
     function faceCentroid(face: _PolyhedralBoundedSolidFace): Vector3Dd {
-        const start = face.boundariesList.get(0)!.boundaryStartHalfEdge!;
+        const start = face.getBoundariesList().get(0)!.getBoundaryStartHalfEdge()!;
         let he = start;
         let sum = new Vector3Dd(0, 0, 0);
         let count = 0;
         do {
-            sum = sum.add(he.startingVertex.position);
+            sum = sum.add(he.getStartingVertex().getPosition());
             count++;
             he = he.next()!;
         } while (he !== start);

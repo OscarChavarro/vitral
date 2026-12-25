@@ -62,18 +62,18 @@ describe("CsgRothRayClassifierTest", () => {
         expectTrue(isDifferenceBAdded);
 
         expectEq(RaySolidQueryStatus.Supported, unionTreeSolidStatus);
-        expectEq(2, u.boundaries.size());
-        expectEq(3, u.insideSegments.size());
-        expectDoubleEq(2, u.boundaries.get(0)!.t);
-        expectDoubleEq(5.5, u.boundaries.get(1)!.t);
-        expectFalse(u.insideSegments.get(0));
-        expectTrue(u.insideSegments.get(1));
-        expectFalse(u.insideSegments.get(2));
+        expectEq(2, u.getBoundaries().size());
+        expectEq(3, u.getInsideSegments().size());
+        expectDoubleEq(2, u.getBoundaries().get(0)!.getT());
+        expectDoubleEq(5.5, u.getBoundaries().get(1)!.getT());
+        expectFalse(u.getInsideSegments().get(0));
+        expectTrue(u.getInsideSegments().get(1));
+        expectFalse(u.getInsideSegments().get(2));
         expectEq(2, result.getOwnerGroupCount());
         expectEq(1, result.getOwnerCount(0));
-        expectEq(0, result.getOwner(0, 0)!.leafIndex);
+        expectEq(0, result.getOwner(0, 0)!.getLeafIndex());
         expectEq(1, result.getOwnerCount(1));
-        expectEq(1, result.getOwner(1, 0)!.leafIndex);
+        expectEq(1, result.getOwner(1, 0)!.getLeafIndex());
         expectEq(a, result.getLeaves().get(0)!.getPath().getOperand(0));
 
         // Action
@@ -86,11 +86,11 @@ describe("CsgRothRayClassifierTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, intersectionSolidStatus);
-        expectEq(2, result.getSolid().boundaries.size());
-        expectDoubleEq(3.5, result.getSolid().boundaries.get(0)!.t);
-        expectDoubleEq(4, result.getSolid().boundaries.get(1)!.t);
-        expectEq(1, result.getOwner(0, 0)!.leafIndex);
-        expectEq(0, result.getOwner(1, 0)!.leafIndex);
+        expectEq(2, result.getSolid().getBoundaries().size());
+        expectDoubleEq(3.5, result.getSolid().getBoundaries().get(0)!.getT());
+        expectDoubleEq(4, result.getSolid().getBoundaries().get(1)!.getT());
+        expectEq(1, result.getOwner(0, 0)!.getLeafIndex());
+        expectEq(0, result.getOwner(1, 0)!.getLeafIndex());
 
         // Action
         const differenceSolidStatus = CsgRothRayClassifier.classify(
@@ -103,12 +103,12 @@ describe("CsgRothRayClassifierTest", () => {
         // Assert
         const d = result.getSolid();
         expectEq(RaySolidQueryStatus.Supported, differenceSolidStatus);
-        expectEq(2, d.boundaries.size());
-        expectDoubleEq(2, d.boundaries.get(0)!.t);
-        expectDoubleEq(3.5, d.boundaries.get(1)!.t);
-        expectFalse(d.boundaries.get(0)!.normalReversed);
-        expectTrue(d.boundaries.get(1)!.normalReversed);
-        expectEq(1, result.getOwner(1, 0)!.leafIndex);
+        expectEq(2, d.getBoundaries().size());
+        expectDoubleEq(2, d.getBoundaries().get(0)!.getT());
+        expectDoubleEq(3.5, d.getBoundaries().get(1)!.getT());
+        expectFalse(d.getBoundaries().get(0)!.isNormalReversed());
+        expectTrue(d.getBoundaries().get(1)!.isNormalReversed());
+        expectEq(1, result.getOwner(1, 0)!.getLeafIndex());
         expectTrue(result.getLeaves().get(1)!.getPath().isReversed());
     });
 
@@ -146,11 +146,11 @@ describe("CsgRothRayClassifierTest", () => {
         expectTrue(isTouchingAAdded);
         expectTrue(isTouchingBAdded);
         expectEq(RaySolidQueryStatus.Supported, touchingSolidStatus);
-        expectEq(4.0, result.getLeaves().get(0)!.getClassification().boundaries.get(1)!.t);
-        expectEq(4.0, result.getLeaves().get(1)!.getClassification().boundaries.get(0)!.t);
-        expectEq(2, result.getSolid().boundaries.size());
-        expectDoubleEq(2, result.getSolid().boundaries.get(0)!.t);
-        expectDoubleEq(6, result.getSolid().boundaries.get(1)!.t);
+        expectEq(4.0, result.getLeaves().get(0)!.getClassification().getBoundaries().get(1)!.getT());
+        expectEq(4.0, result.getLeaves().get(1)!.getClassification().getBoundaries().get(0)!.getT());
+        expectEq(2, result.getSolid().getBoundaries().size());
+        expectDoubleEq(2, result.getSolid().getBoundaries().get(0)!.getT());
+        expectDoubleEq(6, result.getSolid().getBoundaries().get(1)!.getT());
         expectTrue(isFaceContactAAdded);
         expectTrue(isFaceContactBAdded);
 
@@ -168,9 +168,9 @@ describe("CsgRothRayClassifierTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, faceContactSolidStatus);
-        expectEq(0, result.getSolid().boundaries.size());
-        expectEq(1, result.getSolid().insideSegments.size());
-        expectFalse(result.getSolid().insideSegments.get(0));
+        expectEq(0, result.getSolid().getBoundaries().size());
+        expectEq(1, result.getSolid().getInsideSegments().size());
+        expectFalse(result.getSolid().getInsideSegments().get(0));
         expectTrue(isIdenticalAAdded);
         expectTrue(isIdenticalCAdded);
 
@@ -188,7 +188,7 @@ describe("CsgRothRayClassifierTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, identicalSolidStatus);
-        expectEq(2, result.getSolid().boundaries.size());
+        expectEq(2, result.getSolid().getBoundaries().size());
         // No single face changes the intersection; both are joint owners.
         expectEq(2, result.getOwnerCount(0));
         expectEq(2, result.getOwnerCount(1));
@@ -205,8 +205,8 @@ describe("CsgRothRayClassifierTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, emptyDifferenceSolidStatus);
-        expectEq(0, result.getSolid().boundaries.size());
-        expectFalse(result.getSolid().insideSegments.get(0));
+        expectEq(0, result.getSolid().getBoundaries().size());
+        expectFalse(result.getSolid().getInsideSegments().get(0));
     });
 
     it("InteriorStartUnboundedOperandAndFailures", () => {
@@ -236,15 +236,15 @@ describe("CsgRothRayClassifierTest", () => {
         // Assert
         expectTrue(isInsideAAdded);
         expectEq(RaySolidQueryStatus.Supported, firstSolidStatus);
-        expectEq(1, result.getSolid().boundaries.size());
-        expectTrue(result.getSolid().insideSegments.get(0));
-        expectDoubleEq(1, result.getSolid().boundaries.get(0)!.t);
+        expectEq(1, result.getSolid().getBoundaries().size());
+        expectTrue(result.getSolid().getInsideSegments().get(0));
+        expectDoubleEq(1, result.getSolid().getBoundaries().get(0)!.getT());
         expectTrue(isHAdded);
         expectTrue(isCutAAdded);
 
         // Action
         const cutSolidStatus = CsgRothRayClassifier.classify(cut, alongX, new RayCrossingQuery(0, 20), result);
-        const halfStartsInside = result.getLeaves().get(0)!.getClassification().insideSegments.get(0);
+        const halfStartsInside = result.getLeaves().get(0)!.getClassification().getInsideSegments().get(0);
 
         const uncertain = new CsgTestOperand(GeometryContainment.Indeterminate);
         const partial = new CsgTree(CsgOperation.UNION);
@@ -253,9 +253,15 @@ describe("CsgRothRayClassifierTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, cutSolidStatus);
-        expectEq(halfStartsInside, result.getSolid().insideSegments.get(0));
-        for (let i = 0; i + 1 < result.getSolid().insideSegments.size(); ++i)
-            expectNe(result.getSolid().insideSegments.get(i), result.getSolid().insideSegments.get(i + 1));
+        expectEq(halfStartsInside, result.getSolid().getInsideSegments().get(0));
+        for (let i = 0; i + 1 < result.getSolid().getInsideSegments().size(); ++i)
+            expectNe(
+                result.getSolid().getInsideSegments().get(i),
+                result
+                    .getSolid()
+                    .getInsideSegments()
+                    .get(i + 1),
+            );
         expectTrue(isPartialAAdded);
         expectTrue(isUncertainAdded);
 
@@ -264,7 +270,7 @@ describe("CsgRothRayClassifierTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Unsupported, partialSolidStatus);
-        expectEq(0, result.getSolid().insideSegments.size());
+        expectEq(0, result.getSolid().getInsideSegments().size());
         expectEq(0, result.getLeaves().size());
 
         // Action
@@ -305,18 +311,18 @@ describe("CsgRothRayClassifierTest", () => {
 
         // Assert
         const s = result.getSolid();
-        const holeLeaf = result.getLeaves().get(result.getOwner(1, 0)!.leafIndex)!;
+        const holeLeaf = result.getLeaves().get(result.getOwner(1, 0)!.getLeafIndex())!;
         expectTrue(isAAdded);
         expectTrue(isBAdded);
         expectEq(AffinePlacementStatus.Valid, placementStatus);
         expectTrue(isPlacedAdded);
         expectEq(RaySolidQueryStatus.Supported, solidStatus);
-        expectEq(4, s.boundaries.size());
-        for (let i = 0; i < 4; ++i) expectDoubleEq(expected[i], s.boundaries.get(i)!.t);
-        expectFalse(s.boundaries.get(0)!.normalReversed);
-        expectTrue(s.boundaries.get(1)!.normalReversed);
-        expectTrue(s.boundaries.get(2)!.normalReversed);
-        expectFalse(s.boundaries.get(3)!.normalReversed);
+        expectEq(4, s.getBoundaries().size());
+        for (let i = 0; i < 4; ++i) expectDoubleEq(expected[i], s.getBoundaries().get(i)!.getT());
+        expectFalse(s.getBoundaries().get(0)!.isNormalReversed());
+        expectTrue(s.getBoundaries().get(1)!.isNormalReversed());
+        expectTrue(s.getBoundaries().get(2)!.isNormalReversed());
+        expectFalse(s.getBoundaries().get(3)!.isNormalReversed());
         expectEq(2, holeLeaf.getPath().getLength());
         expectEq(placed, holeLeaf.getPath().getOperand(0));
         expectEq(b, holeLeaf.getPath().getOperand(1));
@@ -374,19 +380,25 @@ describe("CsgRothRayClassifierTest", () => {
                 CsgRothRayClassifier.classify(root, ray, new RayCrossingQuery(minT, maxT), result),
             );
             const s = result.getSolid();
-            expectEq(s.boundaries.size() + 1, s.insideSegments.size());
-            for (let i = 0; i < s.insideSegments.size(); ++i) {
-                const a = i === 0 ? minT : s.boundaries.get(i - 1)!.t;
-                const b = i === s.boundaries.size() ? maxT : s.boundaries.get(i)!.t;
+            expectEq(s.getBoundaries().size() + 1, s.getInsideSegments().size());
+            for (let i = 0; i < s.getInsideSegments().size(); ++i) {
+                const a =
+                    i === 0
+                        ? minT
+                        : s
+                              .getBoundaries()
+                              .get(i - 1)!
+                              .getT();
+                const b = i === s.getBoundaries().size() ? maxT : s.getBoundaries().get(i)!.getT();
                 if (b - a < 1e-6) continue;
                 const t = 0.5 * (a + b);
                 const p = ray.getOrigin().add(ray.getDirection().multiply(t));
                 const c = CsgPointClassification.classify(root, p, 0);
                 if (c !== GeometryContainment.Inside && c !== GeometryContainment.Outside) continue;
-                expectEq(c === GeometryContainment.Inside, s.insideSegments.get(i));
+                expectEq(c === GeometryContainment.Inside, s.getInsideSegments().get(i));
                 ++checked;
             }
-            for (let i = 0; i < s.boundaries.size(); ++i) {
+            for (let i = 0; i < s.getBoundaries().size(); ++i) {
                 expectGt(result.getOwnerCount(i), 0);
             }
         }

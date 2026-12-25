@@ -222,17 +222,18 @@ export class PlanarHalfSpace extends Solid {
         if (boundary) boundary.assign(new RayBoundary());
         const planeBoundary = new RayBoundary();
         const status = this.plane.queryFirstHit(ray, query, hit, boundary ? planeBoundary : null);
-        if (status === RayFirstHitStatus.Hit && boundary) boundary.assign(new RayBoundary(planeBoundary.t, this));
+        if (status === RayFirstHitStatus.Hit && boundary) boundary.assign(new RayBoundary(planeBoundary.getT(), this));
         return status;
     }
 
     public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit | null): RayFirstHitStatus {
         if (hit) hit.clear();
-        if (!hit || boundary.geometry !== this || !Double.isFinite(boundary.t)) return RayFirstHitStatus.InvalidInput;
+        if (!hit || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT()))
+            return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() !== 0) return RayFirstHitStatus.Unsupported;
         return this.plane.querySurfaceDetail(
             ray,
-            new RayBoundary(boundary.t, this.plane, boundary.normalReversed),
+            new RayBoundary(boundary.getT(), this.plane, boundary.isNormalReversed()),
             hit,
         );
     }
@@ -264,13 +265,13 @@ export class PlanarHalfSpace extends Solid {
         result: RaySolidClassification,
     ): RaySolidQueryStatus {
         result.clear();
-        if (Double.isNaN(query.minT) || Double.isNaN(query.maxT) || query.minT >= query.maxT)
+        if (Double.isNaN(query.getMinT()) || Double.isNaN(query.getMaxT()) || query.getMinT() >= query.getMaxT())
             return RaySolidQueryStatus.InvalidInput;
         const full = new RayCrossingQuery(
             Double.NEGATIVE_INFINITY,
             Double.POSITIVE_INFINITY,
-            query.minimumChordSquared,
-            query.minimumExteriorApproach,
+            query.getMinimumChordSquared(),
+            query.getMinimumExteriorApproach(),
         );
         const hit = new RayHit(RayHit.DETAIL_NONE, false);
         const status = this.plane.queryFirstHit(ray, full, hit);
@@ -280,7 +281,7 @@ export class PlanarHalfSpace extends Solid {
         if (status === RayFirstHitStatus.Miss) {
             const value = this.plane.pointDistance(ray.getOrigin());
             if (!Double.isFinite(value) || value === 0) return RaySolidQueryStatus.Indeterminate;
-            return result.insideSegments.add(value < 0)
+            return result.getInsideSegments().add(value < 0)
                 ? RaySolidQueryStatus.Supported
                 : RaySolidQueryStatus.Indeterminate;
         }
@@ -289,10 +290,13 @@ export class PlanarHalfSpace extends Solid {
         const t = hit.getHitDistance();
         if (!Double.isFinite(slope) || slope === 0 || !Double.isFinite(t)) return RaySolidQueryStatus.Indeterminate;
         const before = slope > 0;
-        const initial = query.minT <= t ? before : !before;
-        if (!result.insideSegments.add(initial)) return RaySolidQueryStatus.Indeterminate;
-        if (t >= query.minT && t <= query.maxT) {
-            if (!result.boundaries.add(new RaySolidBoundary(t, this)) || !result.insideSegments.add(!before)) {
+        const initial = query.getMinT() <= t ? before : !before;
+        if (!result.getInsideSegments().add(initial)) return RaySolidQueryStatus.Indeterminate;
+        if (t >= query.getMinT() && t <= query.getMaxT()) {
+            if (
+                !result.getBoundaries().add(new RaySolidBoundary(t, this)) ||
+                !result.getInsideSegments().add(!before)
+            ) {
                 result.clear();
                 return RaySolidQueryStatus.Indeterminate;
             }
@@ -373,7 +377,10 @@ export class PlanarHalfSpace extends Solid {
         ).exportToPolyhedralBoundedSolid();
         let i: number;
         for (i = 0; i < solid.getVerticesList().size(); i++) {
-            solid.getVerticesList().get(i)!.position = frame.multiply(solid.getVerticesList().get(i)!.position);
+            solid
+                .getVerticesList()
+                .get(i)!
+                .setPosition(frame.multiply(solid.getVerticesList().get(i)!.getPosition()));
         }
         return solid;
     }

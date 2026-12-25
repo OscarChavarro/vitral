@@ -23,24 +23,24 @@ describe("RaySolidClassificationTest", () => {
 
         // Assert
         expect(firstSolidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(result.boundaries.size()).toBe(2);
-        expect(result.boundaries.get(0).t).toBe(1);
-        expect(result.boundaries.get(1).t).toBe(2);
-        expect(result.boundaries.get(0).geometry).toBe(sphere);
-        expect(result.boundaries.get(0).normalReversed).toBe(false);
-        expect(result.insideSegments.size()).toBe(3);
-        expect(result.insideSegments.get(0)).toBe(false);
-        expect(result.insideSegments.get(1)).toBe(true);
-        expect(result.insideSegments.get(2)).toBe(false);
+        expect(result.getBoundaries().size()).toBe(2);
+        expect(result.getBoundaries().get(0).getT()).toBe(1);
+        expect(result.getBoundaries().get(1).getT()).toBe(2);
+        expect(result.getBoundaries().get(0).getGeometry()).toBe(sphere);
+        expect(result.getBoundaries().get(0).isNormalReversed()).toBe(false);
+        expect(result.getInsideSegments().size()).toBe(3);
+        expect(result.getInsideSegments().get(0)).toBe(false);
+        expect(result.getInsideSegments().get(1)).toBe(true);
+        expect(result.getInsideSegments().get(2)).toBe(false);
 
         // Action
         const secondSolidStatus = sphere.classifyRay(ray, new RayCrossingQuery(1.25, 1.75), result);
 
         // Assert
         expect(secondSolidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(result.boundaries.isEmpty()).toBe(true);
-        expect(result.insideSegments.size()).toBe(1);
-        expect(result.insideSegments.get(0)).toBe(true);
+        expect(result.getBoundaries().isEmpty()).toBe(true);
+        expect(result.getInsideSegments().size()).toBe(1);
+        expect(result.getInsideSegments().get(0)).toBe(true);
     });
 
     it("InteriorStartAndEndpointLimitingStates", () => {
@@ -54,31 +54,31 @@ describe("RaySolidClassificationTest", () => {
         ray = ray.withOrigin(new Vector3Dd(-3, 0, 0));
 
         // Assert
-        expect(result.boundaries.size()).toBe(1);
-        expect(result.boundaries.get(0).t).toBe(0.5);
-        expect(result.insideSegments.size()).toBe(2);
-        expect(result.insideSegments.get(0)).toBe(true);
-        expect(result.insideSegments.get(1)).toBe(false);
+        expect(result.getBoundaries().size()).toBe(1);
+        expect(result.getBoundaries().get(0).getT()).toBe(0.5);
+        expect(result.getInsideSegments().size()).toBe(2);
+        expect(result.getInsideSegments().get(0)).toBe(true);
+        expect(result.getInsideSegments().get(1)).toBe(false);
 
         // Action
         sphere.classifyRay(ray, new RayCrossingQuery(1, 2), result);
 
         // Assert
-        expect(result.boundaries.size()).toBe(2);
-        expect(result.insideSegments.size()).toBe(3);
-        expect(result.insideSegments.get(0)).toBe(false);
-        expect(result.insideSegments.get(1)).toBe(true);
-        expect(result.insideSegments.get(2)).toBe(false);
+        expect(result.getBoundaries().size()).toBe(2);
+        expect(result.getInsideSegments().size()).toBe(3);
+        expect(result.getInsideSegments().get(0)).toBe(false);
+        expect(result.getInsideSegments().get(1)).toBe(true);
+        expect(result.getInsideSegments().get(2)).toBe(false);
 
         // Action
         sphere.classifyRay(ray, new RayCrossingQuery(2, 3), result);
 
         // Assert
-        expect(result.boundaries.size()).toBe(1);
-        expect(result.boundaries.get(0).t).toBe(2);
-        expect(result.insideSegments.size()).toBe(2);
-        expect(result.insideSegments.get(0)).toBe(true);
-        expect(result.insideSegments.get(1)).toBe(false);
+        expect(result.getBoundaries().size()).toBe(1);
+        expect(result.getBoundaries().get(0).getT()).toBe(2);
+        expect(result.getInsideSegments().size()).toBe(2);
+        expect(result.getInsideSegments().get(0)).toBe(true);
+        expect(result.getInsideSegments().get(1)).toBe(false);
     });
 
     it("TangencyIsASurfaceEventButNotAnInterior", () => {
@@ -96,9 +96,9 @@ describe("RaySolidClassificationTest", () => {
         expect(crossings.roots.size()).toBe(1);
         expect(crossings.kinds.get(0)).toBe(RayCrossingKind.Tangent);
         expect(solidStatus).toBe(RaySolidQueryStatus.Supported);
-        expect(result.boundaries.isEmpty()).toBe(true);
-        expect(result.insideSegments.size()).toBe(1);
-        expect(result.insideSegments.get(0)).toBe(false);
+        expect(result.getBoundaries().isEmpty()).toBe(true);
+        expect(result.getInsideSegments().size()).toBe(1);
+        expect(result.getInsideSegments().get(0)).toBe(false);
     });
 
     it("MissAndUnboundedInterval", () => {
@@ -113,21 +113,21 @@ describe("RaySolidClassificationTest", () => {
         ray = ray.withOrigin(new Vector3Dd(-3, 0, 0));
 
         // Assert
-        expect(result.boundaries.isEmpty()).toBe(true);
-        expect(result.insideSegments.size()).toBe(1);
-        expect(result.insideSegments.get(0)).toBe(false);
+        expect(result.getBoundaries().isEmpty()).toBe(true);
+        expect(result.getInsideSegments().size()).toBe(1);
+        expect(result.getInsideSegments().get(0)).toBe(false);
 
         // Action
         sphere.classifyRay(ray, new RayCrossingQuery(-inf, inf), result);
 
         // Assert
-        expect(result.boundaries.size()).toBe(2);
-        expect(result.boundaries.get(0).t).toBe(2);
-        expect(result.boundaries.get(1).t).toBe(4);
-        expect(result.insideSegments.size()).toBe(3);
-        expect(result.insideSegments.get(0)).toBe(false);
-        expect(result.insideSegments.get(1)).toBe(true);
-        expect(result.insideSegments.get(2)).toBe(false);
+        expect(result.getBoundaries().size()).toBe(2);
+        expect(result.getBoundaries().get(0).getT()).toBe(2);
+        expect(result.getBoundaries().get(1).getT()).toBe(4);
+        expect(result.getInsideSegments().size()).toBe(3);
+        expect(result.getInsideSegments().get(0)).toBe(false);
+        expect(result.getInsideSegments().get(1)).toBe(true);
+        expect(result.getInsideSegments().get(2)).toBe(false);
     });
 
     it("InvalidUnsupportedAndIndeterminateClearReusedResult", () => {
@@ -150,8 +150,8 @@ describe("RaySolidClassificationTest", () => {
 
         // Assert
         expect(unsupportedSolidStatus).toBe(RaySolidQueryStatus.Unsupported);
-        expect(result.boundaries.isEmpty()).toBe(true);
-        expect(result.insideSegments.isEmpty()).toBe(true);
+        expect(result.getBoundaries().isEmpty()).toBe(true);
+        expect(result.getInsideSegments().isEmpty()).toBe(true);
 
         for (const query of invalidQueries) {
             // Action
@@ -160,8 +160,8 @@ describe("RaySolidClassificationTest", () => {
 
             // Assert
             expect(solidStatus).toBe(RaySolidQueryStatus.InvalidInput);
-            expect(result.boundaries.isEmpty()).toBe(true);
-            expect(result.insideSegments.isEmpty()).toBe(true);
+            expect(result.getBoundaries().isEmpty()).toBe(true);
+            expect(result.getInsideSegments().isEmpty()).toBe(true);
         }
 
         // Action
@@ -173,7 +173,7 @@ describe("RaySolidClassificationTest", () => {
         // Assert
         expect(secondSolidStatus).toBe(RaySolidQueryStatus.InvalidInput);
         expect(thirdSolidStatus).toBe(RaySolidQueryStatus.Indeterminate);
-        expect(result.insideSegments.isEmpty()).toBe(true);
+        expect(result.getInsideSegments().isEmpty()).toBe(true);
     });
 
     it("UnrepresentableRadiusIsNotReportedAsEmpty", () => {
@@ -187,8 +187,8 @@ describe("RaySolidClassificationTest", () => {
 
         // Assert
         expect(solidStatus).toBe(RaySolidQueryStatus.Indeterminate);
-        expect(result.boundaries.isEmpty()).toBe(true);
-        expect(result.insideSegments.isEmpty()).toBe(true);
+        expect(result.getBoundaries().isEmpty()).toBe(true);
+        expect(result.getInsideSegments().isEmpty()).toBe(true);
     });
 
     // The C++ storage-pointer checks (data() identity after clear) have no
@@ -202,32 +202,32 @@ describe("RaySolidClassificationTest", () => {
 
         // Action
         sphere.classifyRay(ray, new RayCrossingQuery(0, 5), result);
-        const boundaryStorage = result.boundaries;
-        const segmentStorage = result.insideSegments;
+        const boundaryStorage = result.getBoundaries();
+        const segmentStorage = result.getInsideSegments();
         const copied = new RaySolidClassification(result);
 
         // Assert
-        expect(result.boundaries.size()).toBe(2);
+        expect(result.getBoundaries().size()).toBe(2);
 
         // Action
         assigned.assign(result);
         sphere.classifyRay(ray, new RayCrossingQuery(2.5, 3.5), result);
 
         // Assert
-        expect(result.boundaries.isEmpty()).toBe(true);
-        expect(result.boundaries).toBe(boundaryStorage);
-        expect(result.insideSegments).toBe(segmentStorage);
-        expect(copied.boundaries.size()).toBe(2);
-        expect(assigned.boundaries.size()).toBe(2);
+        expect(result.getBoundaries().isEmpty()).toBe(true);
+        expect(result.getBoundaries()).toBe(boundaryStorage);
+        expect(result.getInsideSegments()).toBe(segmentStorage);
+        expect(copied.getBoundaries().size()).toBe(2);
+        expect(assigned.getBoundaries().size()).toBe(2);
 
         // Action
-        copied.boundaries.get(0).t = 99;
+        copied.getBoundaries().get(0).setT(99);
 
         // Assert
-        expect(assigned.boundaries.get(0).t).toBe(2);
-        expect(copied.insideSegments.size()).toBe(3);
-        expect(result.insideSegments.size()).toBe(1);
-        expect(result.insideSegments.get(0)).toBe(true);
+        expect(assigned.getBoundaries().get(0).getT()).toBe(2);
+        expect(copied.getInsideSegments().size()).toBe(3);
+        expect(result.getInsideSegments().size()).toBe(1);
+        expect(result.getInsideSegments().get(0)).toBe(true);
     });
 
     it("JavaDoubleClassifiesSpecialValues", () => {

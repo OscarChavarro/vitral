@@ -22,7 +22,7 @@ export class CircularListBaseIterator {
         if (this.currentElement === null) {
             response = null;
         } else {
-            this.currentElement = this.currentElement.nextLink;
+            this.currentElement = this.currentElement.getNextLink();
             response = this.currentElement;
         }
 

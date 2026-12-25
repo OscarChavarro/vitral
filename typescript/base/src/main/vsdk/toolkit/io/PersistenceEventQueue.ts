@@ -18,7 +18,7 @@ export class PersistenceEventQueue implements AsyncIterable<PersistenceEvent> {
     private wake: (() => void) | null = null;
 
     /** The sink to give to a `MonitoredPersistenceElement`. */
-    public readonly sink: PersistenceEventSink = (event) => {
+    private readonly sink: PersistenceEventSink = (event) => {
         this.events.push(event);
         this.notify();
     };
@@ -59,5 +59,9 @@ export class PersistenceEventQueue implements AsyncIterable<PersistenceEvent> {
                 this.wake = resolve;
             });
         }
+    }
+
+    public getSink(): PersistenceEventSink {
+        return this.sink;
     }
 }

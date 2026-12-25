@@ -947,8 +947,8 @@ export class ScaleGizmo extends Gizmo {
             return false;
         }
 
-        const unicodeId: number = keyEvent.unicodeId;
-        const keycode: number = keyEvent.keycode;
+        const unicodeId: number = keyEvent.getUnicodeId();
+        const keycode: number = keyEvent.getKeycode();
         const deltaMov = 1.1;
         let updateNeeded = false;
         let s: Vector3Dd = this.scale;

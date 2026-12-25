@@ -61,7 +61,7 @@ export class _Polygon2DOddWindingTessellator {
 
     public static tessellatePolygonToTriangles(polygon: Polygon2D | null): number[] {
         const out: number[] = [];
-        if (polygon === null || polygon.loops.length === 0) {
+        if (polygon === null || polygon.getLoops().length === 0) {
             return out;
         }
 
@@ -86,20 +86,20 @@ export class _Polygon2DOddWindingTessellator {
     private static collectEdges(polygon: Polygon2D): TessellationEdge[] {
         const edges: TessellationEdge[] = [];
 
-        for (const contour of polygon.loops) {
-            const vertices = contour.vertices;
+        for (const contour of polygon.getLoops()) {
+            const vertices = contour.getVertices();
             if (vertices.length < 3) {
                 continue;
             }
             for (let j = 0; j < vertices.length; j++) {
                 const current = vertices[j]!;
                 const next = vertices[(j + 1) % vertices.length]!;
-                if (Math.abs(current.y - next.y) < _Polygon2DOddWindingTessellator.EPSILON) {
+                if (Math.abs(current.getY() - next.getY()) < _Polygon2DOddWindingTessellator.EPSILON) {
                     // A horizontal edge crosses no band interior, so it can
                     // take no part in the parity count.
                     continue;
                 }
-                edges.push({ startX: current.x, startY: current.y, endX: next.x, endY: next.y });
+                edges.push({ startX: current.getX(), startY: current.getY(), endX: next.getX(), endY: next.getY() });
             }
         }
         return edges;

@@ -30,8 +30,8 @@ export class WardToneMap extends ToneMap {
     }
 
     protected override initParameters(toneMapOptions: ToneMappingContext): void {
-        const realWorldAdaptionLuminance = toneMapOptions.realWorldAdaptionLuminance;
-        const maximumDisplayLuminance = toneMapOptions.maximumDisplayLuminance;
+        const realWorldAdaptionLuminance = toneMapOptions.getRealWorldAdaptionLuminance();
+        const maximumDisplayLuminance = toneMapOptions.getMaximumDisplayLuminance();
 
         // [WARD1994] section "Derivation", p. 418: nominal viewing conditions,
         // display adaptation L_da = L_dmax / 2

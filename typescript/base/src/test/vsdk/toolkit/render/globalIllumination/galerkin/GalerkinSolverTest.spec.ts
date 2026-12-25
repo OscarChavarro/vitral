@@ -96,7 +96,7 @@ class ParallelSquares {
         this.geometries.setClusterRoot(node);
         this.geometries.addToSceneWorld(node);
 
-        this.solver.getState().clustered = clustered ? 1 : 0;
+        this.solver.getState().setClustered(clustered ? 1 : 0);
         this.solver.setFaces(this.faces);
         this.solver.setGeometries(this.geometries);
         this.solver.setRadiometry(GalerkinRadiometry.fromFaces(this.faces));

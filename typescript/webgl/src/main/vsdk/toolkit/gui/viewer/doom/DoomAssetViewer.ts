@@ -1280,7 +1280,7 @@ export class DoomAssetViewer extends GuiViewerController implements AssetViewer 
 
     private onKeyDown(event: KeyboardEvent): void {
         const keyEvent = WebSystem.toVitralKeyEvent(event);
-        if (keyEvent.keycode === KeyEvent.KEY_ESC) {
+        if (keyEvent.getKeycode() === KeyEvent.KEY_ESC) {
             if (this.listener !== null) {
                 event.preventDefault();
                 this.listener.unselectAllElementsRequested();

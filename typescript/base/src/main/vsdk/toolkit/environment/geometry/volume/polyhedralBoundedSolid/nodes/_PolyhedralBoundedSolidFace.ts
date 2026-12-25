@@ -58,15 +58,15 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
     }
 
     /// Defined as presented in [MANT1988].10.2.1
-    public id!: number;
+    private id!: number;
 
     /// Defined as presented in [MANT1988].10.2.1
-    public parentSolid!: PolyhedralBoundedSolid;
+    private parentSolid!: PolyhedralBoundedSolid;
 
     /// Each face should have at least one loop, corresponding to the
     /// external boundary. Each subsequent loop will be interpreted as a ring.
     /// Defined as presented in [MANT1988].10.2.1
-    public boundariesList!: CircularArrayList<_PolyhedralBoundedSolidLoop>;
+    private boundariesList!: CircularArrayList<_PolyhedralBoundedSolidLoop>;
 
     //=================================================================
 
@@ -87,16 +87,16 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
         let he: _PolyhedralBoundedSolidHalfEdge;
         let normalAccumulator: Vector3Dd;
 
-        if (loop === null || loop.boundaryStartHalfEdge === null) {
+        if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
             return 0.0;
         }
 
-        start = loop.boundaryStartHalfEdge;
+        start = loop.getBoundaryStartHalfEdge()!;
         he = start;
         normalAccumulator = new Vector3Dd();
         do {
-            const p = he.startingVertex.position;
-            const q = he.next()!.startingVertex.position;
+            const p = he.getStartingVertex().getPosition();
+            const q = he.next()!.getStartingVertex().getPosition();
 
             normalAccumulator = normalAccumulator.add(
                 new Vector3Dd(
@@ -198,11 +198,11 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
         let q: Vector3Dd;
 
         const loop = this.selectLoopForPlaneCalculation();
-        if (loop === null || loop.boundaryStartHalfEdge === null) {
+        if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
             return null;
         }
 
-        he = loop.boundaryStartHalfEdge;
+        he = loop.getBoundaryStartHalfEdge()!;
         const start = he;
         let nx = 0.0;
         let ny = 0.0;
@@ -213,8 +213,8 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
         let count = 0;
 
         do {
-            p = he.startingVertex.position;
-            q = he.next()!.startingVertex.position;
+            p = he.getStartingVertex().getPosition();
+            q = he.next()!.getStartingVertex().getPosition();
             nx += (p.y() - q.y()) * (p.z() + q.z());
             ny += (p.z() - q.z()) * (p.x() + q.x());
             nz += (p.x() - q.x()) * (p.y() + q.y());
@@ -274,7 +274,7 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
         if (loop === null) {
             return null;
         }
-        he = loop.boundaryStartHalfEdge;
+        he = loop.getBoundaryStartHalfEdge();
         if (he === null) {
             // Loop without starting halfedge
             return null;
@@ -289,8 +289,8 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
 
         do {
             //Obtain any two non collinear vectors
-            p0 = he!.startingVertex.position;
-            p1 = he!.next()!.startingVertex.position;
+            p0 = he!.getStartingVertex().getPosition();
+            p1 = he!.next()!.getStartingVertex().getPosition();
             temp = p1.subtract(p0);
             if (!readyVecA) {
                 if (temp.length() > tolerance) {
@@ -316,7 +316,7 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
         }
         n1 = a.crossProduct(b); //Temporal normal.
         // Special case: triangle
-        if (loop.halfEdgesList.size() === 3) {
+        if (loop.getHalfEdgesList().size() === 3) {
             n1 = n1.normalized();
             return new InfinitePlane(n1, p0);
         }
@@ -334,24 +334,24 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
             domPlane = 2;
         }
         //Find inferior point of face, given the dominant plane.
-        he = loop.boundaryStartHalfEdge;
+        he = loop.getBoundaryStartHalfEdge();
         let heInferior = he!;
         he = he!.next();
         while (he !== heStart) {
-            p0 = he!.startingVertex.position;
+            p0 = he!.getStartingVertex().getPosition();
             switch (domPlane) {
                 case 1: //xy plane
-                    if (p0.y() < heInferior.startingVertex.position.y()) {
+                    if (p0.y() < heInferior.getStartingVertex().getPosition().y()) {
                         heInferior = he!;
                     }
                     break;
                 case 2: //xz plane
-                    if (p0.z() < heInferior.startingVertex.position.z()) {
+                    if (p0.z() < heInferior.getStartingVertex().getPosition().z()) {
                         heInferior = he!;
                     }
                     break;
                 case 3: //yz plane
-                    if (p0.z() < heInferior.startingVertex.position.z()) {
+                    if (p0.z() < heInferior.getStartingVertex().getPosition().z()) {
                         heInferior = he!;
                     }
                     break;
@@ -361,10 +361,10 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
         // Find next and previous vectors from inferior point(previously found)
         // to calculate the plane.
         he = heInferior;
-        p0 = heInferior.startingVertex.position;
+        p0 = heInferior.getStartingVertex().getPosition();
         do {
             he = he!.next();
-            p1 = he!.startingVertex.position;
+            p1 = he!.getStartingVertex().getPosition();
             vNext = p1.subtract(p0);
             if (vNext.length() > tolerance) {
                 vNext = vNext.normalized();
@@ -375,7 +375,7 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
         do {
             // The previous vector should not be collinear with the first one found.
             he = he!.previous();
-            p1 = he!.startingVertex.position;
+            p1 = he!.getStartingVertex().getPosition();
             vPrev = p1.subtract(p0);
             if (vPrev.length() > tolerance) {
                 vPrev = vPrev.normalized();
@@ -480,41 +480,41 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
             let heOld: _PolyhedralBoundedSolidHalfEdge;
 
             const loop = this.boundariesList.get(i)!;
-            he = loop.boundaryStartHalfEdge;
+            he = loop.getBoundaryStartHalfEdge();
             if (he === null) {
                 // Loop without starting halfedge
                 return new PointInsideResult(Geometry.OUTSIDE);
             }
             const heStart = he;
             do {
-                if (Vector3Dd.distance(p, he.startingVertex.position) < 2 * tolerance) {
+                if (Vector3Dd.distance(p, he.getStartingVertex().getPosition()) < 2 * tolerance) {
                     return new PointInsideResult(Geometry.LIMIT);
                 }
 
-                projectedPoint = this.dropCoordinate(he.startingVertex.position, dominantCoordinate);
+                projectedPoint = this.dropCoordinate(he.getStartingVertex().getPosition(), dominantCoordinate);
                 polygon2Du.add(projectedPoint.x());
                 polygon2Dv.add(projectedPoint.y());
                 polygon2Dh.push(he);
                 heOld = he;
-                polygon2Dvv.push(he.startingVertex);
+                polygon2Dvv.push(he.getStartingVertex());
                 he = he.next();
                 if (he === null) {
                     // Loop is not closed!
                     return new PointInsideResult(Geometry.OUTSIDE);
                 }
-                projectedPoint = this.dropCoordinate(he.startingVertex.position, dominantCoordinate);
+                projectedPoint = this.dropCoordinate(he.getStartingVertex().getPosition(), dominantCoordinate);
                 polygon2Du.add(projectedPoint.x());
                 polygon2Dv.add(projectedPoint.y());
-                polygon2Dvv.push(he.startingVertex);
+                polygon2Dvv.push(he.getStartingVertex());
 
-                if (Vector3Dd.distance(p, he.startingVertex.position) < 2 * tolerance) {
+                if (Vector3Dd.distance(p, he.getStartingVertex().getPosition()) < 2 * tolerance) {
                     return new PointInsideResult(Geometry.LIMIT);
                 }
 
                 if (
                     ComputationalGeometry.lineSegmentContainmentTest(
-                        heOld.startingVertex.position,
-                        he.startingVertex.position,
+                        heOld.getStartingVertex().getPosition(),
+                        he.getStartingVertex().getPosition(),
                         p,
                         tolerance,
                     ) === Geometry.LIMIT
@@ -604,6 +604,26 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
         msg = "Face id [" + this.id + "], " + this.boundariesList.size() + " loops.";
 
         return msg;
+    }
+
+    public getId(): number {
+        return this.id;
+    }
+
+    public setId(value: number): void {
+        this.id = value;
+    }
+
+    public getParentSolid(): PolyhedralBoundedSolid {
+        return this.parentSolid;
+    }
+
+    public setParentSolid(value: PolyhedralBoundedSolid): void {
+        this.parentSolid = value;
+    }
+
+    public getBoundariesList(): CircularArrayList<_PolyhedralBoundedSolidLoop> {
+        return this.boundariesList;
     }
 }
 

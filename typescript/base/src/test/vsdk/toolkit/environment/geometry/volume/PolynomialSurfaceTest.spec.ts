@@ -109,13 +109,13 @@ describe("PolynomialSurfaceTest", () => {
                 expectEq(i % 2 === 0 ? RayCrossingKind.Entering : RayCrossingKind.Leaving, crossings.kinds.get(i));
             }
             expectEq(RaySolidQueryStatus.Supported, solidStatus);
-            expectEq(4, classification.boundaries.size());
-            expectEq(5, classification.insideSegments.size());
-            for (let i = 0; i < 5; ++i) expectEq(i % 2 === 1, classification.insideSegments.get(i));
+            expectEq(4, classification.getBoundaries().size());
+            expectEq(5, classification.getInsideSegments().size());
+            for (let i = 0; i < 5; ++i) expectEq(i % 2 === 1, classification.getInsideSegments().get(i));
             expectEq(RayFirstHitStatus.Hit, boundaryHitStatus);
-            expectNear(boundary.t, 1.25, 1e-9);
-            expectNear(hit.point.x(), -2.5, 1e-9);
-            expectNear(hit.normal.x(), -1, 1e-9);
+            expectNear(boundary.getT(), 1.25, 1e-9);
+            expectNear(hit.getPoint().x(), -2.5, 1e-9);
+            expectNear(hit.getNormal().x(), -1, 1e-9);
             expectEq(RayFirstHitStatus.Miss, secondHitStatus);
         }
     });
@@ -169,9 +169,9 @@ describe("PolynomialSurfaceTest", () => {
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, firstSolidStatus);
-        expectEq(2, classification.boundaries.size());
-        expectNear(classification.boundaries.get(0).t, 2.2, 1e-8);
-        expectNear(classification.boundaries.get(1).t, 3.8, 1e-8);
+        expectEq(2, classification.getBoundaries().size());
+        expectNear(classification.getBoundaries().get(0).getT(), 2.2, 1e-8);
+        expectNear(classification.getBoundaries().get(1).getT(), 3.8, 1e-8);
 
         // Action
         const secondSolidStatus = solid.classifyRay(

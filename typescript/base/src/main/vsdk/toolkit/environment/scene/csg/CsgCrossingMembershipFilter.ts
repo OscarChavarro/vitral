@@ -143,7 +143,7 @@ export class CsgCrossingMembershipFilter {
         result.clear();
         workspace.clear();
         if (!Double.isFinite(tolerance) || tolerance < 0) return RaySolidQueryStatus.InvalidInput;
-        let status = CsgRayLeafQuery.query(expression, ray, query, workspace.ray, result.getLeaves());
+        let status = CsgRayLeafQuery.query(expression, ray, query, workspace.getRay(), result.getLeaves());
         const leafIndex: number[] = [0];
         if (status === RaySolidQueryStatus.Supported)
             status = CsgCrossingMembershipFilter.selectEvents(
@@ -154,8 +154,8 @@ export class CsgCrossingMembershipFilter {
                 leafIndex,
                 workspace,
             );
-        for (let i = 0; status === RaySolidQueryStatus.Supported && i < workspace.events.size(); ++i)
-            if (!result.add(workspace.events.get(i))) status = RaySolidQueryStatus.Indeterminate;
+        for (let i = 0; status === RaySolidQueryStatus.Supported && i < workspace.getEvents().size(); ++i)
+            if (!result.add(workspace.getEvents().get(i))) status = RaySolidQueryStatus.Indeterminate;
         if (status === RaySolidQueryStatus.Supported && !result.getVersions().capture(expression))
             status = RaySolidQueryStatus.Indeterminate;
         if (status !== RaySolidQueryStatus.Supported) result.clear();
@@ -211,7 +211,7 @@ export class CsgCrossingMembershipFilter {
         workspace: CsgPointWorkspace,
     ): RaySolidQueryStatus {
         const operation = expression.getOperation();
-        const events = workspace.events;
+        const events = workspace.getEvents();
         for (let i = 0; i < expression.getOperandCount(); ++i) {
             const operand = expression.getOperand(i)!;
             const child = operand.getChildExpression();
@@ -240,7 +240,7 @@ export class CsgCrossingMembershipFilter {
             } else {
                 const leaf = leaves.get(leafIndex[0]!);
                 if (leaf === null) return RaySolidQueryStatus.Indeterminate;
-                for (let k = 0; k < leaf.getClassification().boundaries.size(); ++k)
+                for (let k = 0; k < leaf.getClassification().getBoundaries().size(); ++k)
                     if (!events.add(new CsgRayEventReference(leafIndex[0]!, k)))
                         return RaySolidQueryStatus.Indeterminate;
                 leafIndex[0] = leafIndex[0]! + 1;
@@ -252,7 +252,12 @@ export class CsgCrossingMembershipFilter {
             for (let k = first; k < last; ++k) {
                 const keep: boolean[] = [true];
                 const event = new CsgRayEventReference(events.get(k));
-                const t = leaves.get(event.leafIndex)!.getClassification().boundaries.get(event.boundaryIndex).t;
+                const t = leaves
+                    .get(event.getLeafIndex())!
+                    .getClassification()
+                    .getBoundaries()
+                    .get(event.getBoundaryIndex())
+                    .getT();
                 const point = ray.getOrigin().add(ray.getDirection().multiply(t));
                 const status = CsgCrossingMembershipFilter.decide(expression, i, point, tolerance, workspace, keep);
                 if (status !== RaySolidQueryStatus.Supported) return status;

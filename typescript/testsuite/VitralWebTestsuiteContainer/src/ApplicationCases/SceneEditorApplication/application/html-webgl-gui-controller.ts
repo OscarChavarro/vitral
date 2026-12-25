@@ -102,7 +102,7 @@ export class HtmlWebGLGuiController {
     let panel: HtmlButtonsPanel = new HtmlButtonsPanel(this.parent, 1, this.model.getExecutor()!);
     container.addTab(
       this.i18n().getMessage('IDM_CREATION_TAB'),
-      panel.element,
+      panel.getElement(),
       'Object creation operations',
     );
 
@@ -110,24 +110,24 @@ export class HtmlWebGLGuiController {
     this.model.setModifyPanel(modifyPanel);
     container.addTab(
       this.i18n().getMessage('IDM_MODIFY_TAB'),
-      modifyPanel.element,
+      modifyPanel.getElement(),
       'Modify selected body',
     );
 
     panel = new HtmlButtonsPanel(this.parent, 2, this.model.getExecutor()!);
-    container.addTab(this.i18n().getMessage('IDM_GUI_TAB'), panel.element, 'GUI Control');
+    container.addTab(this.i18n().getMessage('IDM_GUI_TAB'), panel.getElement(), 'GUI Control');
 
     panel = new HtmlButtonsPanel(this.parent, 3, this.model.getExecutor()!);
     container.addTab(
       this.i18n().getMessage('IDM_OTHERS_TAB'),
-      panel.element,
+      panel.getElement(),
       'Control the scene components',
     );
 
     panel = new HtmlButtonsPanel(this.parent, 4, this.model.getExecutor()!);
     container.addTab(
       this.i18n().getMessage('IDM_RENDER_TAB'),
-      panel.element,
+      panel.getElement(),
       'Control the scene components',
     );
 
@@ -213,15 +213,15 @@ export class HtmlWebGLGuiController {
     left.appendChild(this.webglController.getCanvas(this.parent));
     const right: HtmlTabbedPane = this.createPanel();
 
-    const splitPane: HtmlSplitPane = new HtmlSplitPane(left, right.element);
-    splitPane.element.classList.add('scene-editor-split-pane');
+    const splitPane: HtmlSplitPane = new HtmlSplitPane(left, right.getElement());
+    splitPane.getElement().classList.add('scene-editor-split-pane');
 
     const iconsAndWorkAreasPanel: HTMLDivElement = document.createElement('div');
     iconsAndWorkAreasPanel.className = 'scene-editor-work-area';
-    iconsAndWorkAreasPanel.appendChild(this.model.getExecutorPanel()!.element);
-    iconsAndWorkAreasPanel.appendChild(splitPane.element);
+    iconsAndWorkAreasPanel.appendChild(this.model.getExecutorPanel()!.getElement());
+    iconsAndWorkAreasPanel.appendChild(splitPane.getElement());
 
-    mainWindowWidget.appendChild(this.menubar.element);
+    mainWindowWidget.appendChild(this.menubar.getElement());
     mainWindowWidget.appendChild(iconsAndWorkAreasPanel);
     mainWindowWidget.appendChild(this.model.getStatusBarPanel()!);
     this.root.appendChild(mainWindowWidget);

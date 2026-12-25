@@ -471,8 +471,8 @@ export class PlanarFace extends FundamentalEntity {
     public parameters(point: Vector3Dd, uv: Vector2Dd): boolean {
         const localUv = PlanarFace.parameterScratch;
         const inside = this.parametersOfPoint(point.x(), point.y(), point.z(), localUv);
-        uv.x = localUv[0]!;
-        uv.y = localUv[1]!;
+        uv.setX(localUv[0]!);
+        uv.setY(localUv[1]!);
         return inside;
     }
 
@@ -506,8 +506,8 @@ export class PlanarFace extends FundamentalEntity {
         const a = this.jacobianA;
         const b = this.jacobianB;
         const c = this.jacobianC;
-        uv.x = ((a + 0.5 * c + 0.5 * b * uv.x) * uv.x) / this.area;
-        uv.y = ((a + 0.5 * b + 0.5 * c * uv.y) * uv.y) / this.area;
+        uv.setX(((a + 0.5 * c + 0.5 * b * uv.x()) * uv.x()) / this.area);
+        uv.setY(((a + 0.5 * b + 0.5 * c * uv.y()) * uv.y()) / this.area);
     }
 
     public uniformToBiLinear(uv: Vector2Dd): void {
@@ -517,17 +517,17 @@ export class PlanarFace extends FundamentalEntity {
         const x: number[] = [0];
         let A = (0.5 * b) / this.area;
         let B = (a + 0.5 * c) / this.area;
-        let C = -uv.x;
-        x[0] = uv.x;
+        let C = -uv.x();
+        x[0] = uv.x();
         PlanarFace.solveQuadraticUnitInterval(A, B, C, x);
-        uv.x = x[0]!;
+        uv.setX(x[0]!);
 
         A = (0.5 * c) / this.area;
         B = (a + 0.5 * b) / this.area;
-        C = -uv.y;
-        x[0] = uv.y;
+        C = -uv.y();
+        x[0] = uv.y();
         PlanarFace.solveQuadraticUnitInterval(A, B, C, x);
-        uv.y = x[0]!;
+        uv.setY(x[0]!);
     }
 
     // Area preserving mapping: uniform parameters to point, point to uniform
@@ -537,7 +537,7 @@ export class PlanarFace extends FundamentalEntity {
         if (this.jacobianPresent) {
             this.uniformToBiLinear(uv);
         }
-        return this.pointAt(uv.x, uv.y);
+        return this.pointAt(uv.x(), uv.y());
     }
 
     public uniformParameters(point: Vector3Dd, uv: Vector2Dd): boolean {

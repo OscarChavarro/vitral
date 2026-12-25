@@ -15,19 +15,19 @@ export class ToneMappingContext {
     private static readonly DEFAULT_TM_C_MAXIMUM = 50.0;
 
     // Fixed radiance rescaling before tone mapping
-    public brightnessAdjust = 0.0; // Brightness adjustment factor
-    public powBrightnessAdjust = 0.0; // pow(2, brightnessAdjust)
+    private brightnessAdjust = 0.0; // Brightness adjustment factor
+    private powBrightnessAdjust = 0.0; // pow(2, brightnessAdjust)
 
     // Variable / non-linear radiance rescaling parameters
-    public staticAdaptationMethod: ToneMapAdaptationMethod = ToneMapAdaptationMethod.TMA_NONE;
-    public realWorldAdaptionLuminance = 0.0;
-    public referenceLuminance = 0.0; // Of the lightness operator (cd/m^2), estimated when the scene is built
-    public maximumDisplayLuminance = 0.0;
-    public maximumDisplayContrast = 0.0;
+    private staticAdaptationMethod: ToneMapAdaptationMethod = ToneMapAdaptationMethod.TMA_NONE;
+    private realWorldAdaptionLuminance = 0.0;
+    private referenceLuminance = 0.0; // Of the lightness operator (cd/m^2), estimated when the scene is built
+    private maximumDisplayLuminance = 0.0;
+    private maximumDisplayContrast = 0.0;
 
     // Display RGB mapping (corrects display non-linear response)
-    public gamma: ColorRgb = new ColorRgb(); // Gamma factors for red, green, blue
-    public gammaTab: number[][] = [
+    private gamma: ColorRgb = new ColorRgb(); // Gamma factors for red, green, blue
+    private readonly gammaTab: number[][] = [
         new Array<number>(ToneMappingContext.GAMMA_TABLE_SIZE).fill(0.0),
         new Array<number>(ToneMappingContext.GAMMA_TABLE_SIZE).fill(0.0),
         new Array<number>(ToneMappingContext.GAMMA_TABLE_SIZE).fill(0.0),
@@ -62,5 +62,77 @@ export class ToneMappingContext {
     }
     public setColorSpace(inColorSpace: Cie): void {
         this.colorSpace = inColorSpace;
+    }
+
+    public getBrightnessAdjust(): number {
+        return this.brightnessAdjust;
+    }
+
+    public setBrightnessAdjust(value: number): void {
+        this.brightnessAdjust = value;
+    }
+
+    public getPowBrightnessAdjust(): number {
+        return this.powBrightnessAdjust;
+    }
+
+    public setPowBrightnessAdjust(value: number): void {
+        this.powBrightnessAdjust = value;
+    }
+
+    public getStaticAdaptationMethod(): ToneMapAdaptationMethod {
+        return this.staticAdaptationMethod;
+    }
+
+    public setStaticAdaptationMethod(value: ToneMapAdaptationMethod): void {
+        this.staticAdaptationMethod = value;
+    }
+
+    public getRealWorldAdaptionLuminance(): number {
+        return this.realWorldAdaptionLuminance;
+    }
+
+    public setRealWorldAdaptionLuminance(value: number): void {
+        this.realWorldAdaptionLuminance = value;
+    }
+
+    public getReferenceLuminance(): number {
+        return this.referenceLuminance;
+    }
+
+    public setReferenceLuminance(value: number): void {
+        this.referenceLuminance = value;
+    }
+
+    public getMaximumDisplayLuminance(): number {
+        return this.maximumDisplayLuminance;
+    }
+
+    public setMaximumDisplayLuminance(value: number): void {
+        this.maximumDisplayLuminance = value;
+    }
+
+    public getMaximumDisplayContrast(): number {
+        return this.maximumDisplayContrast;
+    }
+
+    public setMaximumDisplayContrast(value: number): void {
+        this.maximumDisplayContrast = value;
+    }
+
+    public getGamma(): ColorRgb {
+        return this.gamma;
+    }
+
+    public setGamma(value: ColorRgb): void {
+        this.gamma = value;
+    }
+
+    public getGammaTab(channel: number, index: number): number {
+        return this.gammaTab[channel]![index]!;
+    }
+
+    public setGammaTab(channel: number, index: number, value: number): void {
+        this.gammaTab[channel]![index] = value;
     }
 }

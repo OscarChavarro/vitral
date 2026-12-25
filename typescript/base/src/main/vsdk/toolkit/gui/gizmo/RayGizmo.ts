@@ -24,11 +24,11 @@ that the two lists match in length and then copies them into unmodifiable
 lists.
 */
 export class RaySnapshot {
-    public readonly rays: readonly Ray[];
-    public readonly intersections: readonly (Intersection | null)[];
+    private readonly rays: readonly Ray[];
+    private readonly intersections: readonly (Intersection | null)[];
 
     public constructor(
-        public readonly rotationAngleInRadians: number,
+        private readonly rotationAngleInRadians: number,
         rays: readonly Ray[],
         intersections: readonly (Intersection | null)[],
     ) {
@@ -39,6 +39,18 @@ export class RaySnapshot {
         }
         this.rays = Object.freeze([...rays]);
         this.intersections = Object.freeze([...intersections]);
+    }
+
+    public getRays(): readonly Ray[] {
+        return this.rays;
+    }
+
+    public getIntersections(): readonly (Intersection | null)[] {
+        return this.intersections;
+    }
+
+    public getRotationAngleInRadians(): number {
+        return this.rotationAngleInRadians;
     }
 }
 
@@ -57,10 +69,22 @@ export class RollIndicatorMesh {
     @param uvs 3 texture coordinates, 2 floats each
     */
     public constructor(
-        public readonly positions: Float32Array,
-        public readonly normals: Float32Array,
-        public readonly uvs: Float32Array,
+        private readonly positions: Float32Array,
+        private readonly normals: Float32Array,
+        private readonly uvs: Float32Array,
     ) {}
+
+    public getPositions(): Float32Array {
+        return this.positions;
+    }
+
+    public getNormals(): Float32Array {
+        return this.normals;
+    }
+
+    public getUvs(): Float32Array {
+        return this.uvs;
+    }
 }
 
 /**
@@ -291,12 +315,12 @@ export class RayGizmo extends Gizmo {
         if (snap === null) {
             return null;
         }
-        if (snap.rays.length !== 0) {
-            const primary: Ray = snap.rays[0]!;
+        if (snap.getRays().length !== 0) {
+            const primary: Ray = snap.getRays()[0]!;
             this.applyTransform(primary.getOrigin(), primary.getDirection());
             this.syncInputGizmo(primary.getOrigin(), primary.getDirection());
         }
-        this.currentRotationAngleInRadians = snap.rotationAngleInRadians;
+        this.currentRotationAngleInRadians = snap.getRotationAngleInRadians();
         this.currentSnapshot = snap;
         return snap;
     }
@@ -336,7 +360,7 @@ export class RayGizmo extends Gizmo {
         const arrowTotalLength: number = RayGizmo.ARROW_BASE_LENGTH + RayGizmo.ARROW_HEAD_LENGTH;
         const thicknessScale = RayGizmo.calculateViewThicknessScale(camera);
 
-        if (this.currentSnapshot === null || this.currentSnapshot.rays.length === 0) {
+        if (this.currentSnapshot === null || this.currentSnapshot.getRays().length === 0) {
             scene.addBody(
                 this.buildRayBody(
                     new Ray(this.currentPosition, this.currentDirection),
@@ -353,8 +377,8 @@ export class RayGizmo extends Gizmo {
         const normalColors: ColorRgb[] = this.normalRayColors;
 
         // Source ray (index 0)
-        const sourceRay: Ray = this.currentSnapshot.rays[0]!;
-        const sourceIntersection: Intersection | null = this.currentSnapshot.intersections[0]!;
+        const sourceRay: Ray = this.currentSnapshot.getRays()[0]!;
+        const sourceIntersection: Intersection | null = this.currentSnapshot.getIntersections()[0]!;
         const sourceLength =
             sourceIntersection === null
                 ? RayGizmo.calculateMissingRayLength(camera, sourceRay.getOrigin())
@@ -390,9 +414,9 @@ export class RayGizmo extends Gizmo {
         }
 
         // Reflection bounces (index 1+)
-        for (let i = 1; i < this.currentSnapshot.rays.length; i++) {
-            const reflRay: Ray = this.currentSnapshot.rays[i]!;
-            const reflIntersection: Intersection | null = this.currentSnapshot.intersections[i]!;
+        for (let i = 1; i < this.currentSnapshot.getRays().length; i++) {
+            const reflRay: Ray = this.currentSnapshot.getRays()[i]!;
+            const reflIntersection: Intersection | null = this.currentSnapshot.getIntersections()[i]!;
             const reflColor: ColorRgb = this.reflectedRayColors[(i - 1) % this.reflectedRayColors.length]!;
             const reflectedLength =
                 reflIntersection === null

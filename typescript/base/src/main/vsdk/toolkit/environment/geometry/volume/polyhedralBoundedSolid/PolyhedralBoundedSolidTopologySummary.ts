@@ -149,8 +149,8 @@ export class PolyhedralBoundedSolidTopologySummary {
         let invalidAdjacencies = 0;
         for (i = 0; i < this.edgeCount; i++) {
             const edge = solid.getEdgesList().get(i)!;
-            const leftFace = PolyhedralBoundedSolidTopologySummary.faceOf(edge.leftHalf);
-            const rightFace = PolyhedralBoundedSolidTopologySummary.faceOf(edge.rightHalf);
+            const leftFace = PolyhedralBoundedSolidTopologySummary.faceOf(edge.getLeftHalf());
+            const rightFace = PolyhedralBoundedSolidTopologySummary.faceOf(edge.getRightHalf());
             const leftIndex = leftFace === null ? undefined : faceIndexes.get(leftFace);
             const rightIndex = rightFace === null ? undefined : faceIndexes.get(rightFace);
             if (leftIndex === undefined || rightIndex === undefined) {
@@ -199,15 +199,15 @@ export class PolyhedralBoundedSolidTopologySummary {
             let closed = true;
 
             for (const face of faces) {
-                adjustedFaceTerm += 2 - face.boundariesList.size();
+                adjustedFaceTerm += 2 - face.getBoundariesList().size();
                 PolyhedralBoundedSolidTopologySummary.collectFaceVertices(face, shellVertices);
             }
             totalAdjustedFaceTerm += adjustedFaceTerm;
 
             for (i = 0; i < solid.getEdgesList().size(); i++) {
                 const edge = solid.getEdgesList().get(i)!;
-                const leftFace = PolyhedralBoundedSolidTopologySummary.faceOf(edge.leftHalf);
-                const rightFace = PolyhedralBoundedSolidTopologySummary.faceOf(edge.rightHalf);
+                const leftFace = PolyhedralBoundedSolidTopologySummary.faceOf(edge.getLeftHalf());
+                const rightFace = PolyhedralBoundedSolidTopologySummary.faceOf(edge.getRightHalf());
                 const touchesShell =
                     (leftFace !== null && faceSet.has(leftFace)) || (rightFace !== null && faceSet.has(rightFace));
                 if (!touchesShell) {
@@ -217,8 +217,8 @@ export class PolyhedralBoundedSolidTopologySummary {
                 if (leftFace === null || rightFace === null || !faceSet.has(leftFace) || !faceSet.has(rightFace)) {
                     closed = false;
                 }
-                PolyhedralBoundedSolidTopologySummary.collectVertex(edge.leftHalf, shellVertices);
-                PolyhedralBoundedSolidTopologySummary.collectVertex(edge.rightHalf, shellVertices);
+                PolyhedralBoundedSolidTopologySummary.collectVertex(edge.getLeftHalf(), shellVertices);
+                PolyhedralBoundedSolidTopologySummary.collectVertex(edge.getRightHalf(), shellVertices);
             }
 
             const chi = shellVertices.size - shellEdges.size + adjustedFaceTerm;
@@ -302,18 +302,18 @@ export class PolyhedralBoundedSolidTopologySummary {
     }
 
     private static faceOf(halfEdge: _PolyhedralBoundedSolidHalfEdge | null): _PolyhedralBoundedSolidFace | null {
-        if (halfEdge === null || halfEdge.parentLoop === null) {
+        if (halfEdge === null || halfEdge.getParentLoop() === null) {
             return null;
         }
-        return halfEdge.parentLoop.parentFace;
+        return halfEdge.getParentLoop().getParentFace();
     }
 
     private static collectVertex(
         halfEdge: _PolyhedralBoundedSolidHalfEdge | null,
         vertices: Set<_PolyhedralBoundedSolidVertex>,
     ): void {
-        if (halfEdge !== null && halfEdge.startingVertex !== null) {
-            vertices.add(halfEdge.startingVertex);
+        if (halfEdge !== null && halfEdge.getStartingVertex() !== null) {
+            vertices.add(halfEdge.getStartingVertex());
         }
     }
 
@@ -323,10 +323,10 @@ export class PolyhedralBoundedSolidTopologySummary {
     ): void {
         let i: number;
         let j: number;
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            for (j = 0; j < face.boundariesList.get(i)!.halfEdgesList.size(); j++) {
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            for (j = 0; j < face.getBoundariesList().get(i)!.getHalfEdgesList().size(); j++) {
                 PolyhedralBoundedSolidTopologySummary.collectVertex(
-                    face.boundariesList.get(i)!.halfEdgesList.get(j),
+                    face.getBoundariesList().get(i)!.getHalfEdgesList().get(j),
                     vertices,
                 );
             }

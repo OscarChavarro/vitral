@@ -171,19 +171,19 @@ export class WeilerAthertonPolygonClipper {
         let maxY = 0;
         const polygons = [a, b];
         for (let p = 0; p < 2; ++p) {
-            for (let i = 0; i < polygons[p]!.loops.length; ++i) {
-                const loop = polygons[p]!.loops[i]!;
-                for (let j = 0; j < loop.vertices.length; ++j) {
-                    const v = loop.vertices[j]!;
+            for (let i = 0; i < polygons[p]!.getLoops().length; ++i) {
+                const loop = polygons[p]!.getLoops()[i]!;
+                for (let j = 0; j < loop.getVertices().length; ++j) {
+                    const v = loop.getVertices()[j]!;
                     if (!found) {
-                        minX = maxX = v.x;
-                        minY = maxY = v.y;
+                        minX = maxX = v.getX();
+                        minY = maxY = v.getY();
                         found = true;
                     } else {
-                        if (v.x < minX) minX = v.x;
-                        if (v.x > maxX) maxX = v.x;
-                        if (v.y < minY) minY = v.y;
-                        if (v.y > maxY) maxY = v.y;
+                        if (v.getX() < minX) minX = v.getX();
+                        if (v.getX() > maxX) maxX = v.getX();
+                        if (v.getY() < minY) minY = v.getY();
+                        if (v.getY() > maxY) maxY = v.getY();
                     }
                 }
             }
@@ -223,7 +223,7 @@ export class WeilerAthertonPolygonClipper {
     }
 
     private static resetOutputPolygon(polygon: Polygon2D): void {
-        polygon.loops.length = 0;
+        polygon.getLoops().length = 0;
         polygon.nextLoop();
     }
 
@@ -264,14 +264,14 @@ export class WeilerAthertonPolygonClipper {
      * nodes an even number of times, which are not in the result.
      */
     private addOperand(polygon: Polygon2D, operand: number): void {
-        for (let i = 0; i < polygon.loops.length; i++) {
-            const contour = polygon.loops[i]!;
+        for (let i = 0; i < polygon.getLoops().length; i++) {
+            const contour = polygon.getLoops()[i]!;
             const nodes: number[] = [];
-            for (let j = 0; j < contour.vertices.length; j++) {
-                const v = contour.vertices[j]!;
-                let node = this.nodeAt(v.x, v.y, -1);
+            for (let j = 0; j < contour.getVertices().length; j++) {
+                const v = contour.getVertices()[j]!;
+                let node = this.nodeAt(v.getX(), v.getY(), -1);
                 if (node < 0) {
-                    node = this.addNode(v.x, v.y, v.color.r(), v.color.g(), v.color.b(), 0);
+                    node = this.addNode(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b(), 0);
                 }
                 this.nodeVertexOf[node] = this.nodeVertexOf[node]! | (1 << operand);
                 if (nodes.length === 0 || nodes[nodes.length - 1] !== node) {
@@ -976,8 +976,8 @@ export class WeilerAthertonPolygonClipper {
             const subjectNode = subjectNodes[i] ?? null;
             const clipNode = clipNodes[i] ?? null;
             if (subjectNode !== null && clipNode !== null) {
-                subjectNode.data.pairNode = clipNode;
-                clipNode.data.pairNode = subjectNode;
+                subjectNode.getData()!.setPairNode(clipNode);
+                clipNode.getData()!.setPairNode(subjectNode);
             }
         }
     }
@@ -993,7 +993,7 @@ export class WeilerAthertonPolygonClipper {
             if (this.loopOperand[i] !== operand) continue;
             if (!first) polygon.nextLoop();
             first = false;
-            const contour = polygon.loops[polygon.loops.length - 1]!;
+            const contour = polygon.getLoops()[polygon.getLoops().length - 1]!;
             const nodes = this.loopNodes[i]!;
             for (let j = 0; j < nodes.length; j++) {
                 const node = nodes[j]!;
@@ -1005,20 +1005,20 @@ export class WeilerAthertonPolygonClipper {
                     this.nodeB[node]!,
                 );
             }
-            contour.isHole = this.loopArea(nodes) < 0;
-            let listNode = contour.vertices.getHead()!;
+            contour.setHole(this.loopArea(nodes) < 0);
+            let listNode = contour.getVertices().getHead()!;
             for (let j = 0; j < nodes.length; j++) {
                 const node = nodes[j]!;
                 if ((this.nodeVertexOf[node]! & (1 << operand)) === 0) {
-                    listNode.data.flags = WeilerAthertonPolygonClipper.INSERTED_CUT;
+                    listNode.getData()!.setFlags(WeilerAthertonPolygonClipper.INSERTED_CUT);
                 }
                 if (usedBy[node] === 3) {
-                    contour.isClipped = true;
+                    contour.setClipped(true);
                 }
                 if (firstNodes[node] === null) {
                     firstNodes[node] = listNode;
                 }
-                listNode = listNode.next;
+                listNode = listNode.getNext();
             }
         }
         return polygon;

@@ -106,7 +106,7 @@ function smallestBoundaryAngle(triangulation: PolygonTriangulation, edges: EdgeS
         const edge = edges.get(i);
         if (edges.isBoundary(edge)) {
             const vector = triangulation.getVertex(edge.end).subtract(triangulation.getVertex(edge.start));
-            const direction = Math.atan2(vector.y, vector.x);
+            const direction = Math.atan2(vector.y(), vector.x());
             directions[edge.start]!.push(direction);
             directions[edge.end]!.push(direction > 0.0 ? direction - pi : direction + pi);
         }
@@ -140,7 +140,8 @@ function checkCoverage(polygon: Polygon2D, triangulation: PolygonTriangulation, 
         // The centroid of a sliver may be rounded to the other side of an edge.
         areInside =
             areInside &&
-            (area < tolerance || PolygonMeasurer.contains(polygon, (a.x + b.x + c.x) / 3.0, (a.y + b.y + c.y) / 3.0));
+            (area < tolerance ||
+                PolygonMeasurer.contains(polygon, (a.x() + b.x() + c.x()) / 3.0, (a.y() + b.y() + c.y()) / 3.0));
     }
     expect
         .soft(Math.abs(expectedArea - totalArea), example + ": the triangles do not cover the polygon area")
@@ -155,12 +156,12 @@ function checkCoverage(polygon: Polygon2D, triangulation: PolygonTriangulation, 
 
 function preservesInputVertices(polygon: Polygon2D, triangulation: PolygonTriangulation): boolean {
     let index = 0;
-    for (const contour of polygon.loops) {
-        for (const vertex of contour.vertices) {
+    for (const contour of polygon.getLoops()) {
+        for (const vertex of contour.getVertices()) {
             if (
                 index >= triangulation.getVertexCount() ||
-                triangulation.getVertex(index).x !== vertex.x ||
-                triangulation.getVertex(index).y !== vertex.y
+                triangulation.getVertex(index).x() !== vertex.getX() ||
+                triangulation.getVertex(index).y() !== vertex.getY()
             ) {
                 return false;
             }
@@ -181,7 +182,7 @@ function checkTriangulation(polygon: Polygon2D, triangulation: PolygonTriangulat
 function angleAt(a: Vector2Dd, b: Vector2Dd, c: Vector2Dd): number {
     const u = b.subtract(a);
     const v = c.subtract(a);
-    return JavaMath.toDegrees(Math.atan2(JavaMath.abs(u.x * v.y - u.y * v.x), u.x * v.x + u.y * v.y));
+    return JavaMath.toDegrees(Math.atan2(JavaMath.abs(u.x() * v.y() - u.y() * v.x()), u.x() * v.x() + u.y() * v.y()));
 }
 
 function smallestAngle(triangulation: PolygonTriangulation): number {
@@ -211,7 +212,7 @@ function meanRegularity(triangulation: PolygonTriangulation): number {
             const edge = triangulation
                 .getTriangleVertex(triangle, (i + 1) % 3)
                 .subtract(triangulation.getTriangleVertex(triangle, i));
-            sumOfSquaredEdges += edge.x * edge.x + edge.y * edge.y;
+            sumOfSquaredEdges += edge.x() * edge.x() + edge.y() * edge.y();
         }
         sum += (4.0 * JavaMath.sqrt(3.0) * triangulation.computeSignedArea(triangle)) / sumOfSquaredEdges;
     }
@@ -310,7 +311,7 @@ async function checkAllPolygons(
 
 // Signed area of the parallelogram of a, b and c.
 function cross(a: Vector2Dd, b: Vector2Dd, c: Vector2Dd): number {
-    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    return (b.x() - a.x()) * (c.y() - a.y()) - (b.y() - a.y()) * (c.x() - a.x());
 }
 
 function isOnSegment(point: Vector2Dd, start: Vector2Dd, end: Vector2Dd, tolerance: number): boolean {
@@ -320,7 +321,7 @@ function isOnSegment(point: Vector2Dd, start: Vector2Dd, end: Vector2Dd, toleran
         return point.subtract(start).length() <= tolerance;
     }
     const offset = point.subtract(start);
-    const along = (offset.x * direction.x + offset.y * direction.y) / length;
+    const along = (offset.x() * direction.x() + offset.y() * direction.y()) / length;
     return (
         JavaMath.abs(cross(start, end, point)) / length <= tolerance &&
         along >= -tolerance &&
@@ -329,12 +330,12 @@ function isOnSegment(point: Vector2Dd, start: Vector2Dd, end: Vector2Dd, toleran
 }
 
 function isOnBoundary(polygon: Polygon2D, point: Vector2Dd, tolerance: number): boolean {
-    for (const contour of polygon.loops) {
-        const loop = contour.vertices;
+    for (const contour of polygon.getLoops()) {
+        const loop = contour.getVertices();
         for (let j = 0; j < loop.length; ++j) {
             const a = loop[j]!;
             const b = loop[(j + 1) % loop.length]!;
-            if (isOnSegment(point, new Vector2Dd(a.x, a.y), new Vector2Dd(b.x, b.y), tolerance)) {
+            if (isOnSegment(point, new Vector2Dd(a.getX(), a.getY()), new Vector2Dd(b.getX(), b.getY()), tolerance)) {
                 return true;
             }
         }
@@ -343,7 +344,7 @@ function isOnBoundary(polygon: Polygon2D, point: Vector2Dd, tolerance: number): 
 }
 
 function isInClosedDomain(polygon: Polygon2D, point: Vector2Dd, tolerance: number): boolean {
-    return PolygonMeasurer.contains(polygon, point.x, point.y) || isOnBoundary(polygon, point, tolerance);
+    return PolygonMeasurer.contains(polygon, point.x(), point.y()) || isOnBoundary(polygon, point, tolerance);
 }
 
 // Length of the parts of the segment in the polygon or on its boundary: the segment is cut where
@@ -352,11 +353,11 @@ function lengthInDomain(polygon: Polygon2D, start: Vector2Dd, end: Vector2Dd, to
     const cuts: number[] = [];
     cuts.push(0.0);
     cuts.push(1.0);
-    for (const contour of polygon.loops) {
-        const loop = contour.vertices;
+    for (const contour of polygon.getLoops()) {
+        const loop = contour.getVertices();
         for (let j = 0; j < loop.length; ++j) {
-            const a = new Vector2Dd(loop[j]!.x, loop[j]!.y);
-            const b = new Vector2Dd(loop[(j + 1) % loop.length]!.x, loop[(j + 1) % loop.length]!.y);
+            const a = new Vector2Dd(loop[j]!.getX(), loop[j]!.getY());
+            const b = new Vector2Dd(loop[(j + 1) % loop.length]!.getX(), loop[(j + 1) % loop.length]!.getY());
             const denominator = cross(new Vector2Dd(), end.subtract(start), b.subtract(a));
             if (denominator !== 0.0) {
                 const t = cross(new Vector2Dd(), a.subtract(start), b.subtract(a)) / denominator;
@@ -371,7 +372,10 @@ function lengthInDomain(polygon: Polygon2D, start: Vector2Dd, end: Vector2Dd, to
     let inside = 0.0;
     for (let i = 0; i + 1 < cuts.length; ++i) {
         const middle = (cuts[i]! + cuts[i + 1]!) / 2.0;
-        const point = new Vector2Dd(start.x + middle * (end.x - start.x), start.y + middle * (end.y - start.y));
+        const point = new Vector2Dd(
+            start.x() + middle * (end.x() - start.x()),
+            start.y() + middle * (end.y() - start.y()),
+        );
         if (isInClosedDomain(polygon, point, tolerance)) {
             inside += (cuts[i + 1]! - cuts[i]!) * length;
         }
@@ -405,7 +409,8 @@ function checkConstraintVertex(
         expect(vertex, example + ": a constraint vertex in the polygon has no index").toBeGreaterThanOrEqual(0);
         expect
             .soft(
-                triangulation.getVertex(vertex).x === position.x && triangulation.getVertex(vertex).y === position.y,
+                triangulation.getVertex(vertex).x() === position.x() &&
+                    triangulation.getVertex(vertex).y() === position.y(),
                 example + ": a constraint vertex has moved",
             )
             .toBe(true);
@@ -504,7 +509,7 @@ function checkConstraints(
             )
             .toBeLessThanOrEqual(1e3 * tolerance);
 
-        if (start.x === end.x && start.y === end.y) {
+        if (start.x() === end.x() && start.y() === end.y()) {
             continue;
         }
         for (let triangle = 0; triangle < triangulation.getTriangleCount(); ++triangle) {
@@ -561,12 +566,12 @@ function checkLocallyDelaunay(
             const pc = triangulation.getVertex(triangulation.getTriangleVertexIndex(triangle, (corner + 2) % 3));
             const pd = triangulation.getVertex(opposite.get(new TriangulationEdge(b, a))!);
             // In-circle determinant, relative to the size of the triangles
-            const adx = pa.x - pd.x;
-            const ady = pa.y - pd.y;
-            const bdx = pb.x - pd.x;
-            const bdy = pb.y - pd.y;
-            const cdx = pc.x - pd.x;
-            const cdy = pc.y - pd.y;
+            const adx = pa.x() - pd.x();
+            const ady = pa.y() - pd.y();
+            const bdx = pb.x() - pd.x();
+            const bdy = pb.y() - pd.y();
+            const cdx = pc.x() - pd.x();
+            const cdy = pc.y() - pd.y();
             const determinant =
                 (adx * adx + ady * ady) * (bdx * cdy - cdx * bdy) -
                 (bdx * bdx + bdy * bdy) * (adx * cdy - cdx * ady) +
@@ -600,7 +605,7 @@ function smallestInputAngle(triangulation: PolygonTriangulation): number {
                 edges.add(new TriangulationEdge(JavaMath.min(a, b), JavaMath.max(a, b)))
             ) {
                 const vector = triangulation.getVertex(b).subtract(triangulation.getVertex(a));
-                const direction = Math.atan2(vector.y, vector.x);
+                const direction = Math.atan2(vector.y(), vector.x());
                 directions[a]!.push(direction);
                 directions[b]!.push(direction > 0.0 ? direction - pi : direction + pi);
             }
@@ -690,8 +695,8 @@ async function checkEmptyConstraints(triangulator: PolygonTriangulator, exclusio
         for (let j = 0; j < expected.getVertexCount(); ++j) {
             expect
                 .soft(
-                    expected.getVertex(j).x === result.getVertex(j).x &&
-                        expected.getVertex(j).y === result.getVertex(j).y,
+                    expected.getVertex(j).x() === result.getVertex(j).x() &&
+                        expected.getVertex(j).y() === result.getVertex(j).y(),
                     name,
                 )
                 .toBe(true);

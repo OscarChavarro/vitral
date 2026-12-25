@@ -3,8 +3,8 @@ import { WebGLColoredPrimitiveRenderer } from "../../../render/webgl/WebGLColore
 
 /** The selected triangles and their edges, in world coordinates: three and two vertices of x, y, z each. */
 export interface ViewerSelectionPrimitives {
-    readonly triangles: Float32Array;
-    readonly edges: Float32Array;
+    getTriangles(): Float32Array;
+    getEdges(): Float32Array;
 }
 
 /**
@@ -107,10 +107,16 @@ export class WebGLViewerSelectionRenderer {
             gl,
             mvp,
             gl.TRIANGLES,
-            geometry.triangles,
-            self.colors(geometry.triangles, fill),
+            geometry.getTriangles(),
+            self.colors(geometry.getTriangles(), fill),
         );
-        await WebGLColoredPrimitiveRenderer.draw(gl, mvp, gl.LINES, geometry.edges, self.colors(geometry.edges, edge));
+        await WebGLColoredPrimitiveRenderer.draw(
+            gl,
+            mvp,
+            gl.LINES,
+            geometry.getEdges(),
+            self.colors(geometry.getEdges(), edge),
+        );
     }
 
     private static colors(positions: Float32Array, color: readonly number[]): Float32Array {

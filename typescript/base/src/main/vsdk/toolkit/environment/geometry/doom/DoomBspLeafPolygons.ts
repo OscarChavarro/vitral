@@ -122,7 +122,7 @@ export class DoomBspLeafPolygons {
         const distances = new ArrayList<number>();
         for (let i = 0; i < polygon.size(); i++) {
             const relative = polygon.get(i).subtract(origin);
-            const distance = (direction.x * relative.y - direction.y * relative.x) / length;
+            const distance = (direction.x() * relative.y() - direction.y() * relative.x()) / length;
             distances.add(Math.abs(distance) < DoomBspLeafPolygons.ON_LINE ? 0.0 : distance);
         }
         for (let i = 0; i < polygon.size(); i++) {

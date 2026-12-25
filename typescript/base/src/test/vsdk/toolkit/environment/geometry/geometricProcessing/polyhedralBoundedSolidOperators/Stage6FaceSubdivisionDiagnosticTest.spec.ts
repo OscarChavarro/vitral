@@ -55,11 +55,13 @@ describe("Stage6FaceSubdivisionDiagnosticTest", () => {
         if (face.getContainingPlane() === null) {
             return Number.NaN;
         }
-        for (li = 0; li < face.boundariesList.size(); li++) {
-            const loop = face.boundariesList.get(li)!;
-            for (k = 0; k < loop.halfEdgesList.size(); k++) {
+        for (li = 0; li < face.getBoundariesList().size(); li++) {
+            const loop = face.getBoundariesList().get(li)!;
+            for (k = 0; k < loop.getHalfEdgesList().size(); k++) {
                 const d = Math.abs(
-                    face.getContainingPlane()!.pointDistance(loop.halfEdgesList.get(k)!.startingVertex.position),
+                    face
+                        .getContainingPlane()!
+                        .pointDistance(loop.getHalfEdgesList().get(k)!.getStartingVertex().getPosition()),
                 );
                 if (d > worst) {
                     worst = d;
@@ -70,17 +72,17 @@ describe("Stage6FaceSubdivisionDiagnosticTest", () => {
     }
 
     function faceCentroidCylindrical(face: _PolyhedralBoundedSolidFace): number[] {
-        const outer = face.boundariesList.get(0)!;
+        const outer = face.getBoundariesList().get(0)!;
         let cx = 0.0;
         let cy = 0.0;
         let cz = 0.0;
-        const n = outer.halfEdgesList.size();
+        const n = outer.getHalfEdgesList().size();
         let k: number;
 
         for (k = 0; k < n; k++) {
-            cx += outer.halfEdgesList.get(k)!.startingVertex.position.x();
-            cy += outer.halfEdgesList.get(k)!.startingVertex.position.y();
-            cz += outer.halfEdgesList.get(k)!.startingVertex.position.z();
+            cx += outer.getHalfEdgesList().get(k)!.getStartingVertex().getPosition().x();
+            cy += outer.getHalfEdgesList().get(k)!.getStartingVertex().getPosition().y();
+            cz += outer.getHalfEdgesList().get(k)!.getStartingVertex().getPosition().z();
         }
         cx /= n;
         cy /= n;
@@ -99,9 +101,9 @@ describe("Stage6FaceSubdivisionDiagnosticTest", () => {
         let vi: number;
 
         for (vi = 0; vi < solid.getVerticesList().size(); vi++) {
-            const x = solid.getVerticesList().get(vi)!.position.x();
-            const y = solid.getVerticesList().get(vi)!.position.y();
-            const z = solid.getVerticesList().get(vi)!.position.z();
+            const x = solid.getVerticesList().get(vi)!.getPosition().x();
+            const y = solid.getVerticesList().get(vi)!.getPosition().y();
+            const z = solid.getVerticesList().get(vi)!.getPosition().z();
             const az = JavaMath.toDegrees(Math.atan2(y, x));
             const r = Math.sqrt(x * x + y * y);
 
@@ -148,7 +150,7 @@ describe("Stage6FaceSubdivisionDiagnosticTest", () => {
                 console.log(
                     tag +
                         " f" +
-                        face.id +
+                        face.getId() +
                         " residual=" +
                         scientific(residual, 3) +
                         " planar=" +
@@ -160,7 +162,7 @@ describe("Stage6FaceSubdivisionDiagnosticTest", () => {
                         " r=" +
                         fixed(c[2]!, 6, 3) +
                         " n=" +
-                        face.boundariesList.get(0)!.halfEdgesList.size(),
+                        face.getBoundariesList().get(0)!.getHalfEdgesList().size(),
                 );
             }
         }
@@ -176,8 +178,8 @@ describe("Stage6FaceSubdivisionDiagnosticTest", () => {
 
         for (fi = 0; fi < result.getPolygonsList().size(); fi++) {
             const face = result.getPolygonsList().get(fi)!;
-            const outer = face.boundariesList.get(0)!;
-            if (outer.halfEdgesList.size() !== 3) {
+            const outer = face.getBoundariesList().get(0)!;
+            if (outer.getHalfEdgesList().size() !== 3) {
                 continue;
             }
 
@@ -187,9 +189,9 @@ describe("Stage6FaceSubdivisionDiagnosticTest", () => {
             let k: number;
 
             for (k = 0; k < 3; k++) {
-                cx += outer.halfEdgesList.get(k)!.startingVertex.position.x();
-                cy += outer.halfEdgesList.get(k)!.startingVertex.position.y();
-                cz += outer.halfEdgesList.get(k)!.startingVertex.position.z();
+                cx += outer.getHalfEdgesList().get(k)!.getStartingVertex().getPosition().x();
+                cy += outer.getHalfEdgesList().get(k)!.getStartingVertex().getPosition().y();
+                cz += outer.getHalfEdgesList().get(k)!.getStartingVertex().getPosition().z();
             }
             cx /= 3.0;
             cy /= 3.0;
@@ -201,7 +203,7 @@ describe("Stage6FaceSubdivisionDiagnosticTest", () => {
             console.log(
                 tag +
                     " tri f" +
-                    face.id +
+                    face.getId() +
                     " az=" +
                     fixed(azimuthDeg, 7, 1) +
                     " z=" +
@@ -236,16 +238,23 @@ describe("Stage6FaceSubdivisionDiagnosticTest", () => {
 
         for (fi = 0; fi < result.getPolygonsList().size(); fi++) {
             const face = result.getPolygonsList().get(fi)!;
-            const outer = face.boundariesList.get(0)!;
-            const size = outer.halfEdgesList.size();
+            const outer = face.getBoundariesList().get(0)!;
+            const size = outer.getHalfEdgesList().size();
             histogram.set(size, (histogram.get(size) ?? 0) + 1);
             const planar = PolyhedralBoundedSolidGeometricValidator.validateFaceIsPlanar(face);
             if (!planar) {
                 nonPlanarCount++;
             }
-            if (size >= 8 || face.boundariesList.size() > 1) {
+            if (size >= 8 || face.getBoundariesList().size() > 1) {
                 bigFaces.push(
-                    "f" + face.id + ":n=" + size + ":loops=" + face.boundariesList.size() + ":planar=" + planar,
+                    "f" +
+                        face.getId() +
+                        ":n=" +
+                        size +
+                        ":loops=" +
+                        face.getBoundariesList().size() +
+                        ":planar=" +
+                        planar,
                 );
             }
         }

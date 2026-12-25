@@ -172,23 +172,23 @@ export class GalerkinSolver {
     */
     private initializeFace(faceIndex: number): void {
         const element = this.state.topLevelElement(faceIndex);
-        const shooting = this.state.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL;
-        if (this.state.useConstantRadiance !== 0) {
+        const shooting = this.state.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL;
+        if (this.state.getUseConstantRadiance() !== 0) {
             if (shooting) {
-                element.getUnShotRadiance()![0]!.subtract(element.getRadiance()[0]!, this.state.constantRadiance);
+                element.getUnShotRadiance()![0]!.subtract(element.getRadiance()[0]!, this.state.getConstantRadiance());
             }
         } else {
             const ed = element.getEd();
-            element.getRadiance()[0]!.set(ed.red, ed.green, ed.blue);
+            element.getRadiance()[0]!.set(ed.getRed(), ed.getGreen(), ed.getBlue());
             if (shooting) {
                 const radiance = element.getRadiance()[0]!;
-                element.getUnShotRadiance()![0]!.set(radiance.red, radiance.green, radiance.blue);
+                element.getUnShotRadiance()![0]!.set(radiance.getRed(), radiance.getGreen(), radiance.getBlue());
             }
         }
 
-        if (this.state.importanceDriven !== 0) {
+        if (this.state.getImportanceDriven() !== 0) {
             const potential = this.state.getDirectPotentials()!.get(faceIndex);
-            switch (this.state.galerkinIterationMethod) {
+            switch (this.state.getGalerkinIterationMethod()) {
                 case GalerkinIterationMethod.GAUSS_SEIDEL:
                 case GalerkinIterationMethod.JACOBI:
                 case GalerkinIterationMethod.PARALLEL_JACOBI:
@@ -229,10 +229,10 @@ export class GalerkinSolver {
     }
 
     private destroyClusters(): void {
-        if (this.state.topCluster !== null) {
+        if (this.state.getTopCluster() !== null) {
             // The whole cluster hierarchy, the top cluster included (not its surface elements)
-            ClusterCreationStrategy.destroyClusterHierarchy(this.state.topCluster);
-            this.state.topCluster = null;
+            ClusterCreationStrategy.destroyClusterHierarchy(this.state.getTopCluster()!);
+            this.state.setTopCluster(null);
         }
         this.state.clearClusterElements();
     }
@@ -259,14 +259,14 @@ export class GalerkinSolver {
         }
 
         this.deleteGatheringStrategy();
-        if (this.state.clustered !== 0) {
+        if (this.state.getClustered() !== 0) {
             this.gatheringStrategy = new GatheringClusteredStrategy();
         } else {
             this.gatheringStrategy = new GatheringSimpleStrategy();
         }
 
-        this.state.iterationNumber = 0;
-        this.state.cpuSeconds = 0.0;
+        this.state.setIterationNumber(0);
+        this.state.setCpuSeconds(0.0);
 
         GalerkinElement.initializeBasis();
         this.state.prepareLinks();
@@ -274,11 +274,11 @@ export class GalerkinSolver {
         // C++ copies the values (ColorRgb assignment): the state's colours are its
         // own, the shooting iterations change the ambient radiance in place
         const averageRadiance = this.state.getRadiometry().getEstimatedAverageRadiance();
-        this.state.constantRadiance.set(averageRadiance.getR(), averageRadiance.getG(), averageRadiance.getB());
-        if (this.state.useConstantRadiance !== 0) {
-            this.state.ambientRadiance.clear();
+        this.state.getConstantRadiance().set(averageRadiance.getR(), averageRadiance.getG(), averageRadiance.getB());
+        if (this.state.getUseConstantRadiance() !== 0) {
+            this.state.getAmbientRadiance().clear();
         } else {
-            this.state.ambientRadiance.set(averageRadiance.getR(), averageRadiance.getG(), averageRadiance.getB());
+            this.state.getAmbientRadiance().set(averageRadiance.getR(), averageRadiance.getG(), averageRadiance.getB());
         }
 
         for (let k = 0; k < faces.getNumberOfOrderedFaces(); k++) {
@@ -292,21 +292,23 @@ export class GalerkinSolver {
         this.destroyClusters();
         this.buildWorlds();
         const geometries = this.state.getGeometries();
-        this.state.topCluster = ClusterCreationStrategy.createClusterHierarchy(
-            geometries !== null ? geometries.getClusterRoot() : -1,
-            this.state,
+        this.state.setTopCluster(
+            ClusterCreationStrategy.createClusterHierarchy(
+                geometries !== null ? geometries.getClusterRoot() : -1,
+                this.state,
+            ),
         );
 
         // A scratch software renderer for the operations on clusters
-        if (this.state.clusteringStrategy === GalerkinClusteringStrategy.Z_VISIBILITY) {
+        if (this.state.getClusteringStrategy() === GalerkinClusteringStrategy.Z_VISIBILITY) {
             ScratchVisibilityStrategy.scratchInit(this.state);
         }
     }
 
     private updateCpuSeconds(): void {
         const t = System.nanoTime();
-        this.state.cpuSeconds += (t - this.state.lastClock) / 1000000000.0;
-        this.state.lastClock = t;
+        this.state.setCpuSeconds(this.state.getCpuSeconds() + (t - this.state.getLastClock()) / 1000000000.0);
+        this.state.setLastClock(t);
     }
 
     /**
@@ -315,16 +317,16 @@ export class GalerkinSolver {
     the previous iteration. Returns true when converged (or not initialized)
     */
     public doStep(directPotentialsUpdated: boolean, epsilon: number): boolean {
-        if (this.state.iterationNumber < 0 || this.gatheringStrategy === null) {
+        if (this.state.getIterationNumber() < 0 || this.gatheringStrategy === null) {
             Logger.reportMessage("GalerkinSolver", Logger.ERROR, "doStep", "solver not initialized");
             return true; // Done, don't continue!
         }
 
-        this.state.iterationNumber++;
-        this.state.lastClock = System.nanoTime();
+        this.state.setIterationNumber(this.state.getIterationNumber() + 1);
+        this.state.setLastClock(System.nanoTime());
 
         let done = true;
-        switch (this.state.galerkinIterationMethod) {
+        switch (this.state.getGalerkinIterationMethod()) {
             case GalerkinIterationMethod.JACOBI:
             case GalerkinIterationMethod.PARALLEL_JACOBI:
             case GalerkinIterationMethod.GAUSS_SEIDEL:
@@ -343,7 +345,7 @@ export class GalerkinSolver {
 
     /** Ends the solve: the clusters go, the top-level elements stay */
     public terminate(): void {
-        if (this.state.clusteringStrategy === GalerkinClusteringStrategy.Z_VISIBILITY) {
+        if (this.state.getClusteringStrategy() === GalerkinClusteringStrategy.Z_VISIBILITY) {
             ScratchVisibilityStrategy.scratchTerminate(this.state);
         }
         this.destroyClusters();
@@ -359,7 +361,7 @@ export class GalerkinSolver {
     top-level elements, and the bindings
     */
     public destroy(): void {
-        if (this.state.clusteringStrategy === GalerkinClusteringStrategy.Z_VISIBILITY) {
+        if (this.state.getClusteringStrategy() === GalerkinClusteringStrategy.Z_VISIBILITY) {
             ScratchVisibilityStrategy.scratchTerminate(this.state);
         }
         this.destroyClusters();
@@ -373,11 +375,11 @@ export class GalerkinSolver {
     }
 
     public getIterationNumber(): number {
-        return this.state.iterationNumber;
+        return this.state.getIterationNumber();
     }
 
     public getCpuSeconds(): number {
-        return this.state.cpuSeconds;
+        return this.state.getCpuSeconds();
     }
 
     /** Whether the last steps changed the radiance of the faces since the last acknowledgeRadianceChange */
@@ -399,29 +401,29 @@ export class GalerkinSolver {
 
     /** The top cluster of the cluster hierarchy, or null */
     public getTopCluster(): GalerkinElement | null {
-        return this.state.topCluster;
+        return this.state.getTopCluster();
     }
 
     /** The average radiance of a face */
     public getFaceRadiance(faceIndex: number): ColorRgb {
         const radiance = this.state.topLevelElement(faceIndex).getRadiance()[0]!;
-        return new ColorRgb(radiance.red, radiance.green, radiance.blue);
+        return new ColorRgb(radiance.getRed(), radiance.getGreen(), radiance.getBlue());
     }
 
     /** The radiance of a face to display: with the ambient radiance when the option is on */
     public getDisplayRadiance(faceIndex: number): ColorRgb {
         const element = this.state.topLevelElement(faceIndex);
         const radiance = element.getRadiance()[0]!;
-        if (this.state.useAmbientRadiance !== 0) {
+        if (this.state.getUseAmbientRadiance() !== 0) {
             const rd = element.getRd();
-            const ambient = this.state.ambientRadiance;
+            const ambient = this.state.getAmbientRadiance();
             return new ColorRgb(
-                rd.red * ambient.red + radiance.red,
-                rd.green * ambient.green + radiance.green,
-                rd.blue * ambient.blue + radiance.blue,
+                rd.getRed() * ambient.getRed() + radiance.getRed(),
+                rd.getGreen() * ambient.getGreen() + radiance.getGreen(),
+                rd.getBlue() * ambient.getBlue() + radiance.getBlue(),
             );
         }
-        return new ColorRgb(radiance.red, radiance.green, radiance.blue);
+        return new ColorRgb(radiance.getRed(), radiance.getGreen(), radiance.getBlue());
     }
 
     /** The radiance at the point of parameters (u, v) of a face */
@@ -433,20 +435,20 @@ export class GalerkinSolver {
         }
 
         const topLevelElement = GalerkinElement.fromFaceIndex(this.state, faceIndex);
-        const uu = [uv.x];
-        const vv = [uv.y];
+        const uu = [uv.x()];
+        const vv = [uv.y()];
         const leaf = topLevelElement.regularLeafAtPoint(uu, vv);
         const radiance = GalerkinBasis.radianceAtPoint(leaf, leaf.getRadiance(), uu[0]!, vv[0]!);
 
-        if (this.state.useAmbientRadiance !== 0) {
+        if (this.state.getUseAmbientRadiance() !== 0) {
             const reflectivity = topLevelElement.getRd();
-            const ambient = this.state.ambientRadiance;
+            const ambient = this.state.getAmbientRadiance();
             return new ColorRgb(
-                radiance.red + reflectivity.red * ambient.red,
-                radiance.green + reflectivity.green * ambient.green,
-                radiance.blue + reflectivity.blue * ambient.blue,
+                radiance.getRed() + reflectivity.getRed() * ambient.getRed(),
+                radiance.getGreen() + reflectivity.getGreen() * ambient.getGreen(),
+                radiance.getBlue() + reflectivity.getBlue() * ambient.getBlue(),
             );
         }
-        return new ColorRgb(radiance.red, radiance.green, radiance.blue);
+        return new ColorRgb(radiance.getRed(), radiance.getGreen(), radiance.getBlue());
     }
 }

@@ -86,7 +86,7 @@ export abstract class LightingShader extends Shader {
     ): Shader.LocalShadingResult {
         const material: SimpleMaterial = surface.getMaterial()!;
         const texture: Image | null = surface.getTexture();
-        let surfaceNormal: Vector3Dd = info.normal;
+        let surfaceNormal: Vector3Dd = info.getNormal();
 
         if (this.bumpMapEnabled) {
             surfaceNormal = LightingShader.computeBlinnPerturbedNormal(info, surface.getNormalMap(), surfaceNormal);
@@ -111,7 +111,7 @@ export abstract class LightingShader extends Shader {
             }
             const lightEmission: ColorRgb = light.getEmission();
 
-            const lightDirection: Light.LightDirection = light.getDirectionAndDistance(info.point);
+            const lightDirection: Light.LightDirection = light.getDirectionAndDistance(info.getPoint());
             const maxShadowDistance: number = lightDirection.maxShadowDistance();
             if (maxShadowDistance <= VSDK.EPSILON) {
                 continue;
@@ -121,7 +121,7 @@ export abstract class LightingShader extends Shader {
             const lz: number = lightDirection.direction().z();
 
             const shadowDirection: Vector3Dd = new Vector3Dd(lx, ly, lz);
-            const lightSourceRay: Ray = new Ray(info.point, shadowDirection);
+            const lightSourceRay: Ray = new Ray(info.getPoint(), shadowDirection);
             let attenuation: number = light.evaluateLightResponseFactor(lightSourceRay);
             if (attenuation <= 0.0) {
                 continue;
@@ -153,7 +153,11 @@ export abstract class LightingShader extends Shader {
                 let diffuseB: number = diffuse.b();
 
                 if (this.textureEnabled && texture !== null) {
-                    const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(texture, info.u, 1 - info.v)!;
+                    const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(
+                        texture,
+                        info.getU(),
+                        1 - info.getV(),
+                    )!;
                     diffuseR *= textureColor.r();
                     diffuseG *= textureColor.g();
                     diffuseB *= textureColor.b();
@@ -200,9 +204,9 @@ export abstract class LightingShader extends Shader {
         workspace: TraceWorkspace,
     ): number {
         const shadowOrigin: Vector3Dd = new Vector3Dd(
-            info.point.x() + VSDK.EPSILON * lightDirX,
-            info.point.y() + VSDK.EPSILON * lightDirY,
-            info.point.z() + VSDK.EPSILON * lightDirZ,
+            info.getPoint().x() + VSDK.EPSILON * lightDirX,
+            info.getPoint().y() + VSDK.EPSILON * lightDirY,
+            info.getPoint().z() + VSDK.EPSILON * lightDirZ,
         );
         const shadowDirection: Vector3Dd = new Vector3Dd(lightDirX, lightDirY, lightDirZ);
         const shadowRay: Ray = new Ray(shadowOrigin, shadowDirection);
@@ -217,14 +221,19 @@ export abstract class LightingShader extends Shader {
         if (normalMap === null) {
             return surfaceNormal;
         }
-        const normalVariation: Vector3Dd | null = CpuTextureSamplingConfig.sampleNormal(normalMap, info.u, 1 - info.v);
+        const normalVariation: Vector3Dd | null = CpuTextureSamplingConfig.sampleNormal(
+            normalMap,
+            info.getU(),
+            1 - info.getV(),
+        );
         if (normalVariation === null) {
             return surfaceNormal;
         }
 
         const baseNormal: Vector3Dd = surfaceNormal.normalized();
-        const surfaceTangentU: Vector3Dd = info.tangent
-            .subtract(baseNormal.multiply(baseNormal.dotProduct(info.tangent)))
+        const surfaceTangentU: Vector3Dd = info
+            .getTangent()
+            .subtract(baseNormal.multiply(baseNormal.dotProduct(info.getTangent())))
             .normalized();
         const surfaceTangentV: Vector3Dd = baseNormal.crossProduct(surfaceTangentU).normalized();
         const nCrossPv: Vector3Dd = baseNormal.crossProduct(surfaceTangentV);

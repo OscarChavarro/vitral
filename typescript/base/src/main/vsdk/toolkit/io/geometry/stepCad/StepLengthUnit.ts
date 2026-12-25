@@ -47,13 +47,13 @@ export class StepLengthUnit {
         private readonly constantName: string,
         private readonly constantOrdinal: number,
         /** SI prefix token used inside SI_UNIT(...) in the STEP file. */
-        public readonly siPrefix: string,
+        private readonly siPrefix: string,
         /**
         Factor to multiply internal metre coordinates by to obtain the
         value in this unit.  Conversely, divide coordinates read from a
         file in this unit by {@code metreScale} to obtain metres.
         */
-        public readonly metreScale: number,
+        private readonly metreScale: number,
     ) {
         Object.freeze(this);
     }
@@ -72,5 +72,13 @@ export class StepLengthUnit {
 
     public toString(): string {
         return this.constantName;
+    }
+
+    public getSiPrefix(): string {
+        return this.siPrefix;
+    }
+
+    public getMetreScale(): number {
+        return this.metreScale;
     }
 }

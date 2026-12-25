@@ -70,12 +70,17 @@ class PolylineSetTest {
 
         // Assert
         expect(status).toEqual(RayFirstHitStatus.Hit);
-        expect(JavaMath.abs(boundary.t - 2.9)).toBeLessThanOrEqual(PolylineSetTest.TOLERANCE);
-        expect(boundary.surfaceIndex).toEqual(0);
-        expect(lines).toEqual(boundary.geometry);
-        expect(JavaMath.abs(hit.normal.subtract(new Vector3Dd(0, 0, 1)).length() - 0.0)).toBeLessThanOrEqual(
-            PolylineSetTest.TOLERANCE,
-        );
+        expect(JavaMath.abs(boundary.getT() - 2.9)).toBeLessThanOrEqual(PolylineSetTest.TOLERANCE);
+        expect(boundary.getSurfaceIndex()).toEqual(0);
+        expect(lines).toEqual(boundary.getGeometry());
+        expect(
+            JavaMath.abs(
+                hit
+                    .getNormal()
+                    .subtract(new Vector3Dd(0, 0, 1))
+                    .length() - 0.0,
+            ),
+        ).toBeLessThanOrEqual(PolylineSetTest.TOLERANCE);
         expect(2 + 4 + 1).toEqual(lines.getSegmentCount());
 
         // Past the end of a segment its half sphere is hit; beyond the radius, nothing
@@ -98,8 +103,8 @@ class PolylineSetTest {
                 boundary,
             ),
         ).toEqual(RayFirstHitStatus.Hit);
-        expect(JavaMath.abs(boundary.t - 8.9)).toBeLessThanOrEqual(PolylineSetTest.TOLERANCE);
-        expect(boundary.surfaceIndex).toEqual(6);
+        expect(JavaMath.abs(boundary.getT() - 8.9)).toBeLessThanOrEqual(PolylineSetTest.TOLERANCE);
+        expect(boundary.getSurfaceIndex()).toEqual(6);
     }
 
     public CrossingsAreTheBoundariesOfTheUnion(): void {
@@ -129,9 +134,14 @@ class PolylineSetTest {
                 detail,
             ),
         ).toEqual(RayFirstHitStatus.Hit);
-        expect(JavaMath.abs(detail.normal.subtract(new Vector3Dd(1, 0, 0)).length() - 0.0)).toBeLessThanOrEqual(
-            PolylineSetTest.TOLERANCE,
-        );
+        expect(
+            JavaMath.abs(
+                detail
+                    .getNormal()
+                    .subtract(new Vector3Dd(1, 0, 0))
+                    .length() - 0.0,
+            ),
+        ).toBeLessThanOrEqual(PolylineSetTest.TOLERANCE);
     }
 
     public BoundsIncludeThePickRadius(): void {
@@ -238,7 +248,7 @@ class PolylineSetTest {
         expect(solid).not.toBeNull();
         expect(bent).not.toBeNull();
         let corner: _PolyhedralBoundedSolidVertex | null = bent.getVerticesList().get(0);
-        corner!.position = corner!.position.add(new Vector3Dd(0.25, 0.25, 0.25));
+        corner!.setPosition(corner!.getPosition().add(new Vector3Dd(0.25, 0.25, 0.25)));
 
         // Action and assert: the flag changes nothing for faces with area
         expect(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true)).toBe(true);

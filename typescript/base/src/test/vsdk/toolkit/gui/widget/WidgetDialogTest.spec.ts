@@ -42,13 +42,13 @@ describe("WidgetDialogTest", () => {
         expect(dialog.getElementByAction("accept")).toBe(accept);
         expect(dialog.getElementByAction("cancel")).toBeNull();
         expect(dialog.getElements()).toHaveLength(2);
-        expect(row.kind).toBe("row");
-        expect(row.id).toBe("rowId");
-        expect(row.labelKey).toBe("rowLabel");
-        expect(row.binding).toBe("rowBinding");
-        expect(row.action).toBeNull();
-        expect(row.children).toHaveLength(2);
-        expect(row.children[1]).toBe(browse);
+        expect(row.getKind()).toBe("row");
+        expect(row.getId()).toBe("rowId");
+        expect(row.getLabelKey()).toBe("rowLabel");
+        expect(row.getBinding()).toBe("rowBinding");
+        expect(row.getAction()).toBeNull();
+        expect(row.getChildren()).toHaveLength(2);
+        expect(row.getChildren()[1]).toBe(browse);
     });
 
     it("given_elementsAndTheirChildren_when_changingTheLists_then_theyAreReadOnly", () => {
@@ -63,8 +63,8 @@ describe("WidgetDialogTest", () => {
         children.push(element("button", "accept"));
 
         // Assert
-        expect(row.children).toHaveLength(0);
-        expect(() => (row.children as WidgetDialogElement[]).push(row)).toThrow(TypeError);
+        expect(row.getChildren()).toHaveLength(0);
+        expect(() => (row.getChildren() as WidgetDialogElement[]).push(row)).toThrow(TypeError);
     });
 
     it("given_dialogWithPendingNames_when_printingIt_then_listsThem", () => {

@@ -67,8 +67,8 @@ export class DoomBspPartitionLine {
             1.0;
 
         const ends = [
-            DoomBspPartitionLine.vertexAt(origin.x() - reach * unit.x, origin.y() - reach * unit.y),
-            DoomBspPartitionLine.vertexAt(origin.x() + reach * unit.x, origin.y() + reach * unit.y),
+            DoomBspPartitionLine.vertexAt(origin.x() - reach * unit.x(), origin.y() - reach * unit.y()),
+            DoomBspPartitionLine.vertexAt(origin.x() + reach * unit.x(), origin.y() + reach * unit.y()),
         ];
         const sides = [
             new HomogeneousHalfSpace(-1.0, 0.0, 0.0, minimum.x()),
@@ -92,7 +92,7 @@ export class DoomBspPartitionLine {
         for (let i = 0; i < clipped.getNumberOfVertices(); i++) {
             const vertex = clipped.getVertex(i);
             const point = new Vector2Dd(vertex.getSx() / vertex.getSw(), vertex.getSy() / vertex.getSw());
-            const distance = (point.x - origin.x()) * unit.x + (point.y - origin.y()) * unit.y;
+            const distance = (point.x() - origin.x()) * unit.x() + (point.y() - origin.y()) * unit.y();
             if (distance < firstDistance) {
                 firstDistance = distance;
                 first = point;

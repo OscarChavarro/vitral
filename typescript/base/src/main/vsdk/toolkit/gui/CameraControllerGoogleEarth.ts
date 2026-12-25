@@ -185,7 +185,7 @@ export class CameraControllerGoogleEarth extends CameraController {
         const camera = this.camera;
         const step = this.jumpStep;
 
-        switch (keyEvent.keycode) {
+        switch (keyEvent.getKeycode()) {
             case KeyEvent.KEY_UP:
                 this.turn(0, -angleStep, 0);
                 return true;
@@ -240,7 +240,7 @@ export class CameraControllerGoogleEarth extends CameraController {
                 return false;
 
             default:
-                return CameraController.changeViewVolumeWithKey(camera, keyEvent.keycode);
+                return CameraController.changeViewVolumeWithKey(camera, keyEvent.getKeycode());
         }
     }
 

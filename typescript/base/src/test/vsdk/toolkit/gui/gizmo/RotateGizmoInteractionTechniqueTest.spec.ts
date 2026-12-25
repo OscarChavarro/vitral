@@ -86,14 +86,14 @@ describe("RotateGizmoInteractionTechniqueTest", () => {
     function character(unicode: string): KeyEvent {
         let event = new KeyEvent();
 
-        event.unicodeId = unicode.charCodeAt(0);
+        event.setUnicodeId(unicode.charCodeAt(0));
         return event;
     }
 
     function key(keycode: number): KeyEvent {
         let event = new KeyEvent();
 
-        event.keycode = keycode;
+        event.setKeycode(keycode);
         return event;
     }
 

@@ -104,7 +104,7 @@ function mouseIn(box: PianoRollBox): MouseEvent {
 
 function keyOf(keycode: number): KeyEvent {
     const e = new KeyEvent();
-    e.keycode = keycode;
+    e.setKeycode(keycode);
     return e;
 }
 

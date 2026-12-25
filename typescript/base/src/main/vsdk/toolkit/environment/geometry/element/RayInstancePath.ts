@@ -34,7 +34,7 @@ export class RayInstancePath {
         return this.surfaceIndex;
     }
     public appendInstance(step: RayInstanceStep): boolean {
-        return step.instance !== null && this.instances.add(new RayInstanceStep(step));
+        return step.getInstance() !== null && this.instances.add(new RayInstanceStep(step));
     }
     public getInstanceCount(): number {
         return this.instances.size();

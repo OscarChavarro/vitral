@@ -49,11 +49,16 @@ class PointCloudTest {
 
         // Assert
         expect(status).toEqual(RayFirstHitStatus.Hit);
-        expect(JavaMath.abs(boundary.t - 2.9)).toBeLessThanOrEqual(PointCloudTest.TOLERANCE);
-        expect(boundary.surfaceIndex).toEqual(2);
-        expect(JavaMath.abs(hit.normal.subtract(new Vector3Dd(0, 0, -1)).length() - 0.0)).toBeLessThanOrEqual(
-            PointCloudTest.TOLERANCE,
-        );
+        expect(JavaMath.abs(boundary.getT() - 2.9)).toBeLessThanOrEqual(PointCloudTest.TOLERANCE);
+        expect(boundary.getSurfaceIndex()).toEqual(2);
+        expect(
+            JavaMath.abs(
+                hit
+                    .getNormal()
+                    .subtract(new Vector3Dd(0, 0, -1))
+                    .length() - 0.0,
+            ),
+        ).toBeLessThanOrEqual(PointCloudTest.TOLERANCE);
         expect(crossings.roots.size()).toEqual(2);
         expect(JavaMath.abs(crossings.roots.get(0) - 0.9)).toBeLessThanOrEqual(PointCloudTest.TOLERANCE);
         expect(JavaMath.abs(crossings.roots.get(1) - 1.25)).toBeLessThanOrEqual(PointCloudTest.TOLERANCE);

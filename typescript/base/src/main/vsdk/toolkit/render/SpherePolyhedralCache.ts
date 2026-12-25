@@ -298,11 +298,12 @@ export class SpherePolyhedralCache {
         for (let f: number = 0; f < solid.getPolygonsList().size(); f++) {
             const face: _PolyhedralBoundedSolidFace | null = solid.getPolygonsList().get(f) ?? null;
 
-            if (face === null || face.boundariesList.size() < 1) {
+            if (face === null || face.getBoundariesList().size() < 1) {
                 continue;
             }
-            const loop: _PolyhedralBoundedSolidLoop | null = face.boundariesList.get(0) ?? null;
-            const start: _PolyhedralBoundedSolidHalfEdge | null = loop !== null ? loop.boundaryStartHalfEdge : null;
+            const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(0) ?? null;
+            const start: _PolyhedralBoundedSolidHalfEdge | null =
+                loop !== null ? loop.getBoundaryStartHalfEdge() : null;
             const polygon: Vector3Dd[] = [];
 
             if (start === null) {
@@ -310,7 +311,7 @@ export class SpherePolyhedralCache {
             }
             let he: _PolyhedralBoundedSolidHalfEdge | null = start;
             do {
-                polygon.push(he.startingVertex.position);
+                polygon.push(he.getStartingVertex().getPosition());
                 he = he.next();
             } while (he !== start && he !== null);
 

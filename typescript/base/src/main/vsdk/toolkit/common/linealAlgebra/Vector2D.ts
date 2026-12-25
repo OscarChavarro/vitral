@@ -1,22 +1,30 @@
 export class Vector2D {
-    public x: number;
-    public y: number;
+    private xv: number;
+    private yv: number;
 
     public constructor(x = 0.0, y = 0.0) {
-        this.x = x;
-        this.y = y;
+        this.xv = x;
+        this.yv = y;
     }
 
     public static difference(a: Vector2D, b: Vector2D, o: Vector2D): void {
-        o.x = a.x - b.x;
-        o.y = a.y - b.y;
+        o.xv = a.xv - b.xv;
+        o.yv = a.yv - b.yv;
     }
 
     public static norm2(d: Vector2D): number {
-        return d.x * d.x + d.y * d.y;
+        return d.xv * d.xv + d.yv * d.yv;
     }
 
     public toString(): string {
-        return `Vector2D{x=${this.x}, y=${this.y}}`;
+        return `Vector2D{x=${this.xv}, y=${this.yv}}`;
+    }
+
+    public x(): number {
+        return this.xv;
+    }
+
+    public y(): number {
+        return this.yv;
     }
 }

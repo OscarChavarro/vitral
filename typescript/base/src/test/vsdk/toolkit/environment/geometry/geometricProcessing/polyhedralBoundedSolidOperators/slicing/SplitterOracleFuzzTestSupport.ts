@@ -28,7 +28,7 @@ export class SplitterOracleFuzzTestSupport {
         let i: number;
 
         for (i = 0; i < base.getVerticesList().size(); i++) {
-            const d = plane.pointDistance(base.getVerticesList().get(i)!.position);
+            const d = plane.pointDistance(base.getVerticesList().get(i)!.getPosition());
             min = Math.min(min, d);
             max = Math.max(max, d);
         }
@@ -47,7 +47,7 @@ export class SplitterOracleFuzzTestSupport {
                 total += PolyhedralBoundedSolidVolumeOracle.solidVolume(piece);
                 empty = empty || (cuts && piece.getPolygonsList().size() === 0);
                 for (i = 0; i < piece.getVerticesList().size(); i++) {
-                    if (side * plane.pointDistance(piece.getVerticesList().get(i)!.position) < -TOLERANCE) {
+                    if (side * plane.pointDistance(piece.getVerticesList().get(i)!.getPosition()) < -TOLERANCE) {
                         sides = false;
                     }
                 }

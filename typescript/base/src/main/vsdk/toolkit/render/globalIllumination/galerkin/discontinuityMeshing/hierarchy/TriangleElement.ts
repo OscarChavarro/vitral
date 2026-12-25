@@ -59,7 +59,7 @@ export class TriangleElement {
         }
         const ab = b.subtract(a);
         const ac = c.subtract(a);
-        this.area = 0.5 * Math.abs(ab.x * ac.y - ab.y * ac.x);
+        this.area = 0.5 * Math.abs(ab.x() * ac.y() - ab.y() * ac.x());
         this.radiance = new ColorRgb();
         this.receivedRadiance = new ColorRgb();
         this.clusterReceived = new ColorRgb();
@@ -129,7 +129,7 @@ export class TriangleElement {
             const q = this.planeVertex[(i + 1) % 3]!;
             const edge = q.subtract(p);
             const toPoint = point.subtract(p);
-            const cross = edge.x * toPoint.y - edge.y * toPoint.x;
+            const cross = edge.x() * toPoint.y() - edge.y() * toPoint.x();
             if (cross < -tolerance * edge.length()) {
                 return false;
             }

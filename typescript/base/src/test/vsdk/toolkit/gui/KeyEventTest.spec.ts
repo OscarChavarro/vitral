@@ -11,9 +11,9 @@ describe("KeyEventTest", () => {
         const event = new KeyEvent();
 
         // Assert
-        expect(event.keycode).toBe(KeyEvent.KEY_NONE);
-        expect(event.unicodeId).toBe(KeyEvent.KEY_NONE);
-        expect(event.modifierMask).toBe(0);
+        expect(event.getKeycode()).toBe(KeyEvent.KEY_NONE);
+        expect(event.getUnicodeId()).toBe(KeyEvent.KEY_NONE);
+        expect(event.getModifierMask()).toBe(0);
     });
 
     it("given_keyCodes_when_namingThem_then_giveTheNamesOfTheirConstants", () => {

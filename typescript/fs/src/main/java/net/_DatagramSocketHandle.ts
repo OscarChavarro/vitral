@@ -29,19 +29,19 @@ export class _DatagramSocketHandle {
 
     private readonly memory: _DatagramSocketMemory;
     /** Protects the state and the queue of datagrams. */
-    public readonly lock: SharedLock;
+    private readonly lock: SharedLock;
     /** The condition of the threads that wait for a change in them. */
-    public readonly arrived: SharedCondition;
+    private readonly arrived: SharedCondition;
     /** Held by the thread that asks the worker for an operation. */
-    public readonly operationLock: SharedLock;
+    private readonly operationLock: SharedLock;
     /** Held by the operations that receive from a `DatagramChannel`. */
-    public readonly receiveLock: SharedLock;
+    private readonly receiveLock: SharedLock;
 
     /** @param buffer the shared memory of a socket of another thread, or nothing for a new one */
     public constructor(buffer?: SharedArrayBuffer) {
         const period: number = _DatagramSocketHandle.WAIT_MILLISECONDS;
         this.memory = new _DatagramSocketMemory(buffer);
-        const words: Int32Array = this.memory.words;
+        const words: Int32Array = this.memory.getWords();
         this.lock = new SharedLock(words, LAYOUT.LOCK, period);
         this.arrived = new SharedCondition(words, LAYOUT.ARRIVED, this.lock, period);
         this.operationLock = new SharedLock(words, LAYOUT.OPERATION_LOCK, period);
@@ -67,7 +67,7 @@ export class _DatagramSocketHandle {
     operation.
     */
     private execute(operation: number): number {
-        const words: Int32Array = this.memory.words;
+        const words: Int32Array = this.memory.getWords();
         const answers: number = Atomics.load(words, LAYOUT.ANSWERS);
         Atomics.store(words, LAYOUT.OPERATION, operation);
         Atomics.add(words, LAYOUT.REQUESTS, 1);
@@ -79,8 +79,8 @@ export class _DatagramSocketHandle {
     }
 
     private setTarget(address: InetAddress, port: number): void {
-        this.memory.words[LAYOUT.TARGET_ADDRESS] = new Int32Array(address.getAddress().buffer)[0]!;
-        this.memory.words[LAYOUT.TARGET_PORT] = port;
+        this.memory.getWords()[LAYOUT.TARGET_ADDRESS] = new Int32Array(address.getAddress().buffer)[0]!;
+        this.memory.getWords()[LAYOUT.TARGET_PORT] = port;
     }
 
     /** Called with the operation lock taken. */
@@ -91,21 +91,21 @@ export class _DatagramSocketHandle {
 
     /** Called with the operation lock taken. Before the socket is bound, it only takes note of the option. */
     public setBroadcast(enabled: boolean): number {
-        this.memory.words[LAYOUT.BROADCAST] = enabled ? 1 : 0;
+        this.memory.getWords()[LAYOUT.BROADCAST] = enabled ? 1 : 0;
         return this.isBound() ? this.execute(LAYOUT.SET_BROADCAST) : 0;
     }
 
     /** Called with the operation lock taken, and no more than `MAXIMUM_LENGTH` bytes. */
     public send(data: Uint8Array, address: InetAddress, port: number): number {
-        this.memory.output.set(data);
-        this.memory.words[LAYOUT.SEND_LENGTH] = data.length;
+        this.memory.getOutput().set(data);
+        this.memory.getWords()[LAYOUT.SEND_LENGTH] = data.length;
         this.setTarget(address, port);
         return this.execute(LAYOUT.SEND);
     }
 
     /** Called with the lock taken. */
     public hasDatagram(): boolean {
-        return this.memory.words[LAYOUT.QUEUE_SIZE] !== 0;
+        return this.memory.getWords()[LAYOUT.QUEUE_SIZE] !== 0;
     }
 
     /**
@@ -113,7 +113,7 @@ export class _DatagramSocketHandle {
     queue; what does not fit in the target is lost.
     */
     public takeDatagram(target: Uint8Array): ReceivedDatagram {
-        const words: Int32Array = this.memory.words;
+        const words: Int32Array = this.memory.getWords();
         const head: number = words[LAYOUT.QUEUE_HEAD]!;
         const headerBytes: Uint8Array = new Uint8Array(LAYOUT.HEADER_LENGTH);
         this.load(headerBytes, head);
@@ -130,8 +130,8 @@ export class _DatagramSocketHandle {
     private load(target: Uint8Array, position: number): void {
         const start: number = position % LAYOUT.QUEUE_CAPACITY;
         const first: number = Math.min(target.length, LAYOUT.QUEUE_CAPACITY - start);
-        target.set(this.memory.queue.subarray(start, start + first));
-        target.set(this.memory.queue.subarray(0, target.length - first), first);
+        target.set(this.memory.getQueue().subarray(start, start + first));
+        target.set(this.memory.getQueue().subarray(0, target.length - first), first);
     }
 
     public isBound(): boolean {
@@ -140,30 +140,30 @@ export class _DatagramSocketHandle {
 
     /** @return the port of the socket, or 0 when it is not bound */
     public getLocalPort(): number {
-        return Atomics.load(this.memory.words, LAYOUT.LOCAL_PORT);
+        return Atomics.load(this.memory.getWords(), LAYOUT.LOCAL_PORT);
     }
 
     /** @return the address of the socket, when it is bound */
     public getLocalAddress(): InetAddress {
-        const address: Int32Array = Int32Array.of(Atomics.load(this.memory.words, LAYOUT.LOCAL_ADDRESS));
+        const address: Int32Array = Int32Array.of(Atomics.load(this.memory.getWords(), LAYOUT.LOCAL_ADDRESS));
         return InetAddress.getByAddress(new Uint8Array(address.buffer));
     }
 
     public isBlocking(): boolean {
-        return Atomics.load(this.memory.words, LAYOUT.NON_BLOCKING) === 0;
+        return Atomics.load(this.memory.getWords(), LAYOUT.NON_BLOCKING) === 0;
     }
 
     public setBlocking(blocking: boolean): void {
-        Atomics.store(this.memory.words, LAYOUT.NON_BLOCKING, blocking ? 0 : 1);
+        Atomics.store(this.memory.getWords(), LAYOUT.NON_BLOCKING, blocking ? 0 : 1);
     }
 
     public isClosed(): boolean {
-        return Atomics.load(this.memory.words, LAYOUT.CLOSED) !== 0;
+        return Atomics.load(this.memory.getWords(), LAYOUT.CLOSED) !== 0;
     }
 
     /** @return what another thread needs to use this socket */
     public getSharedMemory(): SharedArrayBuffer {
-        return this.memory.buffer;
+        return this.memory.getBuffer();
     }
 
     /** Ends the operations that wait for a datagram, and the worker. Nothing happens when it is closed already. */
@@ -171,11 +171,27 @@ export class _DatagramSocketHandle {
         this.operationLock.lock();
         if (!this.isClosed()) {
             this.lock.lock();
-            Atomics.store(this.memory.words, LAYOUT.CLOSED, 1);
+            Atomics.store(this.memory.getWords(), LAYOUT.CLOSED, 1);
             this.arrived.signalAll();
             this.lock.unlock();
             this.execute(LAYOUT.CLOSE);
         }
         this.operationLock.unlock();
+    }
+
+    public getLock(): SharedLock {
+        return this.lock;
+    }
+
+    public getArrived(): SharedCondition {
+        return this.arrived;
+    }
+
+    public getOperationLock(): SharedLock {
+        return this.operationLock;
+    }
+
+    public getReceiveLock(): SharedLock {
+        return this.receiveLock;
     }
 }

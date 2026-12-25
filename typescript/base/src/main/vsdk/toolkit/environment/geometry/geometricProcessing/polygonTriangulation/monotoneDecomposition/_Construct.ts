@@ -59,7 +59,7 @@ export class _Construct {
     y. It is exact, so two different points never have the same height.
     */
     public static greaterThan(a: Vector2Dd, b: Vector2Dd): boolean {
-        return a.y > b.y || (a.y === b.y && a.x > b.x);
+        return a.y() > b.y() || (a.y() === b.y() && a.x() > b.x());
     }
     public static lessThan(a: Vector2Dd, b: Vector2Dd): boolean {
         return this.greaterThan(b, a);
@@ -68,14 +68,14 @@ export class _Construct {
         return !this.greaterThan(b, a);
     }
     public static equalTo(a: Vector2Dd, b: Vector2Dd): boolean {
-        return a.x === b.x && a.y === b.y;
+        return a.x() === b.x() && a.y() === b.y();
     }
     /**
     Decision of the X nodes of [SEID1991].3.
     */
     public static isLeftOfSegment(segmentIndex: number, point: Vector2Dd): boolean {
         const s = this.segmentAt(segmentIndex);
-        return this.isLeftOf(s.startPoint, s.endPoint, point);
+        return this.isLeftOf(s.getStartPoint(), s.getEndPoint(), point);
     }
     /**
     @returns true if the point is at the left of the line by the first two points,
@@ -90,7 +90,7 @@ export class _Construct {
         return this.segments[index]!;
     }
     public static setSegmentInserted(index: number, value: boolean): void {
-        this.segmentAt(index).hasBeenInserted = value;
+        this.segmentAt(index).setInserted(value);
     }
     /**
     A trapezoid is only missing when the contours are not valid.
@@ -128,29 +128,29 @@ export class _Construct {
             left = this.allocateQueryNode(),
             right = this.allocateQueryNode();
         if (!upper || !outsideUpper || !lower || !outsideLower || !split || !left || !right) return null;
-        const isUpward = this.greaterThan(segment.endPoint, segment.startPoint);
-        upper.queryNodeType = this.T_Y;
-        upper.splitPoint.set(isUpward ? segment.endPoint : segment.startPoint);
-        upper.rightChild = outsideUpper;
-        outsideUpper.queryNodeType = this.T_SINK;
-        outsideUpper.parent = upper;
-        upper.leftChild = lower;
-        lower.queryNodeType = this.T_Y;
-        lower.parent = upper;
-        lower.splitPoint.set(isUpward ? segment.startPoint : segment.endPoint);
-        lower.leftChild = outsideLower;
-        outsideLower.queryNodeType = this.T_SINK;
-        outsideLower.parent = lower;
-        lower.rightChild = split;
-        split.queryNodeType = this.T_X;
-        split.segmentIndex = segmentIndex;
-        split.parent = lower;
-        split.leftChild = left;
-        left.queryNodeType = this.T_SINK;
-        left.parent = split;
-        split.rightChild = right;
-        right.queryNodeType = this.T_SINK;
-        right.parent = split;
+        const isUpward = this.greaterThan(segment.getEndPoint(), segment.getStartPoint());
+        upper.setQueryNodeType(this.T_Y);
+        upper.getSplitPoint().set(isUpward ? segment.getEndPoint() : segment.getStartPoint());
+        upper.setRightChild(outsideUpper);
+        outsideUpper.setQueryNodeType(this.T_SINK);
+        outsideUpper.setParent(upper);
+        upper.setLeftChild(lower);
+        lower.setQueryNodeType(this.T_Y);
+        lower.setParent(upper);
+        lower.getSplitPoint().set(isUpward ? segment.getStartPoint() : segment.getEndPoint());
+        lower.setLeftChild(outsideLower);
+        outsideLower.setQueryNodeType(this.T_SINK);
+        outsideLower.setParent(lower);
+        lower.setRightChild(split);
+        split.setQueryNodeType(this.T_X);
+        split.setSegmentIndex(segmentIndex);
+        split.setParent(lower);
+        split.setLeftChild(left);
+        left.setQueryNodeType(this.T_SINK);
+        left.setParent(split);
+        split.setRightChild(right);
+        right.setQueryNodeType(this.T_SINK);
+        right.setParent(split);
         const first = this.allocateTrapezoidIndex(),
             second = this.allocateTrapezoidIndex(),
             bottom = this.allocateTrapezoidIndex(),
@@ -161,33 +161,33 @@ export class _Construct {
             t2 = this.trapezoidAt(second),
             t3 = this.trapezoidAt(bottom),
             t4 = this.trapezoidAt(top);
-        t1.upperPoint.set(upper.splitPoint);
-        t2.upperPoint.set(upper.splitPoint);
-        t4.lowerPoint.set(upper.splitPoint);
-        t1.lowerPoint.set(lower.splitPoint);
-        t2.lowerPoint.set(lower.splitPoint);
-        t3.upperPoint.set(lower.splitPoint);
-        t4.upperPoint.set(this.TRIANGULATION_INFINITY, this.TRIANGULATION_INFINITY);
-        t3.lowerPoint.set(-this.TRIANGULATION_INFINITY, -this.TRIANGULATION_INFINITY);
-        t1.rightSegmentIndex = segmentIndex;
-        t2.leftSegmentIndex = segmentIndex;
-        t1.upperLeftTrapezoidIndex = top;
-        t2.upperLeftTrapezoidIndex = top;
-        t1.lowerLeftTrapezoidIndex = bottom;
-        t2.lowerLeftTrapezoidIndex = bottom;
-        t4.lowerLeftTrapezoidIndex = first;
-        t3.upperLeftTrapezoidIndex = first;
-        t4.lowerRightTrapezoidIndex = second;
-        t3.upperRightTrapezoidIndex = second;
-        t1.sinkNode = left;
-        t2.sinkNode = right;
-        t3.sinkNode = outsideLower;
-        t4.sinkNode = outsideUpper;
-        outsideUpper.trapezoidIndex = top;
-        outsideLower.trapezoidIndex = bottom;
-        left.trapezoidIndex = first;
-        right.trapezoidIndex = second;
-        segment.hasBeenInserted = true;
+        t1.getUpperPoint().set(upper.getSplitPoint());
+        t2.getUpperPoint().set(upper.getSplitPoint());
+        t4.getLowerPoint().set(upper.getSplitPoint());
+        t1.getLowerPoint().set(lower.getSplitPoint());
+        t2.getLowerPoint().set(lower.getSplitPoint());
+        t3.getUpperPoint().set(lower.getSplitPoint());
+        t4.getUpperPoint().set(this.TRIANGULATION_INFINITY, this.TRIANGULATION_INFINITY);
+        t3.getLowerPoint().set(-this.TRIANGULATION_INFINITY, -this.TRIANGULATION_INFINITY);
+        t1.setRightSegmentIndex(segmentIndex);
+        t2.setLeftSegmentIndex(segmentIndex);
+        t1.setUpperLeftTrapezoidIndex(top);
+        t2.setUpperLeftTrapezoidIndex(top);
+        t1.setLowerLeftTrapezoidIndex(bottom);
+        t2.setLowerLeftTrapezoidIndex(bottom);
+        t4.setLowerLeftTrapezoidIndex(first);
+        t3.setUpperLeftTrapezoidIndex(first);
+        t4.setLowerRightTrapezoidIndex(second);
+        t3.setUpperRightTrapezoidIndex(second);
+        t1.setSinkNode(left);
+        t2.setSinkNode(right);
+        t3.setSinkNode(outsideLower);
+        t4.setSinkNode(outsideUpper);
+        outsideUpper.setTrapezoidIndex(top);
+        outsideLower.setTrapezoidIndex(bottom);
+        left.setTrapezoidIndex(first);
+        right.setTrapezoidIndex(second);
+        segment.setInserted(true);
         return upper;
     }
 
@@ -197,20 +197,20 @@ export class _Construct {
     through its lower side, or through its upper one if the segment goes up.
     */
     private static traceSegment(s: _TriangulationSegment, trapezoidIndex: number): number {
-        const isUpward = this.greaterThan(s.endPoint, s.startPoint);
+        const isUpward = this.greaterThan(s.getEndPoint(), s.getStartPoint());
         let current = trapezoidIndex;
 
         for (let steps = 0; steps < this.trapezoids.length; steps++) {
             const t = this.trapezoidAt(current);
-            const side = isUpward ? t.upperPoint : t.lowerPoint;
-            if (!(isUpward ? this.greaterThan(s.endPoint, side) : this.greaterThan(side, s.endPoint))) {
+            const side = isUpward ? t.getUpperPoint() : t.getLowerPoint();
+            if (!(isUpward ? this.greaterThan(s.getEndPoint(), side) : this.greaterThan(side, s.getEndPoint()))) {
                 return current;
             }
-            const left = isUpward ? t.upperLeftTrapezoidIndex : t.lowerLeftTrapezoidIndex;
-            const right = isUpward ? t.upperRightTrapezoidIndex : t.lowerRightTrapezoidIndex;
+            const left = isUpward ? t.getUpperLeftTrapezoidIndex() : t.getLowerLeftTrapezoidIndex();
+            const right = isUpward ? t.getUpperRightTrapezoidIndex() : t.getLowerRightTrapezoidIndex();
             if (left > 0 && right > 0) {
                 // The two neighbours meet at the vertex of this side
-                current = this.isLeftOf(s.startPoint, s.endPoint, side) ? right : left;
+                current = this.isLeftOf(s.getStartPoint(), s.getEndPoint(), side) ? right : left;
             } else {
                 current = left > 0 ? left : right;
             }
@@ -228,20 +228,20 @@ export class _Construct {
     private static traceContours(nseg: number): void {
         let last: number;
         for (let first = 1; first <= nseg; first = last + 1) {
-            last = this.segmentAt(first).previousSegmentIndex;
+            last = this.segmentAt(first).getPreviousSegmentIndex();
             let current = 0;
             for (let i = first; i <= last; i++) {
                 const s = this.segmentAt(i);
-                if (s.hasBeenInserted) {
+                if (s.isInserted()) {
                     current = 0;
                     continue;
                 }
                 if (current === 0) {
-                    current = s.startPointQueryNode!.locateEndpoint(s.startPoint, s.endPoint);
+                    current = s.getStartPointQueryNode()!.locateEndpoint(s.getStartPoint(), s.getEndPoint());
                 }
-                s.startPointQueryNode = this.trapezoidAt(current).sinkNode;
+                s.setStartPointQueryNode(this.trapezoidAt(current).getSinkNode());
                 current = this.traceSegment(s, current);
-                s.endPointQueryNode = this.trapezoidAt(current).sinkNode;
+                s.setEndPointQueryNode(this.trapezoidAt(current).getSinkNode());
             }
         }
     }
@@ -255,8 +255,8 @@ export class _Construct {
         const root = this.initQueryStructure(_RandomSegmentOrder.chooseSegment());
 
         for (let i = 1; i <= nseg; i++) {
-            this.segments[i]!.startPointQueryNode = root;
-            this.segments[i]!.endPointQueryNode = root;
+            this.segments[i]!.setStartPointQueryNode(root);
+            this.segments[i]!.setEndPointQueryNode(root);
         }
 
         // Step 3

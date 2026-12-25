@@ -1061,12 +1061,12 @@ export class DrawingAreaInteractionTechniques {
 
     switch (mode) {
       case InteractionMode.SELECT:
-        if (event.unicodeId === KeyEvent.KEY_NONE) {
-          if (event.keycode === KeyEvent.KEY_LEFT) {
+        if (event.getUnicodeId() === KeyEvent.KEY_NONE) {
+          if (event.getKeycode() === KeyEvent.KEY_LEFT) {
             this.cancelInputGizmoEditing();
             this.selectionEditor.selectPrevious();
             this.reportObjectSelection();
-          } else if (event.keycode === KeyEvent.KEY_RIGHT) {
+          } else if (event.getKeycode() === KeyEvent.KEY_RIGHT) {
             this.cancelInputGizmoEditing();
             this.selectionEditor.selectNext();
             this.reportObjectSelection();
@@ -1126,7 +1126,7 @@ export class DrawingAreaInteractionTechniques {
   private processGlobalKeyPressedEvent(event: KeyEvent): void {
     let apparentSize: number;
 
-    switch (event.keycode) {
+    switch (event.getKeycode()) {
       case KeyEvent.KEY_ESC:
         this.listener.closeRequested();
         break;
@@ -1162,13 +1162,13 @@ export class DrawingAreaInteractionTechniques {
    * Keys with a character (letters, digits and symbols).
    */
   private processCharacterKeyPressedEvent(event: KeyEvent): void {
-    if (event.unicodeId === KeyEvent.KEY_NONE) {
+    if (event.getUnicodeId() === KeyEvent.KEY_NONE) {
       return;
     }
 
     let body: SimpleBody | null;
 
-    switch (event.unicodeId) {
+    switch (event.getUnicodeId()) {
       case KeyEvent.charCode('T'):
         body = this.selectionEditor.getFirstSelectedBody();
         if (body !== null) {
@@ -1203,7 +1203,7 @@ export class DrawingAreaInteractionTechniques {
         break;
       case KeyEvent.charCode('w'):
         // Alt+w (maximize viewport) is a viewport set command
-        if ((event.modifierMask & KeyEvent.MASK_ALT) === 0) {
+        if ((event.getModifierMask() & KeyEvent.MASK_ALT) === 0) {
           this.switchMode(
             InteractionMode.TRANSLATE,
             'Translation mode interaction - click mouse to select objects, X, Y, Z keys and gizmo to move it.',
@@ -1366,9 +1366,9 @@ export class DrawingAreaInteractionTechniques {
    */
   private static isControlLetterChord(event: KeyEvent): boolean {
     return (
-      (event.modifierMask & KeyEvent.MASK_CTRL) !== 0 &&
-      event.keycode >= KeyEvent.KEY_A &&
-      event.keycode <= KeyEvent.KEY_z
+      (event.getModifierMask() & KeyEvent.MASK_CTRL) !== 0 &&
+      event.getKeycode() >= KeyEvent.KEY_A &&
+      event.getKeycode() <= KeyEvent.KEY_z
     );
   }
 
@@ -1392,7 +1392,7 @@ export class DrawingAreaInteractionTechniques {
    * @return name of the operation over the scene done by a key in a mode
    */
   private static keyOperationName(mode: InteractionMode, event: KeyEvent): string {
-    if (event.keycode === KeyEvent.KEY_DELETE) {
+    if (event.getKeycode() === KeyEvent.KEY_DELETE) {
       return 'Deletion';
     }
     return DrawingAreaInteractionTechniques.sceneOperationName(mode);

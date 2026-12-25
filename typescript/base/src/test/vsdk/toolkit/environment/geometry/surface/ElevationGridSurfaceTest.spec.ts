@@ -64,16 +64,21 @@ class ElevationGridSurfaceTest {
 
         // Assert
         expect(status).toEqual(RayFirstHitStatus.Hit);
-        expect(JavaMath.abs(10 - 1.75 - boundary.t)).toBeLessThanOrEqual(ElevationGridSurfaceTest.TOLERANCE);
-        expect(plane).toEqual(boundary.geometry);
+        expect(JavaMath.abs(10 - 1.75 - boundary.getT())).toBeLessThanOrEqual(ElevationGridSurfaceTest.TOLERANCE);
+        expect(plane).toEqual(boundary.getGeometry());
         // Cell (1, 0), its first triangle (below the diagonal from (2, 0) to (1, 1))
-        expect(boundary.surfaceIndex).toEqual(2);
+        expect(boundary.getSurfaceIndex()).toEqual(2);
         expect(
-            JavaMath.abs(hit.normal.subtract(new Vector3Dd(-1, 1, -1).normalized()).length() - 0.0),
+            JavaMath.abs(
+                hit
+                    .getNormal()
+                    .subtract(new Vector3Dd(-1, 1, -1).normalized())
+                    .length() - 0.0,
+            ),
         ).toBeLessThanOrEqual(ElevationGridSurfaceTest.TOLERANCE);
         // Default texture coordinates: s along +X, t along +Z, 0 to 1
-        expect(JavaMath.abs(hit.u - 0.625)).toBeLessThanOrEqual(ElevationGridSurfaceTest.TOLERANCE);
-        expect(JavaMath.abs(hit.v - 0.25)).toBeLessThanOrEqual(ElevationGridSurfaceTest.TOLERANCE);
+        expect(JavaMath.abs(hit.getU() - 0.625)).toBeLessThanOrEqual(ElevationGridSurfaceTest.TOLERANCE);
+        expect(JavaMath.abs(hit.getV() - 0.25)).toBeLessThanOrEqual(ElevationGridSurfaceTest.TOLERANCE);
         expect(plane.getPolygonCount()).toEqual(8);
 
         // The bump: on cell (0, 0) the second triangle holds the middle point
@@ -138,13 +143,23 @@ class ElevationGridSurfaceTest {
         );
 
         // Assert
-        expect(a.normal.y()).toBeLessThan(0);
-        expect(JavaMath.abs(b.normal.subtract(new Vector3Dd(1, 1, 0).normalized()).length() - 0.0)).toBeLessThanOrEqual(
-            ElevationGridSurfaceTest.TOLERANCE,
-        );
+        expect(a.getNormal().y()).toBeLessThan(0);
+        expect(
+            JavaMath.abs(
+                b
+                    .getNormal()
+                    .subtract(new Vector3Dd(1, 1, 0).normalized())
+                    .length() - 0.0,
+            ),
+        ).toBeLessThanOrEqual(ElevationGridSurfaceTest.TOLERANCE);
         expect(status).toEqual(RayFirstHitStatus.Hit);
         expect(
-            JavaMath.abs(detail.normal.subtract(new Vector3Dd(1, 1, 0).normalized()).length() - 0.0),
+            JavaMath.abs(
+                detail
+                    .getNormal()
+                    .subtract(new Vector3Dd(1, 1, 0).normalized())
+                    .length() - 0.0,
+            ),
         ).toBeLessThanOrEqual(ElevationGridSurfaceTest.TOLERANCE);
     }
 

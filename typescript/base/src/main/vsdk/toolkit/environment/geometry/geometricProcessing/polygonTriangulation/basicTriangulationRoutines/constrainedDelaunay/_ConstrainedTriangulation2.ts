@@ -149,33 +149,36 @@ export class _ConstrainedTriangulation2 extends _Triangulation2 {
             for (const edge of this.finiteEdges()) {
                 if (this.isConstrained(edge)) {
                     constrainedEdges.push(
-                        new _HandlePair(edge.first.vertex(cw(edge.second)), edge.first.vertex(ccw(edge.second))),
+                        new _HandlePair(
+                            edge.getFirst()!.vertex(cw(edge.getSecond()!)),
+                            edge.getFirst()!.vertex(ccw(edge.getSecond()!)),
+                        ),
                     );
                 }
             }
         }
-        if (place.type === _Triangulation2.LocateType.EDGE && loc!.isConstrained(place.index)) {
+        if (place.getType() === _Triangulation2.LocateType.EDGE && loc!.isConstrained(place.getIndex())) {
             insertInConstrainedEdge = true;
-            v1 = loc!.vertex(ccw(place.index)); //endpoint of the constraint
-            v2 = loc!.vertex(cw(place.index)); // endpoint of the constraint
+            v1 = loc!.vertex(ccw(place.getIndex())); //endpoint of the constraint
+            v2 = loc!.vertex(cw(place.getIndex())); // endpoint of the constraint
         }
 
         const va = super.insertInPlace(a, place, loc);
 
         if (oneDimensional && this.dimension() === 2) {
             for (const vp of constrainedEdges) {
-                const edge = this.isEdge(vp.first, vp.second);
+                const edge = this.isEdge(vp.getFirst()!, vp.getSecond()!);
                 if (edge !== null) {
-                    edge.first.setConstraint(edge.second, true);
+                    edge.getFirst()!.setConstraint(edge.getSecond()!, true);
                     const mirrored = this.mirrorEdge(edge);
-                    mirrored.first.setConstraint(mirrored.second, true);
+                    mirrored.getFirst()!.setConstraint(mirrored.getSecond()!, true);
                 }
             }
         }
 
         if (insertInConstrainedEdge) {
             this.updateConstraintsIncident(va, v1!, v2!);
-        } else if (place.type !== _Triangulation2.LocateType.VERTEX) {
+        } else if (place.getType() !== _Triangulation2.LocateType.VERTEX) {
             this.clearConstraintsIncident(va);
         }
 
@@ -211,14 +214,14 @@ export class _ConstrainedTriangulation2 extends _Triangulation2 {
 
         while (!stack.isEmpty()) {
             const constraint = stack.pop();
-            vaa = constraint.first;
-            vbb = constraint.second;
+            vaa = constraint.getFirst()!;
+            vbb = constraint.getSecond()!;
 
             const included = this.includesEdge(vaa, vbb);
             if (included !== null) {
-                this.markConstraint(included.second.first, included.second.second);
-                if (included.first !== vbb) {
-                    stack.push(new _HandlePair(included.first, vbb));
+                this.markConstraint(included.getSecond()!.getFirst()!, included.getSecond()!.getSecond()!);
+                if (included.getFirst() !== vbb) {
+                    stack.push(new _HandlePair(included.getFirst()!, vbb));
                 }
                 continue;
             }
@@ -278,7 +281,7 @@ export class _ConstrainedTriangulation2 extends _Triangulation2 {
 
     // QUERY
     public isConstrained(e: Edge): boolean {
-        return e.first.isConstrained(e.second);
+        return e.getFirst()!.isConstrained(e.getSecond()!);
     }
 
     public areThereIncidentConstraints(v: Vertex): boolean {
@@ -316,7 +319,7 @@ export class _ConstrainedTriangulation2 extends _Triangulation2 {
             const ec = this.incidentEdges(va);
             const done = ec.copy();
             do {
-                ec.get().first.setConstraint(2, true);
+                ec.get().getFirst()!.setConstraint(2, true);
                 ec.increment();
             } while (!ec.equals(done));
         } else {
@@ -346,8 +349,8 @@ export class _ConstrainedTriangulation2 extends _Triangulation2 {
         const done = ec.copy();
         if (!ec.isEmpty()) {
             do {
-                const f = ec.get().first;
-                const indf = ec.get().second;
+                const f = ec.get().getFirst()!;
+                const indf = ec.get().getSecond()!;
                 f.setConstraint(indf, false);
                 if (this.dimension() === 2) {
                     f.neighbor(indf).setConstraint(this.mirrorIndex(f, indf), false);
@@ -375,8 +378,8 @@ export class _ConstrainedTriangulation2 extends _Triangulation2 {
 
     protected updateConstraints(hole: readonly Edge[]): void {
         for (const edge of hole) {
-            const f = edge.first;
-            const i = edge.second;
+            const f = edge.getFirst()!;
+            const i = edge.getSecond()!;
             if (f.isConstrained(i)) {
                 f.neighbor(i).setConstraint(this.mirrorIndex(f, i), true);
             } else {
@@ -455,7 +458,7 @@ export class _ConstrainedTriangulation2 extends _Triangulation2 {
                 // orientation(pd, pc, pi) != LEFT_TURN
                 const edge = this.mirrorEdge(new _HandlePair(f, i));
                 // check if `pi` is in the triangle (pd, pc, p1)
-                const p1 = edge.first.vertex(edge.second).point();
+                const p1 = edge.getFirst()!.vertex(edge.getSecond()!).point();
                 if (
                     this.orientation(pc, p1, crossing) === _Sign.LEFT_TURN ||
                     this.orientation(p1, pd, crossing) === _Sign.LEFT_TURN
@@ -650,8 +653,8 @@ export class _ConstrainedTriangulation2 extends _Triangulation2 {
 
             // the two faces that share edge ab are neighbors
             // their common edge ab is a constraint
-            const fl = conflictBoundaryAb[0]!.first;
-            const fr = conflictBoundaryBa[0]!.first;
+            const fl = conflictBoundaryAb[0]!.getFirst()!;
+            const fr = conflictBoundaryBa[0]!.getFirst()!;
             fl.setNeighbor(2, fr);
             fr.setNeighbor(2, fl);
             fl.setConstraint(2, true);
@@ -692,11 +695,11 @@ export class _ConstrainedTriangulation2 extends _Triangulation2 {
         let next = 1;
 
         // first vertex of listEdges
-        const va = listEdges[0]!.first.vertex(ccw(listEdges[0]!.second));
+        const va = listEdges[0]!.getFirst()!.vertex(ccw(listEdges[0]!.getSecond()!));
 
         do {
-            let n1 = listEdges[current]!.first;
-            let ind1 = listEdges[current]!.second;
+            let n1 = listEdges[current]!.getFirst()!;
+            let ind1 = listEdges[current]!.getSecond()!;
             // in case n1 is no longer a triangle of the new triangulation
             if (n1.neighbor(ind1) !== null) {
                 const n = n1.neighbor(ind1);
@@ -706,8 +709,8 @@ export class _ConstrainedTriangulation2 extends _Triangulation2 {
                 n1 = n.neighbor(ind);
                 ind1 = this.mirrorIndex(n, ind);
             }
-            let n2 = listEdges[next]!.first;
-            let ind2 = listEdges[next]!.second;
+            let n2 = listEdges[next]!.getFirst()!;
+            let ind2 = listEdges[next]!.getSecond()!;
             // in case n2 is no longer a triangle of the new triangulation
             if (n2.neighbor(ind2) !== null) {
                 const n = n2.neighbor(ind2);
@@ -769,7 +772,7 @@ export class _ConstrainedTriangulation2 extends _Triangulation2 {
         const ec = this.incidentEdges(v);
         const done = ec.copy();
         do {
-            ec.get().first.setConstraint(2, false);
+            ec.get().getFirst()!.setConstraint(2, false);
             ec.increment();
         } while (!ec.equals(done));
         super.remove1D(v);

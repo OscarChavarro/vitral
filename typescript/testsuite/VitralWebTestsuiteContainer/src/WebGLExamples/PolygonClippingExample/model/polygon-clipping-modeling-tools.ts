@@ -164,20 +164,20 @@ export class PolygonClippingModelingTools {
       return 0;
     }
 
-    for (const loop of polygon.loops) {
-      const head: _DoubleLinkedListNode<_VertexNode2D> | null = loop.vertices.getHead();
+    for (const loop of polygon.getLoops()) {
+      const head: _DoubleLinkedListNode<_VertexNode2D> | null = loop.getVertices().getHead();
       if (head === null) {
         continue;
       }
       let cursor: _DoubleLinkedListNode<_VertexNode2D> = head;
       let j = 0;
       do {
-        if (cursor.data.pairNode !== null) {
+        if (cursor.getData()!.getPairNode() !== null) {
           paired++;
         }
-        cursor = cursor.next;
+        cursor = cursor.getNext();
         j++;
-      } while (cursor !== head && j <= loop.vertices.size() + 1);
+      } while (cursor !== head && j <= loop.getVertices().size() + 1);
     }
 
     return Math.trunc(paired / 2);
@@ -227,15 +227,15 @@ export class PolygonClippingModelingTools {
       return;
     }
 
-    for (const loop of polygon.loops) {
-      for (const vertex of loop.vertices) {
-        bounds.include(vertex.x, vertex.y);
+    for (const loop of polygon.getLoops()) {
+      for (const vertex of loop.getVertices()) {
+        bounds.include(vertex.getX(), vertex.getY());
       }
     }
   }
 
   private static resetPolygonToEmpty(polygon: Polygon2D): void {
-    polygon.loops.length = 0;
+    polygon.getLoops().length = 0;
     polygon.nextLoop();
   }
 }

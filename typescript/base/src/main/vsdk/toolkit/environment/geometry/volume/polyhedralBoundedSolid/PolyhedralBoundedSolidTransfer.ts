@@ -111,30 +111,30 @@ export class PolyhedralBoundedSolidTransfer {
         const halfEdgeEdges: number[] = [];
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
             const f = solid.getPolygonsList().get(i)!;
-            faceIds.push(f.id);
-            faceLoopCounts.push(f.boundariesList.size());
-            for (j = 0; j < f.boundariesList.size(); j++) {
-                const l = f.boundariesList.get(j)!;
+            faceIds.push(f.getId());
+            faceLoopCounts.push(f.getBoundariesList().size());
+            for (j = 0; j < f.getBoundariesList().size(); j++) {
+                const l = f.getBoundariesList().get(j)!;
                 loops.push(l);
-                loopHalfEdgeCounts.push(l.halfEdgesList.size());
-                for (k = 0; k < l.halfEdgesList.size(); k++) {
-                    const he = l.halfEdgesList.get(k)!;
+                loopHalfEdgeCounts.push(l.getHalfEdgesList().size());
+                for (k = 0; k < l.getHalfEdgesList().size(); k++) {
+                    const he = l.getHalfEdgesList().get(k)!;
                     // As `PolyhedralBoundedSolidStructuralCopy.mapVertex` and
                     // `mapEdge`: nodes missing from the lists of the solid
                     // are added after the listed ones, in order of encounter
-                    let v: number | undefined = vertexIndex.get(he.startingVertex);
+                    let v: number | undefined = vertexIndex.get(he.getStartingVertex());
                     if (v === undefined) {
                         v = vertices.length;
-                        vertexIndex.set(he.startingVertex, v);
-                        vertices.push(he.startingVertex);
+                        vertexIndex.set(he.getStartingVertex(), v);
+                        vertices.push(he.getStartingVertex());
                     }
                     let e = -1;
-                    if (he.parentEdge !== null) {
-                        let index: number | undefined = edgeIndex.get(he.parentEdge);
+                    if (he.getParentEdge() !== null) {
+                        let index: number | undefined = edgeIndex.get(he.getParentEdge()!);
                         if (index === undefined) {
                             index = edges.length;
-                            edgeIndex.set(he.parentEdge, index);
-                            edges.push(he.parentEdge);
+                            edgeIndex.set(he.getParentEdge()!, index);
+                            edges.push(he.getParentEdge()!);
                         }
                         e = index;
                     }
@@ -153,28 +153,28 @@ export class PolyhedralBoundedSolidTransfer {
         const vertexEmanatingHalfEdges = new Int32Array(vertices.length);
         for (i = 0; i < vertices.length; i++) {
             const v = vertices[i]!;
-            vertexIds[i] = v.id;
-            vertexPositions[3 * i] = v.position.x();
-            vertexPositions[3 * i + 1] = v.position.y();
-            vertexPositions[3 * i + 2] = v.position.z();
-            vertexEmanatingHalfEdges[i] = indexOf(v.emanatingHalfEdge);
+            vertexIds[i] = v.getId();
+            vertexPositions[3 * i] = v.getPosition().x();
+            vertexPositions[3 * i + 1] = v.getPosition().y();
+            vertexPositions[3 * i + 2] = v.getPosition().z();
+            vertexEmanatingHalfEdges[i] = indexOf(v.getEmanatingHalfEdge());
         }
         const edgeIds = new Int32Array(edges.length);
         const edgeLeftHalves = new Int32Array(edges.length);
         const edgeRightHalves = new Int32Array(edges.length);
         for (i = 0; i < edges.length; i++) {
             const e = edges[i]!;
-            edgeIds[i] = e.id;
-            edgeLeftHalves[i] = indexOf(e.leftHalf);
-            edgeRightHalves[i] = indexOf(e.rightHalf);
+            edgeIds[i] = e.getId();
+            edgeLeftHalves[i] = indexOf(e.getLeftHalf());
+            edgeRightHalves[i] = indexOf(e.getRightHalf());
         }
         const loopStartHalfEdges = new Int32Array(loops.length);
         for (i = 0; i < loops.length; i++) {
-            loopStartHalfEdges[i] = indexOf(loops[i]!.boundaryStartHalfEdge);
+            loopStartHalfEdges[i] = indexOf(loops[i]!.getBoundaryStartHalfEdge());
         }
         const halfEdgeIds = new Int32Array(halfEdges.length);
         for (i = 0; i < halfEdges.length; i++) {
-            halfEdgeIds[i] = halfEdges[i]!.id;
+            halfEdgeIds[i] = halfEdges[i]!.getId();
         }
 
         return {
@@ -237,7 +237,7 @@ export class PolyhedralBoundedSolidTransfer {
         const edgeAt = (index: number): _PolyhedralBoundedSolidEdge => {
             while (edges.length <= index) {
                 const c = new _PolyhedralBoundedSolidEdge(target);
-                c.id = descriptor.edgeIds[edges.length]!;
+                c.setId(descriptor.edgeIds[edges.length]!);
                 edges.push(c);
             }
             return edges[index]!;
@@ -262,26 +262,26 @@ export class PolyhedralBoundedSolidTransfer {
                         cl,
                         target,
                     );
-                    ch.id = descriptor.halfEdgeIds[halfEdgeIndex]!;
+                    ch.setId(descriptor.halfEdgeIds[halfEdgeIndex]!);
                     const e: number = descriptor.halfEdgeEdges[halfEdgeIndex]!;
-                    ch.parentEdge = e < 0 ? null : edgeAt(e);
-                    cl.halfEdgesList.add(ch);
+                    ch.setParentEdge(e < 0 ? null : edgeAt(e));
+                    cl.getHalfEdgesList().add(ch);
                     halfEdges.push(ch);
                     halfEdgeIndex++;
                 }
                 const start: number = descriptor.loopStartHalfEdges[loopIndex]!;
-                cl.boundaryStartHalfEdge = start < 0 ? null : halfEdges[start]!;
+                cl.setBoundaryStartHalfEdge(start < 0 ? null : halfEdges[start]!);
                 loopIndex++;
             }
         }
         const halfEdgeAt = (index: number): _PolyhedralBoundedSolidHalfEdge | null =>
             index < 0 ? null : halfEdges[index]!;
         for (i = 0; i < edges.length; i++) {
-            edges[i]!.rightHalf = halfEdgeAt(descriptor.edgeRightHalves[i]!);
-            edges[i]!.leftHalf = halfEdgeAt(descriptor.edgeLeftHalves[i]!);
+            edges[i]!.setRightHalf(halfEdgeAt(descriptor.edgeRightHalves[i]!));
+            edges[i]!.setLeftHalf(halfEdgeAt(descriptor.edgeLeftHalves[i]!));
         }
         for (i = 0; i < vertices.length; i++) {
-            vertices[i]!.emanatingHalfEdge = halfEdgeAt(descriptor.vertexEmanatingHalfEdges[i]!);
+            vertices[i]!.setEmanatingHalfEdge(halfEdgeAt(descriptor.vertexEmanatingHalfEdges[i]!));
         }
         target.setMaxVertexId(descriptor.maxVertexId);
         target.setMaxFaceId(descriptor.maxFaceId);

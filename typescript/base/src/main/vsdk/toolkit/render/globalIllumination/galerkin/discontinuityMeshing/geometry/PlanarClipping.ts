@@ -16,7 +16,7 @@ export class PlanarClipping {
     private constructor() {}
 
     private static cross(a: Vector2Dd, b: Vector2Dd): number {
-        return a.x * b.y - a.y * b.x;
+        return a.x() * b.y() - a.y() * b.x();
     }
 
     private static distanceToSegment(p: Vector2Dd, a: Vector2Dd, b: Vector2Dd): number {
@@ -25,7 +25,7 @@ export class PlanarClipping {
         let t = 0.0;
         if (lengthSquared > 0.0) {
             const ap = p.subtract(a);
-            t = (ap.x * ab.x + ap.y * ab.y) / lengthSquared;
+            t = (ap.x() * ab.x() + ap.y() * ab.y()) / lengthSquared;
             t = t < 0.0 ? 0.0 : t > 1.0 ? 1.0 : t;
         }
         return p.subtract(a.add(ab.multiply(t))).length();
@@ -164,21 +164,21 @@ export class PlanarClipping {
     /** 1 inside, 0 on the boundary (within tolerance), -1 outside; even-odd over all loops */
     public static classifyPoint(polygon: Polygon2D, point: Vector2Dd, tolerance: number): number {
         let inside = false;
-        for (let l = 0; l < polygon.loops.length; l++) {
-            const loop = polygon.loops[l]!.vertices;
+        for (let l = 0; l < polygon.getLoops().length; l++) {
+            const loop = polygon.getLoops()[l]!.getVertices();
             const n = loop.length;
             if (n < 3) {
                 continue;
             }
             for (let i = 0, j = n - 1; i < n; j = i++) {
-                const vi = new Vector2Dd(loop[i]!.x, loop[i]!.y);
-                const vj = new Vector2Dd(loop[j]!.x, loop[j]!.y);
+                const vi = new Vector2Dd(loop[i]!.getX(), loop[i]!.getY());
+                const vj = new Vector2Dd(loop[j]!.getX(), loop[j]!.getY());
                 if (PlanarClipping.distanceToSegment(point, vj, vi) <= tolerance) {
                     return 0;
                 }
-                if (vi.y > point.y !== vj.y > point.y) {
-                    const x = vj.x + ((point.y - vj.y) * (vi.x - vj.x)) / (vi.y - vj.y);
-                    if (point.x < x) {
+                if (vi.y() > point.y() !== vj.y() > point.y()) {
+                    const x = vj.x() + ((point.y() - vj.y()) * (vi.x() - vj.x())) / (vi.y() - vj.y());
+                    if (point.x() < x) {
                         inside = !inside;
                     }
                 }
@@ -189,8 +189,8 @@ export class PlanarClipping {
 
     /** Whether the polygon has a loop with 3 vertices or more */
     public static hasArea(polygon: Polygon2D): boolean {
-        for (let l = 0; l < polygon.loops.length; l++) {
-            if (polygon.loops[l]!.vertices.length >= 3) {
+        for (let l = 0; l < polygon.getLoops().length; l++) {
+            if (polygon.getLoops()[l]!.getVertices().length >= 3) {
                 return true;
             }
         }
@@ -217,15 +217,15 @@ export class PlanarClipping {
         const cuts = new Float64Array(PlanarClipping.MAXIMUM_CUTS + 2);
         let numberOfCuts = 0;
         cuts[numberOfCuts++] = 0.0;
-        for (let l = 0; l < polygon.loops.length; l++) {
-            const loop = polygon.loops[l]!.vertices;
+        for (let l = 0; l < polygon.getLoops().length; l++) {
+            const loop = polygon.getLoops()[l]!.getVertices();
             const n = loop.length;
             if (n < 3) {
                 continue;
             }
             for (let i = 0; i < n && numberOfCuts < PlanarClipping.MAXIMUM_CUTS; i++) {
-                const p = new Vector2Dd(loop[i]!.x, loop[i]!.y);
-                const q = new Vector2Dd(loop[(i + 1) % n]!.x, loop[(i + 1) % n]!.y);
+                const p = new Vector2Dd(loop[i]!.getX(), loop[i]!.getY());
+                const q = new Vector2Dd(loop[(i + 1) % n]!.getX(), loop[(i + 1) % n]!.getY());
                 const e = q.subtract(p);
                 const denominator = PlanarClipping.cross(d, e);
                 if (Math.abs(denominator) <= 1.0e-12 * length * e.length()) {
@@ -280,15 +280,15 @@ export class PlanarClipping {
     /** Fills a new polygon (one empty loop, as constructed) with one loop of the points */
     public static setPolygon(points: readonly Vector2Dd[], target: Polygon2D): void {
         for (let i = 0; i < points.length; i++) {
-            target.addVertex(points[i]!.x, points[i]!.y);
+            target.addVertex(points[i]!.x(), points[i]!.y());
         }
     }
 
     /** Fills a new polygon (one empty loop, as constructed) with the loops of source with 3 vertices or more */
     public static copyPolygon(source: Polygon2D, target: Polygon2D): void {
         let first = true;
-        for (let l = 0; l < source.loops.length; l++) {
-            const loop = source.loops[l]!.vertices;
+        for (let l = 0; l < source.getLoops().length; l++) {
+            const loop = source.getLoops()[l]!.getVertices();
             if (loop.length < 3) {
                 continue;
             }
@@ -297,7 +297,7 @@ export class PlanarClipping {
             }
             first = false;
             for (let i = 0; i < loop.length; i++) {
-                target.addVertex(loop[i]!.x, loop[i]!.y);
+                target.addVertex(loop[i]!.getX(), loop[i]!.getY());
             }
         }
     }
@@ -317,11 +317,11 @@ export class PlanarClipping {
     ): void {
         let first = true;
         const loop: Vector2Dd[] = [];
-        for (let l = 0; l < source.loops.length; l++) {
-            const vertices = source.loops[l]!.vertices;
+        for (let l = 0; l < source.getLoops().length; l++) {
+            const vertices = source.getLoops()[l]!.getVertices();
             loop.length = 0;
             for (let i = 0; i < vertices.length; i++) {
-                const p = new Vector2Dd(vertices[i]!.x, vertices[i]!.y);
+                const p = new Vector2Dd(vertices[i]!.getX(), vertices[i]!.getY());
                 if (loop.length === 0 || p.subtract(loop[loop.length - 1]!).length() > mergeDistance) {
                     loop.push(p);
                 }
@@ -366,13 +366,13 @@ export class PlanarClipping {
             }
             first = false;
             for (let i = 0; i < n; i++) {
-                target.addVertex(loop[i]!.x, loop[i]!.y);
+                target.addVertex(loop[i]!.x(), loop[i]!.y());
             }
         }
     }
 
     private static lexicographicallyBefore(a: Vector2Dd, b: Vector2Dd): boolean {
-        return a.x < b.x || (a.x === b.x && a.y < b.y);
+        return a.x() < b.x() || (a.x() === b.x() && a.y() < b.y());
     }
 
     /**

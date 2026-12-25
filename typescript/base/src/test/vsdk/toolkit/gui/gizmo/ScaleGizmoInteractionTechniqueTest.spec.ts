@@ -285,7 +285,7 @@ describe("ScaleGizmoInteractionTechniqueTest", () => {
         let technique = new ScaleGizmoInteractionTechnique(gizmo);
         let digit = new KeyEvent();
 
-        digit.unicodeId = "5".charCodeAt(0);
+        digit.setUnicodeId("5".charCodeAt(0));
 
         // Action
         const isInputGizmoKey = technique.isInputGizmoKey(digit);

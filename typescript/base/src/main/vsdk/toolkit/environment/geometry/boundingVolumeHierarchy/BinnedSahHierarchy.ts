@@ -591,9 +591,9 @@ export class BinnedSahHierarchy {
 export namespace BinnedSahHierarchy {
     /** Slab entry parameters of a ray, shared by the traversals */
     export class RaySlab {
-        public readonly origin: number[] = [0, 0, 0];
-        public readonly inverse: number[] = [0, 0, 0];
-        public readonly parallel: boolean[] = [false, false, false];
+        private readonly origin: number[] = [0, 0, 0];
+        private readonly inverse: number[] = [0, 0, 0];
+        private readonly parallel: boolean[] = [false, false, false];
 
         /** Java overloads `RaySlab()` (a slab to be set to a ray, see `set`,
         reused by a workspace) and `RaySlab(Ray)` */
@@ -655,6 +655,18 @@ export namespace BinnedSahHierarchy {
                 }
             }
             return tNear;
+        }
+
+        public getOrigin(): number[] {
+            return this.origin;
+        }
+
+        public getInverse(): number[] {
+            return this.inverse;
+        }
+
+        public getParallel(): boolean[] {
+            return this.parallel;
         }
     }
 }

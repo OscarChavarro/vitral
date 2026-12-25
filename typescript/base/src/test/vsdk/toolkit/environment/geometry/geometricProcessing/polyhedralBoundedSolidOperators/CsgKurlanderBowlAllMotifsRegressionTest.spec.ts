@@ -26,11 +26,11 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
     }
 
     function loopStaysOnZ(loop: _PolyhedralBoundedSolidLoop, z: number): boolean {
-        let halfEdge = loop.boundaryStartHalfEdge!;
+        let halfEdge = loop.getBoundaryStartHalfEdge()!;
         const start = halfEdge;
 
         do {
-            if (Math.abs(halfEdge.startingVertex.position.z() - z) > TOP_MOUTH_TOLERANCE) {
+            if (Math.abs(halfEdge.getStartingVertex().getPosition().z() - z) > TOP_MOUTH_TOLERANCE) {
                 return false;
             }
             halfEdge = halfEdge.next()!;
@@ -41,13 +41,13 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
     function isTopFace(face: _PolyhedralBoundedSolidFace | null, topZ: number): boolean {
         let i: number;
 
-        if (face === null || face.boundariesList.size() < 1) {
+        if (face === null || face.getBoundariesList().size() < 1) {
             return false;
         }
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            const loop = face.boundariesList.get(i);
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop = face.getBoundariesList().get(i);
 
-            if (loop === null || loop.boundaryStartHalfEdge === null || !loopStaysOnZ(loop, topZ)) {
+            if (loop === null || loop.getBoundaryStartHalfEdge() === null || !loopStaysOnZ(loop, topZ)) {
                 return false;
             }
         }
@@ -58,15 +58,15 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
         let radius = minimum ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
         let i: number;
 
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            const loop = face.boundariesList.get(i)!;
-            let halfEdge = loop.boundaryStartHalfEdge!;
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop = face.getBoundariesList().get(i)!;
+            let halfEdge = loop.getBoundaryStartHalfEdge()!;
             const start = halfEdge;
 
             do {
                 const currentRadius = Math.hypot(
-                    halfEdge.startingVertex.position.x(),
-                    halfEdge.startingVertex.position.y(),
+                    halfEdge.getStartingVertex().getPosition().x(),
+                    halfEdge.getStartingVertex().getPosition().y(),
                 );
 
                 radius = minimum ? Math.min(radius, currentRadius) : Math.max(radius, currentRadius);
@@ -88,11 +88,11 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
         let count = 0;
         let i: number;
 
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            const loop = face.boundariesList.get(i);
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop = face.getBoundariesList().get(i);
 
             if (loop !== null) {
-                count += loop.halfEdgesList.size();
+                count += loop.getHalfEdgesList().size();
             }
         }
         return count;
@@ -101,7 +101,7 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
     function isTopMouthCapFace(face: _PolyhedralBoundedSolidFace, topZ: number, innerMouthRadius: number): boolean {
         return (
             isTopFace(face, topZ) &&
-            face.boundariesList.size() === 1 &&
+            face.getBoundariesList().size() === 1 &&
             countHalfEdges(face) >= 3 &&
             findMaximumRadius(face) <= innerMouthRadius + TOP_MOUTH_TOLERANCE
         );
@@ -128,7 +128,7 @@ describe("CsgKurlanderBowlAllMotifsRegressionTest", () => {
         for (i = 0; i < referenceBowl.getPolygonsList().size(); i++) {
             const face = referenceBowl.getPolygonsList().get(i)!;
 
-            if (isTopFace(face, topZ) && face.boundariesList.size() > 1) {
+            if (isTopFace(face, topZ) && face.getBoundariesList().size() > 1) {
                 innerRadius = Math.min(innerRadius, findMinimumRadius(face));
             }
         }

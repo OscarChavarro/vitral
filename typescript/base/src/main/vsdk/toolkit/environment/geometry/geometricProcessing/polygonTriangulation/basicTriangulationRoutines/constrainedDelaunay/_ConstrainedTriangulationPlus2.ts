@@ -63,10 +63,10 @@ export class _ConstrainedTriangulationPlus2 extends _ConstrainedMesh {
         let v2: Vertex | null = null;
         let insertInConstrainedEdge = false;
 
-        if (place.type === _Triangulation2.LocateType.EDGE && loc!.isConstrained(place.index)) {
+        if (place.getType() === _Triangulation2.LocateType.EDGE && loc!.isConstrained(place.getIndex())) {
             insertInConstrainedEdge = true;
-            v1 = loc!.vertex(ccw(place.index)); //endpoint of the constraint
-            v2 = loc!.vertex(cw(place.index)); // endpoint of the constraint
+            v1 = loc!.vertex(ccw(place.getIndex())); //endpoint of the constraint
+            v2 = loc!.vertex(cw(place.getIndex())); // endpoint of the constraint
         }
 
         const va = super.insertInPlace(a, place, loc);
@@ -141,15 +141,15 @@ export class _ConstrainedTriangulationPlus2 extends _ConstrainedMesh {
 
         while (!stack.isEmpty()) {
             const constraint = stack.pop();
-            vaa = constraint.first;
-            vbb = constraint.second;
+            vaa = constraint.getFirst()!;
+            vbb = constraint.getSecond()!;
 
             const included = this.includesEdge(vaa, vbb);
             if (included !== null) {
-                this.markConstraint(included.second.first, included.second.second);
-                if (included.first !== vbb) {
-                    this.splitConstraint(vaa, vbb, included.first);
-                    stack.push(new _HandlePair(included.first, vbb));
+                this.markConstraint(included.getSecond()!.getFirst()!, included.getSecond()!.getSecond()!);
+                if (included.getFirst() !== vbb) {
+                    this.splitConstraint(vaa, vbb, included.getFirst()!);
+                    stack.push(new _HandlePair(included.getFirst()!, vbb));
                 }
                 continue;
             }
@@ -229,8 +229,8 @@ export namespace _ConstrainedTriangulationPlus2 {
     vertex at each position.
     */
     export class Subconstraint {
-        public readonly first: Vector2Dd;
-        public readonly second: Vector2Dd;
+        private readonly first: Vector2Dd;
+        private readonly second: Vector2Dd;
 
         public constructor(p: Vector2Dd, q: Vector2Dd) {
             this.first = new Vector2Dd(_PlanarPredicates.compareXY(p, q) < 0 ? p : q);
@@ -240,6 +240,14 @@ export namespace _ConstrainedTriangulationPlus2 {
         public compareTo(other: Subconstraint): number {
             const order = _PlanarPredicates.compareXY(this.first, other.first);
             return order !== 0 ? order : _PlanarPredicates.compareXY(this.second, other.second);
+        }
+
+        public getFirst(): Vector2Dd {
+            return this.first;
+        }
+
+        public getSecond(): Vector2Dd {
+            return this.second;
         }
     }
 }

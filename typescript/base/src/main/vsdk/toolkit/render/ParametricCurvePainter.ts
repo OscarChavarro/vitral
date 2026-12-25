@@ -46,11 +46,11 @@ export class ParametricCurvePainter {
     public static calculatePolylines(curve: ParametricCurve | null): Vector3Dd[][] {
         const polylines: Vector3Dd[][] = [];
 
-        if (curve === null || curve.types === null) {
+        if (curve === null || curve.getTypes() === null) {
             return polylines;
         }
-        for (let i: number = 1; i < curve.types.length; i++) {
-            if (curve.types[i] === ParametricCurve.BREAK) {
+        for (let i: number = 1; i < curve.getTypes().length; i++) {
+            if (curve.getTypes()[i] === ParametricCurve.BREAK) {
                 i++;
                 continue;
             }
@@ -202,14 +202,14 @@ export class ParametricCurvePainter {
         centerPointColor: ColorRgb,
         tangentPointColor: ColorRgb,
     ): void {
-        if (curve === null || curve.types === null || curve.types.length === 0) {
+        if (curve === null || curve.getTypes() === null || curve.getTypes().length === 0) {
             return;
         }
-        const last: number = curve.types.length - 1;
+        const last: number = curve.getTypes().length - 1;
 
         for (let i: number = 0; i <= last; i++) {
-            const type: number = curve.types[i]!;
-            const element: Vector3Dd[] = curve.points[i]!;
+            const type: number = curve.getTypes()[i]!;
+            const element: Vector3Dd[] = curve.getPoints()[i]!;
 
             if (type === ParametricCurve.BEZIER || type === ParametricCurve.HERMITE) {
                 let tangents: number[];
@@ -248,11 +248,11 @@ export class ParametricCurvePainter {
         const contours: Vector3Dd[][] = [];
         let contour: Vector3Dd[] = [];
 
-        if (curve === null || curve.types === null) {
+        if (curve === null || curve.getTypes() === null) {
             return contours;
         }
-        for (let i: number = 1; i < curve.types.length; i++) {
-            if (curve.types[i] === ParametricCurve.BREAK) {
+        for (let i: number = 1; i < curve.getTypes().length; i++) {
+            if (curve.getTypes()[i] === ParametricCurve.BREAK) {
                 i++;
                 if (contour.length > 0) {
                     contours.push(contour);

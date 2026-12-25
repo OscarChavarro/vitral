@@ -80,8 +80,8 @@ export class _PointLocator {
     */
     private exactLocate(p: Vector2Dd, place: _Triangulation2.LocatePlace, start: Face | null): Face | null {
         const triangulation = this.triangulation;
-        place.index = 4; //general init to avoid warnings.
-        place.type = _Triangulation2.LocateType.OUTSIDE_AFFINE_HULL; //same
+        place.setIndex(4); //general init to avoid warnings.
+        place.setType(_Triangulation2.LocateType.OUTSIDE_AFFINE_HULL); //same
         if (triangulation.dimension() < 0) {
             return null;
         }
@@ -89,7 +89,7 @@ export class _PointLocator {
             // Do not use finiteVertex directly because there can be hidden vertices
             // (regular triangulations)
             if (triangulation.xyEqual(p, triangulation.finiteVertex().face().vertex(0).point())) {
-                place.type = _Triangulation2.LocateType.VERTEX;
+                place.setType(_Triangulation2.LocateType.VERTEX);
             }
             return null;
         }
@@ -211,7 +211,7 @@ export class _PointLocator {
     one is `orientation`, that also bounds the error, and repeats the computation when it has to.
     */
     private hasInexactNegativeOrientation(p: Vector2Dd, q: Vector2Dd, r: Vector2Dd): boolean {
-        return _PlanarConstructions.determinant(q.x - p.x, q.y - p.y, r.x - p.x, r.y - p.y) < 0;
+        return _PlanarConstructions.determinant(q.x() - p.x(), q.y() - p.y(), r.x() - p.x(), r.y() - p.y()) < 0;
     }
 
     /** Point location among collinear points: the edges are visited one by one. */
@@ -222,21 +222,21 @@ export class _PointLocator {
         let f = ff.neighbor(iv);
         const pqt = triangulation.orientation(f.vertex(0).point(), f.vertex(1).point(), t);
         if (pqt === _Sign.RIGHT_TURN || pqt === _Sign.LEFT_TURN) {
-            place.type = _Triangulation2.LocateType.OUTSIDE_AFFINE_HULL;
-            place.index = 4; // should not be used
+            place.setType(_Triangulation2.LocateType.OUTSIDE_AFFINE_HULL);
+            place.setIndex(4); // should not be used
             return null;
         }
 
         let i = f.index(ff);
         if (triangulation.collinearBetween(t, f.vertex(1 - i).point(), f.vertex(i).point())) {
-            place.type = _Triangulation2.LocateType.OUTSIDE_CONVEX_HULL;
-            place.index = iv;
+            place.setType(_Triangulation2.LocateType.OUTSIDE_CONVEX_HULL);
+            place.setIndex(iv);
             return ff;
         }
 
         if (triangulation.xyEqual(t, f.vertex(1 - i).point())) {
-            place.type = _Triangulation2.LocateType.VERTEX;
-            place.index = 1 - i;
+            place.setType(_Triangulation2.LocateType.VERTEX);
+            place.setIndex(1 - i);
             return f;
         }
 
@@ -245,29 +245,29 @@ export class _PointLocator {
         f = ff.neighbor(iv);
         i = f.index(ff);
         if (triangulation.collinearBetween(t, f.vertex(1 - i).point(), f.vertex(i).point())) {
-            place.type = _Triangulation2.LocateType.OUTSIDE_CONVEX_HULL;
-            place.index = iv;
+            place.setType(_Triangulation2.LocateType.OUTSIDE_CONVEX_HULL);
+            place.setIndex(iv);
             return ff;
         }
         if (triangulation.xyEqual(t, f.vertex(1 - i).point())) {
-            place.type = _Triangulation2.LocateType.VERTEX;
-            place.index = 1 - i;
+            place.setType(_Triangulation2.LocateType.VERTEX);
+            place.setIndex(1 - i);
             return f;
         }
 
         const eit = triangulation.finiteEdgesBegin();
         for (; !eit.equals(triangulation.finiteEdgesEnd()); eit.increment()) {
-            const face = eit.get().first;
+            const face = eit.get().getFirst()!;
             const u = face.vertex(0);
             const v = face.vertex(1);
             if (triangulation.xyEqual(t, v.point())) {
-                place.type = _Triangulation2.LocateType.VERTEX;
-                place.index = 1;
+                place.setType(_Triangulation2.LocateType.VERTEX);
+                place.setIndex(1);
                 return face;
             }
             if (triangulation.collinearBetween(u.point(), t, v.point())) {
-                place.type = _Triangulation2.LocateType.EDGE;
-                place.index = 2;
+                place.setType(_Triangulation2.LocateType.EDGE);
+                place.setIndex(2);
                 return face;
             }
         }
@@ -306,8 +306,8 @@ export class _PointLocator {
         for (;;) {
             if (triangulation.isInfinite(c)) {
                 // c must contain t in its interior
-                place.type = _Triangulation2.LocateType.OUTSIDE_CONVEX_HULL;
-                place.index = c.index(triangulation.infiniteVertex());
+                place.setType(_Triangulation2.LocateType.OUTSIDE_CONVEX_HULL);
+                place.setIndex(c.index(triangulation.infiniteVertex()));
                 return c;
             }
 
@@ -437,16 +437,16 @@ export class _PointLocator {
                 (o0 === _Sign.COLLINEAR ? 1 : 0) + (o1 === _Sign.COLLINEAR ? 1 : 0) + (o2 === _Sign.COLLINEAR ? 1 : 0);
             switch (sum) {
                 case 0:
-                    place.type = _Triangulation2.LocateType.FACE;
-                    place.index = 4;
+                    place.setType(_Triangulation2.LocateType.FACE);
+                    place.setIndex(4);
                     break;
                 case 1:
-                    place.type = _Triangulation2.LocateType.EDGE;
-                    place.index = o0 === _Sign.COLLINEAR ? 2 : o1 === _Sign.COLLINEAR ? 0 : 1;
+                    place.setType(_Triangulation2.LocateType.EDGE);
+                    place.setIndex(o0 === _Sign.COLLINEAR ? 2 : o1 === _Sign.COLLINEAR ? 0 : 1);
                     break;
                 case 2:
-                    place.type = _Triangulation2.LocateType.VERTEX;
-                    place.index = o0 !== _Sign.COLLINEAR ? 2 : o1 !== _Sign.COLLINEAR ? 0 : 1;
+                    place.setType(_Triangulation2.LocateType.VERTEX);
+                    place.setIndex(o0 !== _Sign.COLLINEAR ? 2 : o1 !== _Sign.COLLINEAR ? 0 : 1);
                     break;
                 default:
                     break;

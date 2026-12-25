@@ -3,16 +3,16 @@ import type { Vector2Dd } from "../../../../../../common/linealAlgebra/Vector2Dd
 
 /** Closed rectangle with its sides parallel to the axes. */
 export class _PlanarBox {
-    public xMin: number;
-    public yMin: number;
-    public xMax: number;
-    public yMax: number;
+    private xMin: number;
+    private yMin: number;
+    private xMax: number;
+    private yMax: number;
 
     public constructor(point: Vector2Dd) {
-        this.xMin = point.x;
-        this.yMin = point.y;
-        this.xMax = point.x;
-        this.yMax = point.y;
+        this.xMin = point.x();
+        this.yMin = point.y();
+        this.xMax = point.x();
+        this.yMax = point.y();
     }
 
     private static advance(value: number, steps: number): number {
@@ -24,10 +24,10 @@ export class _PlanarBox {
     }
 
     public include(point: Vector2Dd): void {
-        this.xMin = Math.min(this.xMin, point.x);
-        this.yMin = Math.min(this.yMin, point.y);
-        this.xMax = Math.max(this.xMax, point.x);
-        this.yMax = Math.max(this.yMax, point.y);
+        this.xMin = Math.min(this.xMin, point.x());
+        this.yMin = Math.min(this.yMin, point.y());
+        this.xMax = Math.max(this.xMax, point.x());
+        this.yMax = Math.max(this.yMax, point.y());
     }
 
     /** Moves each side outwards by the given number of representable numbers. */
@@ -39,7 +39,7 @@ export class _PlanarBox {
     }
 
     public contains(point: Vector2Dd): boolean {
-        return this.xMin <= point.x && point.x <= this.xMax && this.yMin <= point.y && point.y <= this.yMax;
+        return this.xMin <= point.x() && point.x() <= this.xMax && this.yMin <= point.y() && point.y() <= this.yMax;
     }
 
     /**
@@ -48,5 +48,21 @@ export class _PlanarBox {
     */
     public isWithin(steps: number): boolean {
         return this.xMax <= _PlanarBox.advance(this.xMin, steps) && this.yMax <= _PlanarBox.advance(this.yMin, steps);
+    }
+
+    public getXMin(): number {
+        return this.xMin;
+    }
+
+    public getYMin(): number {
+        return this.yMin;
+    }
+
+    public getXMax(): number {
+        return this.xMax;
+    }
+
+    public getYMax(): number {
+        return this.yMax;
     }
 }

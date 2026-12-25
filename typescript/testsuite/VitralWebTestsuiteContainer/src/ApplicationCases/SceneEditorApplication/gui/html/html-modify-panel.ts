@@ -22,7 +22,7 @@ import type { HtmlApplicationHost } from './html-application-host';
  * it defines (the subclass would extend a class not yet initialized).
  */
 export class HtmlModifyPanel implements BodyEditFeedbackProvider {
-  readonly element: HTMLDivElement;
+  private readonly element: HTMLDivElement;
   protected parent: HtmlApplicationHost;
   protected target: SimpleBody | null = null;
 
@@ -106,6 +106,10 @@ export class HtmlModifyPanel implements BodyEditFeedbackProvider {
     }
     return [];
   }
+
+  public getElement(): HTMLDivElement {
+    return this.element;
+  }
 }
 
 /**
@@ -145,7 +149,7 @@ export class HtmlModifyPanelForFunctionalExplicitSurface extends HtmlModifyPanel
     this.target = target;
     this.editor = new FunctionalExplicitSurfaceEditor(target);
     this.fields.clear();
-    this.element.replaceChildren();
+    this.getElement().replaceChildren();
 
     //-----------------------------------------------------------------
     let label: HTMLDivElement = document.createElement('div');

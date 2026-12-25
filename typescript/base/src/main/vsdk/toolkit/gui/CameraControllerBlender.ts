@@ -73,9 +73,9 @@ export class CameraControllerBlender extends CameraController {
         const up = CameraController.axis(R, 2);
         const zAxis = new Vector3Dd(0, 0, 1);
         const angle = JavaMath.toRadians(5);
-        const control = (keyEvent.modifierMask & KeyEvent.MASK_CTRL) !== 0;
+        const control = (keyEvent.getModifierMask() & KeyEvent.MASK_CTRL) !== 0;
 
-        switch (keyEvent.keycode) {
+        switch (keyEvent.getKeycode()) {
             case KeyEvent.KEY_NUM5:
                 this.camera.setProjectionMode(CameraController.otherProjectionMode(this.camera.getProjectionMode()));
                 break;

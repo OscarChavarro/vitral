@@ -108,8 +108,8 @@ describe("PreparedSimpleSceneTest", () => {
 
         // Assert
         expectEq(1, surface.getInstanceIndex());
-        expectNear(8, surface.point.z(), 1e-12);
-        expectNear(-2, surface.objectPoint.z(), 1e-12);
+        expectNear(8, surface.getPoint().z(), 1e-12);
+        expectNear(-2, surface.getObjectPoint().z(), 1e-12);
         expectTrue(surface.isFrontFacing());
         expectEq(
             scene.getSimpleBodies().get(1).getMaterial(),

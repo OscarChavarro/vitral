@@ -29,7 +29,9 @@ export class PolygonTriangulationQuality {
     private static angleAt(apex: Vector2Dd, a: Vector2Dd, b: Vector2Dd): number {
         const u: Vector2Dd = a.subtract(apex);
         const v: Vector2Dd = b.subtract(apex);
-        return JavaMath.toDegrees(Math.atan2(JavaMath.abs(u.x * v.y - u.y * v.x), u.x * v.x + u.y * v.y));
+        return JavaMath.toDegrees(
+            Math.atan2(JavaMath.abs(u.x() * v.y() - u.y() * v.x()), u.x() * v.x() + u.y() * v.y()),
+        );
     }
 
     public static measure(triangulation: PolygonTriangulation): PolygonTriangulationQuality {

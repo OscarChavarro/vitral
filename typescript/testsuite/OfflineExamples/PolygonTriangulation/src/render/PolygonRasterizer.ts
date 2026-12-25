@@ -13,13 +13,19 @@ export class PolygonRasterizer {
         transform: RenderTransform,
         projectedPolygon: Polygon2D,
     ): void {
-        for (let i = 0; i < sourcePolygon.loops.length; ++i) {
+        for (let i = 0; i < sourcePolygon.getLoops().length; ++i) {
             // A new polygon already has its first loop
             if (i > 0) {
                 projectedPolygon.nextLoop();
             }
-            for (const vertex of sourcePolygon.loops[i]!.vertices) {
-                projectedPolygon.addVertex(transform.projectX(vertex.x), transform.projectY(vertex.y), 0.2, 0.6, 1.0);
+            for (const vertex of sourcePolygon.getLoops()[i]!.getVertices()) {
+                projectedPolygon.addVertex(
+                    transform.projectX(vertex.getX()),
+                    transform.projectY(vertex.getY()),
+                    0.2,
+                    0.6,
+                    1.0,
+                );
             }
         }
     }

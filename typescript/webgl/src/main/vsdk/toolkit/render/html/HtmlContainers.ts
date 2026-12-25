@@ -11,7 +11,7 @@ import { attachToOverlayHost, detachFromOverlayHost } from "./HtmlOverlayHost.js
 Swing's `JTabbedPane`: a row of tabs, each showing one content element.
 */
 export class HtmlTabbedPane {
-    public readonly element: HTMLDivElement;
+    private readonly element: HTMLDivElement;
     private readonly tabsRow: HTMLDivElement;
     private readonly contentArea: HTMLDivElement;
     private readonly tabs: HTMLElement[] = [];
@@ -93,6 +93,10 @@ export class HtmlTabbedPane {
     public addChangeListener(listener: (selectedIndex: number) => void): void {
         this.changeListeners.push(listener);
     }
+
+    public getElement(): HTMLDivElement {
+        return this.element;
+    }
 }
 
 /**
@@ -101,7 +105,7 @@ side, separated by a divider that the user drags. The left element takes the
 extra space when the pane grows (`setResizeWeight(1.0)`).
 */
 export class HtmlSplitPane {
-    public readonly element: HTMLDivElement;
+    private readonly element: HTMLDivElement;
     private readonly leftArea: HTMLDivElement;
     private readonly rightArea: HTMLDivElement;
     private readonly divider: HTMLDivElement;
@@ -191,6 +195,10 @@ export class HtmlSplitPane {
     private applyRightWidth(): void {
         this.rightArea.style.flex = "0 0 " + this.rightWidth + "px";
     }
+
+    public getElement(): HTMLDivElement {
+        return this.element;
+    }
 }
 
 /**
@@ -199,8 +207,8 @@ application): a title bar that drags it, a close button, an optional menu
 bar and a content area. It can be resized from its lower right corner.
 */
 export class HtmlWindow {
-    public readonly element: HTMLDivElement;
-    public readonly content: HTMLDivElement;
+    private readonly element: HTMLDivElement;
+    private readonly content: HTMLDivElement;
     private readonly titleText: HTMLSpanElement;
     private readonly menubarArea: HTMLDivElement;
     private readonly closeListeners: (() => void)[] = [];
@@ -351,5 +359,13 @@ export class HtmlWindow {
                 listener();
             }
         }
+    }
+
+    public getElement(): HTMLDivElement {
+        return this.element;
+    }
+
+    public getContent(): HTMLDivElement {
+        return this.content;
     }
 }

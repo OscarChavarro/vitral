@@ -236,7 +236,7 @@ export class WebFontReader extends FontReader {
             }
         }
 
-        if (curve.types.length < 2) {
+        if (curve.getTypes().length < 2) {
             console.error(
                 "Glyph [" + characterAndItsContext + "] in font " + fontFile + " produced too few curve segments",
             );
@@ -247,12 +247,12 @@ export class WebFontReader extends FontReader {
     }
 
     private static attachBezierControlToPreviousPoint(curve: ParametricCurve, controlPoint: Vector3Dd): void {
-        if (curve.points.length === 0) {
+        if (curve.getPoints().length === 0) {
             return;
         }
 
-        const lastIndex: number = curve.points.length - 1;
-        const previous: Vector3Dd[] | null | undefined = curve.points[lastIndex];
+        const lastIndex: number = curve.getPoints().length - 1;
+        const previous: Vector3Dd[] | null | undefined = curve.getPoints()[lastIndex];
         if (previous === null || previous === undefined || previous.length === 0 || previous[0] === undefined) {
             return;
         }

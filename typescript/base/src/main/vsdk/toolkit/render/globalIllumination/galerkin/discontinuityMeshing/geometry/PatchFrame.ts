@@ -42,7 +42,7 @@ export class PatchFrame {
 
     /** Point in space of the frame coordinates */
     public toSpace(point: Vector2Dd): Vector3Dd {
-        return this.origin.add(this.xAxis.multiply(point.x)).add(this.yAxis.multiply(point.y));
+        return this.origin.add(this.xAxis.multiply(point.x())).add(this.yAxis.multiply(point.y()));
     }
 
     public getOrigin(): Vector3Dd {

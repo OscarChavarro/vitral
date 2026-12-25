@@ -21,9 +21,9 @@ describe("FaceTriangulatorTest", () => {
 
         for (i = 0; i < solid.getVerticesList().size(); i++) {
             const v = solid.getVerticesList().get(i)!;
-            const p = v.position;
+            const p = v.getPosition();
             if (p.z() > 0.5) {
-                v.position = new Vector3Dd(p.x(), p.y(), p.z() + 0.01 * p.x() * p.y());
+                v.setPosition(new Vector3Dd(p.x(), p.y(), p.z() + 0.01 * p.x() * p.y()));
             }
         }
         return solid;
@@ -47,13 +47,13 @@ describe("FaceTriangulatorTest", () => {
         let i: number;
 
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            const corners = solid.getPolygonsList().get(i)!.boundariesList.get(0)!.halfEdgesList;
+            const corners = solid.getPolygonsList().get(i)!.getBoundariesList().get(0)!.getHalfEdgesList();
             if (corners.size() !== 3) {
                 continue;
             }
-            const p = corners.get(0)!.startingVertex.position;
-            const q = corners.get(1)!.startingVertex.position;
-            const r = corners.get(2)!.startingVertex.position;
+            const p = corners.get(0)!.getStartingVertex().getPosition();
+            const q = corners.get(1)!.getStartingVertex().getPosition();
+            const r = corners.get(2)!.getStartingVertex().getPosition();
             const twice = q.subtract(p).crossProduct(r.subtract(p)).z();
             expect(twice).toBeGreaterThan(0.0);
             area += twice / 2.0;

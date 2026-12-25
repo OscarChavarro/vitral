@@ -294,22 +294,22 @@ export class DebuggerKeyboardInteractionTechniques {
     const result = new Set<_PolyhedralBoundedSolidFace>();
     result.add(selectedFace);
 
-    for (let i = 0; i < selectedFace.boundariesList.size(); i++) {
-      const loop: _PolyhedralBoundedSolidLoop | null = selectedFace.boundariesList.get(i);
-      if (loop === null || loop.boundaryStartHalfEdge === null) {
+    for (let i = 0; i < selectedFace.getBoundariesList().size(); i++) {
+      const loop: _PolyhedralBoundedSolidLoop | null = selectedFace.getBoundariesList().get(i);
+      if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
         continue;
       }
 
-      const start: _PolyhedralBoundedSolidHalfEdge = loop.boundaryStartHalfEdge;
+      const start: _PolyhedralBoundedSolidHalfEdge = loop.getBoundaryStartHalfEdge()!;
       let he: _PolyhedralBoundedSolidHalfEdge = start;
       do {
         const mirror: _PolyhedralBoundedSolidHalfEdge | null = he.mirrorHalfEdge();
         if (
           mirror !== null &&
-          mirror.parentLoop !== null &&
-          mirror.parentLoop.parentFace !== null
+          mirror.getParentLoop() !== null &&
+          mirror.getParentLoop().getParentFace() !== null
         ) {
-          result.add(mirror.parentLoop.parentFace);
+          result.add(mirror.getParentLoop().getParentFace());
         }
         he = he.next()!;
       } while (he !== start);
@@ -326,7 +326,7 @@ export class DebuggerKeyboardInteractionTechniques {
     const pad = DebuggerKeyboardInteractionTechniques.intPreSpaces;
 
     msg += '= POLYHEDRAL BOUNDED SOLID STRUCTURE (FILTERED) ===============================\n';
-    msg += '= showing face [' + selectedFace.id + '] and neighbors sharing an edge\n';
+    msg += '= showing face [' + selectedFace.getId() + '] and neighbors sharing an edge\n';
     msg +=
       '= total faces in solid: ' +
       solid.getPolygonsList().size() +
@@ -341,8 +341,8 @@ export class DebuggerKeyboardInteractionTechniques {
         continue;
       }
       msg += '  - ' + face.toString() + '\n';
-      for (let j = 0; j < face.boundariesList.size(); j++) {
-        const loop: _PolyhedralBoundedSolidLoop = face.boundariesList.get(j)!;
+      for (let j = 0; j < face.getBoundariesList().size(); j++) {
+        const loop: _PolyhedralBoundedSolidLoop = face.getBoundariesList().get(j)!;
         let he: _PolyhedralBoundedSolidHalfEdge | null;
 
         msg += '    . Loop ' + j + ', with half-edges: \n';
@@ -351,7 +351,7 @@ export class DebuggerKeyboardInteractionTechniques {
         msg +=
           '      +-------+-------------+------------+---------+---------+------------+-----------+-------------+\n';
 
-        he = loop.boundaryStartHalfEdge;
+        he = loop.getBoundaryStartHalfEdge();
         if (he === null) {
           msg += '<Loop without starting half-edge!>\n';
           continue;
@@ -366,26 +366,30 @@ export class DebuggerKeyboardInteractionTechniques {
 
           msg +=
             '      | ' +
-            pad(he.id, 4) +
-            (he === loop.boundaryStartHalfEdge ? '*' : ' ') +
+            pad(he.getId(), 4) +
+            (he === loop.getBoundaryStartHalfEdge() ? '*' : ' ') +
             ' | ' +
-            pad(he.startingVertex.id, 11) +
+            pad(he.getStartingVertex().getId(), 11) +
             ' | ' +
-            pad(he.next()!.startingVertex.id, 10) +
+            pad(he.next()!.getStartingVertex().getId(), 10) +
             ' | ' +
-            pad(he.next()!.id, 7) +
+            pad(he.next()!.getId(), 7) +
             ' | ' +
-            pad(he.previous()!.id, 7) +
+            pad(he.previous()!.getId(), 7) +
             ' | ';
-          msg += he.parentEdge !== null ? pad(he.parentEdge.id, 10) : '    <null>';
+          msg += he.getParentEdge() !== null ? pad(he.getParentEdge()!.getId(), 10) : '    <null>';
           msg += ' | ';
           const mirror: _PolyhedralBoundedSolidHalfEdge | null = he.mirrorHalfEdge();
           if (
             mirror !== null &&
-            mirror.parentLoop !== null &&
-            mirror.parentLoop.parentFace !== null
+            mirror.getParentLoop() !== null &&
+            mirror.getParentLoop().getParentFace() !== null
           ) {
-            msg += pad(mirror.id, 9) + ' | ' + pad(mirror.parentLoop.parentFace.id, 11) + ' | ';
+            msg +=
+              pad(mirror.getId(), 9) +
+              ' | ' +
+              pad(mirror.getParentLoop().getParentFace().getId(), 11) +
+              ' | ';
           } else {
             msg += ' No Mirror Half Edge!   | ';
           }

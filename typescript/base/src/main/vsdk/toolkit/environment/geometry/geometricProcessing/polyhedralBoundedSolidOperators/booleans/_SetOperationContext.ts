@@ -20,40 +20,108 @@ per-operation list state is carried here.</p>
  */
 export class _SetOperationContext {
     /** Part of the usual reach with which contacts are looked for. */
-    public readonly reachFactor: number;
+    private readonly reachFactor: number;
 
     /** Following variable `sonvv` from program [MANT1988].15.1. */
-    public sonvv: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex> | null = null;
+    private sonvv: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex> | null = null;
 
     /** Following variable `sonva` from program [MANT1988].15.1. */
-    public sonva: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> | null = null;
+    private sonva: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> | null = null;
 
     /** Following variable `sonvb` from program [MANT1988].15.1. */
-    public sonvb: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> | null = null;
+    private sonvb: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> | null = null;
 
     /** Following variable `sonea` from program [MANT1988].15.1. */
-    public sonea: ArrayList<_PolyhedralBoundedSolidEdge> | null = null;
+    private sonea: ArrayList<_PolyhedralBoundedSolidEdge> | null = null;
 
     /** Following variable `soneb` from program [MANT1988].15.1. */
-    public soneb: ArrayList<_PolyhedralBoundedSolidEdge> | null = null;
+    private soneb: ArrayList<_PolyhedralBoundedSolidEdge> | null = null;
 
     /** Following variable `sonfa` from program [MANT1988].15.1. */
-    public sonfa: ArrayList<_PolyhedralBoundedSolidFace> | null = null;
+    private sonfa: ArrayList<_PolyhedralBoundedSolidFace> | null = null;
 
     /** Following variable `sonfb` from program [MANT1988].15.1. */
-    public sonfb: ArrayList<_PolyhedralBoundedSolidFace> | null = null;
+    private sonfb: ArrayList<_PolyhedralBoundedSolidFace> | null = null;
 
     /** Rays of the intersection curve: 2 i and 2 i + 1 are those of the null
     edges `sonea[i]` and `soneb[i]`. */
-    public readonly rays: ArrayList<_SetOperationCurveRay> = new ArrayList<_SetOperationCurveRay>();
+    private readonly rays: ArrayList<_SetOperationCurveRay> = new ArrayList<_SetOperationCurveRay>();
 
     /** Side of the other solid for every vertex at the ends of a null edge. */
-    public readonly insideByVertex: Map<_PolyhedralBoundedSolidVertex, boolean> = new Map<
+    private readonly insideByVertex: Map<_PolyhedralBoundedSolidVertex, boolean> = new Map<
         _PolyhedralBoundedSolidVertex,
         boolean
     >();
 
     public constructor(reachFactor: number) {
         this.reachFactor = reachFactor;
+    }
+
+    public getReachFactor(): number {
+        return this.reachFactor;
+    }
+
+    public getSonvv(): ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex> | null {
+        return this.sonvv;
+    }
+
+    public setSonvv(value: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexVertex> | null): void {
+        this.sonvv = value;
+    }
+
+    public getSonva(): ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> | null {
+        return this.sonva;
+    }
+
+    public setSonva(value: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> | null): void {
+        this.sonva = value;
+    }
+
+    public getSonvb(): ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> | null {
+        return this.sonvb;
+    }
+
+    public setSonvb(value: ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> | null): void {
+        this.sonvb = value;
+    }
+
+    public getSonea(): ArrayList<_PolyhedralBoundedSolidEdge> | null {
+        return this.sonea;
+    }
+
+    public setSonea(value: ArrayList<_PolyhedralBoundedSolidEdge> | null): void {
+        this.sonea = value;
+    }
+
+    public getSoneb(): ArrayList<_PolyhedralBoundedSolidEdge> | null {
+        return this.soneb;
+    }
+
+    public setSoneb(value: ArrayList<_PolyhedralBoundedSolidEdge> | null): void {
+        this.soneb = value;
+    }
+
+    public getSonfa(): ArrayList<_PolyhedralBoundedSolidFace> | null {
+        return this.sonfa;
+    }
+
+    public setSonfa(value: ArrayList<_PolyhedralBoundedSolidFace> | null): void {
+        this.sonfa = value;
+    }
+
+    public getSonfb(): ArrayList<_PolyhedralBoundedSolidFace> | null {
+        return this.sonfb;
+    }
+
+    public setSonfb(value: ArrayList<_PolyhedralBoundedSolidFace> | null): void {
+        this.sonfb = value;
+    }
+
+    public getRays(): ArrayList<_SetOperationCurveRay> {
+        return this.rays;
+    }
+
+    public getInsideByVertex(): Map<_PolyhedralBoundedSolidVertex, boolean> {
+        return this.insideByVertex;
     }
 }

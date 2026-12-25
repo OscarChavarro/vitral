@@ -1287,16 +1287,16 @@ export class HeightFieldSolid extends Solid {
             !Double.isFinite(d.y()) ||
             !Double.isFinite(d.z()) ||
             (d.x() === 0 && d.y() === 0 && d.z() === 0) ||
-            Double.isNaN(query.minT) ||
-            Double.isNaN(query.maxT) ||
-            query.minT >= query.maxT
+            Double.isNaN(query.getMinT()) ||
+            Double.isNaN(query.getMaxT()) ||
+            query.getMinT() >= query.getMaxT()
         )
             return RaySolidQueryStatus.InvalidInput;
-        if (query.minimumChordSquared !== 0 || query.minimumExteriorApproach !== Double.NEGATIVE_INFINITY)
+        if (query.getMinimumChordSquared() !== 0 || query.getMinimumExteriorApproach() !== Double.NEGATIVE_INFINITY)
             return RaySolidQueryStatus.Unsupported;
         if (!this.isValid()) return RaySolidQueryStatus.Indeterminate;
-        let entryH: number[] = [query.minT],
-            exitH: number[] = [query.maxT];
+        let entryH: number[] = [query.getMinT()],
+            exitH: number[] = [query.getMaxT()];
         let overlapH: boolean[] = [false];
         const clip: RayFirstHitStatus = Box.intersectBounds(
             o,
@@ -1314,7 +1314,7 @@ export class HeightFieldSolid extends Solid {
         const overlap: boolean = overlapH[0]!;
         if (clip === RayFirstHitStatus.InvalidInput) return RaySolidQueryStatus.InvalidInput;
         if (clip === RayFirstHitStatus.Miss || (clip === RayFirstHitStatus.Hit && !overlap && !(exit > entry))) {
-            result.insideSegments.add(false);
+            result.getInsideSegments().add(false);
             return RaySolidQueryStatus.Supported;
         }
         if (clip !== RayFirstHitStatus.Hit || overlap || !Double.isFinite(entry) || !Double.isFinite(exit))
@@ -1331,8 +1331,8 @@ export class HeightFieldSolid extends Solid {
 
         let starts: ArrayList<number> = new ArrayList<number>();
         let inside: ArrayList<boolean> = new ArrayList<boolean>();
-        if (entry > query.minT) {
-            starts.add(query.minT);
+        if (entry > query.getMinT()) {
+            starts.add(query.getMinT());
             inside.add(false);
         }
         for (let i = 0; i + 1 < cuts.size(); i++) {
@@ -1372,16 +1372,16 @@ export class HeightFieldSolid extends Solid {
             starts.add(ta);
             inside.add(gm < 0);
         }
-        if (exit < query.maxT) {
+        if (exit < query.getMaxT()) {
             starts.add(exit);
             inside.add(false);
         }
         if (starts.isEmpty()) {
-            result.insideSegments.add(false);
+            result.getInsideSegments().add(false);
             return RaySolidQueryStatus.Supported;
         }
         let state: boolean = inside.get(0);
-        result.insideSegments.add(state);
+        result.getInsideSegments().add(state);
         for (let i = 1; i < starts.size(); i++) {
             if (inside.get(i) === state) continue;
             state = inside.get(i);
@@ -1389,8 +1389,8 @@ export class HeightFieldSolid extends Solid {
             let surface: number = 0;
             if (t === entry || t === exit) surface = this.nearestSurface(o.add(d.multiply(t)));
             if (
-                !result.boundaries.add(new RaySolidBoundary(t, this, false, surface)) ||
-                !result.insideSegments.add(state)
+                !result.getBoundaries().add(new RaySolidBoundary(t, this, false, surface)) ||
+                !result.getInsideSegments().add(state)
             ) {
                 result.clear();
                 return RaySolidQueryStatus.Indeterminate;
@@ -1405,12 +1405,12 @@ export class HeightFieldSolid extends Solid {
         if (status === RaySolidQueryStatus.InvalidInput) return RayCrossingSupport.InvalidInput;
         if (status === RaySolidQueryStatus.Unsupported) return RayCrossingSupport.Unsupported;
         if (status !== RaySolidQueryStatus.Supported) return RayCrossingSupport.Indeterminate;
-        for (let i = 0; i < classification.boundaries.size(); i++) {
+        for (let i = 0; i < classification.getBoundaries().size(); i++) {
             sink.crossing(
                 new RayCrossing(
-                    classification.boundaries.get(i).t,
+                    classification.getBoundaries().get(i).getT(),
                     this,
-                    classification.insideSegments.get(i + 1) ? RayCrossingKind.Entering : RayCrossingKind.Leaving,
+                    classification.getInsideSegments().get(i + 1) ? RayCrossingKind.Entering : RayCrossingKind.Leaving,
                 ),
             );
         }
@@ -1425,30 +1425,30 @@ export class HeightFieldSolid extends Solid {
     ): RayFirstHitStatus {
         if (hit !== null) hit.clear();
         if (boundary !== null) boundary.assign(new RayBoundary());
-        if (!Double.isNaN(query.minT) && query.minT === query.maxT) return RayFirstHitStatus.Unsupported;
+        if (!Double.isNaN(query.getMinT()) && query.getMinT() === query.getMaxT()) return RayFirstHitStatus.Unsupported;
         let classification: RaySolidClassification = new RaySolidClassification();
         const status: RaySolidQueryStatus = this.classifyRay(ray, query, classification);
         if (status === RaySolidQueryStatus.InvalidInput) return RayFirstHitStatus.InvalidInput;
         if (status === RaySolidQueryStatus.Unsupported) return RayFirstHitStatus.Unsupported;
         if (status !== RaySolidQueryStatus.Supported) return RayFirstHitStatus.Indeterminate;
-        if (classification.boundaries.isEmpty()) return RayFirstHitStatus.Miss;
-        const first: RayBoundary = classification.boundaries.get(0);
+        if (classification.getBoundaries().isEmpty()) return RayFirstHitStatus.Miss;
+        const first: RayBoundary = classification.getBoundaries().get(0);
         if (boundary !== null) boundary.assign(first);
         if (hit !== null) {
-            hit.setHitDistance(first.t);
-            if (hit.shouldStoreRay()) hit.setRay(ray.withT(first.t));
+            hit.setHitDistance(first.getT());
+            if (hit.shouldStoreRay()) hit.setRay(ray.withT(first.getT()));
             if (hit.needsAnySurfaceData()) {
                 hit.beginDetailEvaluation();
-                const point: Vector3Dd = ray.getOrigin().add(ray.getDirection().multiply(first.t));
+                const point: Vector3Dd = ray.getOrigin().add(ray.getDirection().multiply(first.getT()));
                 if (hit.needsPoint()) {
-                    hit.point = point;
+                    hit.setPoint(point);
                     hit.markDetailAvailable(RayHit.DETAIL_POINT);
                 }
                 if (hit.needsNormal()) {
-                    const normal: Vector3Dd = this.surfaceNormal(point, first.surfaceIndex);
+                    const normal: Vector3Dd = this.surfaceNormal(point, first.getSurfaceIndex());
                     const length: number = normal.length();
                     if (Double.isFinite(length) && length > 0) {
-                        hit.normal = normal.multiply(1.0 / length);
+                        hit.setNormal(normal.multiply(1.0 / length));
                         hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
                     }
                 }
@@ -1461,26 +1461,26 @@ export class HeightFieldSolid extends Solid {
         if (hit !== null) hit.clear();
         if (
             hit === null ||
-            boundary.geometry !== this ||
-            !Double.isFinite(boundary.t) ||
-            boundary.surfaceIndex < 0 ||
-            boundary.surfaceIndex > 6
+            boundary.getGeometry() !== this ||
+            !Double.isFinite(boundary.getT()) ||
+            boundary.getSurfaceIndex() < 0 ||
+            boundary.getSurfaceIndex() > 6
         )
             return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() !== 0) return RayFirstHitStatus.Unsupported;
-        hit.setHitDistance(boundary.t);
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.t));
+        hit.setHitDistance(boundary.getT());
+        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
         hit.beginDetailEvaluation();
-        const point: Vector3Dd = ray.getOrigin().add(ray.getDirection().multiply(boundary.t));
+        const point: Vector3Dd = ray.getOrigin().add(ray.getDirection().multiply(boundary.getT()));
         if (hit.needsPoint()) {
-            hit.point = point;
+            hit.setPoint(point);
             hit.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         if (hit.needsNormal()) {
-            const normal: Vector3Dd = this.surfaceNormal(point, boundary.surfaceIndex);
+            const normal: Vector3Dd = this.surfaceNormal(point, boundary.getSurfaceIndex());
             const length: number = normal.length();
             if (Double.isFinite(length) && length > 0) {
-                hit.normal = normal.multiply((boundary.normalReversed ? -1.0 : 1.0) / length);
+                hit.setNormal(normal.multiply((boundary.isNormalReversed() ? -1.0 : 1.0) / length));
                 hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }
@@ -1502,14 +1502,14 @@ export class HeightFieldSolid extends Solid {
         hit.beginDetailEvaluation();
         const point: Vector3Dd = ray.getOrigin().add(ray.getDirection().multiply(t));
         if (hit.needsPoint()) {
-            hit.point = point;
+            hit.setPoint(point);
             hit.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         if (hit.needsNormal()) {
             const normal: Vector3Dd = this.surfaceNormal(point, this.nearestSurface(point));
             const length: number = normal.length();
             if (Double.isFinite(length) && length > 0) {
-                hit.normal = normal.multiply(1.0 / length);
+                hit.setNormal(normal.multiply(1.0 / length));
                 hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }

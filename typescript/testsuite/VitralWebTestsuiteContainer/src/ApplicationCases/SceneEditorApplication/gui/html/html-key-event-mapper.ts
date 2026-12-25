@@ -35,6 +35,8 @@ export class HtmlKeyEventMapper {
       return;
     }
     const shift: boolean = domEvent.shiftKey;
-    event.keycode = (shift ? KeyEvent.KEY_A : KeyEvent.KEY_a) + (domEvent.code.charCodeAt(3) - 65);
+    event.setKeycode(
+      (shift ? KeyEvent.KEY_A : KeyEvent.KEY_a) + (domEvent.code.charCodeAt(3) - 65),
+    );
   }
 }

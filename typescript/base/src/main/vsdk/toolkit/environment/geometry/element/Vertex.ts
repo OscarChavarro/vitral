@@ -13,9 +13,10 @@ and shaders.
 This class is meant as a modeling facility for polygon meshes, and a common
 structure for operation signatures.
 
-Note that this is NOT a class, but merely a data structure, and as such,
-all its attributes are public.  This structure is not supposed to evolve or
-change in time radically.
+Note that this is merely a data structure: its attributes are reached with
+their get and set methods, without further invariants (but for `normal`, which
+is public because `setNormal` normalizes).  This structure is not supposed to
+evolve or change in time radically.
 
 This class is supposed to be used as basic element for building polygons in
 three dimensional space. Note that is being currently used in polygon meshes
@@ -27,18 +28,18 @@ Java's `ArrayList<Triangle> incidentTriangles` is an array here;
 */
 export class Vertex extends FundamentalEntity {
     ///
-    public position: Vector3Dd;
+    private position: Vector3Dd;
     ///
     public normal: Vector3Dd;
     ///
-    public binormal: Vector3Dd;
+    private binormal: Vector3Dd;
     ///
-    public tangent: Vector3Dd;
+    private tangent: Vector3Dd;
     /// Texture coordinates
-    public u: number;
-    public v: number;
+    private u: number;
+    private v: number;
     ///
-    public incidentTriangles: Triangle[] | null;
+    private incidentTriangles: Triangle[] | null;
 
     public constructor(x: number, y: number, z: number);
     public constructor(position: Vector3Dd);

@@ -161,9 +161,9 @@ describe("ReaderPlyTest", () => {
         // Assert
         expect(requests).toEqual(["vertices", "triangles"]);
         expect(terminations).toBe(2);
-        expect(result.pointCloud.size()).toBe(4);
-        expect(result.pointCloud.get(2).z()).toBe(1);
-        expect(result.triangleMesh?.getTriangleIndexes()).toEqual(Int32Array.of(0, 1, 2, 0, 2, 3));
+        expect(result.getPointCloud().size()).toBe(4);
+        expect(result.getPointCloud().get(2).z()).toBe(1);
+        expect(result.getTriangleMesh()?.getTriangleIndexes()).toEqual(Int32Array.of(0, 1, 2, 0, 2, 3));
     });
 
     it("given_asciiWithOtherProperties_when_reading_then_usesOnlyPositionsAndIndices", async () => {
@@ -185,10 +185,10 @@ describe("ReaderPlyTest", () => {
         const result = await read(source);
 
         // Assert
-        expect(result.pointCloud.size()).toBe(4);
-        expectPoint(result.pointCloud.get(2), 1, 1, 0);
-        expectPoint(result.pointCloud.get(3), 0, 1, 0);
-        const mesh = result.triangleMesh!;
+        expect(result.getPointCloud().size()).toBe(4);
+        expectPoint(result.getPointCloud().get(2), 1, 1, 0);
+        expectPoint(result.getPointCloud().get(3), 0, 1, 0);
+        const mesh = result.getTriangleMesh()!;
         expect(mesh.getTriangleIndexes()).toEqual(Int32Array.of(0, 1, 2, 0, 2, 3));
         expect(mesh.getName()).toBe("PLY mesh");
         expect(mesh.getVertexNormals()).toHaveLength(12);
@@ -204,11 +204,11 @@ describe("ReaderPlyTest", () => {
             const result = await read(source);
 
             // Assert
-            expect(result.pointCloud.size()).toBe(5);
+            expect(result.getPointCloud().size()).toBe(5);
             for (let i = 0; i < 5; i++) {
-                expectPoint(result.pointCloud.get(i), i, i * 0.5, -i * 0.25);
+                expectPoint(result.getPointCloud().get(i), i, i * 0.5, -i * 0.25);
             }
-            expect(result.triangleMesh?.getTriangleIndexes()).toEqual(Int32Array.of(0, 1, 2, 0, 2, 3, 0, 3, 4));
+            expect(result.getTriangleMesh()?.getTriangleIndexes()).toEqual(Int32Array.of(0, 1, 2, 0, 2, 3, 0, 3, 4));
         }
     });
 
@@ -246,11 +246,11 @@ describe("ReaderPlyTest", () => {
         const outOfRangeResult = await read(outOfRange);
 
         // Assert
-        expect(pointsResult.pointCloud.size()).toBe(2);
-        expectPoint(pointsResult.pointCloud.get(1), 4, 5, 6);
-        expect(pointsResult.triangleMesh).toBeNull();
-        expect(outOfRangeResult.pointCloud.size()).toBe(3);
-        expect(outOfRangeResult.triangleMesh).toBeNull();
+        expect(pointsResult.getPointCloud().size()).toBe(2);
+        expectPoint(pointsResult.getPointCloud().get(1), 4, 5, 6);
+        expect(pointsResult.getTriangleMesh()).toBeNull();
+        expect(outOfRangeResult.getPointCloud().size()).toBe(3);
+        expect(outOfRangeResult.getTriangleMesh()).toBeNull();
     });
 
     it("given_fileWithoutFaces_when_importingTheEnvironment_then_addsNoBody", async () => {

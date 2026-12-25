@@ -44,11 +44,11 @@ export class LinkingClusteredStrategy {
         switch (role) {
             case GalerkinRole.RECEIVER:
                 receiverElement = element;
-                sourceElement = galerkinState.topCluster;
+                sourceElement = galerkinState.getTopCluster();
                 break;
             case GalerkinRole.SOURCE:
                 sourceElement = element;
-                receiverElement = galerkinState.topCluster;
+                receiverElement = galerkinState.getTopCluster();
                 break;
             default:
                 return;
@@ -79,7 +79,7 @@ export class LinkingClusteredStrategy {
             128,
         );
 
-        if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
+        if (galerkinState.getGalerkinIterationMethod() === GalerkinIterationMethod.SOUTH_WELL) {
             sourceElement.addInteraction(newLink);
         } else {
             receiverElement.addInteraction(newLink);

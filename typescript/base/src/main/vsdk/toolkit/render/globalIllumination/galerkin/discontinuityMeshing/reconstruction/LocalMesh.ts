@@ -87,14 +87,19 @@ export class LocalMesh {
         const table = mesh.getDiscontinuities();
         for (let i = 0; i < table.getNumberOfSegments(); i++) {
             const segment = table.getSegment(i);
-            constraints.addSegment(segment.getStart().x, segment.getStart().y, segment.getEnd().x, segment.getEnd().y);
+            constraints.addSegment(
+                segment.getStart().x(),
+                segment.getStart().y(),
+                segment.getEnd().x(),
+                segment.getEnd().y(),
+            );
         }
         const corners: Vector2Dd[] = [];
         for (let i = 0; i < mesh.getNumberOfRoots(); i++) {
             LocalMesh.collectCorners(mesh.getRoot(i), corners);
         }
         for (let i = 0; i < corners.length; i++) {
-            constraints.addPoint(corners[i]!.x, corners[i]!.y);
+            constraints.addPoint(corners[i]!.x(), corners[i]!.y());
         }
         const triangulation = triangulator.triangulate(polygon, constraints);
         const numberOfTriangles = triangulation.getTriangleCount();
@@ -276,17 +281,17 @@ export class LocalMesh {
         if (this.triangles.length === 0) {
             return;
         }
-        let maximumX = this.triangles[0]!.getVertex(0).x;
-        let maximumY = this.triangles[0]!.getVertex(0).y;
+        let maximumX = this.triangles[0]!.getVertex(0).x();
+        let maximumY = this.triangles[0]!.getVertex(0).y();
         this.minimumX = maximumX;
         this.minimumY = maximumY;
         for (let t = 0; t < this.triangles.length; t++) {
             for (let k = 0; k < 3; k++) {
                 const p = this.triangles[t]!.getVertex(k);
-                this.minimumX = p.x < this.minimumX ? p.x : this.minimumX;
-                this.minimumY = p.y < this.minimumY ? p.y : this.minimumY;
-                maximumX = p.x > maximumX ? p.x : maximumX;
-                maximumY = p.y > maximumY ? p.y : maximumY;
+                this.minimumX = p.x() < this.minimumX ? p.x() : this.minimumX;
+                this.minimumY = p.y() < this.minimumY ? p.y() : this.minimumY;
+                maximumX = p.x() > maximumX ? p.x() : maximumX;
+                maximumY = p.y() > maximumY ? p.y() : maximumY;
             }
         }
         const side = Math.trunc(Math.ceil(Math.sqrt(this.triangles.length)));
@@ -305,16 +310,16 @@ export class LocalMesh {
         for (let pass = 0; pass < 2; pass++) {
             for (let t = 0; t < this.triangles.length; t++) {
                 const triangle = this.triangles[t]!;
-                let x0 = triangle.getVertex(0).x;
+                let x0 = triangle.getVertex(0).x();
                 let x1 = x0;
-                let y0 = triangle.getVertex(0).y;
+                let y0 = triangle.getVertex(0).y();
                 let y1 = y0;
                 for (let k = 1; k < 3; k++) {
                     const p = triangle.getVertex(k);
-                    x0 = p.x < x0 ? p.x : x0;
-                    x1 = p.x > x1 ? p.x : x1;
-                    y0 = p.y < y0 ? p.y : y0;
-                    y1 = p.y > y1 ? p.y : y1;
+                    x0 = p.x() < x0 ? p.x() : x0;
+                    x1 = p.x() > x1 ? p.x() : x1;
+                    y0 = p.y() < y0 ? p.y() : y0;
+                    y1 = p.y() > y1 ? p.y() : y1;
                 }
                 this.cellRange(x0, x1, y0, y1, range);
                 for (let r = range[2]!; r <= range[3]!; r++) {
@@ -350,7 +355,7 @@ export class LocalMesh {
             return this.mesh.leafAt(point).getRadiance();
         }
         const range = [0, 0, 0, 0];
-        this.cellRange(point.x, point.x, point.y, point.y, range);
+        this.cellRange(point.x(), point.x(), point.y(), point.y(), range);
         const cell = range[2]! * this.columns + range[0]!;
         let best = -1;
         let bestSmallest = 0.0;

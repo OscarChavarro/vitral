@@ -23,7 +23,7 @@ export class Vector2DdOption extends CommandLineOption {
     }
 
     private static appendValue(out: StringBuilder, vector: Vector2Dd): void {
-        const components = [vector.x, vector.y];
+        const components = [vector.x(), vector.y()];
         for (let i = 0; i < 2; i++) {
             if (i > 0) {
                 out.append(" ");
@@ -98,7 +98,7 @@ export class Vector2DdOption extends CommandLineOption {
     }
 
     public override checkDeclaration(): string {
-        const components = [this.defaultValue.x, this.defaultValue.y];
+        const components = [this.defaultValue.x(), this.defaultValue.y()];
         for (let i = 0; this.ranged && i < 2; i++) {
             const component = components[i] ?? 0.0;
             if (component < this.minimum || component > this.maximum) {

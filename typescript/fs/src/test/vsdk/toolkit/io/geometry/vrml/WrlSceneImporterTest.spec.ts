@@ -250,11 +250,11 @@ class WrlSceneImporterTest {
             expect(
                 body.doIntersectionFirstHit(Ray.fromAffine(direction.multiply(20.0), direction.multiply(-1.0)), hit),
             ).toBe(true);
-            let u: number = hit.u - JavaMath.floor(hit.u);
+            let u: number = hit.getU() - JavaMath.floor(hit.getU());
             expect(JavaMath.abs(u - samples[i]![3]!), String("sample " + i)).toBeLessThanOrEqual(1e-6);
-            expect(JavaMath.abs(hit.v - 0.5)).toBeLessThanOrEqual(1e-6);
+            expect(JavaMath.abs(hit.getV() - 0.5)).toBeLessThanOrEqual(1e-6);
             // The row the shaders sample: row 0 at v = 1
-            let pixel: RGBPixel = texture!.getPixelRgb(Math.trunc(u * 8.0), Math.trunc((1.0 - hit.v) * 4.0));
+            let pixel: RGBPixel = texture!.getPixelRgb(Math.trunc(u * 8.0), Math.trunc((1.0 - hit.getV()) * 4.0));
             expect(pixel.r & 0xff, String("sample " + i)).toEqual(samples[i]![4]);
             expect(pixel.g & 0xff, String("sample " + i)).toEqual(samples[i]![5]);
         }
@@ -262,8 +262,8 @@ class WrlSceneImporterTest {
         let up: Vector3Dd = WrlSceneImporterTest.zUp(0.1, 1, 0).normalized();
         let hit: RayHit = new RayHit(RayHit.DETAIL_UV, false);
         expect(body.doIntersectionFirstHit(Ray.fromAffine(up.multiply(20.0), up.multiply(-1.0)), hit)).toBe(true);
-        expect(hit.v).toBeGreaterThan(0.75);
-        let pixel: RGBPixel = texture!.getPixelRgb(0, Math.trunc((1.0 - hit.v) * 4.0));
+        expect(hit.getV()).toBeGreaterThan(0.75);
+        let pixel: RGBPixel = texture!.getPixelRgb(0, Math.trunc((1.0 - hit.getV()) * 4.0));
         expect(pixel.r & 0xff).toEqual(0xff);
     }
 

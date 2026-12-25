@@ -63,11 +63,11 @@ describe("TriangleMeshSurfaceDataTest", () => {
         expect(frontHit).toBe(true);
         expect(backHit).toBe(true);
         for (const hit of [front, back]) {
-            expect(hit.u).toBeCloseTo(15, 9);
-            expect(hit.v).toBeCloseTo(120, 9);
+            expect(hit.getU()).toBeCloseTo(15, 9);
+            expect(hit.getV()).toBeCloseTo(120, 9);
         }
-        expect(front.normal.subtract(normal).length()).toBeLessThan(1e-9);
-        expect(back.normal.add(normal).length()).toBeLessThan(1e-9);
+        expect(front.getNormal().subtract(normal).length()).toBeLessThan(1e-9);
+        expect(back.getNormal().add(normal).length()).toBeLessThan(1e-9);
     });
 
     it("given a mesh with ranges when hit then it gives the material and texture of the range", () => {

@@ -448,23 +448,23 @@ export class Tube extends Solid {
         }
 
         if (outData.needsPoint()) {
-            outData.point = p;
+            outData.setPoint(p);
             outData.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         if (outData.needsNormal()) {
-            outData.normal = normal;
+            outData.setNormal(normal);
             outData.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
         if (outData.needsTangent()) {
-            outData.tangent = new Vector3Dd(-s, c, 0);
+            outData.setTangent(new Vector3Dd(-s, c, 0));
             outData.markDetailAvailable(RayHit.DETAIL_TANGENT);
         }
         if (outData.needsTextureCoordinates()) {
-            outData.u = angle / (2 * JavaMath.PI);
+            outData.setU(angle / (2 * JavaMath.PI));
             if (surface === Tube.SURFACE_TOP || surface === Tube.SURFACE_BOTTOM) {
-                outData.v = (rho - this.internalRadius) / (this.externalRadius - this.internalRadius);
+                outData.setV((rho - this.internalRadius) / (this.externalRadius - this.internalRadius));
             } else {
-                outData.v = this.height > 0 ? p.z() / this.height : 0;
+                outData.setV(this.height > 0 ? p.z() / this.height : 0);
             }
             outData.markDetailAvailable(RayHit.DETAIL_UV);
         }
@@ -478,16 +478,16 @@ export class Tube extends Solid {
     */
     private validateQuery(ray: Ray, query: RayCrossingQuery): RayFirstHitStatus | null {
         if (
-            Double.isNaN(query.minT) ||
-            Double.isNaN(query.maxT) ||
-            query.minT > query.maxT ||
-            !Double.isFinite(query.minimumChordSquared) ||
-            query.minimumChordSquared < 0 ||
-            Double.isNaN(query.minimumExteriorApproach)
+            Double.isNaN(query.getMinT()) ||
+            Double.isNaN(query.getMaxT()) ||
+            query.getMinT() > query.getMaxT() ||
+            !Double.isFinite(query.getMinimumChordSquared()) ||
+            query.getMinimumChordSquared() < 0 ||
+            Double.isNaN(query.getMinimumExteriorApproach())
         ) {
             return RayFirstHitStatus.InvalidInput;
         }
-        if (query.minimumChordSquared !== 0 || query.minimumExteriorApproach !== Double.NEGATIVE_INFINITY) {
+        if (query.getMinimumChordSquared() !== 0 || query.getMinimumExteriorApproach() !== Double.NEGATIVE_INFINITY) {
             return RayFirstHitStatus.Unsupported;
         }
         const o = ray.getOrigin();
@@ -520,7 +520,7 @@ export class Tube extends Solid {
 
         if (this.isWasher()) {
             const t = this.washerHit(ray.getOrigin(), ray.getDirection());
-            if (!Double.isNaN(t) && t >= query.minT && t <= query.maxT) {
+            if (!Double.isNaN(t) && t >= query.getMinT() && t <= query.getMaxT()) {
                 sink.crossing(new RayCrossing(t, this, RayCrossingKind.Tangent));
             }
             return RayCrossingSupport.Supported;
@@ -536,10 +536,10 @@ export class Tube extends Solid {
         for (let i = 0; i < n; i++) {
             const entry = intervals[i]!.start;
             const exit = intervals[i]!.end;
-            if (entry >= query.minT && entry <= query.maxT) {
+            if (entry >= query.getMinT() && entry <= query.getMaxT()) {
                 sink.crossing(new RayCrossing(entry, this, RayCrossingKind.Entering));
             }
-            if (exit >= query.minT && exit <= query.maxT) {
+            if (exit >= query.getMinT() && exit <= query.getMaxT()) {
                 sink.crossing(new RayCrossing(exit, this, RayCrossingKind.Leaving));
             }
         }
@@ -566,9 +566,9 @@ export class Tube extends Solid {
         // The first boundary at or after minT: the surface hit is searched
         // strictly after a parameter slightly smaller than minT
         const surface = [Tube.SURFACE_NONE];
-        const t = this.firstSurfaceHit(ray, JavaMath.nextDown(query.minT), surface);
+        const t = this.firstSurfaceHit(ray, JavaMath.nextDown(query.getMinT()), surface);
 
-        if (Double.isNaN(t) || t > query.maxT) {
+        if (Double.isNaN(t) || t > query.getMaxT()) {
             return RayFirstHitStatus.Miss;
         }
         if (boundary !== null) {
@@ -590,27 +590,27 @@ export class Tube extends Solid {
         if (hit !== null) {
             hit.clear();
         }
-        if (hit === null || boundary.geometry !== this || !Double.isFinite(boundary.t)) {
+        if (hit === null || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT())) {
             return RayFirstHitStatus.InvalidInput;
         }
         if (boundary.getInstanceCount() !== 0) {
             return RayFirstHitStatus.Unsupported;
         }
-        const status = this.queryFirstHit(ray, new RayCrossingQuery(boundary.t, boundary.t), null);
+        const status = this.queryFirstHit(ray, new RayCrossingQuery(boundary.getT(), boundary.getT()), null);
         if (status !== RayFirstHitStatus.Hit) {
             return status;
         }
-        hit.setHitDistance(boundary.t);
+        hit.setHitDistance(boundary.getT());
         if (hit.shouldStoreRay()) {
-            hit.setRay(ray.withT(boundary.t));
+            hit.setRay(ray.withT(boundary.getT()));
         }
-        this.doExtraInformation(ray, boundary.t, hit);
+        this.doExtraInformation(ray, boundary.getT(), hit);
         if (
-            boundary.normalReversed &&
+            boundary.isNormalReversed() &&
             hit.needsNormal() &&
             (hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) !== 0
         ) {
-            hit.normal = hit.normal.multiply(-1);
+            hit.setNormal(hit.getNormal().multiply(-1));
         }
         return RayFirstHitStatus.Hit;
     }
@@ -627,7 +627,7 @@ export class Tube extends Solid {
         result: RaySolidClassification,
     ): RaySolidQueryStatus {
         result.clear();
-        if (query.minT >= query.maxT) {
+        if (query.getMinT() >= query.getMaxT()) {
             return RaySolidQueryStatus.InvalidInput;
         }
         const invalid = this.validateQuery(ray, query);
@@ -643,21 +643,21 @@ export class Tube extends Solid {
         let startsInside = false;
 
         for (let i = 0; i < n; i++) {
-            if (query.minT > intervals[i]!.start && query.minT <= intervals[i]!.end) {
+            if (query.getMinT() > intervals[i]!.start && query.getMinT() <= intervals[i]!.end) {
                 startsInside = true;
             }
         }
-        result.insideSegments.add(startsInside);
+        result.getInsideSegments().add(startsInside);
         for (let i = 0; i < n; i++) {
             const entry = intervals[i]!.start;
             const exit = intervals[i]!.end;
-            if (entry >= query.minT && entry <= query.maxT) {
-                result.boundaries.add(new RaySolidBoundary(entry, this));
-                result.insideSegments.add(true);
+            if (entry >= query.getMinT() && entry <= query.getMaxT()) {
+                result.getBoundaries().add(new RaySolidBoundary(entry, this));
+                result.getInsideSegments().add(true);
             }
-            if (exit >= query.minT && exit <= query.maxT) {
-                result.boundaries.add(new RaySolidBoundary(exit, this));
-                result.insideSegments.add(false);
+            if (exit >= query.getMinT() && exit <= query.getMaxT()) {
+                result.getBoundaries().add(new RaySolidBoundary(exit, this));
+                result.getInsideSegments().add(false);
             }
         }
         return RaySolidQueryStatus.Supported;
@@ -874,12 +874,12 @@ export class Tube extends Solid {
     */
     public static splitFaceIntoFan(solid: PolyhedralBoundedSolid, faceId: number, center: Vector3Dd): number {
         const face = solid.findFace(faceId);
-        if (face === null || face.boundariesList.size() <= 0) {
+        if (face === null || face.getBoundariesList().size() <= 0) {
             return 0;
         }
 
-        const loop = face.boundariesList.get(0)!;
-        const start = loop.boundaryStartHalfEdge;
+        const loop = face.getBoundariesList().get(0)!;
+        const start = loop.getBoundaryStartHalfEdge();
         if (start === null) {
             return 0;
         }
@@ -887,7 +887,7 @@ export class Tube extends Solid {
         const ringVertexIds = new ArrayList<number>();
         let he: _PolyhedralBoundedSolidHalfEdge = start;
         do {
-            ringVertexIds.add(he.startingVertex.id);
+            ringVertexIds.add(he.getStartingVertex().getId());
             he = he.next()!;
         } while (he !== start);
 
@@ -943,10 +943,10 @@ export class Tube extends Solid {
             if (face === null) {
                 continue;
             }
-            for (j = 0; j < face.boundariesList.size(); j++) {
-                const loop = face.boundariesList.get(j)!;
+            for (j = 0; j < face.getBoundariesList().size(); j++) {
+                const loop = face.getBoundariesList().get(j)!;
                 if (loop.firstHalfEdgeAtVertex(vertexId1) !== null && loop.firstHalfEdgeAtVertex(vertexId2) !== null) {
-                    return face.id;
+                    return face.getId();
                 }
             }
         }

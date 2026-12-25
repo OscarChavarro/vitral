@@ -60,7 +60,7 @@ describe("SplitterOracleFuzzTest", () => {
                 const lShape = name === "HOLLOW_BRICK/A";
                 const vertexCount = base.getVerticesList().size();
                 for (k = 0; k < (lShape ? 52 : 12); k++) {
-                    let p = base.getVerticesList().get(random.nextInt(vertexCount))!.position;
+                    let p = base.getVerticesList().get(random.nextInt(vertexCount))!.getPosition();
                     let n: Vector3Dd;
                     if (k >= 12) {
                         n = reflexPlanes[k - 12]![0]!;

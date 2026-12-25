@@ -64,16 +64,16 @@ export class Polygon2DPainter {
     vertex to the next one, and from the last one to the first one.
     */
     public static paintContours(out: Gizmo3DDrawList, polygon: Polygon2D, color: ColorRgb): void {
-        for (const contour of polygon.loops) {
-            if (contour.vertices.length < 2) {
+        for (const contour of polygon.getLoops()) {
+            if (contour.getVertices().length < 2) {
                 continue;
             }
-            const n = contour.vertices.length;
+            const n = contour.getVertices().length;
             for (let j = 0; j < n; j++) {
                 const next = (j + 1) % n;
                 out.addSegment(
-                    Polygon2DPainter.toSpace(contour.vertices[j]!.x, contour.vertices[j]!.y),
-                    Polygon2DPainter.toSpace(contour.vertices[next]!.x, contour.vertices[next]!.y),
+                    Polygon2DPainter.toSpace(contour.getVertices()[j]!.getX(), contour.getVertices()[j]!.getY()),
+                    Polygon2DPainter.toSpace(contour.getVertices()[next]!.getX(), contour.getVertices()[next]!.getY()),
                     color,
                     Polygon2DPainter.CONTOUR_LINE_WIDTH,
                     0.0,
@@ -86,10 +86,10 @@ export class Polygon2DPainter {
     Adds the vertices of every contour.
     */
     public static paintVertices(out: Gizmo3DDrawList, polygon: Polygon2D, color: ColorRgb): void {
-        for (const contour of polygon.loops) {
-            for (const vertex of contour.vertices) {
+        for (const contour of polygon.getLoops()) {
+            for (const vertex of contour.getVertices()) {
                 out.addPoint(
-                    Polygon2DPainter.toSpace(vertex.x, vertex.y),
+                    Polygon2DPainter.toSpace(vertex.getX(), vertex.getY()),
                     color,
                     Polygon2DPainter.VERTEX_POINT_SIZE,
                     0.0,

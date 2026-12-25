@@ -103,7 +103,7 @@ describe("ReaderMitSceneTest", () => {
         // Assert
         expectTrue(isHit);
         expectNear(10 - 0.15 * terrain.getHeight(32, 32), hit.getHitDistance(), 1e-9);
-        expectGt(hit.normal.z(), 0);
+        expectGt(hit.getNormal().z(), 0);
     });
 
     it("MalformedHeightfieldLinesAreRejected", () => {
@@ -464,7 +464,7 @@ reference inequality.
         const indices = cow.getTriangleIndexes()!;
         const positions = cow.getVertexPositions()!;
         expectTrue(isHit);
-        expectDoubleEq(-4, groundHit.point.y());
+        expectDoubleEq(-4, groundHit.getPoint().y());
         expectTrue(cowGeometry instanceof TriangleMesh);
 
         // Action / Assert
@@ -492,8 +492,8 @@ reference inequality.
                     RayFirstHitStatus.Hit,
                     cow.queryFirstHit(sample, new RayCrossingQuery(0, 10), typed, boundary),
                 );
-                expectEq(cow, boundary.geometry);
-                expectGe(boundary.surfaceIndex, 0);
+                expectEq(cow, boundary.getGeometry());
+                expectGe(boundary.getSurfaceIndex(), 0);
             }
         }
 
@@ -523,20 +523,20 @@ reference inequality.
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, boxRaySolidStatus);
-        expectEq(2, result.boundaries.size());
-        expectNear(0.8, result.boundaries.get(0).t, 1e-12);
-        expectNear(2.1, result.boundaries.get(1).t, 1e-12);
+        expectEq(2, result.getBoundaries().size());
+        expectNear(0.8, result.getBoundaries().get(0).getT(), 1e-12);
+        expectNear(2.1, result.getBoundaries().get(1).getT(), 1e-12);
 
         // Action
         const groundRaySolidStatus = bodies.get(0).classifyRay(groundRay, new RayCrossingQuery(0, 10), result);
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, groundRaySolidStatus);
-        expectEq(1, result.boundaries.size());
-        expectEq(2, result.insideSegments.size());
-        expectDoubleEq(2, result.boundaries.get(0).t);
-        expectFalse(result.insideSegments.get(0));
-        expectTrue(result.insideSegments.get(1));
+        expectEq(1, result.getBoundaries().size());
+        expectEq(2, result.getInsideSegments().size());
+        expectDoubleEq(2, result.getBoundaries().get(0).getT());
+        expectFalse(result.getInsideSegments().get(0));
+        expectTrue(result.getInsideSegments().get(1));
     });
 
     it("SculptureBlocksBuildCsgBodiesWithTheirEvaluator", () => {
@@ -574,7 +574,7 @@ reference inequality.
                 csg.doIntersectionFirstHit(Ray.fromAffine(new Vector3Dd(0.6, 0, 3), new Vector3Dd(0, 0, -1)), hit),
             );
             expectNear(1.45, hit.getHitDistance(), 1e-12);
-            expectNear(1, hit.normal.z(), 1e-12);
+            expectNear(1, hit.getNormal().z(), 1e-12);
             expectEq(csg.getLeaf(0)!.getMaterial(), csg.getAppearance(hit.getMaterialIndex()).getMaterial());
         }
     });
@@ -632,7 +632,7 @@ reference inequality.
         const saddle = saddleBody as CsgBody;
         expectTrue(isFirstHit);
         expectNear(6 - 1.7 - 1.6, hit.getHitDistance(), 1e-9);
-        expectNear(-1, hit.normal.x(), 1e-9);
+        expectNear(-1, hit.getNormal().x(), 1e-9);
         expectTrue(saddleBody instanceof CsgBody);
         expectEq(2, saddle.getLeafCount());
         expectTrue(saddle.getLeaf(0)!.getGeometry() instanceof PolynomialSurface);
@@ -707,7 +707,7 @@ reference inequality.
         // Assert
         expectTrue(found);
         expectNear(5 - 1.4, hit.getHitDistance(), 0.02);
-        expectGt(hit.normal.z(), 0.9);
+        expectGt(hit.getNormal().z(), 0.9);
     });
 
     it("MalformedPatchBlocksAreRejected", () => {

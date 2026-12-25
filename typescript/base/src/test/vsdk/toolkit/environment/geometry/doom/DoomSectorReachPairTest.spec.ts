@@ -38,10 +38,10 @@ describe("DoomSectorReachPairTest", () => {
         // Assert
         expect(pair.getFrom()).toBe(0);
         expect(pair.getTo()).toBe(1);
-        expect(pair.getFromCenter().x).toBeCloseTo(32.0, 9);
-        expect(pair.getFromCenter().y).toBeCloseTo(64.0, 9);
-        expect(pair.getToCenter().x).toBeCloseTo(96.0, 9);
-        expect(pair.getToCenter().y).toBeCloseTo(64.0, 9);
+        expect(pair.getFromCenter().x()).toBeCloseTo(32.0, 9);
+        expect(pair.getFromCenter().y()).toBeCloseTo(64.0, 9);
+        expect(pair.getToCenter().x()).toBeCloseTo(96.0, 9);
+        expect(pair.getToCenter().y()).toBeCloseTo(64.0, 9);
     });
 
     it("given_twoRooms_when_sightLineMade_then_itGoesFromTheMiddleOfOneRoomToTheOther", () => {

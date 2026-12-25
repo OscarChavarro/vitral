@@ -49,13 +49,16 @@ class ConePartsTest {
         let sum: number = 0;
         for (let i: number = 0; i < solid.getPolygonsList().size(); i++) {
             let face: _PolyhedralBoundedSolidFace | null = solid.getPolygonsList().get(i);
-            for (let j: number = 0; j < face!.boundariesList.size(); j++) {
-                let first: _PolyhedralBoundedSolidHalfEdge | null = face!.boundariesList.get(j)!.boundaryStartHalfEdge;
+            for (let j: number = 0; j < face!.getBoundariesList().size(); j++) {
+                let first: _PolyhedralBoundedSolidHalfEdge | null = face!
+                    .getBoundariesList()
+                    .get(j)!
+                    .getBoundaryStartHalfEdge();
                 let he: _PolyhedralBoundedSolidHalfEdge | null = first;
                 do {
-                    let a: Vector3Dd = he!.startingVertex.position;
-                    let b: Vector3Dd = he!.next()!.startingVertex.position;
-                    sum += first!.startingVertex.position.dotProduct(a.crossProduct(b)) / 6.0;
+                    let a: Vector3Dd = he!.getStartingVertex().getPosition();
+                    let b: Vector3Dd = he!.next()!.getStartingVertex().getPosition();
+                    sum += first!.getStartingVertex().getPosition().dotProduct(a.crossProduct(b)) / 6.0;
                     he = he!.next();
                 } while (he !== first);
             }
@@ -134,13 +137,23 @@ class ConePartsTest {
             );
             if ((parts & ConePartsTest.SIDE) !== 0) {
                 expect(status).toEqual(RayFirstHitStatus.Hit);
-                expect(JavaMath.abs(boundary.t - 3.5)).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
+                expect(JavaMath.abs(boundary.getT() - 3.5)).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
                 expect(
-                    JavaMath.abs(detail.point.subtract(new Vector3Dd(1.5, 0, 1)).length() - 0.0),
+                    JavaMath.abs(
+                        detail
+                            .getPoint()
+                            .subtract(new Vector3Dd(1.5, 0, 1))
+                            .length() - 0.0,
+                    ),
                 ).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
                 // The side leans in by 1/2 per unit of height
                 expect(
-                    JavaMath.abs(detail.normal.subtract(new Vector3Dd(2, 0, 1).normalized()).length() - 0.0),
+                    JavaMath.abs(
+                        detail
+                            .getNormal()
+                            .subtract(new Vector3Dd(2, 0, 1).normalized())
+                            .length() - 0.0,
+                    ),
                 ).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
                 expect(secondStatus).toEqual(RayFirstHitStatus.Hit);
                 expect(JavaMath.abs(second.getHitDistance() - 6.5)).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
@@ -218,18 +231,22 @@ class ConePartsTest {
             // Assert
             if (parts === (ConePartsTest.SIDE | ConePartsTest.BOTTOM | ConePartsTest.TOP)) {
                 expect(status).toEqual(RaySolidQueryStatus.Supported);
-                expect(result.boundaries.size()).toEqual(2);
-                expect(result.insideSegments.size()).toEqual(3);
-                expect(JavaMath.abs(result.boundaries.get(0).t - 3.5)).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
-                expect(JavaMath.abs(result.boundaries.get(1).t - 6.5)).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
-                expect(result.insideSegments.get(0)).toBe(false);
-                expect(result.insideSegments.get(1)).toBe(true);
-                expect(result.insideSegments.get(2)).toBe(false);
+                expect(result.getBoundaries().size()).toEqual(2);
+                expect(result.getInsideSegments().size()).toEqual(3);
+                expect(JavaMath.abs(result.getBoundaries().get(0).getT() - 3.5)).toBeLessThanOrEqual(
+                    ConePartsTest.TOLERANCE,
+                );
+                expect(JavaMath.abs(result.getBoundaries().get(1).getT() - 6.5)).toBeLessThanOrEqual(
+                    ConePartsTest.TOLERANCE,
+                );
+                expect(result.getInsideSegments().get(0)).toBe(false);
+                expect(result.getInsideSegments().get(1)).toBe(true);
+                expect(result.getInsideSegments().get(2)).toBe(false);
                 expect(center).toEqual(GeometryContainment.Inside);
                 expect(legacyCenter).toEqual(Geometry.INSIDE);
             } else {
                 expect(status, String("parts " + parts)).toEqual(RaySolidQueryStatus.Unsupported);
-                expect(result.boundaries.size()).toEqual(0);
+                expect(result.getBoundaries().size()).toEqual(0);
                 expect(center).toEqual(GeometryContainment.Unsupported);
                 // An open cone has no interior, only its surface
                 expect(legacyCenter).toEqual(Geometry.OUTSIDE);
@@ -262,19 +279,19 @@ class ConePartsTest {
 
         // Assert
         expect(s1).toEqual(RaySolidQueryStatus.Supported);
-        expect(a.boundaries.size()).toEqual(2);
-        expect(JavaMath.abs(a.boundaries.get(0).t - 1.0)).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
-        expect(JavaMath.abs(a.boundaries.get(1).t - 3.0)).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
+        expect(a.getBoundaries().size()).toEqual(2);
+        expect(JavaMath.abs(a.getBoundaries().get(0).getT() - 1.0)).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
+        expect(JavaMath.abs(a.getBoundaries().get(1).getT() - 3.0)).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
         // A line touching the rim encloses no interior
         expect(s2).toEqual(RaySolidQueryStatus.Supported);
-        expect(g.boundaries.size()).toEqual(0);
-        expect(g.insideSegments.get(0)).toBe(false);
+        expect(g.getBoundaries().size()).toEqual(0);
+        expect(g.getInsideSegments().get(0)).toBe(false);
         expect(s3).toEqual(RaySolidQueryStatus.Supported);
-        expect(m.boundaries.size()).toEqual(0);
+        expect(m.getBoundaries().size()).toEqual(0);
         expect(s4).toEqual(RaySolidQueryStatus.Supported);
-        expect(inside.insideSegments.get(0)).toBe(true);
-        expect(inside.boundaries.size()).toEqual(1);
-        expect(JavaMath.abs(inside.boundaries.get(0).t - 3.0)).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
+        expect(inside.getInsideSegments().get(0)).toBe(true);
+        expect(inside.getBoundaries().size()).toEqual(1);
+        expect(JavaMath.abs(inside.getBoundaries().get(0).getT() - 3.0)).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
     }
 
     public TheClosedConeTakesPartInCsgWithABox(): void {
@@ -302,13 +319,21 @@ class ConePartsTest {
 
         // Assert
         expect(s1).toEqual(RaySolidQueryStatus.Supported);
-        expect(u.getSolid().boundaries.size()).toEqual(2);
-        expect(JavaMath.abs(u.getSolid().boundaries.get(0).t - 2.0)).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
-        expect(JavaMath.abs(u.getSolid().boundaries.get(1).t - 5.0)).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
+        expect(u.getSolid().getBoundaries().size()).toEqual(2);
+        expect(JavaMath.abs(u.getSolid().getBoundaries().get(0).getT() - 2.0)).toBeLessThanOrEqual(
+            ConePartsTest.TOLERANCE,
+        );
+        expect(JavaMath.abs(u.getSolid().getBoundaries().get(1).getT() - 5.0)).toBeLessThanOrEqual(
+            ConePartsTest.TOLERANCE,
+        );
         expect(s2).toEqual(RaySolidQueryStatus.Supported);
-        expect(d.getSolid().boundaries.size()).toEqual(2);
-        expect(JavaMath.abs(d.getSolid().boundaries.get(0).t - 2.0)).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
-        expect(JavaMath.abs(d.getSolid().boundaries.get(1).t - 3.0)).toBeLessThanOrEqual(ConePartsTest.TOLERANCE);
+        expect(d.getSolid().getBoundaries().size()).toEqual(2);
+        expect(JavaMath.abs(d.getSolid().getBoundaries().get(0).getT() - 2.0)).toBeLessThanOrEqual(
+            ConePartsTest.TOLERANCE,
+        );
+        expect(JavaMath.abs(d.getSolid().getBoundaries().get(1).getT() - 3.0)).toBeLessThanOrEqual(
+            ConePartsTest.TOLERANCE,
+        );
 
         // An open cylinder cannot take part
         let open: SimpleBody = new SimpleBody();

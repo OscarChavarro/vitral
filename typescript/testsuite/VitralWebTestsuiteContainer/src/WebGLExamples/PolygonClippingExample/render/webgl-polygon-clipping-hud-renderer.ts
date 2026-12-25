@@ -205,7 +205,7 @@ export class WebGLPolygonClippingHudRenderer {
     if (polygon === null) {
       return 0;
     }
-    return polygon.loops.length;
+    return polygon.getLoops().length;
   }
 
   private static onOff(value: boolean): string {

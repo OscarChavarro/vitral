@@ -37,8 +37,8 @@ in section [MANT1988].14.5, and program [MANT1988].14.3.
 export class _PolyhedralBoundedSolidSplitterSectorClassification extends _PolyhedralBoundedSolidSectorClassification {
     public override toString(): string {
         let msg = "{";
-        msg = msg + this.sector;
-        switch (this.classification) {
+        msg = msg + this.getSector();
+        switch (this.getClassification()) {
             case _PolyhedralBoundedSolidSectorClassification.ABOVE:
                 msg = msg + " ABOVE";
                 break;
@@ -52,12 +52,12 @@ export class _PolyhedralBoundedSolidSplitterSectorClassification extends _Polyhe
                 msg = msg + "<INVALID!>";
                 break;
         }
-        if (this.isWide) {
+        if (this.isWide()) {
             msg = msg + " (W) ";
         }
         //msg = msg + ", pos: " + position;
 
-        switch (this.situation) {
+        switch (this.getSituation()) {
             case _PolyhedralBoundedSolidSectorClassification.COPLANAR_FACE:
                 msg = msg + "<COPLANAR_FACE>";
                 break;
@@ -84,7 +84,7 @@ design patern for class `_PolyhedralBoundedSolidEdge`, and adds sort-ability.
 export class _PolyhedralBoundedSolidSplitterNullEdge extends _PolyhedralBoundedSolidOperator {
     private readonly numericContext: ToleranceContext;
 
-    public e: _PolyhedralBoundedSolidEdge;
+    private e: _PolyhedralBoundedSolidEdge;
 
     public constructor(e: _PolyhedralBoundedSolidEdge, numericContext: ToleranceContext | null) {
         super();
@@ -94,8 +94,8 @@ export class _PolyhedralBoundedSolidSplitterNullEdge extends _PolyhedralBoundedS
     }
 
     public compareTo(other: _PolyhedralBoundedSolidSplitterNullEdge): number {
-        const a = this.e.rightHalf!.startingVertex.position;
-        const b = other.e.rightHalf!.startingVertex.position;
+        const a = this.e.getRightHalf()!.getStartingVertex().getPosition();
+        const b = other.e.getRightHalf()!.getStartingVertex().getPosition();
 
         if (PolyhedralBoundedSolidNumericPolicy.compare(a.x(), b.x(), this.numericContext.bigEpsilon()) !== 0) {
             if (a.x() < b.x()) {
@@ -115,6 +115,10 @@ export class _PolyhedralBoundedSolidSplitterNullEdge extends _PolyhedralBoundedS
                 return 1;
             }
         }
+    }
+
+    public getE(): _PolyhedralBoundedSolidEdge {
+        return this.e;
     }
 }
 
@@ -215,18 +219,24 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
 
         for (i = 0; i < inSolid.getEdgesList().size(); i++) {
             e = inSolid.getEdgesList().get(i)!;
-            v1 = e.rightHalf!.startingVertex;
-            v2 = e.leftHalf!.startingVertex;
-            d1 = inSplittingPlane.pointDistance(v1.position);
-            d2 = inSplittingPlane.pointDistance(v2.position);
+            v1 = e.getRightHalf()!.getStartingVertex();
+            v2 = e.getLeftHalf()!.getStartingVertex();
+            d1 = inSplittingPlane.pointDistance(v1.getPosition());
+            d2 = inSplittingPlane.pointDistance(v2.getPosition());
             s1 = _PolyhedralBoundedSolidSplitter.compareToZero(d1);
             s2 = _PolyhedralBoundedSolidSplitter.compareToZero(d2);
             if ((s1 === -1 && s2 === 1) || (s1 === 1 && s2 === -1)) {
                 t = d1 / (d1 - d2);
-                p = v1.position.add(v2.position.subtract(v1.position).multiply(t));
-                he = e.leftHalf!.next()!;
-                PolyhedralBoundedSolidEulerOperators.lmev(inSolid, e.rightHalf, he, inSolid.getMaxVertexId() + 1, p);
-                _PolyhedralBoundedSolidSplitter.addsoov(ctx, he.previous()!.startingVertex);
+                p = v1.getPosition().add(v2.getPosition().subtract(v1.getPosition()).multiply(t));
+                he = e.getLeftHalf()!.next()!;
+                PolyhedralBoundedSolidEulerOperators.lmev(
+                    inSolid,
+                    e.getRightHalf(),
+                    he,
+                    inSolid.getMaxVertexId() + 1,
+                    p,
+                );
+                _PolyhedralBoundedSolidSplitter.addsoov(ctx, he.previous()!.getStartingVertex());
             } else {
                 if (s1 === 0) {
                     _PolyhedralBoundedSolidSplitter.addsoov(ctx, v1);
@@ -291,22 +301,24 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
 
         for (i = 0; i < nbr.size(); i++) {
             l = nbr.get(i);
-            f = l.sector.parentLoop.parentFace;
+            f = l.getSector().getParentLoop().getParentFace();
             c = f.getContainingPlane()!.getNormal().crossProduct(inSplittingPlane.getNormal());
             d = c.dotProduct(c);
             if (_PolyhedralBoundedSolidSplitter.compareToZero(d) === 0) {
                 // Entering this means "faces are coplanar"
                 d = f.getContainingPlane()!.getNormal().dotProduct(inSplittingPlane.getNormal());
                 if (_PolyhedralBoundedSolidSplitter.compareToZero(d) === 1) {
-                    l.classification = _PolyhedralBoundedSolidSectorClassification.BELOW;
-                    l.situation = _PolyhedralBoundedSolidSectorClassification.COPLANAR_FACE;
-                    nbr.get((i + nbr.size() - 1) % nbr.size()).classification =
-                        _PolyhedralBoundedSolidSectorClassification.BELOW;
+                    l.setClassification(_PolyhedralBoundedSolidSectorClassification.BELOW);
+                    l.setSituation(_PolyhedralBoundedSolidSectorClassification.COPLANAR_FACE);
+                    nbr.get((i + nbr.size() - 1) % nbr.size()).setClassification(
+                        _PolyhedralBoundedSolidSectorClassification.BELOW,
+                    );
                 } else {
-                    l.classification = _PolyhedralBoundedSolidSectorClassification.ABOVE;
-                    l.situation = _PolyhedralBoundedSolidSectorClassification.COPLANAR_FACE;
-                    nbr.get((i + nbr.size() - 1) % nbr.size()).classification =
-                        _PolyhedralBoundedSolidSectorClassification.ABOVE;
+                    l.setClassification(_PolyhedralBoundedSolidSectorClassification.ABOVE);
+                    l.setSituation(_PolyhedralBoundedSolidSectorClassification.COPLANAR_FACE);
+                    nbr.get((i + nbr.size() - 1) % nbr.size()).setClassification(
+                        _PolyhedralBoundedSolidSectorClassification.ABOVE,
+                    );
                 }
             }
         }
@@ -343,20 +355,20 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
 
         for (i = 0; i < n; i++) {
             l = nbr.get(i);
-            if (l.classification !== _PolyhedralBoundedSolidSectorClassification.ON) {
+            if (l.getClassification() !== _PolyhedralBoundedSolidSectorClassification.ON) {
                 continue;
             }
-            prev = nbr.get((n + i - 1) % n).classification;
-            next = nbr.get((i + 1) % n).classification;
-            if (prev === next && !l.isWide && _PolyhedralBoundedSolidSplitter.isConvexEdge(l.sector)) {
-                l.classification = prev;
+            prev = nbr.get((n + i - 1) % n).getClassification();
+            next = nbr.get((i + 1) % n).getClassification();
+            if (prev === next && !l.isWide() && _PolyhedralBoundedSolidSplitter.isConvexEdge(l.getSector())) {
+                l.setClassification(prev);
             } else if (
                 prev === _PolyhedralBoundedSolidSectorClassification.BELOW &&
                 next === _PolyhedralBoundedSolidSectorClassification.BELOW
             ) {
-                l.classification = _PolyhedralBoundedSolidSectorClassification.ABOVE;
+                l.setClassification(_PolyhedralBoundedSolidSectorClassification.ABOVE);
             } else {
-                l.classification = _PolyhedralBoundedSolidSectorClassification.BELOW;
+                l.setClassification(_PolyhedralBoundedSolidSectorClassification.BELOW);
             }
         }
     }
@@ -373,15 +385,15 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         let t: Vector3Dd;
         const numericContext = _PolyhedralBoundedSolidOperator.numericContext;
 
-        if (he === null || he.parentEdge === null) {
+        if (he === null || he.getParentEdge() === null) {
             return false;
         }
-        const pa = he.parentLoop.parentFace.getContainingPlane();
-        const pb = he.mirrorHalfEdge()!.parentLoop.parentFace.getContainingPlane();
+        const pa = he.getParentLoop().getParentFace().getContainingPlane();
+        const pb = he.mirrorHalfEdge()!.getParentLoop().getParentFace().getContainingPlane();
         if (pa === null || pb === null) {
             return false;
         }
-        t = he.next()!.startingVertex.position.subtract(he.startingVertex.position);
+        t = he.next()!.getStartingVertex().getPosition().subtract(he.getStartingVertex().getPosition());
         if (t.length() <= numericContext.unitVectorTolerance()) {
             return false;
         }
@@ -421,8 +433,8 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         //- Locate the head of an ABOVE-sequence --------------------------
         i = 0;
         while (!(
-            nbr.get(i).classification === _PolyhedralBoundedSolidSectorClassification.BELOW &&
-            nbr.get((i + 1) % nnbr).classification === _PolyhedralBoundedSolidSectorClassification.ABOVE
+            nbr.get(i).getClassification() === _PolyhedralBoundedSolidSectorClassification.BELOW &&
+            nbr.get((i + 1) % nnbr).getClassification() === _PolyhedralBoundedSolidSectorClassification.ABOVE
         )) {
             i++;
             if (i >= nnbr) {
@@ -430,18 +442,18 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
             }
         }
         const start = i;
-        head = nbr.get((i + 1) % nnbr).sector;
+        head = nbr.get((i + 1) % nnbr).getSector();
 
         //-----------------------------------------------------------------
         while (true) {
             //- Locate the final sector of the sequence ------------------
             while (!(
-                nbr.get(i).classification === _PolyhedralBoundedSolidSectorClassification.ABOVE &&
-                nbr.get((i + 1) % nnbr).classification === _PolyhedralBoundedSolidSectorClassification.BELOW
+                nbr.get(i).getClassification() === _PolyhedralBoundedSolidSectorClassification.ABOVE &&
+                nbr.get((i + 1) % nnbr).getClassification() === _PolyhedralBoundedSolidSectorClassification.BELOW
             )) {
                 i = (i + 1) % nnbr;
             }
-            tail = nbr.get((i + 1) % nnbr).sector;
+            tail = nbr.get((i + 1) % nnbr).getSector();
 
             //- Insert null edge -----------------------------------------
             // Always the same orientation, so that the two null-edge halves
@@ -453,10 +465,10 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
             // sector of two runs. After the first null edge split the
             // vertex, the corner left for the second crossing starts at
             // the null half inserted just before the sector half-edge.
-            if (tail.startingVertex !== head.startingVertex) {
-                if (tail.previous()!.startingVertex === head.startingVertex) {
+            if (tail.getStartingVertex() !== head.getStartingVertex()) {
+                if (tail.previous()!.getStartingVertex() === head.getStartingVertex()) {
                     tail = tail.previous()!;
-                } else if (head.previous()!.startingVertex === tail.startingVertex) {
+                } else if (head.previous()!.getStartingVertex() === tail.getStartingVertex()) {
                     head = head.previous()!;
                 }
             }
@@ -465,26 +477,26 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
                 tail,
                 head,
                 inSolid.getMaxVertexId() + 1,
-                head.startingVertex.position,
+                head.getStartingVertex().getPosition(),
             );
             if (head === tail) {
                 // A run made of one wide (bisector) entry only: the plane
                 // enters and leaves the same reflex face corner at the
                 // vertex. lmev(he, he) inserts a strut edge with both
                 // halves in that face ([MANT1988] Sec. 14.6.2).
-                ctx.struts.add(tail.previous()!.parentEdge!);
+                ctx.struts.add(tail.previous()!.getParentEdge()!);
             }
             ctx.sone.add(
                 new _PolyhedralBoundedSolidSplitterNullEdge(
-                    tail.previous()!.parentEdge!,
+                    tail.previous()!.getParentEdge()!,
                     _PolyhedralBoundedSolidOperator.numericContext,
                 ),
             );
 
             //- Locate the start of the next sequence --------------------
             while (!(
-                nbr.get(i).classification === _PolyhedralBoundedSolidSectorClassification.BELOW &&
-                nbr.get((i + 1) % nnbr).classification === _PolyhedralBoundedSolidSectorClassification.ABOVE
+                nbr.get(i).getClassification() === _PolyhedralBoundedSolidSectorClassification.BELOW &&
+                nbr.get((i + 1) % nnbr).getClassification() === _PolyhedralBoundedSolidSectorClassification.ABOVE
             )) {
                 i = (i + 1) % nnbr;
                 if (i === start) {
@@ -494,7 +506,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
             // Program 14.7 starts every ABOVE run at its own head. This
             // code used to keep the head of the first run, so a vertex
             // with two runs got its second null edge in the wrong sector.
-            head = nbr.get((i + 1) % nnbr).sector;
+            head = nbr.get((i + 1) % nnbr).getSector();
         }
     }
 
@@ -551,13 +563,23 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     Following section [MANT1988].14.7.2. and program [MANT1988].14.10.
     */
     private static cut(ctx: SplitContext, he: _PolyhedralBoundedSolidHalfEdge): void {
-        const s = he.parentLoop.parentFace.parentSolid;
+        const s = he.getParentLoop().getParentFace().getParentSolid();
 
-        if (he.parentEdge!.rightHalf!.parentLoop === he.parentEdge!.leftHalf!.parentLoop) {
-            ctx.sonf.add(he.parentLoop.parentFace);
-            PolyhedralBoundedSolidEulerOperators.lkemr(s, he.parentEdge!.rightHalf!, he.parentEdge!.leftHalf!);
+        if (
+            he.getParentEdge()!.getRightHalf()!.getParentLoop() === he.getParentEdge()!.getLeftHalf()!.getParentLoop()
+        ) {
+            ctx.sonf.add(he.getParentLoop().getParentFace());
+            PolyhedralBoundedSolidEulerOperators.lkemr(
+                s,
+                he.getParentEdge()!.getRightHalf()!,
+                he.getParentEdge()!.getLeftHalf()!,
+            );
         } else {
-            PolyhedralBoundedSolidEulerOperators.lkef(s, he.parentEdge!.rightHalf!, he.parentEdge!.leftHalf!);
+            PolyhedralBoundedSolidEulerOperators.lkef(
+                s,
+                he.getParentEdge()!.getRightHalf()!,
+                he.getParentEdge()!.getLeftHalf()!,
+            );
         }
     }
 
@@ -583,28 +605,28 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         Collections.sort(ctx.sone);
 
         for (i = 0; i < ctx.sone.size(); i++) {
-            nextedge = ctx.sone.get(i).e;
+            nextedge = ctx.sone.get(i).getE();
             if (ctx.struts.has(nextedge)) {
                 _PolyhedralBoundedSolidSplitter.orientStrut(ctx, nextedge);
             }
-            h1 = _PolyhedralBoundedSolidSplitter.canJoin(ctx, nextedge.rightHalf!);
+            h1 = _PolyhedralBoundedSolidSplitter.canJoin(ctx, nextedge.getRightHalf()!);
             if (h1 !== null) {
-                _PolyhedralBoundedSolidOperator.join(h1, nextedge.rightHalf!, false);
-                ctx.tieds.add(nextedge.rightHalf!);
+                _PolyhedralBoundedSolidOperator.join(h1, nextedge.getRightHalf()!, false);
+                ctx.tieds.add(nextedge.getRightHalf()!);
                 if (!_PolyhedralBoundedSolidSplitter.isLoose(ctx, h1.mirrorHalfEdge())) {
                     _PolyhedralBoundedSolidSplitter.cut(ctx, h1);
                 }
             }
-            h2 = _PolyhedralBoundedSolidSplitter.canJoin(ctx, nextedge.leftHalf!);
+            h2 = _PolyhedralBoundedSolidSplitter.canJoin(ctx, nextedge.getLeftHalf()!);
             if (h2 !== null) {
-                _PolyhedralBoundedSolidOperator.join(h2, nextedge.leftHalf!, false);
-                ctx.tieds.add(nextedge.leftHalf!);
+                _PolyhedralBoundedSolidOperator.join(h2, nextedge.getLeftHalf()!, false);
+                ctx.tieds.add(nextedge.getLeftHalf()!);
                 if (!_PolyhedralBoundedSolidSplitter.isLoose(ctx, h2.mirrorHalfEdge())) {
                     _PolyhedralBoundedSolidSplitter.cut(ctx, h2);
                 }
             }
             if (h1 !== null && h2 !== null) {
-                _PolyhedralBoundedSolidSplitter.cut(ctx, nextedge.rightHalf!);
+                _PolyhedralBoundedSolidSplitter.cut(ctx, nextedge.getRightHalf()!);
             }
         }
     }
@@ -628,11 +650,11 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         let i: number;
         const numericContext = _PolyhedralBoundedSolidOperator.numericContext;
 
-        const s1 = strut.rightHalf!.next() === strut.leftHalf ? strut.rightHalf! : strut.leftHalf!;
+        const s1 = strut.getRightHalf()!.next() === strut.getLeftHalf() ? strut.getRightHalf()! : strut.getLeftHalf()!;
         const s2 = s1.next()!;
-        const face = s1.parentLoop.parentFace;
+        const face = s1.getParentLoop().getParentFace();
         for (i = 0; i < ctx.ends.size(); i++) {
-            if (ctx.ends.get(i).parentLoop.parentFace === face) {
+            if (ctx.ends.get(i).getParentLoop().getParentFace() === face) {
                 e = ctx.ends.get(i);
                 break;
             }
@@ -640,9 +662,9 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         if (e === null || face.getContainingPlane() === null) {
             return;
         }
-        const v = s1.startingVertex.position;
-        const a = s2.next()!.next()!.startingVertex.position.subtract(v);
-        const d = e.startingVertex.position.subtract(v);
+        const v = s1.getStartingVertex().getPosition();
+        const a = s2.next()!.next()!.getStartingVertex().getPosition().subtract(v);
+        const d = e.getStartingVertex().getPosition().subtract(v);
         const n = face.getContainingPlane()!.getNormal();
         if (d.length() <= numericContext.unitVectorTolerance()) {
             return;
@@ -652,12 +674,12 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
             _PolyhedralBoundedSolidSplitter.ccwAngle(a, d.multiply(-1.0), n)
                 ? s1
                 : s2;
-        const eIsRight = e === e.parentEdge!.rightHalf;
-        const wantedIsRight = wanted === strut.rightHalf;
+        const eIsRight = e === e.getParentEdge()!.getRightHalf();
+        const wantedIsRight = wanted === strut.getRightHalf();
         if (eIsRight === wantedIsRight) {
-            const tmp = strut.rightHalf;
-            strut.rightHalf = strut.leftHalf;
-            strut.leftHalf = tmp;
+            const tmp = strut.getRightHalf();
+            strut.setRightHalf(strut.getLeftHalf());
+            strut.setLeftHalf(tmp);
         }
     }
 
@@ -694,13 +716,13 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         let he: _PolyhedralBoundedSolidHalfEdge;
         let heStart: _PolyhedralBoundedSolidHalfEdge;
 
-        for (i = 0; i < b.boundariesList.size(); i++) {
-            heStart = b.boundariesList.get(i)!.boundaryStartHalfEdge!;
+        for (i = 0; i < b.getBoundariesList().size(); i++) {
+            heStart = b.getBoundariesList().get(i)!.getBoundaryStartHalfEdge()!;
             he = heStart;
             do {
                 if (
                     a.testPointInside(
-                        he.startingVertex.position,
+                        he.getStartingVertex().getPosition(),
                         _PolyhedralBoundedSolidOperator.numericContext.bigEpsilon(),
                     ) === Geometry.OUTSIDE
                 ) {
@@ -725,7 +747,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
             for (j = 0; j < l.size(); j++) {
                 if (i === j) continue;
                 if (_PolyhedralBoundedSolidSplitter.faceInsideFace(l.get(j), l.get(i))) {
-                    PolyhedralBoundedSolidEulerOperators.lkfmrh(l.get(i).parentSolid, l.get(i), l.get(j));
+                    PolyhedralBoundedSolidEulerOperators.lkfmrh(l.get(i).getParentSolid(), l.get(i), l.get(j));
                     l.remove(j);
                     // Repeat he process with remaining list
                     _PolyhedralBoundedSolidSplitter.fixNullFaces(l);
@@ -756,7 +778,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
 
         const firstHalfSize = ctx.sonf.size();
         for (i = 0; i < firstHalfSize; i++) {
-            const secondLoop: _PolyhedralBoundedSolidLoop = ctx.sonf.get(i).boundariesList.get(1)!;
+            const secondLoop: _PolyhedralBoundedSolidLoop = ctx.sonf.get(i).getBoundariesList().get(1)!;
             newface = PolyhedralBoundedSolidEulerOperators.lmfkrh(inSolid, secondLoop, inSolid.getMaxFaceId() + 1);
             ctx.sonf.add(newface);
         }
@@ -818,15 +840,15 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
             for (f = 0; f < piece.getPolygonsList().size() && !changed; f++) {
                 const face = piece.getPolygonsList().get(f)!;
                 let l: number;
-                for (l = 0; l < face.boundariesList.size() && !changed; l++) {
-                    changed = _PolyhedralBoundedSolidSplitter.resolveOnePinch(piece, face.boundariesList.get(l)!);
+                for (l = 0; l < face.getBoundariesList().size() && !changed; l++) {
+                    changed = _PolyhedralBoundedSolidSplitter.resolveOnePinch(piece, face.getBoundariesList().get(l)!);
                 }
             }
         }
     }
 
     private static resolveOnePinch(piece: PolyhedralBoundedSolid, loop: _PolyhedralBoundedSolidLoop): boolean {
-        const n = loop.halfEdgesList.size();
+        const n = loop.getHalfEdgesList().size();
         let a: number;
         let b: number;
 
@@ -838,10 +860,10 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
                 if (a === 0 && b === n - 1) {
                     continue;
                 }
-                const ha = loop.halfEdgesList.get(a)!;
-                const hb = loop.halfEdgesList.get(b)!;
-                const va = ha.startingVertex;
-                const vb = hb.startingVertex;
+                const ha = loop.getHalfEdgesList().get(a)!;
+                const hb = loop.getHalfEdgesList().get(b)!;
+                const va = ha.getStartingVertex();
+                const vb = hb.getStartingVertex();
 
                 if (va === vb) {
                     if (!_PolyhedralBoundedSolidSplitter.rotatesInto(ha, hb)) {
@@ -852,25 +874,25 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
                         ha,
                         hb,
                         piece.getMaxVertexId() + 1,
-                        new Vector3Dd(va.position),
+                        new Vector3Dd(va.getPosition()),
                     );
                     // lmev put the new edge before ha and before hb, both
                     // in this loop: it is a bridge.
                     const bridgeA = ha.previous();
                     const bridgeB = hb.previous();
                     PolyhedralBoundedSolidEulerOperators.lkemr(piece, bridgeA, bridgeB);
-                    const face = loop.parentFace;
+                    const face = loop.getParentFace();
                     PolyhedralBoundedSolidEulerOperators.lmfkrh(
                         piece,
-                        face.boundariesList.get(face.boundariesList.size() - 1)!,
+                        face.getBoundariesList().get(face.getBoundariesList().size() - 1)!,
                         piece.getMaxFaceId() + 1,
                     );
                     return true;
                 }
                 if (
                     PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                        va.position,
-                        vb.position,
+                        va.getPosition(),
+                        vb.getPosition(),
                         _PolyhedralBoundedSolidOperator.numericContext,
                     )
                 ) {
@@ -961,22 +983,22 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
             while (!stack.isEmpty()) {
                 const f = stack.remove(stack.size() - 1);
                 let j: number;
-                for (j = 0; j < f.boundariesList.size(); j++) {
-                    const l = f.boundariesList.get(j)!;
+                for (j = 0; j < f.getBoundariesList().size(); j++) {
+                    const l = f.getBoundariesList().get(j)!;
                     let k: number;
-                    for (k = 0; k < l.halfEdgesList.size(); k++) {
-                        const he = l.halfEdgesList.get(k)!;
-                        const p = he.startingVertex.position;
+                    for (k = 0; k < l.getHalfEdgesList().size(); k++) {
+                        const he = l.getHalfEdgesList().get(k)!;
+                        const p = he.getStartingVertex().getPosition();
                         points.add([p.x(), p.y(), p.z(), shells]);
                         const m = he.mirrorHalfEdge();
                         if (
                             m !== null &&
-                            m.parentLoop !== null &&
-                            m.parentLoop.parentFace !== null &&
-                            !shellOf.has(m.parentLoop.parentFace)
+                            m.getParentLoop() !== null &&
+                            m.getParentLoop().getParentFace() !== null &&
+                            !shellOf.has(m.getParentLoop().getParentFace())
                         ) {
-                            shellOf.set(m.parentLoop.parentFace, shells);
-                            stack.add(m.parentLoop.parentFace);
+                            shellOf.set(m.getParentLoop().getParentFace(), shells);
+                            stack.add(m.getParentLoop().getParentFace());
                         }
                     }
                 }
@@ -1008,10 +1030,10 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         let i: number;
 
         for (i = 0; i < solid.getVerticesList().size(); i++) {
-            maxVertex = Math.max(maxVertex, solid.getVerticesList().get(i)!.id);
+            maxVertex = Math.max(maxVertex, solid.getVerticesList().get(i)!.getId());
         }
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
-            maxFace = Math.max(maxFace, solid.getPolygonsList().get(i)!.id);
+            maxFace = Math.max(maxFace, solid.getPolygonsList().get(i)!.getId());
         }
         solid.setMaxVertexId(maxVertex);
         solid.setMaxFaceId(maxFace);
@@ -1031,7 +1053,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
 
         for (i = 0; i < solid.getVerticesList().size(); i++) {
             const side = _PolyhedralBoundedSolidSplitter.compareToZero(
-                plane.pointDistance(solid.getVerticesList().get(i)!.position),
+                plane.pointDistance(solid.getVerticesList().get(i)!.getPosition()),
             );
             above ||= side > 0;
             below ||= side < 0;
@@ -1052,7 +1074,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
         let i: number;
 
         for (i = 0; i < piece.getVerticesList().size(); i++) {
-            const d = plane.pointDistance(piece.getVerticesList().get(i)!.position);
+            const d = plane.pointDistance(piece.getVerticesList().get(i)!.getPosition());
             if (Math.abs(d) > Math.abs(best)) {
                 best = d;
             }

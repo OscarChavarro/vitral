@@ -27,10 +27,10 @@ export type HtmlMenuItemKind = "command" | "radio" | "submenu" | "separator";
 One item of an `HtmlPopupMenu`.
 */
 export class HtmlMenuItem {
-    public readonly element: HTMLElement;
-    public readonly kind: HtmlMenuItemKind;
-    public readonly mnemonic: string;
-    public readonly submenu: HtmlPopupMenu | null;
+    private readonly element: HTMLElement;
+    private readonly kind: HtmlMenuItemKind;
+    private readonly mnemonic: string;
+    private readonly submenu: HtmlPopupMenu | null;
     private readonly action: (() => void) | null;
     private selected: boolean;
 
@@ -72,6 +72,22 @@ export class HtmlMenuItem {
         if (this.action !== null) {
             this.action();
         }
+    }
+
+    public getElement(): HTMLElement {
+        return this.element;
+    }
+
+    public getKind(): HtmlMenuItemKind {
+        return this.kind;
+    }
+
+    public getMnemonic(): string {
+        return this.mnemonic;
+    }
+
+    public getSubmenu(): HtmlPopupMenu | null {
+        return this.submenu;
     }
 }
 
@@ -142,7 +158,7 @@ class HtmlMenuManager {
             return false;
         }
         for (const menu of HtmlMenuManager.openMenus) {
-            if (menu.element.contains(target) || menu.isOwnedBy(target)) {
+            if (menu.getElement().contains(target) || menu.isOwnedBy(target)) {
                 return true;
             }
         }
@@ -183,7 +199,7 @@ class HtmlMenuManager {
 A popup menu (Swing's `JPopupMenu`, also the popup of a `JMenu`).
 */
 export class HtmlPopupMenu {
-    public readonly element: HTMLDivElement;
+    private readonly element: HTMLDivElement;
     private readonly items: HtmlMenuItem[] = [];
     private readonly closeListeners: (() => void)[] = [];
     private parentMenu: HtmlPopupMenu | null = null;
@@ -307,7 +323,7 @@ export class HtmlPopupMenu {
         this.visible = true;
         this.activeIndex = -1;
         for (const item of this.items) {
-            item.element.classList.remove("vitral-menu-item-active");
+            item.getElement().classList.remove("vitral-menu-item-active");
         }
         attachToOverlayHost(this.element);
         this.element.style.left = "0px";
@@ -330,8 +346,8 @@ export class HtmlPopupMenu {
             return;
         }
         for (const item of this.items) {
-            if (item.submenu !== null) {
-                item.submenu.hide();
+            if (item.getSubmenu() !== null) {
+                item.getSubmenu()!.hide();
             }
         }
         this.visible = false;
@@ -369,9 +385,9 @@ export class HtmlPopupMenu {
                 return true;
             case "ArrowRight": {
                 const item: HtmlMenuItem | undefined = this.items[this.activeIndex];
-                if (item !== undefined && item.submenu !== null) {
+                if (item !== undefined && item.getSubmenu() !== null) {
                     this.openSubmenu(item);
-                    item.submenu.moveActive(1);
+                    item.getSubmenu()!.moveActive(1);
                 } else if (this.horizontalNavigation !== null) {
                     this.horizontalNavigation(1);
                 } else if (this.rootMenu().horizontalNavigation !== null) {
@@ -403,7 +419,7 @@ export class HtmlPopupMenu {
         if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
             const letter: string = event.key.toLowerCase();
             for (const item of this.items) {
-                if (item.kind !== "separator" && item.mnemonic.toLowerCase() === letter) {
+                if (item.getKind() !== "separator" && item.getMnemonic().toLowerCase() === letter) {
                     this.setActiveItem(item);
                     this.choose(item);
                     return true;
@@ -434,16 +450,16 @@ export class HtmlPopupMenu {
 
     private register(item: HtmlMenuItem): HtmlMenuItem {
         this.items.push(item);
-        this.element.appendChild(item.element);
-        item.element.addEventListener("pointerenter", (): void => {
+        this.element.appendChild(item.getElement());
+        item.getElement().addEventListener("pointerenter", (): void => {
             this.setActiveItem(item);
-            if (item.submenu !== null) {
+            if (item.getSubmenu() !== null) {
                 this.openSubmenu(item);
             } else {
                 this.closeSubmenus();
             }
         });
-        item.element.addEventListener("click", (event: MouseEvent): void => {
+        item.getElement().addEventListener("click", (event: MouseEvent): void => {
             event.stopPropagation();
             this.choose(item);
         });
@@ -451,17 +467,17 @@ export class HtmlPopupMenu {
     }
 
     private choose(item: HtmlMenuItem): void {
-        if (item.kind === "separator") {
+        if (item.getKind() === "separator") {
             return;
         }
-        if (item.submenu !== null) {
+        if (item.getSubmenu() !== null) {
             this.openSubmenu(item);
-            item.submenu.moveActive(1);
+            item.getSubmenu()!.moveActive(1);
             return;
         }
-        if (item.kind === "radio") {
+        if (item.getKind() === "radio") {
             for (const other of this.items) {
-                if (other.kind === "radio") {
+                if (other.getKind() === "radio") {
                     other.setSelected(other === item);
                 }
             }
@@ -471,17 +487,17 @@ export class HtmlPopupMenu {
     }
 
     private openSubmenu(item: HtmlMenuItem): void {
-        if (item.submenu === null || item.submenu.isVisible()) {
+        if (item.getSubmenu() === null || item.getSubmenu()!.isVisible()) {
             return;
         }
-        const box: DOMRect = item.element.getBoundingClientRect();
-        item.submenu.show(box.right, box.top, this, item.element);
+        const box: DOMRect = item.getElement().getBoundingClientRect();
+        item.getSubmenu()!.show(box.right, box.top, this, item.getElement());
     }
 
     private closeSubmenus(): void {
         for (const item of this.items) {
-            if (item.submenu !== null) {
-                item.submenu.hide();
+            if (item.getSubmenu() !== null) {
+                item.getSubmenu()!.hide();
             }
         }
     }
@@ -494,7 +510,7 @@ export class HtmlPopupMenu {
         let index: number = this.activeIndex;
         for (let tries: number = 0; tries < n; tries++) {
             index = index < 0 ? (step > 0 ? 0 : n - 1) : (index + step + n) % n;
-            if (this.items[index]!.kind !== "separator") {
+            if (this.items[index]!.getKind() !== "separator") {
                 this.setActiveIndex(index);
                 return;
             }
@@ -504,8 +520,12 @@ export class HtmlPopupMenu {
     private setActiveIndex(index: number): void {
         this.activeIndex = index;
         this.items.forEach((item: HtmlMenuItem, i: number): void => {
-            item.element.classList.toggle("vitral-menu-item-active", i === index);
+            item.getElement().classList.toggle("vitral-menu-item-active", i === index);
         });
+    }
+
+    public getElement(): HTMLDivElement {
+        return this.element;
     }
 }
 
@@ -515,7 +535,7 @@ Once a menu is open, pointing at another title opens that one, and left /
 right move between them. `Alt` + the mnemonic of a title opens it.
 */
 export class HtmlMenuBar {
-    public readonly element: HTMLDivElement;
+    private readonly element: HTMLDivElement;
     private readonly titles: HTMLElement[] = [];
     private readonly menus: HtmlPopupMenu[] = [];
     private readonly mnemonics: string[] = [];
@@ -607,5 +627,9 @@ export class HtmlMenuBar {
     public dispose(): void {
         document.removeEventListener("keydown", this.keyListener, true);
         HtmlPopupMenu.closeAll();
+    }
+
+    public getElement(): HTMLDivElement {
+        return this.element;
     }
 }

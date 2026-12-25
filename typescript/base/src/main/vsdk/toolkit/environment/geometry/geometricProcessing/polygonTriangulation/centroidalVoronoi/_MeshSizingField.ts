@@ -114,8 +114,8 @@ export class _MeshSizingField extends _SizingField2 {
                 continue;
             }
 
-            const f1 = e.first;
-            const f2 = e.first.neighbor(e.second);
+            const f1 = e.getFirst()!;
+            const f2 = e.getFirst()!.neighbor(e.getSecond()!);
             if (f1.isInDomain() || f2.isInDomain()) {
                 sumOfLengths += this.length(e);
                 ++nb;
@@ -131,8 +131,8 @@ export class _MeshSizingField extends _SizingField2 {
     }
 
     private length(e: _HandlePair<Face, number>): number {
-        const p1 = e.first.vertex(cw(e.second)).point();
-        const p2 = e.first.vertex(ccw(e.second)).point();
+        const p1 = e.getFirst()!.vertex(cw(e.getSecond()!)).point();
+        const p2 = e.getFirst()!.vertex(ccw(e.getSecond()!)).point();
         return Math.sqrt(_PlanarConstructions.squaredDistance(p1, p2));
     }
 }

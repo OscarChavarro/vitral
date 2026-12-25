@@ -336,7 +336,7 @@ export class InputGizmo extends Gizmo {
     @return true if `processKeyPressedEvent` would use the event
     */
     public consumesKey(event: KeyEvent): boolean {
-        if ((event.modifierMask & (KeyEvent.MASK_CTRL | KeyEvent.MASK_ALT)) !== 0) {
+        if ((event.getModifierMask() & (KeyEvent.MASK_CTRL | KeyEvent.MASK_ALT)) !== 0) {
             return false;
         }
         if (
@@ -347,7 +347,7 @@ export class InputGizmo extends Gizmo {
         ) {
             return true;
         }
-        switch (event.keycode) {
+        switch (event.getKeycode()) {
             case KeyEvent.KEY_TAB:
             case KeyEvent.KEY_BACKSPACE:
                 return true;
@@ -381,9 +381,9 @@ export class InputGizmo extends Gizmo {
         } else if (this.stepOf(event) !== 0.0) {
             this.stepSelected(this.stepOf(event));
         } else {
-            switch (event.keycode) {
+            switch (event.getKeycode()) {
                 case KeyEvent.KEY_TAB:
-                    if ((event.modifierMask & KeyEvent.MASK_SHIFT) !== 0) {
+                    if ((event.getModifierMask() & KeyEvent.MASK_SHIFT) !== 0) {
                         this.selectPreviousField();
                     } else {
                         this.selectNextField();
@@ -462,14 +462,14 @@ export class InputGizmo extends Gizmo {
     @return 0..9 if the event is a digit key (main or numeric keypad), or -1
     */
     private static digitOf(event: KeyEvent): number {
-        if (event.unicodeId >= KeyEvent.charCode("0") && event.unicodeId <= KeyEvent.charCode("9")) {
-            return event.unicodeId - KeyEvent.charCode("0");
+        if (event.getUnicodeId() >= KeyEvent.charCode("0") && event.getUnicodeId() <= KeyEvent.charCode("9")) {
+            return event.getUnicodeId() - KeyEvent.charCode("0");
         }
-        if (event.keycode >= KeyEvent.KEY_0 && event.keycode <= KeyEvent.KEY_9) {
-            return event.keycode - KeyEvent.KEY_0;
+        if (event.getKeycode() >= KeyEvent.KEY_0 && event.getKeycode() <= KeyEvent.KEY_9) {
+            return event.getKeycode() - KeyEvent.KEY_0;
         }
-        if (event.keycode >= KeyEvent.KEY_NUM0 && event.keycode <= KeyEvent.KEY_NUM9) {
-            return event.keycode - KeyEvent.KEY_NUM0;
+        if (event.getKeycode() >= KeyEvent.KEY_NUM0 && event.getKeycode() <= KeyEvent.KEY_NUM9) {
+            return event.getKeycode() - KeyEvent.KEY_NUM0;
         }
         return -1;
     }
@@ -480,19 +480,19 @@ export class InputGizmo extends Gizmo {
     */
     private static isDecimalPoint(event: KeyEvent): boolean {
         return (
-            event.unicodeId === KeyEvent.charCode(".") ||
-            event.unicodeId === KeyEvent.charCode(",") ||
-            event.keycode === KeyEvent.KEY_PERIOD ||
-            event.keycode === KeyEvent.KEY_NUMPERIOD ||
-            event.keycode === KeyEvent.KEY_COMMA
+            event.getUnicodeId() === KeyEvent.charCode(".") ||
+            event.getUnicodeId() === KeyEvent.charCode(",") ||
+            event.getKeycode() === KeyEvent.KEY_PERIOD ||
+            event.getKeycode() === KeyEvent.KEY_NUMPERIOD ||
+            event.getKeycode() === KeyEvent.KEY_COMMA
         );
     }
 
     private static isMinus(event: KeyEvent): boolean {
         return (
-            event.unicodeId === KeyEvent.charCode("-") ||
-            event.keycode === KeyEvent.KEY_MINUS ||
-            event.keycode === KeyEvent.KEY_NUMMINUS
+            event.getUnicodeId() === KeyEvent.charCode("-") ||
+            event.getKeycode() === KeyEvent.KEY_MINUS ||
+            event.getKeycode() === KeyEvent.KEY_NUMMINUS
         );
     }
 
@@ -501,7 +501,7 @@ export class InputGizmo extends Gizmo {
     not a stepping key
     */
     private stepOf(event: KeyEvent): number {
-        switch (event.keycode) {
+        switch (event.getKeycode()) {
             case KeyEvent.KEY_RIGHT:
                 return this.valueChangeRules.getLevelOneStep();
             case KeyEvent.KEY_LEFT:

@@ -322,7 +322,7 @@ export class InstrumentViewController extends Controller {
     A key that is held may come many times: only the first one plays
     */
     public processKeyPressedEvent(e: KeyEvent): boolean {
-        switch (e.keycode) {
+        switch (e.getKeycode()) {
             case KeyEvent.KEY_LEFT:
                 this.view.moveTypingOctave(-1);
                 return true;

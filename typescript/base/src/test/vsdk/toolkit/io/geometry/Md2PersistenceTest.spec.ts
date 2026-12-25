@@ -65,9 +65,9 @@ describe("Md2PersistenceTest", () => {
 
         // Assert
         expect(read).toBe(true);
-        expect(mesh.glCmdIsStrip).toEqual([false, true]);
-        expect(mesh.glCmdVertIndexFan.length).toBe(1);
-        expect(mesh.glCmdVertIndexStrip.length).toBe(1);
-        expect(Array.from(mesh.glCmdVertIndexStrip[0]!)).toEqual([0, 1, 2]);
+        expect(mesh.getGlCmdIsStrip()).toEqual([false, true]);
+        expect(mesh.getGlCmdVertIndexFan().length).toBe(1);
+        expect(mesh.getGlCmdVertIndexStrip().length).toBe(1);
+        expect(Array.from(mesh.getGlCmdVertIndexStrip()[0]!)).toEqual([0, 1, 2]);
     });
 });

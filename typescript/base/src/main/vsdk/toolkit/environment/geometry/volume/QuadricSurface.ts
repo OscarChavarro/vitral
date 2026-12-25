@@ -191,12 +191,12 @@ export class QuadricSurface extends Solid {
             !Double.isFinite(d.y()) ||
             !Double.isFinite(d.z()) ||
             (d.x() === 0 && d.y() === 0 && d.z() === 0) ||
-            Double.isNaN(query.minT) ||
-            Double.isNaN(query.maxT) ||
-            query.minT > query.maxT
+            Double.isNaN(query.getMinT()) ||
+            Double.isNaN(query.getMaxT()) ||
+            query.getMinT() > query.getMaxT()
         )
             return RayFirstHitStatus.InvalidInput;
-        if (query.minimumChordSquared !== 0 || query.minimumExteriorApproach !== Double.NEGATIVE_INFINITY)
+        if (query.getMinimumChordSquared() !== 0 || query.getMinimumExteriorApproach() !== Double.NEGATIVE_INFINITY)
             return RayFirstHitStatus.Unsupported;
         const square = this.square,
             mixed = this.mixed;
@@ -448,8 +448,8 @@ export class QuadricSurface extends Solid {
             b = [0];
         const status = this.roots(ray, query, a, b);
         if (status !== RayFirstHitStatus.Hit) return status;
-        const t = a[0]! >= query.minT ? a[0]! : b[0]!;
-        if (t < query.minT || t > query.maxT) return RayFirstHitStatus.Miss;
+        const t = a[0]! >= query.getMinT() ? a[0]! : b[0]!;
+        if (t < query.getMinT() || t > query.getMaxT()) return RayFirstHitStatus.Miss;
         if (boundary) boundary.assign(new RayBoundary(t, this));
         if (hit) {
             hit.setHitDistance(t);
@@ -461,15 +461,16 @@ export class QuadricSurface extends Solid {
 
     public override querySurfaceDetail(ray: Ray, boundary: RayBoundary, hit: RayHit | null): RayFirstHitStatus {
         if (hit) hit.clear();
-        if (!hit || boundary.geometry !== this || !Double.isFinite(boundary.t)) return RayFirstHitStatus.InvalidInput;
+        if (!hit || boundary.getGeometry() !== this || !Double.isFinite(boundary.getT()))
+            return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() !== 0) return RayFirstHitStatus.Unsupported;
-        const status = this.queryFirstHit(ray, new RayCrossingQuery(boundary.t, boundary.t), null);
+        const status = this.queryFirstHit(ray, new RayCrossingQuery(boundary.getT(), boundary.getT()), null);
         if (status !== RayFirstHitStatus.Hit) return status;
-        hit.setHitDistance(boundary.t);
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.t));
-        this.doExtraInformation(ray, boundary.t, hit);
-        if (boundary.normalReversed && hit.needsNormal() && hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL)
-            hit.normal = hit.normal.multiply(-1);
+        hit.setHitDistance(boundary.getT());
+        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
+        this.doExtraInformation(ray, boundary.getT(), hit);
+        if (boundary.isNormalReversed() && hit.needsNormal() && hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL)
+            hit.setNormal(hit.getNormal().multiply(-1));
         return RayFirstHitStatus.Hit;
     }
 
@@ -484,8 +485,8 @@ export class QuadricSurface extends Solid {
         const a = aOut[0]!,
             b = bOut[0]!;
         const direction = ray.getDirection();
-        const emitFirst = a >= query.minT && a <= query.maxT;
-        const emitSecond = a !== b && b >= query.minT && b <= query.maxT;
+        const emitFirst = a >= query.getMinT() && a <= query.getMaxT();
+        const emitSecond = a !== b && b >= query.getMinT() && b <= query.getMaxT();
         let slopeFirst = 0,
             slopeSecond = 0;
         if (emitFirst) {
@@ -521,7 +522,7 @@ export class QuadricSurface extends Solid {
         result: RaySolidClassification,
     ): RaySolidQueryStatus {
         result.clear();
-        if (Double.isNaN(query.minT) || Double.isNaN(query.maxT) || query.minT >= query.maxT)
+        if (Double.isNaN(query.getMinT()) || Double.isNaN(query.getMaxT()) || query.getMinT() >= query.getMaxT())
             return RaySolidQueryStatus.InvalidInput;
         const firstOut = [0],
             secondOut = [0];
@@ -532,7 +533,7 @@ export class QuadricSurface extends Solid {
         if (status === RayFirstHitStatus.Miss) {
             const value = this.evaluate(ray.getOrigin());
             if (!Double.isFinite(value) || value === 0) return RaySolidQueryStatus.Indeterminate;
-            return result.insideSegments.add(value < 0)
+            return result.getInsideSegments().add(value < 0)
                 ? RaySolidQueryStatus.Supported
                 : RaySolidQueryStatus.Indeterminate;
         }
@@ -554,7 +555,9 @@ export class QuadricSurface extends Solid {
                 mixed.y() * direction.x() * direction.z() +
                 mixed.z() * direction.y() * direction.z();
             if (!Double.isFinite(a) || a === 0) return RaySolidQueryStatus.Indeterminate;
-            return result.insideSegments.add(a < 0) ? RaySolidQueryStatus.Supported : RaySolidQueryStatus.Indeterminate;
+            return result.getInsideSegments().add(a < 0)
+                ? RaySolidQueryStatus.Supported
+                : RaySolidQueryStatus.Indeterminate;
         }
         if (slopeFirst === 0) return RaySolidQueryStatus.Indeterminate;
         let slopeSecond = 0;
@@ -564,22 +567,22 @@ export class QuadricSurface extends Solid {
                 return RaySolidQueryStatus.Indeterminate;
         }
         let inside = slopeFirst > 0;
-        if (query.minT > first) inside = slopeFirst < 0;
-        if (first !== second && query.minT > second) inside = slopeSecond < 0;
-        if (!result.insideSegments.add(inside)) return RaySolidQueryStatus.Indeterminate;
-        if (first >= query.minT && first <= query.maxT) {
+        if (query.getMinT() > first) inside = slopeFirst < 0;
+        if (first !== second && query.getMinT() > second) inside = slopeSecond < 0;
+        if (!result.getInsideSegments().add(inside)) return RaySolidQueryStatus.Indeterminate;
+        if (first >= query.getMinT() && first <= query.getMaxT()) {
             if (
-                !result.boundaries.add(new RaySolidBoundary(first, this)) ||
-                !result.insideSegments.add(slopeFirst < 0)
+                !result.getBoundaries().add(new RaySolidBoundary(first, this)) ||
+                !result.getInsideSegments().add(slopeFirst < 0)
             ) {
                 result.clear();
                 return RaySolidQueryStatus.Indeterminate;
             }
         }
-        if (first !== second && second >= query.minT && second <= query.maxT) {
+        if (first !== second && second >= query.getMinT() && second <= query.getMaxT()) {
             if (
-                !result.boundaries.add(new RaySolidBoundary(second, this)) ||
-                !result.insideSegments.add(slopeSecond < 0)
+                !result.getBoundaries().add(new RaySolidBoundary(second, this)) ||
+                !result.getInsideSegments().add(slopeSecond < 0)
             ) {
                 result.clear();
                 return RaySolidQueryStatus.Indeterminate;
@@ -603,14 +606,14 @@ export class QuadricSurface extends Solid {
         hit.beginDetailEvaluation();
         const point = ray.getOrigin().add(ray.getDirection().multiply(t));
         if (hit.needsPoint()) {
-            hit.point = point;
+            hit.setPoint(point);
             hit.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         if (hit.needsNormal()) {
             const normal = this.gradient(point);
             const length = normal.length();
             if (Double.isFinite(length) && length > 0) {
-                hit.normal = normal.multiply(1.0 / length);
+                hit.setNormal(normal.multiply(1.0 / length));
                 hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }

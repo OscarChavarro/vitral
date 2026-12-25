@@ -165,8 +165,8 @@ export class StepperMotorGuideCsgFixture {
 
     public static hasLoopWithFewerThanThreeDistinctEdges(solid: PolyhedralBoundedSolid): boolean {
         for (let i = 0; i < solid.getPolygonsList().size(); i++) {
-            for (let j = 0; j < solid.getPolygonsList().get(i)!.boundariesList.size(); j++) {
-                if (solid.getPolygonsList().get(i)!.boundariesList.get(j)!.halfEdgesList.size() < 3) {
+            for (let j = 0; j < solid.getPolygonsList().get(i)!.getBoundariesList().size(); j++) {
+                if (solid.getPolygonsList().get(i)!.getBoundariesList().get(j)!.getHalfEdgesList().size() < 3) {
                     return true;
                 }
             }

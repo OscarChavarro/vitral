@@ -15,8 +15,8 @@ same-shell case.</p>
 describe("PolyhedralBoundedSolidKimrhMikrhTest", () => {
     function faceContainsLoop(face: _PolyhedralBoundedSolidFace, loop: _PolyhedralBoundedSolidLoop): boolean {
         let i: number;
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            if (face.boundariesList.get(i) === loop) {
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            if (face.getBoundariesList().get(i) === loop) {
                 return true;
             }
         }
@@ -28,12 +28,12 @@ describe("PolyhedralBoundedSolidKimrhMikrhTest", () => {
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const face1 = solid.getPolygonsList().get(0)!;
         const face2 = solid.getPolygonsList().get(1)!;
-        const migratedLoop = face2.boundariesList.get(0)!;
-        const migratedHalfEdge = migratedLoop.boundaryStartHalfEdge!;
+        const migratedLoop = face2.getBoundariesList().get(0)!;
+        const migratedHalfEdge = migratedLoop.getBoundaryStartHalfEdge()!;
         const faceCountBefore = solid.getPolygonsList().size();
-        const face1LoopsBefore = face1.boundariesList.size();
-        const face2LoopsBefore = face2.boundariesList.size();
-        const removedFaceId = face2.id;
+        const face1LoopsBefore = face1.getBoundariesList().size();
+        const face2LoopsBefore = face2.getBoundariesList().size();
+        const removedFaceId = face2.getId();
 
         // Action
         PolyhedralBoundedSolidEulerOperators.lkimrh(solid, face1, face2);
@@ -41,10 +41,10 @@ describe("PolyhedralBoundedSolidKimrhMikrhTest", () => {
         // Assert
         expect(solid.getPolygonsList().size()).toBe(faceCountBefore - 1);
         expect(solid.findFace(removedFaceId)).toBeNull();
-        expect(face1.boundariesList.size()).toBe(face1LoopsBefore + face2LoopsBefore);
-        expect(migratedHalfEdge.parentLoop.parentFace).toBe(face1);
-        expect(migratedHalfEdge.parentLoop).not.toBe(migratedLoop);
-        expect(faceContainsLoop(face1, migratedHalfEdge.parentLoop)).toBe(true);
+        expect(face1.getBoundariesList().size()).toBe(face1LoopsBefore + face2LoopsBefore);
+        expect(migratedHalfEdge.getParentLoop().getParentFace()).toBe(face1);
+        expect(migratedHalfEdge.getParentLoop()).not.toBe(migratedLoop);
+        expect(faceContainsLoop(face1, migratedHalfEdge.getParentLoop())).toBe(true);
     });
 
     it("given_faceWithInnerLoop_when_lmikrh_then_innerLoopBecomesNewFaceOuterLoop", () => {
@@ -52,7 +52,7 @@ describe("PolyhedralBoundedSolidKimrhMikrhTest", () => {
         const solid = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         const face1 = solid.getPolygonsList().get(0)!;
         const face2 = solid.getPolygonsList().get(1)!;
-        const loopToPromote = face2.boundariesList.get(0)!;
+        const loopToPromote = face2.getBoundariesList().get(0)!;
 
         PolyhedralBoundedSolidEulerOperators.lkimrh(solid, face1, face2);
         const facesAfterLkimrh = solid.getPolygonsList().size();
@@ -63,11 +63,11 @@ describe("PolyhedralBoundedSolidKimrhMikrhTest", () => {
 
         // Assert
         expect(newFace).not.toBeNull();
-        expect(newFace!.id).toBe(newFaceId);
+        expect(newFace!.getId()).toBe(newFaceId);
         expect(solid.getPolygonsList().size()).toBe(facesAfterLkimrh + 1);
-        expect(loopToPromote.parentFace).toBe(newFace);
-        expect(newFace!.boundariesList.size()).toBe(1);
-        expect(newFace!.boundariesList.get(0)).toBe(loopToPromote);
+        expect(loopToPromote.getParentFace()).toBe(newFace);
+        expect(newFace!.getBoundariesList().size()).toBe(1);
+        expect(newFace!.getBoundariesList().get(0)).toBe(loopToPromote);
         expect(faceContainsLoop(face1, loopToPromote)).toBe(false);
     });
 });

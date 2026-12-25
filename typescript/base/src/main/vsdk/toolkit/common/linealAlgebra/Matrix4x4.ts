@@ -10,7 +10,7 @@ type Matrix4 = [
 ];
 
 export class Matrix4x4 {
-    public m: Matrix4;
+    private m: Matrix4;
 
     public constructor(...values: number[]) {
         this.m = Matrix4x4.createZeroMatrix();
@@ -93,23 +93,23 @@ export class Matrix4x4 {
     }
 
     public transformPoint3D(src: Vector3D, dst: Vector3D): void {
-        const sx = src.x;
-        const sy = src.y;
-        const sz = src.z;
-        dst.x = this.m[0][0] * sx + this.m[0][1] * sy + this.m[0][2] * sz;
-        dst.y = this.m[1][0] * sx + this.m[1][1] * sy + this.m[1][2] * sz;
-        dst.z = this.m[2][0] * sx + this.m[2][1] * sy + this.m[2][2] * sz;
+        const sx = src.x();
+        const sy = src.y();
+        const sz = src.z();
+        dst.setX(this.m[0][0] * sx + this.m[0][1] * sy + this.m[0][2] * sz);
+        dst.setY(this.m[1][0] * sx + this.m[1][1] * sy + this.m[1][2] * sz);
+        dst.setZ(this.m[2][0] * sx + this.m[2][1] * sy + this.m[2][2] * sz);
     }
 
     public transformPoint4D(src: Vector4D, dst: Vector4D): void {
-        const sx = src.x;
-        const sy = src.y;
-        const sz = src.z;
-        const sw = src.w;
-        dst.x = this.m[0][0] * sx + this.m[0][1] * sy + this.m[0][2] * sz + this.m[0][3] * sw;
-        dst.y = this.m[1][0] * sx + this.m[1][1] * sy + this.m[1][2] * sz + this.m[1][3] * sw;
-        dst.z = this.m[2][0] * sx + this.m[2][1] * sy + this.m[2][2] * sz + this.m[2][3] * sw;
-        dst.w = this.m[3][0] * sx + this.m[3][1] * sy + this.m[3][2] * sz + this.m[3][3] * sw;
+        const sx = src.x();
+        const sy = src.y();
+        const sz = src.z();
+        const sw = src.w();
+        dst.setX(this.m[0][0] * sx + this.m[0][1] * sy + this.m[0][2] * sz + this.m[0][3] * sw);
+        dst.setY(this.m[1][0] * sx + this.m[1][1] * sy + this.m[1][2] * sz + this.m[1][3] * sw);
+        dst.setZ(this.m[2][0] * sx + this.m[2][1] * sy + this.m[2][2] * sz + this.m[2][3] * sw);
+        dst.setW(this.m[3][0] * sx + this.m[3][1] * sy + this.m[3][2] * sz + this.m[3][3] * sw);
     }
 
     public recoverRotationParameters(angle: number[], axis: Vector3D): void {
@@ -123,23 +123,23 @@ export class Matrix4x4 {
             axis.set(0.0, 0.0, 1.0);
         } else if (c < -1.0 + Numeric.EPSILON) {
             angle[0] = globalThis.Math.PI;
-            axis.x = globalThis.Math.sqrt((this.m[0][0] + 1.0) * 0.5);
-            axis.y = globalThis.Math.sqrt((this.m[1][1] + 1.0) * 0.5);
-            axis.z = globalThis.Math.sqrt((this.m[2][2] + 1.0) * 0.5);
+            axis.setX(globalThis.Math.sqrt((this.m[0][0] + 1.0) * 0.5));
+            axis.setY(globalThis.Math.sqrt((this.m[1][1] + 1.0) * 0.5));
+            axis.setZ(globalThis.Math.sqrt((this.m[2][2] + 1.0) * 0.5));
 
             if (this.m[1][0] < 0.0) {
-                axis.y = -axis.y;
+                axis.setY(-axis.y());
             }
             if (this.m[2][0] < 0.0) {
-                axis.z = -axis.z;
+                axis.setZ(-axis.z());
             }
         } else {
             angle[0] = globalThis.Math.acos(c);
             const s = globalThis.Math.sqrt(1.0 - c * c);
             const r = 1.0 / (2.0 * s);
-            axis.x = (this.m[2][1] - this.m[1][2]) * r;
-            axis.y = (this.m[0][2] - this.m[2][0]) * r;
-            axis.z = (this.m[1][0] - this.m[0][1]) * r;
+            axis.setX((this.m[2][1] - this.m[1][2]) * r);
+            axis.setY((this.m[0][2] - this.m[2][0]) * r);
+            axis.setZ((this.m[1][0] - this.m[0][1]) * r);
         }
     }
 
@@ -235,9 +235,9 @@ export class Matrix4x4 {
 
     public static createTranslationMatrix(translation: Vector3D): Matrix4x4 {
         const xf = new Matrix4x4();
-        xf.m[0][3] = translation.x;
-        xf.m[1][3] = translation.y;
-        xf.m[2][3] = translation.z;
+        xf.m[0][3] = translation.x();
+        xf.m[1][3] = translation.y();
+        xf.m[2][3] = translation.z();
         return xf;
     }
 
@@ -270,9 +270,9 @@ export class Matrix4x4 {
 
         axis.inverseScaledCopy(s, axis, Numeric.EPSILON_FLOAT);
 
-        const x = axis.x;
-        const y = axis.y;
-        const z = axis.z;
+        const x = axis.x();
+        const y = axis.y();
+        const z = axis.z();
         const c = globalThis.Math.cos(angleInRadians);
         s = globalThis.Math.sin(angleInRadians);
         const t = 1.0 - c;
@@ -306,7 +306,17 @@ export class Matrix4x4 {
         xAxis.normalize(Numeric.EPSILON_FLOAT);
 
         yAxis.crossProduct(zAxis, xAxis);
-        xf.set3X3Matrix(xAxis.x, xAxis.y, xAxis.z, yAxis.x, yAxis.y, yAxis.z, zAxis.x, zAxis.y, zAxis.z);
+        xf.set3X3Matrix(
+            xAxis.x(),
+            xAxis.y(),
+            xAxis.z(),
+            yAxis.x(),
+            yAxis.y(),
+            yAxis.z(),
+            zAxis.x(),
+            zAxis.y(),
+            zAxis.z(),
+        );
 
         s.scaledCopy(-1.0, eye);
         const t = Matrix4x4.createTranslationMatrix(s);
@@ -338,5 +348,9 @@ export class Matrix4x4 {
     public toString(): string {
         const rows = this.m.map((row) => `  [${row.join(", ")}]`);
         return `Matrix4x4{\n${rows.join("\n")}\n}`;
+    }
+
+    public getM(): Matrix4 {
+        return this.m;
     }
 }

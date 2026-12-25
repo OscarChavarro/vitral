@@ -65,7 +65,7 @@ describe("TangibleInterfaceGizmoMapperTest", () => {
             mapper.map(event(positions[i]!, identity()), gizmo);
 
             // Assert
-            const ray = gizmo.acquireSnapshot()!.rays[0]!;
+            const ray = gizmo.acquireSnapshot()!.getRays()[0]!;
             expectVector(ray.getOrigin(), expected[i]![0]!, expected[i]![1]!, expected[i]![2]!);
             expectVector(ray.getDirection(), 0, 0, -1);
         }
@@ -95,9 +95,11 @@ describe("TangibleInterfaceGizmoMapperTest", () => {
 
             // Assert
             const snapshot = gizmo.acquireSnapshot()!;
-            const direction = snapshot.rays[0]!.getDirection();
+            const direction = snapshot.getRays()[0]!.getDirection();
             expectVector(direction, directions[i]![0]!, directions[i]![1]!, directions[i]![2]!);
-            expect(Math.abs(snapshot.rotationAngleInRadians - rolls[i]!), "rotation " + i).toBeLessThanOrEqual(1e-9);
+            expect(Math.abs(snapshot.getRotationAngleInRadians() - rolls[i]!), "rotation " + i).toBeLessThanOrEqual(
+                1e-9,
+            );
         }
     });
 
@@ -125,8 +127,8 @@ describe("TangibleInterfaceGizmoMapperTest", () => {
             // Assert
             const snapshot = gizmo.acquireSnapshot()!;
             // The plane is placed as the ray of the same pose
-            expectVector(snapshot.point, -0.1 * 4 * DEPTH_SCALE, -5 + DEPTH_SCALE - 14, 1 + 0.2 * 4 * DEPTH_SCALE);
-            expectVector(snapshot.normal, normals[i]![0]!, normals[i]![1]!, normals[i]![2]!);
+            expectVector(snapshot.getPoint(), -0.1 * 4 * DEPTH_SCALE, -5 + DEPTH_SCALE - 14, 1 + 0.2 * 4 * DEPTH_SCALE);
+            expectVector(snapshot.getNormal(), normals[i]![0]!, normals[i]![1]!, normals[i]![2]!);
         }
     });
 

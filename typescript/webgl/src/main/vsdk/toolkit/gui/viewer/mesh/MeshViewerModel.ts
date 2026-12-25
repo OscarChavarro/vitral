@@ -146,7 +146,7 @@ export class MeshViewerModel {
                 const t = hit.getHitDistance();
                 if (t > 1e-6 && t < closestT) {
                     closestT = t;
-                    closest = new Intersection(t, hit.point, hit.normal);
+                    closest = new Intersection(t, hit.getPoint(), hit.getNormal());
                 }
             }
         }

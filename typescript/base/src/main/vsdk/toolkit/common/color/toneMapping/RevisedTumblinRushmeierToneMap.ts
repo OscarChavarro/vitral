@@ -26,9 +26,9 @@ export class RevisedTumblinRushmeierToneMap extends ToneMap {
 
     protected override initParameters(toneMapOptions: ToneMappingContext): void {
         // World adaptation L_wa, used again by every mapping in Equation (17)
-        this.lwaRTR = toneMapOptions.realWorldAdaptionLuminance;
-        const maximumDisplayLuminance = toneMapOptions.maximumDisplayLuminance;
-        const maximumDisplayContrast = toneMapOptions.maximumDisplayContrast;
+        this.lwaRTR = toneMapOptions.getRealWorldAdaptionLuminance();
+        const maximumDisplayLuminance = toneMapOptions.getMaximumDisplayLuminance();
+        const maximumDisplayContrast = toneMapOptions.getMaximumDisplayContrast();
 
         // Display adaptation L_da = L_dmax / sqrt(C_max), as [TUMB1993](14)
         this.ldaRTR = maximumDisplayLuminance / JavaMath.sqrt(maximumDisplayContrast);

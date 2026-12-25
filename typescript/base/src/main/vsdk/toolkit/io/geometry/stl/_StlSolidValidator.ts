@@ -64,20 +64,23 @@ export class _StlSolidValidator {
         let i: number;
         for (i = 0; i < solid.getEdgesList().size(); i++) {
             const edge: _PolyhedralBoundedSolidEdge | null = solid.getEdgesList().get(i);
-            if (edge === null || edge.rightHalf === null || edge.leftHalf === null) {
+            if (edge === null || edge.getRightHalf() === null || edge.getLeftHalf() === null) {
                 continue;
             }
-            const rightHe: _PolyhedralBoundedSolidHalfEdge = edge.rightHalf;
-            const leftHe: _PolyhedralBoundedSolidHalfEdge = edge.leftHalf;
-            const length: number = Vector3Dd.distance(rightHe.startingVertex.position, leftHe.startingVertex.position);
+            const rightHe: _PolyhedralBoundedSolidHalfEdge = edge.getRightHalf()!;
+            const leftHe: _PolyhedralBoundedSolidHalfEdge = edge.getLeftHalf()!;
+            const length: number = Vector3Dd.distance(
+                rightHe.getStartingVertex().getPosition(),
+                leftHe.getStartingVertex().getPosition(),
+            );
             if (length <= numericContext.bigEpsilon()) {
                 throw new IllegalStateException(
                     "STL export rejected: edge " +
-                        edge.id +
+                        edge.getId() +
                         " is degenerate between vertices " +
-                        rightHe.startingVertex.id +
+                        rightHe.getStartingVertex().getId() +
                         " and " +
-                        leftHe.startingVertex.id +
+                        leftHe.getStartingVertex().getId() +
                         " (length " +
                         Double.toString(length) +
                         ")",
@@ -99,20 +102,20 @@ export class _StlSolidValidator {
 
     private static validateFaceLoops(face: _PolyhedralBoundedSolidFace, _numericContext: ToleranceContext): void {
         if (face.getContainingPlane() === null) {
-            throw new IllegalStateException("STL export rejected: face " + face.id + " has no containing plane");
+            throw new IllegalStateException("STL export rejected: face " + face.getId() + " has no containing plane");
         }
         let i: number;
-        for (i = 0; i < face.boundariesList.size(); i++) {
-            const loop: _PolyhedralBoundedSolidLoop | null = face.boundariesList.get(i);
-            if (loop === null || loop.boundaryStartHalfEdge === null) {
+        for (i = 0; i < face.getBoundariesList().size(); i++) {
+            const loop: _PolyhedralBoundedSolidLoop | null = face.getBoundariesList().get(i);
+            if (loop === null || loop.getBoundaryStartHalfEdge() === null) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + i + " has no traversable boundary",
+                    "STL export rejected: face " + face.getId() + " loop " + i + " has no traversable boundary",
                 );
             }
             const points: Vector3Dd[] = _StlSolidValidator.collectLoopPoints(face, loop, i);
             if (points.length < 3) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + i + " has fewer than 3 vertices",
+                    "STL export rejected: face " + face.getId() + " loop " + i + " has fewer than 3 vertices",
                 );
             }
             const areaTolerance: number = PolyhedralBoundedSolidNumericPolicy.areaTolerance2D(
@@ -122,7 +125,7 @@ export class _StlSolidValidator {
             if (projectedArea <= areaTolerance) {
                 throw new IllegalStateException(
                     "STL export rejected: face " +
-                        face.id +
+                        face.getId() +
                         " loop " +
                         i +
                         " has near-zero area" +
@@ -138,19 +141,23 @@ export class _StlSolidValidator {
         loopIndex: number,
     ): Vector3Dd[] {
         const points: Vector3Dd[] = [];
-        const start: _PolyhedralBoundedSolidHalfEdge | null = loop.boundaryStartHalfEdge;
+        const start: _PolyhedralBoundedSolidHalfEdge | null = loop.getBoundaryStartHalfEdge();
         let current: _PolyhedralBoundedSolidHalfEdge | null = start;
         do {
-            if (current === null || current.startingVertex === null || current.startingVertex.position === null) {
+            if (
+                current === null ||
+                current.getStartingVertex() === null ||
+                current.getStartingVertex().getPosition() === null
+            ) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + loopIndex + " is not traversable",
+                    "STL export rejected: face " + face.getId() + " loop " + loopIndex + " is not traversable",
                 );
             }
-            points.push(current.startingVertex.position);
+            points.push(current.getStartingVertex().getPosition());
             current = current.next();
             if (current === null) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + loopIndex + " is not closed",
+                    "STL export rejected: face " + face.getId() + " loop " + loopIndex + " is not closed",
                 );
             }
         } while (current !== start);
@@ -204,7 +211,7 @@ export class _StlSolidValidator {
         msg += " faceScale=" + Double.toString(PolyhedralBoundedSolidNumericPolicy.forFace(face).modelScale());
         msg +=
             " solidScale=" +
-            Double.toString(PolyhedralBoundedSolidNumericPolicy.forSolid(face.parentSolid).modelScale());
+            Double.toString(PolyhedralBoundedSolidNumericPolicy.forSolid(face.getParentSolid()).modelScale());
         if (face.getContainingPlane() !== null) {
             const normal: Vector3Dd = face.getContainingPlane()!.getNormal();
             msg +=
@@ -218,18 +225,18 @@ export class _StlSolidValidator {
         }
         msg += "\n  loop " + loopIndex + " vertices:";
 
-        const start: _PolyhedralBoundedSolidHalfEdge | null = loop.boundaryStartHalfEdge;
+        const start: _PolyhedralBoundedSolidHalfEdge | null = loop.getBoundaryStartHalfEdge();
         let current: _PolyhedralBoundedSolidHalfEdge | null = start;
         do {
             msg +=
                 "\n    v" +
-                current!.startingVertex.id +
+                current!.getStartingVertex().getId() +
                 "=(" +
-                Double.toString(current!.startingVertex.position.x()) +
+                Double.toString(current!.getStartingVertex().getPosition().x()) +
                 ", " +
-                Double.toString(current!.startingVertex.position.y()) +
+                Double.toString(current!.getStartingVertex().getPosition().y()) +
                 ", " +
-                Double.toString(current!.startingVertex.position.z()) +
+                Double.toString(current!.getStartingVertex().getPosition().z()) +
                 ")";
             current = current!.next();
         } while (current !== null && current !== start);

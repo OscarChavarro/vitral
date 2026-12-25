@@ -18,17 +18,17 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
     public static readonly DETAIL_ALL = SurfaceDetail.ALL;
     private static readonly ZERO_VECTOR: Vector3Dd = new Vector3Dd();
 
-    public point!: Vector3Dd; // Intersection point coordinates
-    public normal!: Vector3Dd; // Surface normal at intersection point
-    public tangent!: Vector3Dd; // Surface tangent at intersection point
+    private point!: Vector3Dd; // Intersection point coordinates
+    private normal!: Vector3Dd; // Surface normal at intersection point
+    private tangent!: Vector3Dd; // Surface tangent at intersection point
     // Note that surface binormal at intersection point must be calculated
     // by the application as the cross product (n x t).
-    public u!: number; // Texture coordinate of intersection point
-    public v!: number;
+    private u!: number; // Texture coordinate of intersection point
+    private v!: number;
     // The intersection point in the coordinates of the geometry of the hit
     // body, before its placement, where solid textures are evaluated. Bodies
     // fill it together with `point`.
-    public objectPoint!: Vector3Dd;
+    private objectPoint!: Vector3Dd;
     // This can be null for miss results.
     private ray!: Ray | null; // Intersected ray with valid t at hit point
     private requiredDetailMask: number;
@@ -240,5 +240,53 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
     */
     public isFrontFacing(): boolean {
         return this.ray !== null && this.ray.getDirection().dotProduct(this.normal) < 0;
+    }
+
+    public getPoint(): Vector3Dd {
+        return this.point;
+    }
+
+    public setPoint(value: Vector3Dd): void {
+        this.point = value;
+    }
+
+    public getNormal(): Vector3Dd {
+        return this.normal;
+    }
+
+    public setNormal(value: Vector3Dd): void {
+        this.normal = value;
+    }
+
+    public getTangent(): Vector3Dd {
+        return this.tangent;
+    }
+
+    public setTangent(value: Vector3Dd): void {
+        this.tangent = value;
+    }
+
+    public getU(): number {
+        return this.u;
+    }
+
+    public setU(value: number): void {
+        this.u = value;
+    }
+
+    public getV(): number {
+        return this.v;
+    }
+
+    public setV(value: number): void {
+        this.v = value;
+    }
+
+    public getObjectPoint(): Vector3Dd {
+        return this.objectPoint;
+    }
+
+    public setObjectPoint(value: Vector3Dd): void {
+        this.objectPoint = value;
     }
 }
