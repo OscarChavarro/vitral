@@ -15,6 +15,7 @@
 #include "vsdk/toolkit/media/image/ZBuffer.h"
 #include "vsdk/toolkit/processing/StopWatch.h"
 #include "vsdk/toolkit/render/raytracing/DepthBufferEncoder.h"
+#include "vsdk/toolkit/render/vulkan14/session/VulkanRowSubmitter.h"
 #include "vsdk/toolkit/render/vulkan14/session/VulkanSession.h"
 #include "vsdk/toolkit/render/vulkan14/simpleRaytracer/VulkanSimpleRaytracer.h"
 
@@ -22,12 +23,15 @@
 static const int FRAME_SIZE = 18;
 
 VulkanSimpleRaytracer::VulkanSimpleRaytracer(VulkanSession &inSession)
-    : session(inSession), doublePrecision(false), hardwareRayTracing(false), shadingBuffers{},
-      outputPixels(0), accelerationStructure(inSession), pipelineCreated(false),
+    : session(inSession), doublePrecision(false), hardwareRayTracing(false),
+      outputWidth(0), outputHeight(0), accelerationStructure(inSession), pipelineCreated(false),
       pipelineWithHardware(false), pipelineWithDoubles(false), pipelineWithCsg(false),
       pipelineGeometryTypes(0), ready(false), preparationTime(0.0), uploadTime(0.0), traceTime(0.0)
 {
     sceneBuffers.init(session.getAllocator());
+    shadingBuffers.init(session.getAllocator());
+    outputBuffer.init(session.getAllocator());
+    distanceBuffer.init(session.getAllocator());
 }
 
 VulkanSimpleRaytracer::~VulkanSimpleRaytracer()
@@ -36,12 +40,10 @@ VulkanSimpleRaytracer::~VulkanSimpleRaytracer()
     rayTracingPipeline.destroy();
     accelerationStructure.destroy();
     sceneBuffers.destroy();
-    for (uint32_t i = 0; i < SHADING_BUFFER_COUNT; i++) {
-        destroyBuffer(shadingBuffers[i]);
-    }
+    shadingBuffers.destroy();
     destroyBuffer(frameBuffer);
-    destroyBuffer(outputBuffer);
-    destroyBuffer(distanceBuffer);
+    outputBuffer.destroy();
+    distanceBuffer.destroy();
 }
 
 void
@@ -73,38 +75,11 @@ VulkanSimpleRaytracer::isHardwareUsed() const
     return hardwareRayTracing && !doublePrecision && session.isRayTracingEnabled();
 }
 
-void
-VulkanSimpleRaytracer::uploadShading(VkCommandBuffer cmd)
-{
-    VulkanResourceAllocator *allocator = session.getAllocator();
-    for (uint32_t i = 0; i < SHADING_BUFFER_COUNT; i++) {
-        destroyBuffer(shadingBuffers[i]);
-    }
-    const VkBufferUsageFlags usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
-    if (doublePrecision) {
-        shadingBuffers[0] = allocator->createBuffer(cmd, shadingTables.getNumbers(), usage);
-    }
-    else {
-        const java::ArrayList<double> &numbers = shadingTables.getNumbers();
-        java::ArrayList<float> singles(numbers.size());
-        for (long int i = 0; i < numbers.size(); i++) {
-            singles.add(static_cast<float>(numbers.get(i)));
-        }
-        shadingBuffers[0] = allocator->createBuffer(cmd, singles, usage);
-    }
-    shadingBuffers[1] = allocator->createBuffer(cmd, shadingTables.getIntegers(), usage);
-    // A buffer cannot be empty
-    java::ArrayList<uint32_t> none;
-    none.add(0);
-    shadingBuffers[2] = allocator->createBuffer(
-        cmd, shadingTables.getTexels().size() > 0 ? shadingTables.getTexels() : none, usage);
-}
-
 template <class T>
 void
 VulkanSimpleRaytracer::configurePipeline(T &target, VkShaderStageFlags stages)
 {
-    const uint32_t bindingCount = VulkanSceneBuffers::BINDING_COUNT + SHADING_BUFFER_COUNT + 3;
+    const uint32_t bindingCount = VulkanSceneBuffers::BINDING_COUNT + VulkanTableBuffers::BINDING_COUNT + 3;
     target.reset();
     for (uint32_t i = 0; i < bindingCount; i++) {
         target.getBindings().addBinding(i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, stages);
@@ -141,7 +116,7 @@ VulkanSimpleRaytracer::createPipeline()
         VulkanRayTracingPipeline &rays = rayTracingPipeline;
         configurePipeline(rays, VulkanRayTracingPipeline::STAGES);
         rays.getBindings().addBinding(
-            VulkanSceneBuffers::BINDING_COUNT + SHADING_BUFFER_COUNT + 3,
+            VulkanSceneBuffers::BINDING_COUNT + VulkanTableBuffers::BINDING_COUNT + 3,
             VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, 1, VulkanRayTracingPipeline::STAGES);
         rays.setRayGeneration(session.getDevice(), reader, "simpleRaytracer.rgen.spv");
         rays.addMiss(reader, "simpleRaytracer.rmiss.spv");
@@ -184,7 +159,8 @@ VulkanSimpleRaytracer::setScene(
     watch.start();
     VkCommandBuffer cmd = session.getCommandPool().createCommandBuffer();
     sceneBuffers.upload(cmd, preparedScene.getTables(), doublePrecision);
-    uploadShading(cmd);
+    shadingBuffers.upload(cmd, shadingTables.getNumbers(), shadingTables.getIntegers(),
+        shadingTables.getTexels(), doublePrecision);
     session.submitAndWait(cmd);
     ready = (!isHardwareUsed() || accelerationStructure.build(scene, preparedScene.getTables())) &&
         ensurePipeline();
@@ -242,59 +218,48 @@ VulkanSimpleRaytracer::writeCamera(const CameraSnapshot &camera)
 }
 
 void
-VulkanSimpleRaytracer::createOutput(int width, int height)
+VulkanSimpleRaytracer::bindBuffers()
 {
-    const long int pixels = static_cast<long int>(width) * height;
-    if (outputBuffer.buffer != VK_NULL_HANDLE && outputPixels == pixels) {
-        return;
+    boundBuffers.clear();
+    for (uint32_t i = 0; i < VulkanSceneBuffers::BINDING_COUNT; i++) {
+        boundBuffers.add(sceneBuffers.getDescriptor(i));
     }
-    destroyBuffer(outputBuffer);
-    destroyBuffer(distanceBuffer);
-    const VkMemoryPropertyFlags properties = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
-        VK_MEMORY_PROPERTY_HOST_COHERENT_BIT | VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
-    outputBuffer = session.getAllocator()->createBuffer(
-        sizeof(uint32_t) * pixels, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, properties);
-    distanceBuffer = session.getAllocator()->createBuffer(
-        sizeof(float) * pixels, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, properties);
-    outputPixels = pixels;
+    boundBuffers.add({frameBuffer.buffer, 0, VK_WHOLE_SIZE});
+    for (uint32_t i = 0; i < VulkanTableBuffers::BINDING_COUNT; i++) {
+        boundBuffers.add(shadingBuffers.getDescriptor(i));
+    }
+    boundBuffers.add(outputBuffer.getDescriptor());
+    boundBuffers.add(distanceBuffer.getDescriptor());
 }
 
 void
-VulkanSimpleRaytracer::traceRows(const java::ArrayList<VkDescriptorBufferInfo> &buffers,
-    int width, int height, int firstRow, int rows)
+VulkanSimpleRaytracer::cmdComputeRows(VkCommandBuffer cmd, int firstRow, int rowCount)
 {
-    const int32_t constants[6] = {0, firstRow, width, rows, width, height};
-    VkCommandBuffer cmd = session.getCommandPool().createCommandBuffer();
+    const int32_t constants[6] = {0, firstRow, outputWidth, rowCount, outputWidth, outputHeight};
     if (isHardwareUsed()) {
-        rayTracingPipeline.cmdBind(cmd, buffers, accelerationStructure.getHandle());
+        rayTracingPipeline.cmdBind(cmd, boundBuffers, accelerationStructure.getHandle());
         rayTracingPipeline.cmdPushConstants(cmd, constants);
         rayTracingPipeline.cmdTraceRays(
-            cmd, static_cast<uint32_t>(width), static_cast<uint32_t>(rows));
+            cmd, static_cast<uint32_t>(outputWidth), static_cast<uint32_t>(rowCount));
+        return;
     }
-    else {
-        pipeline.cmdBind(cmd, buffers);
-        pipeline.cmdPushConstants(cmd, constants);
-        vkCmdDispatch(cmd, static_cast<uint32_t>(width + ROWS_PER_GROUP - 1) / ROWS_PER_GROUP,
-            static_cast<uint32_t>(rows + ROWS_PER_GROUP - 1) / ROWS_PER_GROUP, 1);
-    }
-    VkMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
-    barrier.srcStageMask = isHardwareUsed() ? VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR :
-                                              VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
-    barrier.srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT;
-    barrier.dstStageMask = VK_PIPELINE_STAGE_2_HOST_BIT;
-    barrier.dstAccessMask = VK_ACCESS_2_HOST_READ_BIT;
-    VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
-    dependency.memoryBarrierCount = 1;
-    dependency.pMemoryBarriers = &barrier;
-    vkCmdPipelineBarrier2(cmd, &dependency);
-    session.submitAndWait(cmd);
+    pipeline.cmdBind(cmd, boundBuffers);
+    pipeline.cmdPushConstants(cmd, constants);
+    vkCmdDispatch(cmd, VulkanRowSubmitter::getGroupCount(outputWidth),
+        VulkanRowSubmitter::getGroupCount(rowCount), 1);
+}
+
+VkPipelineStageFlags2
+VulkanSimpleRaytracer::getShaderStage() const
+{
+    return isHardwareUsed() ? VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR :
+                              VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
 }
 
 bool
 VulkanSimpleRaytracer::readImage(RGBImageUncompressed &outImage)
 {
-    VulkanResourceAllocator *allocator = session.getAllocator();
-    const uint32_t *pixels = static_cast<const uint32_t *>(allocator->map(outputBuffer));
+    const uint32_t *pixels = static_cast<const uint32_t *>(outputBuffer.map());
     if (pixels == nullptr) {
         return false;
     }
@@ -311,7 +276,7 @@ VulkanSimpleRaytracer::readImage(RGBImageUncompressed &outImage)
             target[3 * x + 2] = static_cast<char>((value >> 16) & 255u);
         }
     }
-    allocator->unmap(outputBuffer);
+    outputBuffer.unmap();
     return true;
 }
 
@@ -319,8 +284,7 @@ bool
 VulkanSimpleRaytracer::readDepth(
     const CameraSnapshot &camera, DepthBufferMode depthMode, ZBuffer &outDepth)
 {
-    VulkanResourceAllocator *allocator = session.getAllocator();
-    const float *distances = static_cast<const float *>(allocator->map(distanceBuffer));
+    const float *distances = static_cast<const float *>(distanceBuffer.map());
     if (distances == nullptr) {
         return false;
     }
@@ -335,7 +299,7 @@ VulkanSimpleRaytracer::readDepth(
                 distance >= 0.0f ? distance : java::Double::POSITIVE_INFINITY));
         }
     }
-    allocator->unmap(distanceBuffer);
+    distanceBuffer.unmap();
     return true;
 }
 
@@ -354,37 +318,14 @@ VulkanSimpleRaytracer::execute(const CameraSnapshot &camera, RGBImageUncompresse
     }
     StopWatch watch;
     watch.start();
-    const int width = outImage.getXSize();
-    const int height = outImage.getYSize();
+    outputWidth = outImage.getXSize();
+    outputHeight = outImage.getYSize();
+    const VkDeviceSize pixels = static_cast<VkDeviceSize>(outputWidth) * outputHeight;
     writeCamera(camera);
-    createOutput(width, height);
-
-    java::ArrayList<VkDescriptorBufferInfo> buffers;
-    for (uint32_t i = 0; i < VulkanSceneBuffers::BINDING_COUNT; i++) {
-        buffers.add(sceneBuffers.getDescriptor(i));
-    }
-    buffers.add({frameBuffer.buffer, 0, VK_WHOLE_SIZE});
-    for (uint32_t i = 0; i < SHADING_BUFFER_COUNT; i++) {
-        buffers.add({shadingBuffers[i].buffer, 0, VK_WHOLE_SIZE});
-    }
-    buffers.add({outputBuffer.buffer, 0, VK_WHOLE_SIZE});
-    buffers.add({distanceBuffer.buffer, 0, VK_WHOLE_SIZE});
-
-    int rows = ROWS_PER_GROUP;
-    for (int row = 0; row < height;) {
-        const int count = rows < height - row ? rows : height - row;
-        StopWatch submission;
-        submission.start();
-        traceRows(buffers, width, height, row, count);
-        const double time = submission.getElapsedRealTime();
-        row += count;
-        if (time < 0.5 * SUBMISSION_TIME) {
-            rows *= 2;
-        }
-        else if (time > 2.0 * SUBMISSION_TIME && rows > ROWS_PER_GROUP) {
-            rows /= 2;
-        }
-    }
+    outputBuffer.resize(sizeof(uint32_t) * pixels);
+    distanceBuffer.resize(sizeof(float) * pixels);
+    bindBuffers();
+    VulkanRowSubmitter::computeRows(session, *this, 0, outputHeight);
 
     if (!readImage(outImage) ||
         (outDepth != nullptr && depthMode != DepthBufferMode::NONE &&

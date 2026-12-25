@@ -57,8 +57,9 @@ All classes live under `src/main/vsdk/toolkit/render/vulkan14/`.
 | `topLevelAccelerationStructure` | TLAS from instances (transform, BLAS, custom index, mask, hit group offset); build or refit | `VulkanTlasInstance`, `VulkanTopLevelAccelerationStructureBuilder` |
 | `rayTracing` | Extension entry points, BLAS / TLAS ownership, ray tracing pipeline builder, shader binding table | `VulkanRaytracingBuilderKhr`, `VulkanRayTracingPipelineBuilder`, `VulkanShaderBindingTable` |
 | `computeRayTracing` | Ray tracing without ray tracing extensions: two level acceleration structure (BLAS per triangle mesh, TLAS over `VulkanTlasInstance`) built by vitral (`BinnedSahHierarchy`, `BinnedSahInstanceHierarchy`), flattened to `std430` storage buffers and traversed by `etc/vulkanShaders/computeShaders/computeAccelerationStructure.glsl`; optional traversal counters | `VulkanComputeAccelerationStructure`, `VulkanBvhNode`, `VulkanComputeTraversalCounters` |
-| `session` | The device, allocator, command pool and pipeline cache that a program without its own setup needs | `VulkanSession` |
+| `session` | The device, allocator, command pool and pipeline cache that a program without its own setup needs (`loadPipelineCache` and `savePipelineCache` keep the compiled shaders in a file); images traced by groups of rows and read back to the memory of the CPU | `VulkanSession`, `VulkanRowSubmitter`, `VulkanReadbackBuffer` |
 | `preparedScene` | The scene of the CPU as flat tables: placed geometries, constructive solids and hierarchies, with a packer for each class of geometry (its GLSL module is in `etc/vulkanShaders/geometry`) | `VulkanPreparedScene`, `VulkanGeometryPackers`, `VulkanSceneBuffers`, `VulkanSceneAccelerationStructure` |
+| `solidTexture` | Tables of noise, sine, color maps, palettes and images of the solid textures, for `etc/vulkanShaders/solidTexture` | `VulkanSolidTextureTables` |
 | `simpleRaytracer` | `SimpleRaytracer` on the GPU, with hardware ray tracing or compute shaders | `VulkanSimpleRaytracer`, `VulkanShadingTables` |
 | `common` | Alignment and unsigned integer helpers | `VulkanAlignmentUtils`, `VulkanUnsignedMath` |
 

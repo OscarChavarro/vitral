@@ -10,9 +10,7 @@
 #include "vsdk/toolkit/render/PolyhedralBoundedSolidShading.h"
 
 /*
-C++ counterpart of Java's `PolyhedralBoundedSolidShadingTest`. C++ port
-note: `HashMap` can not be iterated, so the normals of the smoothed
-vertex normals map are read at the keys of the eight corners of the cube.
+C++ counterpart of Java's `PolyhedralBoundedSolidShadingTest`.
 */
 static const double EPS = 1.0e-6;
 
@@ -77,12 +75,9 @@ TEST(PolyhedralBoundedSolidShadingTest, given_cube_when_smoothedNormalsBuilt_the
 
     // Assert
     EXPECT_EQ(normals.size(), 8);
-    for ( int i = 0; i < 8; i++ ) {
-        const ArrayList<Vector3Dd>* n = normals.get(
-            PolyhedralBoundedSolidShading::vertexKey((i & 1) ? 0.5 : -0.5,
-                (i & 2) ? 0.5 : -0.5, (i & 4) ? 0.5 : -0.5));
-        ASSERT_NE(n, (const ArrayList<Vector3Dd> *)NULL);
-        EXPECT_EQ(n->size(), 3);
+    const ArrayList<ArrayList<Vector3Dd> > list = normals.values();
+    for ( long i = 0; i < list.size(); i++ ) {
+        EXPECT_EQ(list.get(i).size(), 3);
     }
     delete solid;
 }

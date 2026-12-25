@@ -25,7 +25,6 @@ reported (`getUnsupportedBodies`): the caller decides what to do.
 */
 class VulkanPreparedScene {
   private:
-    static const int SCENE_HEADER_SIZE = 4;
     static const int CSG_HEADER_SIZE = 5;
     static const int CSG_LEAF_SIZE = 3;
     static const int CSG_CONDITION_SIZE = 3;

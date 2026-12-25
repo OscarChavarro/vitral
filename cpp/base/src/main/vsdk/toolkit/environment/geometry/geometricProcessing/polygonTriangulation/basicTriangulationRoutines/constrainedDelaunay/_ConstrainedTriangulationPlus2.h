@@ -56,16 +56,23 @@ private:
       const bool forward = _PlanarPredicates::compareXY(p, q) < 0;
       const Vector2Dd& first = forward ? p : q;
       const Vector2Dd& second = forward ? q : p;
-      // HashMap hashes the key bytes: canonicalize signed zero.
+      // The hash of a double tells signed zeros apart: canonicalize them.
       firstX = first.x() == 0 ? 0 : first.x();
       firstY = first.y() == 0 ? 0 : first.y();
       secondX = second.x() == 0 ? 0 : second.x();
       secondY = second.y() == 0 ? 0 : second.y();
     }
 
-    bool operator==(const Subconstraint& other) const {
+    bool equals(const Subconstraint& other) const {
       return firstX == other.firstX && firstY == other.firstY &&
         secondX == other.secondX && secondY == other.secondY;
+    }
+
+    int hashCode() const {
+      unsigned int result = static_cast<unsigned int>(java::Objects::hashCode(firstX));
+      result = 31 * result + static_cast<unsigned int>(java::Objects::hashCode(firstY));
+      result = 31 * result + static_cast<unsigned int>(java::Objects::hashCode(secondX));
+      return static_cast<int>(31 * result + static_cast<unsigned int>(java::Objects::hashCode(secondY)));
     }
   };
 

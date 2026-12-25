@@ -4054,3 +4054,8 @@ base/src/test/vsdk/toolkit/render/sampling/SamplingTest.cpp,BASE/SRC/TEST/V/T/RE
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomMapThingViewerRenderer.cpp,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1DMTVR.CPP,OpenGL1DoomMapThingViewerRenderer.cpp,OG1DMTVR.CPP
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomMapThingViewerRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1DMTVR.H,OpenGL1DoomMapThingViewerRenderer.h,OG1DMTVR.H
 base/src/test/vsdk/toolkit/environment/geometry/surface/TriangleStripMeshTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/SURFACE/TRSTMETE.CPP,TriangleStripMeshTest.cpp,TRSTMETE.CPP
+base/src/main/java/util/Objects.cpp,BASE/SRC/MAIN/JAVA/UTIL/OBJECTS.CPP,Objects.cpp,OBJECTS.CPP
+base/src/main/java/util/_HashMapNode.h,BASE/SRC/MAIN/JAVA/UTIL/HASMAPNO.H,_HashMapNode.h,HASMAPNO.H
+base/src/main/java/util/_HashMapTable.cpp,BASE/SRC/MAIN/JAVA/UTIL/HASMAPTA.CPP,_HashMapTable.cpp,HASMAPTA.CPP
+base/src/main/java/util/_HashMapTable.h,BASE/SRC/MAIN/JAVA/UTIL/HASMAPTA.H,_HashMapTable.h,HASMAPTA.H
+base/src/main/java/util/_HashMapTreeLinks.h,BASE/SRC/MAIN/JAVA/UTIL/HAMATRLI.H,_HashMapTreeLinks.h,HAMATRLI.H

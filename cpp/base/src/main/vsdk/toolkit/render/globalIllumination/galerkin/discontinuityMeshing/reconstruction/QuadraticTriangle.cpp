@@ -20,6 +20,16 @@ QuadraticTriangle::getVertex(int i) const {
     return vertex[i];
 }
 
+const ColorRgb &
+QuadraticTriangle::getNode(const int i) const {
+    return node[i];
+}
+
+double
+QuadraticTriangle::getDoubleArea() const {
+    return doubleArea;
+}
+
 double
 QuadraticTriangle::barycentric(const Vector2Dd &point, double lambdaRef[3]) const {
     if ( doubleArea <= 0.0 ) {

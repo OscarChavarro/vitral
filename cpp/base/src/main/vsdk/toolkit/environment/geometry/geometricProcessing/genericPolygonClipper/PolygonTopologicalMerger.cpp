@@ -82,7 +82,15 @@ public:
     explicit PointKey(const Vertex2D& p, double epsilon)
         : quantizedX(static_cast<long long>(std::llround(p.getX() / epsilon))),
           quantizedY(static_cast<long long>(std::llround(p.getY() / epsilon))) {}
-    bool operator==(const PointKey& o) const { return quantizedX == o.quantizedX && quantizedY == o.quantizedY; }
+    bool equals(const PointKey& o) const { return quantizedX == o.quantizedX && quantizedY == o.quantizedY; }
+
+    int hashCode() const
+    {
+        unsigned int h = 17;
+        h = 31 * h + static_cast<unsigned int>(java::Objects::hashCode(quantizedX));
+        h = 31 * h + static_cast<unsigned int>(java::Objects::hashCode(quantizedY));
+        return static_cast<int>(h);
+    }
 
     long long getQuantizedX() const { return quantizedX; }
     long long getQuantizedY() const { return quantizedY; }
@@ -123,9 +131,7 @@ static void addOutgoingIndex(
 }
 
 /**
-Cells of the ends of an edge, the same for both directions. It only has the
-cells and not the points: a hash map uses all the bytes of its keys, and the
-same point can come with different rounding errors.
+Cells of the ends of an edge, the same for both directions.
 */
 class EdgeKey {
 private:
@@ -135,7 +141,15 @@ private:
 public:
     EdgeKey(const PointKey& a, const PointKey& b)
         : startKey(compareKeys(a, b) <= 0 ? a : b), endKey(compareKeys(a, b) <= 0 ? b : a) {}
-    bool operator==(const EdgeKey& o) const { return startKey == o.startKey && endKey == o.endKey; }
+    bool equals(const EdgeKey& o) const { return startKey.equals(o.startKey) && endKey.equals(o.endKey); }
+
+    int hashCode() const
+    {
+        unsigned int h = 17;
+        h = 31 * h + static_cast<unsigned int>(startKey.hashCode());
+        h = 31 * h + static_cast<unsigned int>(endKey.hashCode());
+        return static_cast<int>(h);
+    }
 };
 
 class Segment2D {
@@ -351,6 +365,14 @@ static void splitAndAccumulateSegments(
                 balances.get(*positionRef) -= 1;
             }
         }
+    }
+    // In the order of Java, which goes through the entries of the map
+    const java::ArrayList<int> order = positions.values();
+    const java::ArrayList<DirectedEdge> foundEdges = edges;
+    const java::ArrayList<int> foundBalances = balances;
+    for (long i = 0; i < order.size(); ++i) {
+        edges.set(i, foundEdges.get(order.get(i)));
+        balances.set(i, foundBalances.get(order.get(i)));
     }
     delete[] candidateScratch;
     delete[] candidates;

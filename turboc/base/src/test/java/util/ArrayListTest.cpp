@@ -1,6 +1,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
 
+#include "java/lang/IllegalArgumentException.h"
 #include "java/lang/IndexOutOfBoundsException.h"
 #include "java/lang/String.h"
 #include "java/lang/UnsupportedOperationException.h"
@@ -524,6 +525,77 @@ TEST(ArrayListTest, SortWithComparator)
     // Assert
     EXPECT_EQ(5, list.get(0));
     EXPECT_EQ(1, list.get(2));
+}
+
+TEST(ArrayListTest, GetAndSetCheckTheirIndex)
+{
+    // 1. Arrange
+    ArrayList<int> list = listOf(3);
+    const ArrayList<int> &constantList = list;
+    ArrayList<int> empty;
+
+    // Action / Assert
+    EXPECT_THROW(list.get(-1), IndexOutOfBoundsException);
+    EXPECT_THROW(list.get(3), IndexOutOfBoundsException);
+    EXPECT_THROW(constantList.get(3), IndexOutOfBoundsException);
+    EXPECT_THROW(list.set(3, 5), IndexOutOfBoundsException);
+    EXPECT_THROW(list.set(-1, 5), IndexOutOfBoundsException);
+    EXPECT_THROW(empty.get(0), IndexOutOfBoundsException);
+
+    // Assert
+    EXPECT_EQ(3, list.size());
+}
+
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+TEST(ArrayListTest, OutOfBoundsMessagesAreTheOnesOfJava)
+{
+    // 1. Arrange
+    ArrayList<int> list = listOf(3);
+    String getMessage;
+    String addMessage;
+
+    // Action
+    try {
+        list.get(5);
+    }
+    catch ( const IndexOutOfBoundsException &e ) {
+        getMessage = e.getMessage();
+    }
+    try {
+        list.add(5, 0);
+    }
+    catch ( const IndexOutOfBoundsException &e ) {
+        addMessage = e.getMessage();
+    }
+
+    // Assert
+    EXPECT_STREQ("Index 5 out of bounds for length 3", getMessage.c_str());
+    EXPECT_STREQ("Index: 5, Size: 3", addMessage.c_str());
+}
+#endif
+
+TEST(ArrayListTest, SetAndRemoveGiveThePreviousElement)
+{
+    // 1. Arrange
+    ArrayList<String> list;
+    list.add(String("a"));
+    list.add(String("b"));
+
+    // Action
+    const String replaced = list.set(1, String("c"));
+    const String removed = list.remove(0L);
+
+    // Assert
+    EXPECT_STREQ("b", replaced.c_str());
+    EXPECT_STREQ("a", removed.c_str());
+    ASSERT_EQ(1, list.size());
+    EXPECT_STREQ("c", list.get(0).c_str());
+}
+
+TEST(ArrayListTest, NegativeCapacityThrows)
+{
+    // Action / Assert
+    EXPECT_THROW(ArrayList<int>(-1L), IllegalArgumentException);
 }
 
 VITRAL_TEST_MAIN()

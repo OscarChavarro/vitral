@@ -48,6 +48,13 @@ class String {
     bool
     equals(const String &other) const;
 
+    /**
+    As Java `String.hashCode`, over the UTF-16 units of the text (here in
+    UTF-8; a byte that is not UTF-8 counts as one unit).
+    */
+    int
+    hashCode() const;
+
     /// BORROW: `otherRef`: valid during the call; never deleted here.
     bool
     equals(const char *otherRef) const;

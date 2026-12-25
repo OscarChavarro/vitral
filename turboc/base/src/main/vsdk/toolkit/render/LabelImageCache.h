@@ -25,8 +25,7 @@ be rasterized.
 
 C++ port notes: the images returned by `releaseUnused` and `releaseAll` are
 owned by the caller, and the destructor deletes the ones still kept. The
-images and sizes of a frame are kept in lists, as `HashMap` can not be
-walked (a frame draws few labels).
+images and sizes of a frame are kept in lists (a frame draws few labels).
 */
 class LabelImageCache : public InputGizmo2DPainter::TextMeasurer {
 private:

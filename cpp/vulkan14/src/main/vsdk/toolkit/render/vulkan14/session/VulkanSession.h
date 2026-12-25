@@ -57,6 +57,19 @@ class VulkanSession {
     VulkanResourceAllocator *getAllocator();
     VulkanCommandPool &getCommandPool();
     VkPipelineCache getPipelineCache() const;
+
+    /**
+    Adds to the pipeline cache what `savePipelineCache` wrote, so that the
+    driver does not compile again a shader that did not change.
+    @return false when there is no such file, or it is of other device or driver
+    */
+    bool loadPipelineCache(const java::String &path);
+    /**
+    Writes the pipeline cache, whole or nothing: other processes may read the
+    file meanwhile.
+    @return false when the file cannot be written
+    */
+    bool savePipelineCache(const java::String &path) const;
     /** The directories of the compiled shaders are added by the program */
     VulkanSpirvReader &getSpirvReader();
 

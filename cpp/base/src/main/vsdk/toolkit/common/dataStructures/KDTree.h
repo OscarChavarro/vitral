@@ -89,6 +89,9 @@ class KDTree {
     int getUnbalancedCount() const { return unbalancedCount; }
     int getFirstLeaf() const { return firstLeaf; }
     const BalancedKDTreeNode<T> &getBalancedNode(int index) const { return balancedRootNode[index]; }
+    /// BORROW: result: attribute `root`, the unbalanced part, or null; valid until the tree
+    /// changes; never deleted by the caller.
+    const KDTreeNode<T> *getUnbalancedRoot() const { return root; }
 };
 
 #include "vsdk/toolkit/common/dataStructures/KDTree.txx"

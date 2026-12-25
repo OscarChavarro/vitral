@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "java/lang/Double.h"
 #include "java/util/Objects.h"
 #include "java/util/PriorityQueue.txx"
 #include "java/util/TreeMap.txx"
@@ -38,4 +39,29 @@ TEST(ObjectsTest, EqualsUsesEqualsMethodOrIdentity)
     EXPECT_TRUE(equal4);
     EXPECT_TRUE(equal5);
     EXPECT_FALSE(equal6);
+}
+
+TEST(ObjectsTest, HashCodeIsTheOneOfJava)
+{
+    // Action / Assert: values of a JVM (JDK 17)
+    EXPECT_EQ(0, java::Objects::hashCode(java::String("")));
+    EXPECT_EQ(99162322, java::Objects::hashCode(java::String("hello")));
+    EXPECT_EQ(-2082818701, java::Objects::hashCode(java::String("the quick brown fox jumps over the lazy dog")));
+    EXPECT_EQ(8364, java::Objects::hashCode(java::String("\xE2\x82\xAC")));        // Euro sign
+    EXPECT_EQ(1772899, java::Objects::hashCode(java::String("\xF0\x9F\x98\x80"))); // Two UTF-16 units
+    EXPECT_EQ(-7, java::Objects::hashCode(-7));
+    EXPECT_EQ(0, java::Objects::hashCode(-1LL));
+    EXPECT_EQ(-2045923535, java::Objects::hashCode(123456789012345LL));
+    EXPECT_EQ(-1074266112, java::Objects::hashCode(-1.5));
+    EXPECT_EQ(1065353216, java::Objects::hashCode(1.0f));
+    EXPECT_EQ(2146959360, java::Objects::hashCode(java::Double::NaN));
+    EXPECT_EQ(1231, java::Objects::hashCode(true));
+}
+
+TEST(ObjectsTest, DoublesAreEqualAsBoxedOnes)
+{
+    // Action / Assert
+    EXPECT_TRUE(java::Objects::equals(+java::Double::NaN, +java::Double::NaN));
+    EXPECT_FALSE(java::Objects::equals(0.0, -0.0));
+    EXPECT_TRUE(java::Objects::equals(1.5, 1.5));
 }

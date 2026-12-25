@@ -1,3 +1,9 @@
+#include <cstdio>
+#include <cstring>
+
+#include "java/io/File.h"
+#include "java/io/FileOutputStream.h"
+#include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 
 #include "vsdk/toolkit/render/vulkan14/session/VulkanSession.h"
@@ -156,6 +162,59 @@ VkPipelineCache
 VulkanSession::getPipelineCache() const
 {
     return pipelineCache;
+}
+
+bool
+VulkanSession::loadPipelineCache(const java::String &path)
+{
+    java::ArrayList<uint8_t> content;
+    if (pipelineCache == VK_NULL_HANDLE || !VulkanSpirvReader::readBinaryFile(path, content) ||
+        content.size() < static_cast<long int>(sizeof(VkPipelineCacheHeaderVersionOne))) {
+        return false;
+    }
+    VkPipelineCacheHeaderVersionOne header;
+    memcpy(&header, &content.get(0), sizeof(header));
+    VkPhysicalDeviceProperties properties;
+    vkGetPhysicalDeviceProperties(context.vkPhysicalDevice, &properties);
+    if (header.vendorID != properties.vendorID || header.deviceID != properties.deviceID ||
+        memcmp(header.pipelineCacheUUID, properties.pipelineCacheUUID, VK_UUID_SIZE) != 0) {
+        return false;
+    }
+    VkPipelineCacheCreateInfo cacheInfo{VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO};
+    cacheInfo.initialDataSize = static_cast<size_t>(content.size());
+    cacheInfo.pInitialData = &content.get(0);
+    VkPipelineCache loaded = VK_NULL_HANDLE;
+    if (vkCreatePipelineCache(context.vkDevice, &cacheInfo, nullptr, &loaded) != VK_SUCCESS) {
+        return false;
+    }
+    const bool isMerged = vkMergePipelineCaches(context.vkDevice, pipelineCache, 1, &loaded) == VK_SUCCESS;
+    vkDestroyPipelineCache(context.vkDevice, loaded, nullptr);
+    return isMerged;
+}
+
+bool
+VulkanSession::savePipelineCache(const java::String &path) const
+{
+    size_t size = 0;
+    if (pipelineCache == VK_NULL_HANDLE ||
+        vkGetPipelineCacheData(context.vkDevice, pipelineCache, &size, nullptr) != VK_SUCCESS || size == 0) {
+        return false;
+    }
+    java::ArrayList<uint8_t> content;
+    for (size_t i = 0; i < size; i++) {
+        content.add(0);
+    }
+    if (vkGetPipelineCacheData(context.vkDevice, pipelineCache, &size, &content.get(0)) != VK_SUCCESS) {
+        return false;
+    }
+    char suffix[32];
+    snprintf(suffix, sizeof(suffix), ".%lld", static_cast<long long>(java::System::nanoTime()));
+    const java::String temporaryPath = path + suffix;
+    java::FileOutputStream output(temporaryPath.c_str());
+    output.write(&content.get(0), 0, static_cast<int>(size));
+    output.close();
+    const java::File written(temporaryPath);
+    return written.exists() && written.renameTo(java::File(path));
 }
 
 VulkanSpirvReader &

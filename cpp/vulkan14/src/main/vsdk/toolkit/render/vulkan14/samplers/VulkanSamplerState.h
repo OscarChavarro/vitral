@@ -11,7 +11,7 @@ class VulkanSamplerState {
     VulkanSamplerState() { memset(this, 0, sizeof(VulkanSamplerState)); }
 
     bool
-    operator==(const VulkanSamplerState &other) const
+    equals(const VulkanSamplerState &other) const
     {
         return other.createInfo.flags == createInfo.flags &&
                other.createInfo.magFilter == createInfo.magFilter &&
@@ -31,6 +31,22 @@ class VulkanSamplerState {
                other.createInfo.borderColor == createInfo.borderColor &&
                other.createInfo.unnormalizedCoordinates ==
                    createInfo.unnormalizedCoordinates;
+    }
+
+    int
+    hashCode() const
+    {
+        // The fields that tell the samplers of a program apart; `equals`
+        // compares all of them
+        unsigned int result = createInfo.magFilter;
+        result = 31 * result + createInfo.minFilter;
+        result = 31 * result + createInfo.mipmapMode;
+        result = 31 * result + createInfo.addressModeU;
+        result = 31 * result + createInfo.addressModeV;
+        result = 31 * result + createInfo.addressModeW;
+        result = 31 * result + createInfo.compareOp;
+        result = 31 * result + createInfo.borderColor;
+        return static_cast<int>(result);
     }
 };
 

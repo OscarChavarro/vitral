@@ -85,6 +85,23 @@ class LocalMesh {
 
     int getNumberOfTriangles() const;
 
+    /// BORROW: result: element of attribute `triangles`; valid while this mesh lives; never deleted
+    /// by the caller.
+    const QuadraticTriangle *getTriangle(int index) const;
+
+    // The uniform grid over the triangles that radianceAt searches: cell
+    // (row, column) is row * getColumns() + column, its triangles are
+    // getCellTriangle(i) for i from getCellStart(cell) to
+    // getCellStart(cell + 1) - 1
+    double getMinimumX() const;
+    double getMinimumY() const;
+    double getCellWidth() const;
+    double getCellHeight() const;
+    int getColumns() const;
+    int getRows() const;
+    int getCellStart(int cell) const;
+    int getCellTriangle(int index) const;
+
     /** The interpolated radiance at a point of the patch, in its frame */
     ColorRgb radianceAt(const Vector2Dd &point) const;
 };

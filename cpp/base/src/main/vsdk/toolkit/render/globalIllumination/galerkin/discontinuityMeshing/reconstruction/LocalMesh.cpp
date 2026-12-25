@@ -207,6 +207,51 @@ LocalMesh::getNumberOfTriangles() const {
     return static_cast<int>(triangles.size());
 }
 
+const QuadraticTriangle *
+LocalMesh::getTriangle(const int index) const {
+    return triangles.get(index);
+}
+
+double
+LocalMesh::getMinimumX() const {
+    return minimumX;
+}
+
+double
+LocalMesh::getMinimumY() const {
+    return minimumY;
+}
+
+double
+LocalMesh::getCellWidth() const {
+    return cellWidth;
+}
+
+double
+LocalMesh::getCellHeight() const {
+    return cellHeight;
+}
+
+int
+LocalMesh::getColumns() const {
+    return columns;
+}
+
+int
+LocalMesh::getRows() const {
+    return rows;
+}
+
+int
+LocalMesh::getCellStart(const int cell) const {
+    return cellStart.get(cell);
+}
+
+int
+LocalMesh::getCellTriangle(const int index) const {
+    return cellTriangles.get(index);
+}
+
 void
 LocalMesh::cellRange(double x0, double x1, double y0, double y1, int *c0Ref, int *c1Ref, int *r0Ref, int *r1Ref) const {
     *c0Ref = static_cast<int>(java::Math::floor((x0 - minimumX) / cellWidth));

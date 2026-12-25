@@ -1,6 +1,7 @@
 #ifndef __ARRAY_LIST_TXX__
 #define __ARRAY_LIST_TXX__
 
+#include "java/lang/IllegalArgumentException.h"
 #include "java/lang/IndexOutOfBoundsException.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
@@ -28,10 +29,34 @@ template <class T>
 ArrayList<T>::ArrayList() {
     // As Java's ArrayList: no storage until the first add (an element type
     // may itself hold an ArrayList of its own type), then capacity 10
-    currentSize = 0;
-    increaseChunk = 10;
     maxSize = 0;
+    defaultCapacity = true;
     init();
+}
+
+template <class T>
+ArrayList<T>::ArrayList(long initialCapacity) {
+    if ( initialCapacity < 0 ) {
+        throw IllegalArgumentException(
+            String("Illegal Capacity: ") + String::valueOf(initialCapacity));
+    }
+    maxSize = initialCapacity;
+    defaultCapacity = false;
+    init();
+}
+
+/**
+As `java.util.ArrayList`: grows by half of the capacity, so that adding n
+elements takes O(n) time, and at least to `minCapacity`.
+*/
+template <class T>
+long int
+ArrayList<T>::newCapacity(long int minCapacity) const {
+    if ( maxSize == 0 && defaultCapacity ) {
+        return minCapacity > 10 ? minCapacity : 10;
+    }
+    const long int grown = maxSize + maxSize / 2;
+    return minCapacity > grown ? minCapacity : grown;
 }
 
 template <class T>
@@ -52,10 +77,10 @@ ArrayList<T>::dispose() {
 
 template <class T>
 ArrayList<T>::ArrayList(const ArrayList<T>& other)
-    : increaseChunk(other.increaseChunk)
-    , currentSize(other.currentSize)
+    : currentSize(other.currentSize)
     , maxSize(other.currentSize)
     , Data(nullptr)
+    , defaultCapacity(false)
 {
     if (maxSize > 0) {
         Data = new T[maxSize];
@@ -70,7 +95,6 @@ ArrayList<T>::operator=(const ArrayList<T>& other)
 {
     if (this == &other) return *this;
     delete[] Data;
-    increaseChunk = other.increaseChunk;
     currentSize = other.currentSize;
     maxSize = other.currentSize;
     Data = nullptr;
@@ -85,10 +109,10 @@ ArrayList<T>::operator=(const ArrayList<T>& other)
 
 template <class T>
 ArrayList<T>::ArrayList(ArrayList<T>&& other) noexcept
-    : increaseChunk(other.increaseChunk)
-    , currentSize(other.currentSize)
+    : currentSize(other.currentSize)
     , maxSize(other.maxSize)
     , Data(other.Data)
+    , defaultCapacity(other.defaultCapacity)
 {
     other.Data = nullptr;
     other.currentSize = 0;
@@ -100,7 +124,6 @@ ArrayList<T>::operator=(ArrayList<T>&& other) noexcept
 {
     if (this == &other) return *this;
     delete[] Data;
-    increaseChunk = other.increaseChunk;
     currentSize = other.currentSize;
     maxSize = other.maxSize;
     Data = other.Data;
@@ -114,30 +137,7 @@ template <class T> bool
 ArrayList<T>::add(T voxelData)
 {
     if ( currentSize >= maxSize ) {
-        // As java.util.ArrayList, grows by half of its capacity (at least by
-        // increaseChunk), so adding n elements takes O(n) time
-        long int growth = maxSize / 2;
-        if ( growth < increaseChunk ) {
-            growth = increaseChunk;
-        }
-        long int newMaxSize = maxSize + growth;
-        if ( newMaxSize <= maxSize ) {
-            newMaxSize = maxSize + 1;
-        }
-
-        /// OWN: handed to `Data`.
-        T *newData = new T[newMaxSize];
-        if ( !newData ) {
-            return false;
-        }
-
-        for ( long int i = 0; i < currentSize; i++ ) {
-            newData[i] = Data[i];
-        }
-
-        delete[] Data;
-        Data = newData;
-        maxSize = newMaxSize;
+        grow(currentSize + 1);
     }
     Data[currentSize] = voxelData;
     currentSize++;
@@ -151,19 +151,26 @@ ArrayList<T>::size() const {
 
 template <class T> T &
 ArrayList<T>::get(long int i) {
-    return Data[i];
+    return Data[Objects::checkIndex(i, currentSize)];
 }
 
 template <class T> const T &
 ArrayList<T>::get(long int i) const {
-    return Data[i];
+    return Data[Objects::checkIndex(i, currentSize)];
 }
 
 template <class T> void
-ArrayList<T>::ensureCapacity(long int n) {
-    if (n <= maxSize) return;
+ArrayList<T>::ensureCapacity(long int minCapacity) {
+    if ( minCapacity > maxSize ) {
+        grow(minCapacity);
+    }
+}
+
+template <class T> void
+ArrayList<T>::grow(long int minCapacity) {
+    const long int capacity = newCapacity(minCapacity);
     /// OWN: handed to `Data`.
-    T* newData = new T[n];
+    T* newData = new T[capacity];
     // The array and the size in local variables: a store of a char may
     // change any memory, so the fields would be read again for each element
     /// BORROW: `Data`; valid in this function; never deleted here.
@@ -174,7 +181,7 @@ ArrayList<T>::ensureCapacity(long int n) {
     }
     delete[] Data;
     Data = newData;
-    maxSize = n;
+    maxSize = capacity;
 }
 
 /**
@@ -188,8 +195,7 @@ ArrayList<T>::add(long int pos, T elem)
 {
     if ( pos < 0 || pos > currentSize ) {
         throw IndexOutOfBoundsException(
-            String("ArrayList.add: index ") + String::valueOf(pos) +
-            " in a list with " + String::valueOf(currentSize) + " elements");
+            String("Index: ") + String::valueOf(pos) + ", Size: " + String::valueOf(currentSize));
     }
     // Grows (when full) with the same policy as add(T), which copies `elem`
     // before any storage is released
@@ -206,18 +212,15 @@ following ones one place to the left.
 @throws IndexOutOfBoundsException when `pos < 0` or `pos >= size()`; the
 list is left unchanged
 */
-template <class T> void
+template <class T> T
 ArrayList<T>::remove(long int pos)
 {
-    if ( pos < 0 || pos >= currentSize ) {
-        throw IndexOutOfBoundsException(
-            String("ArrayList.remove: index ") + String::valueOf(pos) +
-            " in a list with " + String::valueOf(currentSize) + " elements");
-    }
+    T removed(static_cast<T &&>(Data[Objects::checkIndex(pos, currentSize)]));
     for ( long i = pos; i < size()-1; i++ ) {
         Data[i] = Data[i+1];
     }
     currentSize--;
+    return removed;
 }
 
 template <class T>
@@ -235,9 +238,11 @@ ArrayList<T>::remove(const typename _ArrayListElementRemoval<U>::element &data)
     return false;
 }
 
-template <class T> void
+template <class T> T
 ArrayList<T>::set(long int pos, T elem) {
-    Data[pos] = elem;
+    T previous(static_cast<T &&>(Data[Objects::checkIndex(pos, currentSize)]));
+    Data[pos] = static_cast<T &&>(elem);
+    return previous;
 }
 
 template <class T> void
@@ -272,12 +277,7 @@ ArrayList<T>::addAll(const ArrayList<T> &other) {
         return false;
     }
     const long int needed = currentSize + count;
-    if ( needed > maxSize ) {
-        // As java.util.ArrayList: to the size needed, and at least by half
-        // of the capacity, so that a series of addAll takes O(n) time
-        const long int grown = maxSize + maxSize / 2;
-        ensureCapacity(needed > grown ? needed : grown);
-    }
+    ensureCapacity(needed);
     // Read after ensureCapacity: when other is this list, its elements are
     // copied after themselves, into the free part of the same array. The
     // arrays in local variables, as in ensureCapacity

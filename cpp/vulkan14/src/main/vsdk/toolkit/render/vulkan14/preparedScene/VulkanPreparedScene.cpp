@@ -9,7 +9,6 @@
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
-#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayCrossingQuery.h"
 #include "vsdk/toolkit/environment/geometry/element/RaySolidClassification.h"
@@ -26,6 +25,7 @@
 #include "vsdk/toolkit/environment/scene/csg/CsgExpression.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgMembershipRule.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgOperandView.h"
+#include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanBodyIndex.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanGeometryPackers.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanPreparedScene.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/packers/VulkanPolyhedralSolidPacker.h"
@@ -324,39 +324,17 @@ VulkanPreparedScene::addIndex(
     const PreparedSimpleScene &scene, const java::ArrayList<int> &supported)
 {
     const PreparedScene &prepared = scene.getScene();
-    java::ArrayList<double> boxes;
-    java::ArrayList<int> bounded;
-    java::ArrayList<int> unbounded;
+    VulkanBodyIndex index;
     for (long int i = 0; i < supported.size(); i++) {
         const int body = supported.get(i);
-        if (!prepared.isBounded(body)) {
-            unbounded.add(body);
-            continue;
+        if (prepared.isBounded(body)) {
+            index.addBounded(body, prepared.getBounds(body));
         }
-        bounded.add(body);
-        for (int k = 0; k < 6; k++) {
-            boxes.add(prepared.getBounds(body)[k]);
+        else {
+            index.addUnbounded(body);
         }
     }
-
-    tables.setInteger(0, numberOfBodies);
-    tables.setInteger(1, -1);
-    if (bounded.size() > 0) {
-        BinnedSahHierarchy hierarchy;
-        hierarchy.build(boxes, 1);
-        hierarchy.renumberPrimitives(bounded);
-        const int firstEntry = static_cast<int>(tables.getIntegers().size());
-        const java::ArrayList<int> &order = hierarchy.getPrimitiveOrder();
-        for (long int i = 0; i < order.size(); i++) {
-            tables.addInteger(order.get(i));
-        }
-        tables.setInteger(1, tables.addHierarchy(hierarchy, firstEntry));
-    }
-    tables.setInteger(2, static_cast<int>(tables.getIntegers().size()));
-    tables.setInteger(3, static_cast<int>(unbounded.size()));
-    for (long int i = 0; i < unbounded.size(); i++) {
-        tables.addInteger(unbounded.get(i));
-    }
+    index.write(tables, numberOfBodies);
 }
 
 void
@@ -369,7 +347,7 @@ VulkanPreparedScene::build(const PreparedSimpleScene &scene)
     approximatedBodies.clear();
     maximumCsgLeaves = 0;
     numberOfBodies = scene.getNumberOfBodies();
-    for (int i = 0; i < SCENE_HEADER_SIZE; i++) {
+    for (int i = 0; i < VulkanBodyIndex::HEADER_SIZE; i++) {
         tables.addInteger(0);
     }
 

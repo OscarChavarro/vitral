@@ -4,7 +4,6 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
 #include "java/util/HashMap.h"
-#include "vsdk/toolkit/common/dataStructures/HashMapIterationOrder.h"
 
 /**
 Immutable value type representing one parsed ISO 10303-21 entity instance
@@ -68,11 +67,7 @@ public:
 
 /**
 C++ port of the `Map<Integer, _StepEntity>` that `_StepTokenizer.parse`
-returns (a Java `HashMap`). It owns its entities. Since `java::HashMap`
-cannot be iterated, the keys are also kept in insertion order, and
-`keysInJavaOrder` gives them in the order Java iterates its `HashMap`
-(see `HashMapIterationOrder`), so `values()` loops visit the
-entities as Java does.
+returns (a Java `HashMap`). It owns its entities.
 */
 class _StepEntityMap {
 public:
@@ -80,13 +75,9 @@ public:
 
     ~_StepEntityMap()
     {
-        long int i;
-        for ( i = 0; i < keysInInsertionOrder.size(); i++ ) {
-            /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
-            _StepEntity** eRef = map.get(keysInInsertionOrder.get(i));
-            if ( eRef != nullptr ) {
-                delete *eRef;
-            }
+        const java::ArrayList<_StepEntity*> entities = map.values();
+        for ( long int i = 0; i < entities.size(); i++ ) {
+            delete entities.get(i);
         }
     }
 
@@ -103,9 +94,6 @@ public:
         _StepEntity** previousRef = map.get(id);
         if ( previousRef != nullptr ) {
             delete *previousRef;
-        }
-        else {
-            keysInInsertionOrder.add(id);
         }
         map.put(id, entity);
     }
@@ -124,21 +112,20 @@ public:
 
     long int size() const
     {
-        return keysInInsertionOrder.size();
+        return map.size();
     }
 
     /**
-    @return the ids in the iteration order of a Java `HashMap`
+    @return the ids, in the iteration order of the map
     */
-    java::ArrayList<int> keysInJavaOrder() const
+    java::ArrayList<int> keySet() const
     {
-        return HashMapIterationOrder::integerKeys(keysInInsertionOrder);
+        return map.keySet();
     }
 
 private:
     /// OWN: elements deleted in the destructor, or in `put` when replaced.
     java::HashMap<int, _StepEntity*> map;
-    java::ArrayList<int> keysInInsertionOrder;
 
     _StepEntityMap(const _StepEntityMap&);
     _StepEntityMap& operator=(const _StepEntityMap&);

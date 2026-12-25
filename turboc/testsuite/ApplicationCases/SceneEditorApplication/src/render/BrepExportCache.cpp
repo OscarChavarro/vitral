@@ -34,19 +34,16 @@ static unsigned long doubleHashCode(double value)
     return (low ^ high) & 0xFFFFFFFFUL;
 }
 
-BrepExportCache::BrepExportCache() : entries(), keys()
+BrepExportCache::BrepExportCache() : entries()
 {
 }
 
 BrepExportCache::~BrepExportCache()
 {
-    long i;
+    const ArrayList<_Entry> kept = entries.values();
 
-    for ( i = 0; i < keys.size(); i++ ) {
-        _Entry* entry = entries.get(keys.get(i));
-        if ( entry != NULL ) {
-            delete entry->brep;
-        }
+    for ( long i = 0; i < kept.size(); i++ ) {
+        delete kept.get(i).brep;
     }
 }
 
@@ -70,10 +67,7 @@ PolyhedralBoundedSolid* BrepExportCache::get(Geometry* geometry,
         _Entry fresh;
         fresh.signature = signatureText;
         fresh.brep = ((Volume*)geometry)->exportToPolyhedralBoundedSolid();
-        if ( entry == NULL ) {
-            keys.add(geometry);
-        }
-        else {
+        if ( entry != NULL ) {
             delete entry->brep;
         }
         entries.put(geometry, fresh);

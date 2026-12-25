@@ -1,11 +1,13 @@
 # Compiles GLSL shaders to SPIR-V at build time, with glslc. No SPIR-V is
 # ever committed.
 #
-#   vitral_compile_vulkan_shaders(<target> SRC <dir> DST <dir>)
+#   vitral_compile_vulkan_shaders(<target> SRC <dir> DST <dir>
+#       [INCLUDES <dir>...])
 #
 # Every shader stage file (*.comp, *.rgen, *.frag, ...) under SRC, in any
 # subdirectory, gives DST/<file name>.spv: names must be unique. SRC is the
-# include path of the headers (*.glsl). A stage file may ask for variants with
+# include path of the headers (*.glsl), followed by INCLUDES: another project
+# gives there the etc/vulkanShaders of Vitral, to use its modules. A stage file may ask for variants with
 # lines like
 #
 #   // variant: <suffix> <macro definitions...>
@@ -14,13 +16,19 @@
 # with those macros (each as -DNAME or -DNAME=VALUE).
 
 function(vitral_compile_vulkan_shaders target)
-    cmake_parse_arguments(SHADERS "" "SRC;DST" "" ${ARGN})
+    cmake_parse_arguments(SHADERS "" "SRC;DST" "INCLUDES" ${ARGN})
     set(_patterns)
     foreach(_stage comp frag geom mesh rahit rcall rchit rgen rint rmiss task tesc tese vert)
         list(APPEND _patterns "${SHADERS_SRC}/*.${_stage}")
     endforeach()
     file(GLOB_RECURSE _sources CONFIGURE_DEPENDS ${_patterns})
-    file(GLOB_RECURSE _headers CONFIGURE_DEPENDS "${SHADERS_SRC}/*.glsl")
+    set(_header_patterns)
+    set(_include_flags)
+    foreach(_include "${SHADERS_SRC}" ${SHADERS_INCLUDES})
+        list(APPEND _header_patterns "${_include}/*.glsl")
+        list(APPEND _include_flags -I "${_include}")
+    endforeach()
+    file(GLOB_RECURSE _headers CONFIGURE_DEPENDS ${_header_patterns})
 
     set(_outputs)
     set(_names)
@@ -50,7 +58,7 @@ function(vitral_compile_vulkan_shaders target)
                 OUTPUT "${_output}"
                 COMMAND ${CMAKE_COMMAND} -E make_directory "${SHADERS_DST}"
                 COMMAND "${Vulkan_GLSLC_EXECUTABLE}" -g -Werror --target-env=vulkan1.4
-                        ${_definitions} -I "${SHADERS_SRC}" -o "${_output}" "${_source}"
+                        ${_definitions} ${_include_flags} -o "${_output}" "${_source}"
                 MAIN_DEPENDENCY "${_source}"
                 DEPENDS ${_headers}
                 VERBATIM)

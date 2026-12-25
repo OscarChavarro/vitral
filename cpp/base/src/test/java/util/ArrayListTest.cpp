@@ -541,3 +541,68 @@ TEST(ArrayListTest, IteratorVisitsTheElementsInOrder)
     EXPECT_THROW(iterator.next(), java::NoSuchElementException);
     EXPECT_THROW(iterator.remove(), java::UnsupportedOperationException);
 }
+
+TEST(ArrayListTest, GetAndSetCheckTheirIndex)
+{
+    // 1. Arrange
+    java::ArrayList<int> list = listOf(3);
+    const java::ArrayList<int> &constantList = list;
+    java::ArrayList<int> empty;
+
+    // Action / Assert
+    EXPECT_THROW(list.get(-1), java::IndexOutOfBoundsException);
+    EXPECT_THROW(list.get(3), java::IndexOutOfBoundsException);
+    EXPECT_THROW(constantList.get(3), java::IndexOutOfBoundsException);
+    EXPECT_THROW(list.set(3, 5), java::IndexOutOfBoundsException);
+    EXPECT_THROW(list.set(-1, 5), java::IndexOutOfBoundsException);
+    EXPECT_THROW(empty.get(0), java::IndexOutOfBoundsException);
+
+    // Assert
+    EXPECT_EQ(3, list.size());
+}
+
+TEST(ArrayListTest, OutOfBoundsMessagesAreTheOnesOfJava)
+{
+    // 1. Arrange
+    java::ArrayList<int> list = listOf(3);
+
+    // Action / Assert
+    try {
+        list.get(5);
+        FAIL();
+    }
+    catch ( const java::IndexOutOfBoundsException &e ) {
+        EXPECT_STREQ("Index 5 out of bounds for length 3", e.getMessage().c_str());
+    }
+    try {
+        list.add(5, 0);
+        FAIL();
+    }
+    catch ( const java::IndexOutOfBoundsException &e ) {
+        EXPECT_STREQ("Index: 5, Size: 3", e.getMessage().c_str());
+    }
+}
+
+TEST(ArrayListTest, SetAndRemoveGiveThePreviousElement)
+{
+    // 1. Arrange
+    java::ArrayList<java::String> list;
+    list.add(java::String("a"));
+    list.add(java::String("b"));
+
+    // Action
+    const java::String replaced = list.set(1, java::String("c"));
+    const java::String removed = list.remove(0L);
+
+    // Assert
+    EXPECT_STREQ("b", replaced.c_str());
+    EXPECT_STREQ("a", removed.c_str());
+    ASSERT_EQ(1, list.size());
+    EXPECT_STREQ("c", list.get(0).c_str());
+}
+
+TEST(ArrayListTest, NegativeCapacityThrows)
+{
+    // Action / Assert
+    EXPECT_THROW(java::ArrayList<int>(-1L), java::IllegalArgumentException);
+}

@@ -11,6 +11,9 @@
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanPreparedScene.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanSceneAccelerationStructure.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanSceneBuffers.h"
+#include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanTableBuffers.h"
+#include "vsdk/toolkit/render/vulkan14/session/VulkanReadbackBuffer.h"
+#include "vsdk/toolkit/render/vulkan14/session/VulkanRowRecorder.h"
 #include "vsdk/toolkit/render/vulkan14/simpleRaytracer/VulkanShadingTables.h"
 
 class CameraSnapshot;
@@ -28,13 +31,8 @@ geometry, for any scene whose geometries have a GLSL module (see
 The scene is prepared and copied in `setScene`; `execute` only traces, so a
 sequence of images with different cameras pays it once.
 */
-class VulkanSimpleRaytracer {
+class VulkanSimpleRaytracer : private VulkanRowRecorder {
   private:
-    static const uint32_t SHADING_BUFFER_COUNT = 3;
-    /** Time of one submission, in seconds: the device also draws the desktop,
-    which waits for it */
-    static constexpr double SUBMISSION_TIME = 0.03;
-    static const int ROWS_PER_GROUP = 8;
     static const uint32_t PUSH_CONSTANT_SIZE = 6 * sizeof(int32_t);
 
     VulkanSession &session;
@@ -43,11 +41,14 @@ class VulkanSimpleRaytracer {
     VulkanPreparedScene preparedScene;
     VulkanShadingTables shadingTables;
     VulkanSceneBuffers sceneBuffers;
-    VulkanBufferResource shadingBuffers[SHADING_BUFFER_COUNT];
+    VulkanTableBuffers shadingBuffers;
     VulkanBufferResource frameBuffer;
-    VulkanBufferResource outputBuffer;
-    VulkanBufferResource distanceBuffer;
-    long int outputPixels;
+    VulkanReadbackBuffer outputBuffer;
+    VulkanReadbackBuffer distanceBuffer;
+    int outputWidth;
+    int outputHeight;
+    /** Of the image that is being computed */
+    java::ArrayList<VkDescriptorBufferInfo> boundBuffers;
     VulkanComputePipeline pipeline;
     VulkanSceneAccelerationStructure accelerationStructure;
     VulkanRayTracingPipeline rayTracingPipeline;
@@ -62,16 +63,15 @@ class VulkanSimpleRaytracer {
     double uploadTime;
     double traceTime;
 
-    void uploadShading(VkCommandBuffer cmd);
     bool isHardwareUsed() const;
     bool ensurePipeline();
     bool createPipeline();
     template <class T>
     void configurePipeline(T &target, VkShaderStageFlags stages);
     void writeCamera(const CameraSnapshot &camera);
-    void createOutput(int width, int height);
-    void traceRows(const java::ArrayList<VkDescriptorBufferInfo> &buffers, int width, int height,
-        int firstRow, int rows);
+    void bindBuffers();
+    void cmdComputeRows(VkCommandBuffer cmd, int firstRow, int rowCount) override;
+    VkPipelineStageFlags2 getShaderStage() const override;
     bool readImage(RGBImageUncompressed &outImage);
     bool readDepth(
         const CameraSnapshot &camera, DepthBufferMode depthMode, ZBuffer &outDepth);
@@ -80,7 +80,7 @@ class VulkanSimpleRaytracer {
   public:
     /** @param inSession initialized; it must outlive this object */
     explicit VulkanSimpleRaytracer(VulkanSession &inSession);
-    ~VulkanSimpleRaytracer();
+    ~VulkanSimpleRaytracer() override;
 
     /**
     Arithmetic of the shaders: single precision, or the much slower double one

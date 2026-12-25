@@ -33,7 +33,11 @@ SimpleSceneSnapshot                         etc/vulkanShaders/
   describes. The interval of `t` always comes from the caller. The contract is
   at the top of `geometryTables.glsl`, and a module is added to the macros of
   `geometryDispatch.glsl` and to `VulkanGeometryPackers`. Another integrator
-  (povCpp, rpkCpp) includes the same modules with its own shading.
+  includes the same modules with its own shading, as povCpp does.
+- **Solid textures** are modules too: `etc/vulkanShaders/solidTexture` has the
+  noise, the patterns, the bumps and the projections of images of
+  `media/solidTexture`, over the tables of `VulkanSolidTextureTables`. The
+  images of `SimpleRaytracer` do not use them.
 - **Two methods, one integrator.** `gpu-compute` walks the hierarchies of
   Vitral in a compute shader, with core Vulkan only. `rtx` gives the bounded
   bodies to the ray tracing hardware: meshes as triangles, everything else as
@@ -50,6 +54,7 @@ SimpleSceneSnapshot                         etc/vulkanShaders/
 - **Only what the scene has is compiled**: a pipeline is specialized with the
   geometry types of the scene. The first time that a combination is seen the
   driver compiles it, which took up to 76 s; later runs take it from its cache.
+  A program can keep its own with `VulkanSession::savePipelineCache`.
 - **Short submissions.** The image is traced in tiles of about 30 ms, because
   the same GPU draws the desktop.
 

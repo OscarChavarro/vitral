@@ -23,11 +23,15 @@ namespace java {
     template<class T>
     class ArrayList final : public Object {
     private:
-        long int increaseChunk;
         long int currentSize;
         long int maxSize;
         /// OWN: deleted in `ArrayList::add`, `ArrayList::dispose`, `ArrayList::ensureCapacity`.
         T *Data;
+        // Made by the default constructor: the first storage has 10 elements
+        bool defaultCapacity;
+
+        long int newCapacity(long int minCapacity) const;
+        void grow(long int minCapacity);
 
         void init()
         {
@@ -44,13 +48,10 @@ namespace java {
 
     public:
         ArrayList();
-        explicit ArrayList(long i)
-        {
-            currentSize = 0;
-            increaseChunk = i;
-            maxSize = increaseChunk;
-            init();
-        }
+        /**
+        @throws IllegalArgumentException when `initialCapacity` is negative
+        */
+        explicit ArrayList(long initialCapacity);
         ArrayList(const ArrayList& other);
 
         /**
@@ -82,6 +83,7 @@ namespace java {
         /**
         As Java `List.get`: the element itself (a reference), so that it can
         be changed in place, as an object of a Java list.
+        @throws IndexOutOfBoundsException when `i < 0` or `i >= size()`
         */
         T &get(long int i);
         const T &get(long int i) const;
@@ -93,7 +95,10 @@ namespace java {
         */
         void ensureCapacity(long int minCapacity);
         void add(long int pos, T elem);
-        void remove(long int pos);
+        /**
+        @return the removed element
+        */
+        T remove(long int pos);
 
         /**
         As Java `List.remove(Object)`: removes the first element equal
@@ -105,7 +110,11 @@ namespace java {
         template <class U = T>
         typename _ArrayListElementRemoval<U>::type
         remove(const typename _ArrayListElementRemoval<U>::element &data);
-        void set(long int pos, T elem);
+        /**
+        @return the element that was at `pos`
+        @throws IndexOutOfBoundsException when `pos < 0` or `pos >= size()`
+        */
+        T set(long int pos, T elem);
         void clear();
 
         bool isEmpty() const;

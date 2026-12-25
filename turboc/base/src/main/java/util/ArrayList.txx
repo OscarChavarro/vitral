@@ -122,14 +122,23 @@ ArrayList<T>::isEmpty() const {
     return currentSize == 0;
 }
 
+// The check of `Objects::checkIndex`, written here to save its call where the
+// compiler does not inline (one comparison: a negative index is a very large
+// unsigned one)
 template <class T> T &
 ArrayList<T>::get(long int i) {
-    return Data[Objects<T>::checkIndex(i, currentSize)];
+    if ( (unsigned long)i >= (unsigned long)currentSize ) {
+        vsdkThrowIndexOutOfBounds(i, currentSize);
+    }
+    return Data[i];
 }
 
 template <class T> const T &
 ArrayList<T>::get(long int i) const {
-    return Data[Objects<T>::checkIndex(i, currentSize)];
+    if ( (unsigned long)i >= (unsigned long)currentSize ) {
+        vsdkThrowIndexOutOfBounds(i, currentSize);
+    }
+    return Data[i];
 }
 
 template <class T> void

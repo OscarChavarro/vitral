@@ -114,6 +114,40 @@ VulkanPolynomialSurfacePacker::translate(
     }
 }
 
+double
+VulkanPolynomialSurfacePacker::normalize(
+    const PolynomialSurface &surface, double *outCenter, double *outCoefficients)
+{
+    const int order = surface.getOrder();
+    const int count = PolynomialSurface::getTermCount(order);
+    const double *coefficients = surface.getCoefficients();
+    findCenter(order, coefficients, outCenter);
+    translate(order, coefficients, outCenter, outCoefficients);
+    if (!(sumOfMagnitudes(count, outCoefficients) < sumOfMagnitudes(count, coefficients))) {
+        outCenter[0] = outCenter[1] = outCenter[2] = 0.0;
+        for (int i = 0; i < count; i++) {
+            outCoefficients[i] = coefficients[i];
+        }
+    }
+    double largest = 0.0;
+    for (int i = 0; i < count; i++) {
+        largest = java::Math::max(largest, java::Math::abs(outCoefficients[i]));
+    }
+    const double scale = largest > 0.0 ? 1.0 / largest : 1.0;
+    for (int i = 0; i < count; i++) {
+        outCoefficients[i] *= scale;
+    }
+    return scale;
+}
+
+double
+VulkanPolynomialSurfacePacker::getScale(const PolynomialSurface &surface)
+{
+    double center[VARIABLES];
+    double coefficients[PolynomialSurface::MAXIMUM_TERMS];
+    return normalize(surface, center, coefficients);
+}
+
 bool
 VulkanPolynomialSurfacePacker::pack(const Geometry &geometry, VulkanGeometryTables &tables) const
 {
@@ -123,28 +157,15 @@ VulkanPolynomialSurfacePacker::pack(const Geometry &geometry, VulkanGeometryTabl
     }
     const int order = surface->getOrder();
     const int count = PolynomialSurface::getTermCount(order);
-    const double *coefficients = surface->getCoefficients();
     for (int i = 0; i < count; i++) {
-        if (!java::Double::isFinite(coefficients[i])) {
+        if (!java::Double::isFinite(surface->getCoefficients()[i])) {
             return false;
         }
     }
 
     double center[VARIABLES];
-    double translated[PolynomialSurface::MAXIMUM_TERMS];
-    findCenter(order, coefficients, center);
-    translate(order, coefficients, center, translated);
-    if (sumOfMagnitudes(count, translated) < sumOfMagnitudes(count, coefficients)) {
-        coefficients = translated;
-    }
-    else {
-        center[0] = center[1] = center[2] = 0.0;
-    }
-    double largest = 0.0;
-    for (int i = 0; i < count; i++) {
-        largest = java::Math::max(largest, java::Math::abs(coefficients[i]));
-    }
-    const double scale = largest > 0.0 ? 1.0 / largest : 1.0;
+    double coefficients[PolynomialSurface::MAXIMUM_TERMS];
+    normalize(*surface, center, coefficients);
 
     tables.beginGeometry(VulkanGeometryType::POLYNOMIAL);
     for (int v = 0; v < VARIABLES; v++) {
@@ -159,7 +180,7 @@ VulkanPolynomialSurfacePacker::pack(const Geometry &geometry, VulkanGeometryTabl
             int greatestZ = -1;
             for (int z = order - x - y; z >= 0; z--) {
                 const double value =
-                    coefficients[PolynomialSurface::getTermIndex(order, x, y, z)] * scale;
+                    coefficients[PolynomialSurface::getTermIndex(order, x, y, z)];
                 if (greatestZ < 0 && value == 0.0) {
                     continue;
                 }

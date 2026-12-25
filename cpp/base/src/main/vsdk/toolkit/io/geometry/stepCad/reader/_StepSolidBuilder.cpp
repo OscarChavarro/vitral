@@ -59,7 +59,7 @@ PolyhedralBoundedSolid* _StepSolidBuilder::buildInternal()
 
 int _StepSolidBuilder::findClosedShellId()
 {
-    java::ArrayList<int> ids = entities.keysInJavaOrder();
+    java::ArrayList<int> ids = entities.keySet();
     long int i;
     for ( i = 0; i < ids.size(); i++ ) {
         /// BORROW: result of `_StepEntityMap::get`; valid in this function; never deleted here.
@@ -205,7 +205,7 @@ prefix is `$` or unrecognised.
 */
 double _StepSolidBuilder::detectLengthUnitScale()
 {
-    java::ArrayList<int> ids = entities.keysInJavaOrder();
+    java::ArrayList<int> ids = entities.keySet();
     long int i;
     for ( i = 0; i < ids.size(); i++ ) {
         /// BORROW: result of `_StepEntityMap::get`; valid in this function; never deleted here.

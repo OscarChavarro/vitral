@@ -27,6 +27,10 @@ class QuadraticTriangle {
     QuadraticTriangle(const Vector2Dd &a, const Vector2Dd &b, const Vector2Dd &c, const ColorRgb valuesRef[6]);
 
     const Vector2Dd &getVertex(int i) const;
+    /** Node value i: the vertices, then the edge midpoints */
+    const ColorRgb &getNode(int i) const;
+    /** Twice the signed area, the denominator of barycentric */
+    double getDoubleArea() const;
 
     /** The barycentric coordinates of the point; returns the smallest one (negative outside) */
     /// BORROW: `lambdaRef`: valid during the call; never deleted here.

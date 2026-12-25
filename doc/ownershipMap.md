@@ -8,8 +8,8 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 | Tag | Attributes | Future expression |
 |---|---|---|
-| `OWN` | 339 | value or `Box` |
-| `ARENA` | 172 | typed index |
+| `OWN` | 340 | value or `Box` |
+| `ARENA` | 176 | typed index |
 | `SHARED` | 5 | `Arc` |
 | `BORROW` | 410 | `&` / `&mut` |
 | `SCRATCH` | 0 | workspace value |
@@ -178,7 +178,7 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
-| `buckets` | OWN | value or `Box` | array of buckets deleted in `clear` and `rehash`; its entries deleted in `clear` and `remove`. |
+| `buckets` | OWN | value or `Box` | array of buckets, null until the first `put`; deleted in the destructor and `resize`. Its entries are deleted in `clear` and `remove`. |
 
 ### `Iterator` (Iterator.h)
 
@@ -209,7 +209,17 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
-| `nextRef` | ARENA | typed index | next entry of the same bucket of the `HashMap`; deleted in `HashMap::clear` or `HashMap::remove`. |
+| `nextRef` | ARENA | typed index | next entry of the same bucket of the `HashMap`; deleted in `HashMap::~HashMap`, `HashMap::clear` or `HashMap::remove`. |
+| `tree` | OWN | list of value or `Box` | place in the tree of the bucket, or null when the bucket is a plain list; deleted in `setTree` or in the destructor. |
+
+### `_HashMapTreeLinks` (_HashMapTreeLinks.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `parentRef` | ARENA | list of typed index | entries of the same bucket of the `HashMap`, or null; deleted by it. |
+| `leftRef` | ARENA | list of typed index | as `parentRef`. |
+| `rightRef` | ARENA | list of typed index | as `parentRef`. |
+| `previousRef` | ARENA | list of typed index | as `parentRef`; the entry whose next one is this entry. |
 
 ## java/util/concurrent
 

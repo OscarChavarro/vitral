@@ -98,6 +98,34 @@ String::equals(const char *otherRef) const {
     return std::strcmp(c_str(), otherRef == nullptr ? "" : otherRef) == 0;
 }
 
+int
+String::hashCode() const {
+    /// BORROW: characters of this text; valid in this function; never deleted here.
+    const unsigned char *bytesRef = reinterpret_cast<const unsigned char *>(c_str());
+    unsigned int hash = 0;
+    while ( *bytesRef != 0 ) {
+        unsigned int code = *bytesRef++;
+        const int extra = code >= 0xF0 && code < 0xF8 ? 3 : (code >= 0xE0 && code < 0xF0 ? 2 : (code >= 0xC0 && code < 0xE0 ? 1 : 0));
+        int count = 0;
+        // Stops at the end of the text, whose byte 0 is not a continuation
+        while ( count < extra && (bytesRef[count] & 0xC0) == 0x80 ) {
+            count++;
+        }
+        if ( extra > 0 && count == extra ) {
+            code &= 0x3FU >> extra;
+            for ( int i = 0; i < extra; i++ ) {
+                code = (code << 6) | (*bytesRef++ & 0x3FU);
+            }
+        }
+        if ( code >= 0x10000 ) {
+            hash = 31 * hash + (0xD800 + ((code - 0x10000) >> 10));
+            code = 0xDC00 + ((code - 0x10000) & 0x3FF);
+        }
+        hash = 31 * hash + code;
+    }
+    return static_cast<int>(hash);
+}
+
 String
 String::substring(int beginIndex) const {
     if ( beginIndex <= 0 ) {

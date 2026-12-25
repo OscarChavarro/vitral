@@ -35,9 +35,6 @@ private:
 
     /// Keys are compared by identity
     HashMap<Geometry*, _Entry> entries;
-    /// C++ port note: the keys of `entries`, to delete the solids (`HashMap`
-    /// has no iteration)
-    ArrayList<Geometry*> keys;
 
     static String signature(Geometry* geometry);
     static String vector(const Vector3Dd& v);
