@@ -1,0 +1,29 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_ray_tracing : require
+
+// The bodies that are not triangles: the geometry modules, in world space
+
+#include "geometry/body.glsl"
+#include "integrators/simpleRaytracer/hardwareRays.glsl"
+
+hitAttributeEXT SolidHit solidHit;
+
+void main()
+{
+    int body = gl_PrimitiveID;
+    if ( (gl_IncomingRayFlagsEXT & gl_RayFlagsSkipClosestHitShaderEXT) != 0u ) {
+        // A shadow ray does not use the hit
+        if ( bodyIntersectAny(body, gl_WorldRayOriginEXT, gl_WorldRayDirectionEXT, gl_RayTminEXT, gl_RayTmaxEXT) ) {
+            reportIntersectionEXT(0.5 * (gl_RayTminEXT + gl_RayTmaxEXT), 0u);
+        }
+        return;
+    }
+    BodyHit hit;
+    if ( !bodyIntersectClosest(body, gl_WorldRayOriginEXT, gl_WorldRayDirectionEXT, gl_RayTminEXT,
+             gl_RayTmaxEXT, hit) ) return;
+    solidHit.parameters = vec2(hit.hit.u, hit.hit.v);
+    solidHit.element = hit.hit.element;
+    solidHit.leaf = packLeaf(hit);
+    reportIntersectionEXT(hit.hit.t, 0u);
+}

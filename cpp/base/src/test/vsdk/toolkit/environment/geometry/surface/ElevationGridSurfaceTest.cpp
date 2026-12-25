@@ -204,3 +204,21 @@ TEST(ElevationGridSurfaceTest, given_aBoundary_when_itsDetailIsAsked_then_onlyIt
     EXPECT_FALSE(hit.hasHitDistance());
     delete[] minMax;
 }
+
+TEST(ElevationGridSurfaceTest, given_aRoundedDistance_when_theExtraInformationIsAsked_then_itHasNormalAndCoordinates) {
+    // 1. Arrange
+    ElevationGridSurface plane(3, 3, 1, 1, values(PLANE, 9));
+    const double roundings[3] = {-1e-9, 0, 1e-9};
+
+    for ( int i = 0; i < 3; i++ ) {
+        RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL | RayHit::DETAIL_UV, false);
+
+        // Action
+        plane.doExtraInformation(downAt(1.25, 0.5), 10 - 1.75 + roundings[i], &hit);
+
+        // Assert
+        EXPECT_NEAR(0, hit.getNormal().subtract(Vector3Dd(-1, 1, -1).normalized()).length(), TOLERANCE);
+        EXPECT_NEAR(0.625, hit.getU(), TOLERANCE);
+        EXPECT_NEAR(0.25, hit.getV(), TOLERANCE);
+    }
+}

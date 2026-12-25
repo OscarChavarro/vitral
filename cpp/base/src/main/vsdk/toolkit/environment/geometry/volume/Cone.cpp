@@ -149,11 +149,14 @@ bool Cone::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const {
         return true;
     }
     outHit->setRay(inOutRay.withT(t));
-    if (!outHit->needsAnySurfaceData()) return true;
+    if (outHit->needsAnySurfaceData()) setHitData(inOutRay, t, part, outHit);
+    return true;
+}
 
-    double x = inOutRay.getOrigin().x() + inOutRay.getDirection().x()*t;
-    double y = inOutRay.getOrigin().y() + inOutRay.getDirection().y()*t;
-    double z = inOutRay.getOrigin().z() + inOutRay.getDirection().z()*t;
+void Cone::setHitData(const Ray& ray, double t, int part, RayHit* outHit) const {
+    double x = ray.getOrigin().x() + ray.getDirection().x()*t;
+    double y = ray.getOrigin().y() + ray.getDirection().y()*t;
+    double z = ray.getOrigin().z() + ray.getDirection().z()*t;
     if (part == PART_BOTTOM) {
         outHit->setPoint(Vector3Dd(x, y, 0));
         outHit->setNormal(Vector3Dd(0, 0, -1));
@@ -171,15 +174,51 @@ bool Cone::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const {
     outHit->setU(0);
     outHit->setV(0);
     outHit->setMaterialIndex(-1);
-    return true;
 }
 
-void Cone::doExtraInformation(const Ray& inRay, double, RayHit* outData) const {
-    if (outData == nullptr) return;
-    RayHit hit;
-    if (doIntersectionFirstHit(inRay.withT(1e308), &hit)) {
-        outData->clone(hit);
+double Cone::nearestPart(const Vector3Dd& p, int& part) const {
+    part = PART_NONE;
+    if (!(height > 0) || !(bottomRadius >= 0) || !(topRadius >= 0)) return NO_HIT;
+
+    double radius = std::sqrt(sq(p.x()) + sq(p.y()));
+    double slope = (topRadius - bottomRadius) / height;
+    double bottomDistance = withBottom && bottomRadius > 0 ?
+        std::fabs(p.z()) + java::Math::max(0.0, radius - bottomRadius) : NO_HIT;
+    double topDistance = withTop && topRadius > 0 ?
+        std::fabs(p.z() - height) + java::Math::max(0.0, radius - topRadius) : NO_HIT;
+    double sideDistance = withSide ?
+        std::fabs(radius - (bottomRadius + slope*p.z())) / std::sqrt(1 + sq(slope)) +
+        java::Math::max(0.0, java::Math::max(-p.z(), p.z() - height)) : NO_HIT;
+
+    // On a tie the disks win, as in firstSurfaceHit
+    if (bottomDistance < NO_HIT && bottomDistance <= topDistance && bottomDistance <= sideDistance) {
+        part = PART_BOTTOM;
+        return bottomDistance;
     }
+    if (topDistance < NO_HIT && topDistance <= sideDistance) {
+        part = PART_TOP;
+        return topDistance;
+    }
+    if (sideDistance < NO_HIT) part = PART_SIDE;
+    return sideDistance;
+}
+
+double Cone::distanceToSurface(const Vector3Dd& p) const {
+    int part = PART_NONE;
+    return nearestPart(p, part);
+}
+
+void Cone::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const {
+    if (outData == nullptr) return;
+    // The distance may be that of any surface that the ray crosses, not only
+    // the first one: it depends on the solid that the cone is part of
+    int part = PART_NONE;
+    nearestPart(inRay.getOrigin().add(inRay.getDirection().multiply(inT)), part);
+    if (part == PART_NONE) return;
+    RayHit hit;
+    hit.setRay(inRay.withT(inT));
+    setHitData(inRay, inT, part, &hit);
+    outData->clone(hit);
 }
 
 /**

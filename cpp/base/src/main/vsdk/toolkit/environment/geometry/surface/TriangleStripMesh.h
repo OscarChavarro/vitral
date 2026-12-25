@@ -3,6 +3,7 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/surface/Surface.h"
 class Vertex;
 class Ray;
@@ -17,6 +18,16 @@ private:
     java::ArrayList< java::ArrayList<int> > strips;
 
     double* calculateMinMaxPositions() const;
+
+    /**
+    The triangle that a ray hits nearest to a distance.
+    @param nearT the distance: 0 to look for the first hit
+    @param outT receives the distance of the hit
+    @param outNormal receives the unit normal of the triangle, on the side
+    of the triangles of exportToTriangleMesh
+    @return true if the ray hits any triangle
+    */
+    bool findTriangle(const Ray& ray, double nearT, double& outT, Vector3Dd& outNormal) const;
 
 public:
     TriangleStripMesh();

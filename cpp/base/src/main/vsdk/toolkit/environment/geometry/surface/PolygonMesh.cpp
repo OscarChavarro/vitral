@@ -319,12 +319,30 @@ PolygonMesh::doExtraInformation(const Ray& inRay, double inT,
         return;
     }
     double t = 0;
+    const int face = getFaceNear(inRay, inT, t);
+    if ( face >= 0 ) {
+        fillDetail(inRay, t, face, false, outHit);
+    }
+}
+
+int
+PolygonMesh::getFaceNear(const Ray& ray, double nearT, double& t) const
+{
+    if ( !valid ) {
+        return -1;
+    }
+    // The distance has gone through the placement of a body, with its rounding
+    const double tolerance = VSDK::EPSILON * java::Math::max(1.0, java::Math::abs(nearT));
+    int best = -1;
+    double faceT = 0;
     for ( int face = 0; face < (int)faces.size(); face++ ) {
-        if ( faceHit(face, inRay, inT, inT, t) ) {
-            fillDetail(inRay, t, face, false, outHit);
-            return;
+        if ( faceHit(face, ray, nearT - tolerance, nearT + tolerance, faceT) &&
+             (best < 0 || java::Math::abs(faceT - nearT) < java::Math::abs(t - nearT)) ) {
+            best = face;
+            t = faceT;
         }
     }
+    return best;
 }
 
 RayCrossingSupport

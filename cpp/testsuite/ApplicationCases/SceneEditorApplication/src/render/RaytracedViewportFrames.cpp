@@ -25,7 +25,7 @@ const double MINIMUM_PIXEL_BUDGET = 0.25;
 const double RaytracedViewportFrames::INTERACTIVE_FRAME_NANOSECONDS = 66.0e6;
 
 RaytracedViewportFrames::RaytracedViewportFrames()
-    : heldImageValid(false), heldCamera(nullptr), heldCameraState(nullptr),
+    : heldImageValid(false), heldGpu(false), heldCamera(nullptr), heldCameraState(nullptr),
       heldWidth(0), heldHeight(0), heldDivisor(1), heldGeneration(0),
       nanosecondsPerPixel(0.0), fixedNanoseconds(0.0),
       nanosecondsPerEnlargedPixel(0.0),
@@ -57,6 +57,14 @@ void RaytracedViewportFrames::raytrace(Scene* scene, DrawingArea* drawingArea,
     int height = image->getYSize();
     long long generation = drawingArea->getContentGeneration();
     int divisor = 1;
+
+    if ( heldGpu != scene->isGpuRaytracing() ) {
+        invalidate();
+        heldGpu = scene->isGpuRaytracing();
+        nanosecondsPerPixel = 0.0;
+        fixedNanoseconds = 0.0;
+        nanosecondsPerEnlargedPixel = 0.0;
+    }
 
     if ( drawingArea->isInteractiveGestureInCourse() ) {
         divisor = chooseDivisor(width, height);

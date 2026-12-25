@@ -55,7 +55,9 @@ void
 PolygonalSurface::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const
 {
     if ( outHit != nullptr ) {
-        queryFirstHit(inRay, RayCrossingQuery(inT, inT), outHit);
+        double t = inT;
+        mesh.getFaceNear(inRay, inT, t);
+        queryFirstHit(inRay, RayCrossingQuery(t, t), outHit);
     }
 }
 

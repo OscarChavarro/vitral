@@ -34,6 +34,13 @@ public:
         java::String label;
         bool checked;
         bool separator;
+        /** false to show the item without letting choose it */
+        bool enabled;
+
+        MenuChoice() : checked(false), separator(false), enabled(true) {}
+        MenuChoice(const java::String& label, bool checked, bool separator)
+            : label(label), checked(checked), separator(separator),
+              enabled(true) {}
     };
 
     /**

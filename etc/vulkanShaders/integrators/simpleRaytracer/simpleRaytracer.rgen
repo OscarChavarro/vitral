@@ -1,0 +1,27 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_ray_tracing : require
+
+// `SimpleRaytracer` with the ray tracing hardware. The state of the recursion
+// is here: the rays only find hits, and their shaders trace no other rays.
+//
+// Single precision only: the rays of the device have no other one.
+
+#include "geometry/geometryTables.glsl"
+
+layout(push_constant) uniform TileConstants {
+    ivec2 origin;
+    ivec2 size;
+    ivec2 imageSize;
+} tile;
+
+#include "integrators/simpleRaytracer/hardwareQueries.glsl"
+#define closestHit hardwareClosestHit
+#define transmittance hardwareTransmittance
+#include "integrators/simpleRaytracer/whitted.glsl"
+
+void main()
+{
+    ivec2 pixel = tile.origin + ivec2(gl_LaunchIDEXT.xy);
+    writePixel(pixel, tile.imageSize, renderPixel(pixel, tile.imageSize));
+}

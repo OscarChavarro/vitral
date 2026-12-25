@@ -35,6 +35,8 @@ public:
     /// surface removal by polygon area sorting (Weiler and Atherton's
     /// algorithm)
     static const int RENDER_MODE_HIDDEN_SURFACES = 4;
+    /// The images of `RENDER_MODE_RAYTRACING`, computed by the GPU
+    static const int RENDER_MODE_GPU_RAYTRACING = 5;
 
 private:
     int requestedSizeXInPixels;

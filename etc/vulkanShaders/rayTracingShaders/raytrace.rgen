@@ -1,0 +1,66 @@
+#version 460
+#extension GL_EXT_ray_tracing : require
+#extension GL_GOOGLE_include_directive : enable
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+
+
+#include "raycommon.glsl"
+#include "deviceTypes.glsl"
+
+// clang-format off
+layout(location = 0) rayPayloadEXT hitPayload prd;
+
+layout(set = 0, binding = eTlas) uniform accelerationStructureEXT topLevelAS;
+layout(set = 0, binding = eOutImage, rgba32f) uniform image2D image;
+layout(push_constant) uniform _PushConstantRay { PushConstantRay pcRay; };
+// clang-format on
+
+
+void main()
+{
+  const vec2 pixelCenter = vec2(gl_LaunchIDEXT.xy) + vec2(0.5);
+  const vec2 inUV        = pixelCenter / vec2(gl_LaunchSizeEXT.xy);
+  vec2       d           = inUV * 2.0 - 1.0;
+
+  vec4 origin    = pcRay.viewInverse * vec4(0, 0, 0, 1);
+  vec4 target    = pcRay.projInverse * vec4(d.x, d.y, 1, 1);
+  vec4 direction = pcRay.viewInverse * vec4(normalize(target.xyz), 0);
+
+  prd.radiance    = vec3(0.0);
+  prd.attenuation = vec3(1.0);
+  prd.done        = 0;
+  prd.rayOrigin   = origin.xyz;
+  prd.rayDir      = normalize(direction.xyz);
+
+  uint  rayFlags = gl_RayFlagsOpaqueEXT;
+  float tMin     = 0.001;
+  float tMax     = 10000.0;
+  int   maxSteps = max(pcRay.maxBounces + 1, 1);
+
+  // [WHIT1980] ("An Improved Illumination Model for Shaded Display"):
+  // each pixel is evaluated through a "tree of rays". This loop is our
+  // iterative traversal of that tree (primary ray + secondary bounces),
+  // equivalent to the recursive traversal described in the paper.
+  for(int bounce = 0; bounce < maxSteps; bounce++)
+  {
+    traceRayEXT(topLevelAS,    // acceleration structure
+                rayFlags,      // rayFlags
+                0xFF,          // cullMask
+                0,             // sbtRecordOffset
+                0,             // sbtRecordStride
+                0,             // missIndex
+                prd.rayOrigin, // ray origin
+                tMin,          // ray min range
+                prd.rayDir,    // ray direction
+                tMax,          // ray max range
+                0              // payload (location = 0)
+    );
+
+    if(prd.done != 0)
+    {
+      break;
+    }
+  }
+
+  imageStore(image, ivec2(gl_LaunchIDEXT.xy), vec4(prd.radiance, 1.0));
+}

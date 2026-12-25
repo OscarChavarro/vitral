@@ -34,6 +34,7 @@
 #include "vsdk/toolkit/render/raytracing/ParallelRaytracer.h"
 
 #include "model/Scene.h"
+#include "render/GpuSceneRaytracer.h"
 #include "model/selection/SelectionSet.h"
 #include "model/BodyPlacement.h"
 
@@ -68,8 +69,32 @@ ParallelRaytracer* Scene::getRaytracer()
     return &raytracer;
 }
 
+GpuSceneRaytracer* Scene::gpuRaytracer = nullptr;
+
+void Scene::setGpuRaytracer(GpuSceneRaytracer* raytracer)
+{
+    gpuRaytracer = raytracer;
+}
+
+GpuSceneRaytracer* Scene::getGpuRaytracer()
+{
+    return gpuRaytracer;
+}
+
+void Scene::setGpuRaytracing(bool gpu, long long generation)
+{
+    gpuRaytracing = gpu && gpuRaytracer != nullptr;
+    gpuGeneration = generation;
+}
+
+bool Scene::isGpuRaytracing() const
+{
+    return gpuRaytracing;
+}
+
 Scene::Scene() : acumObject(1), importedMitScene(false),
-    importedSceneBackground(false), lightGizmoScale(1.0)
+    importedSceneBackground(false), lightGizmoScale(1.0),
+    gpuRaytracing(false), gpuGeneration(0)
 {
     scene = new SimpleScene();
 
@@ -539,10 +564,25 @@ void Scene::raytrace(RGBImageUncompressed* outViewport, ZBuffer* outDepth,
     SimpleSceneSnapshot* sceneSnapshot = new SimpleSceneSnapshot(
         visibleBodies, scene->getLights(), activeBackground, cameraSnapshot);
     long long initialTime = java::System::currentTimeMillis();
-    getRaytracer()->execute(outViewport, outDepth,
-        outDepth != nullptr ? DepthBufferMode::OPENGL_DEPTH :
-                              DepthBufferMode::NONE,
-        qualityTemplate, sceneSnapshot, interactiveReport);
+    bool raytraced = false;
+    if ( gpuRaytracing ) {
+        raytraced = gpuRaytracer->execute(outViewport, outDepth,
+            qualityTemplate, sceneSnapshot, gpuGeneration);
+        java::String failure =
+            raytraced ? java::String("") : gpuRaytracer->getFailure();
+        if ( !raytraced && !failure.equals(gpuFailure) ) {
+            java::System::err.println((java::String(
+                "Raytracing in the processor, not in the GPU: ") +
+                failure).c_str());
+        }
+        gpuFailure = failure;
+    }
+    if ( !raytraced ) {
+        getRaytracer()->execute(outViewport, outDepth,
+            outDepth != nullptr ? DepthBufferMode::OPENGL_DEPTH :
+                                  DepthBufferMode::NONE,
+            qualityTemplate, sceneSnapshot, interactiveReport);
+    }
     long long finalTime = java::System::currentTimeMillis();
     delete sceneSnapshot;
 

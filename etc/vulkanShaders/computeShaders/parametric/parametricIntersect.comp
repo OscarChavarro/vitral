@@ -1,0 +1,41 @@
+#version 460
+#extension GL_GOOGLE_include_directive : enable
+
+// Parametric mode: closest hit (active paths) or any hit (shadow rays) of
+// every ray of a queue against every primitive type, one invocation per
+// ray. Each primitive type is its own module, with its intersection and its
+// buffer (sphere.glsl, infinitePlane.glsl); this shader links them, so the
+// ray is read and its hit written once per pass whatever the number of
+// types. A new primitive type is a new module and one more call below. The
+// query is a vitral RayCrossingQuery: its interval includes the endpoints.
+
+#include "parametricCommon.glsl"
+#include "infinitePlane.glsl"
+#include "sphere.glsl"
+
+layout(local_size_x = PARAMETRIC_WORKGROUP_SIZE, local_size_y = 1, local_size_z = 1) in;
+
+void main()
+{
+  uint pixel;
+  if(!parametricQueueEntry(pixel))
+  {
+    return;
+  }
+  const uint          index     = uint(pc.dispatchInfo.x) + pixel;
+  const ParametricRay r         = rays[index];
+  const vec3          origin    = parametricRayOrigin(r);
+  const vec3          direction = parametricRayDirection(r);
+  // Shadow rays end at the light (see ParametricRay)
+  const bool       anyHit = parametricIsAnyHit();
+  RayCrossingQuery query  = anyHit ? rayCrossingQuery(PARAMETRIC_T_MIN / length(direction), 1.0) :
+                                     rayCrossingQuery(PARAMETRIC_T_MIN, PARAMETRIC_T_MAX);
+
+  ParametricHit hit = parametricNoHit();
+  spheresQueryFirstHit(origin, direction, query, hit);
+  if(!(anyHit && parametricHitFound(hit)))
+  {
+    infinitePlanesQueryFirstHit(origin, direction, query, hit);
+  }
+  hits[index] = hit;
+}

@@ -347,3 +347,27 @@ TEST(PolygonMeshTest, given_aMeshWithoutFaces_when_askingItsBounds_then_theyAreE
     // Assert
     EXPECT_EQ(GeometryBounds::Kind::Empty, bounds.getKind());
 }
+
+TEST(PolygonMeshTest, given_aRoundedDistance_when_theExtraInformationIsAsked_then_itIsThatOfTheNearestFace) {
+    // 1. Arrange
+    const PolygonMesh cube(points(CUBE_POINTS, 8), polygons(CUBE_FACES, 30));
+    const Ray ray = downAt(0.3, 0.6);
+    const double roundings[3] = {-1e-9, 0, 1e-9};
+
+    for ( int i = 0; i < 3; i++ ) {
+        RayHit top;
+        RayHit bottom;
+        RayHit none;
+        double t = 0;
+
+        // Action
+        cube.doExtraInformation(ray, 4 + roundings[i], &top);
+        cube.doExtraInformation(ray, 5 + roundings[i], &bottom);
+        const int face = cube.getFaceNear(ray, 4.5, t);
+
+        // Assert
+        EXPECT_NEAR(0, top.getNormal().subtract(Vector3Dd(0, 0, 1)).length(), TOLERANCE);
+        EXPECT_NEAR(0, bottom.getNormal().subtract(Vector3Dd(0, 0, -1)).length(), TOLERANCE);
+        EXPECT_EQ(-1, face);
+    }
+}

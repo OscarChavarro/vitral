@@ -1,0 +1,177 @@
+#version 460
+#extension GL_GOOGLE_include_directive : enable
+
+// Parametric mode: shading of one bounce, one invocation per entry of the
+// active path queue. The miss, opaque and glass cases of raytraceCompute.comp
+// (raytrace.rmiss, raytrace.rchit, raytraceGlass.rchit) from the hit records
+// written by parametricIntersect.comp.
+//
+// The shadow ray is not traced yet: a lit point gets the light as if it were
+// in shadow, and its shadow ray goes to the shadow queue together with what
+// the light adds when it reaches the point (specular and the rest of the
+// diffuse term); parametricShadowResolve.comp adds it after
+// parametricIntersect.comp has traced the shadow rays. A glass hit leaves
+// the refracted ray for the next bounce and appends the pixel to the next
+// active path queue; otherwise the path is finished. The radiance of the
+// path is gathered in the image: read back after the first bounce, written
+// every bounce.
+
+#include "parametricCommon.glsl"
+#include "wavefrontShading.glsl"
+
+layout(local_size_x = PARAMETRIC_WORKGROUP_SIZE, local_size_y = 1, local_size_z = 1) in;
+
+// clang-format off
+layout(set = 0, binding = PARAMETRIC_BINDING_IMAGE, rgba32f) uniform image2D image;
+layout(set = 0, binding = PARAMETRIC_BINDING_PATHS, std430) buffer ParametricPaths_ { ParametricColor attenuations[]; };
+layout(set = 0, binding = PARAMETRIC_BINDING_MATERIALS, std430) readonly buffer Materials_ { WaveFrontMaterial materials[]; };
+layout(set = 0, binding = PARAMETRIC_BINDING_PENDING_LIGHT, std430) writeonly buffer ParametricPendingLight_ { ParametricColor pendingLight[]; };
+// clang-format on
+
+const int HIT_GROUP_GLASS = 1;
+
+// Shadow factor of raytraceCompute.comp for an occluded light
+const float SHADOW_FACTOR = 0.3;
+
+vec3 radiance;
+vec3 attenuation;
+bool done;
+vec3 rayOrigin;
+vec3 rayDir;
+// Light added if the shadow ray reaches the light, before the attenuation
+vec3 unshadowedExtra;
+bool hasShadowRay;
+
+struct SurfacePoint
+{
+  vec3              worldPos;
+  vec3              worldNrm;
+  WaveFrontMaterial mat;
+};
+
+// Diffuse and specular light of the point assuming the light is occluded,
+// and the shadow ray toward it when it lights the point (the
+// shadowAndSpecular of raytraceCompute.comp, split in two).
+vec3 directLight(SurfacePoint s, uint pixel)
+{
+  vec3  L;
+  float lightIntensity;
+  float lightDistance;
+  parametricLightAt(s.worldPos, L, lightIntensity, lightDistance);
+  const vec3 diffuse = computeDiffuse(s.mat, L, s.worldNrm);
+  if(dot(s.worldNrm, L) <= 0.0)
+  {
+    return lightIntensity * diffuse;
+  }
+  const vec3 shadowed = lightIntensity * SHADOW_FACTOR * diffuse;
+  unshadowedExtra     = lightIntensity * (diffuse + computeSpecular(s.mat, rayDir, L, s.worldNrm)) - shadowed;
+  hasShadowRay        = true;
+
+  // Direction scaled to the light (see ParametricRay)
+  rays[parametricPixelCount() + pixel] = parametricMakeRay(s.worldPos + s.worldNrm * PARAMETRIC_T_MIN, L * lightDistance);
+  parametricQueueAppend(pc.frameInfo.w, pixel);
+  return shadowed;
+}
+
+void shadeOpaque(SurfacePoint s, uint pixel)
+{
+  radiance += attenuation * directLight(s, pixel);
+  unshadowedExtra *= attenuation;
+  done = true;
+}
+
+void shadeGlass(SurfacePoint s, uint pixel, float hitT)
+{
+  const vec3 I = normalize(rayDir);
+  radiance += attenuation * (s.mat.ambient + directLight(s, pixel));
+  unshadowedExtra *= attenuation;
+
+  const bool  outside = dot(I, s.worldNrm) < 0.0;
+  const vec3  N       = outside ? s.worldNrm : -s.worldNrm;
+  const float safeIor = max(s.mat.ior, 1.0001);
+  const float etaI    = outside ? 1.0 : safeIor;
+  const float etaT    = outside ? safeIor : 1.0;
+  const float eta     = etaI / etaT;
+
+  vec3 nextDir = refract(I, N, eta);
+  if(length(nextDir) < 1e-6)
+  {
+    nextDir = reflect(I, N);
+  }
+  nextDir = normalize(nextDir);
+
+  vec3 transmissionTint = clamp(s.mat.transmittance, vec3(0.0), vec3(1.0));
+  if(length(transmissionTint) < 1e-5)
+  {
+    transmissionTint = vec3(1.0);
+  }
+
+  const float transWeight = clamp(1.0 - s.mat.dissolve, 0.0, 1.0);
+  attenuation *= transmissionTint * transWeight;
+
+  if(max(max(attenuation.x, attenuation.y), attenuation.z) < 0.001 || transWeight <= 0.0)
+  {
+    done = true;
+    return;
+  }
+
+  const float tMin = max(0.0005, 0.0005 * hitT);
+  rayOrigin        = s.worldPos + nextDir * tMin;
+  rayDir           = nextDir;
+  done             = false;
+}
+
+void main()
+{
+  uint pixel;
+  if(!parametricQueueEntry(pixel))
+  {
+    return;
+  }
+  const ParametricRay r     = rays[pixel];
+  const ParametricHit h     = hits[pixel];
+  const ivec2         texel = parametricTexel(pixel);
+  // The first bounce starts the path
+  const bool first = pc.dispatchInfo.w == 0;
+  radiance         = first ? vec3(0.0) : imageLoad(image, texel).xyz;
+  attenuation      = first ? vec3(1.0) : parametricColor(attenuations[pixel]);
+  done             = false;
+  rayOrigin        = parametricRayOrigin(r);
+  rayDir           = parametricRayDirection(r);
+  unshadowedExtra  = vec3(0.0);
+  hasShadowRay     = false;
+
+  if(!parametricHitFound(h))
+  {
+    // raytrace.rmiss
+    radiance += attenuation * (pc.ray.clearColor.xyz * 0.8);
+    done = true;
+  }
+  else
+  {
+    SurfacePoint s;
+    s.worldPos = rayOrigin + h.t * rayDir;
+    s.worldNrm = parametricUnpackNormal(h.normal);
+    s.mat      = materials[parametricHitMaterial(h)];
+    if(parametricHitGroup(h) == HIT_GROUP_GLASS)
+    {
+      shadeGlass(s, pixel, h.t);
+    }
+    else
+    {
+      shadeOpaque(s, pixel);
+    }
+  }
+
+  if(hasShadowRay)
+  {
+    pendingLight[pixel] = parametricMakeColor(unshadowedExtra);
+  }
+  if(!done)
+  {
+    rays[pixel]         = parametricMakeRay(rayOrigin, rayDir);
+    attenuations[pixel] = parametricMakeColor(attenuation);
+    parametricQueueAppend(pc.frameInfo.y, pixel);
+  }
+  imageStore(image, texel, vec4(radiance, 1.0));
+}

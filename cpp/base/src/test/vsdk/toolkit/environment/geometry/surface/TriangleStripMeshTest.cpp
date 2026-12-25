@@ -172,3 +172,45 @@ TEST(TriangleStripMeshTest, given_twoStrips_when_aRayIsTraced_then_theNearestOne
         EXPECT_EQ(nullptr, mesh.doIntersectionFirstHit(misses[i])) << i;
     }
 }
+
+TEST(TriangleStripMeshTest, given_twoStrips_when_theExtraInformationIsAsked_then_itIsThatOfTheTriangleAtTheDistance) {
+    // 1. Arrange
+    static const int UP[4] = {0, 1, 2, 3};
+    static const int DOWN[4] = {4, 6, 5, 7};
+    java::ArrayList<Vertex> vertexes = buildVertexes(4);
+    for ( int i = 0; i < 4; i++ ) {
+        vertexes.add(Vertex(vertexes.get(i).getPosition().add(Vector3Dd(0, 0, 2))));
+    }
+    java::ArrayList<java::ArrayList<int> > strips;
+    strips.add(buildStrip(UP, 4));
+    strips.add(buildStrip(DOWN, 4));
+    TriangleStripMesh mesh;
+    mesh.setVertexes(vertexes);
+    mesh.setStrips(strips);
+    TriangleMesh *exported = mesh.exportToTriangleMesh();
+    exported->calculateNormals();
+    const double points[2][2] = {{0.25, 0.25}, {0.75, 0.75}}; // One in each triangle
+
+    for ( int i = 0; i < 2; i++ ) {
+        const Ray ray(Vector3Dd(points[i][0], points[i][1], 5), Vector3Dd(0, 0, -1));
+        RayHit first;
+        RayHit near;
+        RayHit far;
+
+        // Action
+        mesh.doIntersectionFirstHit(ray, &first);
+        const double nearT = first.getHitDistance();
+        mesh.doExtraInformation(ray, nearT + 1e-9, &near);
+        mesh.doExtraInformation(ray, nearT + 2 + 1e-9, &far);
+
+        // Assert
+        const double farSide = exported->getTriangleNormals().get(3*0 + 2);
+        const double nearSide = exported->getTriangleNormals().get(3*2 + 2);
+        EXPECT_NEAR(1, farSide*farSide, 1e-12);
+        EXPECT_NEAR(-farSide, nearSide, 1e-12);
+        EXPECT_NEAR(nearSide, first.getNormal().z(), 1e-12);
+        EXPECT_NEAR(nearSide, near.getNormal().z(), 1e-12);
+        EXPECT_NEAR(farSide, far.getNormal().z(), 1e-12);
+    }
+    delete exported;
+}

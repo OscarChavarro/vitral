@@ -1,0 +1,32 @@
+#version 460
+#extension GL_GOOGLE_include_directive : enable
+
+// Parametric mode: the deferred end of the shading, one invocation per
+// entry of the shadow queue. When parametricIntersect.comp found nothing
+// between the point and the light, the light that parametricShade.comp left
+// pending (specular and the rest of the diffuse term) is added to the image,
+// where the radiance of the path is gathered.
+
+#include "parametricCommon.glsl"
+
+layout(local_size_x = PARAMETRIC_WORKGROUP_SIZE, local_size_y = 1, local_size_z = 1) in;
+
+// clang-format off
+layout(set = 0, binding = PARAMETRIC_BINDING_IMAGE, rgba32f) uniform image2D image;
+layout(set = 0, binding = PARAMETRIC_BINDING_PENDING_LIGHT, std430) readonly buffer ParametricPendingLight_ { ParametricColor pendingLight[]; };
+// clang-format on
+
+void main()
+{
+  uint pixel;
+  if(!parametricQueueEntry(pixel))
+  {
+    return;
+  }
+  if(parametricHitFound(hits[parametricPixelCount() + pixel]))
+  {
+    return;
+  }
+  const ivec2 texel = parametricTexel(pixel);
+  imageStore(image, texel, imageLoad(image, texel) + vec4(parametricColor(pendingLight[pixel]), 0.0));
+}

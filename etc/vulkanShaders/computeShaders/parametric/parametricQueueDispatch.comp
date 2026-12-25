@@ -1,0 +1,31 @@
+#version 460
+#extension GL_GOOGLE_include_directive : enable
+
+// Parametric mode: vkCmdDispatchIndirect arguments of queues from their
+// entry counts (one invocation per entry, workgroups in rows as
+// parametricInvocationIndex expects), and the reset of the queues consumed
+// by the stages that ran, so they can be filled again.
+//   dispatchInfo.z: bit mask of the queues to empty
+//   dispatchInfo.w: bit mask of the queues to size
+
+#include "parametricCommon.glsl"
+
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+
+void main()
+{
+  for(int q = 0; q < PARAMETRIC_QUEUE_COUNT; q++)
+  {
+    if((pc.dispatchInfo.w & (1 << q)) != 0)
+    {
+      const uint groups = (queueCounts[q] + PARAMETRIC_WORKGROUP_SIZE - 1u) / PARAMETRIC_WORKGROUP_SIZE;
+      const uint x      = min(groups, uint(pc.frameInfo.z));
+      const uint y      = x == 0u ? 1u : (groups + x - 1u) / x;
+      queueDispatch[q]  = uvec4(x, y, 1u, 0u);
+    }
+    if((pc.dispatchInfo.z & (1 << q)) != 0)
+    {
+      queueCounts[q] = 0u;
+    }
+  }
+}

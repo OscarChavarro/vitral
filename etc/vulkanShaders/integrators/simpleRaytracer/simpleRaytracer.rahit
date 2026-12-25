@@ -1,0 +1,32 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_ray_tracing : require
+
+// variant: solid SOLID_BODY
+//
+// Only for shadow rays through the transmissive bodies: each one counts once,
+// whatever the triangles that the ray crosses
+
+#include "geometry/body.glsl"
+#include "integrators/simpleRaytracer/hardwareRays.glsl"
+#include "integrators/simpleRaytracer/shadingTables.glsl"
+
+layout(location = 1) rayPayloadInEXT ShadowPayload payload;
+
+void main()
+{
+#ifdef SOLID_BODY
+    int body = gl_PrimitiveID;
+#else
+    int body = gl_InstanceCustomIndexEXT;
+#endif
+    int known = min(payload.count, SHADOW_MAXIMUM_BODIES);
+    for ( int i = 0; i < known; i++ ) {
+        if ( payload.bodies[i] == body ) ignoreIntersectionEXT;
+    }
+    if ( payload.count < SHADOW_MAXIMUM_BODIES ) payload.bodies[payload.count] = body;
+    payload.count = known + 1;
+    payload.factor *= max(0.0,
+        shadingNumbers[materialNumbers(bodyRecords[body].appearance) + MATERIAL_REFRACTION]);
+    ignoreIntersectionEXT;
+}

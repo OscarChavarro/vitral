@@ -301,3 +301,17 @@ TEST(ViewportTest, given_aSetOfLessThanFourViews_when_applyingTheDefaults_then_t
     EXPECT_STREQ(viewport.getTitle().c_str(), "Perspective");
     EXPECT_TRUE(viewport.getRendererConfiguration()->isSurfacesSet());
 }
+
+TEST(ViewportTest, given_theGpuRaytracingCommand_when_selected_then_theModeAndItsCommandMatch)
+{
+    // Arrange
+    Viewport viewport;
+
+    // Action
+    const bool selected = viewport.selectRenderMode(ViewportSetCommands::IDV_RENDER_MODE_GPU_RAYTRACING);
+
+    // Assert
+    EXPECT_TRUE(selected);
+    EXPECT_EQ(viewport.getRenderMode(), static_cast<int>(Viewport::RENDER_MODE_GPU_RAYTRACING));
+    EXPECT_STREQ(viewport.getRenderModeCommand().c_str(), ViewportSetCommands::IDV_RENDER_MODE_GPU_RAYTRACING);
+}

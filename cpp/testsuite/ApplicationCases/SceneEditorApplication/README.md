@@ -111,6 +111,12 @@ Scene Editor options:
   --automation-port N
       TCP port of the MCP automation service. Default: 1234.
         Range: 1 to 65535.
+  --gpu-raytracing-method METHOD
+      Who finds the intersections in the "GPU: Raytracing" render mode, which
+      the editors built with Vulkan 1.4 have. Default: auto.
+        auto         rtx when a device offers it, gpu-compute otherwise
+        rtx          Hardware ray tracing
+        gpu-compute  Compute shaders over a software hierarchy
 
 Window system options:
   -display NAME

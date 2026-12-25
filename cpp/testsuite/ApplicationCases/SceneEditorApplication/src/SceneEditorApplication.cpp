@@ -45,6 +45,10 @@
 #include "render/opengl4/XtOpenGL4SceneBridge.h"
 #endif
 #include "application/SceneEditorOptions.h"
+#include "model/Scene.h"
+#ifdef VITRAL_SCENE_EDITOR_VULKAN
+#include "render/vulkan14/VulkanSceneRaytracer.h"
+#endif
 #include "application/TangibleInterfaceConnection.h"
 #include "application/XtSceneEditorOpenGLVariant.h"
 #include "gui/PopupDismissClickFilter.h"
@@ -1633,6 +1637,7 @@ private:
             choice.label = items.get(i).label;
             choice.checked = items.get(i).current;
             choice.separator = items.get(i).separator;
+            choice.enabled = items.get(i).enabled;
             choices.add(choice);
             viewportMenuCommands.add(items.get(i).command);
         }
@@ -2281,7 +2286,8 @@ int main(int argc, char** argv)
     XtUiFactory* uiFactory = createUiFactory();
     SceneEditorOptions options(SceneEditorOptions::GUI_LOCALE |
         SceneEditorOptions::TANGIBLE_SERVER |
-        SceneEditorOptions::AUTOMATION_SERVICE);
+        SceneEditorOptions::AUTOMATION_SERVICE |
+        SceneEditorOptions::GPU_RAYTRACING);
     // The size and title of the window are the editor's (the size of the
     // screen), unless -geometry and -title, which Xt applies, say otherwise
     WindowSystemOptions windowOptions(0, 0,
@@ -2308,9 +2314,16 @@ int main(int argc, char** argv)
     }
     parsed.writeRemainingArguments(&argc, argv);
     {
+#ifdef VITRAL_SCENE_EDITOR_VULKAN
+        VulkanSceneRaytracer gpuRaytracer;
+        gpuRaytracer.setMethod(static_cast<GpuSceneRaytracer::Method>(
+            options.getGpuRaytracingMethod()));
+        Scene::setGpuRaytracer(&gpuRaytracer);
+#endif
         SceneEditorApplication app(uiFactory, options, windowOptions);
         result = app.run(argc, argv);
     }
+    Scene::setGpuRaytracer(nullptr);
     delete uiFactory;
     return result;
 }

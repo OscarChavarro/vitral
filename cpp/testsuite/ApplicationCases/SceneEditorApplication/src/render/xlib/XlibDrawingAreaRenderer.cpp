@@ -375,12 +375,17 @@ void XlibDrawingAreaRenderer::drawView(Display* display, Drawable frame,
     RendererConfiguration* quality = viewport->getRendererConfiguration();
     scene->activeCamera = camera;
     scene->qualityTemplate->cloneFrom(*quality);
-    bool raytraced = viewport->getRenderMode() == Viewport::RENDER_MODE_RAYTRACING;
+    const bool raytracedInGpu =
+        viewport->getRenderMode() == Viewport::RENDER_MODE_GPU_RAYTRACING;
+    const bool raytraced = raytracedInGpu ||
+        viewport->getRenderMode() == Viewport::RENDER_MODE_RAYTRACING;
     bool hiddenSurfaces =
         viewport->getRenderMode() == Viewport::RENDER_MODE_HIDDEN_SURFACES;
 
     if (raytraced) {
         scene->activateSelectedBackground();
+        scene->setGpuRaytracing(raytracedInGpu,
+            model->getDrawingArea()->getContentGeneration());
         model->setRaytracedImageWidth(width);
         model->setRaytracedImageHeight(height);
         host->raytraceImage();

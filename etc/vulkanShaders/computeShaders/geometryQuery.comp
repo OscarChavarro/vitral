@@ -1,0 +1,101 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+
+// variant: double DOUBLE_PRECISION
+//
+// Answers a list of rays or points with the geometry modules alone, for the
+// differential tests against the CPU (`VulkanGeometryQuery`).
+
+#include "geometry/sceneTraversal.glsl"
+
+layout(local_size_x = 32) in;
+
+// Eight values per query: origin and direction, or point; tMin, tMax
+layout(std430, set = 0, binding = 5) readonly buffer QueryTable {
+    real queries[];
+};
+layout(std430, set = 0, binding = 6) writeonly buffer AnswerTable {
+    real answers[];
+};
+
+layout(push_constant) uniform QueryConstants {
+    int kind;
+    int count;
+    int target; // Body, or geometry in the queries about crossings and points
+} query;
+
+const int QUERY_SIZE = 8;
+const int ANSWER_SIZE = 200;
+
+const int CLOSEST_HIT = 0;
+const int ANY_HIT = 1;
+const int CROSSINGS = 2;
+const int CLASSIFICATION = 3;
+const int SCENE_CLOSEST_HIT = 4;
+
+void writeVector(int first, rvec3 v)
+{
+    answers[first] = v.x;
+    answers[first + 1] = v.y;
+    answers[first + 2] = v.z;
+}
+
+void writeHit(int answer, bool found, BodyHit hit, rvec3 o, rvec3 d)
+{
+    answers[answer] = real(found ? 1 : 0);
+    if ( !found ) return;
+    SurfaceDetail detail = bodySurfaceDetail(hit, o, d);
+    answers[answer + 1] = hit.hit.t;
+    answers[answer + 2] = real(hit.body);
+    answers[answer + 3] = real(hit.hit.element);
+    writeVector(answer + 4, detail.point);
+    writeVector(answer + 7, detail.normal);
+    writeVector(answer + 10, detail.tangent);
+    answers[answer + 13] = detail.u;
+    answers[answer + 14] = detail.v;
+    answers[answer + 15] = real(detail.appearance);
+    writeVector(answer + 16, detail.objectPoint);
+}
+
+void main()
+{
+    int index = int(gl_GlobalInvocationID.x);
+    if ( index >= query.count ) return;
+    int first = QUERY_SIZE * index;
+    int answer = ANSWER_SIZE * index;
+    rvec3 o = rvec3(queries[first], queries[first + 1], queries[first + 2]);
+    rvec3 d = rvec3(queries[first + 3], queries[first + 4], queries[first + 5]);
+    real tMin = queries[first + 6];
+    real tMax = queries[first + 7];
+    BodyHit hit;
+    switch ( query.kind ) {
+      case CLOSEST_HIT: {
+        bool found = bodyIntersectClosest(query.target, o, d, tMin, tMax, hit);
+        writeHit(answer, found, hit, o, d);
+        break;
+      }
+      case SCENE_CLOSEST_HIT: {
+        bool found = sceneIntersectClosest(o, d, tMin, tMax, hit);
+        writeHit(answer, found, hit, o, d);
+        break;
+      }
+      case ANY_HIT:
+        answers[answer] = real(bodyIntersectAny(query.target, o, d, tMin, tMax) ? 1 : 0);
+        break;
+      case CROSSINGS: {
+        clearCrossings();
+        bool inside = geometryCollectCrossings(query.target, o, d, tMin);
+        answers[answer] = real(inside ? 1 : 0);
+        answers[answer + 1] = real(crossingOverflow ? -1 : crossingCount);
+        for ( int i = 0; i < crossingCount; i++ ) {
+            answers[answer + 2 + 3 * i] = crossingT[i];
+            answers[answer + 3 + 3 * i] = real(crossingEntering[i] ? 1 : 0);
+            answers[answer + 4 + 3 * i] = real(crossingElement[i]);
+        }
+        break;
+      }
+      case CLASSIFICATION:
+        answers[answer] = real(geometryClassify(query.target, o));
+        break;
+    }
+}

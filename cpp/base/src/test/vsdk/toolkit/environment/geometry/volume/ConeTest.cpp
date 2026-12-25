@@ -265,3 +265,31 @@ TEST(ConeTest, given_aHit_when_theExtraInformationIsAsked_then_itIsTheSameHit) {
     EXPECT_NEAR(3.5, hitRay->getT(), EPSILON);
     expectNear(detail.getPoint(), Vector3Dd(1.5, 0, 1));
 }
+
+TEST(ConeTest, given_anyCrossingOfARay_when_theExtraInformationIsAsked_then_itIsThatOfItsDistance) {
+    // 1. Arrange
+    const Cone cone(2, 1, 2);
+    const Ray across(Vector3Dd(5, 0, 1), Vector3Dd(-1, 0, 0));
+    const Ray down(Vector3Dd(0.5, 0, 5), Vector3Dd(0, 0, -1));
+    const double side = 1/std::sqrt(1.25);
+    RayHit entry;
+    RayHit exit;
+    RayHit top;
+    RayHit bottom;
+
+    // Action
+    cone.doExtraInformation(across, 3.5, &entry);
+    cone.doExtraInformation(across, 6.5, &exit);
+    cone.doExtraInformation(down, 3, &top);
+    cone.doExtraInformation(down, 5, &bottom);
+
+    // Assert
+    expectNear(entry.getPoint(), Vector3Dd(1.5, 0, 1));
+    expectNear(entry.getNormal(), Vector3Dd(side, 0, side/2));
+    expectNear(exit.getPoint(), Vector3Dd(-1.5, 0, 1));
+    expectNear(exit.getNormal(), Vector3Dd(-side, 0, side/2));
+    expectNear(top.getPoint(), Vector3Dd(0.5, 0, 2));
+    expectNear(top.getNormal(), Vector3Dd(0, 0, 1));
+    expectNear(bottom.getPoint(), Vector3Dd(0.5, 0, 0));
+    expectNear(bottom.getNormal(), Vector3Dd(0, 0, -1));
+}

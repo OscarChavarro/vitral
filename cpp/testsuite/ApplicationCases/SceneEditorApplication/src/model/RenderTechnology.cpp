@@ -17,6 +17,9 @@ java::ArrayList<int> RenderTechnology::getRenderModes(Value technology)
         modes.add(Viewport::RENDER_MODE_HIDDEN_LINES);
         modes.add(Viewport::RENDER_MODE_HIDDEN_SURFACES);
         modes.add(Viewport::RENDER_MODE_RAYTRACING);
+#ifdef VITRAL_SCENE_EDITOR_VULKAN
+        modes.add(Viewport::RENDER_MODE_GPU_RAYTRACING);
+#endif
     }
     else {
         modes.add(Viewport::RENDER_MODE_Z_BUFFER);

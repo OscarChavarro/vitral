@@ -312,3 +312,27 @@ TEST(BoxTest, given_aRay_when_theRayOfTheHitIsAsked_then_itHasItsDistanceOrThere
     EXPECT_EQ(nullptr, prism.doIntersectionFirstHit(beside));
     delete prismHit;
 }
+
+TEST(BoxTest, given_aRayThatStartsOnAFace_when_itEnters_then_itHitsTheOppositeFace) {
+    // 1. Arrange
+    const Box box(2, 2, 2);
+    const double roundings[5] = {-5e-7, -1e-12, 0, 1e-12, 5e-7};
+
+    for ( int axis = 0; axis < 3; axis++ ) {
+        for ( int side = -1; side <= 1; side += 2 ) {
+            for ( int i = 0; i < 5; i++ ) {
+                const Vector3Dd inside(axis == 0 ? -side : 0, axis == 1 ? -side : 0, axis == 2 ? -side : 0);
+                const Ray ray(inside.multiply(-1 + roundings[i]), inside);
+                RayHit hit;
+
+                // Action
+                const bool found = box.doIntersectionFirstHit(ray, &hit);
+
+                // Assert
+                ASSERT_TRUE(found);
+                EXPECT_NEAR(2, hit.getRay()->getT(), 1e-6);
+                EXPECT_NEAR(0, hit.getNormal().subtract(inside).length(), 1e-12);
+            }
+        }
+    }
+}

@@ -18,6 +18,8 @@ The C++ port includes:
   geometry, material and IO wrapper classes are shared, file by file, with
   the rpkCpp project, from which radiosity and global illumination are being
   brought in (they are not in this port yet).
+- **Raytracing in the GPU** with Vulkan 1.4 (`vulkan14/`), optional: see
+  [doc/vulkan.md](../doc/vulkan.md).
 - **Rendering backends**: OpenGL 4.1 core with GLSL shaders (`opengl4/`),
   OpenGL 1.2 fixed function pipeline without shaders (`opengl1/`, a
   mechanical port of `opengl4/` without Phong / Cook-Torrance shading nor

@@ -37,6 +37,8 @@ PROGRAMS=(
     "OpenGL4Examples/PolyhedralBoundedSolidExample/README.md|build/PolyhedralBoundedSolidExample"
     "OpenGL4Examples/ShadersExample/README.md|build/ShadersExample"
     "OpenGL4Examples/SolidTextureExample/README.md|build/SolidTextureExample"
+    "Vulkan14Examples/VulkanWhittedRaytracer/README.md|build/VulkanWhittedRaytracer"
+    "Vulkan14Examples/CrtSimulator/README.md|build/CrtSimulator"
     "Tools/TangibleInterfaceLabelsCreator/README.md|build/tangibleInterfaceLabelsCreator"
     "Tools/TangibleInterfaceMarkersCreator/README.md|build/tangibleInterfaceMarkersCreator"
     "Tools/TangibleInterfaceMarkersDetectorServer/README.md|build/tangibleInterfaceServer"
@@ -109,6 +111,11 @@ for entry in "${PROGRAMS[@]}"; do
     readme="$TESTSUITE/${entry%%|*}"
     folder="$(dirname "$readme")"
     program="$folder/${entry#*|}"
+    # The programs of Vulkan are only built where its SDK is
+    if [ ! -x "$program" ] && [[ "$entry" == Vulkan14Examples/* ]]; then
+        echo "usageDocs: ${program#$ROOT_DIR/} is not built (no Vulkan 1.4 SDK?), skipped" >&2
+        continue
+    fi
     if [ ! -x "$program" ]; then
         echo "usageDocs: ${program#$ROOT_DIR/} is not built" >&2
         status=1

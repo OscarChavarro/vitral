@@ -161,3 +161,49 @@ TEST(ArrowTest, given_noDivisions_when_exported_then_theMinimumOnesAreUsed) {
     EXPECT_GT(byDefault->getPolygonsList().size(), minimum->getPolygonsList().size());
     EXPECT_EQ(10, minimum->getPolygonsList().size());
 }
+
+TEST(ArrowTest, given_anyCrossingOfARay_when_theExtraInformationIsAsked_then_itIsThatOfItsDistance) {
+    // Origin and direction of the ray, distance, point and normal there: both
+    // sides of the cylinder and of the head, tip, base and ring
+    const double cases[7][13] = {
+        {5, 0, 1, -1, 0, 0, 4.5, 0.5, 0, 1, 1, 0, 0},
+        {5, 0, 1, -1, 0, 0, 5.5, -0.5, 0, 1, -1, 0, 0},
+        {5, 0, 3, -1, 0, 0, 4.5, 0.5, 0, 3, 2, 0, 1},
+        {5, 0, 3, -1, 0, 0, 5.5, -0.5, 0, 3, -2, 0, 1},
+        {0.25, 0, 9, 0, 0, -1, 5.5, 0.25, 0, 3.5, 2, 0, 1},
+        {0.25, 0, 9, 0, 0, -1, 9, 0.25, 0, 0, 0, 0, -1},
+        {0.75, 0, 9, 0, 0, -1, 7, 0.75, 0, 2, 0, 0, -1}};
+    for ( int i = 0; i < 7; i++ ) {
+        // 1. Arrange
+        const Arrow arrow(2, 2, 0.5, 1);
+        const double *c = cases[i];
+        const Ray ray(Vector3Dd(c[0], c[1], c[2]), Vector3Dd(c[3], c[4], c[5]));
+        RayHit detail;
+
+        // Action
+        arrow.doExtraInformation(ray, c[6], &detail);
+
+        // Assert
+        EXPECT_NEAR(0, detail.getPoint().subtract(Vector3Dd(c[7], c[8], c[9])).length(), 1e-9);
+        EXPECT_NEAR(0, detail.getNormal().subtract(Vector3Dd(c[10], c[11], c[12]).normalized()).length(), 1e-9);
+        EXPECT_NEAR(c[6], detail.getRay()->getT(), 1e-9);
+    }
+}
+
+TEST(ArrowTest, given_aRayFromInside_when_itReachesBothPartsAtOnce_then_thereIsAHit) {
+    // 1. Arrange
+    const Arrow arrow(2, 2, 0.5, 1);
+    const Ray ray(Vector3Dd(0.25, 0, 1), Vector3Dd(0, 0, 1));
+    RayHit hit;
+
+    // Action
+    Ray *hitRay = arrow.doIntersectionFirstHit(ray);
+    const bool found = arrow.doIntersectionFirstHit(ray, &hit);
+
+    // Assert
+    ASSERT_TRUE(found);
+    ASSERT_TRUE(hitRay != nullptr);
+    EXPECT_NEAR(1, hitRay->getT(), 1e-9);
+    EXPECT_NEAR(1, hit.getRay()->getT(), 1e-9);
+    delete hitRay;
+}

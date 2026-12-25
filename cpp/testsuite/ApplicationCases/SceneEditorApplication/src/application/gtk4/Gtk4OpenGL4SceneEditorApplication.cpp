@@ -1388,6 +1388,7 @@ private:
             GtkWidget* button = gtk_button_new();
             gtk_button_set_child(GTK_BUTTON(button), entry);
             gtk_widget_add_css_class(button, "flat");
+            gtk_widget_set_sensitive(button, items.get(i).enabled);
             g_object_set_data_full(G_OBJECT(button), "command",
                 g_strdup(items.get(i).command.c_str()), g_free);
             g_signal_connect(button, "clicked", G_CALLBACK(menuCommandThunk), this);

@@ -19,6 +19,9 @@ int renderModeFromName(const java::String& name)
 {
     if ( name.equalsIgnoreCase("gpu") ) return Viewport::RENDER_MODE_Z_BUFFER;
     if ( name.equalsIgnoreCase("cpu") ) return Viewport::RENDER_MODE_RAYTRACING;
+    if ( name.equalsIgnoreCase("gpu_raytracing") ) {
+        return Viewport::RENDER_MODE_GPU_RAYTRACING;
+    }
     if ( name.equalsIgnoreCase("hidden_lines") ) {
         return Viewport::RENDER_MODE_HIDDEN_LINES;
     }
@@ -26,13 +29,14 @@ int renderModeFromName(const java::String& name)
         return Viewport::RENDER_MODE_HIDDEN_SURFACES;
     }
     throw java::IllegalArgumentException(
-        "renderMode must be gpu, cpu, hidden_lines or hidden_surfaces");
+        "renderMode must be gpu, cpu, gpu_raytracing, hidden_lines or hidden_surfaces");
 }
 
 const char* renderModeName(int mode)
 {
     switch ( mode ) {
       case Viewport::RENDER_MODE_RAYTRACING: return "cpu";
+      case Viewport::RENDER_MODE_GPU_RAYTRACING: return "gpu_raytracing";
       case Viewport::RENDER_MODE_HIDDEN_LINES: return "hidden_lines";
       case Viewport::RENDER_MODE_HIDDEN_SURFACES: return "hidden_surfaces";
       default: return "gpu";
@@ -137,6 +141,10 @@ void MCPViewportTools::setRendererConfiguration(const java::String& request)
         if ( MCPJson::booleanProperty(request, "trianglesNormals", value) ) q->setTrianglesNormals(value);
         if ( MCPJson::booleanProperty(request, "selectionCorners", value) ) q->setSelectionCorners(value);
 
+        if ( MCPJson::booleanProperty(request, "usePolygonalApproximationOnGpu", value) ) {
+            q->setUsePolygonalApproximationOnGpu(value);
+        }
+
         java::String shading = MCPJson::stringProperty(request, "shading", "");
         if ( !shading.isEmpty() ) {
             q->setShadingType(shadingTypeValueOf(shading.toUpperCase()));
@@ -175,7 +183,7 @@ java::String MCPViewportTools::setSelectedRendering(const java::String& request)
     java::String algorithm = MCPJson::stringProperty(request, "algorithm", "");
     if ( algorithm.isEmpty() ) {
         throw java::IllegalArgumentException(
-            "algorithm must be gpu, hidden_lines, hidden_surfaces or raytracing");
+            "algorithm must be gpu, hidden_lines, hidden_surfaces, raytracing or gpu_raytracing");
     }
     int mode;
     if ( algorithm.equalsIgnoreCase("gpu") ) {
@@ -189,6 +197,10 @@ java::String MCPViewportTools::setSelectedRendering(const java::String& request)
               algorithm.equalsIgnoreCase("hidden-surface") ) {
         mode = Viewport::RENDER_MODE_HIDDEN_SURFACES;
     }
+    else if ( algorithm.equalsIgnoreCase("gpu_raytracing") ||
+              algorithm.equalsIgnoreCase("vulkan") ) {
+        mode = Viewport::RENDER_MODE_GPU_RAYTRACING;
+    }
     else if ( algorithm.equalsIgnoreCase("raytracing") ||
               algorithm.equalsIgnoreCase("raytrace") ||
               algorithm.equalsIgnoreCase("cpu") ) {
@@ -196,7 +208,7 @@ java::String MCPViewportTools::setSelectedRendering(const java::String& request)
     }
     else {
         throw java::IllegalArgumentException(
-            "algorithm must be gpu, hidden_lines, hidden_surfaces or raytracing");
+            "algorithm must be gpu, hidden_lines, hidden_surfaces, raytracing or gpu_raytracing");
     }
     if ( !set->isRenderModeAvailable(mode) ) {
         throw java::IllegalArgumentException((java::String("algorithm ") +
@@ -244,6 +256,8 @@ java::String MCPViewportTools::describeRendererConfigurations(
             .append(",\"normals\":").append(q->isNormalsSet())
             .append(",\"trianglesNormals\":").append(q->isTrianglesNormalsSet())
             .append(",\"selectionCorners\":").append(q->isSelectionCornersSet())
+            .append(",\"usePolygonalApproximationOnGpu\":")
+            .append(q->isUsePolygonalApproximationOnGpuSet())
             .append(",\"shading\":\"").append(shadingTypeName(q->getShadingTypeEnum())).append('"')
             .append(",\"grid\":").append(viewport->isShowGrid())
             .append(",\"renderMode\":\"")

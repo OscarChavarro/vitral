@@ -49,12 +49,11 @@ Ray* Arrow::doIntersectionFirstHit(const Ray& inOutRay) const {
     Ray* headHit = headCone->doIntersectionFirstHit(headRay);
 
     Ray* result = nullptr;
-    if ((baseHit != nullptr && headHit == nullptr) ||
-        (baseHit != nullptr && headHit != nullptr && baseHit->getT() < headHit->getT())) {
+    // On a tie the head wins, as in the other methods
+    if (baseHit != nullptr && (headHit == nullptr || baseHit->getT() < headHit->getT())) {
         result = new Ray(inOutRay.withT(baseHit->getT()));
     }
-    else if ((baseHit == nullptr && headHit != nullptr) ||
-             (baseHit != nullptr && headHit != nullptr && headHit->getT() < baseHit->getT())) {
+    else if (headHit != nullptr) {
         result = new Ray(inOutRay.withT(headHit->getT()));
     }
 
@@ -124,8 +123,19 @@ bool Arrow::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
 
 void Arrow::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const {
     if (outData == nullptr) return;
-    RayHit hit;
-    if (doIntersectionFirstHit(inRay.withT(inT), &hit)) outData->clone(hit);
+    // The distance may be that of any surface that the ray crosses: the part
+    // is the one that has the point. On a tie the head wins, as in the hits
+    const Vector3Dd tr(0,0,-baseLength);
+    const Vector3Dd p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
+    if (baseCylinder->distanceToSurface(p) < headCone->distanceToSurface(p.add(tr))) {
+        baseCylinder->doExtraInformation(inRay, inT, outData);
+        return;
+    }
+    headCone->doExtraInformation(Ray(inRay.getOrigin().add(tr), inRay.getDirection()), inT, outData);
+    outData->setRay(inRay.withT(inT));
+    if (outData->needsPoint()) {
+        outData->setPoint(Vector3Dd(outData->getPoint().x(), outData->getPoint().y(), outData->getPoint().z() + baseLength));
+    }
 }
 
 double* Arrow::getMinMax() const {

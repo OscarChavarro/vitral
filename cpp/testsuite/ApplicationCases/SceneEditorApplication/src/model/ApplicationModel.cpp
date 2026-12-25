@@ -212,6 +212,9 @@ void ApplicationModel::raytraceImage()
     if ( viewport != nullptr ) {
         scene->activeCamera = viewport->getActiveCamera();
         scene->qualityTemplate->cloneFrom(*viewport->getRendererConfiguration());
+        scene->setGpuRaytracing(
+            viewport->getRenderMode() == Viewport::RENDER_MODE_GPU_RAYTRACING,
+            getDrawingArea()->getContentGeneration());
     }
     scene->raytrace(raytracedImage);
 }

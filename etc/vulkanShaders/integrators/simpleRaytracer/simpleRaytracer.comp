@@ -1,0 +1,28 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+
+// variant: double DOUBLE_PRECISION
+//
+// `SimpleRaytracer` with the hierarchies traversed in software, for devices
+// without ray tracing.
+
+#include "geometry/geometryTables.glsl"
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(push_constant) uniform TileConstants {
+    ivec2 origin;
+    ivec2 size;
+    ivec2 imageSize;
+} tile;
+
+#include "integrators/simpleRaytracer/softwareQueries.glsl"
+#include "integrators/simpleRaytracer/whitted.glsl"
+
+void main()
+{
+    ivec2 local = ivec2(gl_GlobalInvocationID.xy);
+    if ( any(greaterThanEqual(local, tile.size)) ) return;
+    ivec2 pixel = tile.origin + local;
+    writePixel(pixel, tile.imageSize, renderPixel(pixel, tile.imageSize));
+}

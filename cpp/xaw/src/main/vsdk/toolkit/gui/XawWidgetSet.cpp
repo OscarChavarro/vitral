@@ -208,6 +208,7 @@ Widget XawWidgetSet::createChoiceMenu(Widget owner,
         }
         Widget item = XtCreateManagedWidget("choiceMenuItem",
             smeBSBObjectClass, menu, args, n);
+        XtSetSensitive(item, items.get(i).enabled ? True : False);
         ChoiceBinding* binding = new ChoiceBinding;
         binding->choose = choose;
         binding->index = static_cast<int>(i);

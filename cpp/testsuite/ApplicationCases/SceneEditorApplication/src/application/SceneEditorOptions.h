@@ -2,6 +2,7 @@
 #define __SCENE_EDITOR_OPTIONS__
 
 #include "java/lang/String.h"
+#include "vsdk/toolkit/common/commandLineOptions/ChoiceOption.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup.h"
 #include "vsdk/toolkit/common/commandLineOptions/FlagOption.h"
 #include "vsdk/toolkit/common/commandLineOptions/IntegerOption.h"
@@ -33,7 +34,20 @@ class SceneEditorOptions : public CommandLineOptionGroup {
         TANGIBLE_SERVER = 2,
         /// `--automation-service` and `--automation-port`: variants with
         /// the MCP automation service
-        AUTOMATION_SERVICE = 4
+        AUTOMATION_SERVICE = 4,
+        /// `--gpu-raytracing-method`: variants that may be
+        /// built with raytracing in the GPU
+        GPU_RAYTRACING = 8
+    };
+
+    /**
+    Who finds the intersections in the GPU: the values of
+    `GpuSceneRaytracer::Method`
+    */
+    enum GpuRaytracingMethod {
+        GPU_RAYTRACING_AUTO,
+        GPU_RAYTRACING_HARDWARE,
+        GPU_RAYTRACING_COMPUTE
     };
 
   private:
@@ -44,6 +58,8 @@ class SceneEditorOptions : public CommandLineOptionGroup {
     static const char *const DEFAULT_TANGIBLE_SERVER_URL;
     static const int DEFAULT_AUTOMATION_PORT = 1234;
     static const int MAXIMUM_PORT = 65535;
+    static const int GPU_RAYTRACING_METHOD_COUNT = 3;
+    static const CommandLineChoice GPU_RAYTRACING_METHODS[GPU_RAYTRACING_METHOD_COUNT];
 
     int features;
     StringOption guiLanguage;
@@ -51,6 +67,7 @@ class SceneEditorOptions : public CommandLineOptionGroup {
     StringOption tangibleServer;
     FlagOption automationService;
     IntegerOption automationPort;
+    ChoiceOption gpuRaytracingMethod;
 
     static const char *environmentValue(const char *variable, const char *fallback);
 
@@ -99,6 +116,7 @@ class SceneEditorOptions : public CommandLineOptionGroup {
 
     bool isAutomationServiceRequested() const;
     int getAutomationPort() const;
+    GpuRaytracingMethod getGpuRaytracingMethod() const;
 };
 
 #endif

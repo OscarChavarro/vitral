@@ -288,3 +288,22 @@ TEST(RendererConfigurationTest, given_oneFlagSet_when_describingTheConfiguration
         }
     }
 }
+
+TEST(RendererConfigurationTest, given_thePolygonalApproximationOnGpu_when_changed_then_isPartOfTheConfiguration) {
+    // Arrange
+    RendererConfiguration configuration;
+    RendererConfiguration copy;
+    const bool initial = configuration.isUsePolygonalApproximationOnGpuSet();
+
+    // Action
+    configuration.changeUsePolygonalApproximationOnGpu();
+    const int differenceBeforeCopying = configuration.compareTo(copy);
+    copy.cloneFrom(configuration);
+
+    // Assert
+    EXPECT_FALSE(initial);
+    EXPECT_TRUE(configuration.isUsePolygonalApproximationOnGpuSet());
+    EXPECT_NE(0, differenceBeforeCopying);
+    EXPECT_TRUE(copy.isUsePolygonalApproximationOnGpuSet());
+    EXPECT_EQ(0, configuration.compareTo(copy));
+}

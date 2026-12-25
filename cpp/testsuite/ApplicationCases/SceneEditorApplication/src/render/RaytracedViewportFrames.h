@@ -54,6 +54,8 @@ public:
 private:
     //- Description of the image held in the output buffers ---------------
     bool heldImageValid;
+    /// The GPU raytraced the image; its costs are not those of the processor
+    bool heldGpu;
     Camera* heldCamera;
     CameraState* heldCameraState;
     int heldWidth;

@@ -10,6 +10,12 @@ const char *const SceneEditorOptions::GUI_LANGUAGE_VARIABLE = "SCENE_EDITOR_GUI_
 const char *const SceneEditorOptions::GUI_LOCALE_VARIABLE = "SCENE_EDITOR_GUI_LOCALE";
 const char *const SceneEditorOptions::DEFAULT_TANGIBLE_SERVER_URL = "ws://127.0.0.1:8090/v1/values";
 
+const CommandLineChoice SceneEditorOptions::GPU_RAYTRACING_METHODS[] = {
+    {"auto", GPU_RAYTRACING_AUTO, "rtx when a device offers it, gpu-compute otherwise"},
+    {"rtx", GPU_RAYTRACING_HARDWARE, "Hardware ray tracing"},
+    {"gpu-compute", GPU_RAYTRACING_COMPUTE, "Compute shaders over a software hierarchy"}
+};
+
 SceneEditorOptions::SceneEditorOptions(int features):
     CommandLineOptionGroup("scene-editor", "Scene Editor options"),
     features(features),
@@ -22,7 +28,10 @@ SceneEditorOptions::SceneEditorOptions(int features):
     tangibleServer("tangible-server", "URL", "Websocket URL of the tangible interface service that the Tools > "
         "Tangible interface client dialog proposes.", DEFAULT_TANGIBLE_SERVER_URL),
     automationService("automation-service", "Start the MCP automation service (JSON-RPC over TCP).", false, false),
-    automationPort("automation-port", "N", "TCP port of the MCP automation service.", DEFAULT_AUTOMATION_PORT)
+    automationPort("automation-port", "N", "TCP port of the MCP automation service.", DEFAULT_AUTOMATION_PORT),
+    gpuRaytracingMethod("gpu-raytracing-method", "METHOD", "Who finds the intersections in the "
+        "\"GPU: Raytracing\" render mode, which the editors built with Vulkan 1.4 have.", GPU_RAYTRACING_METHODS, GPU_RAYTRACING_METHOD_COUNT,
+        GPU_RAYTRACING_AUTO)
 {
     automationPort.setRange(1, MAXIMUM_PORT);
     addOption(guiLanguage);
@@ -35,6 +44,9 @@ SceneEditorOptions::SceneEditorOptions(int features):
     if ( hasFeature(AUTOMATION_SERVICE) ) {
         addOption(automationService);
         addOption(automationPort);
+    }
+    if ( hasFeature(GPU_RAYTRACING) ) {
+        addOption(gpuRaytracingMethod);
     }
 }
 
@@ -95,4 +107,9 @@ SceneEditorOptions::isAutomationServiceRequested() const {
 int
 SceneEditorOptions::getAutomationPort() const {
     return automationPort.getValue();
+}
+
+SceneEditorOptions::GpuRaytracingMethod
+SceneEditorOptions::getGpuRaytracingMethod() const {
+    return static_cast<GpuRaytracingMethod>(gpuRaytracingMethod.getValue());
 }

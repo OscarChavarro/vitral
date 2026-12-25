@@ -36,6 +36,7 @@ private:
     TriangleMeshAccelerationMethod meshAccelerationMethod;
     // Bits of the IndirectIlluminationModel schemes that the renderers add
     int indirectIlluminationModels;
+    bool usePolygonalApproximationOnGpu;
 
 public:
     RendererConfiguration();
@@ -121,6 +122,16 @@ public:
     void setIndirectIlluminationModels(int models);
     int getIndirectIlluminationModels() const;
     bool isIndirectIlluminationModelSet(IndirectIlluminationModel model) const;
+
+    /**
+    Selects how the raytracers of the GPU represent the solids that can be
+    exported as a `PolyhedralBoundedSolid`: with their own surfaces (false,
+    the default) or with the polygons of that solid. The renderers of the
+    processor ignore it.
+    */
+    void setUsePolygonalApproximationOnGpu(bool b);
+    bool isUsePolygonalApproximationOnGpuSet() const;
+    void changeUsePolygonalApproximationOnGpu();
 
     java::String toString() const;
 };

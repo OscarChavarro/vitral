@@ -256,6 +256,7 @@ set(SCENE_EDITOR_SHARED_SOURCES
     src/application/SceneEditorOptions.cpp
     src/application/TangibleInterfaceConnection.cpp
     src/gui/DrawingAreaInteractionTechniques.cpp
+    src/gui/GpuRaytracingMenu.cpp
     src/gui/PointerCursor.cpp
     src/gui/PopupDismissClickFilter.cpp
     src/gui/SelectedBodyMapToggles.cpp
@@ -321,6 +322,7 @@ if(SCENE_EDITOR_IS_GTK4)
         src/application/SceneEditorOptions.cpp
         src/application/TangibleInterfaceConnection.cpp
         src/gui/DrawingAreaInteractionTechniques.cpp
+        src/gui/GpuRaytracingMenu.cpp
         src/gui/PointerCursor.cpp
         src/gui/SelectedBodyMapToggles.cpp
         src/gui/history/InteractionEditRecorder.cpp
@@ -371,6 +373,25 @@ if(NOT SCENE_EDITOR_IS_GTK4)
     # drawing area of the widget set drawn with Xlib (see RenderTechnology)
     target_compile_definitions(SceneEditorApplication PRIVATE
         VITRAL_SCENE_EDITOR_XLIB_CANVAS)
+endif()
+# Raytracing in the GPU, when the shared tree has the Vulkan 1.4 library:
+# without it the editor is the same one without that render mode. It is
+# presented by the 2D canvas, which the GTK4 variant does not have.
+find_package(Vulkan QUIET)
+if(NOT SCENE_EDITOR_IS_GTK4 AND Vulkan_FOUND AND (TARGET vitral_vulkan14 OR
+   EXISTS "${VITRAL_SHARED_BUILD_DIR}/vitralExports/vitral_vulkan14.cmake"))
+    vitral_use_shared_libraries(vulkan14)
+    target_sources(SceneEditorApplication PRIVATE
+        src/render/vulkan14/VulkanSceneRaytracer.cpp)
+    target_compile_definitions(SceneEditorApplication PRIVATE
+        VITRAL_SCENE_EDITOR_VULKAN)
+    target_include_directories(SceneEditorApplication PRIVATE
+        "${CMAKE_CURRENT_LIST_DIR}/../../../vulkan14/src/main")
+    target_link_libraries(SceneEditorApplication PRIVATE
+        vitral_vulkan14 Vulkan::Vulkan)
+    message(STATUS "SceneEditorApplication: raytracing with Vulkan 1.4")
+else()
+    message(STATUS "SceneEditorApplication: no raytracing with Vulkan 1.4")
 endif()
 if(SCENE_EDITOR_OPENGL STREQUAL "opengl1")
     target_compile_definitions(SceneEditorApplication PRIVATE

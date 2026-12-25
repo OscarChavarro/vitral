@@ -1,0 +1,10 @@
+newmtl  default
+illum 7
+# d: dissolve (alpha), Ni: index of refraction, Kt: transmittance
+d 0.10
+Ns 192
+Ni 1.5
+Ka 0.02 0.02 0.02
+Kd 0.06 0.06 0.06
+Ks 1 1 1
+Kt 1.0 1.0 1.0

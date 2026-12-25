@@ -455,7 +455,8 @@ harness is not overhead; it is what allows hundreds of unattended phases.
    original notices in place.
 2. Make it compile with the project's own build first, unmodified if
    possible; record the exact commands, compiler versions and flags.
-3. Introduce CMake and `scripts/compile.sh` as the single build entry point
+3. Introduce CMake and `scripts/compile.sh` (with its `clean.sh`, section 5.3)
+   as the single build entry point
    ("Proyect controlled now by cmake" was povCpp's second commit). Keep the
    original build working until CMake reproduces it; then retire the
    original build in its own phase.
@@ -524,11 +525,53 @@ exists, except the build work of Stage 0.
    unit-test runner, `benchmarkPanel.sh`, `lint.sh`, `clean.sh`, corpus
    runner/checker pair. Scripts are `set -euo pipefail`, work from any
    directory, and exit non-zero on failure. If it is not scripted, an
-   unattended agent cannot be trusted to do it the same way twice.
+   unattended agent cannot be trusted to do it the same way twice. Section
+   5.3 defines the folders and the scripts each one must have.
 
 Exit criteria: gate (section 6) runs end-to-end from scripts on the
 unrefactored code and is green; baselines recorded; tolerance registry
 written (possibly empty); coverage baseline recorded.
+
+### 5.3 The `scripts/` folders
+
+The project, and each sub-project it has per port (`cpp/`, `java/`,
+`typescript/`, `turboc/`...), has a folder named `scripts/`, as Vitral does.
+A single-port project (povCpp, chocolate-doom) has only the one at its root.
+Each folder holds at least:
+
+| Script | What it does | When it is required |
+|---|---|---|
+| `clean.sh` | Removes what the build and the runs generate, and nothing else: never sources, goldens or data. Afterwards `compile.sh` works as in a clean checkout. | Always |
+| `compile.sh` | Configures (when needed) and builds everything: libraries, programs and tests, with one job per logical CPU, and runs the unit tests when the port's build does. | Always |
+| `run.sh` | Runs the program with its default input, and passes its arguments on to it (`"$@"`). | Only where a launcher is missing |
+
+1. **Root and ports.** With several ports, the root scripts contain no build
+   logic: they call the script of the same name of each port in turn, go on
+   when one fails, list the failed ports at the end and exit non-zero (Vitral
+   `scripts/clean.sh` and `scripts/compile.sh`). Each port's script also works
+   by itself, without the root one.
+2. **Where `run.sh` is missing.** In Vitral the ports are libraries: their
+   `scripts/` have no `run.sh`, and each program of the testsuite has its own
+   beside it (`cpp/testsuite/ApplicationCases/SceneEditorApplication/run.sh`).
+   Keep existing launchers, also those with other names (chocolate-doom
+   `scripts/runDoom.sh`, `runHexen.sh`...), and do not add a second one that
+   does the same. Add `run.sh` where a program has none: beside the program in
+   a testsuite, or in `scripts/` when the program is the project or the port
+   itself.
+3. **Common rules.** They are those of item 7 of section 5.2: they stop at the
+   first error (except the root loops of item 1), work from any directory and
+   exit non-zero on failure. They are executable, and begin with a comment
+   that says what they do and which arguments they take. A port for old
+   systems uses only what their shell has (`#!/bin/sh`, `set -e`: Vitral
+   `turboc/scripts/compile.sh`).
+4. **When.** `compile.sh` and `clean.sh` appear with the reproducible build of
+   Stage 0, and `run.sh` as soon as the program runs. A new port gets its
+   `scripts/` folder in the same phase that creates it, and is added to the
+   root scripts there.
+
+Exit criteria: from a clean checkout, `scripts/compile.sh`, the launcher of
+each program and `scripts/clean.sh` work in this order, at the root and in each
+port, and `git status` shows no changes at the end.
 
 ## 6. The gate
 
@@ -1114,6 +1157,8 @@ The orchestrator runs the full gate and produces the closing audit:
 
 - [ ] Clean checkout, one script builds, zero warnings g++ and clang
       (and platform gate where applicable).
+- [ ] The root and each port have their `scripts/` folder with the minimum
+      scripts of section 5.3, and they work.
 - [ ] Full golden corpus AE = 0 / byte-identical; tolerance registry
       entries each still justified and measured.
 - [ ] Unit tests green; coverage ≥ Stage-1 baseline (normally much higher).
@@ -1209,7 +1254,7 @@ the current Vitral form wins and the older form is marked transitional.
 |---|---|---|
 | P-41 | Zero warnings is a build property, not an aspiration; warning suppressions are platform-scoped, commented with the reason, and counted. | dcrawCpp README goal; cppConsiderations; povCpp `-Wall -pedantic` |
 | P-42 | CMake with explicit source lists; OBJECT libraries per layer where practical; no output-directory overrides that make secondary build trees overwrite the primary binary; Vitral via external checkout (`VITRAL_HOME`, `cmake/Vitral.cmake`), never a copied mirror. | povCpp `CMakeLists.txt` comments, `cmake/Vitral.cmake`; "Vitral is now an external dependency" |
-| P-43 | One script per repeatable operation in `scripts/`, `set -euo pipefail`, runnable from anywhere, non-zero exit on failure: compile, lint, golden test, corpus run/check, benchmark panel, coverage, clean. | povCpp/rpkCpp `scripts/` |
+| P-43 | One script per repeatable operation in `scripts/`, `set -euo pipefail`, runnable from anywhere, non-zero exit on failure: compile, lint, golden test, corpus run/check, benchmark panel, coverage, clean. At least `clean.sh`, `compile.sh` and, where a launcher is missing, `run.sh`, at the root and in each port (section 5.3). | povCpp/rpkCpp `scripts/`; vitral `scripts/`, `<port>/scripts/` |
 | P-44 | Golden comparison AE = 0; tolerant entries named individually with measured bounds and reasons; re-baselines labelled in commit subjects. | povCpp `testAgainstGoldenImages.sh`; rpkCpp corpus table |
 | P-45 | Performance baselines record machine, compiler, flags, commit and build configuration; comparisons are tables, entry by entry. | povCpp `benchmarkPanel.sh` (incl. the stale `-pg` correction note); rpkCpp `perfBaseline.sh`/`perfCompare.sh` |
 | P-46 | Coverage reporting wired early and used for corpus adequacy and dead-code evidence. | povCpp "Can generate accumulative coverage reports", `parseCoverage.sh` |

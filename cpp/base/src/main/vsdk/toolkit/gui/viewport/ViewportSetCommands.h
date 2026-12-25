@@ -62,6 +62,10 @@ public:
         "IDV_VIEWPORT_SET_RENDER_MODE_CPU_HIDDEN_LINES";
     static constexpr const char* IDV_RENDER_MODE_CPU_HIDDEN_SURFACES =
         "IDV_VIEWPORT_SET_RENDER_MODE_CPU_HIDDEN_SURFACES";
+    /// Raytracing in the GPU. The popup does not have it: the applications
+    /// that offer it add its item
+    static constexpr const char* IDV_RENDER_MODE_GPU_RAYTRACING =
+        "IDV_VIEWPORT_SET_RENDER_MODE_GPU_RAYTRACING";
 
     static constexpr const char* POPUP_RENDER_TECHNOLOGY =
         "VIEWPORT_SET_RENDER_TECHNOLOGY";

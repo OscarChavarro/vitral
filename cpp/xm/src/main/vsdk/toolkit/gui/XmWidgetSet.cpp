@@ -152,6 +152,7 @@ Widget XmWidgetSet::createChoiceMenu(Widget owner,
         }
         Widget item = XtCreateManagedWidget("choiceMenuItem",
             xmToggleButtonWidgetClass, menu, args, n);
+        XtSetSensitive(item, items.get(i).enabled ? True : False);
         XmStringFree(label);
         ChoiceBinding* binding = new ChoiceBinding;
         binding->choose = choose;

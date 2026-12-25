@@ -127,6 +127,8 @@ public:
         bool separator;
         /** true for the projection location / render mode in use */
         bool current;
+        /** false for the ones that this machine can not execute */
+        bool enabled;
     };
 
 private:

@@ -79,6 +79,16 @@ private:
     */
     double firstSurfaceHit(const Ray& ray, double afterT, int& part) const;
 
+    /** Data of the point at distance `t` of the ray, which is on `part` */
+    void setHitData(const Ray& ray, double t, int part, RayHit* outHit) const;
+
+    /**
+    The part of the surface that is nearest to a point close to it.
+    @param part set to that part, `PART_NONE` if the cone has none
+    @return approximate distance to that part, exact on the surface
+    */
+    double nearestPart(const Vector3Dd& p, int& part) const;
+
     /**
     Point and normal of the hit at `t` on the given part, marked as
     available in `hit`.
@@ -174,6 +184,12 @@ public:
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
     virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
     virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+
+    /**
+    @return approximate distance from a point to the parts of the surface that
+    are present, exact on the surface; 1e308 if there are none
+    */
+    double distanceToSurface(const Vector3Dd& p) const;
     /**
     Check the general interface contract in superclass method
     Geometry.doContainmentTest. An open cone has no interior: a point within

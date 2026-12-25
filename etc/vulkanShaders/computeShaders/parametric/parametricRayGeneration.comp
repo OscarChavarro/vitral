@@ -1,0 +1,37 @@
+#version 460
+#extension GL_GOOGLE_include_directive : enable
+
+// Parametric mode: camera rays (raytrace.rgen), one invocation per pixel of
+// the tile, and every pixel in the first active path queue (its count is
+// set by the host). The first bounce starts the path state itself
+// (parametricShade).
+
+#include "parametricCommon.glsl"
+
+layout(local_size_x = PARAMETRIC_WORKGROUP_SIZE, local_size_y = 1, local_size_z = 1) in;
+
+// clang-format off
+layout(set = 0, binding = PARAMETRIC_BINDING_IMAGE, rgba32f) uniform writeonly image2D image;
+// clang-format on
+
+void main()
+{
+  const uint index = parametricInvocationIndex();
+  if(index >= parametricPixelCount())
+  {
+    return;
+  }
+  const ivec2 size  = imageSize(image);
+  const ivec2 pixel = parametricTexel(index);
+
+  const vec2 pixelCenter = vec2(pixel) + vec2(0.5);
+  const vec2 inUV        = pixelCenter / vec2(size);
+  vec2       d           = inUV * 2.0 - 1.0;
+
+  vec4 origin    = pc.ray.viewInverse * vec4(0, 0, 0, 1);
+  vec4 target    = pc.ray.projInverse * vec4(d.x, d.y, 1, 1);
+  vec4 direction = pc.ray.viewInverse * vec4(normalize(target.xyz), 0);
+
+  rays[index]   = parametricMakeRay(origin.xyz, normalize(direction.xyz));
+  queues[index] = index;
+}

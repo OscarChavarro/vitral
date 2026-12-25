@@ -9,7 +9,8 @@ RendererConfiguration::RendererConfiguration()
       vertexNormalSmoothingThresholdDegrees(15.0),
       wireColor(1, 1, 1), boundingVolumeColor(1, 1, 0), lodHint(0),
       meshAccelerationMethod(TriangleMeshAccelerationMethod::WALD2007_BINNED_SAH),
-      indirectIlluminationModels(IndirectIlluminationModelUtil::DEFAULT_MODELS)
+      indirectIlluminationModels(IndirectIlluminationModelUtil::DEFAULT_MODELS),
+      usePolygonalApproximationOnGpu(false)
 {
 }
 
@@ -27,6 +28,7 @@ int RendererConfiguration::compareTo(const RendererConfiguration& other) const
     if ( trianglesNormals ) valThis += 0x0100;
     if ( withShadows ) valThis += 0x0200;
     if ( useVertexColors ) valThis += 0x0400;
+    if ( usePolygonalApproximationOnGpu ) valThis += 0x0800;
     valThis += shadingType * 0x1000;
     valThis += std::lround(vertexNormalSmoothingThresholdDegrees) * 0x100000;
     valThis += (long long)indirectIlluminationModels * 0x1000000000LL;
@@ -43,6 +45,7 @@ int RendererConfiguration::compareTo(const RendererConfiguration& other) const
     if ( other.trianglesNormals ) valOther += 0x0100;
     if ( other.withShadows ) valOther += 0x0200;
     if ( other.useVertexColors ) valOther += 0x0400;
+    if ( other.usePolygonalApproximationOnGpu ) valOther += 0x0800;
     valOther += other.shadingType * 0x1000;
     valOther += std::lround(other.vertexNormalSmoothingThresholdDegrees) * 0x100000;
     valOther += (long long)other.indirectIlluminationModels * 0x1000000000LL;
@@ -72,6 +75,7 @@ void RendererConfiguration::cloneFrom(const RendererConfiguration& other)
     lodHint = other.lodHint;
     meshAccelerationMethod = other.meshAccelerationMethod;
     indirectIlluminationModels = other.indirectIlluminationModels;
+    usePolygonalApproximationOnGpu = other.usePolygonalApproximationOnGpu;
 }
 
 RendererConfiguration RendererConfiguration::clone() const
@@ -162,6 +166,13 @@ TriangleMeshAccelerationMethod RendererConfiguration::getMeshAccelerationMethod(
     return meshAccelerationMethod;
 }
 
+void RendererConfiguration::setUsePolygonalApproximationOnGpu(bool b) { usePolygonalApproximationOnGpu = b; }
+bool RendererConfiguration::isUsePolygonalApproximationOnGpuSet() const { return usePolygonalApproximationOnGpu; }
+void RendererConfiguration::changeUsePolygonalApproximationOnGpu()
+{
+    usePolygonalApproximationOnGpu = !usePolygonalApproximationOnGpu;
+}
+
 java::String RendererConfiguration::toString() const
 {
     java::String msg = "<RendererConfiguration>:\n";
@@ -184,6 +195,8 @@ java::String RendererConfiguration::toString() const
     msg += "  - With texture: " + java::String(texture ? "ON" : "OFF") + "\n";
     msg += "  - With bump map: " + java::String(bumpMap ? "ON" : "OFF") + "\n";
     msg += "  - With shadows: " + java::String(withShadows ? "ON" : "OFF") + "\n";
+    msg += "  - Polygonal approximation on GPU: " +
+        java::String(usePolygonalApproximationOnGpu ? "ON" : "OFF") + "\n";
     msg += "  - Vertex normal smoothing threshold: " +
         java::String::valueOf(vertexNormalSmoothingThresholdDegrees) + " deg\n";
     msg += "  - Mesh acceleration method: " +

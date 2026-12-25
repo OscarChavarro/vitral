@@ -10,6 +10,7 @@
 #include "model/selection/SceneSelectionEditor.h"
 #include "model/Scene.h"
 #include "render/DrawingAreaHost.h"
+#include "gui/GpuRaytracingMenu.h"
 #include "render/RaytracedViewportFrames.h"
 #include "render/opengl1/OpenGL1DrawingAreaRenderer.h"
 #include "render/opengl1/XtOpenGL1SceneBridge.h"
@@ -196,6 +197,7 @@ public:
             ViewportMenuItem item;
             item.separator = definition->isSeparator();
             item.current = false;
+            item.enabled = true;
             if ( !item.separator ) {
                 item.label = definition->getName().c_str();
                 item.command = definition->getCommandName().c_str();
@@ -570,9 +572,21 @@ XtOpenGL1SceneBridge::getViewportMenuItems() const
         ViewportMenuItem separator;
         separator.separator = true;
         separator.current = false;
+        separator.enabled = true;
         items.add(separator);
     }
     items.addAll(renderModes);
+    const java::ArrayList<GpuRaytracingMenu::Item> gpuItems =
+        GpuRaytracingMenu::getItems(impl->model, viewport);
+    for ( long i = 0; i < gpuItems.size(); i++ ) {
+        ViewportMenuItem item;
+        item.label = gpuItems.get(i).label;
+        item.command = gpuItems.get(i).command;
+        item.separator = false;
+        item.current = gpuItems.get(i).checked;
+        item.enabled = gpuItems.get(i).enabled;
+        items.add(item);
+    }
     return items;
 }
 
@@ -580,6 +594,16 @@ void XtOpenGL1SceneBridge::executeViewportCommand(const java::String& command)
 {
     Viewport* viewport = impl->menuViewport;
     if ( viewport == nullptr || !impl->isKnownViewport(viewport) ) {
+        return;
+    }
+    java::String message;
+    const bool processed = GpuRaytracingMenu::processCommand(
+        impl->model, viewport, command, message);
+    if ( !message.isEmpty() ) {
+        impl->showStatusMessage(message);
+    }
+    if ( processed ) {
+        impl->listener->repaintRequested();
         return;
     }
     impl->techniques->processViewportCommand(command.c_str(), viewport);

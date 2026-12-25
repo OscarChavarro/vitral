@@ -10,6 +10,7 @@ class Camera;
 class CubemapBackground;
 class FixedBackground;
 class Geometry;
+class GpuSceneRaytracer;
 class ParallelRaytracer;
 class Ray;
 class RayHit;
@@ -44,6 +45,12 @@ private:
 
     /// Shared by all scenes: its threads (one per processor) are reused
     static ParallelRaytracer* getRaytracer();
+    /// Shared by all scenes, or null in the editors without one
+    static GpuSceneRaytracer* gpuRaytracer;
+    /// Raytrace in the GPU, and the content generation of the scene
+    bool gpuRaytracing;
+    long long gpuGeneration;
+    java::String gpuFailure;
     void raytrace(RGBImageUncompressed* outViewport, ZBuffer* outDepth,
                   bool interactiveReport);
     /// Bodies hidden by the user (i.e. from the scene selector): they are
@@ -164,6 +171,22 @@ public:
     */
     void raytraceViewport(RGBImageUncompressed* outViewport,
                           ZBuffer* outDepth);
+
+    /**
+    @param raytracer raytracer for `setGpuRaytracing` (owned by the
+    application), or null
+    */
+    static void setGpuRaytracer(GpuSceneRaytracer* raytracer);
+    static GpuSceneRaytracer* getGpuRaytracer();
+
+    /**
+    Selects who computes the next raytraced images. A scene that the GPU can
+    not raytrace is raytraced by the processor, telling it in the console.
+    @param gpu true for the `GpuSceneRaytracer`, false for the processor
+    @param generation see `GpuSceneRaytracer::execute`
+    */
+    void setGpuRaytracing(bool gpu, long long generation);
+    bool isGpuRaytracing() const;
 
 private:
     void optimizeRendererConfigurationForImportedScene();
