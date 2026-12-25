@@ -37,7 +37,7 @@ ShootingStrategy::chooseRadianceShootingPatch(const GalerkinDirectPotentials *di
             maximumPower = power;
         }
 
-        if ( galerkinState->importanceDriven ) {
+        if ( galerkinState->getImportanceDriven() ) {
             // For importance-driven progressive refinement radiosity, choose the patch
             // with highest indirectly received potential times power
             powerImportance = (galerkinGetPotential(galerkinState, patch) - directPotentials->get(patch)) * power;
@@ -48,7 +48,7 @@ ShootingStrategy::chooseRadianceShootingPatch(const GalerkinDirectPotentials *di
         }
     }
 
-    if ( galerkinState->importanceDriven && pot_shooting_patch >= 0 ) {
+    if ( galerkinState->getImportanceDriven() && pot_shooting_patch >= 0 ) {
         return pot_shooting_patch;
     }
     return shooting_patch;
@@ -87,7 +87,7 @@ ShootingStrategy::ptchPropUnShotRadnAPot(
     GalerkinElement *topLevelElement = galerkinState->topLevelElement(patch);
 
     if ( !(topLevelElement->getFlags() & GalerkinElementFlags::INTERACTIONS_CREATED_MASK) ) {
-        if ( galerkinState->clustered ) {
+        if ( galerkinState->getClustered() ) {
             LinkingClusteredStrategy::createInitialLinks(topLevelElement, SOURCE, galerkinState);
         } else {
             LinkingSimpleStrategy::createInitialLinks(
@@ -150,12 +150,12 @@ ShootingStrategy::shootingPushPullPotential(GalerkinElement *element, double dow
 void
 ShootingStrategy::patchUpdateRadianceAndPotential(const int patch, GalerkinState *galerkinState, double epsilon) {
     GalerkinElement *topLevelElement = galerkinState->topLevelElement(patch);
-    if ( galerkinState->importanceDriven ) {
+    if ( galerkinState->getImportanceDriven() ) {
         shootingPushPullPotential(topLevelElement, 0.0);
     }
     GalerkinBasis::pushPullRadiance(topLevelElement, galerkinState, epsilon);
 
-    galerkinState->ambientRadiance = galerkinState->ambientRadiance.addScaled(galerkinState->getFaces()->getFace(patch).getArea(), galerkinState->topLevelElement(patch)->getUnShotRadiance()[0]);
+    galerkinState->setAmbientRadiance(galerkinState->getAmbientRadiance().addScaled(galerkinState->getFaces()->getFace(patch).getArea(), galerkinState->topLevelElement(patch)->getUnShotRadiance()[0]));
 }
 
 void
@@ -167,18 +167,18 @@ ShootingStrategy::doPropagate(const int shootingPatch, GalerkinState *galerkinSt
 
     // Recompute the colors of all patches, not only the patches that received
     // radiance from the shooting patch, since the ambient term has also changed
-    if ( galerkinState->clustered ) {
-        if ( galerkinState->importanceDriven ) {
-            shootingPushPullPotential(galerkinState->topCluster, 0.0);
+    if ( galerkinState->getClustered() ) {
+        if ( galerkinState->getImportanceDriven() ) {
+            shootingPushPullPotential(galerkinState->getTopCluster(), 0.0);
         }
-        GalerkinBasis::pushPullRadiance(galerkinState->topCluster, galerkinState, epsilon);
-        galerkinState->ambientRadiance = galerkinState->topCluster->getUnShotRadiance()[0];
+        GalerkinBasis::pushPullRadiance(galerkinState->getTopCluster(), galerkinState, epsilon);
+        galerkinState->setAmbientRadiance(galerkinState->getTopCluster()->getUnShotRadiance()[0]);
     } else {
-        galerkinState->ambientRadiance = ColorRgb(0.0, 0.0, 0.0);
+        galerkinState->setAmbientRadiance(ColorRgb(0.0, 0.0, 0.0));
         for ( int i = 0; i < faces->getNumberOfOrderedFaces(); i++ ) {
             patchUpdateRadianceAndPotential(faces->getFaceInOrder(i), galerkinState, epsilon);
         }
-        galerkinState->ambientRadiance = galerkinState->ambientRadiance.multiply(1.0 / galerkinState->getRadiometry().getTotalArea());
+        galerkinState->setAmbientRadiance(galerkinState->getAmbientRadiance().multiply(1.0 / galerkinState->getRadiometry().getTotalArea()));
     }
 
     galerkinState->setRadianceChanged(TRUE);
@@ -283,7 +283,7 @@ Returns true when converged and false if not
 */
 BOOLEAN
 ShootingStrategy::doShootingStep(GalerkinState *galerkinState, const BOOLEAN directPotentialsUpdated, double epsilon) {
-    if ( galerkinState->importanceDriven ) {
+    if ( galerkinState->getImportanceDriven() ) {
         if ( directPotentialsUpdated ) {
             const GalerkinFaceTable *faces = galerkinState->getFaces();
             for ( int i = 0; i < faces->getNumberOfOrderedFaces(); i++ ) {
@@ -292,8 +292,8 @@ ShootingStrategy::doShootingStep(GalerkinState *galerkinState, const BOOLEAN dir
                 double potential_increment = galerkinState->getDirectPotentials()->get(patch) - topLevelElement->getDirectPotential();
                 shootingUpdateDirectPotential(topLevelElement, potential_increment);
             }
-            if ( galerkinState->clustered ) {
-                clusterUpdatePotential(galerkinState->topCluster);
+            if ( galerkinState->getClustered() ) {
+                clusterUpdatePotential(galerkinState->getTopCluster());
             }
         }
         propagatePotential(galerkinState, epsilon);

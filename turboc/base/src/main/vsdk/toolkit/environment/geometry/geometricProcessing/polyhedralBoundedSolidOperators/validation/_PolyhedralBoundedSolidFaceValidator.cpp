@@ -47,9 +47,9 @@ static double clamp(double value, double min, double max)
 static ArrayList<FaceSegment> collectFaceSegments(_PolyhedralBoundedSolidFace* face)
 {
     ArrayList<FaceSegment> segments;
-    for ( long i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+    for ( long i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
         if ( he == NULL ) {
             continue;
         }
@@ -59,8 +59,8 @@ static ArrayList<FaceSegment> collectFaceSegments(_PolyhedralBoundedSolidFace* f
             if ( next == NULL ) {
                 break;
             }
-            segments.add(FaceSegment(he->startingVertex->position,
-                next->startingVertex->position));
+            segments.add(FaceSegment(he->getStartingVertex()->getPosition(),
+                next->getStartingVertex()->getPosition()));
             he = next;
         } while ( he != start );
     }
@@ -140,9 +140,9 @@ double _PolyhedralBoundedSolidFaceValidator::faceArea(
     _PolyhedralBoundedSolidFace* face)
 {
     double area = 0.0;
-    for ( long i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+    for ( long i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
         if ( he == NULL ) {
             continue;
         }
@@ -154,8 +154,8 @@ double _PolyhedralBoundedSolidFaceValidator::faceArea(
                 break;
             }
             vectorArea = vectorArea.add(
-                he->startingVertex->position.crossProduct(
-                    next->startingVertex->position));
+                he->getStartingVertex()->getPosition().crossProduct(
+                    next->getStartingVertex()->getPosition()));
             he = next;
         } while ( he != start );
         area += 0.5 * vectorArea.length();

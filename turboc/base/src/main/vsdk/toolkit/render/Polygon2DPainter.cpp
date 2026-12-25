@@ -35,18 +35,18 @@ void Polygon2DPainter::paintContours(Gizmo3DDrawList* out,
                                      const Polygon2D* polygon,
                                      const ColorRgb& color)
 {
-    for ( long i = 0; i < polygon->loops.size(); i++ ) {
-        const _Polygon2DContour* contour = polygon->loops.get(i);
-        if ( contour == NULL || contour->vertices.size() < 2 ) {
+    for ( long i = 0; i < polygon->getLoops().size(); i++ ) {
+        const _Polygon2DContour* contour = polygon->getLoops().get(i);
+        if ( contour == NULL || contour->getVertices().size() < 2 ) {
             continue;
         }
-        long n = contour->vertices.size();
+        long n = contour->getVertices().size();
         for ( long j = 0; j < n; j++ ) {
             long next = (j + 1) % n;
             out->addSegment(
-                toSpace(contour->vertices.get(j).x, contour->vertices.get(j).y),
-                toSpace(contour->vertices.get(next).x,
-                    contour->vertices.get(next).y),
+                toSpace(contour->getVertices().get(j).getX(), contour->getVertices().get(j).getY()),
+                toSpace(contour->getVertices().get(next).getX(),
+                    contour->getVertices().get(next).getY()),
                 color, CONTOUR_LINE_WIDTH, 0.0);
         }
     }
@@ -56,14 +56,14 @@ void Polygon2DPainter::paintVertices(Gizmo3DDrawList* out,
                                      const Polygon2D* polygon,
                                      const ColorRgb& color)
 {
-    for ( long i = 0; i < polygon->loops.size(); i++ ) {
-        const _Polygon2DContour* contour = polygon->loops.get(i);
+    for ( long i = 0; i < polygon->getLoops().size(); i++ ) {
+        const _Polygon2DContour* contour = polygon->getLoops().get(i);
         if ( contour == NULL ) {
             continue;
         }
-        for ( long j = 0; j < contour->vertices.size(); j++ ) {
-            out->addPoint(toSpace(contour->vertices.get(j).x,
-                contour->vertices.get(j).y), color, VERTEX_POINT_SIZE, 0.0);
+        for ( long j = 0; j < contour->getVertices().size(); j++ ) {
+            out->addPoint(toSpace(contour->getVertices().get(j).getX(),
+                contour->getVertices().get(j).getY()), color, VERTEX_POINT_SIZE, 0.0);
         }
     }
 }

@@ -164,7 +164,7 @@ BOOLEAN CameraControllerGoogleEarth::processKeyPressedEvent(const KeyEvent& keyE
 {
     double angleStep = angleStepForFov(camera->getFov());
 
-    switch ( keyEvent.keycode ) {
+    switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_UP:
         turn(0, -angleStep, 0);
         return TRUE;
@@ -219,7 +219,7 @@ BOOLEAN CameraControllerGoogleEarth::processKeyPressedEvent(const KeyEvent& keyE
         return FALSE;
 
       default:
-        return changeViewVolumeWithKey(camera, keyEvent.keycode);
+        return changeViewVolumeWithKey(camera, keyEvent.getKeycode());
     }
 }
 

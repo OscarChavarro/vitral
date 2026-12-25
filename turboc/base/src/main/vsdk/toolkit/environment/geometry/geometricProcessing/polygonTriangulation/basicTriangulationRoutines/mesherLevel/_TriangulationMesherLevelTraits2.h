@@ -36,6 +36,7 @@ public:
   typedef ArrayList<_DelaunayMeshFaceBase2*> Faces;
   typedef ArrayList<_HandlePair<_DelaunayMeshFaceBase2*, int> > Edges;
 
+private:
   _Triangulation2::LocateType locateType;
   _DelaunayMeshFaceBase2* locatedFace;
   int locatedIndex;
@@ -46,11 +47,27 @@ public:
   Edges boundaryEdges;
   Edges edgesToFlip;
 
+public:
   _TriangulationMesherZone2()
     : locateType(_Triangulation2::VERTEX), locatedFace(NULL),
       locatedIndex(0), parentFace(NULL)
   {
   }
+
+  const _Triangulation2::LocateType &getLocateType() const { return locateType; }
+  void setLocateType(const _Triangulation2::LocateType &value) { locateType = value; }
+  _DelaunayMeshFaceBase2 *getLocatedFace() const { return locatedFace; }
+  void setLocatedFace(_DelaunayMeshFaceBase2 *value) { locatedFace = value; }
+  int getLocatedIndex() const { return locatedIndex; }
+  void setLocatedIndex(int value) { locatedIndex = value; }
+  _DelaunayMeshFaceBase2 *getParentFace() const { return parentFace; }
+  void setParentFace(_DelaunayMeshFaceBase2 *value) { parentFace = value; }
+  const Faces &getFaces() const { return faces; }
+  Faces &getFaces() { return faces; }
+  const Edges &getBoundaryEdges() const { return boundaryEdges; }
+  Edges &getBoundaryEdges() { return boundaryEdges; }
+  const Edges &getEdgesToFlip() const { return edgesToFlip; }
+  Edges &getEdgesToFlip() { return edgesToFlip; }
 };
 
 class _TriangulationMesherLevelTraits2 :

@@ -12,15 +12,23 @@ class PolyhedralBoundedSolid;
 class _PolyhedralBoundedSolidFace;
 
 class HiddenLineQuerySolid {
-public:
+private:
     SimpleBody* body;
     PolyhedralBoundedSolid* solid;
     BOOLEAN ownsSolid;
 
+public:
     HiddenLineQuerySolid()
         : body(0), solid(0), ownsSolid(FALSE)
     {
     }
+
+    SimpleBody *getBody() const { return body; }
+    void setBody(SimpleBody *value) { body = value; }
+    PolyhedralBoundedSolid *getSolid() const { return solid; }
+    void setSolid(PolyhedralBoundedSolid *value) { solid = value; }
+    BOOLEAN isOwnsSolid() const { return ownsSolid; }
+    void setOwnsSolid(BOOLEAN value) { ownsSolid = value; }
 };
 
 class HiddenLineRenderer : public RenderingElement {

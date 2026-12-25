@@ -46,10 +46,10 @@ inline double
 Shaft::nearestCornerValue(const ShaftPlane &plane, const AxisAlignedBoundingBox &box) {
     const Vector3Dd &min = box.getMin();
     const Vector3Dd &max = box.getMax();
-    return plane.normal[0] * (plane.normal[0] > 0.0 ? min.x() : max.x()) +
-           plane.normal[1] * (plane.normal[1] > 0.0 ? min.y() : max.y()) +
-           plane.normal[2] * (plane.normal[2] > 0.0 ? min.z() : max.z()) +
-           plane.constantCoefficient;
+    return plane.getNormal()[0] * (plane.getNormal()[0] > 0.0 ? min.x() : max.x()) +
+           plane.getNormal()[1] * (plane.getNormal()[1] > 0.0 ? min.y() : max.y()) +
+           plane.getNormal()[2] * (plane.getNormal()[2] > 0.0 ? min.z() : max.z()) +
+           plane.getConstantCoefficient();
 }
 
 /**
@@ -60,10 +60,10 @@ inline double
 Shaft::farthestCornerValue(const ShaftPlane &plane, const AxisAlignedBoundingBox &box) {
     const Vector3Dd &min = box.getMin();
     const Vector3Dd &max = box.getMax();
-    return plane.normal[0] * (plane.normal[0] > 0.0 ? max.x() : min.x()) +
-           plane.normal[1] * (plane.normal[1] > 0.0 ? max.y() : min.y()) +
-           plane.normal[2] * (plane.normal[2] > 0.0 ? max.z() : min.z()) +
-           plane.constantCoefficient;
+    return plane.getNormal()[0] * (plane.getNormal()[0] > 0.0 ? max.x() : min.x()) +
+           plane.getNormal()[1] * (plane.getNormal()[1] > 0.0 ? max.y() : min.y()) +
+           plane.getNormal()[2] * (plane.getNormal()[2] > 0.0 ? max.z() : min.z()) +
+           plane.getConstantCoefficient();
 }
 
 /**
@@ -199,10 +199,10 @@ Shaft::constructFromBoundingBoxes(AxisAlignedBoundingBox *boundingBox1, AxisAlig
 
             // 3.2. Build the new identified plane
             ShaftPlane &localPlane = planeSet[localPlaneIndex];
-            localPlane.normal[a] = du;
-            localPlane.normal[b] = dv;
-            localPlane.normal[3 - a - b] = 0.0;
-            localPlane.constantCoefficient = -(du * u1 + dv * v1);
+            localPlane.getNormal()[a] = du;
+            localPlane.getNormal()[b] = dv;
+            localPlane.getNormal()[3 - a - b] = 0.0;
+            localPlane.setConstantCoefficient(-(du * u1 + dv * v1));
 
             localPlaneIndex++;
         }
@@ -308,29 +308,29 @@ int
 Shaft::compareShaftPlanes(const ShaftPlane *plane1, const ShaftPlane *plane2, double epsilon) {
     // Compare components of plane normal (normalized vector, so components
     // are in the range [-1,1]
-    if ( plane1->normal[0] < plane2->normal[0] - epsilon ) {
+    if ( plane1->getNormal()[0] < plane2->getNormal()[0] - epsilon ) {
         return -1;
-    } else if ( plane1->normal[0] > plane2->normal[0] + epsilon ) {
+    } else if ( plane1->getNormal()[0] > plane2->getNormal()[0] + epsilon ) {
         return +1;
     }
 
-    if ( plane1->normal[1] < plane2->normal[1] - epsilon ) {
+    if ( plane1->getNormal()[1] < plane2->getNormal()[1] - epsilon ) {
         return -1;
-    } else if ( plane1->normal[1] > plane2->normal[1] + epsilon ) {
+    } else if ( plane1->getNormal()[1] > plane2->getNormal()[1] + epsilon ) {
         return +1;
     }
 
-    if ( plane1->normal[2] < plane2->normal[2] - epsilon ) {
+    if ( plane1->getNormal()[2] < plane2->getNormal()[2] - epsilon ) {
         return -1;
-    } else if ( plane1->normal[2] > plane2->normal[2] + epsilon ) {
+    } else if ( plane1->getNormal()[2] > plane2->getNormal()[2] + epsilon ) {
         return +1;
     }
 
     // Compare plane constants
-    double tolerance = Math::abs(Math::max(plane1->constantCoefficient, plane2->constantCoefficient) * epsilon);
-    if ( plane1->constantCoefficient < plane2->constantCoefficient - tolerance ) {
+    double tolerance = Math::abs(Math::max(plane1->getConstantCoefficient(), plane2->getConstantCoefficient()) * epsilon);
+    if ( plane1->getConstantCoefficient() < plane2->getConstantCoefficient() - tolerance ) {
         return -1;
-    } else if ( plane1->constantCoefficient > plane2->constantCoefficient + tolerance ) {
+    } else if ( plane1->getConstantCoefficient() > plane2->getConstantCoefficient() + tolerance ) {
         return +1;
     }
     return 0;
@@ -355,10 +355,10 @@ Fills in normal and plane constant
 */
 void
 Shaft::fillInPlane(ShaftPlane *plane, double nx, double ny, double nz, double d) {
-    plane->normal[0] = nx;
-    plane->normal[1] = ny;
-    plane->normal[2] = nz;
-    plane->constantCoefficient = d;
+    plane->getNormal()[0] = nx;
+    plane->getNormal()[1] = ny;
+    plane->getNormal()[2] = nz;
+    plane->setConstantCoefficient(d);
 }
 
 /**
@@ -523,7 +523,7 @@ Shaft::boundingBoxTest(const AxisAlignedBoundingBox *parameterBoundingBox, doubl
     for ( i = 0; i < numberOfPlanesInSet; i++ ) {
         const ShaftPlane *localPlane = &planeSet[i];
 
-        if ( nearestCornerValue(*localPlane, *parameterBoundingBox) > -Math::abs(localPlane->constantCoefficient * epsilon) ) {
+        if ( nearestCornerValue(*localPlane, *parameterBoundingBox) > -Math::abs(localPlane->getConstantCoefficient() * epsilon) ) {
             return OUTSIDE;
         }
     }
@@ -539,7 +539,7 @@ Shaft::boundingBoxTest(const AxisAlignedBoundingBox *parameterBoundingBox, doubl
     // overlaps the shaft, otherwise it is inside the shaft
     for ( i = 0; i < numberOfPlanesInSet; i++ ) {
         const ShaftPlane *localPlane = &planeSet[i];
-        if ( farthestCornerValue(*localPlane, *parameterBoundingBox) > Math::abs(localPlane->constantCoefficient * epsilon) ) {
+        if ( farthestCornerValue(*localPlane, *parameterBoundingBox) > Math::abs(localPlane->getConstantCoefficient() * epsilon) ) {
             return OVERLAP;
         }
     }
@@ -584,11 +584,11 @@ Shaft::shaftFaceTest(const int faceIndex, double epsilon) {
         int in = FALSE;
         int out = FALSE;
 
-        planeNormal = Vector3Dd(localPlane.normal[0], localPlane.normal[1], localPlane.normal[2]);
+        planeNormal = Vector3Dd(localPlane.getNormal()[0], localPlane.getNormal()[1], localPlane.getNormal()[2]);
 
         for ( int j = 0; j < face.getNumberOfVertices(); j++ ) {
-            e[j] = planeNormal.dotProduct(face.getPosition(j)) + localPlane.constantCoefficient;
-            double tolerance = Math::abs(localPlane.constantCoefficient) * epsilon + pTol[j];
+            e[j] = planeNormal.dotProduct(face.getPosition(j)) + localPlane.getConstantCoefficient();
+            double tolerance = Math::abs(localPlane.getConstantCoefficient()) * epsilon + pTol[j];
             side[j] = COPLANAR;
             if ( e[j] > tolerance ) {
                 side[j] = OUTSIDE;

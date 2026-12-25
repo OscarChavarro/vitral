@@ -92,8 +92,8 @@ averageIncidentEdgeLength(const VertexHandle& v) const
     if(triangulation.isInfinite(e))
       continue;
 
-    FaceHandle f1 = e.first;
-    FaceHandle f2 = e.first->neighbor(e.second);
+    FaceHandle f1 = e.getFirst();
+    FaceHandle f2 = e.getFirst()->neighbor(e.getSecond());
     if(f1->isInDomain() || f2->isInDomain())
     {
       sumOfLengths += length(e);
@@ -113,7 +113,7 @@ double
 _MeshSizingField::
 length(const Edge& e) const
 {
-  Point2 p1 = e.first->vertex(_TriangulationCwCcw2::cw(e.second))->point();
-  Point2 p2 = e.first->vertex(_TriangulationCwCcw2::ccw(e.second))->point();
+  Point2 p1 = e.getFirst()->vertex(_TriangulationCwCcw2::cw(e.getSecond()))->point();
+  Point2 p2 = e.getFirst()->vertex(_TriangulationCwCcw2::ccw(e.getSecond()))->point();
   return Math::sqrt(_PlanarConstructions::squaredDistance(p1, p2));
 }

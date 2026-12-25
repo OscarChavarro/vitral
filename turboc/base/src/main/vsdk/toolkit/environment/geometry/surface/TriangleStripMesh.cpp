@@ -101,8 +101,8 @@ BOOLEAN TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outH
     if (outHit != NULL) {
         if (outHit->shouldStoreRay() || outHit->needsAnySurfaceData()) outHit->setRay(inRay.withT(bestT));
         else outHit->setHitDistance(bestT);
-        if (outHit->needsPoint()) outHit->point = inRay.getOrigin().add(inRay.getDirection().multiply(bestT));
-        if (outHit->needsNormal()) outHit->normal = bestN;
+        if (outHit->needsPoint()) outHit->setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(bestT)));
+        if (outHit->needsNormal()) outHit->setNormal(bestN);
     }
     return TRUE;
 }
@@ -110,7 +110,7 @@ BOOLEAN TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outH
 void TriangleStripMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     if (outData == NULL) return;
-    outData->point = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
+    outData->setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(inT)));
 }
 
 /**

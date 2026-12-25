@@ -13,8 +13,8 @@ HashMap<K, V>::copyFrom(const HashMap<K, V> &other) {
     for ( long i = 0; i < other.bucketCount; i++ ) {
         Entry *current = other.buckets[i];
         while ( current != NULL ) {
-            put(current->key, current->value);
-            current = current->next;
+            put(current->getKey(), current->getValue());
+            current = current->getNext();
         }
     }
 }
@@ -45,7 +45,7 @@ HashMap<K, V>::clear() {
         for ( long i = 0; i < bucketCount; i++ ) {
             Entry *current = buckets[i];
             while ( current != NULL ) {
-                Entry *next = current->next;
+                Entry *next = current->getNext();
                 delete current;
                 current = next;
             }
@@ -97,10 +97,10 @@ HashMap<K, V>::get(const K &key) {
     const long index = bucketIndexFor(key);
     Entry *current = buckets[index];
     while ( current != NULL ) {
-        if ( Objects<K>::equals(current->key, key) ) {
-            return &current->value;
+        if ( Objects<K>::equals(current->getKey(), key) ) {
+            return &current->getValue();
         }
-        current = current->next;
+        current = current->getNext();
     }
 
     return NULL;
@@ -116,10 +116,10 @@ HashMap<K, V>::get(const K &key) const {
     const long index = bucketIndexFor(key);
     Entry *current = buckets[index];
     while ( current != NULL ) {
-        if ( Objects<K>::equals(current->key, key) ) {
-            return &current->value;
+        if ( Objects<K>::equals(current->getKey(), key) ) {
+            return &current->getValue();
         }
-        current = current->next;
+        current = current->getNext();
     }
 
     return NULL;
@@ -135,13 +135,13 @@ HashMap<K, V>::tryGet(const K &key, V *valueOut) const {
     const long index = bucketIndexFor(key);
     Entry *current = buckets[index];
     while ( current != NULL ) {
-        if ( Objects<K>::equals(current->key, key) ) {
+        if ( Objects<K>::equals(current->getKey(), key) ) {
             if ( valueOut != NULL ) {
-                *valueOut = current->value;
+                *valueOut = current->getValue();
             }
             return TRUE;
         }
-        current = current->next;
+        current = current->getNext();
     }
 
     return FALSE;
@@ -176,10 +176,10 @@ HashMap<K, V>::rehash(long newBucketCount) {
     for ( i = 0; i < bucketCount; i++ ) {
         Entry *current = buckets[i];
         while ( current != NULL ) {
-            Entry *next = current->next;
-            const size_t hashValue = hashMapKey(current->key);
+            Entry *next = current->getNext();
+            const size_t hashValue = hashMapKey(current->getKey());
             const long newIndex = ((long)(hashValue % ((size_t)(newBucketCount))));
-            current->next = newBuckets[newIndex];
+            current->setNext(newBuckets[newIndex]);
             newBuckets[newIndex] = current;
             current = next;
         }
@@ -203,11 +203,11 @@ HashMap<K, V>::put(const K &key, const V &value) {
     const long index = bucketIndexFor(key);
     Entry *current = buckets[index];
     while ( current != NULL ) {
-        if ( Objects<K>::equals(current->key, key) ) {
-            current->value = value;
+        if ( Objects<K>::equals(current->getKey(), key) ) {
+            current->setValue(value);
             return TRUE;
         }
-        current = current->next;
+        current = current->getNext();
     }
 
     Entry *entry = new Entry(key, value, buckets[index]);
@@ -235,18 +235,18 @@ HashMap<K, V>::remove(const K &key) {
     Entry *current = buckets[index];
     Entry *previous = NULL;
     while ( current != NULL ) {
-        if ( Objects<K>::equals(current->key, key) ) {
+        if ( Objects<K>::equals(current->getKey(), key) ) {
             if ( previous == NULL ) {
-                buckets[index] = current->next;
+                buckets[index] = current->getNext();
             } else {
-                previous->next = current->next;
+                previous->setNext(current->getNext());
             }
             delete current;
             elementCount--;
             return TRUE;
         }
         previous = current;
-        current = current->next;
+        current = current->getNext();
     }
 
     return FALSE;

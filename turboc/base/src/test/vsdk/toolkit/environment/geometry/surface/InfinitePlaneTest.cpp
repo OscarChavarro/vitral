@@ -39,9 +39,9 @@ TEST(InfinitePlaneTest, SurfaceQueryPreservesAffineParameterAndDetail) {
     EXPECT_EQ(&plane, crossings.geometries.get(0));
     ASSERT_EQ(RayFirstHitStatus::Hit, firstHit);
     EXPECT_DOUBLE_EQ(2, hit.getHitDistance());
-    EXPECT_DOUBLE_EQ(1, hit.point.x());
-    EXPECT_DOUBLE_EQ(1, hit.normal.x());
-    EXPECT_EQ(&plane, boundary.geometry);
+    EXPECT_DOUBLE_EQ(1, hit.getPoint().x());
+    EXPECT_DOUBLE_EQ(1, hit.getNormal().x());
+    EXPECT_EQ(&plane, boundary.getGeometry());
     EXPECT_EQ(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, hit.getAvailableDetailMask());
 
     // Action

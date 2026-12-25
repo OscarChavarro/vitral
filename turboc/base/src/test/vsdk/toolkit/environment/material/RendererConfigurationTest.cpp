@@ -11,7 +11,7 @@ TEST(RendererConfigurationTest, CyclesEveryShadingMode) {
     quality.setShadingType(RendererConfiguration::SHADING_TYPE_PHONG);
     RendererConfigurationController controller(&quality);
     KeyEvent event;
-    event.keycode = KeyEvent::KEY_F7;
+    event.setKeycode(KeyEvent::KEY_F7);
 
     // Action
     const BOOLEAN firstProcessed = controller.processKeyPressedEvent(event);

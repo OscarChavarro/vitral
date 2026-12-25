@@ -31,16 +31,16 @@ void _FilledRegionFinder::find(const Polygon2D &polygon,
     regions.clear();
     for (long i = 0; i < contours.size(); i++) {
         const _ContourData &contour = contours.get(i);
-        if ((contour.depth % 2) == 0) {
+        if ((contour.getDepth() % 2) == 0) {
             continue;
         }
         _FilledRegion region(prepareContour(contour, TRUE));
         if (region.getOuter().size() < 3) {
             continue;
         }
-        for (long j = 0; j < contour.childContours.size(); j++) {
+        for (long j = 0; j < contour.getChildContours().size(); j++) {
             const ArrayList<_IndexedVertex> hole = prepareContour(
-                contours.get(contour.childContours.get(j)), FALSE);
+                contours.get(contour.getChildContours().get(j)), FALSE);
             if (hole.size() >= 3) {
                 region.addHole(hole);
             }
@@ -52,7 +52,7 @@ void _FilledRegionFinder::find(const Polygon2D &polygon,
 ArrayList<_IndexedVertex> _FilledRegionFinder::prepareContour(
     const _ContourData &contour, BOOLEAN isCounterClockwise)
 {
-    ArrayList<_IndexedVertex> vertices = contour.vertices;
+    ArrayList<_IndexedVertex> vertices = contour.getVertices();
     normalizeOrientation(vertices, isCounterClockwise);
     return removeConsecutiveDuplicates(vertices);
 }
@@ -78,14 +78,14 @@ double _FilledRegionFinder::computeScale(const Polygon2D &input)
     double maximumX = -HUGE_VAL;
     double minimumY = HUGE_VAL;
     double maximumY = -HUGE_VAL;
-    for (long i = 0; i < mutableInput.loops.size(); i++) {
-        _Polygon2DContour *contour = mutableInput.loops.get(i);
-        for (long j = 0; j < contour->vertices.size(); j++) {
-            const Vertex2D &vertex = contour->vertices.get(j);
-            minimumX = minValue(minimumX, vertex.x);
-            maximumX = maxValue(maximumX, vertex.x);
-            minimumY = minValue(minimumY, vertex.y);
-            maximumY = maxValue(maximumY, vertex.y);
+    for (long i = 0; i < mutableInput.getLoops().size(); i++) {
+        _Polygon2DContour *contour = mutableInput.getLoops().get(i);
+        for (long j = 0; j < contour->getVertices().size(); j++) {
+            const Vertex2D &vertex = contour->getVertices().get(j);
+            minimumX = minValue(minimumX, vertex.getX());
+            maximumX = maxValue(maximumX, vertex.getX());
+            minimumY = minValue(minimumY, vertex.getY());
+            maximumY = maxValue(maximumY, vertex.getY());
         }
     }
     const double size = maxValue(maximumX - minimumX, maximumY - minimumY);
@@ -113,22 +113,22 @@ void _FilledRegionFinder::flattenContours(const Polygon2D &input,
     int flattenedIndex = 0;
     Polygon2D &mutableInput = (Polygon2D &)(input);
 
-    for (long contourIndex = 0; contourIndex < mutableInput.loops.size();
+    for (long contourIndex = 0; contourIndex < mutableInput.getLoops().size();
          contourIndex++) {
-        _Polygon2DContour *loop = mutableInput.loops.get(contourIndex);
-        if (loop->vertices.size() <= 0) {
+        _Polygon2DContour *loop = mutableInput.getLoops().get(contourIndex);
+        if (loop->getVertices().size() <= 0) {
             continue;
         }
 
         _ContourData contour;
-        for (long vertexIndex = 0; vertexIndex < loop->vertices.size();
+        for (long vertexIndex = 0; vertexIndex < loop->getVertices().size();
              vertexIndex++) {
-            const Vertex2D &vertex = loop->vertices.get(vertexIndex);
-            contour.vertices.add(_IndexedVertex(
-                scale * vertex.x, scale * vertex.y, flattenedIndex++));
+            const Vertex2D &vertex = loop->getVertices().get(vertexIndex);
+            contour.getVertices().add(_IndexedVertex(
+                scale * vertex.getX(), scale * vertex.getY(), flattenedIndex++));
         }
-        contour.signedArea = signedArea(contour.vertices);
-        if (Cpp98Support::abs(contour.signedArea) > EPSILON) {
+        contour.setSignedArea(signedArea(contour.getVertices()));
+        if (Cpp98Support::abs(contour.getSignedArea()) > EPSILON) {
             contours.add(contour);
         }
     }
@@ -139,7 +139,7 @@ void _FilledRegionFinder::classifyContourHierarchy(ArrayList<_ContourData> &cont
     size_t i;
     for (i = 0; i < (size_t)(contours.size()); i++) {
         _ContourData &contour = contours.get(i);
-        const _IndexedVertex &probe = contour.vertices.get(0);
+        const _IndexedVertex &probe = contour.getVertices().get(0);
         double bestContainerArea = HUGE_VAL;
 
         for (size_t j = 0; j < (size_t)(contours.size()); j++) {
@@ -148,15 +148,15 @@ void _FilledRegionFinder::classifyContourHierarchy(ArrayList<_ContourData> &cont
             }
 
             _ContourData &candidate = contours.get(j);
-            const double candidateAbsArea = Cpp98Support::abs(candidate.signedArea);
-            if (candidateAbsArea <= Cpp98Support::abs(contour.signedArea) + EPSILON) {
+            const double candidateAbsArea = Cpp98Support::abs(candidate.getSignedArea());
+            if (candidateAbsArea <= Cpp98Support::abs(contour.getSignedArea()) + EPSILON) {
                 continue;
             }
 
-            if (containsPoint(candidate.vertices, probe.x, probe.y) &&
+            if (containsPoint(candidate.getVertices(), probe.getX(), probe.getY()) &&
                 candidateAbsArea < bestContainerArea) {
                 bestContainerArea = candidateAbsArea;
-                contour.parentContour = (int)(j);
+                contour.setParentContour((int)(j));
             }
         }
     }
@@ -166,9 +166,9 @@ void _FilledRegionFinder::classifyContourHierarchy(ArrayList<_ContourData> &cont
     }
 
     for (i = 0; i < (size_t)(contours.size()); i++) {
-        const int parentIndex = contours.get(i).parentContour;
+        const int parentIndex = contours.get(i).getParentContour();
         if (parentIndex >= 0) {
-            contours.get(parentIndex).childContours.add((int)(i));
+            contours.get(parentIndex).getChildContours().add((int)(i));
         }
     }
 }
@@ -176,16 +176,16 @@ void _FilledRegionFinder::classifyContourHierarchy(ArrayList<_ContourData> &cont
 int _FilledRegionFinder::computeDepth(ArrayList<_ContourData> &contours, int contourIndex)
 {
     _ContourData &contour = contours.get(contourIndex);
-    if (contour.depth >= 0) {
-        return contour.depth;
+    if (contour.getDepth() >= 0) {
+        return contour.getDepth();
     }
-    if (contour.parentContour < 0) {
-        contour.depth = 1;
+    if (contour.getParentContour() < 0) {
+        contour.setDepth(1);
     }
     else {
-        contour.depth = computeDepth(contours, contour.parentContour) + 1;
+        contour.setDepth(computeDepth(contours, contour.getParentContour()) + 1);
     }
-    return contour.depth;
+    return contour.getDepth();
 }
 
 void _FilledRegionFinder::normalizeOrientation(ArrayList<_IndexedVertex> &vertices,
@@ -224,8 +224,8 @@ BOOLEAN _FilledRegionFinder::containsPoint(const ArrayList<_IndexedVertex> &cont
             return TRUE;
         }
 
-        const BOOLEAN intersects = ((a.y > y) != (b.y > y)) &&
-            (x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x);
+        const BOOLEAN intersects = ((a.getY() > y) != (b.getY() > y)) &&
+            (x < (b.getX() - a.getX()) * (y - a.getY()) / (b.getY() - a.getY()) + a.getX());
         if (intersects) {
             inside = !inside;
         }
@@ -236,21 +236,21 @@ BOOLEAN _FilledRegionFinder::containsPoint(const ArrayList<_IndexedVertex> &cont
 BOOLEAN _FilledRegionFinder::pointOnSegment(double x, double y, const _IndexedVertex &a,
     const _IndexedVertex &b)
 {
-    const double areaTwice = (b.x - a.x) * (y - a.y) -
-        (b.y - a.y) * (x - a.x);
+    const double areaTwice = (b.getX() - a.getX()) * (y - a.getY()) -
+        (b.getY() - a.getY()) * (x - a.getX());
     if (Cpp98Support::abs(areaTwice) > EPSILON) {
         return FALSE;
     }
 
-    return x >= minValue(a.x, b.x) - EPSILON &&
-        x <= maxValue(a.x, b.x) + EPSILON &&
-        y >= minValue(a.y, b.y) - EPSILON &&
-        y <= maxValue(a.y, b.y) + EPSILON;
+    return x >= minValue(a.getX(), b.getX()) - EPSILON &&
+        x <= maxValue(a.getX(), b.getX()) + EPSILON &&
+        y >= minValue(a.getY(), b.getY()) - EPSILON &&
+        y <= maxValue(a.getY(), b.getY()) + EPSILON;
 }
 
 BOOLEAN _FilledRegionFinder::samePoint(const _IndexedVertex &a, const _IndexedVertex &b)
 {
-    return Cpp98Support::abs(a.x - b.x) <= EPSILON && Cpp98Support::abs(a.y - b.y) <= EPSILON;
+    return Cpp98Support::abs(a.getX() - b.getX()) <= EPSILON && Cpp98Support::abs(a.getY() - b.getY()) <= EPSILON;
 }
 
 double _FilledRegionFinder::signedArea(const ArrayList<_IndexedVertex> &vertices)
@@ -259,7 +259,7 @@ double _FilledRegionFinder::signedArea(const ArrayList<_IndexedVertex> &vertices
     for (size_t i = 0; i < (size_t)(vertices.size()); i++) {
         const _IndexedVertex &current = vertices.get(i);
         const _IndexedVertex &next = vertices.get((i + 1) % vertices.size());
-        area += current.x * next.y - next.x * current.y;
+        area += current.getX() * next.getY() - next.getX() * current.getY();
     }
     return area * 0.5;
 }

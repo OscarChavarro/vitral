@@ -125,18 +125,18 @@ void Classifier::appendContactLaminae(PolyhedralBoundedSolid* inSolidA,
 /** True for a face with one loop that turns only to the left. */
 BOOLEAN Classifier::isConvex(_PolyhedralBoundedSolidFace* face)
 {
-    _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(0);
+    _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(0);
     Vector3Dd normal = face->containingPlaneNormal();
     int i;
 
-    if ( face->boundariesList.size() != 1 ) {
+    if ( face->getBoundariesList().size() != 1 ) {
         return FALSE;
     }
-    for ( i = 0; i < loop->halfEdgesList.size(); i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* he = loop->halfEdgesList.get(i);
-        Vector3Dd p = he->startingVertex->position;
-        Vector3Dd previous = he->previous()->startingVertex->position;
-        Vector3Dd next = he->next()->startingVertex->position;
+    for ( i = 0; i < loop->getHalfEdgesList().size(); i++ ) {
+        _PolyhedralBoundedSolidHalfEdge* he = loop->getHalfEdgesList().get(i);
+        Vector3Dd p = he->getStartingVertex()->getPosition();
+        Vector3Dd previous = he->previous()->getStartingVertex()->getPosition();
+        Vector3Dd next = he->next()->getStartingVertex()->getPosition();
         Vector3Dd in = p.subtract(previous);
         if ( in.crossProduct(next.subtract(p)).dotProduct(normal) <
              -numericContext.bigEpsilon() * in.length() ) {
@@ -292,7 +292,7 @@ BOOLEAN Classifier::hasBoundaryPointOutside(PolyhedralBoundedSolid* solidA,
     FacePlanes planesB(solidB);
     for ( i = 0; i < solidA->getVerticesList().size(); i++ ) {
         if ( classifyPointAgainstSolid(solidB, planesB.all(),
-                 solidA->getVerticesList().get(i)->position) ==
+                 solidA->getVerticesList().get(i)->getPosition()) ==
              Geometry::OUTSIDE ) {
             return TRUE;
         }
@@ -348,25 +348,25 @@ BOOLEAN Classifier::faceInteriorWitness(_PolyhedralBoundedSolidFace* face,
     double eps = numericContext.bigEpsilon();
     BOOLEAN found = FALSE;
 
-    if ( face == 0 || face->boundariesList.size() < 1 ) {
+    if ( face == 0 || face->getBoundariesList().size() < 1 ) {
         return FALSE;
     }
     plane = face->getContainingPlane();
-    loop = face->boundariesList.get(0);
+    loop = face->getBoundariesList().get(0);
     if ( plane == 0 || loop == 0 ||
-         loop->boundaryStartHalfEdge == 0 ) {
+         loop->getBoundaryStartHalfEdge() == 0 ) {
         delete plane;
         return FALSE;
     }
-    he = loop->boundaryStartHalfEdge;
+    he = loop->getBoundaryStartHalfEdge();
     do {
         _PolyhedralBoundedSolidHalfEdge* n1 = he->next();
         if ( n1 == 0 || n1->next() == 0 ) {
             break;
         }
-        Vector3Dd c = he->startingVertex->position
-            .add(n1->startingVertex->position)
-            .add(n1->next()->startingVertex->position)
+        Vector3Dd c = he->getStartingVertex()->getPosition()
+            .add(n1->getStartingVertex()->getPosition())
+            .add(n1->next()->getStartingVertex()->getPosition())
             .multiply(1.0 / 3.0);
         if ( face->testPointInside(c, eps, plane) == Geometry::INSIDE ) {
             out = c;
@@ -374,7 +374,7 @@ BOOLEAN Classifier::faceInteriorWitness(_PolyhedralBoundedSolidFace* face,
             break;
         }
         he = n1;
-    } while ( he != loop->boundaryStartHalfEdge );
+    } while ( he != loop->getBoundaryStartHalfEdge() );
     delete plane;
     return found;
 }
@@ -394,11 +394,11 @@ BOOLEAN Classifier::coplanarFaces(_PolyhedralBoundedSolidFace* faceA,
     if ( planeA != 0 && planeB != 0 &&
          PolyhedralBoundedSolidNumericPolicy::unitVectorsParallel(
              planeA->getNormal(), planeB->getNormal(), numericContext) &&
-         faceB->boundariesList.size() >= 1 &&
-         faceB->boundariesList.get(0)->boundaryStartHalfEdge != 0 ) {
+         faceB->getBoundariesList().size() >= 1 &&
+         faceB->getBoundariesList().get(0)->getBoundaryStartHalfEdge() != 0 ) {
         coplanar = fabs(planeA->pointDistance(
-            faceB->boundariesList.get(0)->boundaryStartHalfEdge
-                ->startingVertex->position)) <= numericContext.bigEpsilon();
+            faceB->getBoundariesList().get(0)->getBoundaryStartHalfEdge()
+                ->getStartingVertex()->getPosition())) <= numericContext.bigEpsilon();
     }
     delete planeA;
     delete planeB;
@@ -446,20 +446,20 @@ void Classifier::appendFaceVerticesInsideOther(
 {
     long int i;
 
-    for ( i = 0; i < source->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = source->boundariesList.get(i);
+    for ( i = 0; i < source->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = source->getBoundariesList().get(i);
         _PolyhedralBoundedSolidHalfEdge* start;
         _PolyhedralBoundedSolidHalfEdge* he;
 
-        if ( loop == 0 || loop->boundaryStartHalfEdge == 0 ) {
+        if ( loop == 0 || loop->getBoundaryStartHalfEdge() == 0 ) {
             continue;
         }
-        start = loop->boundaryStartHalfEdge;
+        start = loop->getBoundaryStartHalfEdge();
         he = start;
         do {
-            if ( target->testPointInside(he->startingVertex->position,
+            if ( target->testPointInside(he->getStartingVertex()->getPosition(),
                      numericContext.bigEpsilon()) != Geometry::OUTSIDE ) {
-                appendUniquePoint(points, he->startingVertex->position);
+                appendUniquePoint(points, he->getStartingVertex()->getPosition());
             }
             he = he->next();
         } while ( he != 0 && he != start );
@@ -475,13 +475,13 @@ void Classifier::appendBoundaryIntersections(
     long int j;
     int dominantCoordinate = dominantCoordinateForFace(faceA);
 
-    for ( i = 0; i < faceA->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loopA = faceA->boundariesList.get(i);
+    for ( i = 0; i < faceA->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loopA = faceA->getBoundariesList().get(i);
         if ( loopA == 0 ) {
             continue;
         }
-        for ( j = 0; j < faceB->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loopB = faceB->boundariesList.get(j);
+        for ( j = 0; j < faceB->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidLoop* loopB = faceB->getBoundariesList().get(j);
             if ( loopB != 0 ) {
                 appendLoopIntersections(points, loopA, loopB,
                     dominantCoordinate);
@@ -499,13 +499,13 @@ void Classifier::appendLoopIntersections(
     long int i;
     long int j;
 
-    for ( i = 0; i < loopA->halfEdgesList.size(); i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* heA = loopA->halfEdgesList.get(i);
+    for ( i = 0; i < loopA->getHalfEdgesList().size(); i++ ) {
+        _PolyhedralBoundedSolidHalfEdge* heA = loopA->getHalfEdgesList().get(i);
         if ( heA == 0 || heA->next() == 0 ) {
             continue;
         }
-        for ( j = 0; j < loopB->halfEdgesList.size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge* heB = loopB->halfEdgesList.get(j);
+        for ( j = 0; j < loopB->getHalfEdgesList().size(); j++ ) {
+            _PolyhedralBoundedSolidHalfEdge* heB = loopB->getHalfEdgesList().get(j);
             if ( heB == 0 || heB->next() == 0 ) {
                 continue;
             }
@@ -520,13 +520,13 @@ void Classifier::appendSegmentIntersection(
     _PolyhedralBoundedSolidHalfEdge* heB,
     int dominantCoordinate)
 {
-    Vector2Dd a1 = projectPointTo2D(heA->startingVertex->position,
+    Vector2Dd a1 = projectPointTo2D(heA->getStartingVertex()->getPosition(),
         dominantCoordinate);
-    Vector2Dd a2 = projectPointTo2D(heA->next()->startingVertex->position,
+    Vector2Dd a2 = projectPointTo2D(heA->next()->getStartingVertex()->getPosition(),
         dominantCoordinate);
-    Vector2Dd b1 = projectPointTo2D(heB->startingVertex->position,
+    Vector2Dd b1 = projectPointTo2D(heB->getStartingVertex()->getPosition(),
         dominantCoordinate);
-    Vector2Dd b2 = projectPointTo2D(heB->next()->startingVertex->position,
+    Vector2Dd b2 = projectPointTo2D(heB->next()->getStartingVertex()->getPosition(),
         dominantCoordinate);
     double den;
     double t;
@@ -535,23 +535,23 @@ void Classifier::appendSegmentIntersection(
         return;
     }
 
-    Vector2Dd da(a2.x - a1.x, a2.y - a1.y);
-    Vector2Dd db(b2.x - b1.x, b2.y - b1.y);
-    Vector2Dd ba(b1.x - a1.x, b1.y - a1.y);
+    Vector2Dd da(a2.x() - a1.x(), a2.y() - a1.y());
+    Vector2Dd db(b2.x() - b1.x(), b2.y() - b1.y());
+    Vector2Dd ba(b1.x() - a1.x(), b1.y() - a1.y());
     den = cross2D(da, db);
     if ( fabs(den) <= numericContext.bigEpsilon() ) {
         return;
     }
 
     t = cross2D(ba, db) / den;
-    appendUniquePoint(points, heA->startingVertex->position.add(
-        heA->next()->startingVertex->position
-            .subtract(heA->startingVertex->position).multiply(t)));
+    appendUniquePoint(points, heA->getStartingVertex()->getPosition().add(
+        heA->next()->getStartingVertex()->getPosition()
+            .subtract(heA->getStartingVertex()->getPosition()).multiply(t)));
 }
 
 double Classifier::cross2D(const Vector2Dd& a, const Vector2Dd& b)
 {
-    return a.x*b.y - a.y*b.x;
+    return a.x()*b.y() - a.y()*b.x();
 }
 
 void Classifier::appendUniquePoint(Polygon& points, const Vector3Dd& point)
@@ -682,25 +682,25 @@ BOOLEAN Classifier::faceHasInteriorVertexOrEdgeMidpoint(
 {
     long int i;
 
-    for ( i = 0; i < source->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = source->boundariesList.get(i);
+    for ( i = 0; i < source->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = source->getBoundariesList().get(i);
         _PolyhedralBoundedSolidHalfEdge* start;
         _PolyhedralBoundedSolidHalfEdge* he;
 
-        if ( loop == 0 || loop->boundaryStartHalfEdge == 0 ) {
+        if ( loop == 0 || loop->getBoundaryStartHalfEdge() == 0 ) {
             continue;
         }
-        start = loop->boundaryStartHalfEdge;
+        start = loop->getBoundaryStartHalfEdge();
         he = start;
         do {
-            if ( target->testPointInside(he->startingVertex->position,
+            if ( target->testPointInside(he->getStartingVertex()->getPosition(),
                      numericContext.bigEpsilon()) == Geometry::INSIDE ) {
                 return TRUE;
             }
             if ( he->next() != 0 ) {
-                Vector3Dd midpoint = he->startingVertex->position.add(
-                    he->next()->startingVertex->position
-                        .subtract(he->startingVertex->position)
+                Vector3Dd midpoint = he->getStartingVertex()->getPosition().add(
+                    he->next()->getStartingVertex()->getPosition()
+                        .subtract(he->getStartingVertex()->getPosition())
                         .multiply(0.5));
                 if ( target->testPointInside(midpoint,
                          numericContext.bigEpsilon()) == Geometry::INSIDE ) {
@@ -722,13 +722,13 @@ BOOLEAN Classifier::faceBoundariesCrossProperly(
     long int j;
     int dominantCoordinate = dominantCoordinateForFace(faceA);
 
-    for ( i = 0; i < faceA->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loopA = faceA->boundariesList.get(i);
+    for ( i = 0; i < faceA->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loopA = faceA->getBoundariesList().get(i);
         if ( loopA == 0 ) {
             continue;
         }
-        for ( j = 0; j < faceB->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loopB = faceB->boundariesList.get(j);
+        for ( j = 0; j < faceB->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidLoop* loopB = faceB->getBoundariesList().get(j);
             if ( loopB != 0 &&
                  loopsCrossProperly(loopA, loopB, dominantCoordinate) ) {
                 return TRUE;
@@ -746,25 +746,25 @@ BOOLEAN Classifier::loopsCrossProperly(_PolyhedralBoundedSolidLoop* loopA,
     long int i;
     long int j;
 
-    for ( i = 0; i < loopA->halfEdgesList.size(); i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* heA = loopA->halfEdgesList.get(i);
+    for ( i = 0; i < loopA->getHalfEdgesList().size(); i++ ) {
+        _PolyhedralBoundedSolidHalfEdge* heA = loopA->getHalfEdgesList().get(i);
         if ( heA == 0 || heA->next() == 0 ) {
             continue;
         }
-        Vector2Dd a1 = projectPointTo2D(heA->startingVertex->position,
+        Vector2Dd a1 = projectPointTo2D(heA->getStartingVertex()->getPosition(),
             dominantCoordinate);
-        Vector2Dd a2 = projectPointTo2D(heA->next()->startingVertex->position,
+        Vector2Dd a2 = projectPointTo2D(heA->next()->getStartingVertex()->getPosition(),
             dominantCoordinate);
 
-        for ( j = 0; j < loopB->halfEdgesList.size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge* heB = loopB->halfEdgesList.get(j);
+        for ( j = 0; j < loopB->getHalfEdgesList().size(); j++ ) {
+            _PolyhedralBoundedSolidHalfEdge* heB = loopB->getHalfEdgesList().get(j);
             if ( heB == 0 || heB->next() == 0 ) {
                 continue;
             }
-            Vector2Dd b1 = projectPointTo2D(heB->startingVertex->position,
+            Vector2Dd b1 = projectPointTo2D(heB->getStartingVertex()->getPosition(),
                 dominantCoordinate);
             Vector2Dd b2 = projectPointTo2D(
-                heB->next()->startingVertex->position, dominantCoordinate);
+                heB->next()->getStartingVertex()->getPosition(), dominantCoordinate);
             if ( segmentsCrossProperly2D(a1, a2, b1, b2) ) {
                 return TRUE;
             }
@@ -806,7 +806,7 @@ Vector2Dd Classifier::projectPointTo2D(const Vector3Dd& in,
 double Classifier::orientation2D(const Vector2Dd& a, const Vector2Dd& b,
     const Vector2Dd& c)
 {
-    return (b.x-a.x)*(c.y-a.y) - (b.y-a.y)*(c.x-a.x);
+    return (b.x()-a.x())*(c.y()-a.y()) - (b.y()-a.y())*(c.x()-a.x());
 }
 
 BOOLEAN Classifier::segmentsCrossProperly2D(const Vector2Dd& a1,

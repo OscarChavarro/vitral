@@ -51,7 +51,7 @@ PowerAccumulator::apply(
     }
 
     const ColorRgb *source =
-        galerkinState->galerkinIterationMethod == GAUSS_SEIDEL ||
+        galerkinState->getGalerkinIterationMethod() == GAUSS_SEIDEL ||
         galerkinState->isJacobi()
         ? &galerkinElement->getRadiance()[0]
         : &galerkinElement->getUnShotRadiance()[0];

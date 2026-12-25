@@ -21,18 +21,18 @@ int main(int argc, char** argv)
     fprintf(file, "VITRAL_BREP 1\n%ld %ld\n", vertices.size(), faces.size());
     for (long i = 0; i < vertices.size(); ++i) {
         _PolyhedralBoundedSolidVertex* v = vertices.get(i);
-        fprintf(file, "%d %.17g %.17g %.17g\n", v->id,
-                v->position.x(), v->position.y(), v->position.z());
+        fprintf(file, "%d %.17g %.17g %.17g\n", v->getId(),
+                v->getPosition().x(), v->getPosition().y(), v->getPosition().z());
     }
     for (long f = 0; f < faces.size(); ++f) {
         _PolyhedralBoundedSolidFace* face = faces.get(f);
-        fprintf(file, "%d %ld\n", face->id, face->boundariesList.size());
-        for (long l = 0; l < face->boundariesList.size(); ++l) {
-            _PolyhedralBoundedSolidLoop* loop = face->boundariesList[l];
-            fprintf(file, "%ld", loop->halfEdgesList.size());
-            _PolyhedralBoundedSolidHalfEdge* edge = loop->boundaryStartHalfEdge;
-            for (long h = 0; h < loop->halfEdgesList.size(); ++h) {
-                fprintf(file, " %d", edge->startingVertex->id);
+        fprintf(file, "%d %ld\n", face->getId(), face->getBoundariesList().size());
+        for (long l = 0; l < face->getBoundariesList().size(); ++l) {
+            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList()[l];
+            fprintf(file, "%ld", loop->getHalfEdgesList().size());
+            _PolyhedralBoundedSolidHalfEdge* edge = loop->getBoundaryStartHalfEdge();
+            for (long h = 0; h < loop->getHalfEdgesList().size(); ++h) {
+                fprintf(file, " %d", edge->getStartingVertex()->getId());
                 edge = edge->next();
             }
             fputc('\n', file);

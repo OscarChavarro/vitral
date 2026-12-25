@@ -207,14 +207,14 @@ TEST(GridSpatialIndexTest, ConcurrentQueriesEqualSequentialOnes)
     }
     SpatialIndexTestWorker workers[NUMBER_OF_WORKERS];
     for ( int w = 0; w < NUMBER_OF_WORKERS; w++ ) {
-        workers[w].index = &grid;
-        workers[w].scene = &scene;
-        workers[w].origins = &origins;
-        workers[w].directions = &directions;
-        workers[w].answers = &concurrent;
-        workers[w].worker = w;
-        workers[w].numberOfWorkers = NUMBER_OF_WORKERS;
-        workers[w].alternate = TRUE;
+        workers[w].setIndex(&grid);
+        workers[w].setScene(&scene);
+        workers[w].setOrigins(&origins);
+        workers[w].setDirections(&directions);
+        workers[w].setAnswers(&concurrent);
+        workers[w].setWorker(w);
+        workers[w].setNumberOfWorkers(NUMBER_OF_WORKERS);
+        workers[w].setAlternate(TRUE);
     }
 
     // Action

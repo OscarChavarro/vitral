@@ -39,23 +39,23 @@ TEST(SolidBoundaryTessellatorTest, SphereMeshIsClosedOutwardAndOnTheSurface) {
     EXPECT_EQ(2, TessellationMeshCheck::eulerCharacteristic(*mesh));
     EXPECT_NEAR(4.0*M_PI/3.0, TessellationMeshCheck::enclosedVolume(*mesh), 0.03*4.0*M_PI/3.0);
     EXPECT_NEAR(4.0*M_PI, TessellationMeshCheck::area(*mesh), 0.05*4.0*M_PI);
-    EXPECT_EQ(0, report.midpointCrossings);
-    EXPECT_EQ(0, report.regionCrossings);
-    EXPECT_EQ(0, report.pointClassifiedLines);
-    EXPECT_EQ(report.triangles, mesh->getNumTriangles());
-    EXPECT_EQ(report.boundaryVertices + report.cellVertices, mesh->getNumVertices());
-    EXPECT_GT(report.boundaryVertices, 0.95*mesh->getNumVertices());
+    EXPECT_EQ(0, report.getMidpointCrossings());
+    EXPECT_EQ(0, report.getRegionCrossings());
+    EXPECT_EQ(0, report.getPointClassifiedLines());
+    EXPECT_EQ(report.getTriangles(), mesh->getNumTriangles());
+    EXPECT_EQ(report.getBoundaryVertices() + report.getCellVertices(), mesh->getNumVertices());
+    EXPECT_GT(report.getBoundaryVertices(), 0.95*mesh->getNumVertices());
     const ArrayList<double>& normals = mesh->getVertexNormals();
     int onSurface = 0;
     for (int v = 0; v < mesh->getNumVertices(); v++) {
         const Vector3Dd p = TessellationMeshCheck::vertex(*mesh, v).subtract(ball.getPosition());
-        EXPECT_NEAR(1.0, p.length(), report.cellSize);
+        EXPECT_NEAR(1.0, p.length(), report.getCellSize());
         if (fabs(p.length() - 1.0) < 1e-9) onSurface++;
         // Vertex normals are the sphere's outward normals.
         const Vector3Dd n(normals.get(v*3), normals.get(v*3 + 1), normals.get(v*3 + 2));
         EXPECT_GT(n.dotProduct(p.normalized()), 0.9);
     }
-    EXPECT_EQ(report.boundaryVertices, onSurface);
+    EXPECT_EQ(report.getBoundaryVertices(), onSurface);
     delete mesh;
 }
 
@@ -84,8 +84,8 @@ TEST(SolidBoundaryTessellatorTest, CsgDifferenceKeepsTheCavity) {
         EXPECT_EQ(4, TessellationMeshCheck::eulerCharacteristic(*mesh));
         const double expected = 8.0 - 4.0*M_PI*0.216/3.0;
         EXPECT_NEAR(expected, TessellationMeshCheck::enclosedVolume(*mesh), 0.04*expected);
-        EXPECT_EQ(0, report.regionCrossings);
-        EXPECT_GT(report.exactCrossings, 0);
+        EXPECT_EQ(0, report.getRegionCrossings());
+        EXPECT_GT(report.getExactCrossings(), 0);
         delete mesh;
     }
 }
@@ -111,7 +111,7 @@ TEST(SolidBoundaryTessellatorTest, MergedBlobIsOneShell) {
     EXPECT_TRUE(TessellationMeshCheck::isClosedAndOriented(*mesh));
     EXPECT_EQ(2, TessellationMeshCheck::eulerCharacteristic(*mesh));
     EXPECT_GT(TessellationMeshCheck::enclosedVolume(*mesh), 0);
-    EXPECT_EQ(0, report.regionCrossings);
+    EXPECT_EQ(0, report.getRegionCrossings());
     for (int v = 0; v < mesh->getNumVertices(); v++) {
         const Vector3Dd p = TessellationMeshCheck::vertex(*mesh, v);
         // Every vertex is within a cell of the threshold surface.
@@ -136,8 +136,8 @@ TEST(SolidBoundaryTessellatorTest, RegionClosesASolidThatLeavesIt) {
     ASSERT_NE(NULL, mesh);
     EXPECT_TRUE(TessellationMeshCheck::isClosedAndOriented(*mesh));
     EXPECT_NEAR(8.0, TessellationMeshCheck::enclosedVolume(*mesh), 1e-9);
-    EXPECT_GT(report.regionCrossings, 0);
-    EXPECT_EQ(0, report.exactCrossings);
+    EXPECT_GT(report.getRegionCrossings(), 0);
+    EXPECT_EQ(0, report.getExactCrossings());
     delete mesh;
 }
 

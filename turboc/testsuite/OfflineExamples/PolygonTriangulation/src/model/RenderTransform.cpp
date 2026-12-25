@@ -27,14 +27,14 @@ RenderTransform::compute(const Polygon2D& polygon, const PolygonModel& model)
     double maxX = -Double::MAX_VALUE;
     double maxY = -Double::MAX_VALUE;
 
-    for (long int i = 0; i < polygon.loops.size(); ++i) {
-        const _Polygon2DContour* contour = polygon.loops.get(i);
-        for (long int j = 0; j < contour->vertices.size(); ++j) {
-            const Vertex2D& vertex = contour->vertices.get(j);
-            minX = Math::min(minX, vertex.x);
-            minY = Math::min(minY, vertex.y);
-            maxX = Math::max(maxX, vertex.x);
-            maxY = Math::max(maxY, vertex.y);
+    for (long int i = 0; i < polygon.getLoops().size(); ++i) {
+        const _Polygon2DContour* contour = polygon.getLoops().get(i);
+        for (long int j = 0; j < contour->getVertices().size(); ++j) {
+            const Vertex2D& vertex = contour->getVertices().get(j);
+            minX = Math::min(minX, vertex.getX());
+            minY = Math::min(minY, vertex.getY());
+            maxX = Math::max(maxX, vertex.getX());
+            maxY = Math::max(maxY, vertex.getY());
         }
     }
     const TriangulationConstraints& constraints = model.getConstraints();
@@ -42,10 +42,10 @@ RenderTransform::compute(const Polygon2D& polygon, const PolygonModel& model)
         const Vector2Dd& point = k < 2 * constraints.getSegmentCount() ?
             constraints.getSegmentVertex(k / 2, k % 2) :
             constraints.getPoint(k - 2 * constraints.getSegmentCount());
-        minX = Math::min(minX, point.x);
-        minY = Math::min(minY, point.y);
-        maxX = Math::max(maxX, point.x);
-        maxY = Math::max(maxY, point.y);
+        minX = Math::min(minX, point.x());
+        minY = Math::min(minY, point.y());
+        maxX = Math::max(maxX, point.x());
+        maxY = Math::max(maxY, point.y());
     }
 
     const double polygonWidth = maxX - minX;

@@ -127,7 +127,7 @@ BOOLEAN _ReaderPlyHeader::read(InputStream& input, _ReaderPlyHeader* header, Str
             if ( !plyProperty(tokens, line, &property, problem) ) {
                 return FALSE;
             }
-            header->elements.get(header->elements.size() - 1).properties.add(property);
+            header->elements.get(header->elements.size() - 1).getProperties().add(property);
         }
         // comment, obj_info and properties before any element are ignored
     }

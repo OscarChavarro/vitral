@@ -100,12 +100,12 @@ static ArrayList<Vector3Dd> collectTriangles(PolyhedralBoundedSolid* solid)
     for (long int f = 0; f < faces.size(); f++) {
         _PolyhedralBoundedSolidFace* face = faces.get(f);
 
-        if (face == NULL || face->boundariesList.size() < 1) {
+        if (face == NULL || face->getBoundariesList().size() < 1) {
             continue;
         }
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(0);
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(0);
         _PolyhedralBoundedSolidHalfEdge* start =
-            loop != NULL ? loop->boundaryStartHalfEdge : NULL;
+            loop != NULL ? loop->getBoundaryStartHalfEdge() : NULL;
         ArrayList<Vector3Dd> polygon;
 
         if (start == NULL) {
@@ -113,7 +113,7 @@ static ArrayList<Vector3Dd> collectTriangles(PolyhedralBoundedSolid* solid)
         }
         _PolyhedralBoundedSolidHalfEdge* he = start;
         do {
-            polygon.add(he->startingVertex->position);
+            polygon.add(he->getStartingVertex()->getPosition());
             he = he->next();
         } while (he != start && he != NULL);
 

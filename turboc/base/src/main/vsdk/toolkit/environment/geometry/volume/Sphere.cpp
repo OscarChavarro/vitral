@@ -91,7 +91,7 @@ Sphere::fillSurfaceDetail(const Ray& inRay, double inT, RayHit* outData) const {
         inRay.getOrigin().z() + inT * inRay.getDirection().z());
 
     if (outData->needsPoint()) {
-        outData->point = point;
+        outData->setPoint(point);
         if (Double::isFinite(point.x()) && Double::isFinite(point.y()) && Double::isFinite(point.z()))
             outData->markDetailAvailable(RayHit::DETAIL_POINT);
     }
@@ -106,7 +106,7 @@ Sphere::fillSurfaceDetail(const Ray& inRay, double inT, RayHit* outData) const {
         else
             normal = point.normalized();
         if (outData->needsNormal()) {
-            outData->normal = normal;
+            outData->setNormal(normal);
             const double normalSquared = normal.dotProduct(normal);
             if (Double::isFinite(normalSquared) && normalSquared > 0 &&
                 Double::isFinite(normal.x()) && Double::isFinite(normal.y()) && Double::isFinite(normal.z()))
@@ -144,17 +144,17 @@ Sphere::fillSurfaceDetail(const Ray& inRay, double inT, RayHit* outData) const {
     }
 
     if (outData->needsTextureCoordinates()) {
-        outData->u = ((theta + M_PI / 2) / (2 * M_PI));
-        outData->v = 1 - (phi / M_PI);
-        if (Double::isFinite(outData->u) && Double::isFinite(outData->v))
+        outData->setU(((theta + M_PI / 2) / (2 * M_PI)));
+        outData->setV(1 - (phi / M_PI));
+        if (Double::isFinite(outData->getU()) && Double::isFinite(outData->getV()))
             outData->markDetailAvailable(RayHit::DETAIL_UV);
     }
     if (outData->needsTangent()) {
-        outData->tangent = Vector3Dd(
+        outData->setTangent(Vector3Dd(
             sin(theta - M_PI / 2),
             -cos(theta - M_PI / 2),
-            0);
-        if (Double::isFinite(outData->tangent.x()) && Double::isFinite(outData->tangent.y()))
+            0));
+        if (Double::isFinite(outData->getTangent().x()) && Double::isFinite(outData->getTangent().y()))
             outData->markDetailAvailable(RayHit::DETAIL_TANGENT);
     }
 }
@@ -396,21 +396,21 @@ int Sphere::intersectionRoots(const Vector3Dd& p, const Vector3Dd& d,
     double radius, const RayCrossingQuery& query, double& nearT, double& farT)
 {
     const double lengthSquared = d.dotProduct(d);
-    if (!(lengthSquared > 0.0) || query.minT > query.maxT) return 0;
+    if (!(lengthSquared > 0.0) || query.getMinT() > query.getMaxT()) return 0;
     const double directionLength = sqrt(lengthSquared);
     const Vector3Dd unitDirection = d.multiply(1.0 / directionLength);
     const double radiusSquared = radius * radius;
     const double ocSquared = p.dotProduct(p);
     const BOOLEAN inside = ocSquared < radiusSquared;
     const double closest = -p.dotProduct(unitDirection);
-    if (!inside && closest < query.minimumExteriorApproach) return 0;
+    if (!inside && closest < query.getMinimumExteriorApproach()) return 0;
     const double chordSquared = radiusSquared - ocSquared + closest * closest;
-    if (chordSquared < query.minimumChordSquared) return 0;
+    if (chordSquared < query.getMinimumChordSquared()) return 0;
     const double halfChord = sqrt(chordSquared);
     farT = (closest + halfChord) / directionLength;
     nearT = (closest - halfChord) / directionLength;
-    const BOOLEAN nearValid = nearT >= query.minT && nearT <= query.maxT;
-    const BOOLEAN farValid = farT >= query.minT && farT <= query.maxT;
+    const BOOLEAN nearValid = nearT >= query.getMinT() && nearT <= query.getMaxT();
+    const BOOLEAN farValid = farT >= query.getMinT() && farT <= query.getMaxT();
     if (!nearValid && !farValid) return 0;
     if (!nearValid) nearT = farT;
     if (!farValid) farT = nearT;
@@ -446,8 +446,8 @@ RaySolidQueryStatus::Value Sphere::classifyRay(const Ray& ray,
     const double infinity = Double::POSITIVE_INFINITY;
     // Surface compatibility cutoffs may discard genuine boundaries and cannot
     // define a solid classification. Applications apply those to surface queries.
-    if (Double::isNaN(query.minT) || Double::isNaN(query.maxT) || query.minT >= query.maxT ||
-        query.minimumChordSquared != 0.0 || query.minimumExteriorApproach != -infinity ||
+    if (Double::isNaN(query.getMinT()) || Double::isNaN(query.getMaxT()) || query.getMinT() >= query.getMaxT() ||
+        query.getMinimumChordSquared() != 0.0 || query.getMinimumExteriorApproach() != -infinity ||
         !Double::isFinite(radius) || radius <= 0.0 ||
         !Double::isFinite(origin.x()) || !Double::isFinite(origin.y()) || !Double::isFinite(origin.z()) ||
         !Double::isFinite(direction.x()) || !Double::isFinite(direction.y()) || !Double::isFinite(direction.z()) ||
@@ -472,21 +472,21 @@ RaySolidQueryStatus::Value Sphere::classifyRay(const Ray& ray,
         return RaySolidQueryStatus::Indeterminate;
     }
     if (count < 2) {
-        if (!result.insideSegments.add(FALSE)) {
+        if (!result.getInsideSegments().add(FALSE)) {
             result.clear(); return RaySolidQueryStatus::Indeterminate;
         }
         return RaySolidQueryStatus::Supported; // Miss or point tangency (IN/OUT).
     }
-    if (!result.insideSegments.add(query.minT > nearT && query.minT <= farT)) {
+    if (!result.getInsideSegments().add(query.getMinT() > nearT && query.getMinT() <= farT)) {
         result.clear(); return RaySolidQueryStatus::Indeterminate;
     }
-    if (nearT >= query.minT && nearT <= query.maxT) {
-        if (!result.boundaries.add(RaySolidBoundary(nearT, this)) || !result.insideSegments.add(TRUE)) {
+    if (nearT >= query.getMinT() && nearT <= query.getMaxT()) {
+        if (!result.getBoundaries().add(RaySolidBoundary(nearT, this)) || !result.getInsideSegments().add(TRUE)) {
             result.clear(); return RaySolidQueryStatus::Indeterminate;
         }
     }
-    if (farT >= query.minT && farT <= query.maxT) {
-        if (!result.boundaries.add(RaySolidBoundary(farT, this)) || !result.insideSegments.add(FALSE)) {
+    if (farT >= query.getMinT() && farT <= query.getMaxT()) {
+        if (!result.getBoundaries().add(RaySolidBoundary(farT, this)) || !result.getInsideSegments().add(FALSE)) {
             result.clear(); return RaySolidQueryStatus::Indeterminate;
         }
     }
@@ -507,9 +507,9 @@ BOOLEAN Sphere::validateSurfaceQuery(const Ray& ray, const RayCrossingQuery& que
 {
     const Vector3Dd& p = ray.getOrigin();
     const Vector3Dd& d = ray.getDirection();
-    if (Double::isNaN(query.minT) || Double::isNaN(query.maxT) ||
-        query.minT > query.maxT || !Double::isFinite(query.minimumChordSquared) ||
-        query.minimumChordSquared < 0 || Double::isNaN(query.minimumExteriorApproach) ||
+    if (Double::isNaN(query.getMinT()) || Double::isNaN(query.getMaxT()) ||
+        query.getMinT() > query.getMaxT() || !Double::isFinite(query.getMinimumChordSquared()) ||
+        query.getMinimumChordSquared() < 0 || Double::isNaN(query.getMinimumExteriorApproach()) ||
         !Double::isFinite(radius) || radius <= 0 ||
         !Double::isFinite(p.x()) || !Double::isFinite(p.y()) || !Double::isFinite(p.z()) ||
         !Double::isFinite(d.x()) || !Double::isFinite(d.y()) || !Double::isFinite(d.z()) ||

@@ -27,24 +27,24 @@ TEST(RaySolidClassificationTest, NonunitRayAndClippedInterior) {
 
     // Assert
     EXPECT_EQ(RaySolidQueryStatus::Supported, status);
-    ASSERT_EQ(2u, result.boundaries.size());
-    EXPECT_DOUBLE_EQ(1, result.boundaries.get(0).t);
-    EXPECT_DOUBLE_EQ(2, result.boundaries.get(1).t);
-    EXPECT_EQ(&sphere, result.boundaries.get(0).geometry);
-    EXPECT_FALSE(result.boundaries.get(0).normalReversed);
-    ASSERT_EQ(3L, result.insideSegments.size());
-    EXPECT_EQ(FALSE, result.insideSegments.get(0));
-    EXPECT_EQ(TRUE, result.insideSegments.get(1));
-    EXPECT_EQ(FALSE, result.insideSegments.get(2));
+    ASSERT_EQ(2u, result.getBoundaries().size());
+    EXPECT_DOUBLE_EQ(1, result.getBoundaries().get(0).getT());
+    EXPECT_DOUBLE_EQ(2, result.getBoundaries().get(1).getT());
+    EXPECT_EQ(&sphere, result.getBoundaries().get(0).getGeometry());
+    EXPECT_FALSE(result.getBoundaries().get(0).isNormalReversed());
+    ASSERT_EQ(3L, result.getInsideSegments().size());
+    EXPECT_EQ(FALSE, result.getInsideSegments().get(0));
+    EXPECT_EQ(TRUE, result.getInsideSegments().get(1));
+    EXPECT_EQ(FALSE, result.getInsideSegments().get(2));
 
     // Action
     const RaySolidQueryStatus::Value clippedStatus = sphere.classifyRay(ray, RayCrossingQuery(1.25,1.75), result);
 
     // Assert
     EXPECT_EQ(RaySolidQueryStatus::Supported, clippedStatus);
-    EXPECT_TRUE(result.boundaries.isEmpty());
-    ASSERT_EQ(1L, result.insideSegments.size());
-    EXPECT_EQ(TRUE, result.insideSegments.get(0));
+    EXPECT_TRUE(result.getBoundaries().isEmpty());
+    ASSERT_EQ(1L, result.getInsideSegments().size());
+    EXPECT_EQ(TRUE, result.getInsideSegments().get(0));
 }
 
 TEST(RaySolidClassificationTest, InteriorStartAndEndpointLimitingStates) {
@@ -58,32 +58,32 @@ TEST(RaySolidClassificationTest, InteriorStartAndEndpointLimitingStates) {
     sphere.classifyRay(ray, RayCrossingQuery(0,2), result);
 
     // Assert
-    ASSERT_EQ(1u, result.boundaries.size());
-    EXPECT_DOUBLE_EQ(0.5, result.boundaries.get(0).t);
-    ASSERT_EQ(2L, result.insideSegments.size());
-    EXPECT_EQ(TRUE, result.insideSegments.get(0));
-    EXPECT_EQ(FALSE, result.insideSegments.get(1));
+    ASSERT_EQ(1u, result.getBoundaries().size());
+    EXPECT_DOUBLE_EQ(0.5, result.getBoundaries().get(0).getT());
+    ASSERT_EQ(2L, result.getInsideSegments().size());
+    EXPECT_EQ(TRUE, result.getInsideSegments().get(0));
+    EXPECT_EQ(FALSE, result.getInsideSegments().get(1));
 
     // Action
     ray.setOrigin(Vector3Dd(-3,0,0));
     sphere.classifyRay(ray, RayCrossingQuery(1,2), result);
 
     // Assert
-    EXPECT_EQ(2u, result.boundaries.size());
-    ASSERT_EQ(3L, result.insideSegments.size());
-    EXPECT_EQ(FALSE, result.insideSegments.get(0));
-    EXPECT_EQ(TRUE, result.insideSegments.get(1));
-    EXPECT_EQ(FALSE, result.insideSegments.get(2));
+    EXPECT_EQ(2u, result.getBoundaries().size());
+    ASSERT_EQ(3L, result.getInsideSegments().size());
+    EXPECT_EQ(FALSE, result.getInsideSegments().get(0));
+    EXPECT_EQ(TRUE, result.getInsideSegments().get(1));
+    EXPECT_EQ(FALSE, result.getInsideSegments().get(2));
 
     // Action
     sphere.classifyRay(ray, RayCrossingQuery(2,3), result);
 
     // Assert
-    ASSERT_EQ(1u, result.boundaries.size());
-    EXPECT_DOUBLE_EQ(2, result.boundaries.get(0).t);
-    ASSERT_EQ(2L, result.insideSegments.size());
-    EXPECT_EQ(TRUE, result.insideSegments.get(0));
-    EXPECT_EQ(FALSE, result.insideSegments.get(1));
+    ASSERT_EQ(1u, result.getBoundaries().size());
+    EXPECT_DOUBLE_EQ(2, result.getBoundaries().get(0).getT());
+    ASSERT_EQ(2L, result.getInsideSegments().size());
+    EXPECT_EQ(TRUE, result.getInsideSegments().get(0));
+    EXPECT_EQ(FALSE, result.getInsideSegments().get(1));
 }
 
 TEST(RaySolidClassificationTest, TangencyIsASurfaceEventButNotAnInterior) {
@@ -101,9 +101,9 @@ TEST(RaySolidClassificationTest, TangencyIsASurfaceEventButNotAnInterior) {
     ASSERT_EQ(1u, crossings.roots.size());
     EXPECT_EQ(RayCrossingKind::Tangent, crossings.kinds.get(0));
     EXPECT_EQ(RaySolidQueryStatus::Supported, status);
-    EXPECT_TRUE(result.boundaries.isEmpty());
-    ASSERT_EQ(1L, result.insideSegments.size());
-    EXPECT_EQ(FALSE, result.insideSegments.get(0));
+    EXPECT_TRUE(result.getBoundaries().isEmpty());
+    ASSERT_EQ(1L, result.getInsideSegments().size());
+    EXPECT_EQ(FALSE, result.getInsideSegments().get(0));
 }
 
 TEST(RaySolidClassificationTest, MissAndUnboundedInterval) {
@@ -116,9 +116,9 @@ TEST(RaySolidClassificationTest, MissAndUnboundedInterval) {
     sphere.classifyRay(ray, RayCrossingQuery(0,4), result);
 
     // Assert
-    EXPECT_TRUE(result.boundaries.isEmpty());
-    ASSERT_EQ(1L, result.insideSegments.size());
-    EXPECT_EQ(FALSE, result.insideSegments.get(0));
+    EXPECT_TRUE(result.getBoundaries().isEmpty());
+    ASSERT_EQ(1L, result.getInsideSegments().size());
+    EXPECT_EQ(FALSE, result.getInsideSegments().get(0));
 
     // Action
     ray.setOrigin(Vector3Dd(-3,0,0));
@@ -126,13 +126,13 @@ TEST(RaySolidClassificationTest, MissAndUnboundedInterval) {
     sphere.classifyRay(ray, RayCrossingQuery(-inf,inf), result);
 
     // Assert
-    ASSERT_EQ(2u, result.boundaries.size());
-    EXPECT_DOUBLE_EQ(2, result.boundaries.get(0).t);
-    EXPECT_DOUBLE_EQ(4, result.boundaries.get(1).t);
-    ASSERT_EQ(3L, result.insideSegments.size());
-    EXPECT_EQ(FALSE, result.insideSegments.get(0));
-    EXPECT_EQ(TRUE, result.insideSegments.get(1));
-    EXPECT_EQ(FALSE, result.insideSegments.get(2));
+    ASSERT_EQ(2u, result.getBoundaries().size());
+    EXPECT_DOUBLE_EQ(2, result.getBoundaries().get(0).getT());
+    EXPECT_DOUBLE_EQ(4, result.getBoundaries().get(1).getT());
+    ASSERT_EQ(3L, result.getInsideSegments().size());
+    EXPECT_EQ(FALSE, result.getInsideSegments().get(0));
+    EXPECT_EQ(TRUE, result.getInsideSegments().get(1));
+    EXPECT_EQ(FALSE, result.getInsideSegments().get(2));
 }
 
 TEST(RaySolidClassificationTest, InvalidUnsupportedAndIndeterminateClearReusedResult) {
@@ -152,8 +152,8 @@ TEST(RaySolidClassificationTest, InvalidUnsupportedAndIndeterminateClearReusedRe
 
     // Assert
     EXPECT_EQ(RaySolidQueryStatus::Unsupported, unsupportedStatus);
-    EXPECT_TRUE(result.boundaries.isEmpty());
-    EXPECT_TRUE(result.insideSegments.isEmpty());
+    EXPECT_TRUE(result.getBoundaries().isEmpty());
+    EXPECT_TRUE(result.getInsideSegments().isEmpty());
     for (q = 0; q < 5; q++) {
         const RayCrossingQuery& query = invalidQueries[q];
         sphere.classifyRay(ray, RayCrossingQuery(0,4), result);
@@ -163,8 +163,8 @@ TEST(RaySolidClassificationTest, InvalidUnsupportedAndIndeterminateClearReusedRe
 
         // Assert
         EXPECT_EQ(RaySolidQueryStatus::InvalidInput, invalidStatus);
-        EXPECT_TRUE(result.boundaries.isEmpty());
-        EXPECT_TRUE(result.insideSegments.isEmpty());
+        EXPECT_TRUE(result.getBoundaries().isEmpty());
+        EXPECT_TRUE(result.getInsideSegments().isEmpty());
     }
 
     // Action
@@ -180,7 +180,7 @@ TEST(RaySolidClassificationTest, InvalidUnsupportedAndIndeterminateClearReusedRe
 
     // Assert
     EXPECT_EQ(RaySolidQueryStatus::Indeterminate, overflowed);
-    EXPECT_TRUE(result.insideSegments.isEmpty());
+    EXPECT_TRUE(result.getInsideSegments().isEmpty());
 }
 
 TEST(RaySolidClassificationTest, UnrepresentableRadiusIsNotReportedAsEmpty) {
@@ -194,8 +194,8 @@ TEST(RaySolidClassificationTest, UnrepresentableRadiusIsNotReportedAsEmpty) {
 
     // Assert
     EXPECT_EQ(RaySolidQueryStatus::Indeterminate, status);
-    EXPECT_TRUE(result.boundaries.isEmpty());
-    EXPECT_TRUE(result.insideSegments.isEmpty());
+    EXPECT_TRUE(result.getBoundaries().isEmpty());
+    EXPECT_TRUE(result.getInsideSegments().isEmpty());
 }
 
 TEST(RaySolidClassificationTest, NativeListsRetainCapacityAndCopiesAreIndependent) {
@@ -204,9 +204,9 @@ TEST(RaySolidClassificationTest, NativeListsRetainCapacityAndCopiesAreIndependen
     Ray ray(Vector3Dd(-3,0,0), Vector3Dd(1,0,0));
     RaySolidClassification result;
     sphere.classifyRay(ray, RayCrossingQuery(0,5), result);
-    ASSERT_EQ(2L, result.boundaries.size());
-    RaySolidBoundary* boundaryStorage = ArrayListStorage<RaySolidBoundary>::data(result.boundaries);
-    BOOLEAN* segmentStorage = ArrayListStorage<BOOLEAN>::data(result.insideSegments);
+    ASSERT_EQ(2L, result.getBoundaries().size());
+    RaySolidBoundary* boundaryStorage = ArrayListStorage<RaySolidBoundary>::data(result.getBoundaries());
+    BOOLEAN* segmentStorage = ArrayListStorage<BOOLEAN>::data(result.getInsideSegments());
 
     // Action
     RaySolidClassification copied(result);
@@ -215,27 +215,27 @@ TEST(RaySolidClassificationTest, NativeListsRetainCapacityAndCopiesAreIndependen
     sphere.classifyRay(ray, RayCrossingQuery(2.5,3.5), result);
 
     // Assert
-    EXPECT_TRUE(result.boundaries.isEmpty());
-    EXPECT_EQ(segmentStorage, ArrayListStorage<BOOLEAN>::data(result.insideSegments));
-    ASSERT_EQ(2L, copied.boundaries.size());
-    ASSERT_EQ(2L, assigned.boundaries.size());
+    EXPECT_TRUE(result.getBoundaries().isEmpty());
+    EXPECT_EQ(segmentStorage, ArrayListStorage<BOOLEAN>::data(result.getInsideSegments()));
+    ASSERT_EQ(2L, copied.getBoundaries().size());
+    ASSERT_EQ(2L, assigned.getBoundaries().size());
 
     // Action
-    copied.boundaries.get(0).t = 99;
+    copied.getBoundaries().get(0).setT(99);
 
     // Assert
-    EXPECT_DOUBLE_EQ(2, assigned.boundaries.get(0).t);
-    EXPECT_EQ(3L, copied.insideSegments.size());
-    EXPECT_EQ(1L, result.insideSegments.size());
-    EXPECT_TRUE(result.insideSegments.get(0));
+    EXPECT_DOUBLE_EQ(2, assigned.getBoundaries().get(0).getT());
+    EXPECT_EQ(3L, copied.getInsideSegments().size());
+    EXPECT_EQ(1L, result.getInsideSegments().size());
+    EXPECT_TRUE(result.getInsideSegments().get(0));
 
     // Action
     // The emptied list kept its storage: refilling it does not reallocate
     sphere.classifyRay(ray, RayCrossingQuery(0,5), result);
 
     // Assert
-    ASSERT_EQ(2L, result.boundaries.size());
-    EXPECT_EQ(boundaryStorage, ArrayListStorage<RaySolidBoundary>::data(result.boundaries));
+    ASSERT_EQ(2L, result.getBoundaries().size());
+    EXPECT_EQ(boundaryStorage, ArrayListStorage<RaySolidBoundary>::data(result.getBoundaries()));
 }
 
 TEST(RaySolidClassificationTest, JavaDoubleClassifiesSpecialValues) {

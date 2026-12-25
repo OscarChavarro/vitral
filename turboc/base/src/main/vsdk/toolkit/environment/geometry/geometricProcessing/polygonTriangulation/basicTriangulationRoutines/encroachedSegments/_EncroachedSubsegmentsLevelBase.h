@@ -51,7 +51,7 @@ public:
 
   BOOLEAN operator()(const ConstrainedEdge& ce)
   {
-    return triangulation->isEdge(ce.first, ce.second, face,edgeIndex) &&
+    return triangulation->isEdge(ce.getFirst(), ce.getSecond(), face,edgeIndex) &&
       face->isConstrained(edgeIndex);
   }
 
@@ -191,11 +191,21 @@ public:
    * `_EncroachedSubsegmentsLevelVisitor` stores it here, because the visitors are copied.
    */
   class SplitSubsegment {
-  public:
+  private:
     VertexHandle startVertex, endVertex;
-    BOOLEAN isLeftInDomain, isRightInDomain;
+    BOOLEAN leftInDomain, rightInDomain;
 
-    SplitSubsegment() : startVertex(NULL), endVertex(NULL), isLeftInDomain(FALSE), isRightInDomain(FALSE) {}
+  public:
+    SplitSubsegment() : startVertex(NULL), endVertex(NULL), leftInDomain(FALSE), rightInDomain(FALSE) {}
+
+    const VertexHandle &getStartVertex() const { return startVertex; }
+    void setStartVertex(const VertexHandle &value) { startVertex = value; }
+    const VertexHandle &getEndVertex() const { return endVertex; }
+    void setEndVertex(const VertexHandle &value) { endVertex = value; }
+    BOOLEAN isLeftInDomain() const { return leftInDomain; }
+    void setLeftInDomain(BOOLEAN value) { leftInDomain = value; }
+    BOOLEAN isRightInDomain() const { return rightInDomain; }
+    void setRightInDomain(BOOLEAN value) { rightInDomain = value; }
   };
 
   const SplitSubsegment& getSplitSubsegment() const { return splitSubsegment; }
@@ -302,11 +312,17 @@ protected:
 
   // Vertex that encroaches an edge and its squared distance to it.
   class EncroachingVertex {
-  public:
+  private:
     VertexHandle vertex;
     double squaredDistance;
 
+  public:
     EncroachingVertex(VertexHandle v, double d) : vertex(v), squaredDistance(d) {}
+
+    const VertexHandle &getVertex() const { return vertex; }
+    void setVertex(const VertexHandle &value) { vertex = value; }
+    double getSquaredDistance() const { return squaredDistance; }
+    void setSquaredDistance(double value) { squaredDistance = value; }
   };
 
   // The vertex is null if the edge is not encroached by its neighbors.
@@ -352,15 +368,15 @@ protected:
   void setConstraintAtBothSides(const Edge& e, BOOLEAN isConstrained)
   {
     const Edge mirror = triangulationRefImpl().mirrorEdge(e);
-    e.first->setConstraint(e.second, isConstrained);
-    mirror.first->setConstraint(mirror.second, isConstrained);
+    e.getFirst()->setConstraint(e.getSecond(), isConstrained);
+    mirror.getFirst()->setConstraint(mirror.getSecond(), isConstrained);
   }
 
   /** Add an edge `e` in the queue. */
   void addEncroachedSubsegment(const Edge& e)
   {
-    const VertexHandle va = e.first->vertex(constrainedTriangulation. cw(e.second));
-    const VertexHandle vb = e.first->vertex(constrainedTriangulation.ccw(e.second));
+    const VertexHandle va = e.getFirst()->vertex(constrainedTriangulation. cw(e.getSecond()));
+    const VertexHandle vb = e.getFirst()->vertex(constrainedTriangulation.ccw(e.getSecond()));
     addBadElement(ConstrainedEdge(va, vb)); // see the Container
   }
 

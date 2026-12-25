@@ -16,10 +16,11 @@ public:
 };
 
 class _BoundaryEdge {
-public:
+private:
     Vector2Dd start;
     Vector2Dd end;
 
+public:
     // Only used by ArrayList
     _BoundaryEdge() {}
     _BoundaryEdge(const Vector2Dd& startPoint, const Vector2Dd& endPoint)
@@ -29,6 +30,9 @@ public:
     {
         return start == other.start && end == other.end;
     }
+
+    const Vector2Dd &getStart() const { return start; }
+    const Vector2Dd &getEnd() const { return end; }
 };
 
 class _InteriorConstraints;

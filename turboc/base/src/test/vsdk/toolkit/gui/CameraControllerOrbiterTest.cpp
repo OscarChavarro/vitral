@@ -24,7 +24,7 @@ static const double EPSILON = 1.0e-9;
 static KeyEvent key(int keycode)
 {
     KeyEvent event;
-    event.keycode = keycode;
+    event.setKeycode(keycode);
     return event;
 }
 

@@ -407,8 +407,8 @@ _MgfVitralPrimitiveTessellator::handlePrism(const ArrayList<String> &argumentVal
                 int closest = 0;
                 double closestDistance = -1.0;
                 for ( i = 0; i < numberOfVertices; i++ ) {
-                    double dx = points[k].x() - base.get(i).x;
-                    double dy = points[k].y() - base.get(i).y;
+                    double dx = points[k].x() - base.get(i).x();
+                    double dy = points[k].y() - base.get(i).y();
                     double distance = dx * dx + dy * dy;
                     if ( closestDistance < 0.0 || distance < closestDistance ) {
                         closest = i;

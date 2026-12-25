@@ -53,7 +53,7 @@ static void setUpPatch(ParametricBiCubicPatch* patch, ParametricCurve* contour,
         patch->buildFergusonPatch(contour);
     }
     else {
-        patch->contourCurve = contour;
+        patch->setContourCurve(contour);
         patch->setType(type);
     }
     patch->setApproximationSteps(approximationSteps);
@@ -97,7 +97,7 @@ ParametricBiCubicPatchPersistence::nodeToParametricBiCubicPatch(
 Element* ParametricBiCubicPatchPersistence::toElement(
     ParametricBiCubicPatch* patch, Document* document)
 {
-    if ( patch->contourCurve == NULL ) {
+    if ( patch->getContourCurve() == NULL ) {
         throw XmlException("The patch has no contour curve");
     }
     Element* patchElement = document->createElement(rootName);
@@ -105,6 +105,6 @@ Element* ParametricBiCubicPatchPersistence::toElement(
         String::valueOf(patch->getApproximationSteps()));
     patchElement->setAttribute(TYPE, String::valueOf(patch->getType()));
     patchElement->appendChild(ParametricCurvePersistence::toElement(
-        patch->contourCurve, document));
+        patch->getContourCurve(), document));
     return patchElement;
 }

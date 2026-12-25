@@ -52,8 +52,8 @@ MonitoredPersistenceElement::~MonitoredPersistenceElement()
 {
     while ( openLabels != NULL ) {
         MonitoredPersistenceOpenLabel *top = openLabels;
-        openLabels = top->below;
-        delete top->label;
+        openLabels = top->getBelow();
+        delete top->getLabel();
         delete top;
     }
 }
@@ -81,7 +81,7 @@ MonitoredPersistenceElement::setPositionQueryCapture(BOOLEAN positionQueryCaptur
 int
 MonitoredPersistenceElement::parentLabelId() const
 {
-    return openLabels == NULL ? -1 : openLabels->label->getId();
+    return openLabels == NULL ? -1 : openLabels->getLabel()->getId();
 }
 
 long
@@ -99,18 +99,18 @@ MonitoredPersistenceElement::report(PersistenceOperation operation, PersistenceD
     PersistenceEvent event;
 
     currentPosition = start + width;
-    event.sequence = nextSequence++;
-    event.operation = operation;
-    event.dataType = dataType;
-    event.byteOrder = byteOrder;
-    event.offset = start;
-    event.length = width;
-    event.hasValue = valueCapture && (operation == PERSISTENCE_OP_READ ||
-                                      operation == PERSISTENCE_OP_WRITE);
-    if ( event.hasValue ) {
-        event.value = shortText(value);
+    event.setSequence(nextSequence++);
+    event.setOperation(operation);
+    event.setDataType(dataType);
+    event.setByteOrder(byteOrder);
+    event.setOffset(start);
+    event.setLength(width);
+    event.setValuePresent(valueCapture && (operation == PERSISTENCE_OP_READ ||
+                                      operation == PERSISTENCE_OP_WRITE));
+    if ( event.hasValue() ) {
+        event.setValue(shortText(value));
     }
-    event.parentLabelId = parentLabelId();
+    event.setParentLabelId(parentLabelId());
     sink->accept(event);
 }
 
@@ -121,15 +121,15 @@ MonitoredPersistenceElement::reportFailure(int status, PersistenceDataType dataT
     PersistenceEvent event;
 
     currentPosition = innerPosition(start);
-    event.sequence = nextSequence++;
-    event.operation = PERSISTENCE_OP_ERROR;
-    event.dataType = dataType;
-    event.byteOrder = byteOrder;
-    event.offset = start;
-    event.length = currentPosition > start ? currentPosition - start : 0;
-    event.parentLabelId = parentLabelId();
-    event.hasError = TRUE;
-    event.error = statusName(status);
+    event.setSequence(nextSequence++);
+    event.setOperation(PERSISTENCE_OP_ERROR);
+    event.setDataType(dataType);
+    event.setByteOrder(byteOrder);
+    event.setOffset(start);
+    event.setLength(currentPosition > start ? currentPosition - start : 0);
+    event.setParentLabelId(parentLabelId());
+    event.setErrorPresent(TRUE);
+    event.setError(statusName(status));
     sink->accept(event);
     return status;
 }
@@ -178,11 +178,11 @@ MonitoredPersistenceElement::position(long *offset)
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     if ( positionQueryCapture ) {
-        event.sequence = nextSequence++;
-        event.operation = PERSISTENCE_OP_SEEK;
-        event.offset = currentPosition;
-        event.targetOffset = currentPosition;
-        event.parentLabelId = parentLabelId();
+        event.setSequence(nextSequence++);
+        event.setOperation(PERSISTENCE_OP_SEEK);
+        event.setOffset(currentPosition);
+        event.setTargetOffset(currentPosition);
+        event.setParentLabelId(parentLabelId());
         sink->accept(event);
     }
     *offset = currentPosition;
@@ -200,11 +200,11 @@ MonitoredPersistenceElement::seek(long offset)
         return reportFailure(status, PERSISTENCE_NONE, PERSISTENCE_NOT_APPLICABLE, start);
     }
     currentPosition = offset;
-    event.sequence = nextSequence++;
-    event.operation = PERSISTENCE_OP_SEEK;
-    event.offset = start;
-    event.targetOffset = offset;
-    event.parentLabelId = parentLabelId();
+    event.setSequence(nextSequence++);
+    event.setOperation(PERSISTENCE_OP_SEEK);
+    event.setOffset(start);
+    event.setTargetOffset(offset);
+    event.setParentLabelId(parentLabelId());
     sink->accept(event);
     return status;
 }
@@ -886,18 +886,18 @@ MonitoredPersistenceElement::startLabel(const char *typeName, const char *name)
     MonitoredPersistenceOpenLabel *open = new MonitoredPersistenceOpenLabel;
     PersistenceEvent event;
 
-    event.sequence = nextSequence++;
-    event.operation = PERSISTENCE_OP_LABEL_START;
-    event.offset = currentPosition;
-    event.labelId = label->getId();
-    event.parentLabelId = parentLabelId();
-    event.labelType = label->getTypeName();
-    event.labelName = label->getName();
+    event.setSequence(nextSequence++);
+    event.setOperation(PERSISTENCE_OP_LABEL_START);
+    event.setOffset(currentPosition);
+    event.setLabelId(label->getId());
+    event.setParentLabelId(parentLabelId());
+    event.setLabelType(label->getTypeName());
+    event.setLabelName(label->getName());
     sink->accept(event);
-    open->label = label;
-    open->inner = inner->startLabel(label->getTypeName(), label->getName());
-    open->start = currentPosition;
-    open->below = openLabels;
+    open->setLabel(label);
+    open->setInner(inner->startLabel(label->getTypeName(), label->getName()));
+    open->setStart(currentPosition);
+    open->setBelow(openLabels);
     openLabels = open;
     return label;
 }
@@ -908,20 +908,20 @@ MonitoredPersistenceElement::reportLabelEnd(MonitoredPersistenceOpenLabel *open,
 {
     PersistenceEvent event;
 
-    openLabels = open->below;
-    event.sequence = nextSequence++;
-    event.operation = PERSISTENCE_OP_LABEL_END;
-    event.offset = open->start;
-    event.length = currentPosition - open->start;
-    event.labelId = open->label->getId();
-    event.parentLabelId = parentLabelId();
-    event.labelType = open->label->getTypeName();
-    event.labelName = open->label->getName();
-    event.hasValue = open->label->getText().length() > 0;
-    event.value = open->label->getText();
+    openLabels = open->getBelow();
+    event.setSequence(nextSequence++);
+    event.setOperation(PERSISTENCE_OP_LABEL_END);
+    event.setOffset(open->getStart());
+    event.setLength(currentPosition - open->getStart());
+    event.setLabelId(open->getLabel()->getId());
+    event.setParentLabelId(parentLabelId());
+    event.setLabelType(open->getLabel()->getTypeName());
+    event.setLabelName(open->getLabel()->getName());
+    event.setValuePresent(open->getLabel()->getText().length() > 0);
+    event.setValue(open->getLabel()->getText());
     if ( error != NULL ) {
-        event.hasError = TRUE;
-        event.error = error;
+        event.setErrorPresent(TRUE);
+        event.setError(error);
     }
     sink->accept(event);
 }
@@ -932,7 +932,7 @@ MonitoredPersistenceElement::endLabel(PersistenceLabel *label)
     MonitoredPersistenceOpenLabel *open;
     MonitoredPersistenceOpenLabel *top;
 
-    for ( open = openLabels; open != NULL && open->label != label; open = open->below ) {
+    for ( open = openLabels; open != NULL && open->getLabel() != label; open = open->getBelow() ) {
     }
     if ( open == NULL ) {
         return;
@@ -941,9 +941,9 @@ MonitoredPersistenceElement::endLabel(PersistenceLabel *label)
         top = openLabels;
         reportLabelEnd(top, top == open ? (const char *)NULL : IMPLICITLY_CLOSED);
         if ( top == open ) {
-            inner->endLabel(top->inner);
+            inner->endLabel(top->getInner());
         }
-        delete top->label;
+        delete top->getLabel();
         delete top;
     } while ( top != open );
 }
@@ -957,8 +957,8 @@ MonitoredPersistenceElement::close()
     while ( openLabels != NULL ) {
         MonitoredPersistenceOpenLabel *top = openLabels;
         reportLabelEnd(top, IMPLICITLY_CLOSED);
-        inner->endLabel(top->inner);
-        delete top->label;
+        inner->endLabel(top->getInner());
+        delete top->getLabel();
         delete top;
     }
     status = inner->close();

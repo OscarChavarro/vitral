@@ -16,15 +16,27 @@
 // find the classes that are inside of a template.
 template <class T>
 class _TreapNode {
-public:
+private:
   T value;
   int priority;
   _TreapNode<T>* parent;
   _TreapNode<T>* left;
   _TreapNode<T>* right;
 
+public:
   _TreapNode(const T& v, int p, _TreapNode<T>* parentNode)
     : value(v), priority(p), parent(parentNode), left(NULL), right(NULL) {}
+
+  const T &getValue() const { return value; }
+  void setValue(const T &value) { this->value = value; }
+  int getPriority() const { return priority; }
+  void setPriority(int value) { priority = value; }
+  _TreapNode<T> *getParent() const { return parent; }
+  void setParent(_TreapNode<T> *value) { parent = value; }
+  _TreapNode<T> *getLeft() const { return left; }
+  void setLeft(_TreapNode<T> *value) { left = value; }
+  _TreapNode<T> *getRight() const { return right; }
+  void setRight(_TreapNode<T> *value) { right = value; }
 };
 
 // Order that gives the place of a value when it is added to a _Treap.
@@ -74,11 +86,11 @@ public:
   // Null for the last node.
   _TreapNode<T>* next(_TreapNode<T>* node) const
   {
-    if(node->right != NULL)
-      return leftmost(node->right);
-    while(node->parent != NULL && node == node->parent->right)
-      node = node->parent;
-    return node->parent;
+    if(node->getRight() != NULL)
+      return leftmost(node->getRight());
+    while(node->getParent() != NULL && node == node->getParent()->getRight())
+      node = node->getParent();
+    return node->getParent();
   }
 
   /**
@@ -90,9 +102,9 @@ public:
   {
     _TreapNode<T>* parent = NULL;
     BOOLEAN atLeft = FALSE;
-    for(_TreapNode<T>* node = root; node != NULL; node = atLeft ? node->left : node->right) {
+    for(_TreapNode<T>* node = root; node != NULL; node = atLeft ? node->getLeft() : node->getRight()) {
       parent = node;
-      atLeft = order.goesBefore(value, node->value);
+      atLeft = order.goesBefore(value, node->getValue());
     }
     return addLeaf(value, parent, atLeft);
   }
@@ -104,11 +116,11 @@ public:
    */
   _TreapNode<T>* addBefore(const T& value, _TreapNode<T>* position)
   {
-    if(position->left == NULL)
+    if(position->getLeft() == NULL)
       return addLeaf(value, position, TRUE);
-    _TreapNode<T>* previous = position->left;
-    while(previous->right != NULL)
-      previous = previous->right;
+    _TreapNode<T>* previous = position->getLeft();
+    while(previous->getRight() != NULL)
+      previous = previous->getRight();
     return addLeaf(value, previous, FALSE);
   }
 
@@ -119,14 +131,14 @@ public:
    */
   void remove(_TreapNode<T>* node)
   {
-    while(node->left != NULL || node->right != NULL) {
-      if(node->right == NULL ||
-         (node->left != NULL && node->left->priority > node->right->priority))
-        rotateUp(node->left);
+    while(node->getLeft() != NULL || node->getRight() != NULL) {
+      if(node->getRight() == NULL ||
+         (node->getLeft() != NULL && node->getLeft()->getPriority() > node->getRight()->getPriority()))
+        rotateUp(node->getLeft());
       else
-        rotateUp(node->right);
+        rotateUp(node->getRight());
     }
-    replaceChild(node->parent, node, NULL);
+    replaceChild(node->getParent(), node, NULL);
     delete node;
   }
 
@@ -136,8 +148,8 @@ private:
 
   static _TreapNode<T>* leftmost(_TreapNode<T>* node)
   {
-    while(node->left != NULL)
-      node = node->left;
+    while(node->getLeft() != NULL)
+      node = node->getLeft();
     return node;
   }
 
@@ -145,8 +157,8 @@ private:
   {
     if(node == NULL)
       return;
-    removeAll(node->left);
-    removeAll(node->right);
+    removeAll(node->getLeft());
+    removeAll(node->getRight());
     delete node;
   }
 
@@ -160,11 +172,11 @@ private:
     if(parent == NULL)
       root = node;
     else if(atLeft)
-      parent->left = node;
+      parent->setLeft(node);
     else
-      parent->right = node;
+      parent->setRight(node);
 
-    while(node->parent != NULL && node->parent->priority < node->priority)
+    while(node->getParent() != NULL && node->getParent()->getPriority() < node->getPriority())
       rotateUp(node);
     return node;
   }
@@ -173,12 +185,12 @@ private:
   {
     if(parent == NULL)
       root = replacement;
-    else if(parent->left == child)
-      parent->left = replacement;
+    else if(parent->getLeft() == child)
+      parent->setLeft(replacement);
     else
-      parent->right = replacement;
+      parent->setRight(replacement);
     if(replacement != NULL)
-      replacement->parent = parent;
+      replacement->setParent(parent);
   }
 
   /**
@@ -188,21 +200,21 @@ private:
    */
   void rotateUp(_TreapNode<T>* node)
   {
-    _TreapNode<T>* parent = node->parent;
-    _TreapNode<T>* moved = node == parent->left ? node->right : node->left;
+    _TreapNode<T>* parent = node->getParent();
+    _TreapNode<T>* moved = node == parent->getLeft() ? node->getRight() : node->getLeft();
 
-    replaceChild(parent->parent, parent, node);
-    if(node == parent->left) {
-      parent->left = moved;
-      node->right = parent;
+    replaceChild(parent->getParent(), parent, node);
+    if(node == parent->getLeft()) {
+      parent->setLeft(moved);
+      node->setRight(parent);
     }
     else {
-      parent->right = moved;
-      node->left = parent;
+      parent->setRight(moved);
+      node->setLeft(parent);
     }
     if(moved != NULL)
-      moved->parent = parent;
-    parent->parent = node;
+      moved->setParent(parent);
+    parent->setParent(node);
   }
 
   _TreapNode<T>* root;

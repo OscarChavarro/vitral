@@ -132,9 +132,9 @@ void Overlap::addEdges(_PolyhedralBoundedSolidFace* face,
 {
     long i;
 
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+    for ( i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* he = start;
         if ( he == 0 ) {
             continue;
@@ -144,8 +144,8 @@ void Overlap::addEdges(_PolyhedralBoundedSolidFace* face,
             if ( next == 0 ) {
                 break;
             }
-            addCut(he->startingVertex->position,
-                next->startingVertex->position, origin, u, v, cuts);
+            addCut(he->getStartingVertex()->getPosition(),
+                next->getStartingVertex()->getPosition(), origin, u, v, cuts);
             he = next;
         } while ( he != start );
     }
@@ -166,10 +166,10 @@ void Overlap::addCutsOfFace(InfinitePlane* plane, const Vector3Dd& normal,
     long i;
     long j;
 
-    for ( i = 0; i < otherFace->boundariesList.size(); i++ ) {
+    for ( i = 0; i < otherFace->getBoundariesList().size(); i++ ) {
         _PolyhedralBoundedSolidLoop* loop =
-            otherFace->boundariesList.get(i);
-        _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+            otherFace->getBoundariesList().get(i);
+        _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* he = start;
         if ( he == 0 ) {
             continue;
@@ -179,8 +179,8 @@ void Overlap::addCutsOfFace(InfinitePlane* plane, const Vector3Dd& normal,
             if ( next == 0 ) {
                 break;
             }
-            Vector3Dd p = he->startingVertex->position;
-            Vector3Dd q = next->startingVertex->position;
+            Vector3Dd p = he->getStartingVertex()->getPosition();
+            Vector3Dd q = next->getStartingVertex()->getPosition();
             double dp = plane->pointDistance(p);
             double dq = plane->pointDistance(q);
             BOOLEAN pOn = fabs(dp) <= eps;
@@ -398,12 +398,12 @@ void Overlap::addStopAt(double x, double y, const Cut& cut, double rx,
 BOOLEAN Overlap::firstVertex(_PolyhedralBoundedSolidFace* face,
     Vector3Dd& out)
 {
-    if ( face->boundariesList.size() < 1 ||
-         face->boundariesList.get(0)->boundaryStartHalfEdge == 0 ) {
+    if ( face->getBoundariesList().size() < 1 ||
+         face->getBoundariesList().get(0)->getBoundaryStartHalfEdge() == 0 ) {
         return FALSE;
     }
-    out = face->boundariesList.get(0)->boundaryStartHalfEdge
-        ->startingVertex->position;
+    out = face->getBoundariesList().get(0)->getBoundaryStartHalfEdge()
+        ->getStartingVertex()->getPosition();
     return TRUE;
 }
 

@@ -51,9 +51,10 @@ class _PolyhedralBoundedSolidSplitterNullEdge : public _PolyhedralBoundedSolidOp
 private:
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext numericContext;
 
-public:
+private:
     _PolyhedralBoundedSolidEdge* e;
 
+public:
     /// The default (null edge) is needed by the storage of `ArrayList`
     // Only used by ArrayList
     _PolyhedralBoundedSolidSplitterNullEdge();
@@ -69,6 +70,8 @@ public:
     the right half edge. It never answers 0.
     */
     int compareTo(const _PolyhedralBoundedSolidSplitterNullEdge& other) const;
+
+    _PolyhedralBoundedSolidEdge *getE() const { return e; }
 };
 
 /**

@@ -9,12 +9,13 @@
 // A property of an element: a scalar of a type, or a list of values of a
 // type preceded by their count, of the count type.
 class _ReaderPlyProperty {
-  public:
+  private:
     String name;
     BOOLEAN list;
     String countType;
     String type;
 
+  public:
     _ReaderPlyProperty();
     // A scalar property.
     _ReaderPlyProperty(const String& name, const String& type);
@@ -23,17 +24,28 @@ class _ReaderPlyProperty {
 
     // True for the list of vertex indices of a face.
     BOOLEAN isFaceIndexList() const;
+
+    const String &getName() const { return name; }
+    BOOLEAN isList() const { return list; }
+    const String &getCountType() const { return countType; }
+    const String &getType() const { return type; }
 };
 
 class _ReaderPlyElement {
-  public:
+  private:
     String name;
     int count;
     ArrayList<_ReaderPlyProperty> properties;
 
+  public:
     // Only used by ArrayList
     _ReaderPlyElement();
     _ReaderPlyElement(const String& name, int count);
+
+    const String &getName() const { return name; }
+    int getCount() const { return count; }
+    const ArrayList<_ReaderPlyProperty> &getProperties() const { return properties; }
+    ArrayList<_ReaderPlyProperty> &getProperties() { return properties; }
 };
 
 // The header of a PLY file: its format and its elements, each with a number
@@ -46,9 +58,11 @@ class _ReaderPlyHeader {
         BINARY_BIG_ENDIAN = 2
     };
 
+  private:
     int format;
     ArrayList<_ReaderPlyElement> elements;
 
+  public:
     _ReaderPlyHeader();
 
     // Reads the header up to its `end_header` line. FALSE, with the problem,
@@ -67,6 +81,10 @@ class _ReaderPlyHeader {
     // exceptions: FALSE, with the problem, when the text is not a number.
     static BOOLEAN parseInt(const String& text, int* value, String* problem);
     static BOOLEAN parseDouble(const String& text, double* value, String* problem);
+
+    int getFormat() const { return format; }
+    const ArrayList<_ReaderPlyElement> &getElements() const { return elements; }
+    ArrayList<_ReaderPlyElement> &getElements() { return elements; }
 };
 
 #endif

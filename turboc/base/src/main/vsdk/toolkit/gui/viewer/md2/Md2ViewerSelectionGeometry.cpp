@@ -126,15 +126,15 @@ Md2ViewerSelectionGeometry::build(Md2Mesh *mesh, const Md2ViewerSelection &selec
     int frame;
     int nextFrame;
 
-    if ( mesh == NULL || mesh->frameVertices.isEmpty() || mesh->frameNormalIndices.isEmpty() ) {
+    if ( mesh == NULL || mesh->getFrameVertices().isEmpty() || mesh->getFrameNormalIndices().isEmpty() ) {
         return NULL;
     }
     Md2FrameBuilder::selectFrames(mesh, frames);
     frame = (int)frames[0];
     nextFrame = (int)frames[1];
-    _Md2ViewerPose pose(mesh->frameVertices.get(frame), mesh->frameVertices.get(nextFrame),
-                        mesh->frameNormalIndices.get(frame),
-                        mesh->frameNormalIndices.get(nextFrame), frames[2]);
+    _Md2ViewerPose pose(mesh->getFrameVertices().get(frame), mesh->getFrameVertices().get(nextFrame),
+                        mesh->getFrameNormalIndices().get(frame),
+                        mesh->getFrameNormalIndices().get(nextFrame), frames[2]);
     if ( selection.getKind() == Md2ViewerSelectionKind::TRIANGLE ) {
         return triangle(mesh, selection, pose);
     }
@@ -144,12 +144,12 @@ Md2ViewerSelectionGeometry::build(Md2Mesh *mesh, const Md2ViewerSelection &selec
 Md2ViewerSelectionGeometry::CommandList
 Md2ViewerSelectionGeometry::commandList(const Md2Mesh *mesh, int command)
 {
-    BOOLEAN strip = mesh->glCmdIsStrip.get(command);
+    BOOLEAN strip = mesh->getGlCmdIsStrip().get(command);
     int index = 0;
     int i;
 
     for ( i = 0; i < command; i++ ) {
-        if ( (mesh->glCmdIsStrip.get(i) && strip) || (!mesh->glCmdIsStrip.get(i) && !strip) ) {
+        if ( (mesh->getGlCmdIsStrip().get(i) && strip) || (!mesh->getGlCmdIsStrip().get(i) && !strip) ) {
             index++;
         }
     }
@@ -160,8 +160,8 @@ Md2ViewerSelectionGeometry *
 Md2ViewerSelectionGeometry::triangle(const Md2Mesh *mesh, const Md2ViewerSelection &selection,
                                      const _Md2ViewerPose &pose)
 {
-    const ArrayList<int> &vertices = mesh->triangles.get(2L * selection.getIndex());
-    const ArrayList<int> &texCoords = mesh->triangles.get(2L * selection.getIndex() + 1);
+    const ArrayList<int> &vertices = mesh->getTriangles().get(2L * selection.getIndex());
+    const ArrayList<int> &texCoords = mesh->getTriangles().get(2L * selection.getIndex() + 1);
     ArrayList<Md2ViewerCornerLabel> corners;
     String text;
     String description;
@@ -185,8 +185,8 @@ Md2ViewerSelectionGeometry::command(const Md2Mesh *mesh, const Md2ViewerSelectio
 {
     CommandList list = commandList(mesh, selection.getIndex());
     const ArrayList<int> &indices = list.isStrip() ?
-        mesh->glCmdVertIndexStrip.get(list.getIndex()) :
-        mesh->glCmdVertIndexFan.get(list.getIndex());
+        mesh->getGlCmdVertIndexStrip().get(list.getIndex()) :
+        mesh->getGlCmdVertIndexFan().get(list.getIndex());
     ArrayList<int> triangleVertices;
     ArrayList<Md2ViewerCornerLabel> corners;
     String description;

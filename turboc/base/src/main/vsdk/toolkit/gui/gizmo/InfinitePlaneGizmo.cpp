@@ -86,9 +86,9 @@ InfinitePlaneGizmo::PlaneSnapshot* InfinitePlaneGizmo::acquireSnapshot()
         return 0;
     }
 
-    currentPlane = InfinitePlane(snap->plane);
-    currentPoint = snap->point;
-    currentNormal = snap->normal.normalized();
+    currentPlane = InfinitePlane(snap->getPlane());
+    currentPoint = snap->getPoint();
+    currentNormal = snap->getNormal().normalized();
     return snap;
 }
 

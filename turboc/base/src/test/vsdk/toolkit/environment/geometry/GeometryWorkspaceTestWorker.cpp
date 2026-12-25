@@ -15,8 +15,8 @@ void GeometryWorkspaceTestWorker::run()
         if (sphere->queryFirstHit(ray, RayCrossingQuery(0,4), &workspace.hitResult()) != RayFirstHitStatus::Hit ||
             workspace.hitResult().getHitDistance() != 1 ||
             sphere->classifyRay(ray, RayCrossingQuery(0,4), workspace.solidResult()) != RaySolidQueryStatus::Supported ||
-            workspace.solidResult().boundaries.size() != 2 ||
-            workspace.solidResult().boundaries.get(1).t != 2) {
+            workspace.solidResult().getBoundaries().size() != 2 ||
+            workspace.solidResult().getBoundaries().get(1).getT() != 2) {
             success = FALSE;
             return;
         }
@@ -25,5 +25,5 @@ void GeometryWorkspaceTestWorker::run()
 BOOLEAN GeometryWorkspaceTestWorker::passed() const { return success; }
 const RaySolidBoundary* GeometryWorkspaceTestWorker::boundaryStorage()
 {
-    return ArrayListStorage<RaySolidBoundary>::data(workspace.solidResult().boundaries);
+    return ArrayListStorage<RaySolidBoundary>::data(workspace.solidResult().getBoundaries());
 }

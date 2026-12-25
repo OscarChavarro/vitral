@@ -230,9 +230,8 @@ TEST(SetOpContractTest, given_operandWithNonPlanarFaces_when_setOp_then_invalidO
     PolyhedralBoundedSolid* box = OrientedBox(1, 1, 1,
         translation(0.3, 0.2, 0.1)).toSolid();
 
-    warped->getVerticesList().get(0)->position =
-        warped->getVerticesList().get(0)->position.add(
-            Vector3Dd(0.1, 0.2, 0.3));
+    warped->getVerticesList().get(0)->setPosition(warped->getVerticesList().get(0)->getPosition().add(
+            Vector3Dd(0.1, 0.2, 0.3)));
 
     // Action / Assert
     EXPECT_THROW(Modeler::setOp(warped, box, Modeler::UNION),

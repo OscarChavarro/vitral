@@ -16,9 +16,15 @@ class Dithering {
 public:
     enum { MAX_COLORS = 256 };
     class Palette {
-    public:
+    private:
         unsigned count;
         int rgb[MAX_COLORS * 3];
+
+    public:
+        unsigned getCount() const { return count; }
+        void setCount(unsigned value) { count = value; }
+        const int *getRgb() const { return rgb; }
+        int *getRgb() { return rgb; }
     };
     enum Method { Nearest, Ordered, FloydSteinberg };
     /**

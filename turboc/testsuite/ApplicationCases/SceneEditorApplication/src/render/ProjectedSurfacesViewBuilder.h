@@ -46,11 +46,21 @@ public:
 /// A color already computed for a face, a body and a set of lights
 class _ProjectedSurfacesColorKey
 {
-public:
+private:
     _PolyhedralBoundedSolidFace* face;
     SimpleBody* body;
     ArrayList<Light*> lights;
     ColorRgb color;
+
+public:
+    _PolyhedralBoundedSolidFace *getFace() const { return face; }
+    void setFace(_PolyhedralBoundedSolidFace *value) { face = value; }
+    SimpleBody *getBody() const { return body; }
+    void setBody(SimpleBody *value) { body = value; }
+    const ArrayList<Light*> &getLights() const { return lights; }
+    ArrayList<Light*> &getLights() { return lights; }
+    const ColorRgb &getColor() const { return color; }
+    void setColor(const ColorRgb &value) { color = value; }
 };
 
 /**

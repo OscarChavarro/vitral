@@ -14,6 +14,7 @@
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
 #include "vsdk/toolkit/physics/doom/DoomDemoPlayback.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1DoomLineSideElevationRenderer.h"
+#include "vsdk/toolkit/render/opengl1/OpenGL1DoomMapThingViewerRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1DoomSectorFlatsRenderer.h"
 #include "viewer/DoomMapBlockGridViewer.h"
 #include "viewer/DoomMapLineViewer.h"
@@ -22,7 +23,6 @@
 #include "viewer/DoomMapNodeViewer.h"
 #include "viewer/DoomMapSectorReachViewer.h"
 #include "viewer/DoomMapSectorViewer.h"
-#include "viewer/DoomMapThingViewer.h"
 #include "viewer/DoomMapVertexViewer.h"
 
 class DoomDemo;
@@ -48,7 +48,7 @@ lines with a sector behind them (the doors, the secret doors, the windows)
 and only the one sided walls stop it. Home puts the player at its start
 again. Tab goes to the free camera, over the whole map and looking at its
 center, with a yellow arrow where the player is and facing where it looks
-(`DoomMapThingViewer`), which flies with the keys and the mouse of
+(`OpenGL1DoomMapThingViewerRenderer`), which flies with the keys and the mouse of
 `CameraControllerAquynza` (Home puts it over the map again), and back to the
 player where it was. The function keys change the configuration of the
 renderer (`RendererConfigurationController`: F2 wires, F3 surfaces, F7 the
@@ -71,7 +71,7 @@ with the keys and the mouse, and back to the eyes of the player. At the eyes
 of the player only Tab and the keys of the renderer act, and the maps do not
 change while it plays; `stopDemo` goes back to the mode before it.
 
-`selectThings` shows things of the map in its scene (`DoomMapThingViewer`):
+`selectThings` shows things of the map in its scene (`OpenGL1DoomMapThingViewerRenderer`):
 all of them or one, as blocks of the shape and the color of their category
 (yellow arrows for the starts of the players, red arrows for the monsters,
 cyan stars for the destinations of the teleports...), in both modes: over
@@ -643,7 +643,7 @@ private:
     RendererConfigurationController qualityController;
     DoomMapScene* scene;
     /// The selected things of the map, and where the player is in the free mode
-    DoomMapThingViewer things;
+    OpenGL1DoomMapThingViewerRenderer things;
     /// The selected vertices of the map
     DoomMapVertexViewer vertices;
     /// The selected lines of the map

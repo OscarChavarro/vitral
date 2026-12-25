@@ -70,17 +70,17 @@ PolyhedralBoundedSolidShading::buildSmoothedVertexNormals(
         }
         faceNormal = faceNormal.normalized();
 
-        for ( long j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(j);
-            if ( loop == NULL || loop->boundaryStartHalfEdge == NULL ) {
+        for ( long j = 0; j < face->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(j);
+            if ( loop == NULL || loop->getBoundaryStartHalfEdge() == NULL ) {
                 continue;
             }
             _PolyhedralBoundedSolidHalfEdge* start =
-                loop->boundaryStartHalfEdge;
+                loop->getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge* he = start;
             do {
-                if ( he->startingVertex != NULL ) {
-                    const Vector3Dd& p = he->startingVertex->position;
+                if ( he->getStartingVertex() != NULL ) {
+                    const Vector3Dd& p = he->getStartingVertex()->getPosition();
                     String key = vertexKey(p.x(), p.y(), p.z());
                     ArrayList<Vector3Dd>* current =
                         incidentNormals.get(key);

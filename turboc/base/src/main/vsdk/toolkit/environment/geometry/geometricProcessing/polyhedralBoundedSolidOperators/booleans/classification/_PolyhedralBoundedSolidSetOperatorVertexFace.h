@@ -20,13 +20,19 @@ C++ counterpart of Java's `_PolyhedralBoundedSolidSetOperatorVertexFace`
 without using it).
 */
 class _PolyhedralBoundedSolidSetOperatorVertexFace {
-public:
+private:
     _PolyhedralBoundedSolidVertex* v;
     _PolyhedralBoundedSolidFace* f;
 
+public:
     _PolyhedralBoundedSolidSetOperatorVertexFace() : v(NULL), f(NULL) {}
 
     String toString() const;
+
+    _PolyhedralBoundedSolidVertex *getV() const { return v; }
+    void setV(_PolyhedralBoundedSolidVertex *value) { v = value; }
+    _PolyhedralBoundedSolidFace *getF() const { return f; }
+    void setF(_PolyhedralBoundedSolidFace *value) { f = value; }
 };
 
 #endif

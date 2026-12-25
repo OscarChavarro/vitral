@@ -60,7 +60,7 @@ ExtrusionSurface::isClosed(const ArrayList<Vector2Dd>& crossSection)
     }
     Vector2Dd first = crossSection.get(0);
     Vector2Dd last = crossSection.get(crossSection.size() - 1);
-    return first.x == last.x && first.y == last.y;
+    return first.x() == last.x() && first.y() == last.y();
 }
 
 void
@@ -208,7 +208,7 @@ ExtrusionSurface::computePoints(const ArrayList<Vector2Dd>& crossSection,
         }
         for ( long k = 0; k < crossSection.size(); k++ ) {
             Vector2Dd c = crossSection.get(k);
-            Vector3Dd q = rotation.multiply(Vector3Dd(scale.x * c.x, 0, scale.y * c.y));
+            Vector3Dd q = rotation.multiply(Vector3Dd(scale.x() * c.x(), 0, scale.y() * c.y()));
             points.add(spine.get(i).add(xs.get(i).multiply(q.x()))
                 .add(ys.get(i).multiply(q.y())).add(zs.get(i).multiply(q.z())));
         }
@@ -324,15 +324,15 @@ ExtrusionSurface::buildMesh(const ArrayList<Vector2Dd>& crossSection,
     ArrayList<int> capMap;
     int capSize = closedSection ? m - 1 : m;
     if ( n > 0 && capSize >= 3 ) {
-        double minX = crossSection.get(0).x;
-        double minZ = crossSection.get(0).y;
+        double minX = crossSection.get(0).x();
+        double minZ = crossSection.get(0).y();
         double maxX = minX;
         double maxZ = minZ;
         for ( int k = 0; k < capSize; k++ ) {
-            minX = Math::min(minX, crossSection.get(k).x);
-            maxX = Math::max(maxX, crossSection.get(k).x);
-            minZ = Math::min(minZ, crossSection.get(k).y);
-            maxZ = Math::max(maxZ, crossSection.get(k).y);
+            minX = Math::min(minX, crossSection.get(k).x());
+            maxX = Math::max(maxX, crossSection.get(k).x());
+            minZ = Math::min(minZ, crossSection.get(k).y());
+            maxZ = Math::max(maxZ, crossSection.get(k).y());
         }
         double size = Math::max(maxX - minX, maxZ - minZ);
         size = size > 0 ? size : 1.0;
@@ -341,8 +341,8 @@ ExtrusionSurface::buildMesh(const ArrayList<Vector2Dd>& crossSection,
             for ( int k = 0; k < capSize; k++ ) {
                 capMap.add((int)positions.size());
                 positions.add(positions.get(row * m + k));
-                uvs.add(Vector2Dd((crossSection.get(k).x - minX) / size,
-                    (crossSection.get(k).y - minZ) / size));
+                uvs.add(Vector2Dd((crossSection.get(k).x() - minX) / size,
+                    (crossSection.get(k).y() - minZ) / size));
             }
         }
     }

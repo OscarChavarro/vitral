@@ -24,15 +24,15 @@ starHole(const ArrayList<Edge>& boundary,
   VertexHandle newv = createVertex();
   long reused = 0;
 
-  FaceHandle fn = boundary.get(0).first;
-  int in = boundary.get(0).second;
+  FaceHandle fn = boundary.get(0).getFirst();
+  int in = boundary.get(0).getSecond();
   fn->vertex(cw(in))->setFace(fn);
   FaceHandle firstF =  resetOrCreateFace(fn, in , newv, reusable, reused);
   FaceHandle previousF=firstF, nextF = firstF;
 
   for(long i = 1; i < boundary.size(); ++i) {
-    fn = boundary.get(i).first;
-    in = boundary.get(i).second;
+    fn = boundary.get(i).getFirst();
+    in = boundary.get(i).getSecond();
     fn->vertex(cw(in))->setFace(fn);
     nextF = resetOrCreateFace(fn, in , newv, reusable, reused);
     setAdjacency(nextF, 1, previousF, 0);

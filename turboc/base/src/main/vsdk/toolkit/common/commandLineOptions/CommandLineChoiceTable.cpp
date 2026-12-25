@@ -56,7 +56,7 @@ CommandLineChoiceTable::append(
     int width = 0;
     int i;
     for ( i = 0; i < choiceCount; i++ ) {
-        const int length = (int)(strlen(choices[i].name));
+        const int length = (int)(strlen(choices[i].getName()));
         if ( length > width ) {
             width = length;
         }
@@ -67,12 +67,12 @@ CommandLineChoiceTable::append(
         descriptionColumn = indent.length() + DESCRIPTION_UNDER_NAME_INDENT;
     }
     for ( i = 0; i < choiceCount; i++ ) {
-        const char *description = choices[i].description;
+        const char *description = choices[i].getDescription();
         const BOOLEAN described = description != NULL && description[0] != '\0';
         out.append(indent);
         if ( markdown ) {
             out.append('`');
-            out.append(choices[i].name);
+            out.append(choices[i].getName());
             out.append('`');
             if ( described ) {
                 out.append(": ");
@@ -81,7 +81,7 @@ CommandLineChoiceTable::append(
             out.append('\n');
             continue;
         }
-        out.append(choices[i].name);
+        out.append(choices[i].getName());
         if ( !described ) {
             out.append('\n');
         } else if ( underName ) {
@@ -91,7 +91,7 @@ CommandLineChoiceTable::append(
             }
             appendDescription(out, description, descriptionColumn, descriptionColumn);
         } else {
-            for ( int pad = (int)(strlen(choices[i].name)); pad < width + 2; pad++ ) {
+            for ( int pad = (int)(strlen(choices[i].getName())); pad < width + 2; pad++ ) {
                 out.append(' ');
             }
             appendDescription(out, description, descriptionColumn, descriptionColumn);

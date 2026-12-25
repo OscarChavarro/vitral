@@ -25,21 +25,46 @@ The degree is the degree of exactness: the rule integrates exactly every
 polynomial of total degree up to it.
 */
 class CubatureRule {
-  private:
+  protected:
     // Largest number of nodes of any rule
     enum { MAXIMUM_NODES = 20 };
 
-  protected:
     // Nodes and weights of one tabulated rule, in the order of the public
     // constructor. Subclasses keep their tables as private static constants
-    struct RuleTable {
+    // C++ port note: the table refers to the arrays given to its constructor
+    // (numberOfNodes values each) instead of holding copies, so that the
+    // values take the near data segment of Turbo C++ 3.0 (64 KB) only once
+    class RuleTable {
+      private:
         const char *description;
         int degree;
         int numberOfNodes;
-        double nodeU[MAXIMUM_NODES];
-        double nodeV[MAXIMUM_NODES];
-        double nodeT[MAXIMUM_NODES];
-        double weights[MAXIMUM_NODES];
+        const double *nodeU;
+        const double *nodeV;
+        const double *nodeT;
+        const double *weights;
+
+      public:
+        RuleTable(
+            const char *description,
+            int degree,
+            int numberOfNodes,
+            const double inNodeU[],
+            const double inNodeV[],
+            const double inNodeT[],
+            const double inWeights[]);
+
+        const char *getDescription() const { return description; }
+        int getDegree() const { return degree; }
+        int getNumberOfNodes() const { return numberOfNodes; }
+        const double *getNodeU() const { return nodeU; }
+        const double *getNodeV() const { return nodeV; }
+        const double *getNodeT() const { return nodeT; }
+        const double *getWeights() const { return weights; }
+        double getU(int k) const { return nodeU[k]; }
+        double getV(int k) const { return nodeV[k]; }
+        double getT(int k) const { return nodeT[k]; }
+        double getWeight(int k) const { return weights[k]; }
     };
 
     /** Rule with no nodes, for subclasses that call setNodes in their constructor */

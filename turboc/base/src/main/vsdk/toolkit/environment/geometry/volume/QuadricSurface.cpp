@@ -72,9 +72,9 @@ RayFirstHitStatus::Value QuadricSurface::roots(const Ray& ray, const RayCrossing
     const Vector3Dd& d = ray.getDirection();
     if (!Double::isFinite(o.x()) || !Double::isFinite(o.y()) || !Double::isFinite(o.z()) ||
         !Double::isFinite(d.x()) || !Double::isFinite(d.y()) || !Double::isFinite(d.z()) ||
-        (d.x()==0 && d.y()==0 && d.z()==0) || Double::isNaN(query.minT) ||
-        Double::isNaN(query.maxT) || query.minT > query.maxT) return RayFirstHitStatus::InvalidInput;
-    if (query.minimumChordSquared != 0 || query.minimumExteriorApproach != Double::NEGATIVE_INFINITY)
+        (d.x()==0 && d.y()==0 && d.z()==0) || Double::isNaN(query.getMinT()) ||
+        Double::isNaN(query.getMaxT()) || query.getMinT() > query.getMaxT()) return RayFirstHitStatus::InvalidInput;
+    if (query.getMinimumChordSquared() != 0 || query.getMinimumExteriorApproach() != Double::NEGATIVE_INFINITY)
         return RayFirstHitStatus::Unsupported;
     const double a = square.x()*d.x()*d.x() + square.y()*d.y()*d.y() + square.z()*d.z()*d.z() +
         mixed.x()*d.x()*d.y() + mixed.y()*d.x()*d.z() + mixed.z()*d.y()*d.z();
@@ -243,8 +243,8 @@ RayFirstHitStatus::Value QuadricSurface::queryFirstHit(const Ray& ray, const Ray
     if (boundary) *boundary = RayBoundary();
     double a,b; const RayFirstHitStatus::Value status=roots(ray,query,a,b);
     if (status != RayFirstHitStatus::Hit) return status;
-    const double t=a>=query.minT ? a : b;
-    if (t<query.minT || t>query.maxT) return RayFirstHitStatus::Miss;
+    const double t=a>=query.getMinT() ? a : b;
+    if (t<query.getMinT() || t>query.getMaxT()) return RayFirstHitStatus::Miss;
     if (boundary) *boundary=RayBoundary(t,this);
     if (hit) { hit->setHitDistance(t); if (hit->shouldStoreRay()) hit->setRay(ray.withT(t));
         if (hit->needsAnySurfaceData()) ((QuadricSurface*)(this))->doExtraInformation(ray,t,hit); }
@@ -254,18 +254,18 @@ RayFirstHitStatus::Value QuadricSurface::querySurfaceDetail(const Ray& ray,
     const RayBoundary& boundary, RayHit* hit) const
 {
     if (hit) hit->clear();
-    if (!hit || boundary.geometry != this || !Double::isFinite(boundary.t))
+    if (!hit || boundary.getGeometry() != this || !Double::isFinite(boundary.getT()))
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
     const RayFirstHitStatus::Value status = queryFirstHit(ray,
-        RayCrossingQuery(boundary.t, boundary.t), NULL);
+        RayCrossingQuery(boundary.getT(), boundary.getT()), NULL);
     if (status != RayFirstHitStatus::Hit) return status;
-    hit->setHitDistance(boundary.t);
-    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.t));
-    ((QuadricSurface*)(this))->doExtraInformation(ray, boundary.t, hit);
-    if (boundary.normalReversed && hit->needsNormal() &&
+    hit->setHitDistance(boundary.getT());
+    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.getT()));
+    ((QuadricSurface*)(this))->doExtraInformation(ray, boundary.getT(), hit);
+    if (boundary.isNormalReversed() && hit->needsNormal() &&
         (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
-        hit->normal = hit->normal.multiply(-1);
+        hit->setNormal(hit->getNormal().multiply(-1));
     return RayFirstHitStatus::Hit;
 }
 RayCrossingSupport::Value QuadricSurface::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
@@ -276,8 +276,8 @@ RayCrossingSupport::Value QuadricSurface::emitRayCrossings(const Ray& ray, const
     if (status == RayFirstHitStatus::Unsupported) return RayCrossingSupport::Unsupported;
     if (status != RayFirstHitStatus::Hit) return RayCrossingSupport::Indeterminate;
     const Vector3Dd direction=ray.getDirection();
-    const BOOLEAN emitFirst = a>=query.minT && a<=query.maxT;
-    const BOOLEAN emitSecond = a!=b && b>=query.minT && b<=query.maxT;
+    const BOOLEAN emitFirst = a>=query.getMinT() && a<=query.getMaxT();
+    const BOOLEAN emitSecond = a!=b && b>=query.getMinT() && b<=query.getMaxT();
     double slopeFirst = 0, slopeSecond = 0;
     if (emitFirst) {
         slopeFirst=gradient(ray.getOrigin().add(direction.multiply(a))).dotProduct(direction);
@@ -297,8 +297,8 @@ RaySolidQueryStatus::Value QuadricSurface::classifyRay(const Ray& ray,
     const RayCrossingQuery& query, RaySolidClassification& result) const
 {
     result.clear();
-    if (Double::isNaN(query.minT) || Double::isNaN(query.maxT) ||
-        query.minT >= query.maxT) return RaySolidQueryStatus::InvalidInput;
+    if (Double::isNaN(query.getMinT()) || Double::isNaN(query.getMaxT()) ||
+        query.getMinT() >= query.getMaxT()) return RaySolidQueryStatus::InvalidInput;
     double first = 0, second = 0;
     const RayFirstHitStatus::Value status = roots(ray, query, first, second);
     if (status == RayFirstHitStatus::InvalidInput) return RaySolidQueryStatus::InvalidInput;
@@ -307,7 +307,7 @@ RaySolidQueryStatus::Value QuadricSurface::classifyRay(const Ray& ray,
     if (status == RayFirstHitStatus::Miss) {
         const double value = evaluate(ray.getOrigin());
         if (!Double::isFinite(value) || value == 0) return RaySolidQueryStatus::Indeterminate;
-        return result.insideSegments.add(value < 0) ? RaySolidQueryStatus::Supported :
+        return result.getInsideSegments().add(value < 0) ? RaySolidQueryStatus::Supported :
             RaySolidQueryStatus::Indeterminate;
     }
     const Vector3Dd direction = ray.getDirection();
@@ -321,7 +321,7 @@ RaySolidQueryStatus::Value QuadricSurface::classifyRay(const Ray& ray,
             mixed.x()*direction.x()*direction.y() + mixed.y()*direction.x()*direction.z() +
             mixed.z()*direction.y()*direction.z();
         if (!Double::isFinite(a) || a == 0) return RaySolidQueryStatus::Indeterminate;
-        return result.insideSegments.add(a < 0) ? RaySolidQueryStatus::Supported :
+        return result.getInsideSegments().add(a < 0) ? RaySolidQueryStatus::Supported :
             RaySolidQueryStatus::Indeterminate;
     }
     if (slopeFirst == 0) return RaySolidQueryStatus::Indeterminate;
@@ -332,18 +332,18 @@ RaySolidQueryStatus::Value QuadricSurface::classifyRay(const Ray& ray,
             (slopeFirst < 0) == (slopeSecond < 0)) return RaySolidQueryStatus::Indeterminate;
     }
     BOOLEAN inside = slopeFirst > 0;
-    if (query.minT > first) inside = slopeFirst < 0;
-    if (first != second && query.minT > second) inside = slopeSecond < 0;
-    if (!result.insideSegments.add(inside)) return RaySolidQueryStatus::Indeterminate;
-    if (first >= query.minT && first <= query.maxT) {
-        if (!result.boundaries.add(RaySolidBoundary(first, this)) ||
-            !result.insideSegments.add(slopeFirst < 0)) {
+    if (query.getMinT() > first) inside = slopeFirst < 0;
+    if (first != second && query.getMinT() > second) inside = slopeSecond < 0;
+    if (!result.getInsideSegments().add(inside)) return RaySolidQueryStatus::Indeterminate;
+    if (first >= query.getMinT() && first <= query.getMaxT()) {
+        if (!result.getBoundaries().add(RaySolidBoundary(first, this)) ||
+            !result.getInsideSegments().add(slopeFirst < 0)) {
             result.clear(); return RaySolidQueryStatus::Indeterminate;
         }
     }
-    if (first != second && second >= query.minT && second <= query.maxT) {
-        if (!result.boundaries.add(RaySolidBoundary(second, this)) ||
-            !result.insideSegments.add(slopeSecond < 0)) {
+    if (first != second && second >= query.getMinT() && second <= query.getMaxT()) {
+        if (!result.getBoundaries().add(RaySolidBoundary(second, this)) ||
+            !result.getInsideSegments().add(slopeSecond < 0)) {
             result.clear(); return RaySolidQueryStatus::Indeterminate;
         }
     }
@@ -356,11 +356,11 @@ void QuadricSurface::doExtraInformation(const Ray& ray, double t, RayHit* hit) c
     if (!hit) return;
     hit->beginDetailEvaluation();
     const Vector3Dd point=ray.getOrigin().add(ray.getDirection().multiply(t));
-    if (hit->needsPoint()) { hit->point=point; hit->markDetailAvailable(RayHit::DETAIL_POINT); }
+    if (hit->needsPoint()) { hit->setPoint(point); hit->markDetailAvailable(RayHit::DETAIL_POINT); }
     if (hit->needsNormal()) {
         const Vector3Dd normal=gradient(point); const double length=normal.length();
         if (Double::isFinite(length) && length>0) {
-            hit->normal=normal.multiply(1.0/length); hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+            hit->setNormal(normal.multiply(1.0/length)); hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
         }
     }
 }

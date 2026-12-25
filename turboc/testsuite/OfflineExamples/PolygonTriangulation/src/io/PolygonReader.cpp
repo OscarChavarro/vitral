@@ -101,8 +101,8 @@ PolygonReader::read(const String& fileName, Polygon2D& polygon,
     readConstraints(input, fileName, constraints);
     fclose(input);
 
-    if (polygon.loops.size() > 0 && polygon.loops.get(0)->vertices.size() == 0) {
-        delete polygon.loops.get(0);
-        polygon.loops.remove(0L);
+    if (polygon.getLoops().size() > 0 && polygon.getLoops().get(0)->getVertices().size() == 0) {
+        delete polygon.getLoops().get(0);
+        polygon.getLoops().remove(0L);
     }
 }

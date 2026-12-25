@@ -33,7 +33,7 @@ static MouseEvent mouseEvent(int x, int y, int modifiers)
 static KeyEvent keyEvent(int keyCode)
 {
     KeyEvent event;
-    event.keycode = keyCode;
+    event.setKeycode(keyCode);
     return event;
 }
 

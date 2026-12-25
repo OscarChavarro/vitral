@@ -28,13 +28,13 @@ row(int a, int b, int c)
 static void
 initMesh(Md2Mesh &mesh)
 {
-    mesh.numTriangles = 2;
-    mesh.triangles.add(row(0, 1, 2));
-    mesh.triangles.add(row(0, 1, 2));
-    mesh.triangles.add(row(2, 1, 3));
-    mesh.triangles.add(row(2, 1, 3));
-    mesh.glCmdIsStrip.add(TRUE);
-    mesh.glCmdIsStrip.add(FALSE);
+    mesh.setNumTriangles(2);
+    mesh.getTriangles().add(row(0, 1, 2));
+    mesh.getTriangles().add(row(0, 1, 2));
+    mesh.getTriangles().add(row(2, 1, 3));
+    mesh.getTriangles().add(row(2, 1, 3));
+    mesh.getGlCmdIsStrip().add(TRUE);
+    mesh.getGlCmdIsStrip().add(FALSE);
 }
 
 /** The kind, index and corner of the selection of a path, or "null" */
@@ -192,7 +192,7 @@ TEST(Md2ViewerElementPathTest, given_aModelWithoutTriangles_when_aTriangleIsPars
     Md2Mesh mesh;
     initMesh(mesh);
     // Java sets the list to null: it is never null here
-    mesh.triangles.clear();
+    mesh.getTriangles().clear();
 
     // Action
     Md2ViewerSelection *selection = Md2ViewerElementPath::parse(

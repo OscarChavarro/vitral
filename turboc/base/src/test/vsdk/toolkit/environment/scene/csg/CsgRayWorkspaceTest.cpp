@@ -46,15 +46,15 @@ TEST(CsgRayWorkspaceTest, ReusedStorageGivesFreshResults) {
             CsgRothRayClassifier::classify(*order[i],ray,RayCrossingQuery(0,20),fresh));
         ASSERT_EQ(RaySolidQueryStatus::Supported,
             CsgRothRayClassifier::classify(*order[i],ray,RayCrossingQuery(0,20),workspace,reused));
-        ASSERT_EQ(fresh.getSolid().boundaries.size(),reused.getSolid().boundaries.size());
-        ASSERT_EQ(fresh.getSolid().insideSegments.size(),reused.getSolid().insideSegments.size());
+        ASSERT_EQ(fresh.getSolid().getBoundaries().size(),reused.getSolid().getBoundaries().size());
+        ASSERT_EQ(fresh.getSolid().getInsideSegments().size(),reused.getSolid().getInsideSegments().size());
         ASSERT_EQ(fresh.getLeaves().size(),reused.getLeaves().size());
-        for (k =0;k<fresh.getSolid().boundaries.size();++k) {
-            EXPECT_EQ(fresh.getSolid().boundaries.get(k).t,reused.getSolid().boundaries.get(k).t);
-            EXPECT_EQ(fresh.getSolid().boundaries.get(k).normalReversed,reused.getSolid().boundaries.get(k).normalReversed);
-            EXPECT_EQ(fresh.getSolid().boundaries.get(k).getInstanceCount(),reused.getSolid().boundaries.get(k).getInstanceCount());
+        for (k =0;k<fresh.getSolid().getBoundaries().size();++k) {
+            EXPECT_EQ(fresh.getSolid().getBoundaries().get(k).getT(),reused.getSolid().getBoundaries().get(k).getT());
+            EXPECT_EQ(fresh.getSolid().getBoundaries().get(k).isNormalReversed(),reused.getSolid().getBoundaries().get(k).isNormalReversed());
+            EXPECT_EQ(fresh.getSolid().getBoundaries().get(k).getInstanceCount(),reused.getSolid().getBoundaries().get(k).getInstanceCount());
             ASSERT_EQ(fresh.getOwnerCount(k),reused.getOwnerCount(k));
-            EXPECT_EQ(fresh.getOwner(k,0)->leafIndex,reused.getOwner(k,0)->leafIndex);
+            EXPECT_EQ(fresh.getOwner(k,0)->getLeafIndex(),reused.getOwner(k,0)->getLeafIndex());
         }
         for (k =0;k<fresh.getLeaves().size();++k)
             EXPECT_EQ(fresh.getLeaves().get(k)->getPath().getLength(),reused.getLeaves().get(k)->getPath().getLength());
@@ -70,7 +70,7 @@ TEST(CsgRayWorkspaceTest, ReusedStorageGivesFreshResults) {
     // Assert
     EXPECT_EQ(RaySolidQueryStatus::Unsupported, status);
     EXPECT_EQ(0,reused.getLeaves().size());
-    EXPECT_EQ(0,reused.getSolid().insideSegments.size());
+    EXPECT_EQ(0,reused.getSolid().getInsideSegments().size());
     EXPECT_FALSE(reused.getVersions().isCaptured());
 }
 

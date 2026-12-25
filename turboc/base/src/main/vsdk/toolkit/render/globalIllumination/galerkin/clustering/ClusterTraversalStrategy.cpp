@@ -58,7 +58,7 @@ ClusterTraversalStrategy::clusterRadianceToSamplePoint(
     GalerkinState *galerkinState,
     double epsilon)
 {
-    switch ( galerkinState->clusteringStrategy ) {
+    switch ( galerkinState->getClusteringStrategy() ) {
         case ISOTROPIC:
             return sourceElement->getRadiance()[0];
 
@@ -99,7 +99,7 @@ ClusterTraversalStrategy::clusterRadianceToSamplePoint(
             }
 
         default:
-            Logger::reportMessage("ClusterTraversalStrategy", Logger::FATAL_ERROR, "clusterRadianceToSamplePoint", String("Invalid clustering strategy ") + String::valueOf((int)galerkinState->clusteringStrategy) + "\n");
+            Logger::reportMessage("ClusterTraversalStrategy", Logger::FATAL_ERROR, "clusterRadianceToSamplePoint", String("Invalid clustering strategy ") + String::valueOf((int)galerkinState->getClusteringStrategy()) + "\n");
     }
     return ColorRgb(0.0, 0.0, 0.0); // Not reached: a FATAL_ERROR report throws
 }
@@ -164,7 +164,7 @@ ClusterTraversalStrategy::receiverArea(Interaction *link, ScratchVisibilityWorks
         return receiverElement->getArea();
     }
 
-    switch ( galerkinState->clusteringStrategy ) {
+    switch ( galerkinState->getClusteringStrategy() ) {
         case ISOTROPIC:
             return receiverElement->getArea();
 
@@ -198,7 +198,7 @@ ClusterTraversalStrategy::receiverArea(Interaction *link, ScratchVisibilityWorks
             }
 
         default:
-            Logger::reportMessage("ClusterTraversalStrategy", Logger::FATAL_ERROR, "receiverArea", String("Invalid clustering strategy ") + String::valueOf((int)galerkinState->clusteringStrategy));
+            Logger::reportMessage("ClusterTraversalStrategy", Logger::FATAL_ERROR, "receiverArea", String("Invalid clustering strategy ") + String::valueOf((int)galerkinState->getClusteringStrategy()));
     }
     return 0.0; // Not reached: a FATAL_ERROR report throws
 }
@@ -245,7 +245,7 @@ ClusterTraversalStrategy::gatherRadiance(Interaction *link, ColorRgb *srcRad, Sc
         Logger::reportMessage("ClusterTraversalStrategy", Logger::FATAL_ERROR, "gatherRadiance", "Source and receiver are the same or receiver is not a cluster");
     }
 
-    switch ( galerkinState->clusteringStrategy ) {
+    switch ( galerkinState->getClusteringStrategy() ) {
         case ISOTROPIC:
             ClusterTraversalStrategy::isotropicGatherRadiance(receiverElement, 1.0, link, srcRad);
             break;
@@ -275,7 +275,7 @@ ClusterTraversalStrategy::gatherRadiance(Interaction *link, ColorRgb *srcRad, Sc
             break;
         }
         default:
-            Logger::reportMessage("ClusterTraversalStrategy", Logger::FATAL_ERROR, "gatherRadiance", String("Invalid clustering strategy ") + String::valueOf((int)galerkinState->clusteringStrategy));
+            Logger::reportMessage("ClusterTraversalStrategy", Logger::FATAL_ERROR, "gatherRadiance", String("Invalid clustering strategy ") + String::valueOf((int)galerkinState->getClusteringStrategy()));
     }
 }
 

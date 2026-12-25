@@ -137,22 +137,22 @@ Md2AssetViewer::load(PersistenceElement *primary, const String &primaryName,
         delete mesh;
         return FALSE;
     }
-    if ( !read || mesh->numFrames == 0 ) {
+    if ( !read || mesh->getNumFrames() == 0 ) {
         loadProblem = String("\"") + primaryName + "\" is not a Quake II MD2 model of version 8";
         delete mesh;
         return FALSE;
     }
-    skin = loadSkin(folder, primaryName, mesh->skinNames);
+    skin = loadSkin(folder, primaryName, mesh->getSkinNames());
     if ( skin != NULL && RGBImageUncompressed::CLASS.isAssignableFrom(skin->getClass()) ) {
         ImageProcessing::gammaCorrection((RGBImageUncompressed *)skin, TEXTURE_GAMMA_CORRECTION);
     }
     if ( skin != NULL ) {
-        mesh->skins.clear();
-        mesh->skins.add(skin);
+        mesh->getSkins().clear();
+        mesh->getSkins().add(skin);
     }
     else {
         // The model reads NULL skins: none is drawn
-        mesh->skins.clear();
+        mesh->getSkins().clear();
     }
     mesh->setCurrentAnimationInd((short)0);
     model.setMd2Mesh(mesh);
@@ -453,7 +453,7 @@ Md2AssetViewer::keyPressed(const KeyEvent &keyEvent)
     BOOLEAN repaint = FALSE;
     BOOLEAN redirectToCamera;
 
-    if ( keyEvent.keycode == KeyEvent::KEY_ESC ) {
+    if ( keyEvent.getKeycode() == KeyEvent::KEY_ESC ) {
         return FALSE;
     }
     if ( keyboardInteractionTechniques.processKeyPressedEvent(keyEvent) ) {

@@ -18,8 +18,8 @@ static const char *BYTE_ORDER_NAMES[] = {
 
 PersistenceEvent::PersistenceEvent():
     sequence(0), operation(PERSISTENCE_OP_READ), dataType(PERSISTENCE_NONE),
-    byteOrder(PERSISTENCE_NOT_APPLICABLE), offset(0), length(0), targetOffset(-1), hasValue(FALSE),
-    labelId(-1), parentLabelId(-1), hasError(FALSE)
+    byteOrder(PERSISTENCE_NOT_APPLICABLE), offset(0), length(0), targetOffset(-1), valuePresent(FALSE),
+    labelId(-1), parentLabelId(-1), errorPresent(FALSE)
 {
 }
 
@@ -98,7 +98,7 @@ PersistenceEvent::toJson() const
         json += ",\"targetOffset\":";
         json += String::valueOf(targetOffset);
     }
-    if ( hasValue ) {
+    if ( valuePresent ) {
         json += ",\"value\":";
         appendText(json, value);
     }
@@ -112,7 +112,7 @@ PersistenceEvent::toJson() const
         json += ",\"labelName\":";
         appendText(json, labelName);
     }
-    if ( hasError ) {
+    if ( errorPresent ) {
         json += ",\"error\":";
         appendText(json, error);
     }

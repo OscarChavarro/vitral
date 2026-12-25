@@ -325,8 +325,8 @@ _WrlGeometryNodeImporter::importFaceSet(const WrlNode *node, ArrayList<String> *
         if ( hasUvs ) {
             mesh->initVertexUvsArray();
             for ( int v = 0; v < vertexCount; v++ ) {
-                mesh->getVertexUvs().set(2 * v, uvs.get(v).x);
-                mesh->getVertexUvs().set(2 * v + 1, uvs.get(v).y);
+                mesh->getVertexUvs().set(2 * v, uvs.get(v).x());
+                mesh->getVertexUvs().set(2 * v + 1, uvs.get(v).y());
             }
         }
         return mesh;
@@ -364,8 +364,8 @@ _WrlGeometryNodeImporter::importFaceSet(const WrlNode *node, ArrayList<String> *
         if ( hasUvs ) {
             mesh->getVertexUvs().clear();
             for ( int v = 0; v < vertexCount; v++ ) {
-                mesh->getVertexUvs().add(uvs.get(v).x);
-                mesh->getVertexUvs().add(uvs.get(v).y);
+                mesh->getVertexUvs().add(uvs.get(v).x());
+                mesh->getVertexUvs().add(uvs.get(v).y());
             }
         }
         return mesh;

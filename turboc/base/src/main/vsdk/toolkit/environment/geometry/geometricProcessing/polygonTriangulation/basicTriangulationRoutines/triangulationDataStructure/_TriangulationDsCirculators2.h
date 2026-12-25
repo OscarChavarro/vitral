@@ -96,8 +96,8 @@ public:
 
   Edge*  operator->() const {
     Edge* result = &((EdgeCirculator*)this)->edge;
-    result->first=pos;
-    result->second= edgeIndex;
+    result->setFirst(pos);
+    result->setSecond(edgeIndex);
     return result;
   }
 

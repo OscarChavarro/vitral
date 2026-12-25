@@ -86,12 +86,12 @@ TriangleRasterizer::renderTriangulatedPolygon(RGBImageUncompressed& image, const
         const Vector2Dd& vertexB = triangulation.getTriangleVertex(i, 1);
         const Vector2Dd& vertexC = triangulation.getTriangleVertex(i, 2);
 
-        const int ax = ((int)(transform.projectX(vertexA.x)));
-        const int ay = ((int)(transform.projectY(vertexA.y)));
-        const int bx = ((int)(transform.projectX(vertexB.x)));
-        const int by = ((int)(transform.projectY(vertexB.y)));
-        const int cx = ((int)(transform.projectX(vertexC.x)));
-        const int cy = ((int)(transform.projectY(vertexC.y)));
+        const int ax = ((int)(transform.projectX(vertexA.x())));
+        const int ay = ((int)(transform.projectY(vertexA.y())));
+        const int bx = ((int)(transform.projectX(vertexB.x())));
+        const int by = ((int)(transform.projectY(vertexB.y())));
+        const int cx = ((int)(transform.projectX(vertexC.x())));
+        const int cy = ((int)(transform.projectY(vertexC.y())));
 
         RGBPixel fillColor = fillColorOf(i);
         fillTriangle(image, ax, ay, bx, by, cx, cy, fillColor);

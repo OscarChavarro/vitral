@@ -83,7 +83,7 @@ FramebufferMenuBar::selectable(const Entry &entry)
 int
 FramebufferMenuBar::margin() const
 {
-    return theme.shadowThickness + 1;
+    return theme.getShadowThickness() + 1;
 }
 
 int
@@ -95,13 +95,13 @@ FramebufferMenuBar::padding() const
 int
 FramebufferMenuBar::entryHeight() const
 {
-    return surface->fontHeight() + 2 * theme.shadowThickness + 4;
+    return surface->fontHeight() + 2 * theme.getShadowThickness() + 4;
 }
 
 int
 FramebufferMenuBar::separatorHeight() const
 {
-    return 2 * theme.shadowThickness + 4;
+    return 2 * theme.getShadowThickness() + 4;
 }
 
 int
@@ -129,7 +129,7 @@ FramebufferMenuBar::layout(Framebuffer &target, const FramebufferTheme &style, i
     int m = margin();
     int left = x + m;
     int right = x + width - m;
-    int height = surface->fontHeight() + 2 * theme.shadowThickness + 4;
+    int height = surface->fontHeight() + 2 * theme.getShadowThickness() + 4;
     int column = left;
     int row = y + m;
     ArrayList<WidgetMenuElement *> &children = menubar->getChildren();
@@ -192,8 +192,8 @@ FramebufferMenuBar::drawBarEntry(int index)
     FramebufferPainter painter(*surface, theme);
     BOOLEAN armed = index == barArmed;
     surface->beginDrawing();
-    surface->fillRectangle(entry.x, entry.y, entry.width, entry.height, armed ? theme.armedFace : theme.face);
-    if ( armed && theme.shaded ) {
+    surface->fillRectangle(entry.x, entry.y, entry.width, entry.height, armed ? theme.getArmedFace() : theme.getFace());
+    if ( armed && theme.isShaded() ) {
         painter.bevel(entry.x, entry.y, entry.width, entry.height, TRUE, FALSE);
     }
     painter.label(entry.x + padding(), entry.y + (entry.height - surface->fontHeight()) / 2, entry.label.c_str(),
@@ -221,18 +221,18 @@ FramebufferMenuBar::drawEntry(const Popup &popup, int index)
     FramebufferPainter painter(*surface, theme);
     surface->beginDrawing();
     if ( entry.separator ) {
-        surface->fillRectangle(entry.x, entry.y, entry.width, entry.height, theme.face);
+        surface->fillRectangle(entry.x, entry.y, entry.width, entry.height, theme.getFace());
         painter.separator(entry.x, entry.y + entry.height / 2 - 1, entry.width);
         surface->endDrawing();
         return;
     }
     BOOLEAN armed = index == popup.armed;
-    surface->fillRectangle(entry.x, entry.y, entry.width, entry.height, armed ? theme.armedFace : theme.face);
-    if ( armed && theme.shaded ) {
+    surface->fillRectangle(entry.x, entry.y, entry.width, entry.height, armed ? theme.getArmedFace() : theme.getFace());
+    if ( armed && theme.isShaded() ) {
         painter.bevel(entry.x, entry.y, entry.width, entry.height, TRUE, FALSE);
     }
     int textY = entry.y + (entry.height - surface->fontHeight()) / 2;
-    int left = entry.x + theme.shadowThickness + padding() / 2;
+    int left = entry.x + theme.getShadowThickness() + padding() / 2;
     BOOLEAN toggles = FALSE;
     long i;
     for ( i = 0; i < popup.entries.size(); i++ ) {
@@ -246,7 +246,7 @@ FramebufferMenuBar::drawEntry(const Popup &popup, int index)
         left += box + padding() / 2;
     }
     painter.label(left, textY, entry.label.c_str(), entry.mnemonic, entry.enabled, armed);
-    int right = entry.x + entry.width - theme.shadowThickness - padding() / 2;
+    int right = entry.x + entry.width - theme.getShadowThickness() - padding() / 2;
     if ( entry.submenu ) {
         int size = surface->fontHeight() / 2 | 1;
         right -= size;
@@ -254,7 +254,7 @@ FramebufferMenuBar::drawEntry(const Popup &popup, int index)
     }
     else if ( !entry.accelerator.isEmpty() ) {
         int width = surface->textWidth(entry.accelerator.c_str(), -1);
-        unsigned long color = armed ? theme.armedText : entry.enabled ? theme.text : theme.disabledText;
+        unsigned long color = armed ? theme.getArmedText() : entry.enabled ? theme.getText() : theme.getDisabledText();
         surface->text(right - width, textY, entry.accelerator.c_str(), color);
     }
     surface->endDrawing();
@@ -290,7 +290,7 @@ FramebufferMenuBar::openPopup(WidgetMenu *menu, int anchorX, int anchorY, int an
 
     // The width of a column: the shadows, the check boxes, the labels, then the accelerators and cascade arrows.
     int f = padding();
-    int columnWidth = 2 * theme.shadowThickness + f + labelWidth;
+    int columnWidth = 2 * theme.getShadowThickness() + f + labelWidth;
     if ( toggles ) {
         columnWidth += surface->fontHeight() * 2 / 3 + f / 2;
     }
@@ -322,10 +322,10 @@ FramebufferMenuBar::openPopup(WidgetMenu *menu, int anchorX, int anchorY, int an
     popup->width = columns * columnWidth + 2 * m;
     popup->height = tallest + 2 * m;
 
-    int x = beside ? anchorX + anchorWidth - theme.shadowThickness : anchorX;
+    int x = beside ? anchorX + anchorWidth - theme.getShadowThickness() : anchorX;
     int y = beside ? anchorY - m : anchorY + anchorHeight;
     if ( x + popup->width > surface->width() ) {
-        x = beside ? anchorX - popup->width + theme.shadowThickness : surface->width() - popup->width;
+        x = beside ? anchorX - popup->width + theme.getShadowThickness() : surface->width() - popup->width;
     }
     if ( y + popup->height > surface->height() ) {
         y = surface->height() - popup->height;
@@ -554,7 +554,7 @@ FramebufferMenuBar::keyPressed(const KeyEvent &event)
     if ( !surface || (bar.isEmpty() && popups.isEmpty()) ) {
         return FALSE;
     }
-    int key = event.keycode;
+    int key = event.getKeycode();
     if ( !active ) {
         if ( key != KeyEvent::KEY_F10 ) {
             return FALSE;
@@ -609,8 +609,8 @@ FramebufferMenuBar::keyPressed(const KeyEvent &event)
             choose(level, popups.get(level)->armed);
         }
     }
-    else if ( event.unicodeId > ' ' ) {
-        mnemonic(event.unicodeId);
+    else if ( event.getUnicodeId() > ' ' ) {
+        mnemonic(event.getUnicodeId());
     }
     return TRUE;
 }
@@ -655,10 +655,10 @@ FramebufferMenuBar::mouseEvent(const FramebufferEvent &event)
     }
     int level;
     int index;
-    locate(event.mouse.getX(), event.mouse.getY(), level, index);
-    switch ( event.type ) {
+    locate(event.getMouse().getX(), event.getMouse().getY(), level, index);
+    switch ( event.getType() ) {
     case FramebufferEvent::MousePressed:
-        if ( event.mouse.getButton() != MouseEvent::BUTTON1 ) {
+        if ( event.getMouse().getButton() != MouseEvent::BUTTON1 ) {
             return active;
         }
         if ( level == BAR_LEVEL ) {
@@ -693,7 +693,7 @@ FramebufferMenuBar::mouseEvent(const FramebufferEvent &event)
         }
         return TRUE;
     case FramebufferEvent::MouseReleased:
-        if ( event.mouse.getButton() != MouseEvent::BUTTON1 || !pressed ) {
+        if ( event.getMouse().getButton() != MouseEvent::BUTTON1 || !pressed ) {
             return active;
         }
         pressed = FALSE;

@@ -16,22 +16,22 @@ public:
 
     double xAt(double y) const
     {
-        return low.x + (high.x - low.x) * ((y - low.y) / (high.y - low.y));
+        return low.getX() + (high.getX() - low.getX()) * ((y - low.getY()) / (high.getY() - low.getY()));
     }
 };
 
 static ArrayList<Segment> collectNonHorizontalSegments(const Polygon2D& polygon)
 {
     ArrayList<Segment> segments;
-    for (long i = 0; i < polygon.loops.size(); ++i) {
-        const ArrayList<Vertex2D>& loop = polygon.loops.get(i)->vertices;
+    for (long i = 0; i < polygon.getLoops().size(); ++i) {
+        const ArrayList<Vertex2D>& loop = polygon.getLoops().get(i)->getVertices();
         for (long j = 0; j < loop.size(); ++j) {
             const Vertex2D& a = loop.get(j);
             const Vertex2D& b = loop.get((j + 1) % loop.size());
-            if (a.y < b.y) {
+            if (a.getY() < b.getY()) {
                 segments.add(Segment(a, b));
             }
-            else if (b.y < a.y) {
+            else if (b.getY() < a.getY()) {
                 segments.add(Segment(b, a));
             }
         }
@@ -41,8 +41,8 @@ static ArrayList<Segment> collectNonHorizontalSegments(const Polygon2D& polygon)
 
 static void addCrossingHeight(const Segment& s, const Segment& t, ArrayList<double>& heights)
 {
-    const double yMin = Math::max(s.low.y, t.low.y);
-    const double yMax = Math::min(s.high.y, t.high.y);
+    const double yMin = Math::max(s.low.getY(), t.low.getY());
+    const double yMax = Math::min(s.high.getY(), t.high.getY());
     if (yMin >= yMax) {
         return;
     }
@@ -69,8 +69,8 @@ double PolygonMeasurer::area(const Polygon2D& polygon)
     ArrayList<double> heights;
     long i;
     for (i = 0; i < segments.size(); ++i) {
-        heights.add(segments.get(i).low.y);
-        heights.add(segments.get(i).high.y);
+        heights.add(segments.get(i).low.getY());
+        heights.add(segments.get(i).high.getY());
         for (long j = i + 1; j < segments.size(); ++j) {
             addCrossingHeight(segments.get(i), segments.get(j), heights);
         }
@@ -89,7 +89,7 @@ double PolygonMeasurer::area(const Polygon2D& polygon)
         long j;
         for (j = 0; j < segments.size(); ++j) {
             const Segment& segment = segments.get(j);
-            if (segment.low.y <= y && y < segment.high.y) {
+            if (segment.low.getY() <= y && y < segment.high.getY()) {
                 crossings.add(segment.xAt(y));
             }
         }
@@ -107,7 +107,7 @@ BOOLEAN PolygonMeasurer::contains(const Polygon2D& polygon, double x, double y)
     const ArrayList<Segment> segments = collectNonHorizontalSegments(polygon);
     for (long i = 0; i < segments.size(); ++i) {
         const Segment& segment = segments.get(i);
-        if (segment.low.y <= y && y < segment.high.y && x < segment.xAt(y)) {
+        if (segment.low.getY() <= y && y < segment.high.getY() && x < segment.xAt(y)) {
             inside = !inside;
         }
     }

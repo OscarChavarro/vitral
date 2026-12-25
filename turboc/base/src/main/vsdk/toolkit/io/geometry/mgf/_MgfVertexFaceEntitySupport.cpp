@@ -167,14 +167,14 @@ _MgfVertexFaceEntitySupport::faceIsConvex(int numberOfVertices, const Vector3Dd 
         vectorProject(v2d[i], points[i], (CoordinateAxis)(index));
     }
 
-    p = Vector2Dd(v2d[3].x - v2d[2].x, v2d[3].y - v2d[2].y);
-    c = Vector2Dd(v2d[0].x - v2d[3].x, v2d[0].y - v2d[3].y);
-    int sign = (p.x * c.y > c.x * p.y) ? 1 : -1;
+    p = Vector2Dd(v2d[3].x() - v2d[2].x(), v2d[3].y() - v2d[2].y());
+    c = Vector2Dd(v2d[0].x() - v2d[3].x(), v2d[0].y() - v2d[3].y());
+    int sign = (p.x() * c.y() > c.x() * p.y()) ? 1 : -1;
 
     for ( i = 1; i < numberOfVertices; i++ ) {
-        p = Vector2Dd(c.x, c.y);
-        c = Vector2Dd(v2d[i].x - v2d[i - 1].x, v2d[i].y - v2d[i - 1].y);
-        if ( ((p.x * c.y > c.x * p.y) ? 1 : -1) != sign ) {
+        p = Vector2Dd(c.x(), c.y());
+        c = Vector2Dd(v2d[i].x() - v2d[i - 1].x(), v2d[i].y() - v2d[i - 1].y());
+        if ( ((p.x() * c.y() > c.x() * p.y()) ? 1 : -1) != sign ) {
             return FALSE;
         }
     }
@@ -188,12 +188,12 @@ Returns true if the 2D point p is inside the 2D triangle p1-p2-p3
 BOOLEAN
 _MgfVertexFaceEntitySupport::pointInsideTriangle2D(const Vector2Dd *p, const Vector2Dd *p1, const Vector2Dd *p2, const Vector2Dd *p3, double epsilon) {
     // From Graphics Gems I, Didier Badouel, An Efficient Ray-Polygon Intersection, p390
-    double u0 = p->x - p1->x;
-    double v0 = p->y - p1->y;
-    double u1 = p2->x - p1->x;
-    double v1 = p2->y - p1->y;
-    double u2 = p3->x - p1->x;
-    double v2 = p3->y - p1->y;
+    double u0 = p->x() - p1->x();
+    double v0 = p->y() - p1->y();
+    double u1 = p2->x() - p1->x();
+    double v1 = p2->y() - p1->y();
+    double u2 = p3->x() - p1->x();
+    double v2 = p3->y() - p1->y();
 
     double a = 10.0;
     double b = 10.0; // Values large enough so the result would be false
@@ -232,21 +232,21 @@ _MgfVertexFaceEntitySupport::segmentsIntersect2D(const Vector2Dd *p1, const Vect
     BOOLEAN coLinear = FALSE;
 
     // From Graphics Gems II, Mukesh Prasad, Intersection of Line Segments, p7
-    double du = Math::abs(p2->x - p1->x);
-    double dv = Math::abs(p2->y - p1->y);
+    double du = Math::abs(p2->x() - p1->x());
+    double dv = Math::abs(p2->y() - p1->y());
     if ( du > epsilon || dv > epsilon ) {
         if ( dv > du ) {
             a = 1.0;
-            b = -(p2->x - p1->x) / (p2->y - p1->y);
-            c = -(p1->x + b * p1->y);
+            b = -(p2->x() - p1->x()) / (p2->y() - p1->y());
+            c = -(p1->x() + b * p1->y());
         } else {
-            a = -(p2->y - p1->y) / (p2->x - p1->x);
+            a = -(p2->y() - p1->y()) / (p2->x() - p1->x());
             b = 1.0;
-            c = -(a * p1->x + p1->y);
+            c = -(a * p1->x() + p1->y());
         }
 
-        double r3 = a * p3->x + b * p3->y + c;
-        double r4 = a * p4->x + b * p4->y + c;
+        double r3 = a * p3->x() + b * p3->y() + c;
+        double r4 = a * p4->x() + b * p4->y() + c;
 
         if ( Math::abs(r3) < epsilon && Math::abs(r4) < epsilon ) {
             coLinear = TRUE;
@@ -256,21 +256,21 @@ _MgfVertexFaceEntitySupport::segmentsIntersect2D(const Vector2Dd *p1, const Vect
     }
 
     if ( !coLinear ) {
-        du = Math::abs(p4->x - p3->x);
-        dv = Math::abs(p4->y - p3->y);
+        du = Math::abs(p4->x() - p3->x());
+        dv = Math::abs(p4->y() - p3->y());
         if ( du > epsilon || dv > epsilon ) {
             if ( dv > du ) {
                 a = 1.0;
-                b = -(p4->x - p3->x) / (p4->y - p3->y);
-                c = -(p3->x + b * p3->y);
+                b = -(p4->x() - p3->x()) / (p4->y() - p3->y());
+                c = -(p3->x() + b * p3->y());
             } else {
-                a = -(p4->y - p3->y) / (p4->x - p3->x);
+                a = -(p4->y() - p3->y()) / (p4->x() - p3->x());
                 b = 1.0;
-                c = -(a * p3->x + p3->y);
+                c = -(a * p3->x() + p3->y());
             }
 
-            double r1 = a * p1->x + b * p1->y + c;
-            double r2 = a * p2->x + b * p2->y + c;
+            double r1 = a * p1->x() + b * p1->y() + c;
+            double r2 = a * p2->x() + b * p2->y() + c;
 
             if ( Math::abs(r1) < epsilon && Math::abs(r2) < epsilon ) {
                 coLinear = TRUE;

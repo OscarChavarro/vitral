@@ -1186,7 +1186,7 @@ BOOLEAN DoomMapViewer::keyPressed(const KeyEvent& keyEvent)
         keyPressedInTheDemo(keyEvent);
         return TRUE;
     }
-    switch ( keyEvent.keycode ) {
+    switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_PAGEDOWN:
         shown = show((current + 1) % ((long)(maps.size())));
         break;
@@ -1195,7 +1195,7 @@ BOOLEAN DoomMapViewer::keyPressed(const KeyEvent& keyEvent)
         break;
       case KeyEvent::KEY_2:
         // Shift-2: the next map, none after the last one
-        if ( (keyEvent.modifierMask & KeyEvent::MASK_SHIFT) == 0 ) {
+        if ( (keyEvent.getModifierMask() & KeyEvent::MASK_SHIFT) == 0 ) {
             activeController().processKeyPressedEvent(keyEvent);
         }
         else if ( current + 1 < ((long)(maps.size())) ) {
@@ -1204,7 +1204,7 @@ BOOLEAN DoomMapViewer::keyPressed(const KeyEvent& keyEvent)
         break;
       case KeyEvent::KEY_1:
         // Shift-1: the previous map, none before the first one
-        if ( (keyEvent.modifierMask & KeyEvent::MASK_SHIFT) == 0 ) {
+        if ( (keyEvent.getModifierMask() & KeyEvent::MASK_SHIFT) == 0 ) {
             activeController().processKeyPressedEvent(keyEvent);
         }
         else if ( current > 0 ) {
@@ -1243,7 +1243,7 @@ camera flies and Home puts it over the map again; the maps do not change
 */
 void DoomMapViewer::keyPressedInTheDemo(const KeyEvent& keyEvent)
 {
-    switch ( keyEvent.keycode ) {
+    switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_TAB:
         setMode(mode == GAME_MODE ? FREE_MODE : GAME_MODE);
         break;

@@ -30,13 +30,13 @@ MeshKeyboardInteractionTechniques::~MeshKeyboardInteractionTechniques()
 
 BOOLEAN MeshKeyboardInteractionTechniques::processKeyPressedEvent(const KeyEvent& event)
 {
-    if ( event.keycode == KeyEvent::KEY_ESC ) {
+    if ( event.getKeycode() == KeyEvent::KEY_ESC ) {
         if ( shouldClose != 0 ) {
             *shouldClose = TRUE;
         }
         return TRUE;
     }
-    if ( event.keycode == KeyEvent::KEY_I ) {
+    if ( event.getKeycode() == KeyEvent::KEY_I ) {
         printf("%s\n", model->getQualitySelection()->toString().c_str());
         return TRUE;
     }

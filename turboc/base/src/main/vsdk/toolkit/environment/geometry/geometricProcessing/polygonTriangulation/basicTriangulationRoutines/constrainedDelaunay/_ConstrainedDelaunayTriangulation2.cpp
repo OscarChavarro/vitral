@@ -82,8 +82,8 @@ nonRecursivePropagateConflicts(const Point  &p,
   stack.push(Edge(fh, i));
   while(!stack.isEmpty()) {
     const Edge edge = stack.pop();
-    fh = edge.first;
-    i = edge.second;
+    fh = edge.getFirst();
+    i = edge.getSecond();
     const FaceHandle fn = fh->neighbor(i);
     if ( fh->isConstrained(i) || ! testConflict(p,fn)) {
       boundary.add(Edge(fn, fn->index(fh)));
@@ -151,8 +151,8 @@ optimizeLocally(ListEdges & edges) {
 
   // initialization of the set of edges to be flip
   for (long k = 0; k < edges.size(); ++k) {
-    f=edges.get(k).first;
-    i=edges.get(k).second;
+    f=edges.get(k).getFirst();
+    i=edges.get(k).getSecond();
     if (isFlippable(f,i)) {
       edgeSet.add(canonicalEdge(f,i));
     }
@@ -160,8 +160,8 @@ optimizeLocally(ListEdges & edges) {
 
   // flip edges and updates the set of edges to be flipped
   while (!edgeSet.isEmpty()) {
-    f=edgeSet.first().edge.first;
-    indf=edgeSet.first().edge.second;
+    f=edgeSet.first().edge.getFirst();
+    indf=edgeSet.first().edge.getSecond();
 
     // erase from edgeSet the 4 edges of the wing of the edge to be
     // flipped (the first one), i.e. the edges of the faces f and
@@ -176,7 +176,7 @@ optimizeLocally(ListEdges & edges) {
     e[3]= Edge(ni,ccw(indn));
 
     for(i=0;i<4;i++) {
-      edgeSet.remove(canonicalEdge(e[i].first,e[i].second));
+      edgeSet.remove(canonicalEdge(e[i].getFirst(),e[i].getSecond()));
     }
 
     // here is the flip
@@ -190,8 +190,8 @@ optimizeLocally(ListEdges & edges) {
     e[3]= Edge(ni,cw(indn));
 
     for(i=0;i<4;i++) {
-      if (isFlippable(e[i].first,e[i].second)) {
-        edgeSet.add(canonicalEdge(e[i].first,e[i].second));
+      if (isFlippable(e[i].getFirst(),e[i].getSecond())) {
+        edgeSet.add(canonicalEdge(e[i].getFirst(),e[i].getSecond()));
       }
     }
   }
@@ -302,8 +302,8 @@ flipSuspectEdgesWithStack(FaceHandle f , int i)
 
   while(! edges.isEmpty()){
     const Edge e = edges.peekFirst();
-    f = e.first;
-    i = e.second;
+    f = e.getFirst();
+    i = e.getSecond();
 
     FaceHandle ni = f->neighbor(i);
     flip(f,i);

@@ -54,7 +54,7 @@ halfEdge(_PolyhedralBoundedSolidHalfEdge* he)
     if ( he == NULL ) {
         return "null";
     }
-    return String("h") + str(he->id);
+    return String("h") + str(he->getId());
 }
 
 /** Every list order, link, id and position of the solid, as text. */
@@ -68,36 +68,36 @@ snapshot(PolyhedralBoundedSolid* solid)
 
     for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        text = text + "F" + str(face->id);
-        if ( face->parentSolid != solid ) {
+        text = text + "F" + str(face->getId());
+        if ( face->getParentSolid() != solid ) {
             text = text + " foreign";
         }
-        for ( j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(j);
-            text = text + " L[start=" + halfEdge(loop->boundaryStartHalfEdge);
-            if ( loop->parentFace != face ) {
+        for ( j = 0; j < face->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(j);
+            text = text + " L[start=" + halfEdge(loop->getBoundaryStartHalfEdge());
+            if ( loop->getParentFace() != face ) {
                 text = text + " foreign";
             }
-            for ( k = 0; k < loop->halfEdgesList.size(); k++ ) {
+            for ( k = 0; k < loop->getHalfEdgesList().size(); k++ ) {
                 _PolyhedralBoundedSolidHalfEdge* he =
-                    loop->halfEdgesList.get(k);
+                    loop->getHalfEdgesList().get(k);
                 text = text + " " + halfEdge(he);
-                if ( he->parentLoop != loop ) {
+                if ( he->getParentLoop() != loop ) {
                     text = text + "!";
                 }
                 text = text + "v";
-                if ( he->startingVertex == NULL ) {
+                if ( he->getStartingVertex() == NULL ) {
                     text = text + "null";
                 }
                 else {
-                    text = text + str(he->startingVertex->id);
+                    text = text + str(he->getStartingVertex()->getId());
                 }
                 text = text + "e";
-                if ( he->parentEdge == NULL ) {
+                if ( he->getParentEdge() == NULL ) {
                     text = text + "null";
                 }
                 else {
-                    text = text + str(he->parentEdge->id);
+                    text = text + str(he->getParentEdge()->getId());
                 }
             }
             text = text + "]";
@@ -106,15 +106,15 @@ snapshot(PolyhedralBoundedSolid* solid)
     }
     for ( i = 0; i < solid->getEdgesList().size(); i++ ) {
         _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(i);
-        text = text + "E" + str(edge->id) + " " + halfEdge(edge->rightHalf) +
-            " " + halfEdge(edge->leftHalf) + "\n";
+        text = text + "E" + str(edge->getId()) + " " + halfEdge(edge->getRightHalf()) +
+            " " + halfEdge(edge->getLeftHalf()) + "\n";
     }
     for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
         _PolyhedralBoundedSolidVertex* v = solid->getVerticesList().get(i);
-        text = text + "V" + str(v->id) + " " +
-            halfEdge(v->emanatingHalfEdge) + " " +
-            bitsOf(v->position.x()) + " " + bitsOf(v->position.y()) + " " +
-            bitsOf(v->position.z()) + "\n";
+        text = text + "V" + str(v->getId()) + " " +
+            halfEdge(v->getEmanatingHalfEdge()) + " " +
+            bitsOf(v->getPosition().x()) + " " + bitsOf(v->getPosition().y()) + " " +
+            bitsOf(v->getPosition().z()) + "\n";
     }
     text = text + "maxF=" + str(solid->getMaxFaceId()) + " maxV=" +
         str(solid->getMaxVertexId());
@@ -196,7 +196,7 @@ TEST(ValidationDoesNotModifyTest, given_brokenBackPointer_when_validated_then_re
     PolyhedralBoundedSolid* solid = PrismFixtures::prism(
         PrismFixtures::regularPolygon(6, 1.0), 1.0);
     _PolyhedralBoundedSolidVertex* vertex = solid->getVerticesList().get(3);
-    vertex->emanatingHalfEdge = NULL;
+    vertex->setEmanatingHalfEdge(NULL);
     String broken = snapshot(solid);
     String message;
 
@@ -207,7 +207,7 @@ TEST(ValidationDoesNotModifyTest, given_brokenBackPointer_when_validated_then_re
     // Assert
     EXPECT_FALSE(validIntermediate);
     EXPECT_FALSE(validStrict);
-    EXPECT_TRUE(vertex->emanatingHalfEdge == NULL);
+    EXPECT_TRUE(vertex->getEmanatingHalfEdge() == NULL);
     EXPECT_TRUE(snapshot(solid).equals(broken));
 
     // Action
@@ -217,7 +217,7 @@ TEST(ValidationDoesNotModifyTest, given_brokenBackPointer_when_validated_then_re
     // Assert
     EXPECT_EQ(1, report.getRelinkedVertices());
     EXPECT_EQ(0, report.getRemovedVertices());
-    EXPECT_TRUE(vertex->emanatingHalfEdge != NULL);
+    EXPECT_TRUE(vertex->getEmanatingHalfEdge() != NULL);
 
     // Action
     message = "";
@@ -243,10 +243,10 @@ TEST(ValidationDoesNotModifyTest, given_coincidentVertices_when_booleanInputsAre
     PolyhedralBoundedSolid* other = PrismFixtures::prism(
         PrismFixtures::regularPolygon(4, 1.0), 1.0);
     _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(0);
-    _PolyhedralBoundedSolidHalfEdge* he = edge->rightHalf;
+    _PolyhedralBoundedSolidHalfEdge* he = edge->getRightHalf();
     PolyhedralBoundedSolidEulerOperators::lmev(solid, he,
         he->mirrorHalfEdge()->next(), solid->getMaxVertexId() + 1,
-        he->startingVertex->position);
+        he->getStartingVertex()->getPosition());
     String before = snapshot(solid);
     String message;
 

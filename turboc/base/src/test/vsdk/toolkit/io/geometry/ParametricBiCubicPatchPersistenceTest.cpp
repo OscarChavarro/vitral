@@ -41,7 +41,7 @@ static ParametricBiCubicPatch* fergusonPatch()
 // Deletes a patch that owns its contour, as the read ones.
 static void deletePatch(ParametricBiCubicPatch* patch)
 {
-    delete patch->contourCurve;
+    delete patch->getContourCurve();
     delete patch;
 }
 
@@ -72,7 +72,7 @@ TEST(ParametricBiCubicPatchPersistenceTest, given_fergusonPatch_when_writingAnIn
     // Assert
     EXPECT_EQ(read->getType(), (int)ParametricBiCubicPatch::FERGUSON);
     EXPECT_EQ(read->getApproximationSteps(), 20);
-    EXPECT_EQ(read->contourCurve->getPointSize(), 4);
+    EXPECT_EQ(read->getContourCurve()->getPointSize(), 4);
     int i;
     int j;
     for ( i = 0; i <= 4; i++ ) {
@@ -125,8 +125,8 @@ TEST(ParametricBiCubicPatchPersistenceTest, given_patchOfAnotherType_when_readin
     ParametricBiCubicPatch empty;
     EXPECT_EQ(read->getType(), (int)ParametricCurve::HERMITE);
     EXPECT_EQ(read->getApproximationSteps(), empty.getApproximationSteps());
-    EXPECT_EQ(read->contourCurve->getPointVector(0).size(), 1);
-    EXPECT_TRUE(read->contourCurve->getPointVector(0).get(0) == Vector3Dd(1, 2, 3));
+    EXPECT_EQ(read->getContourCurve()->getPointVector(0).size(), 1);
+    EXPECT_TRUE(read->getContourCurve()->getPointVector(0).get(0) == Vector3Dd(1, 2, 3));
     deletePatch(read);
 }
 

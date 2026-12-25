@@ -9,12 +9,13 @@
 class _PolyhedralBoundedSolidHalfEdge;
 
 class _PolyhedralBoundedSolidVertex : public ArrayLinkable {
-public:
+private:
     int id;
     Vector3Dd position;
     _PolyhedralBoundedSolidHalfEdge* emanatingHalfEdge;
     ColorRgb debugColor;
 
+public:
     _PolyhedralBoundedSolidVertex(const Vector3Dd& position, int id)
         : id(id), position(position), emanatingHalfEdge(0), debugColor(1, 0, 0) {}
 
@@ -22,6 +23,15 @@ public:
     @return a description of the node, as Java `toString`
     */
     String toString() const;
+
+    int getId() const { return id; }
+    void setId(int value) { id = value; }
+    const Vector3Dd &getPosition() const { return position; }
+    void setPosition(const Vector3Dd &value) { position = value; }
+    _PolyhedralBoundedSolidHalfEdge *getEmanatingHalfEdge() const { return emanatingHalfEdge; }
+    void setEmanatingHalfEdge(_PolyhedralBoundedSolidHalfEdge *value) { emanatingHalfEdge = value; }
+    const ColorRgb &getDebugColor() const { return debugColor; }
+    void setDebugColor(const ColorRgb &value) { debugColor = value; }
 };
 
 #endif

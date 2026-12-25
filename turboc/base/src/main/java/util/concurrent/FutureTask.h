@@ -34,17 +34,17 @@ private:
 
     void finish(const T* value, const char* errorMessage)
     {
-        pthread_mutex_lock(&state_->mutex);
+        pthread_mutex_lock(&state_->getMutex());
         if ( value != 0 ) {
-            state_->value = *value;
+            state_->setValue(*value);
         }
         else {
-            state_->failed = TRUE;
-            state_->errorMessage = errorMessage;
+            state_->setFailed(TRUE);
+            state_->setErrorMessage(errorMessage);
         }
-        state_->done = TRUE;
-        pthread_cond_broadcast(&state_->cond);
-        pthread_mutex_unlock(&state_->mutex);
+        state_->setDone(TRUE);
+        pthread_cond_broadcast(&state_->getCond());
+        pthread_mutex_unlock(&state_->getMutex());
     }
 
 public:

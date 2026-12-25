@@ -525,7 +525,7 @@ public:
 
     void keyPressed(const KeyEvent &event)
     {
-        if ( event.keycode == KeyEvent::KEY_ESC ) {
+        if ( event.getKeycode() == KeyEvent::KEY_ESC ) {
             if ( listener != NULL ) {
                 listener->unselectAllElementsRequested();
                 return;

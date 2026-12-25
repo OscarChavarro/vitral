@@ -207,17 +207,17 @@ static OpenGL1MeshRenderer::Mesh* buildPolyhedralBoundedSolid(
         if ( !smoothNormals ) {
             continue;
         }
-        for ( long l = 0; l < face->boundariesList.size(); l++ ) {
-            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(l);
-            if ( loop == NULL || loop->boundaryStartHalfEdge == NULL ) {
+        for ( long l = 0; l < face->getBoundariesList().size(); l++ ) {
+            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(l);
+            if ( loop == NULL || loop->getBoundaryStartHalfEdge() == NULL ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge* he = start;
             do {
-                if ( he->startingVertex != NULL ) {
+                if ( he->getStartingVertex() != NULL ) {
                     incident.putIfAbsent(
-                        vertexKey(he->startingVertex->position),
+                        vertexKey(he->getStartingVertex()->getPosition()),
                         ArrayList<Vector3Dd>()).add(faceNormals.get(f));
                 }
                 he = he->next();
@@ -246,20 +246,20 @@ static OpenGL1MeshRenderer::Mesh* buildPolyhedralBoundedSolid(
         // Triangles counterclockwise seen from the outside of the face
         gluTessNormal(tess, normal.x(), normal.y(), normal.z());
         gluTessBeginPolygon(tess, &t);
-        for ( long l = 0; l < face->boundariesList.size(); l++ ) {
-            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(l);
-            if ( loop == NULL || loop->boundaryStartHalfEdge == NULL ) {
+        for ( long l = 0; l < face->getBoundariesList().size(); l++ ) {
+            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(l);
+            if ( loop == NULL || loop->getBoundaryStartHalfEdge() == NULL ) {
                 continue;
             }
             gluTessBeginContour(tess);
-            _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge* he = start;
             do {
                 he = he->next();
-                if ( he == NULL || he->startingVertex == NULL ) {
+                if ( he == NULL || he->getStartingVertex() == NULL ) {
                     break;
                 }
-                Vector3Dd* vertex = t.addVertex(he->startingVertex->position);
+                Vector3Dd* vertex = t.addVertex(he->getStartingVertex()->getPosition());
                 GLdouble c[3] = { vertex->x(), vertex->y(), vertex->z() };
                 gluTessVertex(tess, c, vertex);
             } while ( he != start );

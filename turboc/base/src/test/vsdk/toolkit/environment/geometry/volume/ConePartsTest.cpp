@@ -51,13 +51,13 @@ static double brepVolume(PolyhedralBoundedSolid* solid) {
     double sum = 0;
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        for ( long j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge* first = face->boundariesList.get(j)->boundaryStartHalfEdge;
+        for ( long j = 0; j < face->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidHalfEdge* first = face->getBoundariesList().get(j)->getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge* he = first;
             do {
-                const Vector3Dd a = he->startingVertex->position;
-                const Vector3Dd b = he->next()->startingVertex->position;
-                sum += first->startingVertex->position.dotProduct(a.crossProduct(b)) / 6.0;
+                const Vector3Dd a = he->getStartingVertex()->getPosition();
+                const Vector3Dd b = he->next()->getStartingVertex()->getPosition();
+                sum += first->getStartingVertex()->getPosition().dotProduct(a.crossProduct(b)) / 6.0;
                 he = he->next();
             } while ( he != first );
         }
@@ -108,10 +108,10 @@ TEST(ConePartsTest, RaysHitOnlyThePartsThatArePresent) {
         EXPECT_NEAR(acrossExpected, acrossT, TOLERANCE);
         if ( parts & SIDE ) {
             ASSERT_EQ(RayFirstHitStatus::Hit, status);
-            EXPECT_NEAR(3.5, boundary.t, TOLERANCE);
-            EXPECT_NEAR(0, detail.point.subtract(Vector3Dd(1.5, 0, 1)).length(), TOLERANCE);
+            EXPECT_NEAR(3.5, boundary.getT(), TOLERANCE);
+            EXPECT_NEAR(0, detail.getPoint().subtract(Vector3Dd(1.5, 0, 1)).length(), TOLERANCE);
             // The side leans in by 1/2 per unit of height
-            EXPECT_NEAR(0, detail.normal.subtract(Vector3Dd(2, 0, 1).normalized()).length(), TOLERANCE);
+            EXPECT_NEAR(0, detail.getNormal().subtract(Vector3Dd(2, 0, 1).normalized()).length(), TOLERANCE);
             ASSERT_EQ(RayFirstHitStatus::Hit, secondStatus);
             EXPECT_NEAR(6.5, second.getHitDistance(), TOLERANCE);
         }
@@ -169,19 +169,19 @@ TEST(ConePartsTest, RothClassificationOnlyForTheClosedCone) {
         // Assert
         if ( parts == (SIDE | BOTTOM | TOP) ) {
             ASSERT_EQ(RaySolidQueryStatus::Supported, status);
-            ASSERT_EQ(2, result.boundaries.size());
-            ASSERT_EQ(3, result.insideSegments.size());
-            EXPECT_NEAR(3.5, result.boundaries.get(0).t, TOLERANCE);
-            EXPECT_NEAR(6.5, result.boundaries.get(1).t, TOLERANCE);
-            EXPECT_FALSE(result.insideSegments.get(0));
-            EXPECT_TRUE(result.insideSegments.get(1));
-            EXPECT_FALSE(result.insideSegments.get(2));
+            ASSERT_EQ(2, result.getBoundaries().size());
+            ASSERT_EQ(3, result.getInsideSegments().size());
+            EXPECT_NEAR(3.5, result.getBoundaries().get(0).getT(), TOLERANCE);
+            EXPECT_NEAR(6.5, result.getBoundaries().get(1).getT(), TOLERANCE);
+            EXPECT_FALSE(result.getInsideSegments().get(0));
+            EXPECT_TRUE(result.getInsideSegments().get(1));
+            EXPECT_FALSE(result.getInsideSegments().get(2));
             EXPECT_EQ(GeometryContainment::Inside, center);
             EXPECT_EQ(Geometry::INSIDE, legacyCenter);
         }
         else {
             EXPECT_EQ(RaySolidQueryStatus::Unsupported, status);
-            EXPECT_EQ(0, result.boundaries.size());
+            EXPECT_EQ(0, result.getBoundaries().size());
             EXPECT_EQ(GeometryContainment::Unsupported, center);
             // An open cone has no interior, only its surface
             EXPECT_EQ(Geometry::OUTSIDE, legacyCenter);
@@ -210,19 +210,19 @@ TEST(ConePartsTest, ClassifiesRaysThroughTangentToAndMissingTheClosedCone) {
 
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported, s1);
-    ASSERT_EQ(2, a.boundaries.size());
-    EXPECT_NEAR(1.0, a.boundaries.get(0).t, TOLERANCE);
-    EXPECT_NEAR(3.0, a.boundaries.get(1).t, TOLERANCE);
+    ASSERT_EQ(2, a.getBoundaries().size());
+    EXPECT_NEAR(1.0, a.getBoundaries().get(0).getT(), TOLERANCE);
+    EXPECT_NEAR(3.0, a.getBoundaries().get(1).getT(), TOLERANCE);
     // A line touching the rim encloses no interior
     ASSERT_EQ(RaySolidQueryStatus::Supported, s2);
-    EXPECT_EQ(0, g.boundaries.size());
-    EXPECT_FALSE(g.insideSegments.get(0));
+    EXPECT_EQ(0, g.getBoundaries().size());
+    EXPECT_FALSE(g.getInsideSegments().get(0));
     ASSERT_EQ(RaySolidQueryStatus::Supported, s3);
-    EXPECT_EQ(0, m.boundaries.size());
+    EXPECT_EQ(0, m.getBoundaries().size());
     ASSERT_EQ(RaySolidQueryStatus::Supported, s4);
-    EXPECT_TRUE(inside.insideSegments.get(0));
-    ASSERT_EQ(1, inside.boundaries.size());
-    EXPECT_NEAR(3.0, inside.boundaries.get(0).t, TOLERANCE);
+    EXPECT_TRUE(inside.getInsideSegments().get(0));
+    ASSERT_EQ(1, inside.getBoundaries().size());
+    EXPECT_NEAR(3.0, inside.getBoundaries().get(0).getT(), TOLERANCE);
 }
 
 TEST(ConePartsTest, TheClosedConeTakesPartInCsgWithABox) {
@@ -244,13 +244,13 @@ TEST(ConePartsTest, TheClosedConeTakesPartInCsgWithABox) {
 
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported, s1);
-    ASSERT_EQ(2, u.getSolid().boundaries.size());
-    EXPECT_NEAR(2.0, u.getSolid().boundaries.get(0).t, TOLERANCE);
-    EXPECT_NEAR(5.0, u.getSolid().boundaries.get(1).t, TOLERANCE);
+    ASSERT_EQ(2, u.getSolid().getBoundaries().size());
+    EXPECT_NEAR(2.0, u.getSolid().getBoundaries().get(0).getT(), TOLERANCE);
+    EXPECT_NEAR(5.0, u.getSolid().getBoundaries().get(1).getT(), TOLERANCE);
     ASSERT_EQ(RaySolidQueryStatus::Supported, s2);
-    ASSERT_EQ(2, d.getSolid().boundaries.size());
-    EXPECT_NEAR(2.0, d.getSolid().boundaries.get(0).t, TOLERANCE);
-    EXPECT_NEAR(3.0, d.getSolid().boundaries.get(1).t, TOLERANCE);
+    ASSERT_EQ(2, d.getSolid().getBoundaries().size());
+    EXPECT_NEAR(2.0, d.getSolid().getBoundaries().get(0).getT(), TOLERANCE);
+    EXPECT_NEAR(3.0, d.getSolid().getBoundaries().get(1).getT(), TOLERANCE);
 
     // An open cylinder cannot take part
     SimpleBody open;

@@ -176,8 +176,8 @@ public:
   Edge
   mirrorEdge(const Edge e) const
   {
-    return Edge(e.first->neighbor(e.second),
-                mirrorIndex(e.first,  e.second));
+    return Edge(e.getFirst()->neighbor(e.getSecond()),
+                mirrorIndex(e.getFirst(),  e.getSecond()));
   }
 
   // MODIFY

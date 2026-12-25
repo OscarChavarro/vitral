@@ -41,9 +41,9 @@ TEST(PointCloudTest, RaysHitTheSpheresAroundThePoints) {
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit, status);
-    EXPECT_NEAR(2.9, boundary.t, TOLERANCE);
-    EXPECT_EQ(2, boundary.surfaceIndex);
-    EXPECT_NEAR(0, hit.normal.subtract(Vector3Dd(0, 0, -1)).length(), TOLERANCE);
+    EXPECT_NEAR(2.9, boundary.getT(), TOLERANCE);
+    EXPECT_EQ(2, boundary.getSurfaceIndex());
+    EXPECT_NEAR(0, hit.getNormal().subtract(Vector3Dd(0, 0, -1)).length(), TOLERANCE);
     ASSERT_EQ(2, crossings.roots.size());
     EXPECT_NEAR(0.9, crossings.roots.get(0), TOLERANCE);
     EXPECT_NEAR(1.25, crossings.roots.get(1), TOLERANCE);

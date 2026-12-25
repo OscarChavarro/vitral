@@ -61,6 +61,7 @@ class PersistenceEvent {
     /// The longest text kept in `value`
     enum { MAXIMUM_VALUE_LENGTH = 64 };
 
+  private:
     /// 0, 1, 2... per monitor
     long sequence;
     PersistenceOperation operation;
@@ -73,7 +74,7 @@ class PersistenceEvent {
     /// For seeks, the new position; -1 otherwise
     long targetOffset;
     /// Whether `value` holds the decoded value (values are captured) or the text of a label
-    BOOLEAN hasValue;
+    BOOLEAN valuePresent;
     /// The decoded value as text, empty for bytes; for label ends, the text of the label (`PersistenceLabel::setText`)
     String value;
     /// For label starts and ends, the label; -1 otherwise
@@ -84,9 +85,10 @@ class PersistenceEvent {
     String labelType;
     String labelName;
     /// Whether `error` holds a message (errors, implicitly closed labels)
-    BOOLEAN hasError;
+    BOOLEAN errorPresent;
     String error;
 
+  public:
     PersistenceEvent();
 
     /// The event as a JSON object in one line, without its line end
@@ -95,6 +97,37 @@ class PersistenceEvent {
     static const char *operationName(PersistenceOperation operation);
     static const char *dataTypeName(PersistenceDataType dataType);
     static const char *byteOrderName(PersistenceByteOrder byteOrder);
+
+    long getSequence() const { return sequence; }
+    void setSequence(long value) { sequence = value; }
+    PersistenceOperation getOperation() const { return operation; }
+    void setOperation(PersistenceOperation value) { operation = value; }
+    PersistenceDataType getDataType() const { return dataType; }
+    void setDataType(PersistenceDataType value) { dataType = value; }
+    PersistenceByteOrder getByteOrder() const { return byteOrder; }
+    void setByteOrder(PersistenceByteOrder value) { byteOrder = value; }
+    long getOffset() const { return offset; }
+    void setOffset(long value) { offset = value; }
+    long getLength() const { return length; }
+    void setLength(long value) { length = value; }
+    long getTargetOffset() const { return targetOffset; }
+    void setTargetOffset(long value) { targetOffset = value; }
+    const String &getValue() const { return value; }
+    void setValue(const String &value) { this->value = value; }
+    int getLabelId() const { return labelId; }
+    void setLabelId(int value) { labelId = value; }
+    int getParentLabelId() const { return parentLabelId; }
+    void setParentLabelId(int value) { parentLabelId = value; }
+    const String &getLabelType() const { return labelType; }
+    void setLabelType(const String &value) { labelType = value; }
+    const String &getLabelName() const { return labelName; }
+    void setLabelName(const String &value) { labelName = value; }
+    const String &getError() const { return error; }
+    void setError(const String &value) { error = value; }
+    BOOLEAN hasValue() const { return valuePresent; }
+    void setValuePresent(BOOLEAN value) { valuePresent = value; }
+    BOOLEAN hasError() const { return errorPresent; }
+    void setErrorPresent(BOOLEAN value) { errorPresent = value; }
 };
 
 #endif

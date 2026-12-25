@@ -123,17 +123,17 @@ double PolyhedralBoundedSolidNumericPolicy::estimateFaceScale(_PolyhedralBounded
     double maxZ = -HUGE_VAL;
     BOOLEAN found = FALSE;
 
-    for ( long int i = 0; i < face->boundariesList.size(); ++i ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
+    for ( long int i = 0; i < face->getBoundariesList().size(); ++i ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
         if ( loop == 0 ) {
             continue;
         }
-        for ( long int j = 0; j < loop->halfEdgesList.size(); ++j ) {
-            _PolyhedralBoundedSolidHalfEdge* he = loop->halfEdgesList.get(j);
-            if ( he == 0 || he->startingVertex == 0 ) {
+        for ( long int j = 0; j < loop->getHalfEdgesList().size(); ++j ) {
+            _PolyhedralBoundedSolidHalfEdge* he = loop->getHalfEdgesList().get(j);
+            if ( he == 0 || he->getStartingVertex() == 0 ) {
                 continue;
             }
-            Vector3Dd p = he->startingVertex->position;
+            Vector3Dd p = he->getStartingVertex()->getPosition();
             found = TRUE;
             if ( p.x() < minX ) minX = p.x();
             if ( p.y() < minY ) minY = p.y();
@@ -284,12 +284,12 @@ double PolyhedralBoundedSolidNumericPolicy::orientationTolerance2D(
     const Vector2Dd& a, const Vector2Dd& b, const Vector2Dd& c,
     const ToleranceContext& context)
 {
-    double lx = Math::max(Math::max(Cpp98Support::abs(a.x - b.x),
-                                  Cpp98Support::abs(a.x - c.x)),
-                         Cpp98Support::abs(b.x - c.x));
-    double ly = Math::max(Math::max(Cpp98Support::abs(a.y - b.y),
-                                  Cpp98Support::abs(a.y - c.y)),
-                         Cpp98Support::abs(b.y - c.y));
+    double lx = Math::max(Math::max(Cpp98Support::abs(a.x() - b.x()),
+                                  Cpp98Support::abs(a.x() - c.x())),
+                         Cpp98Support::abs(b.x() - c.x()));
+    double ly = Math::max(Math::max(Cpp98Support::abs(a.y() - b.y()),
+                                  Cpp98Support::abs(a.y() - c.y())),
+                         Cpp98Support::abs(b.y() - c.y()));
     // The orientation is a cross product, |b - a| times the distance of
     // c from the line: a distance tolerance times the span. The span
     // used to be at least 1, which below unit size made the tolerance

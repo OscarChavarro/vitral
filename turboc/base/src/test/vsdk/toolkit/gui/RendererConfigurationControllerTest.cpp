@@ -13,7 +13,7 @@ The function keys that change what a renderer draws.
 static KeyEvent key(int keycode)
 {
     KeyEvent event;
-    event.keycode = keycode;
+    event.setKeycode(keycode);
     return event;
 }
 

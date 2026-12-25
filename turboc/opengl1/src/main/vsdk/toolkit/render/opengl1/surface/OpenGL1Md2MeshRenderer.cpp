@@ -31,12 +31,12 @@ updateTexture(Md2Mesh *md2Mesh)
 {
     Image *current;
 
-    if ( md2Mesh->skins.size() == 0 || md2Mesh->skins.get(0) == NULL ) {
+    if ( md2Mesh->getSkins().size() == 0 || md2Mesh->getSkins().get(0) == NULL ) {
         textureOwner = NULL;
         textureId = 0;
         return 0;
     }
-    current = md2Mesh->skins.get(0);
+    current = md2Mesh->getSkins().get(0);
     if ( current != textureOwner ) {
         textureOwner = current;
         textureId = OpenGL1ImageRenderer::activate(current);

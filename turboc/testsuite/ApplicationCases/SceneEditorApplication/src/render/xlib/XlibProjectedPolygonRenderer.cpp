@@ -35,8 +35,8 @@ static XPoint toPoint(const Vertex2D& v, int x0, int y0, int width,
                       int height)
 {
     XPoint point;
-    point.x = ((short)Math::floor(toPixelX(v.x, x0, width) + 0.5));
-    point.y = ((short)Math::floor(toPixelY(v.y, y0, height) + 0.5));
+    point.x = ((short)Math::floor(toPixelX(v.getX(), x0, width) + 0.5));
+    point.y = ((short)Math::floor(toPixelY(v.getY(), y0, height) + 0.5));
     return point;
 }
 
@@ -69,19 +69,19 @@ static void toPath(ProjectedPolygon* polygon, int x0, int y0, int width,
     start.x = 0;
     start.y = 0;
 
-    for ( j = 0; j < area->loops.size(); j++ ) {
-        _Polygon2DContour* loop = area->loops.get(j);
-        if ( loop == NULL || loop->vertices.size() == 0 ) {
+    for ( j = 0; j < area->getLoops().size(); j++ ) {
+        _Polygon2DContour* loop = area->getLoops().get(j);
+        if ( loop == NULL || loop->getVertices().size() == 0 ) {
             continue;
         }
-        XPoint first = toPoint(loop->vertices.get(0), x0, y0, width, height);
+        XPoint first = toPoint(loop->getVertices().get(0), x0, y0, width, height);
         if ( !started ) {
             start = first;
             started = TRUE;
         }
         loopStarts.add((int)path.size());
-        for ( k = 0; k < loop->vertices.size(); k++ ) {
-            path.add(toPoint(loop->vertices.get(k), x0, y0, width, height));
+        for ( k = 0; k < loop->getVertices().size(); k++ ) {
+            path.add(toPoint(loop->getVertices().get(k), x0, y0, width, height));
         }
         path.add(first);
         path.add(start);

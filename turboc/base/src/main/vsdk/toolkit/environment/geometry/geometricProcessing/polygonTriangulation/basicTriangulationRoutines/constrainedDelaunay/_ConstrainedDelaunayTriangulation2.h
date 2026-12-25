@@ -196,8 +196,8 @@ public:
 
     explicit PositionedEdge(const Edge& e)
       : edge(e)
-      , first(e.first->vertex(_TriangulationCwCcw2::ccw(e.second))->point())
-      , second(e.first->vertex(_TriangulationCwCcw2::cw(e.second))->point())
+      , first(e.getFirst()->vertex(_TriangulationCwCcw2::ccw(e.getSecond()))->point())
+      , second(e.getFirst()->vertex(_TriangulationCwCcw2::cw(e.getSecond()))->point())
     { }
 
     int compareTo(const PositionedEdge& other) const;

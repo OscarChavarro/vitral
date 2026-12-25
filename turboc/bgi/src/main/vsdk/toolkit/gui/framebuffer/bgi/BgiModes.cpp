@@ -154,11 +154,11 @@ BgiModes::BgiModes(const char *driverPath) : total(0), graphics(FALSE), loadedDr
     const char *chosen = driverPath ? driverPath : fromEnvironment ? fromEnvironment : "C:\\TURBOC\\BGI";
     strncpy(path, chosen, sizeof(path) - 1);
     path[sizeof(path) - 1] = 0;
-    shown.mode = -1;
-    shown.width = 0;
-    shown.height = 0;
-    shown.colors = 0;
-    shown.bitsPerPixel = 0;
+    shown.setMode(-1);
+    shown.setWidth(0);
+    shown.setHeight(0);
+    shown.setColors(0);
+    shown.setBitsPerPixel(0);
     int mode;
     for ( mode = 0; mode < TABLE_SIZE && total < MAX_MODES; mode++ ) {
         modes[total++] = mode;
@@ -275,7 +275,7 @@ BgiModes::probe()
         graphics = FALSE;
         loadedDriver = -1;
     }
-    shown.mode = -1;
+    shown.setMode(-1);
 }
 
 int
@@ -417,16 +417,16 @@ BgiModes::enter(int mode)
         return FALSE;
     }
     if ( !set(mode) ) {
-        if ( shown.mode >= 0 && !set(shown.mode) ) {
+        if ( shown.getMode() >= 0 && !set(shown.getMode()) ) {
             leave();
         }
         return FALSE;
     }
-    shown.mode = mode;
-    shown.width = TABLE[mode].width;
-    shown.height = TABLE[mode].height;
-    shown.bitsPerPixel = TABLE[mode].bits;
-    shown.colors = TABLE[mode].bits >= 24 ? 16777216L : 1L << TABLE[mode].bits;
+    shown.setMode(mode);
+    shown.setWidth(TABLE[mode].width);
+    shown.setHeight(TABLE[mode].height);
+    shown.setBitsPerPixel(TABLE[mode].bits);
+    shown.setColors(TABLE[mode].bits >= 24 ? 16777216L : 1L << TABLE[mode].bits);
     return TRUE;
 }
 
@@ -436,12 +436,12 @@ BgiModes::step(int step)
     if ( total == 0 ) {
         return ChangeNone;
     }
-    int at = indexOf(shown.mode);
+    int at = indexOf(shown.getMode());
     if ( at < 0 ) {
         at = total - 1;
     }
     int next = modes[((at + step) % total + total) % total];
-    if ( next == shown.mode ) {
+    if ( next == shown.getMode() ) {
         return ChangeNone;
     }
     return enter(next) ? ChangeDone : ChangeFailed;
@@ -455,5 +455,5 @@ BgiModes::leave()
     }
     graphics = FALSE;
     loadedDriver = -1;
-    shown.mode = -1;
+    shown.setMode(-1);
 }

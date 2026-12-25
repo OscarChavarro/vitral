@@ -15,14 +15,18 @@ C++ port of Java's `vsdk.toolkit.io.geometry._Reader3dsMaterialMapping`.
 C++ port notes: the triangles are `long`s, as Turbo C++ has a 16-bit `int`.
 */
 class _Reader3dsMaterialMapping {
-public:
+private:
     String materialName;
     ArrayList<long> triangles;
 
+public:
     _Reader3dsMaterialMapping();
 
     /// Reads the mapping of the chunk; answers a `PersistenceStatus`
     static int read(const _Reader3dsChunk &chunk, _Reader3dsMaterialMapping *outMapping);
+
+    const String &getMaterialName() const { return materialName; }
+    const ArrayList<long> &getTriangles() const { return triangles; }
 };
 
 #endif

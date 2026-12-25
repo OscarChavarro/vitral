@@ -27,11 +27,11 @@ KDTree<T>::deleteNodes(KDTreeNode<T> *node, bool deleteData) {
         return;
     }
 
-    deleteNodes(node->loson, deleteData);
-    deleteNodes(node->hison, deleteData);
+    deleteNodes(node->getLoson(), deleteData);
+    deleteNodes(node->getHison(), deleteData);
 
     if ( deleteData ) {
-        delete node->data;
+        delete node->getData();
     }
 
     delete node;
@@ -46,7 +46,7 @@ KDTree<T>::deleteBNodes(bool deleteData) {
 
     if ( deleteData ) {
         for ( int node = 0; node < balancedCount; node++ ) {
-            delete balancedRootNode[node].data;
+            delete balancedRootNode[node].getData();
         }
     }
 
@@ -68,7 +68,8 @@ template<typename T>
 void
 KDTree<T>::addPoint(T *data, short flags) {
     // Add the point to the unbalanced part
-    KDTreeNode<T> **nodePtr;
+    KDTreeNode<T> *node;
+    bool belongsToLoson = false;
     KDTreeNode<T> *newNode;
     KDTreeNode<T> *parent;
     const Vector3Dd &position = data->getKDPosition();
@@ -77,38 +78,35 @@ KDTree<T>::addPoint(T *data, short flags) {
 
     newNode = new KDTreeNode<T>;
 
-    newNode->data = copyData ? new T(*data) : data;
-    newNode->flags = flags;
+    newNode->setData(copyData ? new T(*data) : data);
+    newNode->setRawFlags(flags);
     newNode->setDiscriminator(0); // Default
 
-    newNode->loson = NULL;
-    newNode->hison = NULL;
+    newNode->setLoson(NULL);
+    newNode->setHison(NULL);
 
     numberOfNodes++;
     unbalancedCount++;
 
-    nodePtr = &root;
+    node = root;
     parent = NULL;
 
-    while ( *nodePtr != NULL ) {
-        parent = *nodePtr; // The parent
+    while ( node != NULL ) {
+        parent = node; // The parent
 
         discriminator = parent->discriminator();
 
         // Test discriminator
-        if ( newPoint[discriminator] <= coordinate(parent->data, discriminator) ) {
-            nodePtr = &(parent->loson);
-        } else {
-            nodePtr = &(parent->hison);
-        }
+        belongsToLoson = newPoint[discriminator] <= coordinate(parent->getData(), discriminator);
+        node = belongsToLoson ? parent->getLoson() : parent->getHison();
     }
 
-    if ( (parent != NULL) && (parent->loson == NULL) && (parent->hison == NULL) ) {
+    if ( (parent != NULL) && (parent->getLoson() == NULL) && (parent->getHison() == NULL) ) {
         // Choose an appropriate discriminator for the parent
         double dx;
         double dy;
         double dz;
-        const Vector3Dd &parentPosition = parent->data->getKDPosition();
+        const Vector3Dd &parentPosition = parent->getData()->getKDPosition();
         const double customNodeData[3] = {parentPosition.x(), parentPosition.y(), parentPosition.z()};
 
         dx = Math::abs(newPoint[0] - customNodeData[0]);
@@ -133,13 +131,17 @@ KDTree<T>::addPoint(T *data, short flags) {
 
         // Choose correct side
         if ( newPoint[discriminator] <= customNodeData[discriminator] ) {
-            parent->loson = newNode;
+            parent->setLoson(newNode);
         } else {
-            parent->hison = newNode;
+            parent->setHison(newNode);
         }
+    } else if ( parent == NULL ) {
+        root = newNode;
+    } else if ( belongsToLoson ) {
+        // The discriminator is fixed...
+        parent->setLoson(newNode);
     } else {
-        // Parent is NULL or discriminator is fixed...
-        *nodePtr = newNode;
+        parent->setHison(newNode);
     }
 }
 
@@ -150,7 +152,7 @@ void KDTree<T>::iterateNodes(KDTreeVisitor<T> &visitor) {
         return;
     }
     for ( int i = 0; i < balancedCount; ++i ) {
-        visitor.visit(*balancedRootNode[i].data);
+        visitor.visit(*balancedRootNode[i].getData());
     }
 }
 
@@ -190,20 +192,20 @@ KDTree<T>::query(
     }
 
     // Fill in static class data
-    queryData.point = point;
-    queryData.wantedN = N;
-    queryData.foundN = 0;
-    queryData.results = results;
-    queryData.distances = usedDistances;
-    queryData.maximumDistance = radius;
-    queryData.sqrRadius = radius;
-    queryData.excludeFlags = excludeFlags;
-    queryData.notFilled = true;
+    queryData.setPoint(point);
+    queryData.setWantedN(N);
+    queryData.setFoundN(0);
+    queryData.setResults(results);
+    queryData.setDistances(usedDistances);
+    queryData.setMaximumDistance(radius);
+    queryData.setSqrRadius(radius);
+    queryData.setExcludeFlags(excludeFlags);
+    queryData.setNotFilled(true);
 
     if ( balancedRootNode != NULL ) balancedQueryRec(0, queryData);
     if ( root != NULL ) queryRec(root, queryData);
 
-    numberFound = queryData.foundN;
+    numberFound = queryData.getFoundN();
     delete[] localDistances;
     return numberFound;
 }
@@ -244,18 +246,18 @@ KDTree<T>::fixUp(KDQuery<T> &queryData) {
     double tmpDist;
     T *tmpData;
 
-    son = queryData.foundN;
+    son = queryData.getFoundN();
     parent = (son - 1) >> 1;  // Root of tree == index 0 so parent = any son - 1 / 2
 
-    while ( (son > 0) && queryData.distances[parent] < queryData.distances[son] ) {
-        tmpDist = queryData.distances[parent];
-        tmpData = queryData.results[parent];
+    while ( (son > 0) && queryData.getDistances()[parent] < queryData.getDistances()[son] ) {
+        tmpDist = queryData.getDistances()[parent];
+        tmpData = queryData.getResults()[parent];
 
-        queryData.distances[parent] = queryData.distances[son];
-        queryData.results[parent] = queryData.results[son];
+        queryData.getDistances()[parent] = queryData.getDistances()[son];
+        queryData.getResults()[parent] = queryData.getResults()[son];
 
-        queryData.distances[son] = tmpDist;
-        queryData.results[son] = tmpData;
+        queryData.getDistances()[son] = tmpDist;
+        queryData.getResults()[son] = tmpData;
 
         son = parent;
         parent = (son - 1) >> 1;
@@ -265,15 +267,16 @@ KDTree<T>::fixUp(KDQuery<T> &queryData) {
 template<typename T>
 inline void
 KDTree<T>::mhInsert(KDQuery<T> &queryData, T *data, double dist) {
-    queryData.distances[queryData.foundN] = dist;
-    queryData.results[queryData.foundN] = data;
+    queryData.getDistances()[queryData.getFoundN()] = dist;
+    queryData.getResults()[queryData.getFoundN()] = data;
 
     KDTree<T>::fixUp(queryData);
 
     // If all the photons are filled, we can use the actual maximum distance
-    if ( ++queryData.foundN == queryData.wantedN ) {
-        queryData.maximumDistance = queryData.distances[0];
-        queryData.notFilled = false;
+    queryData.setFoundN(queryData.getFoundN() + 1);
+    if ( queryData.getFoundN() == queryData.getWantedN() ) {
+        queryData.setMaximumDistance(queryData.getDistances()[0]);
+        queryData.setNotFilled(false);
     }
 }
 
@@ -287,31 +290,31 @@ KDTree<T>::fixDown(KDQuery<T> &queryData) {
     double tmpDist;
     T *tmpData;
 
-    int max = queryData.foundN;
+    int max = queryData.getFoundN();
 
     parent = 0;
     son = 1;
 
     while ( son < max ) {
-        if ( queryData.distances[son] <= queryData.distances[parent] ) {
-            if ((++son >= max) || queryData.distances[son] <= queryData.distances[parent] ) {
+        if ( queryData.getDistances()[son] <= queryData.getDistances()[parent] ) {
+            if ((++son >= max) || queryData.getDistances()[son] <= queryData.getDistances()[parent] ) {
                 return; // Node in place, left son and right son smaller
             }
         } else {
-            if ((son + 1 < max) && queryData.distances[son + 1] > queryData.distances[son] ) {
+            if ((son + 1 < max) && queryData.getDistances()[son + 1] > queryData.getDistances()[son] ) {
                 son++; // Take maximum of the two sons
             }
         }
 
         // Swap because son > parent
-        tmpDist = queryData.distances[parent];
-        tmpData = queryData.results[parent];
+        tmpDist = queryData.getDistances()[parent];
+        tmpData = queryData.getResults()[parent];
 
-        queryData.distances[parent] = queryData.distances[son];
-        queryData.results[parent] = queryData.results[son];
+        queryData.getDistances()[parent] = queryData.getDistances()[son];
+        queryData.getResults()[parent] = queryData.getResults()[son];
 
-        queryData.distances[son] = tmpDist;
-        queryData.results[son] = tmpData;
+        queryData.getDistances()[son] = tmpDist;
+        queryData.getResults()[son] = tmpData;
 
         parent = son;
         son = (parent << 1) + 1;
@@ -324,12 +327,12 @@ KDTree<T>::mhReplaceMax(KDQuery<T> &queryData, T *data, double dist) {
     // Top = maximum element. Replace it with new and ripple down
     // The heap is full (foundN == wantedN), but this is not required
 
-    *queryData.distances = dist; // Top
-    *queryData.results = data;
+    *queryData.getDistances() = dist; // Top
+    *queryData.getResults() = data;
 
     KDTree<T>::fixDown(queryData);
 
-    queryData.maximumDistance = *queryData.distances; // Max = top of heap
+    queryData.setMaximumDistance(*queryData.getDistances()); // Max = top of heap
 }
 
 /**
@@ -343,29 +346,29 @@ KDTree<T>::queryRec(const KDTreeNode<T> *node, KDQuery<T> &queryData) {
     const KDTreeNode<T> *nearNode;
     const KDTreeNode<T> *farNode;
 
-    dist = sqrDistance3D(node->data, queryData.point);
+    dist = sqrDistance3D(node->getData(), queryData.getPoint());
 
-    if ( dist < queryData.maximumDistance && (node->getFlags() & queryData.excludeFlags) == 0 ) {
-        if ( queryData.notFilled ) {
+    if ( dist < queryData.getMaximumDistance() && (node->getFlags() & queryData.getExcludeFlags()) == 0 ) {
+        if ( queryData.isNotFilled() ) {
             // Add this point anyway, because we haven't got enough positions yet.
             // We have to check for the radius only here, since if N positions
             // are added, maximumDistance <= radius
-            mhInsert(queryData, node->data, dist);
+            mhInsert(queryData, node->getData(), dist);
         } else {
             // Add point if distance < maximumDistance
-            mhReplaceMax(queryData, node->data, dist);
+            mhReplaceMax(queryData, node->getData(), dist);
         }
     }
 
     // Reuse distance
-    dist = coordinate(node->data, discriminator) - queryData.point[discriminator];
+    dist = coordinate(node->getData(), discriminator) - queryData.getPoint()[discriminator];
 
     if ( dist >= 0.0 ) {
-        nearNode = node->loson;
-        farNode = node->hison;
+        nearNode = node->getLoson();
+        farNode = node->getHison();
     } else {
-        nearNode = node->hison;
-        farNode = node->loson;
+        nearNode = node->getHison();
+        farNode = node->getLoson();
     }
 
     // Always call near node recursively
@@ -374,9 +377,9 @@ KDTree<T>::queryRec(const KDTreeNode<T> *node, KDQuery<T> &queryData) {
     }
 
     dist *= dist; // Square distance to the separator plane
-    if ( farNode && (((queryData.foundN < queryData.wantedN) &&
-        (dist < queryData.sqrRadius)) ||
-        (dist < queryData.maximumDistance)) ) {
+    if ( farNode && (((queryData.getFoundN() < queryData.getWantedN()) &&
+        (dist < queryData.getSqrRadius())) ||
+        (dist < queryData.getMaximumDistance())) ) {
         // Discriminator line closer than maximumDistance : nearer positions can lie
         // on the far side. Or there are still not enough nodes found
         queryRec(farNode, queryData);
@@ -399,7 +402,7 @@ KDTree<T>::balancedQueryRec(int index, KDQuery<T> &queryData) {
 
     // Test discr (reuse distance)
     if ( index < firstLeaf ) {
-        dist = coordinate(node.data, discr) - queryData.point[discr];
+        dist = coordinate(node.getData(), discr) - queryData.getPoint()[discr];
 
         if ( dist >= 0.0 ) {
             nearIndex = (index << 1) + 1; // node loson
@@ -415,26 +418,26 @@ KDTree<T>::balancedQueryRec(int index, KDQuery<T> &queryData) {
         }
 
         dist *= dist; // Square distance to the separator plane
-        if ((farIndex < balancedCount) && (((queryData.notFilled) && // qdat_s.foundN < qdat_s.wantedN
-                                            (dist < queryData.sqrRadius)) ||
-                                         (dist < queryData.maximumDistance)) ) {
+        if ((farIndex < balancedCount) && (((queryData.isNotFilled()) && // qdat_s.foundN < qdat_s.wantedN
+                                            (dist < queryData.getSqrRadius())) ||
+                                         (dist < queryData.getMaximumDistance())) ) {
             // Discriminator line closer than maximumDistance : nearer positions can lie
             // on the far side. Or there are still not enough nodes found
             balancedQueryRec(farIndex, queryData);
         }
     }
 
-    dist = sqrDistance3D(node.data, queryData.point);
+    dist = sqrDistance3D(node.getData(), queryData.getPoint());
 
-    if ( dist < queryData.maximumDistance && (node.flags & queryData.excludeFlags) == 0 ) {
-        if ( queryData.notFilled ) {
+    if ( dist < queryData.getMaximumDistance() && (node.getFlags() & queryData.getExcludeFlags()) == 0 ) {
+        if ( queryData.isNotFilled() ) {
             // Add this point anyway, because we haven't got enough positions yet.
             // We have to check for the radius only here, since if N positions
             // are added, maximumDistance <= radius
-            mhInsert(queryData, node.data, dist);
+            mhInsert(queryData, node.getData(), dist);
         } else {
             // Add point if distance < maximumDistance
-            mhReplaceMax(queryData, node.data, dist);
+            mhReplaceMax(queryData, node.getData(), dist);
         }
     }
 }
@@ -471,7 +474,7 @@ KDTree<T>::bkdswap(BalancedKDTreeNode<T> root[], int a, int b) {
 template<typename T>
 inline double
 KDTree<T>::bkdval(BalancedKDTreeNode<T> root[], int index, int discr) {
-    return coordinate(root[index].data, discr);
+    return coordinate(root[index].getData(), discr);
 }
 
 template<typename T>
@@ -597,8 +600,8 @@ void
 KDTree<T>::copyUnbalancedRec(KDTreeNode<T> *node, BalancedKDTreeNode<T> *broot, int *pindex) {
     if ( node ) {
         broot[(*pindex)++].copy(*node);
-        KDTree<T>::copyUnbalancedRec(node->loson, broot, pindex);
-        KDTree<T>::copyUnbalancedRec(node->hison, broot, pindex);
+        KDTree<T>::copyUnbalancedRec(node->getLoson(), broot, pindex);
+        KDTree<T>::copyUnbalancedRec(node->getHison(), broot, pindex);
     }
 }
 
@@ -705,8 +708,8 @@ KDTree<T>::balance() {
     BalancedKDTreeNode<T> *broot = new BalancedKDTreeNode<T>[numberOfNodes + 1];
     BalancedKDTreeNode<T> *dest = new BalancedKDTreeNode<T>[numberOfNodes + 1];
 
-    broot[numberOfNodes].data = NULL;
-    broot[numberOfNodes].flags = 128;
+    broot[numberOfNodes].setData(NULL);
+    broot[numberOfNodes].setFlags(128);
 
     int index = 0;
 
@@ -727,8 +730,8 @@ KDTree<T>::balance() {
 
     balancedCount = numberOfNodes;
 
-    dest[numberOfNodes].data = NULL;
-    dest[numberOfNodes].flags = 64;
+    dest[numberOfNodes].setData(NULL);
+    dest[numberOfNodes].setFlags(64);
 
     // Now balance the tree recursively
     balanceRec(broot, dest, 0, 0, numberOfNodes - 1);  // High inclusive!

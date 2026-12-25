@@ -5,7 +5,7 @@ QuadraticTriangle::QuadraticTriangle(
     const Vector2Dd &b,
     const Vector2Dd &c,
     const ColorRgb values[6]):
-    doubleArea((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y))
+    doubleArea((b.x() - a.x()) * (c.y() - a.y()) - (c.x() - a.x()) * (b.y() - a.y()))
 {
     vertex[0] = a;
     vertex[1] = b;
@@ -30,7 +30,7 @@ QuadraticTriangle::barycentric(const Vector2Dd &point, double lambda[3]) const {
     for ( int i = 0; i < 3; i++ ) {
         const Vector2Dd &p = vertex[(i + 1) % 3];
         const Vector2Dd &q = vertex[(i + 2) % 3];
-        lambda[i] = ((q.x - p.x) * (point.y - p.y) - (point.x - p.x) * (q.y - p.y)) / doubleArea;
+        lambda[i] = ((q.x() - p.x()) * (point.y() - p.y()) - (point.x() - p.x()) * (q.y() - p.y())) / doubleArea;
         if ( lambda[i] < smallest ) {
             smallest = lambda[i];
         }

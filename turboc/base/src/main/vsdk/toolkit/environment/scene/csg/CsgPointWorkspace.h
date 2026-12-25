@@ -10,14 +10,25 @@ class CsgExpression;
 // must not be shared between concurrent queries; its contents are meaningful
 // only during a query. The lists are used as stacks by the recursive queries.
 class CsgPointWorkspace {
-public:
+private:
     ArrayList<const CsgExpression*> path;
     ArrayList<GeometryContainment::Value> results;
     ArrayList<CsgRayEventReference> events;
     // Scratch storage of the leaf ray queries.
     CsgRayWorkspace ray;
+
+public:
     CsgPointWorkspace();
     ~CsgPointWorkspace();
     void clear();
+
+    const ArrayList<const CsgExpression*> &getPath() const { return path; }
+    ArrayList<const CsgExpression*> &getPath() { return path; }
+    const ArrayList<GeometryContainment::Value> &getResults() const { return results; }
+    ArrayList<GeometryContainment::Value> &getResults() { return results; }
+    const ArrayList<CsgRayEventReference> &getEvents() const { return events; }
+    ArrayList<CsgRayEventReference> &getEvents() { return events; }
+    const CsgRayWorkspace &getRay() const { return ray; }
+    CsgRayWorkspace &getRay() { return ray; }
 };
 #endif

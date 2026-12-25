@@ -95,12 +95,12 @@ RaySolidQueryStatus::Value CsgCrossingMembershipFilter::select(const CsgExpressi
     result.clear();
     workspace.clear();
     if (!Double::isFinite(tolerance) || tolerance<0) return RaySolidQueryStatus::InvalidInput;
-    RaySolidQueryStatus::Value status=CsgRayLeafQuery::query(expression,ray,query,workspace.ray,result.getLeaves());
+    RaySolidQueryStatus::Value status=CsgRayLeafQuery::query(expression,ray,query,workspace.getRay(),result.getLeaves());
     long int leafIndex=0;
     if (status==RaySolidQueryStatus::Supported)
         status=select(expression,ray,tolerance,result.getLeaves(),leafIndex,workspace);
-    for (long int i=0;status==RaySolidQueryStatus::Supported && i<workspace.events.size();++i)
-        if (!result.add(workspace.events.get(i))) status=RaySolidQueryStatus::Indeterminate;
+    for (long int i=0;status==RaySolidQueryStatus::Supported && i<workspace.getEvents().size();++i)
+        if (!result.add(workspace.getEvents().get(i))) status=RaySolidQueryStatus::Indeterminate;
     if (status==RaySolidQueryStatus::Supported && !result.getVersions().capture(expression))
         status=RaySolidQueryStatus::Indeterminate;
     if (status!=RaySolidQueryStatus::Supported) result.clear();
@@ -139,7 +139,7 @@ RaySolidQueryStatus::Value CsgCrossingMembershipFilter::select(const CsgExpressi
     CsgPointWorkspace& workspace)
 {
     const CsgOperation::Value operation=expression.getOperation();
-    ArrayList<CsgRayEventReference>& events=workspace.events;
+    ArrayList<CsgRayEventReference>& events=workspace.getEvents();
     for (long int i=0;i<expression.getOperandCount();++i) {
         const CsgOperandView* operand=expression.getOperand(i);
         const CsgExpression* child=operand->getChildExpression();
@@ -158,7 +158,7 @@ RaySolidQueryStatus::Value CsgCrossingMembershipFilter::select(const CsgExpressi
         else {
             const CsgRayLeaf* leaf=leaves.get(leafIndex);
             if (!leaf) return RaySolidQueryStatus::Indeterminate;
-            for (long int k=0;k<leaf->getClassification().boundaries.size();++k)
+            for (long int k=0;k<leaf->getClassification().getBoundaries().size();++k)
                 if (!events.add(CsgRayEventReference(leafIndex,k))) return RaySolidQueryStatus::Indeterminate;
             ++leafIndex;
         }
@@ -169,7 +169,7 @@ RaySolidQueryStatus::Value CsgCrossingMembershipFilter::select(const CsgExpressi
         for (long int k=first;k<last;++k) {
             BOOLEAN keep=TRUE;
             const CsgRayEventReference event=events.get(k);
-            const double t=leaves.get(event.leafIndex)->getClassification().boundaries.get(event.boundaryIndex).t;
+            const double t=leaves.get(event.getLeafIndex())->getClassification().getBoundaries().get(event.getBoundaryIndex()).getT();
             const Vector3Dd point=ray.getOrigin().add(ray.getDirection().multiply(t));
             const RaySolidQueryStatus::Value status=decide(expression,i,point,tolerance,workspace,keep);
             if (status!=RaySolidQueryStatus::Supported) return status;

@@ -70,13 +70,13 @@ static void findWireSweepEnds(PolyhedralBoundedSolid* solid,
     _PolyhedralBoundedSolidHalfEdge* first;
     _PolyhedralBoundedSolidHalfEdge* last;
 
-    first = solid->getPolygonsList().get(0)->boundariesList.get(0)
-        ->boundaryStartHalfEdge;
-    while ( first->parentEdge != first->next()->parentEdge ) {
+    first = solid->getPolygonsList().get(0)->getBoundariesList().get(0)
+        ->getBoundaryStartHalfEdge();
+    while ( first->getParentEdge() != first->next()->getParentEdge() ) {
         first = first->next();
     }
     last = first->next();
-    while ( last->parentEdge != last->next()->parentEdge ) {
+    while ( last->getParentEdge() != last->next()->getParentEdge() ) {
         last = last->next();
     }
     *outFirst = first;
@@ -95,15 +95,15 @@ static void collapseFaceToAxisVertex(_PolyhedralBoundedSolidFace* face, double x
     }
 
     int i;
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+    for ( i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* he = start;
         if ( he == NULL ) {
             continue;
         }
         do {
-            he->startingVertex->position = Vector3Dd(x, 0.0, 0.0);
+            he->getStartingVertex()->setPosition(Vector3Dd(x, 0.0, 0.0));
             he = he->next();
         } while ( he != NULL && he != start );
     }
@@ -224,7 +224,7 @@ void PolyhedralBoundedSolidModeler::applyTransformation(
     for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
         _PolyhedralBoundedSolidVertex* vertex =
             solid->getVerticesList().get(i);
-        vertex->position = transformation.multiply(vertex->position);
+        vertex->setPosition(transformation.multiply(vertex->getPosition()));
     }
 }
 
@@ -242,8 +242,8 @@ void PolyhedralBoundedSolidModeler::rotationalSweepExtrudeWireAroundXAxis(
     _PolyhedralBoundedSolidFace* headf = solid->getPolygonsList().get(0);
 
     double axisTolerance = VSDK::EPSILON * 100.0;
-    Vector3Dd firstEndpointPosition(first->next()->startingVertex->position);
-    Vector3Dd lastEndpointPosition(last->next()->startingVertex->position);
+    Vector3Dd firstEndpointPosition(first->next()->getStartingVertex()->getPosition());
+    Vector3Dd lastEndpointPosition(last->next()->getStartingVertex()->getPosition());
     BOOLEAN firstEndpointOnAxis = isOnXAxis(firstEndpointPosition,
         axisTolerance);
     BOOLEAN lastEndpointOnAxis = isOnXAxis(lastEndpointPosition,
@@ -260,13 +260,13 @@ void PolyhedralBoundedSolidModeler::rotationalSweepExtrudeWireAroundXAxis(
 
     int i;
     for ( i = 0; i < numberOfFaces-1; i++ ) {
-        v = rotation.multiply(cfirst->next()->startingVertex->position);
+        v = rotation.multiply(cfirst->next()->getStartingVertex()->getPosition());
         PolyhedralBoundedSolidEulerOperators::lmev(solid, cfirst->next(),
             cfirst->next(), solid->getMaxVertexId()+1, v);
         scan = cfirst->next();
 
         while ( scan != last->next() ) {
-            v = rotation.multiply(scan->previous()->startingVertex->position);
+            v = rotation.multiply(scan->previous()->getStartingVertex()->getPosition());
             PolyhedralBoundedSolidEulerOperators::lmev(solid,
                 scan->previous(), scan->previous(),
                 solid->getMaxVertexId()+1, v);

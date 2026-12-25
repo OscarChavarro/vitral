@@ -32,15 +32,15 @@ PolyhedralBoundedSolidFaceGeometry::PolyhedralBoundedSolidFaceGeometry(
     long int i;
 
     plane = face->getContainingPlane();
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        loop = face->boundariesList.get(i);
-        if ( loop == NULL || loop->boundaryStartHalfEdge == NULL ) {
+    for ( i = 0; i < face->getBoundariesList().size(); i++ ) {
+        loop = face->getBoundariesList().get(i);
+        if ( loop == NULL || loop->getBoundaryStartHalfEdge() == NULL ) {
             continue;
         }
-        start = loop->boundaryStartHalfEdge;
+        start = loop->getBoundaryStartHalfEdge();
         he = start;
         do {
-            Vector3Dd p = he->startingVertex->position;
+            Vector3Dd p = he->getStartingVertex()->getPosition();
             lowX = Math::min(lowX, p.x());
             lowY = Math::min(lowY, p.y());
             lowZ = Math::min(lowZ, p.z());
@@ -55,7 +55,7 @@ PolyhedralBoundedSolidFaceGeometry::PolyhedralBoundedSolidFaceGeometry(
                 break;
             }
             longest = Math::max(longest,
-                p.subtract(he->next()->startingVertex->position).length());
+                p.subtract(he->next()->getStartingVertex()->getPosition()).length());
             he = he->next();
         } while ( he != start );
     }

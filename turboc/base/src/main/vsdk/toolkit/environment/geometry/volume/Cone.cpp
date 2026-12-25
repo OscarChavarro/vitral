@@ -168,21 +168,21 @@ BOOLEAN Cone::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const 
     double y = inOutRay.getOrigin().y() + inOutRay.getDirection().y()*t;
     double z = inOutRay.getOrigin().z() + inOutRay.getDirection().z()*t;
     if (part == PART_BOTTOM) {
-        outHit->point = Vector3Dd(x, y, 0);
-        outHit->normal = Vector3Dd(0, 0, -1);
+        outHit->setPoint(Vector3Dd(x, y, 0));
+        outHit->setNormal(Vector3Dd(0, 0, -1));
     }
     else if (part == PART_TOP) {
-        outHit->point = Vector3Dd(x, y, height);
-        outHit->normal = Vector3Dd(0, 0, 1);
+        outHit->setPoint(Vector3Dd(x, y, height));
+        outHit->setNormal(Vector3Dd(0, 0, 1));
     }
     else {
         double slope = (topRadius - bottomRadius) / height;
-        outHit->point = Vector3Dd(x, y, z);
-        outHit->normal = Vector3Dd(x, y, -slope*(bottomRadius + slope*z)).normalized();
+        outHit->setPoint(Vector3Dd(x, y, z));
+        outHit->setNormal(Vector3Dd(x, y, -slope*(bottomRadius + slope*z)).normalized());
     }
-    outHit->tangent = Vector3Dd(0, 0, 0);
-    outHit->u = 0;
-    outHit->v = 0;
+    outHit->setTangent(Vector3Dd(0, 0, 0));
+    outHit->setU(0);
+    outHit->setV(0);
     outHit->setMaterialIndex(-1);
     return TRUE;
 }
@@ -261,28 +261,28 @@ void Cone::fillSurfaceData(const Ray& ray, double t, int part, RayHit* hit) cons
         normal = Vector3Dd(p.x(), p.y(), -slope*(bottomRadius + slope*p.z()));
     }
     if (hit->needsPoint()) {
-        hit->point = p;
+        hit->setPoint(p);
         hit->markDetailAvailable(RayHit::DETAIL_POINT);
     }
     // The apex has no normal
     if (hit->needsNormal() && normal.length() > 0) {
-        hit->normal = normal.normalized();
+        hit->setNormal(normal.normalized());
         hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
     }
 }
 
 BOOLEAN Cone::validateQuery(const Ray& ray, const RayCrossingQuery& query,
     RayFirstHitStatus::Value& failure) const {
-    if (Double::isNaN(query.minT) || Double::isNaN(query.maxT) ||
-        query.minT > query.maxT ||
-        !Double::isFinite(query.minimumChordSquared) ||
-        query.minimumChordSquared < 0 ||
-        Double::isNaN(query.minimumExteriorApproach)) {
+    if (Double::isNaN(query.getMinT()) || Double::isNaN(query.getMaxT()) ||
+        query.getMinT() > query.getMaxT() ||
+        !Double::isFinite(query.getMinimumChordSquared()) ||
+        query.getMinimumChordSquared() < 0 ||
+        Double::isNaN(query.getMinimumExteriorApproach())) {
         failure = RayFirstHitStatus::InvalidInput;
         return TRUE;
     }
-    if (query.minimumChordSquared != 0 ||
-        query.minimumExteriorApproach != Double::NEGATIVE_INFINITY) {
+    if (query.getMinimumChordSquared() != 0 ||
+        query.getMinimumExteriorApproach() != Double::NEGATIVE_INFINITY) {
         failure = RayFirstHitStatus::Unsupported;
         return TRUE;
     }
@@ -466,15 +466,15 @@ RayCrossingSupport::Value Cone::emitRayCrossings(const Ray& ray,
             return RayCrossingSupport::Indeterminate;
         }
         if (start == end) {
-            if (start >= query.minT && start <= query.maxT) {
+            if (start >= query.getMinT() && start <= query.getMaxT()) {
                 sink.crossing(RayCrossing(start, this, RayCrossingKind::Tangent));
             }
             return RayCrossingSupport::Supported;
         }
-        if (start >= query.minT && start <= query.maxT) {
+        if (start >= query.getMinT() && start <= query.getMaxT()) {
             sink.crossing(RayCrossing(start, this, RayCrossingKind::Entering));
         }
-        if (end >= query.minT && end <= query.maxT) {
+        if (end >= query.getMinT() && end <= query.getMaxT()) {
             sink.crossing(RayCrossing(end, this, RayCrossingKind::Leaving));
         }
         return RayCrossingSupport::Supported;
@@ -487,7 +487,7 @@ RayCrossingSupport::Value Cone::emitRayCrossings(const Ray& ray,
         if (!Double::isFinite(hits[i])) return RayCrossingSupport::Indeterminate;
     }
     for (i = 0; i < count; i++) {
-        if (hits[i] >= query.minT && hits[i] <= query.maxT) {
+        if (hits[i] >= query.getMinT() && hits[i] <= query.getMaxT()) {
             sink.crossing(RayCrossing(hits[i], this, RayCrossingKind::Tangent));
         }
     }
@@ -505,8 +505,8 @@ RayFirstHitStatus::Value Cone::queryFirstHit(const Ray& ray,
     // just below minT
     int part = PART_NONE;
     double t = firstSurfaceHit(ray,
-        Math::nextAfter(query.minT, Double::NEGATIVE_INFINITY), part);
-    if (t >= NO_HIT || t > query.maxT) return RayFirstHitStatus::Miss;
+        Math::nextAfter(query.getMinT(), Double::NEGATIVE_INFINITY), part);
+    if (t >= NO_HIT || t > query.getMaxT()) return RayFirstHitStatus::Miss;
     if (boundary != NULL) *boundary = RayBoundary(t, this);
     if (result != NULL) {
         result->setHitDistance(t);
@@ -519,25 +519,25 @@ RayFirstHitStatus::Value Cone::queryFirstHit(const Ray& ray,
 RayFirstHitStatus::Value Cone::querySurfaceDetail(const Ray& ray,
     const RayBoundary& boundary, RayHit* hit) const {
     if (hit != NULL) hit->clear();
-    if (hit == NULL || boundary.geometry != this ||
-        !Double::isFinite(boundary.t)) {
+    if (hit == NULL || boundary.getGeometry() != this ||
+        !Double::isFinite(boundary.getT())) {
         return RayFirstHitStatus::InvalidInput;
     }
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
     RayFirstHitStatus::Value invalid;
-    if (validateQuery(ray, RayCrossingQuery(boundary.t, boundary.t), invalid)) {
+    if (validateQuery(ray, RayCrossingQuery(boundary.getT(), boundary.getT()), invalid)) {
         return invalid;
     }
     int part = PART_NONE;
     double t = firstSurfaceHit(ray,
-        Math::nextAfter(boundary.t, Double::NEGATIVE_INFINITY), part);
-    if (t != boundary.t) return RayFirstHitStatus::Miss;
+        Math::nextAfter(boundary.getT(), Double::NEGATIVE_INFINITY), part);
+    if (t != boundary.getT()) return RayFirstHitStatus::Miss;
     hit->setHitDistance(t);
     if (hit->shouldStoreRay()) hit->setRay(ray.withT(t));
     fillSurfaceData(ray, t, part, hit);
-    if (boundary.normalReversed && hit->needsNormal() &&
+    if (boundary.isNormalReversed() && hit->needsNormal() &&
         (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL) != 0) {
-        hit->normal = hit->normal.multiply(-1);
+        hit->setNormal(hit->getNormal().multiply(-1));
     }
     return RayFirstHitStatus::Hit;
 }
@@ -545,7 +545,7 @@ RayFirstHitStatus::Value Cone::querySurfaceDetail(const Ray& ray,
 RaySolidQueryStatus::Value Cone::classifyRay(const Ray& ray,
     const RayCrossingQuery& query, RaySolidClassification& result) const {
     result.clear();
-    if (query.minT >= query.maxT) return RaySolidQueryStatus::InvalidInput;
+    if (query.getMinT() >= query.getMaxT()) return RaySolidQueryStatus::InvalidInput;
     RayFirstHitStatus::Value invalid;
     if (validateQuery(ray, query, invalid)) {
         return invalid == RayFirstHitStatus::Unsupported ?
@@ -561,14 +561,14 @@ RaySolidQueryStatus::Value Cone::classifyRay(const Ray& ray,
     if (crosses && (!Double::isFinite(start) || !Double::isFinite(end))) {
         return RaySolidQueryStatus::Indeterminate;
     }
-    result.insideSegments.add(crosses && query.minT > start && query.minT <= end);
-    if (crosses && start >= query.minT && start <= query.maxT) {
-        result.boundaries.add(RaySolidBoundary(start, this));
-        result.insideSegments.add(TRUE);
+    result.getInsideSegments().add(crosses && query.getMinT() > start && query.getMinT() <= end);
+    if (crosses && start >= query.getMinT() && start <= query.getMaxT()) {
+        result.getBoundaries().add(RaySolidBoundary(start, this));
+        result.getInsideSegments().add(TRUE);
     }
-    if (crosses && end >= query.minT && end <= query.maxT) {
-        result.boundaries.add(RaySolidBoundary(end, this));
-        result.insideSegments.add(FALSE);
+    if (crosses && end >= query.getMinT() && end <= query.getMaxT()) {
+        result.getBoundaries().add(RaySolidBoundary(end, this));
+        result.getInsideSegments().add(FALSE);
     }
     return RaySolidQueryStatus::Supported;
 }
@@ -721,8 +721,8 @@ PolyhedralBoundedSolid* Cone::buildOpenLamina(int nsides)
         solid = Tube::createWasherLamina(0.0,
             apexIsBelow ? topRadius : bottomRadius, diskZ, nsides,
             TRUE);
-        solid->findVertex(nsides + 1)->position = Vector3Dd(0.0, 0.0, apexZ);
-        solid->findVertex(nsides + 2)->position = Vector3Dd(0.0, 0.0, apexZ);
+        solid->findVertex(nsides + 1)->setPosition(Vector3Dd(0.0, 0.0, apexZ));
+        solid->findVertex(nsides + 2)->setPosition(Vector3Dd(0.0, 0.0, apexZ));
         PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
         return solid;
     }
@@ -740,8 +740,8 @@ PolyhedralBoundedSolid* Cone::buildOpenLamina(int nsides)
         _PolyhedralBoundedSolidVertex* bottom = solid->findVertex(k + 1);
         _PolyhedralBoundedSolidVertex* top =
             solid->findVertex(nsides + 1 + ((nsides - k) % nsides));
-        top->position = Vector3Dd(bottom->position.x() * scale,
-            bottom->position.y() * scale, height);
+        top->setPosition(Vector3Dd(bottom->getPosition().x() * scale,
+            bottom->getPosition().y() * scale, height));
     }
     PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
     return solid;

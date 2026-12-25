@@ -60,10 +60,11 @@ class ImagePersistenceTarga : public FilePersistenceElement {
     int imageRow(int fileRow) const;
     BOOLEAN openOrReport(const File& inFileFd);
 
-  public:
+  private:
     /// The pixels as red, green, blue (and alpha) bytes, in the order of the file
     ArrayList<unsigned char> pixels;
 
+  public:
     ImagePersistenceTarga();
 
     BOOLEAN rgbFormatSupported(const String& fileExtension) const;
@@ -114,6 +115,8 @@ class ImagePersistenceTarga : public FilePersistenceElement {
     targa image this class reads
     */
     RGBAImageUncompressed* importRGBA(const File& inFileFd);
+
+    const ArrayList<unsigned char> &getPixels() const { return pixels; }
 };
 
 #endif

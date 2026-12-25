@@ -31,12 +31,13 @@ first 32 characters only).
 - `GTEST_SKIP()` leaves the case and counts it as skipped.
 */
 class VitralTestCase {
-  public:
+  private:
     const char *suite;
     const char *name;
     void (*function)();
     VitralTestCase *next;
 
+  public:
     VitralTestCase(const char *s, const char *n, void (*f)());
 
     static VitralTestCase *&first();

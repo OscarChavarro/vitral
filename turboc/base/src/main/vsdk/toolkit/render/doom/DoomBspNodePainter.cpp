@@ -48,9 +48,9 @@ void DoomBspNodePainter::paintNode(Gizmo3DDrawList *out, const DoomBspNode &node
     addArrow(&triangles, node, height, view, nearPlane);
     const Vector2Dd origin = toPoint(node.getPartitionOrigin());
     const double half = ORIGIN_SIZE / 2.0 * unitsPerPixel(origin, height, view, nearPlane);
-    addQuadrilateral(&triangles, height, Vector2Dd(origin.x - half, origin.y - half),
-                     Vector2Dd(origin.x + half, origin.y - half), Vector2Dd(origin.x + half, origin.y + half),
-                     Vector2Dd(origin.x - half, origin.y + half));
+    addQuadrilateral(&triangles, height, Vector2Dd(origin.x() - half, origin.y() - half),
+                     Vector2Dd(origin.x() + half, origin.y() - half), Vector2Dd(origin.x() + half, origin.y() + half),
+                     Vector2Dd(origin.x() - half, origin.y() + half));
     addAll(out, &triangles, MAGENTA);
 }
 
@@ -152,7 +152,7 @@ void DoomBspNodePainter::addArrow(ArrayList<Vector3Dd> *triangles, const DoomBsp
         return;
     }
     const Vector2Dd along = tip.subtract(origin).multiply(1.0 / length);
-    const Vector2Dd across(-along.y, along.x);
+    const Vector2Dd across(-along.y(), along.x());
     const double headLength =
         Math::min(HEAD_LENGTH * unitsPerPixel(tip, height, view, nearPlane), HEAD_PROPORTION * length);
     const double headHalfWidth = headLength * HEAD_WIDTH / HEAD_LENGTH / 2.0;
@@ -175,7 +175,7 @@ void DoomBspNodePainter::addBand(ArrayList<Vector3Dd> *triangles, const Vector2D
         return;
     }
     const Vector2Dd along = to.subtract(from).multiply(1.0 / length);
-    const Vector2Dd across(-along.y, along.x);
+    const Vector2Dd across(-along.y(), along.x());
     const double fromHalf = width / 2.0 * unitsPerPixel(from, height, view, nearPlane);
     const double toHalf = width / 2.0 * unitsPerPixel(to, height, view, nearPlane);
     Vector2Dd start = from;
@@ -222,5 +222,5 @@ Vector2Dd DoomBspNodePainter::toPoint(const Vector2Di &vector)
 
 Vector3Dd DoomBspNodePainter::at(const Vector2Dd &point, double height)
 {
-    return Vector3Dd(point.x, point.y, height);
+    return Vector3Dd(point.x(), point.y(), height);
 }

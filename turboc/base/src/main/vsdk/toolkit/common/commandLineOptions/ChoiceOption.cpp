@@ -22,7 +22,7 @@ ChoiceOption::ChoiceOption(
 int
 ChoiceOption::findChoice(const String &name) const {
     for ( int i = 0; i < choiceCount; i++ ) {
-        if ( name.equals(choices[i].name) ) {
+        if ( name.equals(choices[i].getName()) ) {
             return i;
         }
     }
@@ -35,7 +35,7 @@ ChoiceOption::appendChoiceNames(StringBuilder &out) const {
         if ( i > 0 ) {
             out.append(", ");
         }
-        out.append(choices[i].name);
+        out.append(choices[i].getName());
     }
 }
 
@@ -51,7 +51,7 @@ ChoiceOption::parseValues(const String *values, CommandLineDiagnostics &diagnost
         reportValueError(diagnostics, problem.toString());
         return FALSE;
     }
-    value = choices[index].value;
+    value = choices[index].getValue();
     return TRUE;
 }
 
@@ -78,8 +78,8 @@ ChoiceOption::getChoice(int index) const {
 const char *
 ChoiceOption::getChoiceName(int choiceValue) const {
     for ( int i = 0; i < choiceCount; i++ ) {
-        if ( choices[i].value == choiceValue ) {
-            return choices[i].name;
+        if ( choices[i].getValue() == choiceValue ) {
+            return choices[i].getName();
         }
     }
     return NULL;
@@ -117,8 +117,8 @@ ChoiceOption::checkDeclaration() const {
     }
     for ( int i = 0; i < choiceCount; i++ ) {
         for ( int j = i + 1; j < choiceCount; j++ ) {
-            if ( strcmp(choices[i].name, choices[j].name) == 0 ) {
-                return String("choice '") + choices[i].name + "' declared twice";
+            if ( strcmp(choices[i].getName(), choices[j].getName()) == 0 ) {
+                return String("choice '") + choices[i].getName() + "' declared twice";
             }
         }
     }

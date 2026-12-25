@@ -43,7 +43,7 @@ GalerkinIndirectIlluminationProvider::evaluateIrradiance(const IndirectIlluminat
 
     double u;
     double v;
-    galerkinState->getFaces()->getFace(faceIndex).uniformParameters(query.getHit()->point, &u, &v);
+    galerkinState->getFaces()->getFace(faceIndex).uniformParameters(query.getHit()->getPoint(), &u, &v);
     const GalerkinElement *leaf = topLevelElement->regularLeafAtPoint(&u, &v);
     const ColorRgb radiance = GalerkinBasis::radianceAtPoint(leaf, leaf->getRadiance(), u, v);
     const ColorRgb &emitted = topLevelElement->getEd();
@@ -53,8 +53,8 @@ GalerkinIndirectIlluminationProvider::evaluateIrradiance(const IndirectIlluminat
         irradianceOverPi(radiance.getR(), emitted.getR(), reflectance.getR()),
         irradianceOverPi(radiance.getG(), emitted.getG(), reflectance.getG()),
         irradianceOverPi(radiance.getB(), emitted.getB(), reflectance.getB()));
-    if ( galerkinState->useAmbientRadiance ) {
-        irradiance = irradiance.add(galerkinState->ambientRadiance);
+    if ( galerkinState->getUseAmbientRadiance() ) {
+        irradiance = irradiance.add(galerkinState->getAmbientRadiance());
     }
     return irradiance;
 }

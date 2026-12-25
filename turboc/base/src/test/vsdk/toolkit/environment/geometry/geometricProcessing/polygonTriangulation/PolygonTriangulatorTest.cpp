@@ -128,7 +128,7 @@ static double smallestBoundaryAngle(const PolygonTriangulation& triangulation, c
         if (edges.isBoundary(edge)) {
             const Vector2Dd vector = triangulation.getVertex(edge.end).subtract(
                 triangulation.getVertex(edge.start));
-            const double direction = atan2(vector.y, vector.x);
+            const double direction = atan2(vector.y(), vector.x());
             directions.get(edge.start).add(direction);
             directions.get(edge.end).add(direction > 0.0 ? direction - pi : direction + pi);
         }
@@ -164,7 +164,7 @@ static void checkCoverage(const Polygon2D& polygon, const PolygonTriangulation& 
         areCounterclockwise = areCounterclockwise && area > 0.0;
         // The centroid of a sliver may be rounded to the other side of an edge.
         areInside = areInside && (area < tolerance ||
-            PolygonMeasurer::contains(polygon, (a.x + b.x + c.x) / 3.0, (a.y + b.y + c.y) / 3.0));
+            PolygonMeasurer::contains(polygon, (a.x() + b.x() + c.x()) / 3.0, (a.y() + b.y() + c.y()) / 3.0));
     }
     // the triangles do not cover the polygon area
     EXPECT_NEAR(expectedArea, totalArea, tolerance);
@@ -182,11 +182,11 @@ static BOOLEAN preservesInputVertices(const Polygon2D& polygon,
     const PolygonTriangulation& triangulation)
 {
     long index = 0;
-    for (long i = 0; i < polygon.loops.size(); ++i) {
-        const ArrayList<Vertex2D>& loop = polygon.loops.get(i)->vertices;
+    for (long i = 0; i < polygon.getLoops().size(); ++i) {
+        const ArrayList<Vertex2D>& loop = polygon.getLoops().get(i)->getVertices();
         for (long j = 0; j < loop.size(); ++j) {
             if (index >= triangulation.getVertexCount() ||
-                !(triangulation.getVertex(index) == Vector2Dd(loop.get(j).x, loop.get(j).y))) {
+                !(triangulation.getVertex(index) == Vector2Dd(loop.get(j).getX(), loop.get(j).getY()))) {
                 return FALSE;
             }
             ++index;
@@ -208,7 +208,7 @@ static double angleAt(const Vector2Dd& a, const Vector2Dd& b, const Vector2Dd& c
     const Vector2Dd u = b.subtract(a);
     const Vector2Dd v = c.subtract(a);
     return Math::toDegrees(
-        atan2(Math::abs(u.x * v.y - u.y * v.x), u.x * v.x + u.y * v.y));
+        atan2(Math::abs(u.x() * v.y() - u.y() * v.x()), u.x() * v.x() + u.y() * v.y()));
 }
 
 static double smallestAngle(const PolygonTriangulation& triangulation)
@@ -235,7 +235,7 @@ static double meanRegularity(const PolygonTriangulation& triangulation)
         for (int i = 0; i < 3; ++i) {
             const Vector2Dd edge = triangulation.getTriangleVertex(triangle, (i + 1) % 3).subtract(
                 triangulation.getTriangleVertex(triangle, i));
-            sumOfSquaredEdges += edge.x * edge.x + edge.y * edge.y;
+            sumOfSquaredEdges += edge.x() * edge.x() + edge.y() * edge.y();
         }
         sum += 4.0 * Math::sqrt(3.0) * triangulation.computeSignedArea(triangle) /
             sumOfSquaredEdges;
@@ -507,7 +507,7 @@ TEST(PolygonTriangulatorTest, AddedVerticesFollowTheOnesOfThePolygon)
 // Signed area of the parallelogram of a, b and c.
 static double cross(const Vector2Dd& a, const Vector2Dd& b, const Vector2Dd& c)
 {
-    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    return (b.x() - a.x()) * (c.y() - a.y()) - (b.y() - a.y()) * (c.x() - a.x());
 }
 
 static BOOLEAN isOnSegment(const Vector2Dd& point, const Vector2Dd& start, const Vector2Dd& end,
@@ -519,19 +519,19 @@ static BOOLEAN isOnSegment(const Vector2Dd& point, const Vector2Dd& start, const
         return point.subtract(start).length() <= tolerance;
     }
     const Vector2Dd offset = point.subtract(start);
-    const double along = (offset.x * direction.x + offset.y * direction.y) / length;
+    const double along = (offset.x() * direction.x() + offset.y() * direction.y()) / length;
     return Math::abs(cross(start, end, point)) / length <= tolerance &&
         along >= -tolerance && along <= length + tolerance;
 }
 
 static BOOLEAN isOnBoundary(const Polygon2D& polygon, const Vector2Dd& point, double tolerance)
 {
-    for (long i = 0; i < polygon.loops.size(); ++i) {
-        const ArrayList<Vertex2D>& loop = polygon.loops.get(i)->vertices;
+    for (long i = 0; i < polygon.getLoops().size(); ++i) {
+        const ArrayList<Vertex2D>& loop = polygon.getLoops().get(i)->getVertices();
         for (long j = 0; j < loop.size(); ++j) {
             const Vertex2D& a = loop.get(j);
             const Vertex2D& b = loop.get((j + 1) % loop.size());
-            if (isOnSegment(point, Vector2Dd(a.x, a.y), Vector2Dd(b.x, b.y), tolerance)) {
+            if (isOnSegment(point, Vector2Dd(a.getX(), a.getY()), Vector2Dd(b.getX(), b.getY()), tolerance)) {
                 return TRUE;
             }
         }
@@ -541,7 +541,7 @@ static BOOLEAN isOnBoundary(const Polygon2D& polygon, const Vector2Dd& point, do
 
 static BOOLEAN isInClosedDomain(const Polygon2D& polygon, const Vector2Dd& point, double tolerance)
 {
-    return PolygonMeasurer::contains(polygon, point.x, point.y) || isOnBoundary(polygon, point, tolerance);
+    return PolygonMeasurer::contains(polygon, point.x(), point.y()) || isOnBoundary(polygon, point, tolerance);
 }
 
 // Length of the parts of the segment in the polygon or on its boundary: the segment is cut where
@@ -553,11 +553,11 @@ static double lengthInDomain(const Polygon2D& polygon, const Vector2Dd& start, c
     cuts.add(0.0);
     cuts.add(1.0);
     long i;
-    for (i = 0; i < polygon.loops.size(); ++i) {
-        const ArrayList<Vertex2D>& loop = polygon.loops.get(i)->vertices;
+    for (i = 0; i < polygon.getLoops().size(); ++i) {
+        const ArrayList<Vertex2D>& loop = polygon.getLoops().get(i)->getVertices();
         for (long j = 0; j < loop.size(); ++j) {
-            const Vector2Dd a(loop.get(j).x, loop.get(j).y);
-            const Vector2Dd b(loop.get((j + 1) % loop.size()).x, loop.get((j + 1) % loop.size()).y);
+            const Vector2Dd a(loop.get(j).getX(), loop.get(j).getY());
+            const Vector2Dd b(loop.get((j + 1) % loop.size()).getX(), loop.get((j + 1) % loop.size()).getY());
             const double denominator = cross(Vector2Dd(), end.subtract(start), b.subtract(a));
             if (denominator != 0.0) {
                 const double t = cross(Vector2Dd(), a.subtract(start), b.subtract(a)) / denominator;
@@ -572,7 +572,7 @@ static double lengthInDomain(const Polygon2D& polygon, const Vector2Dd& start, c
     double inside = 0.0;
     for (i = 0; i + 1 < cuts.size(); ++i) {
         const double middle = (cuts.get(i) + cuts.get(i + 1)) / 2.0;
-        const Vector2Dd point(start.x + middle * (end.x - start.x), start.y + middle * (end.y - start.y));
+        const Vector2Dd point(start.x() + middle * (end.x() - start.x()), start.y() + middle * (end.y() - start.y()));
         if (isInClosedDomain(polygon, point, tolerance)) {
             inside += (cuts.get(i + 1) - cuts.get(i)) * length;
         }
@@ -716,12 +716,12 @@ static void checkLocallyDelaunay(const Polygon2D&, const TriangulationConstraint
             const Vector2Dd& pc = triangulation.getVertex(triangulation.getTriangleVertexIndex(triangle, (corner + 2) % 3));
             const Vector2Dd& pd = triangulation.getVertex(*opposite.get(TriangulationEdge(b, a)));
             // In-circle determinant, relative to the size of the triangles
-            const double adx = pa.x - pd.x;
-            const double ady = pa.y - pd.y;
-            const double bdx = pb.x - pd.x;
-            const double bdy = pb.y - pd.y;
-            const double cdx = pc.x - pd.x;
-            const double cdy = pc.y - pd.y;
+            const double adx = pa.x() - pd.x();
+            const double ady = pa.y() - pd.y();
+            const double bdx = pb.x() - pd.x();
+            const double bdy = pb.y() - pd.y();
+            const double cdx = pc.x() - pd.x();
+            const double cdy = pc.y() - pd.y();
             const double determinant = (adx * adx + ady * ady) * (bdx * cdy - cdx * bdy) -
                 (bdx * bdx + bdy * bdy) * (adx * cdy - cdx * ady) +
                 (cdx * cdx + cdy * cdy) * (adx * bdy - bdx * ady);
@@ -751,7 +751,7 @@ static double smallestInputAngle(const PolygonTriangulation& triangulation)
                     triangulation.getTriangleEdgeSegment(triangle, corner) >= 0) &&
                     edges.add(TriangulationEdge(Math::min(a, b), Math::max(a, b)))) {
                 const Vector2Dd vector = triangulation.getVertex(b).subtract(triangulation.getVertex(a));
-                const double direction = atan2(vector.y, vector.x);
+                const double direction = atan2(vector.y(), vector.x());
                 directions.get(a).add(direction);
                 directions.get(b).add(direction > 0.0 ? direction - pi : direction + pi);
             }

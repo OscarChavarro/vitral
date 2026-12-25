@@ -15,9 +15,9 @@ and shaders.
 This class is meant as a modeling facility for polygon meshes, and a common
 structure for operation signatures.
 
-Note that this is NOT a class, but merely a data structure, and as such,
-all its attributes are public.  This structure is not supposed to evolve or
-change in time radically.
+Note that this is merely a data structure: its attributes, except the normal,
+are reached with their get and set methods.  This structure is not supposed
+to evolve or change in time radically.
 
 This class is supposed to be used as basic element for building polygons in
 three dimensional space. Note that is being currently used in polygon meshes
@@ -26,9 +26,15 @@ BinarySpacePartitioningTreeSolid.
 */
 class Vertex
 {
-public:
+private:
     Vector3Dd position;
+
+public:
+    // Public because setNormal normalizes, and the meshes give back the
+    // normals as they are stored
     Vector3Dd normal;
+
+private:
     Vector3Dd binormal;
     Vector3Dd tangent;
 
@@ -37,6 +43,8 @@ public:
     double v;
 
     ArrayList<Triangle>* incidentTriangles;
+
+public:
 
     // Only used by ArrayList
     Vertex();

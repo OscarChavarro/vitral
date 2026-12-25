@@ -238,7 +238,7 @@ PolygonMesh::fillDetail(const Ray& ray, double t, int face,
     hit->beginDetailEvaluation();
     Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(t));
     if ( hit->needsPoint() ) {
-        hit->point = p;
+        hit->setPoint(p);
         hit->markDetailAvailable(RayHit::DETAIL_POINT);
     }
     ArrayList<double> weights;
@@ -258,7 +258,7 @@ PolygonMesh::fillDetail(const Ray& ray, double t, int face,
             normal = sum.length() > 0 ? sum.normalized() : normal;
         }
         if ( normal.length() > 0 && Double::isFinite(normal.length()) ) {
-            hit->normal = normalReversed ? normal.multiply(-1) : normal;
+            hit->setNormal(normalReversed ? normal.multiply(-1) : normal);
             hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
         }
     }
@@ -266,12 +266,12 @@ PolygonMesh::fillDetail(const Ray& ray, double t, int face,
         double u = 0;
         double v = 0;
         for ( long i = 0; i < indexes.size(); i++ ) {
-            u += uvs.get(indexes.get(i)).x * weights.get(i);
-            v += uvs.get(indexes.get(i)).y * weights.get(i);
+            u += uvs.get(indexes.get(i)).x() * weights.get(i);
+            v += uvs.get(indexes.get(i)).y() * weights.get(i);
         }
         if ( Double::isFinite(u) && Double::isFinite(v) ) {
-            hit->u = u;
-            hit->v = v;
+            hit->setU(u);
+            hit->setV(v);
             hit->markDetailAvailable(RayHit::DETAIL_UV);
         }
     }
@@ -284,19 +284,19 @@ PolygonMesh::validateQuery(const Ray& ray, const RayCrossingQuery& query) const
 {
     const Vector3Dd& p = ray.getOrigin();
     const Vector3Dd& d = ray.getDirection();
-    if ( Double::isNaN(query.minT) || Double::isNaN(query.maxT) ||
-         query.minT > query.maxT ||
-         !Double::isFinite(query.minimumChordSquared) ||
-         query.minimumChordSquared < 0 ||
-         Double::isNaN(query.minimumExteriorApproach) ||
+    if ( Double::isNaN(query.getMinT()) || Double::isNaN(query.getMaxT()) ||
+         query.getMinT() > query.getMaxT() ||
+         !Double::isFinite(query.getMinimumChordSquared()) ||
+         query.getMinimumChordSquared() < 0 ||
+         Double::isNaN(query.getMinimumExteriorApproach()) ||
          !Double::isFinite(p.x()) || !Double::isFinite(p.y()) ||
          !Double::isFinite(p.z()) || !Double::isFinite(d.x()) ||
          !Double::isFinite(d.y()) || !Double::isFinite(d.z()) ||
          (d.x() == 0 && d.y() == 0 && d.z() == 0) || !valid ) {
         return RayFirstHitStatus::InvalidInput;
     }
-    if ( query.minimumChordSquared != 0 ||
-         query.minimumExteriorApproach != Double::NEGATIVE_INFINITY ) {
+    if ( query.getMinimumChordSquared() != 0 ||
+         query.getMinimumExteriorApproach() != Double::NEGATIVE_INFINITY ) {
         return RayFirstHitStatus::Unsupported;
     }
     return RayFirstHitStatus::Hit;
@@ -343,7 +343,7 @@ PolygonMesh::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
     ArrayList<int> hitFaces;
     double t = 0;
     for ( int face = 0; face < (int)faces.size(); face++ ) {
-        if ( !faceHit(face, ray, query.minT, query.maxT, t) ) {
+        if ( !faceHit(face, ray, query.getMinT(), query.getMaxT(), t) ) {
             continue;
         }
         if ( !Double::isFinite(t) ) {
@@ -358,7 +358,7 @@ PolygonMesh::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
     }
     for ( long i = 0; i < depths.size(); i++ ) {
         RayCrossing event(depths.get(i), this, RayCrossingKind::Unclassified);
-        event.surfaceIndex = hitFaces.get(i);
+        event.setSurfaceIndex(hitFaces.get(i));
         sink.crossing(event);
     }
     return RayCrossingSupport::Supported;
@@ -382,7 +382,7 @@ PolygonMesh::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
     double bestT = 0;
     double t = 0;
     for ( int face = 0; face < (int)faces.size(); face++ ) {
-        if ( faceHit(face, ray, query.minT, query.maxT, t) &&
+        if ( faceHit(face, ray, query.getMinT(), query.getMaxT(), t) &&
              (best < 0 || t < bestT) ) {
             best = face;
             bestT = t;
@@ -414,29 +414,29 @@ PolygonMesh::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
     if ( hit != NULL ) {
         hit->clear();
     }
-    if ( hit == NULL || boundary.geometry != this ||
-         boundary.surfaceIndex < 0 || boundary.surfaceIndex >= faces.size() ||
-         !Double::isFinite(boundary.t) ) {
+    if ( hit == NULL || boundary.getGeometry() != this ||
+         boundary.getSurfaceIndex() < 0 || boundary.getSurfaceIndex() >= faces.size() ||
+         !Double::isFinite(boundary.getT()) ) {
         return RayFirstHitStatus::InvalidInput;
     }
     if ( boundary.getInstanceCount() != 0 ) {
         return RayFirstHitStatus::Unsupported;
     }
     RayFirstHitStatus::Value status = validateQuery(ray,
-        RayCrossingQuery(boundary.t, boundary.t));
+        RayCrossingQuery(boundary.getT(), boundary.getT()));
     if ( status != RayFirstHitStatus::Hit ) {
         return status;
     }
-    int face = (int)boundary.surfaceIndex;
+    int face = (int)boundary.getSurfaceIndex();
     double t = 0;
-    if ( !faceHit(face, ray, boundary.t, boundary.t, t) ) {
+    if ( !faceHit(face, ray, boundary.getT(), boundary.getT(), t) ) {
         return RayFirstHitStatus::Miss;
     }
     hit->setHitDistance(t);
     if ( hit->shouldStoreRay() ) {
         hit->setRay(ray.withT(t));
     }
-    fillDetail(ray, t, face, boundary.normalReversed, hit);
+    fillDetail(ray, t, face, boundary.isNormalReversed(), hit);
     return RayFirstHitStatus::Hit;
 }
 

@@ -11,6 +11,25 @@ Higher order approximations for Galerkin radiosity
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinBasis.h"
 
 /**
+C++ port note: `inFunction` holds MAX_BASIS_SIZE functions; the arrays are
+filled in the body of the constructor, as legacy compilers do not
+value-initialize arrays in a member initializer list
+*/
+GalerkinBasis::GalerkinBasis(const char *description, int size, const BasisFunction inFunction[]):
+    description(description), size(size)
+{
+    int alpha;
+    for ( alpha = 0; alpha < MAX_BASIS_SIZE; alpha++ ) {
+        function[alpha] = inFunction[alpha];
+        for ( int sigma = 0; sigma < 4; sigma++ ) {
+            for ( int beta = 0; beta < MAX_BASIS_SIZE; beta++ ) {
+                regularFilter[sigma][alpha][beta] = 0.0;
+            }
+        }
+    }
+}
+
+/**
 Pulls radiance up: reverse of the above: the radiance coefficients on the
 child element are given, determine the radiance coefficients on the parent
 element.
@@ -89,7 +108,7 @@ GalerkinBasis::pushPullRadianceRecursive(
         }
 
         if ( galerkinState->isJacobi()
-          || galerkinState->galerkinIterationMethod == GAUSS_SEIDEL ) {
+          || galerkinState->getGalerkinIterationMethod() == GAUSS_SEIDEL ) {
             // Add self-emitted radiance. Bup is a new approximation of the total radiance
             // add this leaf element
             ColorRgb Ed = element->getGalerkinState()->topLevelElement(element->getFaceIndex())->getEd();
@@ -146,7 +165,7 @@ GalerkinBasis::pushPullRadianceRecursive(
     }
 
     if ( galerkinState->isJacobi()
-      || galerkinState->galerkinIterationMethod == GAUSS_SEIDEL ) {
+      || galerkinState->getGalerkinIterationMethod() == GAUSS_SEIDEL ) {
         // Gathering method: Bup is new approximation of the total radiance at this level of detail
         ColorRgbMath::arrayCopy(element->getRadiance(), Bup, element->getBasisSize());
     } else {
@@ -189,7 +208,7 @@ GalerkinBasis::computeFilterCoefficients(
                 Vector2Dd up;
                 up = Vector2Dd(((double)(cubatureRule->getU(k))), ((double)(cubatureRule->getV(k))));
                 up = upTransform->transformPoint(up);
-                x += cubatureRule->getWeight(k) * parentBasis->function[alpha](up.x, up.y) *
+                x += cubatureRule->getWeight(k) * parentBasis->function[alpha](up.x(), up.y()) *
                      childBasis->function[beta](cubatureRule->getU(k), cubatureRule->getV(k));
             }
             filter[alpha][beta] = x;

@@ -57,12 +57,12 @@ BgiFramebuffer::attach(const BgiModes &modes)
     if ( !modes.inGraphics() || modes.current() < 0 ) {
         return FALSE;
     }
-    depth = modes.screen().bitsPerPixel;
+    depth = modes.screen().getBitsPerPixel();
     if ( depth != 1 && depth != 4 && depth != 8 && depth != 16 && depth != 24 ) {
         return FALSE;
     }
-    screenWidth = modes.screen().width;
-    screenHeight = modes.screen().height;
+    screenWidth = modes.screen().getWidth();
+    screenHeight = modes.screen().getHeight();
     white = depth == 1 ? getmaxcolor() : 15;
     resetClip();
     int i;

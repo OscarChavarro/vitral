@@ -11,7 +11,7 @@
 static ColorRgb
 displayValueOf(ToneMap &toneMap, double worldAdaptationLuminance, const ColorRgb &radiance) {
     ToneMappingContext context(1.0e-6);
-    context.realWorldAdaptionLuminance = worldAdaptationLuminance;
+    context.setRealWorldAdaptionLuminance(worldAdaptationLuminance);
     toneMap.init(context);
     return toneMap.scaleForDisplay(radiance);
 }
@@ -22,8 +22,8 @@ TEST(ToneMapTest, WardMatchesTheGemScalefactor) {
     ToneMappingContext context(1.0e-6);
     WardToneMap ward;
     ward.init(context);
-    const double ldMax = context.maximumDisplayLuminance;
-    const double lwa = context.realWorldAdaptionLuminance;
+    const double ldMax = context.getMaximumDisplayLuminance();
+    const double lwa = context.getRealWorldAdaptionLuminance();
     const double sf = Math::pow((1.219 + Math::pow(ldMax / 2.0, 0.4)) /
                                 (1.219 + Math::pow(lwa, 0.4)), 2.5) / ldMax;
     const double expected = 0.01 * context.getColorSpace().getEfficacyInLumensPerWatt() * sf;

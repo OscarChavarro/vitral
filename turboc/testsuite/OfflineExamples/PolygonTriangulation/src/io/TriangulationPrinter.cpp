@@ -10,7 +10,7 @@ TriangulationPrinter::printConstraintVertices(const PolygonTriangulation& triang
     const long int first = triangulation.getInputVertexCount();
     for (long int i = first; i < first + triangulation.getConstraintVertexCount(); ++i) {
         const Vector2Dd& vertex = triangulation.getVertex(i);
-        printf("constraint vertex #%ld: %.17g %.17g\n", i, vertex.x, vertex.y);
+        printf("constraint vertex #%ld: %.17g %.17g\n", i, vertex.x(), vertex.y());
     }
 }
 
@@ -20,7 +20,7 @@ TriangulationPrinter::printAddedVertices(const PolygonTriangulation& triangulati
     const long int first = triangulation.getInputVertexCount() + triangulation.getConstraintVertexCount();
     for (long int i = first; i < triangulation.getVertexCount(); ++i) {
         const Vector2Dd& vertex = triangulation.getVertex(i);
-        printf("added vertex #%ld: %.17g %.17g\n", i, vertex.x, vertex.y);
+        printf("added vertex #%ld: %.17g %.17g\n", i, vertex.x(), vertex.y());
     }
 }
 

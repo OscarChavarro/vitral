@@ -34,6 +34,7 @@ class _SetOperationNeighborhood {
 public:
     typedef HashMap<_PolyhedralBoundedSolidFace*, Vector3Dd> FaceNormals;
 
+private:
     Vector3Dd position;
 
     /** The face, for a point inside it; null for a vertex. */
@@ -48,6 +49,7 @@ public:
     /** Unit outward normal of each sector. */
     ArrayList<Vector3Dd> normals;
 
+public:
     /** Neighborhood of a vertex. */
     _SetOperationNeighborhood(_PolyhedralBoundedSolidVertex* vertex,
         FaceNormals& faceNormals);
@@ -97,6 +99,16 @@ private:
     static double angleFrom(const Vector3Dd& reference,
         const Vector3Dd& normal, const Vector3Dd& v);
     double distanceToSpokes(const Vector3Dd& direction) const;
+
+public:
+    const Vector3Dd &getPosition() const { return position; }
+    _PolyhedralBoundedSolidFace *getFace() const { return face; }
+    const ArrayList<_PolyhedralBoundedSolidHalfEdge*> &getSpokes() const { return spokes; }
+    ArrayList<_PolyhedralBoundedSolidHalfEdge*> &getSpokes() { return spokes; }
+    const ArrayList<Vector3Dd> &getSpokeVectors() const { return spokeVectors; }
+    ArrayList<Vector3Dd> &getSpokeVectors() { return spokeVectors; }
+    const ArrayList<Vector3Dd> &getNormals() const { return normals; }
+    ArrayList<Vector3Dd> &getNormals() { return normals; }
 };
 
 #endif

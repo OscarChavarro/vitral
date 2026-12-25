@@ -37,12 +37,12 @@ LinkingSimpleStrategy::createInitialLink(
 
     const GalerkinCandidateList *oldCandidateList = *candidateList;
 
-    if ( (galerkinState->exactVisibility
-       || galerkinState->shaftCullMode == ALWAYS_DO_SHAFT_CULLING)
+    if ( (galerkinState->getExactVisibility()
+       || galerkinState->getShaftCullMode() == ALWAYS_DO_SHAFT_CULLING)
        && oldCandidateList ) {
         Shaft shaft(faces, galerkinState->getGeometries());
 
-        if ( galerkinState->exactVisibility ) {
+        if ( galerkinState->getExactVisibility() ) {
             if ( rcv != NULL && src != NULL ) {
                 ShaftPolygon rcvPolygon;
                 ShaftPolygon srcPolygon;
@@ -58,7 +58,7 @@ LinkingSimpleStrategy::createInitialLink(
         shaft.setShaftOmit(topElement->getFaceIndex());
         shaft.setShaftOmit(face);
         GalerkinCandidateList *culled = new GalerkinCandidateList();
-        shaft.doCulling(oldCandidateList, culled, galerkinState->shaftCullStrategy, epsilon);
+        shaft.doCulling(oldCandidateList, culled, galerkinState->getShaftCullStrategy(), epsilon);
         *candidateList = culled;
 
         if ( shaft.isCut() ) {
@@ -86,7 +86,7 @@ LinkingSimpleStrategy::createInitialLink(
     const GalerkinCandidateList *geometryListReferences = *candidateList;
     FormFactorStrategy::cmptAreaTAreaFormFactorVis(
         galerkinState->getVisibilityWorkspace(),
-        galerkinState->formFactorWorkspace,
+        galerkinState->getFormFactorWorkspace(),
         geometryListReferences,
         isSceneGeometry,
         isClusteredGeometry,
@@ -94,7 +94,7 @@ LinkingSimpleStrategy::createInitialLink(
         galerkinState,
         epsilon);
 
-    if ( galerkinState->exactVisibility || galerkinState->shaftCullMode == ALWAYS_DO_SHAFT_CULLING ) {
+    if ( galerkinState->getExactVisibility() || galerkinState->getShaftCullMode() == ALWAYS_DO_SHAFT_CULLING ) {
         if ( oldCandidateList != *candidateList ) {
             delete *candidateList;
         }
@@ -105,7 +105,7 @@ LinkingSimpleStrategy::createInitialLink(
         Interaction *newLink = Interaction::interactionDuplicate(link);
         // Store interactions with the source patch for the progressive radiosity method
         // and with the receiving patch for gathering methods
-        if ( galerkinState->galerkinIterationMethod == SOUTH_WELL ) {
+        if ( galerkinState->getGalerkinIterationMethod() == SOUTH_WELL ) {
             if ( src != NULL ) {
                 src->addInteraction(newLink);
             }
@@ -150,7 +150,7 @@ LinkingSimpleStrategy::geometryLink(
         shaft.constructFromBoundingBoxes(topLevelBoundingBox, &boundingBox, epsilon);
         shaft.setShaftOmit(topElement->getFaceIndex());
         GalerkinCandidateList *culled = new GalerkinCandidateList();
-        shaft.doCulling(oldCandidateList, culled, galerkinState->shaftCullStrategy, epsilon);
+        shaft.doCulling(oldCandidateList, culled, galerkinState->getShaftCullStrategy(), epsilon);
         *candidateList = culled;
     }
 

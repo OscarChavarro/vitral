@@ -90,7 +90,7 @@ static void requestClose()
 
 static void keyPressed(const KeyEvent& e)
 {
-    if ( e.keycode == KeyEvent::KEY_ESC ) {
+    if ( e.getKeycode() == KeyEvent::KEY_ESC ) {
         requestClose();
         return;
     }

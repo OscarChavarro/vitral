@@ -142,12 +142,12 @@ Md2Persistence::read(PersistenceElement *source, Image *skin, Md2Mesh *outMd2Mes
         }
         return FALSE;
     }
-    skinCount = outMd2Mesh->numSkins > 1 ? outMd2Mesh->numSkins : 1;
-    outMd2Mesh->skins.clear();
+    skinCount = outMd2Mesh->getNumSkins() > 1 ? outMd2Mesh->getNumSkins() : 1;
+    outMd2Mesh->getSkins().clear();
     for ( i = 0; i < skinCount; i++ ) {
-        outMd2Mesh->skins.add((Image *)NULL);
+        outMd2Mesh->getSkins().add((Image *)NULL);
     }
-    outMd2Mesh->skins.get(0) = skin;
+    outMd2Mesh->getSkins().get(0) = skin;
     return TRUE;
 }
 
@@ -160,7 +160,7 @@ Md2Persistence::read(const char *inFileName, const char *inTexture, Md2Mesh *out
     if ( !read(inFileName, inTexture, outMd2Mesh) ) {
         return FALSE;
     }
-    skin = outMd2Mesh->skins.get(0);
+    skin = outMd2Mesh->getSkins().get(0);
     if ( skin != NULL && RGBImageUncompressed::CLASS.isAssignableFrom(skin->getClass()) ) {
         ImageProcessing::gammaCorrection((RGBImageUncompressed *)skin, gammaCorrection);
     }
@@ -180,35 +180,44 @@ Md2Persistence::readHeader(PersistenceElement *data, Md2Mesh *mesh, BOOLEAN *out
 int
 Md2Persistence::readHeaderFields(PersistenceElement *data, Md2Mesh *mesh, BOOLEAN *outIsMd2)
 {
-    long *fields[15];
+    void (Md2Mesh::*setters[15])(long value);
+    long value;
     int result;
     int i;
 
     *outIsMd2 = FALSE;
-    result = data->readInt32LE(&mesh->ident);
+    value = mesh->getIdent();
+    result = data->readInt32LE(&value);
+    mesh->setIdent(value);
     if ( result == PERSISTENCE_OK ) {
-        result = data->readInt32LE(&mesh->version);
+        value = mesh->getVersion();
+        result = data->readInt32LE(&value);
+        mesh->setVersion(value);
     }
-    if ( result != PERSISTENCE_OK || mesh->ident != MD2_IDENT || mesh->version != MD2_VERSION ) {
+    if ( result != PERSISTENCE_OK || mesh->getIdent() != MD2_IDENT || mesh->getVersion() != MD2_VERSION ) {
         return result;
     }
-    fields[0] = &mesh->skinWidth;
-    fields[1] = &mesh->skinHeight;
-    fields[2] = &mesh->frameSize;
-    fields[3] = &mesh->numSkins;
-    fields[4] = &mesh->numVertices;
-    fields[5] = &mesh->numTexCoords;
-    fields[6] = &mesh->numTriangles;
-    fields[7] = &mesh->numGlCommands;
-    fields[8] = &mesh->numFrames;
-    fields[9] = &mesh->offsetSkins;
-    fields[10] = &mesh->offsetTexCoords;
-    fields[11] = &mesh->offsetTriangles;
-    fields[12] = &mesh->offsetFrames;
-    fields[13] = &mesh->offsetGlCommands;
-    fields[14] = &mesh->offsetEnd;
+    setters[0] = &Md2Mesh::setSkinWidth;
+    setters[1] = &Md2Mesh::setSkinHeight;
+    setters[2] = &Md2Mesh::setFrameSize;
+    setters[3] = &Md2Mesh::setNumSkins;
+    setters[4] = &Md2Mesh::setNumVertices;
+    setters[5] = &Md2Mesh::setNumTexCoords;
+    setters[6] = &Md2Mesh::setNumTriangles;
+    setters[7] = &Md2Mesh::setNumGlCommands;
+    setters[8] = &Md2Mesh::setNumFrames;
+    setters[9] = &Md2Mesh::setOffsetSkins;
+    setters[10] = &Md2Mesh::setOffsetTexCoords;
+    setters[11] = &Md2Mesh::setOffsetTriangles;
+    setters[12] = &Md2Mesh::setOffsetFrames;
+    setters[13] = &Md2Mesh::setOffsetGlCommands;
+    setters[14] = &Md2Mesh::setOffsetEnd;
     for ( i = 0; i < 15 && result == PERSISTENCE_OK; i++ ) {
-        result = data->readInt32LE(fields[i]);
+        value = 0;
+        result = data->readInt32LE(&value);
+        if ( result == PERSISTENCE_OK ) {
+            (mesh->*setters[i])(value);
+        }
     }
     *outIsMd2 = TRUE;
     return result;
@@ -234,16 +243,16 @@ Md2Persistence::readSkinNames(PersistenceElement *data, Md2Mesh *mesh)
     PersistenceLabel *label;
     String name;
     long i;
-    int result = data->seek(mesh->offsetSkins);
+    int result = data->seek(mesh->getOffsetSkins());
 
     if ( result != PERSISTENCE_OK ) {
         return result;
     }
     label = data->startLabel(STRING_ARRAY_TYPE, "skinNames");
-    for ( i = 0; i < mesh->numSkins && result == PERSISTENCE_OK; i++ ) {
+    for ( i = 0; i < mesh->getNumSkins() && result == PERSISTENCE_OK; i++ ) {
         result = readName(data, SKIN_NAME_SIZE, "skinName", &name);
         if ( result == PERSISTENCE_OK ) {
-            mesh->skinNames.add(name);
+            mesh->getSkinNames().add(name);
         }
     }
     data->endLabel(label);
@@ -258,14 +267,14 @@ Md2Persistence::readTexCoords(PersistenceElement *data, Md2Mesh *mesh)
     long i;
     int result;
 
-    mesh->texCoords.clear();
-    mesh->texCoords.ensureCapacity(2 * mesh->numTexCoords);
-    result = data->seek(mesh->offsetTexCoords);
+    mesh->getTexCoords().clear();
+    mesh->getTexCoords().ensureCapacity(2 * mesh->getNumTexCoords());
+    result = data->seek(mesh->getOffsetTexCoords());
     if ( result != PERSISTENCE_OK ) {
         return result;
     }
     label = data->startLabel(VECTOR2_ARRAY_TYPE, "texCoords");
-    for ( i = 0; i < mesh->numTexCoords && result == PERSISTENCE_OK; i++ ) {
+    for ( i = 0; i < mesh->getNumTexCoords() && result == PERSISTENCE_OK; i++ ) {
         result = readTexCoord(data, mesh);
     }
     data->endLabel(label);
@@ -284,8 +293,8 @@ Md2Persistence::readTexCoord(PersistenceElement *data, Md2Mesh *mesh)
         result = data->readInt16LE(&t);
     }
     data->endLabel(label);
-    mesh->texCoords.add(s / (float)mesh->skinWidth);
-    mesh->texCoords.add(t / (float)mesh->skinHeight);
+    mesh->getTexCoords().add(s / (float)mesh->getSkinWidth());
+    mesh->getTexCoords().add(t / (float)mesh->getSkinHeight());
     return result;
 }
 
@@ -300,14 +309,14 @@ Md2Persistence::readTriangles(PersistenceElement *data, Md2Mesh *mesh)
     long i;
     int result;
 
-    mesh->triangles.clear();
-    mesh->triangles.ensureCapacity(2 * mesh->numTriangles);
-    result = data->seek(mesh->offsetTriangles);
+    mesh->getTriangles().clear();
+    mesh->getTriangles().ensureCapacity(2 * mesh->getNumTriangles());
+    result = data->seek(mesh->getOffsetTriangles());
     if ( result != PERSISTENCE_OK ) {
         return result;
     }
     label = data->startLabel(INT_MATRIX_TYPE, "triangles");
-    for ( i = 0; i < mesh->numTriangles && result == PERSISTENCE_OK; i++ ) {
+    for ( i = 0; i < mesh->getNumTriangles() && result == PERSISTENCE_OK; i++ ) {
         result = readTriangle(data, mesh);
     }
     data->endLabel(label);
@@ -326,8 +335,8 @@ Md2Persistence::readTriangle(PersistenceElement *data, Md2Mesh *mesh)
         result = readIndices(data, &texCoordIndices, "texCoordIndices");
     }
     data->endLabel(label);
-    mesh->triangles.add(vertexIndices);
-    mesh->triangles.add(texCoordIndices);
+    mesh->getTriangles().add(vertexIndices);
+    mesh->getTriangles().add(texCoordIndices);
     return result;
 }
 
@@ -361,13 +370,13 @@ Md2Persistence::readFrames(PersistenceElement *data, Md2Mesh *mesh)
     float scale[3];
     float translate[3];
     long i;
-    int result = data->seek(mesh->offsetFrames);
+    int result = data->seek(mesh->getOffsetFrames());
 
     if ( result != PERSISTENCE_OK ) {
         return result;
     }
     label = data->startLabel(FRAME_ARRAY_TYPE, "frames");
-    for ( i = 0; i < mesh->numFrames && result == PERSISTENCE_OK; i++ ) {
+    for ( i = 0; i < mesh->getNumFrames() && result == PERSISTENCE_OK; i++ ) {
         l = data->startLabel(FRAME_TYPE, "frame");
         result = readFrame(data, mesh, scale, translate);
         data->endLabel(l);
@@ -408,11 +417,11 @@ Md2Persistence::readFrame(PersistenceElement *data, Md2Mesh *mesh, float scale[3
     if ( result != PERSISTENCE_OK ) {
         return result;
     }
-    mesh->frameNames.add(name);
+    mesh->getFrameNames().add(name);
     result = readVertices(data, mesh, scale, translate, &vertices, &normalIndices);
     if ( result == PERSISTENCE_OK ) {
-        mesh->frameVertices.add(vertices);
-        mesh->frameNormalIndices.add(normalIndices);
+        mesh->getFrameVertices().add(vertices);
+        mesh->getFrameNormalIndices().add(normalIndices);
     }
     return result;
 }
@@ -429,9 +438,9 @@ Md2Persistence::readVertices(PersistenceElement *data, Md2Mesh *mesh, const floa
     int k;
     int result = PERSISTENCE_OK;
 
-    vertices->ensureCapacity(3 * mesh->numVertices);
-    normalIndices->ensureCapacity(mesh->numVertices);
-    for ( j = 0; j < mesh->numVertices && result == PERSISTENCE_OK; j++ ) {
+    vertices->ensureCapacity(3 * mesh->getNumVertices());
+    normalIndices->ensureCapacity(mesh->getNumVertices());
+    for ( j = 0; j < mesh->getNumVertices() && result == PERSISTENCE_OK; j++ ) {
         l = data->startLabel(VECTOR3_TYPE, "vertex");
         for ( k = 0; k < 3 && result == PERSISTENCE_OK; k++ ) {
             result = data->readUInt8(&value);
@@ -461,7 +470,7 @@ Md2Persistence::readGlCommands(PersistenceElement *data, Md2Mesh *mesh)
 {
     PersistenceLabel *label;
     BOOLEAN more = TRUE;
-    int result = data->seek(mesh->offsetGlCommands);
+    int result = data->seek(mesh->getOffsetGlCommands());
 
     if ( result != PERSISTENCE_OK ) {
         return result;
@@ -523,14 +532,14 @@ Md2Persistence::readGlCommand(PersistenceElement *data, Md2Mesh *mesh, BOOLEAN *
         return result;
     }
     if ( strip ) {
-        mesh->glCmdTexCoordsStrip.add(texCoords);
-        mesh->glCmdVertIndexStrip.add(vertIndices);
+        mesh->getGlCmdTexCoordsStrip().add(texCoords);
+        mesh->getGlCmdVertIndexStrip().add(vertIndices);
     }
     else {
-        mesh->glCmdTexCoordsFan.add(texCoords);
-        mesh->glCmdVertIndexFan.add(vertIndices);
+        mesh->getGlCmdTexCoordsFan().add(texCoords);
+        mesh->getGlCmdVertIndexFan().add(vertIndices);
     }
-    mesh->glCmdIsStrip.add(strip);
+    mesh->getGlCmdIsStrip().add(strip);
     *outMore = TRUE;
     return result;
 }

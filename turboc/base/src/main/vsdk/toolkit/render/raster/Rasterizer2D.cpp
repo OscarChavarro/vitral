@@ -94,18 +94,18 @@ void Rasterizer2D::drawLine(Image* img, int x0, int y0, int x1, int y1, const RG
 void Rasterizer2D::drawPolygon(Image* img, Polygon2D& p, const RGBPixel& color)
 {
     if (img == 0) return;
-    for (long int i = 0; i < p.loops.size(); i++) {
-        _Polygon2DContour* contour = p.loops.get(i);
-        if (contour->vertices.size() < 2) continue;
+    for (long int i = 0; i < p.getLoops().size(); i++) {
+        _Polygon2DContour* contour = p.getLoops().get(i);
+        if (contour->getVertices().size() < 2) continue;
         Vertex2D va(0, 0), vb(0, 0);
-        for (long int j = 0; j + 1 < contour->vertices.size(); j++) {
-            va = contour->vertices.get(j);
-            vb = contour->vertices.get(j + 1);
-            drawLine(img, (int)va.x, (int)va.y, (int)vb.x, (int)vb.y, color);
+        for (long int j = 0; j + 1 < contour->getVertices().size(); j++) {
+            va = contour->getVertices().get(j);
+            vb = contour->getVertices().get(j + 1);
+            drawLine(img, (int)va.getX(), (int)va.getY(), (int)vb.getX(), (int)vb.getY(), color);
         }
         va = vb;
-        vb = contour->vertices.get(0);
-        drawLine(img, (int)va.x, (int)va.y, (int)vb.x, (int)vb.y, color);
+        vb = contour->getVertices().get(0);
+        drawLine(img, (int)va.getX(), (int)va.getY(), (int)vb.getX(), (int)vb.getY(), color);
     }
 }
 
@@ -154,8 +154,8 @@ void Rasterizer2D::addFillEdge(ArrayList< ArrayList<FillEdge> >& buckets,
     const Vertex2D& a, const Vertex2D& b, int imageHeight, int yRange[2],
     int sortOrder)
 {
-    double dx = b.x - a.x;
-    double dy = b.y - a.y;
+    double dx = b.getX() - a.getX();
+    double dy = b.getY() - a.getY();
 
     if (Cpp98Support::abs(dx) < VSDK::EPSILON && Cpp98Support::abs(dy) < VSDK::EPSILON) {
         return;
@@ -166,7 +166,7 @@ void Rasterizer2D::addFillEdge(ArrayList< ArrayList<FillEdge> >& buckets,
 
     const Vertex2D* top = &a;
     const Vertex2D* bottom = &b;
-    if (a.y > b.y) {
+    if (a.getY() > b.getY()) {
         top = &b;
         bottom = &a;
         dx = -dx;
@@ -174,8 +174,8 @@ void Rasterizer2D::addFillEdge(ArrayList< ArrayList<FillEdge> >& buckets,
     }
 
     double inverseSlope = dx / dy;
-    int yMin = (int)ceil(top->y);
-    int yMaxExclusive = (int)ceil(bottom->y);
+    int yMin = (int)ceil(top->getY());
+    int yMaxExclusive = (int)ceil(bottom->getY());
 
     if (yMin >= yMaxExclusive) {
         return;
@@ -192,7 +192,7 @@ void Rasterizer2D::addFillEdge(ArrayList< ArrayList<FillEdge> >& buckets,
     edge.yMin = clippedYMin;
     edge.yMaxExclusive = clippedYMaxExclusive;
     edge.inverseSlope = inverseSlope;
-    edge.xAtCurrentY = top->x + (((double)clippedYMin) - top->y) * inverseSlope;
+    edge.xAtCurrentY = top->getX() + (((double)clippedYMin) - top->getY()) * inverseSlope;
     edge.sortOrder = sortOrder;
 
     buckets.get(clippedYMin).add(edge);
@@ -222,16 +222,16 @@ void Rasterizer2D::rasterizePolygonSpans(Image* img, Polygon2D& polygon,
     int yRange[2] = {imageHeight, 0};
     int sortOrder = 0;
 
-    for (i = 0; i < polygon.loops.size(); i++) {
-        _Polygon2DContour* contour = polygon.loops.get(i);
-        long int vertexCount = contour->vertices.size();
+    for (i = 0; i < polygon.getLoops().size(); i++) {
+        _Polygon2DContour* contour = polygon.getLoops().get(i);
+        long int vertexCount = contour->getVertices().size();
         if (vertexCount < 2) {
             continue;
         }
 
         for (long int j = 0; j < vertexCount; j++) {
-            const Vertex2D& a = contour->vertices.get(j);
-            const Vertex2D& b = contour->vertices.get((j + 1) % vertexCount);
+            const Vertex2D& a = contour->getVertices().get(j);
+            const Vertex2D& b = contour->getVertices().get((j + 1) % vertexCount);
             addFillEdge(buckets, a, b, imageHeight, yRange, sortOrder);
             sortOrder++;
         }
@@ -326,14 +326,14 @@ void Rasterizer2D::fillSmoothPolygonCalculateColor(
     double outR = 0.0, outG = 0.0, outB = 0.0;
     double totaldistance = 0.0;
 
-    for (long int i = 0; i < p.loops.size(); i++) {
-        for (long int j = 0; j < p.loops.get(i)->vertices.size(); j++) {
-            const Vertex2D& va = p.loops.get(i)->vertices.get(j);
-            double distance = 1.0 / (1.0 + sqrt((va.x - x) * (va.x - x) + (va.y - y) * (va.y - y)));
+    for (long int i = 0; i < p.getLoops().size(); i++) {
+        for (long int j = 0; j < p.getLoops().get(i)->getVertices().size(); j++) {
+            const Vertex2D& va = p.getLoops().get(i)->getVertices().get(j);
+            double distance = 1.0 / (1.0 + sqrt((va.getX() - x) * (va.getX() - x) + (va.getY() - y) * (va.getY() - y)));
             totaldistance += distance;
-            outR += va.color.r() * distance;
-            outG += va.color.g() * distance;
-            outB += va.color.b() * distance;
+            outR += va.getColor().r() * distance;
+            outG += va.getColor().g() * distance;
+            outB += va.getColor().b() * distance;
         }
     }
     if (totaldistance <= VSDK::EPSILON) {

@@ -5,7 +5,7 @@
 
 double
 PlanarClipping::cross(const Vector2Dd &a, const Vector2Dd &b) {
-    return a.x * b.y - a.y * b.x;
+    return a.x() * b.y() - a.y() * b.x();
 }
 
 double
@@ -15,7 +15,7 @@ PlanarClipping::distanceToSegment(const Vector2Dd &p, const Vector2Dd &a, const 
     double t = 0.0;
     if ( lengthSquared > 0.0 ) {
         const Vector2Dd ap = p.subtract(a);
-        t = (ap.x * ab.x + ap.y * ab.y) / lengthSquared;
+        t = (ap.x() * ab.x() + ap.y() * ab.y()) / lengthSquared;
         t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
     }
     return p.subtract(a.add(ab.multiply(t))).length();
@@ -157,21 +157,21 @@ PlanarClipping::liesOnConvexBoundary(
 int
 PlanarClipping::classifyPoint(const Polygon2D &polygon, const Vector2Dd &point, double tolerance) {
     BOOLEAN inside = FALSE;
-    for ( long l = 0; l < polygon.loops.size(); l++ ) {
-        const ArrayList<Vertex2D> &loop = polygon.loops.get(l)->vertices;
+    for ( long l = 0; l < polygon.getLoops().size(); l++ ) {
+        const ArrayList<Vertex2D> &loop = polygon.getLoops().get(l)->getVertices();
         const long n = loop.size();
         if ( n < 3 ) {
             continue;
         }
         for ( long i = 0, j = n - 1; i < n; j = i++ ) {
-            const Vector2Dd vi(loop.get(i).x, loop.get(i).y);
-            const Vector2Dd vj(loop.get(j).x, loop.get(j).y);
+            const Vector2Dd vi(loop.get(i).getX(), loop.get(i).getY());
+            const Vector2Dd vj(loop.get(j).getX(), loop.get(j).getY());
             if ( distanceToSegment(point, vj, vi) <= tolerance ) {
                 return 0;
             }
-            if ( (vi.y > point.y) != (vj.y > point.y) ) {
-                const double x = vj.x + (point.y - vj.y) * (vi.x - vj.x) / (vi.y - vj.y);
-                if ( point.x < x ) {
+            if ( (vi.y() > point.y()) != (vj.y() > point.y()) ) {
+                const double x = vj.x() + (point.y() - vj.y()) * (vi.x() - vj.x()) / (vi.y() - vj.y());
+                if ( point.x() < x ) {
                     inside = !inside;
                 }
             }
@@ -182,8 +182,8 @@ PlanarClipping::classifyPoint(const Polygon2D &polygon, const Vector2Dd &point, 
 
 BOOLEAN
 PlanarClipping::hasArea(const Polygon2D &polygon) {
-    for ( long l = 0; l < polygon.loops.size(); l++ ) {
-        if ( polygon.loops.get(l)->vertices.size() >= 3 ) {
+    for ( long l = 0; l < polygon.getLoops().size(); l++ ) {
+        if ( polygon.getLoops().get(l)->getVertices().size() >= 3 ) {
             return TRUE;
         }
     }
@@ -207,15 +207,15 @@ PlanarClipping::clipSegmentToClosedPolygon(
     double cuts[MAXIMUM_CUTS + 2];
     int numberOfCuts = 0;
     cuts[numberOfCuts++] = 0.0;
-    for ( long l = 0; l < polygon.loops.size(); l++ ) {
-        const ArrayList<Vertex2D> &loop = polygon.loops.get(l)->vertices;
+    for ( long l = 0; l < polygon.getLoops().size(); l++ ) {
+        const ArrayList<Vertex2D> &loop = polygon.getLoops().get(l)->getVertices();
         const long n = loop.size();
         if ( n < 3 ) {
             continue;
         }
         for ( long i = 0; i < n && numberOfCuts < MAXIMUM_CUTS; i++ ) {
-            const Vector2Dd p(loop.get(i).x, loop.get(i).y);
-            const Vector2Dd q(loop.get((i + 1) % n).x, loop.get((i + 1) % n).y);
+            const Vector2Dd p(loop.get(i).getX(), loop.get(i).getY());
+            const Vector2Dd q(loop.get((i + 1) % n).getX(), loop.get((i + 1) % n).getY());
             const Vector2Dd e = q.subtract(p);
             const double denominator = cross(d, e);
             if ( Math::abs(denominator) <= 1.0e-12 * length * e.length() ) {
@@ -271,15 +271,15 @@ PlanarClipping::clipSegmentToClosedPolygon(
 void
 PlanarClipping::setPolygon(const ArrayList<Vector2Dd> &points, Polygon2D *target) {
     for ( long i = 0; i < points.size(); i++ ) {
-        target->addVertex(points.get(i).x, points.get(i).y);
+        target->addVertex(points.get(i).x(), points.get(i).y());
     }
 }
 
 void
 PlanarClipping::copyPolygon(const Polygon2D &source, Polygon2D *target) {
     BOOLEAN first = TRUE;
-    for ( long l = 0; l < source.loops.size(); l++ ) {
-        const ArrayList<Vertex2D> &loop = source.loops.get(l)->vertices;
+    for ( long l = 0; l < source.getLoops().size(); l++ ) {
+        const ArrayList<Vertex2D> &loop = source.getLoops().get(l)->getVertices();
         if ( loop.size() < 3 ) {
             continue;
         }
@@ -288,7 +288,7 @@ PlanarClipping::copyPolygon(const Polygon2D &source, Polygon2D *target) {
         }
         first = FALSE;
         for ( long i = 0; i < loop.size(); i++ ) {
-            target->addVertex(loop.get(i).x, loop.get(i).y);
+            target->addVertex(loop.get(i).getX(), loop.get(i).getY());
         }
     }
 }
@@ -297,12 +297,12 @@ void
 PlanarClipping::sanitizePolygon(const Polygon2D &source, double mergeDistance, double minimumWidth, Polygon2D *target) {
     BOOLEAN first = TRUE;
     ArrayList<Vector2Dd> loop;
-    for ( long l = 0; l < source.loops.size(); l++ ) {
-        const ArrayList<Vertex2D> &vertices = source.loops.get(l)->vertices;
+    for ( long l = 0; l < source.getLoops().size(); l++ ) {
+        const ArrayList<Vertex2D> &vertices = source.getLoops().get(l)->getVertices();
         loop.clear();
         long i;
         for ( i = 0; i < vertices.size(); i++ ) {
-            const Vector2Dd p(vertices.get(i).x, vertices.get(i).y);
+            const Vector2Dd p(vertices.get(i).getX(), vertices.get(i).getY());
             if ( loop.size() == 0 || p.subtract(loop.get(loop.size() - 1)).length() > mergeDistance ) {
                 loop.add(p);
             }
@@ -346,14 +346,14 @@ PlanarClipping::sanitizePolygon(const Polygon2D &source, double mergeDistance, d
         }
         first = FALSE;
         for ( i = 0; i < n; i++ ) {
-            target->addVertex(loop.get(i).x, loop.get(i).y);
+            target->addVertex(loop.get(i).x(), loop.get(i).y());
         }
     }
 }
 
 BOOLEAN
 PlanarClipping::lexicographicallyBefore(const Vector2Dd &a, const Vector2Dd &b) {
-    return a.x < b.x || (a.x == b.x && a.y < b.y);
+    return a.x() < b.x() || (a.x() == b.x() && a.y() < b.y());
 }
 
 void

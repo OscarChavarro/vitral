@@ -64,13 +64,13 @@ run(PolyhedralBoundedSolid* a, PolyhedralBoundedSolid* b, int op)
         .toString();
     long i;
     for ( i = 0; i < result->getVerticesList().size(); i++ ) {
-        Vector3Dd p = result->getVerticesList().get(i)->position;
+        Vector3Dd p = result->getVerticesList().get(i)->getPosition();
         text = text + "\n" + bitsOf(p.x()) + " " + bitsOf(p.y()) + " " +
             bitsOf(p.z());
     }
     for ( i = 0; i < result->getPolygonsList().size(); i++ ) {
         text = text + "\n" + Cpp98Support::toString(
-            result->getPolygonsList().get(i)->boundariesList.size());
+            result->getPolygonsList().get(i)->getBoundariesList().size());
     }
     delete result;
     return text;

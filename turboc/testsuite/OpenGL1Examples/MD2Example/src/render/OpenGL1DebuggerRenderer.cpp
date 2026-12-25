@@ -34,7 +34,7 @@ OpenGL1DebuggerRenderer::display()
     if ( model->getSelection() != NULL ) {
         geometry = Md2ViewerSelectionGeometry::build(mesh, *model->getSelection());
     }
-    if ( model->lights.size() > 0 && mesh->numFrames > 0 ) {
+    if ( model->lights.size() > 0 && mesh->getNumFrames() > 0 ) {
         if ( geometry != NULL ) {
             OpenGL1Md2ViewerSelectionRenderer::drawUnderlay(&model->camera, geometry);
             OpenGL1Md2ViewerSelectionRenderer::beginTranslucentSurface();

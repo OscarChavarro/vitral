@@ -113,7 +113,7 @@ static void checkCrossing(const _PlanarSegment& segment, const _PlanarSegment& o
     EXPECT_TRUE(_PlanarConstructions::closestToCrossing(segment, other) == expected);
     EXPECT_TRUE(_PlanarConstructions::closestToCrossing(other, segment) == expected);
     EXPECT_TRUE(_PlanarConstructions::closestToCrossing(
-        _PlanarSegment(segment.target, segment.source), other) == expected);
+        _PlanarSegment(segment.getTarget(), segment.getSource()), other) == expected);
     if (VitralTestCase::failures() != previousFailures) {
         printf("  in %s\n", message);
     }

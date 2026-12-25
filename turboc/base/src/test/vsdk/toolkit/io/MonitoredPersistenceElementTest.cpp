@@ -23,38 +23,38 @@ describe(const PersistenceEvent &e)
     char buffer[64];
     String text;
 
-    sprintf(buffer, "%ld ", e.sequence);
+    sprintf(buffer, "%ld ", e.getSequence());
     text += buffer;
-    text += PersistenceEvent::operationName(e.operation);
+    text += PersistenceEvent::operationName(e.getOperation());
     text += " ";
-    text += PersistenceEvent::dataTypeName(e.dataType);
+    text += PersistenceEvent::dataTypeName(e.getDataType());
     text += " ";
-    text += PersistenceEvent::byteOrderName(e.byteOrder);
-    sprintf(buffer, " %ld+%ld", e.offset, e.length);
+    text += PersistenceEvent::byteOrderName(e.getByteOrder());
+    sprintf(buffer, " %ld+%ld", e.getOffset(), e.getLength());
     text += buffer;
-    if ( e.operation == PERSISTENCE_OP_SEEK ) {
-        sprintf(buffer, "->%ld", e.targetOffset);
+    if ( e.getOperation() == PERSISTENCE_OP_SEEK ) {
+        sprintf(buffer, "->%ld", e.getTargetOffset());
         text += buffer;
     }
-    if ( e.hasValue ) {
+    if ( e.hasValue() ) {
         text += " value=";
-        text += e.value;
+        text += e.getValue();
     }
-    sprintf(buffer, " label=%d/%d", e.labelId, e.parentLabelId);
+    sprintf(buffer, " label=%d/%d", e.getLabelId(), e.getParentLabelId());
     text += buffer;
-    if ( e.operation == PERSISTENCE_OP_LABEL_START || e.operation == PERSISTENCE_OP_LABEL_END ) {
+    if ( e.getOperation() == PERSISTENCE_OP_LABEL_START || e.getOperation() == PERSISTENCE_OP_LABEL_END ) {
         text += " ";
-        text += e.labelType;
+        text += e.getLabelType();
         text += ":";
-        text += e.labelName;
+        text += e.getLabelName();
     }
-    if ( e.hasError ) {
-        if ( e.operation == PERSISTENCE_OP_ERROR ) {
+    if ( e.hasError() ) {
+        if ( e.getOperation() == PERSISTENCE_OP_ERROR ) {
             text += " error";
         }
         else {
             text += " error=";
-            text += e.error;
+            text += e.getError();
         }
     }
     return text;
@@ -185,8 +185,8 @@ TEST(MonitoredPersistenceElementTest, given_stackedMonitors_when_queryingPositio
     EXPECT_EQ(3, innerSink.getSize());
     EXPECT_EQ(4, outerSink.getSize());
     EXPECT_TRUE(innerSink.poll(&event));
-    EXPECT_TRUE(event.operation == PERSISTENCE_OP_LABEL_START);
-    EXPECT_FALSE(event.hasValue);
+    EXPECT_TRUE(event.getOperation() == PERSISTENCE_OP_LABEL_START);
+    EXPECT_FALSE(event.hasValue());
     delete bytes;
 }
 
@@ -195,18 +195,18 @@ TEST(MonitoredPersistenceElementTest, given_events_when_writtenAsJson_then_follo
     // 1. Arrange
     PersistenceEvent read;
     PersistenceEvent seek;
-    read.sequence = 3;
-    read.operation = PERSISTENCE_OP_READ;
-    read.dataType = PERSISTENCE_ASCII_STRING;
-    read.offset = 16;
-    read.length = 5;
-    read.hasValue = TRUE;
-    read.value = "a\"b\n";
-    read.parentLabelId = 2;
-    seek.sequence = 4;
-    seek.operation = PERSISTENCE_OP_SEEK;
-    seek.offset = 21;
-    seek.targetOffset = 100;
+    read.setSequence(3);
+    read.setOperation(PERSISTENCE_OP_READ);
+    read.setDataType(PERSISTENCE_ASCII_STRING);
+    read.setOffset(16);
+    read.setLength(5);
+    read.setValuePresent(TRUE);
+    read.setValue("a\"b\n");
+    read.setParentLabelId(2);
+    seek.setSequence(4);
+    seek.setOperation(PERSISTENCE_OP_SEEK);
+    seek.setOffset(21);
+    seek.setTargetOffset(100);
 
     // Action / Assert
     EXPECT_STREQ("{\"sequence\":3,\"operation\":\"READ\",\"dataType\":\"ASCII_STRING\","
@@ -235,12 +235,12 @@ TEST(MonitoredPersistenceElementTest, given_aFullRingBuffer_when_accepting_then_
     // Assert
     EXPECT_EQ(1L, sink.getDroppedCount());
     EXPECT_TRUE(sink.poll(&event));
-    EXPECT_EQ(0L, event.offset);
+    EXPECT_EQ(0L, event.getOffset());
     in.readInt8(&value);
     EXPECT_TRUE(sink.poll(&event));
-    EXPECT_EQ(1L, event.offset);
+    EXPECT_EQ(1L, event.getOffset());
     EXPECT_TRUE(sink.poll(&event));
-    EXPECT_EQ(3L, event.offset);
+    EXPECT_EQ(3L, event.getOffset());
     EXPECT_FALSE(sink.poll(&event));
     delete bytes;
 }

@@ -116,15 +116,15 @@ BOOLEAN TranslateGizmoInteractionTechnique::processKeyPressedEvent(
         return FALSE;
     }
 
-    if ( keyEvent.unicodeId != KeyEvent::KEY_NONE ) {
+    if ( keyEvent.getUnicodeId() != KeyEvent::KEY_NONE ) {
         Vector3Dd p = gizmo->getPosition();
-        BOOLEAN isMovementKey = strchr("xXyYzZ", keyEvent.unicodeId) != NULL;
+        BOOLEAN isMovementKey = strchr("xXyYzZ", keyEvent.getUnicodeId()) != NULL;
 
         if ( isMovementKey ) {
             gizmo->getInputGizmo()->cancelEditing();
         }
 
-        switch ( keyEvent.unicodeId ) {
+        switch ( keyEvent.getUnicodeId() ) {
           case 'x':
             gizmo->setPosition(Vector3Dd(p.x() - KEY_MOVEMENT_STEP, p.y(), p.z()));
             updateNeeded = TRUE;

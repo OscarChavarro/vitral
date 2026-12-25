@@ -124,8 +124,8 @@ insert(const Point& a, LocateType lt, FaceHandle loc, int li)
         it != finiteEdgesEnd();
         ++it){
       if(isConstrained(*it)){
-        constrainedEdges.add(VertexPair((*it).first->vertex(cw((*it).second)),
-                                         (*it).first->vertex(ccw((*it).second))));
+        constrainedEdges.add(VertexPair((*it).getFirst()->vertex(cw((*it).getSecond())),
+                                         (*it).getFirst()->vertex(ccw((*it).getSecond()))));
       }
     }
   }
@@ -143,10 +143,10 @@ insert(const Point& a, LocateType lt, FaceHandle loc, int li)
       const VertexPair& vp = constrainedEdges.get(k);
       FaceHandle fh = NULL;
       int i;
-      if(isEdge(vp.first, vp.second, fh,i)){
+      if(isEdge(vp.getFirst(), vp.getSecond(), fh,i)){
         fh->setConstraint(i,TRUE);
         const Edge mirrored = mirrorEdge(Edge(fh,i));
-        mirrored.first->setConstraint(mirrored.second,TRUE);
+        mirrored.getFirst()->setConstraint(mirrored.getSecond(),TRUE);
       }
     }
   }
@@ -190,8 +190,8 @@ insertConstraint(VertexHandle  vaa, VertexHandle vbb)
 
   while(! stack.isEmpty()){
     const VertexPair constraint = stack.pop();
-    vaa = constraint.first;
-    vbb = constraint.second;
+    vaa = constraint.getFirst();
+    vbb = constraint.getSecond();
     VertexHandle vi = NULL;
 
     FaceHandle fr = NULL;
@@ -432,7 +432,7 @@ intersectionNotInTheTwoTriangles(FaceHandle f, int i,
     // orientation(pd, pc, pi) != LEFT_TURN
     const Edge edge = mirrorEdge(Edge(f, i));
     // check if `pi` is in the triangle (pd, pc, p1)
-    const Point& p1 = edge.first->vertex(edge.second)->point();
+    const Point& p1 = edge.getFirst()->vertex(edge.getSecond())->point();
     if(orientation(pc, p1, pi) == LEFT_TURN || orientation(p1, pd, pi) == LEFT_TURN) {
       return TRUE;
     }
@@ -482,7 +482,7 @@ updateConstraintsIncident(VertexHandle va,
   if (dimension()== 1) {
     EdgeCirculator ec=incidentEdges(va), done(ec);
     do {
-      ((*ec).first)->setConstraint(2,TRUE);
+      ((*ec).getFirst())->setConstraint(2,TRUE);
     }while (++ec != done);
   }
   else{
@@ -516,8 +516,8 @@ clearConstraintsIncident(VertexHandle va)
  int indf;
   if ( !ec.isEmpty()){
     do {
-      f = (*ec).first ;
-      indf = (*ec).second;
+      f = (*ec).getFirst() ;
+      indf = (*ec).getSecond();
       f->setConstraint(indf,FALSE);
       if (dimension() == 2) {
         f->neighbor(indf)->setConstraint(mirrorIndex(f,indf),FALSE);
@@ -553,8 +553,8 @@ _ConstrainedTriangulation2::
 updateConstraints( const ListEdges &hole)
 {
   for (long k = 0; k < hole.size(); ++k) {
-    const FaceHandle f = hole.get(k).first;
-    const int i = hole.get(k).second;
+    const FaceHandle f = hole.get(k).getFirst();
+    const int i = hole.get(k).getSecond();
     if ( f->isConstrained(i) )
       (f->neighbor(i))->setConstraint(mirrorIndex(f,i),TRUE);
     else (f->neighbor(i))->setConstraint(mirrorIndex(f,i),FALSE);
@@ -608,8 +608,8 @@ triangulateHole(ListFaces& intersectedFaces,
     // the two faces that share edge ab are neighbors
     // their common edge ab is a constraint
     FaceHandle fr = NULL, fl = NULL;
-    fl=conflictBoundaryAb.get(0).first;
-    fr=conflictBoundaryBa.get(0).first;
+    fl=conflictBoundaryAb.get(0).getFirst();
+    fr=conflictBoundaryBa.get(0).getFirst();
     fl->setNeighbor(2, fr);
     fr->setNeighbor(2, fl);
     fl->setConstraint(2, TRUE);
@@ -641,7 +641,7 @@ remove1D(VertexHandle  v)
 {
   EdgeCirculator ec = incidentEdges(v), done(ec);
   do {
-    (*ec).first->setConstraint(2,FALSE);
+    (*ec).getFirst()->setConstraint(2,FALSE);
   } while (++ec != done);
   _Triangulation2::remove1D(v);
 }
@@ -673,7 +673,7 @@ BOOLEAN
 _ConstrainedTriangulation2::
 isConstrained(Edge e) const
 {
-  return (e.first)->isConstrained(e.second);
+  return (e.getFirst())->isConstrained(e.getSecond());
 }
 
 /**
@@ -710,12 +710,12 @@ triangulateHalfHole(ListEdges & listEdges,  ListEdges & newEdges)
   long current = 0;
   long next = 1;
 
-  va=(listEdges.get(0).first)->vertex(ccw(listEdges.get(0).second));
+  va=(listEdges.get(0).getFirst())->vertex(ccw(listEdges.get(0).getSecond()));
 
   do
     {
-      n1=listEdges.get(current).first;
-      ind1=listEdges.get(current).second;
+      n1=listEdges.get(current).getFirst();
+      ind1=listEdges.get(current).getSecond();
       // in case n1 is no longer a triangle of the new triangulation
       if ( n1->neighbor(ind1) != NULL ) {
         n=n1->neighbor(ind1);
@@ -725,8 +725,8 @@ triangulateHalfHole(ListEdges & listEdges,  ListEdges & newEdges)
         n1=n->neighbor(ind);
         ind1= mirrorIndex(n,ind);
       }
-      n2=listEdges.get(next).first;
-      ind2=listEdges.get(next).second;
+      n2=listEdges.get(next).getFirst();
+      ind2=listEdges.get(next).getSecond();
       // in case n2 is no longer a triangle of the new triangulation
       if (n2->neighbor(ind2) != NULL ) {
         n=n2->neighbor(ind2);

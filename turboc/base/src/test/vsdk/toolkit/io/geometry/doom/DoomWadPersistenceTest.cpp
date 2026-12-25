@@ -73,26 +73,26 @@ class ContentsLog : public PersistenceEventSink
 
     virtual void accept(const PersistenceEvent &e)
     {
-        if (e.operation != PERSISTENCE_OP_LABEL_START)
+        if (e.getOperation() != PERSISTENCE_OP_LABEL_START)
         {
             return;
         }
-        const long parent = labels.indexOf(e.parentLabelId);
-        if (e.labelName.equals("contents"))
+        const long parent = labels.indexOf(e.getParentLabelId());
+        if (e.getLabelName().equals("contents"))
         {
-            labels.add(e.labelId);
+            labels.add(e.getLabelId());
             depths.add(0);
         }
         else if (parent >= 0 && depths.get(parent) < 2)
         {
             const int depth = depths.get(parent) + 1;
-            labels.add(e.labelId);
+            labels.add(e.getLabelId());
             depths.add(depth);
             // C++ port note: one String temporary per statement (gcc 2.7.2)
             contents += depth == 1 ? ">" : ">>";
-            contents += e.labelName;
+            contents += e.getLabelName();
             contents += ":";
-            contents += e.labelType;
+            contents += e.getLabelType();
             contents += " ";
         }
     }

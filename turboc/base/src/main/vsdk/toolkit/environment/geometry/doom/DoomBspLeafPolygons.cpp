@@ -110,7 +110,7 @@ ArrayList<Vector2Dd> DoomBspLeafPolygons::cut(const ArrayList<Vector2Dd> &polygo
     for (i = 0; i < polygon.size(); i++)
     {
         const Vector2Dd relative = polygon.get(i).subtract(origin);
-        const double distance = (direction.x * relative.y - direction.y * relative.x) / length;
+        const double distance = (direction.x() * relative.y() - direction.y() * relative.x()) / length;
         distances.add(fabs(distance) < ON_LINE ? 0.0 : distance);
     }
     for (i = 0; i < polygon.size(); i++)

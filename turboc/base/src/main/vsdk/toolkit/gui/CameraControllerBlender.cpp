@@ -53,9 +53,9 @@ BOOLEAN CameraControllerBlender::processKeyPressedEvent(const KeyEvent& keyEvent
     Vector3Dd up = axis(R, 2);
     Vector3Dd zAxis(0, 0, 1);
     double angle = Math::toRadians(5);
-    BOOLEAN control = (keyEvent.modifierMask & KeyEvent::MASK_CTRL) != 0;
+    BOOLEAN control = (keyEvent.getModifierMask() & KeyEvent::MASK_CTRL) != 0;
 
-    switch ( keyEvent.keycode ) {
+    switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_NUM5:
         camera->setProjectionMode(otherProjectionMode(camera->getProjectionMode()));
         break;

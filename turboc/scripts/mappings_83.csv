@@ -3331,8 +3331,6 @@ testsuite/OpenGL1Examples/DoomExample/src/options/DoomExampleOptions.cpp,TESTSUI
 testsuite/OpenGL1Examples/DoomExample/src/options/DoomExampleOptions.h,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/OPTIONS/DOOEXAOP.H,DoomExampleOptions.h,DOOEXAOP.H
 testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapScene.cpp,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOOMAPSC.CPP,DoomMapScene.cpp,DOOMAPSC.CPP
 testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapScene.h,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOOMAPSC.H,DoomMapScene.h,DOOMAPSC.H
-testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapThingViewer.cpp,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMATHVI.CPP,DoomMapThingViewer.cpp,DOMATHVI.CPP
-testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapThingViewer.h,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMATHVI.H,DoomMapThingViewer.h,DOMATHVI.H
 testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapVertexViewer.cpp,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMAVEVI.CPP,DoomMapVertexViewer.cpp,DOMAVEVI.CPP
 testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapVertexViewer.h,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOMAVEVI.H,DoomMapVertexViewer.h,DOMAVEVI.H
 testsuite/OpenGL1Examples/DoomExample/src/viewer/DoomMapViewer.cpp,TESTSUIT/OPGL1EX/DOOMEXAM/SRC/VIEWER/DOOMAPVI.CPP,DoomMapViewer.cpp,DOOMAPVI.CPP
@@ -4053,3 +4051,5 @@ base/src/main/vsdk/toolkit/render/sampling/WeightedChoice.cpp,BASE/SRC/MAIN/V/T/
 base/src/main/vsdk/toolkit/render/sampling/WeightedChoice.h,BASE/SRC/MAIN/V/T/RENDER/SAMPLING/WEIGCHOI.H,WeightedChoice.h,WEIGCHOI.H
 base/src/test/vsdk/toolkit/environment/scene/PreparedSimpleSceneTest.cpp,BASE/SRC/TEST/V/T/ENVI/SCENE/PRSISCTE.CPP,PreparedSimpleSceneTest.cpp,PRSISCTE.CPP
 base/src/test/vsdk/toolkit/render/sampling/SamplingTest.cpp,BASE/SRC/TEST/V/T/RENDER/SAMPLING/SAMPTEST.CPP,SamplingTest.cpp,SAMPTEST.CPP
+opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomMapThingViewerRenderer.cpp,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1DMTVR.CPP,OpenGL1DoomMapThingViewerRenderer.cpp,OG1DMTVR.CPP
+opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomMapThingViewerRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1DMTVR.H,OpenGL1DoomMapThingViewerRenderer.h,OG1DMTVR.H

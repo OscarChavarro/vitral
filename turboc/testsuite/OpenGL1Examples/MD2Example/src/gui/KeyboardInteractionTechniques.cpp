@@ -25,7 +25,7 @@ KeyboardInteractionTechniques::processKeyPressedEvent(const KeyEvent &keyEvent)
         return FALSE;
     }
     mesh = model->getMd2Mesh();
-    if ( keyEvent.keycode == KeyEvent::KEY_1 ) {
+    if ( keyEvent.getKeycode() == KeyEvent::KEY_1 ) {
         mesh->returnStartEndAnim(mesh->getCurrentAnimationInd(), animStartEnd);
         if ( mesh->getCurrentAnimationInd() == animStartEnd[0] ) {
             mesh->setCurrentAnimationInd(mesh->getMaxAnimationInd());
@@ -35,19 +35,19 @@ KeyboardInteractionTechniques::processKeyPressedEvent(const KeyEvent &keyEvent)
         }
         return TRUE;
     }
-    if ( keyEvent.keycode == KeyEvent::KEY_2 ) {
+    if ( keyEvent.getKeycode() == KeyEvent::KEY_2 ) {
         mesh->setCurrentAnimationInd((short)(mesh->getCurrentAnimationInd() + 1));
         return TRUE;
     }
-    if ( keyEvent.keycode == KeyEvent::KEY_3 ) {
+    if ( keyEvent.getKeycode() == KeyEvent::KEY_3 ) {
         cycleSelectedObject(-1);
         return TRUE;
     }
-    if ( keyEvent.keycode == KeyEvent::KEY_4 ) {
+    if ( keyEvent.getKeycode() == KeyEvent::KEY_4 ) {
         cycleSelectedObject(1);
         return TRUE;
     }
-    if ( keyEvent.keycode == KeyEvent::KEY_I ) {
+    if ( keyEvent.getKeycode() == KeyEvent::KEY_I ) {
         printf("%s\n", model->qualitySelection.toString().c_str());
         return TRUE;
     }
@@ -67,9 +67,9 @@ KeyboardInteractionTechniques::processKeyReleasedEvent(const KeyEvent &/*keyEven
 BOOLEAN
 KeyboardInteractionTechniques::isMovementKey(const KeyEvent &keyEvent)
 {
-    return keyEvent.keycode == KeyEvent::KEY_x || keyEvent.keycode == KeyEvent::KEY_X ||
-           keyEvent.keycode == KeyEvent::KEY_y || keyEvent.keycode == KeyEvent::KEY_Y ||
-           keyEvent.keycode == KeyEvent::KEY_z || keyEvent.keycode == KeyEvent::KEY_Z;
+    return keyEvent.getKeycode() == KeyEvent::KEY_x || keyEvent.getKeycode() == KeyEvent::KEY_X ||
+           keyEvent.getKeycode() == KeyEvent::KEY_y || keyEvent.getKeycode() == KeyEvent::KEY_Y ||
+           keyEvent.getKeycode() == KeyEvent::KEY_z || keyEvent.getKeycode() == KeyEvent::KEY_Z;
 }
 
 void
@@ -99,7 +99,7 @@ KeyboardInteractionTechniques::moveSelectedLight(const KeyEvent &keyEvent)
         return;
     }
     p = selectedLight->getPosition();
-    switch ( keyEvent.keycode ) {
+    switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_x:
         p = p.withX(p.x() - DELTA_MOVEMENT);
         break;

@@ -53,11 +53,11 @@ void DoomMapSurfacesTest::expectCorner(const DoomSurface &wall, long corner, dou
     {
         printf("corner %ld\n", (long)(corner));
     }
-    if (!EXPECT_DOUBLE_EQ(column, wall.getTexels().get(corner).x))
+    if (!EXPECT_DOUBLE_EQ(column, wall.getTexels().get(corner).x()))
     {
         printf("corner %ld\n", (long)(corner));
     }
-    if (!EXPECT_DOUBLE_EQ(row, wall.getTexels().get(corner).y))
+    if (!EXPECT_DOUBLE_EQ(row, wall.getTexels().get(corner).y()))
     {
         printf("corner %ld\n", (long)(corner));
     }
@@ -268,8 +268,8 @@ TEST_F(DoomMapSurfacesTest, FlatsAreAlignedToTheGridAndTheSkyIsNotDrawn)
     const DoomSurface &floor = floors.get(0);
     for (long i = 0; i < floor.getVertices().size(); i++)
     {
-        EXPECT_DOUBLE_EQ(floor.getVertices().get(i).x(), floor.getTexels().get(i).x);
-        EXPECT_DOUBLE_EQ(-floor.getVertices().get(i).y(), floor.getTexels().get(i).y);
+        EXPECT_DOUBLE_EQ(floor.getVertices().get(i).x(), floor.getTexels().get(i).x());
+        EXPECT_DOUBLE_EQ(-floor.getVertices().get(i).y(), floor.getTexels().get(i).y());
     }
     EXPECT_TRUE(floor.isFlat());
     delete images;

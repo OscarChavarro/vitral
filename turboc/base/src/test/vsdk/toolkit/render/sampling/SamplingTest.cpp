@@ -45,8 +45,8 @@ TEST(SamplingTest, given_aVertexReached_when_goingBack_then_densitiesUseTheSameG
 {
     PathVertex vertex;
     vertex.arrive(0.5, 0.8, 0.4, 4.0);
-    EXPECT_DOUBLE_EQ(0.08, vertex.geometricFactor);
-    EXPECT_DOUBLE_EQ(0.05, vertex.pdfFromPrev);
+    EXPECT_DOUBLE_EQ(0.08, vertex.getGeometricFactor());
+    EXPECT_DOUBLE_EQ(0.05, vertex.getPdfFromPrev());
     // With one direction density for both ways, only the cosine changes
     EXPECT_DOUBLE_EQ(PathVertex::areaDensity(0.5, 0.8, 4.0), vertex.previousAreaDensity(0.5, 0.4));
 }

@@ -9,11 +9,12 @@
 // corner does not give the element. Two corners with the same indexes become
 // one vertex of the mesh.
 class _ReaderObjVertex {
-  public:
+  private:
     int position;
     int textureCoordinate;
     int normal;
 
+  public:
     // Only used by ArrayList
     _ReaderObjVertex();
     _ReaderObjVertex(int position, int textureCoordinate, int normal);
@@ -30,6 +31,10 @@ class _ReaderObjVertex {
     String key() const;
 
     BOOLEAN operator==(const _ReaderObjVertex& other) const;
+
+    int getPosition() const { return position; }
+    int getTextureCoordinate() const { return textureCoordinate; }
+    int getNormal() const { return normal; }
 };
 
 #endif

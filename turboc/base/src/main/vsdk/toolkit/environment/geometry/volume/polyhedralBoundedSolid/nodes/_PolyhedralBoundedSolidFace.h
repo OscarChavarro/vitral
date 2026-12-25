@@ -31,10 +31,12 @@ public:
         int status() const { return status_; }
     };
 
+private:
     int id;
     PolyhedralBoundedSolid* parentSolid;
     CircularArrayList<_PolyhedralBoundedSolidLoop*> boundariesList;
 
+public:
     _PolyhedralBoundedSolidFace(PolyhedralBoundedSolid* parent, int id);
     ~_PolyhedralBoundedSolidFace();
 
@@ -73,6 +75,14 @@ private:
         double tolerance);
     InfinitePlane* calculatePlaneByCorner(double tolerance);
     Vector3Dd dropCoordinate(const Vector3Dd& in, int coord) const;
+
+public:
+    int getId() const { return id; }
+    void setId(int value) { id = value; }
+    PolyhedralBoundedSolid *getParentSolid() const { return parentSolid; }
+    void setParentSolid(PolyhedralBoundedSolid *value) { parentSolid = value; }
+    const CircularArrayList<_PolyhedralBoundedSolidLoop*> &getBoundariesList() const { return boundariesList; }
+    CircularArrayList<_PolyhedralBoundedSolidLoop*> &getBoundariesList() { return boundariesList; }
 };
 
 #endif

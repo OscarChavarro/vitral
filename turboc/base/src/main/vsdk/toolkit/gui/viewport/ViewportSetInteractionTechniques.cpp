@@ -44,7 +44,7 @@ BOOLEAN ViewportSetInteractionTechniques::processCommand(
 BOOLEAN ViewportSetInteractionTechniques::processKeyPressedEvent(
     const KeyEvent& event)
 {
-    switch ( event.unicodeId ) {
+    switch ( event.getUnicodeId() ) {
       case ';':
         viewportSet->selectNextViewport();
         return TRUE;
@@ -52,7 +52,7 @@ BOOLEAN ViewportSetInteractionTechniques::processKeyPressedEvent(
         viewportSet->selectNextLayoutStyle();
         return TRUE;
       case 'w':
-        if ( (event.modifierMask & KeyEvent::MASK_ALT) != 0 ) {
+        if ( (event.getModifierMask() & KeyEvent::MASK_ALT) != 0 ) {
             viewportSet->toggleFullViewport();
             return TRUE;
         }
@@ -71,16 +71,16 @@ BOOLEAN ViewportSetInteractionTechniques::processSelectedViewportCommand(
         return FALSE;
     }
 
-    if ( event.keycode == KeyEvent::KEY_9 ) {
+    if ( event.getKeycode() == KeyEvent::KEY_9 ) {
         viewport->toggleRenderMode();
         return TRUE;
     }
-    if ( event.keycode == KeyEvent::KEY_NUM0 ) {
+    if ( event.getKeycode() == KeyEvent::KEY_NUM0 ) {
         viewport->cycleRequestedSize();
         return TRUE;
     }
 
-    switch ( event.unicodeId ) {
+    switch ( event.getUnicodeId() ) {
       case '.':
         viewport->toggleRenderMode();
         return TRUE;

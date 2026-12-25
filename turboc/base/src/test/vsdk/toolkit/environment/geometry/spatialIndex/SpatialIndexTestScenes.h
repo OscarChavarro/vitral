@@ -299,7 +299,7 @@ the even rays are closest hit queries to 1e30 and the odd ones any hit
 queries to 1.
 */
 class SpatialIndexTestWorker : public Runnable {
-  public:
+  private:
     const SpatialIndex *index;
     const Scene *scene;
     const ArrayList<Vector3Dd> *origins;
@@ -309,6 +309,7 @@ class SpatialIndexTestWorker : public Runnable {
     int numberOfWorkers;
     BOOLEAN alternate;
 
+  public:
     SpatialIndexTestWorker() :
         index(NULL), scene(NULL), origins(NULL), directions(NULL), answers(NULL),
         worker(0), numberOfWorkers(1), alternate(FALSE)
@@ -327,6 +328,15 @@ class SpatialIndexTestWorker : public Runnable {
             }
         }
     }
+
+    void setIndex(const SpatialIndex *value) { index = value; }
+    void setScene(const Scene *value) { scene = value; }
+    void setOrigins(const ArrayList<Vector3Dd> *value) { origins = value; }
+    void setDirections(const ArrayList<Vector3Dd> *value) { directions = value; }
+    void setAnswers(ArrayList<Answer> *value) { answers = value; }
+    void setWorker(int value) { worker = value; }
+    void setNumberOfWorkers(int value) { numberOfWorkers = value; }
+    void setAlternate(BOOLEAN value) { alternate = value; }
 };
 
 /** Runs the workers (C++ port note: one after the other without pthreads) */

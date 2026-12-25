@@ -13,7 +13,7 @@ _Reader3dsMaterialMapping::_Reader3dsMaterialMapping(): materialName(), triangle
 int
 _Reader3dsMaterialMapping::read(const _Reader3dsChunk &chunk, _Reader3dsMaterialMapping *outMapping)
 {
-    PersistenceElement *data = chunk.data;
+    PersistenceElement *data = chunk.getData();
     PersistenceLabel *label;
     long count = 0;
     long triangle;

@@ -15,8 +15,8 @@ TEST(Vector2DdTest, SubtractAndLengthSquared) {
     const Vector2Dd d = a.subtract(b);
 
     // Assert
-    EXPECT_EQ(d.x, 3.0);
-    EXPECT_EQ(d.y, -4.0);
+    EXPECT_EQ(d.x(), 3.0);
+    EXPECT_EQ(d.y(), -4.0);
     EXPECT_EQ(d.lengthSquared(), 25.0);
 }
 

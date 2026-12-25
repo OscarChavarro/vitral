@@ -642,8 +642,8 @@ BOOLEAN ScaleGizmo::processKeyPressedEvent(const KeyEvent& keyEvent)
         return FALSE;
     }
 
-    char unicodeId = keyEvent.unicodeId;
-    int keycode = keyEvent.keycode;
+    char unicodeId = keyEvent.getUnicodeId();
+    int keycode = keyEvent.getKeycode();
     double deltaMov = 1.1;
     BOOLEAN updateNeeded = FALSE;
     Vector3Dd s = scale;

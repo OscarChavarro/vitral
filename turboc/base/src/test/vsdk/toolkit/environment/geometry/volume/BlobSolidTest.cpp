@@ -39,13 +39,13 @@ TEST(BlobSolidTest, SingleComponentIsTheThresholdSphere) {
 
         // Assert
         ASSERT_EQ(status, RaySolidQueryStatus::Supported);
-        ASSERT_EQ(classification.boundaries.size(), 2);
-        EXPECT_NEAR(classification.boundaries.get(0).t, 5 - radius, 1e-9);
-        EXPECT_NEAR(classification.boundaries.get(1).t, 5 + radius, 1e-9);
-        EXPECT_FALSE(classification.insideSegments.get(0));
-        EXPECT_TRUE(classification.insideSegments.get(1));
+        ASSERT_EQ(classification.getBoundaries().size(), 2);
+        EXPECT_NEAR(classification.getBoundaries().get(0).getT(), 5 - radius, 1e-9);
+        EXPECT_NEAR(classification.getBoundaries().get(1).getT(), 5 + radius, 1e-9);
+        EXPECT_FALSE(classification.getInsideSegments().get(0));
+        EXPECT_TRUE(classification.getInsideSegments().get(1));
         ASSERT_TRUE(hitFound);
-        EXPECT_NEAR(hit.normal.x(), -1, 1e-12);
+        EXPECT_NEAR(hit.getNormal().x(), -1, 1e-12);
         EXPECT_EQ(center, GeometryContainment::Inside);
         EXPECT_EQ(outside, GeometryContainment::Outside);
         EXPECT_EQ(surface, GeometryContainment::Boundary);

@@ -64,13 +64,13 @@ static double brepVolume(PolyhedralBoundedSolid* solid) {
     double sum = 0;
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        for ( long j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge* first = face->boundariesList.get(j)->boundaryStartHalfEdge;
+        for ( long j = 0; j < face->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidHalfEdge* first = face->getBoundariesList().get(j)->getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge* he = first;
             do {
-                const Vector3Dd a = he->startingVertex->position;
-                const Vector3Dd b = he->next()->startingVertex->position;
-                sum += first->startingVertex->position.dotProduct(a.crossProduct(b)) / 6.0;
+                const Vector3Dd a = he->getStartingVertex()->getPosition();
+                const Vector3Dd b = he->next()->getStartingVertex()->getPosition();
+                sum += first->getStartingVertex()->getPosition().dotProduct(a.crossProduct(b)) / 6.0;
                 he = he->next();
             } while ( he != first );
         }
@@ -119,10 +119,10 @@ TEST(PolygonMeshTest, MeanValueCoordinatesInterpolateLinearAttributesExactly) {
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit, status);
-    EXPECT_EQ(0, boundary.surfaceIndex);
-    EXPECT_NEAR(0.15, hit.u, TOLERANCE);
-    EXPECT_NEAR(0.8, hit.v, TOLERANCE);
-    EXPECT_NEAR(0, hit.normal.subtract(Vector3Dd(-0.7, 0, 1).normalized()).length(), TOLERANCE);
+    EXPECT_EQ(0, boundary.getSurfaceIndex());
+    EXPECT_NEAR(0.15, hit.getU(), TOLERANCE);
+    EXPECT_NEAR(0.8, hit.getV(), TOLERANCE);
+    EXPECT_NEAR(0, hit.getNormal().subtract(Vector3Dd(-0.7, 0, 1).normalized()).length(), TOLERANCE);
     EXPECT_FALSE(mesh.isConvex());
     EXPECT_TRUE(mesh.isSolid());
     EXPECT_EQ(0.5, mesh.getCreaseAngle());
@@ -133,7 +133,7 @@ TEST(PolygonMeshTest, MeanValueCoordinatesInterpolateLinearAttributesExactly) {
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit, status2);
-    EXPECT_NEAR(0.15, detail.u, TOLERANCE);
+    EXPECT_NEAR(0.15, detail.getU(), TOLERANCE);
 }
 
 TEST(PolygonMeshTest, EmitsEveryFaceCrossedInOrder) {

@@ -416,7 +416,7 @@ static void reshapeCallback(int width, int height) {
 }
 
 static void keyPressed(const KeyEvent& event) {
-    if (event.keycode == KeyEvent::KEY_ESC) {
+    if (event.getKeycode() == KeyEvent::KEY_ESC) {
         // Classic GLUT never returns from its main loop
         delete app;
         app = NULL;

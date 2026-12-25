@@ -25,15 +25,15 @@ class ReadLog : public PersistenceEventSink
     virtual void accept(const PersistenceEvent &e)
     {
         // C++ port note: one String temporary per statement (gcc 2.7.2)
-        if (e.operation == PERSISTENCE_OP_LABEL_START)
+        if (e.getOperation() == PERSISTENCE_OP_LABEL_START)
         {
-            read += e.labelName;
+            read += e.getLabelName();
             if (types)
             {
                 read += ":";
-                read += e.labelType;
+                read += e.getLabelType();
                 read += "@";
-                read += String::valueOf(e.offset);
+                read += String::valueOf(e.getOffset());
                 read += " ";
             }
             else
@@ -41,29 +41,29 @@ class ReadLog : public PersistenceEventSink
                 read += "( ";
             }
         }
-        else if (e.operation == PERSISTENCE_OP_LABEL_END)
+        else if (e.getOperation() == PERSISTENCE_OP_LABEL_END)
         {
             if (!types)
             {
-                if (!e.value.isEmpty())
+                if (!e.getValue().isEmpty())
                 {
                     read += "'";
-                    read += e.value;
+                    read += e.getValue();
                     read += "' ";
                 }
                 read += ") ";
             }
         }
-        else if (e.operation == PERSISTENCE_OP_READ)
+        else if (e.getOperation() == PERSISTENCE_OP_READ)
         {
-            read += String::valueOf(e.length);
+            read += String::valueOf(e.getLength());
             read += "@";
-            read += String::valueOf(e.offset);
+            read += String::valueOf(e.getOffset());
             read += " ";
         }
         else
         {
-            read += PersistenceEvent::operationName(e.operation);
+            read += PersistenceEvent::operationName(e.getOperation());
             read += " ";
         }
     }

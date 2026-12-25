@@ -4,10 +4,10 @@
 const char *const Rasterizer2DOptions::DEFAULT_OUTPUT_FILE = "output1.ppm";
 
 const CommandLineChoice Rasterizer2DOptions::MODES[] = {
-    {"line", Rasterizer2DOptions::LINE, "A star of red lines from the point (320, 240)"},
-    {"polygon", Rasterizer2DOptions::POLYGON, "A filled polygon with a hole, with a yellow border"},
-    {"smooth", Rasterizer2DOptions::SMOOTH, "A polygon with a hole filled with interpolated vertex colors, over a "
-        "test pattern"}
+    CommandLineChoice("line", Rasterizer2DOptions::LINE, "A star of red lines from the point (320, 240)"),
+    CommandLineChoice("polygon", Rasterizer2DOptions::POLYGON, "A filled polygon with a hole, with a yellow border"),
+    CommandLineChoice("smooth", Rasterizer2DOptions::SMOOTH, "A polygon with a hole filled with interpolated vertex colors, over a "
+        "test pattern")
 };
 
 Rasterizer2DOptions::Rasterizer2DOptions():

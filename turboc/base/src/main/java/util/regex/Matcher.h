@@ -19,17 +19,23 @@ class _CompiledExpression {
     _CompiledExpression(const _CompiledExpression &other);
     _CompiledExpression &operator=(const _CompiledExpression &other);
 
-  public:
+  private:
     regex_t expression;
     /// Index 0 is the whole match, then one entry per Java group
     ArrayList<int> posixGroupOfJavaGroup;
 
+  public:
     /**
     @param javaRegex expression in Java syntax
     @throws IllegalArgumentException if it is not valid
     */
     explicit _CompiledExpression(const char *javaRegex);
     ~_CompiledExpression();
+
+    const regex_t &getExpression() const { return expression; }
+    regex_t &getExpression() { return expression; }
+    const ArrayList<int> &getPosixGroupOfJavaGroup() const { return posixGroupOfJavaGroup; }
+    ArrayList<int> &getPosixGroupOfJavaGroup() { return posixGroupOfJavaGroup; }
 };
 
 /**

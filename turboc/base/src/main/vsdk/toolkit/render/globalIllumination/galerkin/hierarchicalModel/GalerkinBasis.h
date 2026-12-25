@@ -17,6 +17,9 @@ class GalerkinBasis {
   public:
     static const int MAX_BASIS_SIZE = 10;
 
+    // A basis function, evaluated at (u, v)
+    typedef double (*BasisFunction)(double u, double v);
+
   private:
     static void
     pull(
@@ -44,8 +47,6 @@ class GalerkinBasis {
         const CubatureRule *cubatureRule,
         double filter[MAX_BASIS_SIZE][MAX_BASIS_SIZE]);
 
-  public:
-
     const char *description; // For debugging
     int size; // Number of basis functions
 
@@ -58,6 +59,15 @@ class GalerkinBasis {
     // basis function beta on the regular sub-element with index
     // sigma. See PushRadiance() and PullRadiance() in basis.c
     double regularFilter[4][MAX_BASIS_SIZE][MAX_BASIS_SIZE];
+
+  public:
+    // The push-pull filter coefficients start at zero, they are computed later
+    GalerkinBasis(const char *description, int size, const BasisFunction inFunction[]);
+
+    const char *getDescription() const { return description; }
+    int getSize() const { return size; }
+    BasisFunction getFunction(int alpha) const { return function[alpha]; }
+    double getRegularFilter(int sigma, int alpha, int beta) const { return regularFilter[sigma][alpha][beta]; }
 
     static ColorRgb
     radianceAtPoint(

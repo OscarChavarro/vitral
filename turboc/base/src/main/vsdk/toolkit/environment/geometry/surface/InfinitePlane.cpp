@@ -71,10 +71,10 @@ RayFirstHitStatus::Value InfinitePlane::evaluateRay(const Ray& ray, const RayCro
         !Double::isFinite(origin.z()) || !Double::isFinite(direction.x()) ||
         !Double::isFinite(direction.y()) || !Double::isFinite(direction.z()) ||
         (direction.x() == 0 && direction.y() == 0 && direction.z() == 0) ||
-        Double::isNaN(query.minT) || Double::isNaN(query.maxT) || query.minT > query.maxT ||
-        !Double::isFinite(query.minimumChordSquared) || query.minimumChordSquared < 0 ||
-        Double::isNaN(query.minimumExteriorApproach)) return RayFirstHitStatus::InvalidInput;
-    if (query.minimumChordSquared != 0 || query.minimumExteriorApproach != Double::NEGATIVE_INFINITY)
+        Double::isNaN(query.getMinT()) || Double::isNaN(query.getMaxT()) || query.getMinT() > query.getMaxT() ||
+        !Double::isFinite(query.getMinimumChordSquared()) || query.getMinimumChordSquared() < 0 ||
+        Double::isNaN(query.getMinimumExteriorApproach())) return RayFirstHitStatus::InvalidInput;
+    if (query.getMinimumChordSquared() != 0 || query.getMinimumExteriorApproach() != Double::NEGATIVE_INFINITY)
         return RayFirstHitStatus::Unsupported;
     const Vector3Dd normal(a,b,c);
     const double squared = normal.dotProduct(normal);
@@ -89,7 +89,7 @@ RayFirstHitStatus::Value InfinitePlane::evaluateRay(const Ray& ray, const RayCro
          (productUnderflows(c, direction.z()))))
         return RayFirstHitStatus::Indeterminate;
     const RayFirstHitStatus::Value status = intersectionDepth(numerator, denominator, 0,
-        query.minT, query.maxT, TRUE, depth);
+        query.getMinT(), query.getMaxT(), TRUE, depth);
     if (status != RayFirstHitStatus::Hit) return status;
     const Vector3Dd point = origin.add(direction.multiply(depth));
     if (!Double::isFinite(point.x()) || !Double::isFinite(point.y()) ||
@@ -131,17 +131,17 @@ RayFirstHitStatus::Value InfinitePlane::querySurfaceDetail(const Ray& ray, const
     RayHit* hit) const
 {
     if (hit) hit->clear();
-    if (!hit || boundary.geometry != this || !Double::isFinite(boundary.t))
+    if (!hit || boundary.getGeometry() != this || !Double::isFinite(boundary.getT()))
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
-    const RayFirstHitStatus::Value status = queryFirstHit(ray, RayCrossingQuery(boundary.t, boundary.t), NULL);
+    const RayFirstHitStatus::Value status = queryFirstHit(ray, RayCrossingQuery(boundary.getT(), boundary.getT()), NULL);
     if (status != RayFirstHitStatus::Hit) return status;
-    hit->setHitDistance(boundary.t);
-    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.t));
-    ((InfinitePlane*)(this))->doExtraInformation(ray, boundary.t, hit);
-    if (boundary.normalReversed && hit->needsNormal() &&
+    hit->setHitDistance(boundary.getT());
+    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.getT()));
+    ((InfinitePlane*)(this))->doExtraInformation(ray, boundary.getT(), hit);
+    if (boundary.isNormalReversed() && hit->needsNormal() &&
         (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
-        hit->normal = hit->normal.multiply(-1);
+        hit->setNormal(hit->getNormal().multiply(-1));
     return RayFirstHitStatus::Hit;
 }
 
@@ -213,11 +213,11 @@ void InfinitePlane::doExtraInformation(const Ray& inRay, double inT, RayHit* out
 {
     if (outData == NULL) return;
     outData->beginDetailEvaluation();
-    outData->point = Vector3Dd(
+    outData->setPoint(Vector3Dd(
         inRay.getOrigin().x() + inT*inRay.getDirection().x(),
         inRay.getOrigin().y() + inT*inRay.getDirection().y(),
-        inRay.getOrigin().z() + inT*inRay.getDirection().z());
-    outData->normal = surfaceNormal();
+        inRay.getOrigin().z() + inT*inRay.getDirection().z()));
+    outData->setNormal(surfaceNormal());
     if (outData->needsPoint()) outData->markDetailAvailable(RayHit::DETAIL_POINT);
     if (outData->needsNormal()) outData->markDetailAvailable(RayHit::DETAIL_NORMAL);
 }

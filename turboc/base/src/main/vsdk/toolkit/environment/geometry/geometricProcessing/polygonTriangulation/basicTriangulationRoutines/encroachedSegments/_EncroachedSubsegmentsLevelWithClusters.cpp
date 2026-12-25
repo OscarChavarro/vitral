@@ -39,8 +39,8 @@ _EncroachedSubsegmentsLevelBaseWithClusters::Point
 _EncroachedSubsegmentsLevelBaseWithClusters::
 refinementPointImpl(const Edge& edge)
 {
-  startVertex = edge.first->vertex(_TriangulationCwCcw2::cw (edge.second));
-  endVertex = edge.first->vertex(_TriangulationCwCcw2::ccw(edge.second));
+  startVertex = edge.getFirst()->vertex(_TriangulationCwCcw2::cw (edge.getSecond()));
+  endVertex = edge.getFirst()->vertex(_TriangulationCwCcw2::ccw(edge.getSecond()));
 
   startVertexHasACluster = FALSE;
   endVertexHasACluster = FALSE;
@@ -95,12 +95,12 @@ checkRefinementPointImpl(const Point& p,
   _RefinementPointStatus status = PERMITTED;
 
   // r_g^2. p is the circumcenter of zone.parentFace.
-  const double squaredRg = shortestEdgeSquaredLength(z.parentFace);
+  const double squaredRg = shortestEdgeSquaredLength(z.getParentFace());
 
-  for(long k = 0; k < z.boundaryEdges.size(); ++k)
+  for(long k = 0; k < z.getBoundaryEdges().size(); ++k)
     {
-      const FaceHandle fh = z.boundaryEdges.get(k).first;
-      const int i = z.boundaryEdges.get(k).second;
+      const FaceHandle fh = z.getBoundaryEdges().get(k).getFirst();
+      const int i = z.getBoundaryEdges().get(k).getSecond();
 
       if(fh->isConstrained(i) &&
          encroachmentCriterion.isEncroached(constrainedTriangulation, fh, i, p))
@@ -138,7 +138,7 @@ isSplitPermitted(BOOLEAN v1HasACluster, BOOLEAN v2HasACluster,
   if( conditionB || conditionsCOrE )
     return TRUE;
 
-  const BOOLEAN conditionA = cluster.squaredRmin >= squaredRg;
+  const BOOLEAN conditionA = cluster.getSquaredRmin() >= squaredRg;
   return conditionA;
 }
 
@@ -176,7 +176,7 @@ splitAtConcentricShell(VertexHandle va, VertexHandle vb, const Cluster& c) const
       const Point midpoint = _PlanarConstructions::midpoint(a, b);
 
       Vector2Dd shellRadiusVector = midpoint.subtract(a).multiply(
-          Math::sqrt(c.minimumSquaredLength /
+          Math::sqrt(c.getMinimumSquaredLength() /
                            _PlanarConstructions::squaredDistance(a, b)));
 
       Point innerShellPoint = a.add(shellRadiusVector), outerShellPoint(innerShellPoint);

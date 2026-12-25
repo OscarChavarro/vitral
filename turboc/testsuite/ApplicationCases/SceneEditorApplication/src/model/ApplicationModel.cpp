@@ -351,7 +351,7 @@ Intersection* ApplicationModel::makeRayGizmoIntersection(const Ray& ray)
             if ( t > VSDK::EPSILON && t < closestT ) {
                 closestT = t;
                 delete closest;
-                closest = new Intersection(t, hit.point, hit.normal);
+                closest = new Intersection(t, hit.getPoint(), hit.getNormal());
             }
         }
     }

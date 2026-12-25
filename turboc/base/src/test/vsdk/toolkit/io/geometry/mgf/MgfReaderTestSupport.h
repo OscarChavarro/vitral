@@ -148,19 +148,23 @@ A file of a test, in memory: its name and its text.
 C++ port note: the std::pair<std::string, std::string> of the cpp port
 */
 class MgfTestFile {
-  public:
+  private:
     String name;
     String text;
 
+  public:
     // Only used by ArrayList
     MgfTestFile();
     MgfTestFile(const String &inName, const String &inText);
+
+    const String &getName() const { return name; }
+    const String &getText() const { return text; }
 };
 
 inline BOOLEAN
 vsdkEquals(const MgfTestFile &a, const MgfTestFile &b)
 {
-    return a.name.equals(b.name) && a.text.equals(b.text);
+    return a.getName().equals(b.getName()) && a.getText().equals(b.getText());
 }
 
 /**

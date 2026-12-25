@@ -10,8 +10,8 @@ Shader::LocalShadingResult ConstantTextureShader::shadeLocal(RayHit* info,double
     ColorRgb diffuse = material->getDiffuseReference();
     double r=diffuse.r(),g=diffuse.g(),b=diffuse.b();
     if ( surface.getTexture() != 0 ) {
-        ColorRgb tc = CpuTextureSamplingConfig::sample(surface.getTexture(), info->u, 1-info->v);
+        ColorRgb tc = CpuTextureSamplingConfig::sample(surface.getTexture(), info->getU(), 1-info->getV());
         r*=tc.r(); g*=tc.g(); b*=tc.b();
     }
-    return LocalShadingResult(info->normal, ColorRgb(r,g,b));
+    return LocalShadingResult(info->getNormal(), ColorRgb(r,g,b));
 }

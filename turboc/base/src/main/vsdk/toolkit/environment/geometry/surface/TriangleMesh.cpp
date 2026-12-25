@@ -85,11 +85,11 @@ void TriangleMesh::setDoubleSided(BOOLEAN inDoubleSided) { doubleSided = inDoubl
 
 void TriangleMesh::getVertexAt(int i, Vertex& vertex) const
 {
-    vertex.position = Vector3Dd(vertexPositions.get(i*3), vertexPositions.get(i*3+1), vertexPositions.get(i*3+2));
+    vertex.setPosition(Vector3Dd(vertexPositions.get(i*3), vertexPositions.get(i*3+1), vertexPositions.get(i*3+2)));
     if ((int)vertexNormals.size() >= (i+1)*3) vertex.normal = Vector3Dd(vertexNormals.get(i*3), vertexNormals.get(i*3+1), vertexNormals.get(i*3+2));
-    if ((int)vertexBinormals.size() >= (i+1)*3) vertex.binormal = Vector3Dd(vertexBinormals.get(i*3), vertexBinormals.get(i*3+1), vertexBinormals.get(i*3+2));
-    if ((int)vertexTangents.size() >= (i+1)*3) vertex.tangent = Vector3Dd(vertexTangents.get(i*3), vertexTangents.get(i*3+1), vertexTangents.get(i*3+2));
-    if ((int)vertexUvs.size() >= (i+1)*2) { vertex.u = vertexUvs.get(i*2); vertex.v = vertexUvs.get(i*2+1); }
+    if ((int)vertexBinormals.size() >= (i+1)*3) vertex.setBinormal(Vector3Dd(vertexBinormals.get(i*3), vertexBinormals.get(i*3+1), vertexBinormals.get(i*3+2)));
+    if ((int)vertexTangents.size() >= (i+1)*3) vertex.setTangent(Vector3Dd(vertexTangents.get(i*3), vertexTangents.get(i*3+1), vertexTangents.get(i*3+2)));
+    if ((int)vertexUvs.size() >= (i+1)*2) { vertex.setU(vertexUvs.get(i*2)); vertex.setV(vertexUvs.get(i*2+1)); }
 }
 
 void TriangleMesh::initVertexPositionsArray(int n)
@@ -189,20 +189,20 @@ PRE: 0 <= i < vertexPositions.length/3
 void TriangleMesh::setVertexAt(int i, const Vertex& v)
 {
     accelerationStructure.reset(0);
-    vertexPositions.get(i*3) = v.position.x();
-    vertexPositions.get(i*3+1) = v.position.y();
-    vertexPositions.get(i*3+2) = v.position.z();
+    vertexPositions.get(i*3) = v.getPosition().x();
+    vertexPositions.get(i*3+1) = v.getPosition().y();
+    vertexPositions.get(i*3+2) = v.getPosition().z();
     if ((int)vertexNormals.size() >= (i+1)*3) {
         vertexNormals.get(i*3) = v.normal.x(); vertexNormals.get(i*3+1) = v.normal.y(); vertexNormals.get(i*3+2) = v.normal.z();
     }
     if ((int)vertexBinormals.size() >= (i+1)*3) {
-        vertexBinormals.get(i*3) = v.binormal.x(); vertexBinormals.get(i*3+1) = v.binormal.y(); vertexBinormals.get(i*3+2) = v.binormal.z();
+        vertexBinormals.get(i*3) = v.getBinormal().x(); vertexBinormals.get(i*3+1) = v.getBinormal().y(); vertexBinormals.get(i*3+2) = v.getBinormal().z();
     }
     if ((int)vertexTangents.size() >= (i+1)*3) {
-        vertexTangents.get(i*3) = v.tangent.x(); vertexTangents.get(i*3+1) = v.tangent.y(); vertexTangents.get(i*3+2) = v.tangent.z();
+        vertexTangents.get(i*3) = v.getTangent().x(); vertexTangents.get(i*3+1) = v.getTangent().y(); vertexTangents.get(i*3+2) = v.getTangent().z();
     }
     if ((int)vertexUvs.size() >= (i+1)*2) {
-        vertexUvs.get(i*2) = v.u; vertexUvs.get(i*2+1) = v.v;
+        vertexUvs.get(i*2) = v.getU(); vertexUvs.get(i*2+1) = v.getV();
     }
 }
 
@@ -399,15 +399,15 @@ void TriangleMesh::fillTypedDetail(const Ray& ray, double t, int face, double u,
     if (!hit || !hit->needsAnySurfaceData()) return;
     hit->beginDetailEvaluation();
     if (hit->needsPoint()) {
-        hit->point = ray.getOrigin().add(ray.getDirection().multiply(t));
+        hit->setPoint(ray.getOrigin().add(ray.getDirection().multiply(t)));
         hit->markDetailAvailable(RayHit::DETAIL_POINT);
     }
     if (hit->needsNormal()) {
         const Vector3Dd normal = p1.subtract(p0).crossProduct(p2.subtract(p0));
         const double squared = normal.dotProduct(normal);
         if (Double::isFinite(squared) && squared > 0) {
-            hit->normal = squared < VSDK::EPSILON ? normal.multiply(1.0/Math::sqrt(squared)) : normal.normalized();
-            if (normalReversed) hit->normal = hit->normal.multiply(-1);
+            hit->setNormal(squared < VSDK::EPSILON ? normal.multiply(1.0/Math::sqrt(squared)) : normal.normalized());
+            if (normalReversed) hit->setNormal(hit->getNormal().multiply(-1));
             hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
         }
     }
@@ -417,7 +417,7 @@ void TriangleMesh::fillTypedDetail(const Ray& ray, double t, int face, double u,
         const double texU = w*vertexUvs.get(a*2) + u*vertexUvs.get(b*2) + v*vertexUvs.get(c*2);
         const double texV = w*vertexUvs.get(a*2+1) + u*vertexUvs.get(b*2+1) + v*vertexUvs.get(c*2+1);
         if (Double::isFinite(texU) && Double::isFinite(texV)) {
-            hit->u = texU; hit->v = texV; hit->markDetailAvailable(RayHit::DETAIL_UV);
+            hit->setU(texU); hit->setV(texV); hit->markDetailAvailable(RayHit::DETAIL_UV);
         }
     }
 }
@@ -463,23 +463,23 @@ RayFirstHitStatus::Value TriangleMesh::querySurfaceDetail(const Ray& ray, const 
     RayHit* hit) const
 {
     if (hit) hit->clear();
-    if (!hit || boundary.geometry != this || boundary.surfaceIndex < 0 ||
-        boundary.surfaceIndex >= getNumTriangles() || !Double::isFinite(boundary.t))
+    if (!hit || boundary.getGeometry() != this || boundary.getSurfaceIndex() < 0 ||
+        boundary.getSurfaceIndex() >= getNumTriangles() || !Double::isFinite(boundary.getT()))
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
-    const int face = (int)boundary.surfaceIndex;
+    const int face = (int)boundary.getSurfaceIndex();
     Vector3Dd p0, p1, p2;
     if (!getTrianglePoints(face, p0, p1, p2)) return RayFirstHitStatus::Indeterminate;
     double t = 0, u = 0, v = 0;
     const RayFirstHitStatus::Value status = Triangle::queryIntersection(ray, p0, p1, p2,
-        RayCrossingQuery(boundary.t, boundary.t), t, u, v);
+        RayCrossingQuery(boundary.getT(), boundary.getT()), t, u, v);
     if (status != RayFirstHitStatus::Hit) return status;
     const Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(t));
     if (!Double::isFinite(point.x()) || !Double::isFinite(point.y()) ||
         !Double::isFinite(point.z())) return RayFirstHitStatus::Indeterminate;
     hit->setHitDistance(t);
     if (hit->shouldStoreRay()) hit->setRay(ray.withT(t));
-    fillTypedDetail(ray, t, face, u, v, p0, p1, p2, boundary.normalReversed, hit);
+    fillTypedDetail(ray, t, face, u, v, p0, p1, p2, boundary.isNormalReversed(), hit);
     return RayFirstHitStatus::Hit;
 }
 
@@ -518,7 +518,7 @@ RayCrossingSupport::Value TriangleMesh::emitRayCrossings(const Ray& ray, const R
     }
     for (long int k = 0; k < depths.size(); ++k) {
         RayCrossing event(depths.get(k), this, RayCrossingKind::Unclassified);
-        event.surfaceIndex = faces.get(k);
+        event.setSurfaceIndex(faces.get(k));
         sink.crossing(event);
     }
     return RayCrossingSupport::Supported;
@@ -630,17 +630,17 @@ void TriangleMesh::interpolateTriangleData(int tri, double u, double v, RayHit* 
                 w*vertexNormals.get(i0*3) + u*vertexNormals.get(i1*3) + v*vertexNormals.get(i2*3),
                 w*vertexNormals.get(i0*3+1) + u*vertexNormals.get(i1*3+1) + v*vertexNormals.get(i2*3+1),
                 w*vertexNormals.get(i0*3+2) + u*vertexNormals.get(i1*3+2) + v*vertexNormals.get(i2*3+2));
-            outHit->normal = n.normalized();
+            outHit->setNormal(n.normalized());
         }
         else {
-            outHit->normal = faceNormal(tri).normalized();
+            outHit->setNormal(faceNormal(tri).normalized());
         }
-        if (outHit->normal.dotProduct(rayDirection) >= 0) outHit->normal = outHit->normal.multiply(-1);
+        if (outHit->getNormal().dotProduct(rayDirection) >= 0) outHit->setNormal(outHit->getNormal().multiply(-1));
     }
 
     if (outHit->needsTextureCoordinates() && (int)vertexUvs.size() >= getNumVertices()*2) {
-        outHit->u = w*vertexUvs.get(i0*2) + u*vertexUvs.get(i1*2) + v*vertexUvs.get(i2*2);
-        outHit->v = w*vertexUvs.get(i0*2+1) + u*vertexUvs.get(i1*2+1) + v*vertexUvs.get(i2*2+1);
+        outHit->setU(w*vertexUvs.get(i0*2) + u*vertexUvs.get(i1*2) + v*vertexUvs.get(i2*2));
+        outHit->setV(w*vertexUvs.get(i0*2+1) + u*vertexUvs.get(i1*2+1) + v*vertexUvs.get(i2*2+1));
     }
 }
 
@@ -715,11 +715,11 @@ void TriangleMesh::fillTriangleHit(const Ray& inRay, int triangle, double t, dou
 {
     outHit->setTriangleIndex(triangle);
     outHit->setRay(inRay.withT(t));
-    outHit->point = inRay.getOrigin().add(inRay.getDirection().multiply(t));
-    outHit->normal = faceNormal(triangle).normalized();
-    outHit->tangent = Vector3Dd();
-    outHit->u = 0;
-    outHit->v = 0;
+    outHit->setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(t)));
+    outHit->setNormal(faceNormal(triangle).normalized());
+    outHit->setTangent(Vector3Dd());
+    outHit->setU(0);
+    outHit->setV(0);
     interpolateTriangleData(triangle, u, v, outHit, inRay.getDirection());
     outHit->setMaterialIndex(getMaterialIndexOfTriangle(triangle));
 }

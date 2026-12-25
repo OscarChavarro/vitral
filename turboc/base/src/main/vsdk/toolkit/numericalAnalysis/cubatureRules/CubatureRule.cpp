@@ -3,6 +3,19 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.h"
 
+CubatureRule::RuleTable::RuleTable(
+    const char *description,
+    int degree,
+    int numberOfNodes,
+    const double inNodeU[],
+    const double inNodeV[],
+    const double inNodeT[],
+    const double inWeights[]):
+    description(description), degree(degree), numberOfNodes(numberOfNodes),
+    nodeU(inNodeU), nodeV(inNodeV), nodeT(inNodeT), weights(inWeights)
+{
+}
+
 /**
 C++ port note: the arrays are zeroed in the bodies of the constructors, as
 legacy compilers do not value-initialize arrays in a member initializer list
@@ -44,7 +57,8 @@ CubatureRule::CubatureRule(
 
 void
 CubatureRule::setNodes(const RuleTable &rule) {
-    copyNodes(rule.description, rule.degree, rule.numberOfNodes, rule.nodeU, rule.nodeV, rule.nodeT, rule.weights);
+    copyNodes(rule.getDescription(), rule.getDegree(), rule.getNumberOfNodes(),
+        rule.getNodeU(), rule.getNodeV(), rule.getNodeT(), rule.getWeights());
 }
 
 void

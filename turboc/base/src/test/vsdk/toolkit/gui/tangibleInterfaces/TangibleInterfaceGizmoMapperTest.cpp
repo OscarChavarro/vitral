@@ -80,7 +80,7 @@ TEST(TangibleInterfaceGizmoMapperTest, given_markerPositions_when_mappingThemToA
         // Assert
         RayGizmo::RaySnapshot* snapshot = gizmo.acquireSnapshot();
         ASSERT_TRUE(snapshot != 0);
-        const Ray& ray = snapshot->rays.get(0);
+        const Ray& ray = snapshot->getRays().get(0);
         expectVector(ray.getOrigin(), expected[i][0], expected[i][1], expected[i][2]);
         expectVector(ray.getDirection(), 0, 0, -1);
     }
@@ -110,9 +110,9 @@ TEST(TangibleInterfaceGizmoMapperTest, given_markerRotations_when_mappingThemToA
         // Assert
         RayGizmo::RaySnapshot* snapshot = gizmo.acquireSnapshot();
         ASSERT_TRUE(snapshot != 0);
-        Vector3Dd direction = snapshot->rays.get(0).getDirection();
+        Vector3Dd direction = snapshot->getRays().get(0).getDirection();
         expectVector(direction, directions[i][0], directions[i][1], directions[i][2]);
-        EXPECT_NEAR(snapshot->rotationAngleInRadians, rolls[i], 1e-9);
+        EXPECT_NEAR(snapshot->getRotationAngleInRadians(), rolls[i], 1e-9);
     }
 }
 
@@ -140,9 +140,9 @@ TEST(TangibleInterfaceGizmoMapperTest, given_markerPoses_when_mappingThemToAPlan
         InfinitePlaneGizmo::PlaneSnapshot* snapshot = gizmo.acquireSnapshot();
         ASSERT_TRUE(snapshot != 0);
         // The plane is placed as the ray of the same pose
-        expectVector(snapshot->point, -0.1 * 4 * DEPTH_SCALE, -5 + DEPTH_SCALE - 14,
+        expectVector(snapshot->getPoint(), -0.1 * 4 * DEPTH_SCALE, -5 + DEPTH_SCALE - 14,
                      1 + 0.2 * 4 * DEPTH_SCALE);
-        expectVector(snapshot->normal, normals[i][0], normals[i][1], normals[i][2]);
+        expectVector(snapshot->getNormal(), normals[i][0], normals[i][1], normals[i][2]);
         delete snapshot;
     }
 }

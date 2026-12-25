@@ -8,7 +8,7 @@ class Geometry;
 
 // Mathematical provenance only. Scene resolves appearance from the borrowed leaf.
 class RayBoundary {
-public:
+private:
     double t;
     const Geometry* geometry;
     BOOLEAN normalReversed;
@@ -31,6 +31,15 @@ public:
     ~RayBoundary();
     RayBoundary(double t, const Geometry* geometry, BOOLEAN normalReversed = FALSE,
         long surfaceIndex = -1);
+
+    double getT() const { return t; }
+    void setT(double value) { t = value; }
+    const Geometry *getGeometry() const { return geometry; }
+    void setGeometry(const Geometry *value) { geometry = value; }
+    BOOLEAN isNormalReversed() const { return normalReversed; }
+    void setNormalReversed(BOOLEAN value) { normalReversed = value; }
+    long getSurfaceIndex() const { return surfaceIndex; }
+    void setSurfaceIndex(long value) { surfaceIndex = value; }
 };
 
 #endif

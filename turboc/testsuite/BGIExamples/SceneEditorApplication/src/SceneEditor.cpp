@@ -187,13 +187,13 @@ SceneEditor::drawStatus()
     snprintf(lines[4], STATUS_LENGTH, "%s", choice[0] ? choice : "No item chosen yet");
 
     surface.beginDrawing();
-    surface.fillRectangle(workX, workY, workWidth, workHeight, theme.face);
+    surface.fillRectangle(workX, workY, workWidth, workHeight, theme.getFace());
     surface.setClip(workX, workY, workWidth, workHeight);
     int inset = surface.fontWidth();
     int lineHeight = surface.fontHeight() + 2;
     int i;
     for ( i = 0; i < 5; i++ ) {
-        surface.text(workX + inset, workY + inset / 2 + i * lineHeight, lines[i], theme.text);
+        surface.text(workX + inset, workY + inset / 2 + i * lineHeight, lines[i], theme.getText());
     }
     surface.resetClip();
     surface.endDrawing();
@@ -327,16 +327,16 @@ SceneEditor::run(int argc, char *argv[])
     }
     FramebufferEvent event;
     while ( input.waitEvent(event) ) {
-        if ( event.type != FramebufferEvent::KeyPressed ) {
+        if ( event.getType() != FramebufferEvent::KeyPressed ) {
             menuBar.mouseEvent(event);
             report(menuBar.takeChosen());
             continue;
         }
-        if ( menuBar.keyPressed(event.key) ) {
+        if ( menuBar.keyPressed(event.getKey()) ) {
             report(menuBar.takeChosen());
             continue;
         }
-        int key = event.key.keycode;
+        int key = event.getKey().getKeycode();
         if ( key == KeyEvent::KEY_ESC ) {
             break;
         }

@@ -14,7 +14,7 @@ PolygonTriangulation _ConstrainedMeshTriangulator::exportInterior(const Polygon2
     TreeMap<_PlanarPointKey, int> indices;
     for (long i = 0; i < result.getVertexCount(); ++i) {
         const Vector2Dd& vertex = result.getVertex(i);
-        indices.putIfAbsent(_PlanarPointKey(vertex.x, vertex.y), (int)i);
+        indices.putIfAbsent(_PlanarPointKey(vertex.x(), vertex.y()), (int)i);
     }
 
     _Triangulation2::FiniteFaceHandles faces = mesh.finiteFaceHandles();
@@ -28,7 +28,7 @@ PolygonTriangulation _ConstrainedMeshTriangulator::exportInterior(const Polygon2
         for (int j = 0; j < 3; ++j) {
             const Vector2Dd& point = face->vertex(j)->point();
             const int nextIndex = (int)result.getVertexCount();
-            triangle[j] = indices.putIfAbsent(_PlanarPointKey(point.x, point.y), nextIndex);
+            triangle[j] = indices.putIfAbsent(_PlanarPointKey(point.x(), point.y()), nextIndex);
             if (triangle[j] == nextIndex) {
                 result.addVertex(point);
             }

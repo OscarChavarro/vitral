@@ -46,14 +46,14 @@ TEST(ElevationGridSurfaceTest, HitsTheTrianglesOfEachCell) {
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit, status);
-    EXPECT_NEAR(10 - 1.75, boundary.t, TOLERANCE);
-    EXPECT_EQ(&plane, boundary.geometry);
+    EXPECT_NEAR(10 - 1.75, boundary.getT(), TOLERANCE);
+    EXPECT_EQ(&plane, boundary.getGeometry());
     // Cell (1, 0), its first triangle (below the diagonal from (2, 0) to (1, 1))
-    EXPECT_EQ(2, boundary.surfaceIndex);
-    EXPECT_NEAR(0, hit.normal.subtract(Vector3Dd(-1, 1, -1).normalized()).length(), TOLERANCE);
+    EXPECT_EQ(2, boundary.getSurfaceIndex());
+    EXPECT_NEAR(0, hit.getNormal().subtract(Vector3Dd(-1, 1, -1).normalized()).length(), TOLERANCE);
     // Default texture coordinates: s along +X, t along +Z, 0 to 1
-    EXPECT_NEAR(0.625, hit.u, TOLERANCE);
-    EXPECT_NEAR(0.25, hit.v, TOLERANCE);
+    EXPECT_NEAR(0.625, hit.getU(), TOLERANCE);
+    EXPECT_NEAR(0.25, hit.getV(), TOLERANCE);
     EXPECT_EQ(8, plane.getPolygonCount());
 
     // The bump: on cell (0, 0) the second triangle holds the middle point
@@ -86,10 +86,10 @@ TEST(ElevationGridSurfaceTest, CcwAndNormalsPerCellOrientTheFront) {
     const RayFirstHitStatus::Value status = perCell.querySurfaceDetail(downAt(1.9, 0.1), boundary, &detail);
 
     // Assert
-    EXPECT_LT(a.normal.y(), 0);
-    EXPECT_NEAR(0, b.normal.subtract(Vector3Dd(1, 1, 0).normalized()).length(), TOLERANCE);
+    EXPECT_LT(a.getNormal().y(), 0);
+    EXPECT_NEAR(0, b.getNormal().subtract(Vector3Dd(1, 1, 0).normalized()).length(), TOLERANCE);
     ASSERT_EQ(RayFirstHitStatus::Hit, status);
-    EXPECT_NEAR(0, detail.normal.subtract(Vector3Dd(1, 1, 0).normalized()).length(), TOLERANCE);
+    EXPECT_NEAR(0, detail.getNormal().subtract(Vector3Dd(1, 1, 0).normalized()).length(), TOLERANCE);
 }
 
 TEST(ElevationGridSurfaceTest, CrossingsAndBoundsAreThoseOfTheSurface) {

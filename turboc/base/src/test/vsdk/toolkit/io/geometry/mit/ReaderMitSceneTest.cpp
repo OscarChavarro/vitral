@@ -229,7 +229,7 @@ TEST(ReaderMitSceneTest, CowImportsFacesMaterialsAndHasRealHits) {
 
     // Assert
     ASSERT_TRUE(groundFound);
-    EXPECT_DOUBLE_EQ(-4, groundHit.point.y());
+    EXPECT_DOUBLE_EQ(-4, groundHit.getPoint().y());
 
     TriangleMesh* cow = vitralTestCast(bodies.get(1)->getGeometry(), TriangleMesh::CLASS, (TriangleMesh*)0);
     ASSERT_NE(NULL, cow);
@@ -259,8 +259,8 @@ TEST(ReaderMitSceneTest, CowImportsFacesMaterialsAndHasRealHits) {
     // Assert
     ASSERT_TRUE(found);
     EXPECT_EQ(RayFirstHitStatus::Hit, typedStatus);
-    EXPECT_EQ(cow, boundary.geometry);
-    EXPECT_GE(boundary.surfaceIndex, 0);
+    EXPECT_EQ(cow, boundary.getGeometry());
+    EXPECT_GE(boundary.getSurfaceIndex(), 0);
 }
 
 TEST(ReaderMitSceneTest, BoxAndHalfSpaceProduceActualSolidIntervals) {
@@ -285,20 +285,20 @@ TEST(ReaderMitSceneTest, BoxAndHalfSpaceProduceActualSolidIntervals) {
 
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported,boxStatus);
-    ASSERT_EQ(2,result.boundaries.size());
-    EXPECT_NEAR(0.8,result.boundaries.get(0).t,1e-12);
-    EXPECT_NEAR(2.1,result.boundaries.get(1).t,1e-12);
+    ASSERT_EQ(2,result.getBoundaries().size());
+    EXPECT_NEAR(0.8,result.getBoundaries().get(0).getT(),1e-12);
+    EXPECT_NEAR(2.1,result.getBoundaries().get(1).getT(),1e-12);
 
     // Action
     const RaySolidQueryStatus::Value groundStatus = bodies.get(0)->classifyRay(groundRay,RayCrossingQuery(0,10),result);
 
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported,groundStatus);
-    ASSERT_EQ(1,result.boundaries.size());
-    ASSERT_EQ(2,result.insideSegments.size());
-    EXPECT_DOUBLE_EQ(2,result.boundaries.get(0).t);
-    EXPECT_FALSE(result.insideSegments.get(0));
-    EXPECT_TRUE(result.insideSegments.get(1));
+    ASSERT_EQ(1,result.getBoundaries().size());
+    ASSERT_EQ(2,result.getInsideSegments().size());
+    EXPECT_DOUBLE_EQ(2,result.getBoundaries().get(0).getT());
+    EXPECT_FALSE(result.getInsideSegments().get(0));
+    EXPECT_TRUE(result.getInsideSegments().get(1));
 }
 
 TEST(ReaderMitSceneTest, SculptureBlocksBuildCsgBodiesWithTheirEvaluator) {
@@ -339,7 +339,7 @@ TEST(ReaderMitSceneTest, SculptureBlocksBuildCsgBodiesWithTheirEvaluator) {
         // Assert
         ASSERT_TRUE(bodyHit);
         EXPECT_NEAR(1.45,hit.getHitDistance(),1e-12);
-        EXPECT_NEAR(1,hit.normal.z(),1e-12);
+        EXPECT_NEAR(1,hit.getNormal().z(),1e-12);
         EXPECT_EQ(csg->getLeaf(0)->getMaterial(),csg->getAppearance(hit.getMaterialIndex()).getMaterial());
     }
 }
@@ -392,7 +392,7 @@ TEST(ReaderMitSceneTest, PolySceneBuildsPlacedPolynomialBodies) {
     // Assert
     ASSERT_TRUE(torusHit);
     EXPECT_NEAR(6 - 1.7 - 1.6, hit.getHitDistance(), 1e-9);
-    EXPECT_NEAR(-1, hit.normal.x(), 1e-9);
+    EXPECT_NEAR(-1, hit.getNormal().x(), 1e-9);
     CsgBody* saddle = vitralTestCast(bodies.get(2), CsgBody::CLASS, (CsgBody*)0);
     ASSERT_NE(NULL, saddle);
     ASSERT_EQ(2, saddle->getLeafCount());
@@ -454,7 +454,7 @@ TEST(ReaderMitSceneTest, HeightfieldSceneReadsAltimetryRelativeToTheScene) {
     // Assert
     ASSERT_TRUE(found);
     EXPECT_NEAR(10 - 0.15*terrain->getHeight(32, 32), hit.getHitDistance(), 1e-9);
-    EXPECT_GT(hit.normal.z(), 0);
+    EXPECT_GT(hit.getNormal().z(), 0);
 }
 
 TEST(ReaderMitSceneTest, MalformedHeightfieldLinesAreRejected) {
@@ -526,7 +526,7 @@ TEST(ReaderMitSceneTest, PatchSceneBuildsDomeAndSheet) {
     // Assert
     ASSERT_TRUE(found);
     EXPECT_NEAR(5 - 1.4, hit.getHitDistance(), 0.02);
-    EXPECT_GT(hit.normal.z(), 0.9);
+    EXPECT_GT(hit.getNormal().z(), 0.9);
 }
 
 TEST(ReaderMitSceneTest, MalformedPatchBlocksAreRejected) {

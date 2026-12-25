@@ -60,28 +60,28 @@ TEST(CsgRayLeafQueryTest, CollectsPlacedDifferenceAndPreservesOrientation) {
     EXPECT_TRUE(second->getPath().isReversed());
     const RaySolidClassification& out=first->getClassification();
     const RaySolidClassification& in=second->getClassification();
-    ASSERT_EQ(2,out.boundaries.size());
-    ASSERT_EQ(2,in.boundaries.size());
-    ASSERT_EQ(3,out.insideSegments.size());
-    ASSERT_EQ(3,in.insideSegments.size());
-    EXPECT_DOUBLE_EQ(4,out.boundaries.get(0).t);
-    EXPECT_DOUBLE_EQ(12,out.boundaries.get(1).t);
-    EXPECT_DOUBLE_EQ(6,in.boundaries.get(0).t);
-    EXPECT_DOUBLE_EQ(10,in.boundaries.get(1).t);
-    EXPECT_FALSE(out.insideSegments.get(0));
-    EXPECT_TRUE(out.insideSegments.get(1));
-    EXPECT_FALSE(out.insideSegments.get(2));
-    EXPECT_FALSE(in.insideSegments.get(0));
-    EXPECT_TRUE(in.insideSegments.get(1));
-    EXPECT_FALSE(in.insideSegments.get(2));
-    EXPECT_FALSE(out.boundaries.get(0).normalReversed);
-    EXPECT_TRUE(in.boundaries.get(0).normalReversed);
-    ASSERT_EQ(1,out.boundaries.get(0).getInstanceCount());
+    ASSERT_EQ(2,out.getBoundaries().size());
+    ASSERT_EQ(2,in.getBoundaries().size());
+    ASSERT_EQ(3,out.getInsideSegments().size());
+    ASSERT_EQ(3,in.getInsideSegments().size());
+    EXPECT_DOUBLE_EQ(4,out.getBoundaries().get(0).getT());
+    EXPECT_DOUBLE_EQ(12,out.getBoundaries().get(1).getT());
+    EXPECT_DOUBLE_EQ(6,in.getBoundaries().get(0).getT());
+    EXPECT_DOUBLE_EQ(10,in.getBoundaries().get(1).getT());
+    EXPECT_FALSE(out.getInsideSegments().get(0));
+    EXPECT_TRUE(out.getInsideSegments().get(1));
+    EXPECT_FALSE(out.getInsideSegments().get(2));
+    EXPECT_FALSE(in.getInsideSegments().get(0));
+    EXPECT_TRUE(in.getInsideSegments().get(1));
+    EXPECT_FALSE(in.getInsideSegments().get(2));
+    EXPECT_FALSE(out.getBoundaries().get(0).isNormalReversed());
+    EXPECT_TRUE(in.getBoundaries().get(0).isNormalReversed());
+    ASSERT_EQ(1,out.getBoundaries().get(0).getInstanceCount());
     ASSERT_EQ(1,first->getPlacementCount());
     const CsgRayPlacement* parent=first->getPlacement(0);
     ASSERT_NE(NULL,parent);
-    EXPECT_EQ(&placed,parent->operand);
-    EXPECT_DOUBLE_EQ(3,parent->childToParent.multiply(Vector3Dd()).x());
+    EXPECT_EQ(&placed,parent->getOperand());
+    EXPECT_DOUBLE_EQ(3,parent->getChildToParent().multiply(Vector3Dd()).x());
 }
 
 TEST(CsgRayLeafQueryTest, KeepsCoincidentLeavesAndClearsResultsOnFailure) {
@@ -105,7 +105,7 @@ TEST(CsgRayLeafQueryTest, KeepsCoincidentLeavesAndClearsResultsOnFailure) {
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported,status);
     ASSERT_EQ(2,batch.size());
-    EXPECT_DOUBLE_EQ(batch.get(0)->getClassification().boundaries.get(0).t,batch.get(1)->getClassification().boundaries.get(0).t);
+    EXPECT_DOUBLE_EQ(batch.get(0)->getClassification().getBoundaries().get(0).getT(),batch.get(1)->getClassification().getBoundaries().get(0).getT());
     EXPECT_FALSE(batch.get(0)->getPath().isReversed());
     EXPECT_TRUE(batch.get(1)->getPath().isReversed());
 
@@ -156,11 +156,11 @@ TEST(CsgRayLeafQueryTest, NestedDifferencesPreserveParityAndLeafParameter) {
     EXPECT_FALSE(batch.get(0)->getPath().isReversed());
     EXPECT_TRUE(batch.get(1)->getPath().isReversed());
     EXPECT_FALSE(batch.get(2)->getPath().isReversed());
-    EXPECT_TRUE(batch.get(1)->getClassification().boundaries.get(0).normalReversed);
-    EXPECT_FALSE(batch.get(2)->getClassification().boundaries.get(0).normalReversed);
-    EXPECT_DOUBLE_EQ(1,batch.get(0)->getClassification().boundaries.get(0).t);
-    EXPECT_DOUBLE_EQ(1.5,batch.get(1)->getClassification().boundaries.get(0).t);
-    EXPECT_DOUBLE_EQ(2,batch.get(2)->getClassification().boundaries.get(0).t);
+    EXPECT_TRUE(batch.get(1)->getClassification().getBoundaries().get(0).isNormalReversed());
+    EXPECT_FALSE(batch.get(2)->getClassification().getBoundaries().get(0).isNormalReversed());
+    EXPECT_DOUBLE_EQ(1,batch.get(0)->getClassification().getBoundaries().get(0).getT());
+    EXPECT_DOUBLE_EQ(1.5,batch.get(1)->getClassification().getBoundaries().get(0).getT());
+    EXPECT_DOUBLE_EQ(2,batch.get(2)->getClassification().getBoundaries().get(0).getT());
 }
 
 TEST(CsgRayLeafQueryTest, CollectsBasicSolidFamiliesAndEndpointEvents) {
@@ -183,14 +183,14 @@ TEST(CsgRayLeafQueryTest, CollectsBasicSolidFamiliesAndEndpointEvents) {
     // Assert
     ASSERT_EQ(RaySolidQueryStatus::Supported,status);
     ASSERT_EQ(3,batch.size());
-    ASSERT_EQ(2,batch.get(0)->getClassification().boundaries.size());
-    ASSERT_EQ(1,batch.get(1)->getClassification().boundaries.size());
-    ASSERT_EQ(2,batch.get(2)->getClassification().boundaries.size());
-    EXPECT_DOUBLE_EQ(2,batch.get(0)->getClassification().boundaries.get(0).t);
-    EXPECT_DOUBLE_EQ(4,batch.get(0)->getClassification().boundaries.get(1).t);
-    EXPECT_DOUBLE_EQ(3,batch.get(1)->getClassification().boundaries.get(0).t);
-    EXPECT_DOUBLE_EQ(2,batch.get(2)->getClassification().boundaries.get(0).t);
-    EXPECT_DOUBLE_EQ(4,batch.get(2)->getClassification().boundaries.get(1).t);
+    ASSERT_EQ(2,batch.get(0)->getClassification().getBoundaries().size());
+    ASSERT_EQ(1,batch.get(1)->getClassification().getBoundaries().size());
+    ASSERT_EQ(2,batch.get(2)->getClassification().getBoundaries().size());
+    EXPECT_DOUBLE_EQ(2,batch.get(0)->getClassification().getBoundaries().get(0).getT());
+    EXPECT_DOUBLE_EQ(4,batch.get(0)->getClassification().getBoundaries().get(1).getT());
+    EXPECT_DOUBLE_EQ(3,batch.get(1)->getClassification().getBoundaries().get(0).getT());
+    EXPECT_DOUBLE_EQ(2,batch.get(2)->getClassification().getBoundaries().get(0).getT());
+    EXPECT_DOUBLE_EQ(4,batch.get(2)->getClassification().getBoundaries().get(1).getT());
 }
 
 VITRAL_TEST_MAIN()

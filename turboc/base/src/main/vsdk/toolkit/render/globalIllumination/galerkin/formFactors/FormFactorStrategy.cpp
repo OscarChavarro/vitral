@@ -138,7 +138,7 @@ FormFactorStrategy::determineNodes(
             if ( element->getTransformToParent() != NULL ) {
                 node = topTransform.transformPoint(node);
             }
-            x[k] = element->getFace().uniformPointAt(node.x, node.y);
+            x[k] = element->getFace().uniformPointAt(node.x(), node.y());
         }
     }
 }
@@ -215,7 +215,7 @@ FormFactorStrategy::evaluatePointsPairKernel(
 
     if ( !shadowGeometryList || shadowGeometryList->size() == 0 ) {
         visibilityFactor = 1.0;
-    } else if ( !galerkinState->multiResolutionVisibility ) {
+    } else if ( !galerkinState->getMultiResolutionVisibility() ) {
         if ( shadowTestDiscretization(
                 &ray,
                 shadowGeometryList,
@@ -239,7 +239,7 @@ FormFactorStrategy::evaluatePointsPairKernel(
     } else {
         // Case never used if clustering disabled
         double minimumFeatureSize = 2.0
-            * ((double)(Math::sqrt(galerkinState->getRadiometry().getTotalArea() * galerkinState->relMinElemArea / M_PI)));
+            * ((double)(Math::sqrt(galerkinState->getRadiometry().getTotalArea() * galerkinState->getRelMinElemArea() / M_PI)));
         visibilityFactor = FormFactorClusteredStrategy::geomListMultiResVis(
             shadowGeometryList, shadowCache, &ray, shortenedDistance, sourceElement->getBlockerSize(), minimumFeatureSize, galerkinState, exclusions, epsilon);
     }
@@ -315,7 +315,7 @@ FormFactorStrategy::computeInteractionFormFactor(
             receiverPhi[0][k] = 1.0;
         } else {
             for ( int alpha = 0; alpha < twoPatchesInteraction->getNumOBasisFnctnORecv() && receiverBasis != NULL; alpha++ ) {
-                receiverPhi[alpha][k] = receiverBasis->function[alpha](receiverCubatureRule->getU(k), receiverCubatureRule->getV(k));
+                receiverPhi[alpha][k] = receiverBasis->getFunction(alpha)(receiverCubatureRule->getU(k), receiverCubatureRule->getV(k));
             }
         }
     }
@@ -339,7 +339,7 @@ FormFactorStrategy::computeInteractionFormFactor(
             }
         } else {
             for ( int l = 0; l < sourceCubatureRule->getNumberOfNodes() && sourceBasis != NULL; l++ ) {
-                sourcePhi[l] = sourceBasis->function[beta](sourceCubatureRule->getU(l), sourceCubatureRule->getV(l));
+                sourcePhi[l] = sourceBasis->getFunction(beta)(sourceCubatureRule->getU(l), sourceCubatureRule->getV(l));
             }
         }
 
@@ -461,7 +461,7 @@ FormFactorStrategy::dHighOrdAreaTAreaFormFactor(
     }
 
     // 2. Compute form factor (sets K)
-    const ColorRgb *sourceRadiance = (galerkinState->galerkinIterationMethod == SOUTH_WELL) ?
+    const ColorRgb *sourceRadiance = (galerkinState->getGalerkinIterationMethod() == SOUTH_WELL) ?
          sourceElement->getUnShotRadiance() : sourceElement->getRadiance();
     double deltaRadiance[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][3] = { { 0.0 } }; // See Bekaert & Willems, p159 bottom
     double gMin = KERNEL_BOUND_START;
@@ -701,7 +701,7 @@ FormFactorStrategy::cmptAreaTAreaFormFactorVis(
     // Remember receiver and source for next time
     formFactorWorkspace->setLastPair(receiverElement, sourceElement);
 
-    if ( galerkinState->clusteringStrategy == ISOTROPIC
+    if ( galerkinState->getClusteringStrategy() == ISOTROPIC
         && (receiverElement->isCluster() || sourceElement->isCluster()) ) {
         link->setDeltaK(((double)(maximumKernelValue * sourceElement->getArea())));
     }
@@ -712,7 +712,7 @@ FormFactorStrategy::cmptAreaTAreaFormFactorVis(
             ((double)(receiveCubatureRule->getNumberOfNodes() * sourceCubatureRule->getNumberOfNodes())))))));
     }
 
-    if ( galerkinState->exactVisibility && geometryShadowList != NULL && link->getVisibility() == 255 ) {
+    if ( galerkinState->getExactVisibility() && geometryShadowList != NULL && link->getVisibility() == 255 ) {
         // Not full visibility, we missed the shadow!
         link->setVisibility(254);
     }

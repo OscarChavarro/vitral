@@ -82,7 +82,7 @@ TEST(PolyhedralBoundedSolidDebugPainterTest, given_markedEdge_when_edgesPainted_
     PolyhedralBoundedSolid* solid = createCube();
     Gizmo3DDrawList list;
 
-    solid->getEdgesList().get(0)->debugColor = ColorRgb(0, 1, 0);
+    solid->getEdgesList().get(0)->setDebugColor(ColorRgb(0, 1, 0));
 
     // Action
     PolyhedralBoundedSolidDebugPainter::paintEdges(&list, solid);

@@ -3,7 +3,7 @@
 
 void
 RaytracerPalette::makePalette(int colors, Dithering::Palette *pal) {
-    pal->count = colors;
+    pal->setCount(colors);
     if (colors > 256) {
         return;
     }
@@ -34,9 +34,9 @@ RaytracerPalette::makePalette(int colors, Dithering::Palette *pal) {
         } else {
             r = g = b = i ? 63 : 0;
         }
-        pal->rgb[i * 3] = r;
-        pal->rgb[i * 3 + 1] = g;
-        pal->rgb[i * 3 + 2] = b;
+        pal->getRgb()[i * 3] = r;
+        pal->getRgb()[i * 3 + 1] = g;
+        pal->getRgb()[i * 3 + 2] = b;
     }
 }
 
@@ -59,6 +59,6 @@ RaytracerColorMode
 RaytracerPalette::nextColorMode(RaytracerColorMode colorMode, const Dithering::Palette *standard) {
     do {
         colorMode = (RaytracerColorMode)((colorMode + 1) % COLOR_MODES);
-    } while (usesOptimizedPalette(colorMode) && standard->count != 256);
+    } while (usesOptimizedPalette(colorMode) && standard->getCount() != 256);
     return colorMode;
 }

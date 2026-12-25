@@ -9,20 +9,20 @@
 #include "vsdk/toolkit/common/Cpp98Support.h"
 static Vertex2D copyVertex(const Vertex2D& v)
 {
-    return Vertex2D(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
+    return Vertex2D(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
 }
 
 static BOOLEAN samePoint(const Vertex2D& a, const Vertex2D& b, double epsilon)
 {
-    return fabs(a.x - b.x) <= epsilon && fabs(a.y - b.y) <= epsilon;
+    return fabs(a.getX() - b.getX()) <= epsilon && fabs(a.getY() - b.getY()) <= epsilon;
 }
 
 static BOOLEAN areCollinear(const Vertex2D& a, const Vertex2D& b, const Vertex2D& c, double epsilon)
 {
-    double abx = b.x - a.x;
-    double aby = b.y - a.y;
-    double bcx = c.x - b.x;
-    double bcy = c.y - b.y;
+    double abx = b.getX() - a.getX();
+    double aby = b.getY() - a.getY();
+    double bcx = c.getX() - b.getX();
+    double bcy = c.getY() - b.getY();
     double cross = abx * bcy - aby * bcx;
     return fabs(cross) <= epsilon;
 }
@@ -32,8 +32,8 @@ static ArrayList<Vertex2D> normalizeContour(_Polygon2DContour* contour, double e
     ArrayList<Vertex2D> withoutDuplicates;
     ArrayList<Vertex2D> simplified;
     long i;
-    for (i = 0; i < contour->vertices.size(); ++i) {
-        Vertex2D v = contour->vertices.get(i);
+    for (i = 0; i < contour->getVertices().size(); ++i) {
+        Vertex2D v = contour->getVertices().get(i);
         if (withoutDuplicates.size() == 0 ||
             !samePoint(withoutDuplicates.get(withoutDuplicates.size() - 1), v, epsilon)) {
             withoutDuplicates.add(copyVertex(v));
@@ -79,8 +79,8 @@ struct PointKey {
     long long quantizedX;
     long long quantizedY;
     explicit PointKey(const Vertex2D& p, double epsilon)
-        : quantizedX(((long long)(Cpp98Support::llround(p.x / epsilon)))),
-          quantizedY(((long long)(Cpp98Support::llround(p.y / epsilon)))) {}
+        : quantizedX(((long long)(Cpp98Support::llround(p.getX() / epsilon)))),
+          quantizedY(((long long)(Cpp98Support::llround(p.getY() / epsilon)))) {}
     BOOLEAN operator==(const PointKey& o) const { return quantizedX == o.quantizedX && quantizedY == o.quantizedY; }
 };
 
@@ -170,17 +170,17 @@ struct DirectedEdge {
 
 static double parameterOnSegment(const Segment2D& seg, const Vertex2D& p, double epsilon)
 {
-    double dx = seg.end.x - seg.start.x;
-    double dy = seg.end.y - seg.start.y;
+    double dx = seg.end.getX() - seg.start.getX();
+    double dy = seg.end.getY() - seg.start.getY();
     double len2 = dx * dx + dy * dy;
     if (len2 <= epsilon * epsilon) return -1.0;
-    double t = ((p.x - seg.start.x) * dx + (p.y - seg.start.y) * dy) / len2;
+    double t = ((p.getX() - seg.start.getX()) * dx + (p.getY() - seg.start.getY()) * dy) / len2;
     if (t < -epsilon || t > 1.0 + epsilon) return -1.0;
     if (t < 0.0) t = 0.0;
     else if (t > 1.0) t = 1.0;
-    double projx = seg.start.x + t * dx;
-    double projy = seg.start.y + t * dy;
-    double dist2 = (p.x - projx) * (p.x - projx) + (p.y - projy) * (p.y - projy);
+    double projx = seg.start.getX() + t * dx;
+    double projy = seg.start.getY() + t * dy;
+    double dist2 = (p.getX() - projx) * (p.getX() - projx) + (p.getY() - projy) * (p.getY() - projy);
     if (dist2 > epsilon * epsilon) return -1.0;
     return t;
 }
@@ -260,8 +260,8 @@ static int chooseNextEdge(
         int idx = candidates.get(i);
         if (containsIndex(used, idx)) continue;
         const DirectedEdge& e = edges.get(idx);
-        double dx = e.end.x - e.start.x;
-        double dy = e.end.y - e.start.y;
+        double dx = e.end.getX() - e.start.getX();
+        double dy = e.end.getY() - e.start.getY();
         double cross = prevDx * dy - prevDy * dx;
         double dot = prevDx * dx + prevDy * dy;
         double angle = atan2(cross, dot);
@@ -283,8 +283,8 @@ static ArrayList<Vertex2D> traceLoop(
     const DirectedEdge& startEdge = edges.get(startEdgeIndex);
     Vertex2D start = startEdge.start;
     Vertex2D current = startEdge.end;
-    double prevDx = startEdge.end.x - startEdge.start.x;
-    double prevDy = startEdge.end.y - startEdge.start.y;
+    double prevDx = startEdge.end.getX() - startEdge.start.getX();
+    double prevDy = startEdge.end.getY() - startEdge.start.getY();
     int guard = ((int)(edges.size())) * 2 + 4;
 
     used.add(startEdgeIndex);
@@ -301,8 +301,8 @@ static ArrayList<Vertex2D> traceLoop(
         if (nextEdge < 0) break;
         used.add(nextEdge);
         const DirectedEdge& e = edges.get(nextEdge);
-        prevDx = e.end.x - e.start.x;
-        prevDy = e.end.y - e.start.y;
+        prevDx = e.end.getX() - e.start.getX();
+        prevDy = e.end.getY() - e.start.getY();
         current = e.end;
         if (!samePoint(current, start, epsilon)) {
             loop.add(copyVertex(current));
@@ -372,8 +372,8 @@ void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygon, double epsilon)
     ArrayList< ArrayList<Vertex2D> > canonicalContours;
 
     long i;
-    for (i = 0; i < polygon->loops.size(); ++i) {
-        _Polygon2DContour* contour = polygon->loops.get(i);
+    for (i = 0; i < polygon->getLoops().size(); ++i) {
+        _Polygon2DContour* contour = polygon->getLoops().get(i);
         ArrayList<Vertex2D> normalized = normalizeContour(contour, epsilon);
         if (normalized.size() < 3) continue;
 
@@ -389,19 +389,19 @@ void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygon, double epsilon)
 
     canonicalContours = weldInternalEdges(canonicalContours, epsilon);
 
-    for (i = 0; i < polygon->loops.size(); ++i) {
-        delete polygon->loops.get(i);
+    for (i = 0; i < polygon->getLoops().size(); ++i) {
+        delete polygon->getLoops().get(i);
     }
-    polygon->loops.clear();
+    polygon->getLoops().clear();
 
     for (i = 0; i < canonicalContours.size(); ++i) {
         polygon->nextLoop();
         const ArrayList<Vertex2D>& contour = canonicalContours.get(i);
         for (size_t j = 0; j < (size_t)contour.size(); ++j) {
             const Vertex2D& v = contour.get(j);
-            polygon->addVertex(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
+            polygon->addVertex(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
         }
     }
 
-    if (polygon->loops.size() == 0) polygon->nextLoop();
+    if (polygon->getLoops().size() == 0) polygon->nextLoop();
 }

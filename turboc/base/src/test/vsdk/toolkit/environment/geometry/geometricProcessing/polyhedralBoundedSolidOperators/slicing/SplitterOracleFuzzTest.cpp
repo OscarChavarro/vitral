@@ -107,7 +107,7 @@ TEST(SplitterOracleFuzzTest, given_corpusSolidsAndPlanesThroughVertices_when_spl
             int vertexCount = (int)base->getVerticesList().size();
             for ( k = 0; k < (lShape ? 52 : 12); k++ ) {
                 Vector3Dd p = base->getVerticesList().get(
-                    random.nextInt(vertexCount))->position;
+                    random.nextInt(vertexCount))->getPosition();
                 Vector3Dd n;
                 if ( k >= 12 ) {
                     n = reflexNormals.get(k - 12);

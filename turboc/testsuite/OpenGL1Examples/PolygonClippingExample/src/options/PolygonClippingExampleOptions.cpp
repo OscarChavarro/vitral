@@ -8,9 +8,9 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.h"
 
 const CommandLineChoice PolygonClippingExampleOptions::TESSELLATION_MODES[] = {
-    {"glu", (int)PolygonSurfaceTessellationMode::GLU, "GLU tessellator"},
-    {"monotone-decomposition", (int)PolygonSurfaceTessellationMode::MONOTONE_DECOMPOSITION,
-        "Decomposition in monotone polygons (VITRAL)"}
+    CommandLineChoice("glu", (int)PolygonSurfaceTessellationMode::GLU, "GLU tessellator"),
+    CommandLineChoice("monotone-decomposition", (int)PolygonSurfaceTessellationMode::MONOTONE_DECOMPOSITION,
+        "Decomposition in monotone polygons (VITRAL)")
 };
 
 const char *const PolygonClippingExampleOptions::DEFAULT_OUTPUT_FILE = "output.png";

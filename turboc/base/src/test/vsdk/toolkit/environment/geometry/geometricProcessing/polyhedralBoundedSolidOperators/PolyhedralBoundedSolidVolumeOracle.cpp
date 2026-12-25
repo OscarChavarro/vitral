@@ -225,16 +225,16 @@ double PolyhedralBoundedSolidVolumeOracle::solidVolume(
         BOOLEAN hasAnchor = FALSE;
         long j;
 
-        for ( j = 0; j < face->boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(j);
-            long n = loop->halfEdgesList.size();
+        for ( j = 0; j < face->getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(j);
+            long n = loop->getHalfEdgesList().size();
             long k;
 
             for ( k = 0; k < n; k++ ) {
                 Vector3Dd a =
-                    loop->halfEdgesList.get(k)->startingVertex->position;
-                Vector3Dd b = loop->halfEdgesList.get((k + 1) % n)
-                    ->startingVertex->position;
+                    loop->getHalfEdgesList().get(k)->getStartingVertex()->getPosition();
+                Vector3Dd b = loop->getHalfEdgesList().get((k + 1) % n)
+                    ->getStartingVertex()->getPosition();
                 if ( !hasAnchor ) {
                     anchor = a;
                     hasAnchor = TRUE;

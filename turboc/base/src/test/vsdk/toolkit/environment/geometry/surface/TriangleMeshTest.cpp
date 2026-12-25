@@ -66,8 +66,8 @@ TEST(TriangleMeshTest, AccelerationStructureIsPreparedCopiedAndReleased) {
 
     // Assert
     ASSERT_TRUE(acceleratedFound);
-    EXPECT_EQ(bruteHit.point, acceleratedHit.point);
-    EXPECT_EQ(bruteHit.normal, acceleratedHit.normal);
+    EXPECT_EQ(bruteHit.getPoint(), acceleratedHit.getPoint());
+    EXPECT_EQ(bruteHit.getNormal(), acceleratedHit.getNormal());
 
     // Action
     TriangleMesh copy(mesh);
@@ -130,12 +130,12 @@ TEST(TriangleMeshTest, OrderedCrossingsCarryFaceAndFirstHitDetails) {
     EXPECT_EQ(&mesh, events.geometries.get(0));
     ASSERT_EQ(RayFirstHitStatus::Hit, firstHit);
     EXPECT_DOUBLE_EQ(2, hit.getHitDistance());
-    EXPECT_DOUBLE_EQ(2, hit.point.z());
-    EXPECT_DOUBLE_EQ(1, hit.normal.z());
-    EXPECT_DOUBLE_EQ(0.25, hit.u);
-    EXPECT_DOUBLE_EQ(0.25, hit.v);
-    EXPECT_EQ(1, boundary.surfaceIndex);
-    EXPECT_EQ(&mesh, boundary.geometry);
+    EXPECT_DOUBLE_EQ(2, hit.getPoint().z());
+    EXPECT_DOUBLE_EQ(1, hit.getNormal().z());
+    EXPECT_DOUBLE_EQ(0.25, hit.getU());
+    EXPECT_DOUBLE_EQ(0.25, hit.getV());
+    EXPECT_EQ(1, boundary.getSurfaceIndex());
+    EXPECT_EQ(&mesh, boundary.getGeometry());
     EXPECT_EQ(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL | RayHit::DETAIL_UV,
         hit.getAvailableDetailMask());
 
@@ -145,28 +145,28 @@ TEST(TriangleMeshTest, OrderedCrossingsCarryFaceAndFirstHitDetails) {
     assigned = copied;
 
     // Assert
-    EXPECT_EQ(1, copied.surfaceIndex);
-    EXPECT_EQ(1, assigned.surfaceIndex);
+    EXPECT_EQ(1, copied.getSurfaceIndex());
+    EXPECT_EQ(1, assigned.getSurfaceIndex());
 
     // Action
     const RayFirstHitStatus::Value detailStatus = mesh.querySurfaceDetail(ray, boundary, &deferred);
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit, detailStatus);
-    EXPECT_DOUBLE_EQ(1, deferred.normal.z());
-    EXPECT_DOUBLE_EQ(0.25, deferred.u);
-    EXPECT_DOUBLE_EQ(0.25, deferred.v);
+    EXPECT_DOUBLE_EQ(1, deferred.getNormal().z());
+    EXPECT_DOUBLE_EQ(0.25, deferred.getU());
+    EXPECT_DOUBLE_EQ(0.25, deferred.getV());
 
     // Action
-    boundary.normalReversed = TRUE;
+    boundary.setNormalReversed(TRUE);
     const RayFirstHitStatus::Value reversedStatus = mesh.querySurfaceDetail(ray, boundary, &deferred);
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit, reversedStatus);
-    EXPECT_DOUBLE_EQ(-1, deferred.normal.z());
+    EXPECT_DOUBLE_EQ(-1, deferred.getNormal().z());
 
     // Action
-    boundary.surfaceIndex = 99;
+    boundary.setSurfaceIndex(99);
     const RayFirstHitStatus::Value invalidIndexStatus = mesh.querySurfaceDetail(ray, boundary, &deferred);
 
     // Assert
@@ -179,7 +179,7 @@ TEST(TriangleMeshTest, OrderedCrossingsCarryFaceAndFirstHitDetails) {
     // Assert
     EXPECT_EQ(RayFirstHitStatus::Miss, clippedStatus);
     EXPECT_FALSE(hit.hasHitDistance());
-    EXPECT_EQ(-1, boundary.surfaceIndex);
+    EXPECT_EQ(-1, boundary.getSurfaceIndex());
 }
 
 TEST(TriangleMeshTest, CoplanarityInvalidMeshAndEmptyAreExplicit) {
@@ -263,7 +263,7 @@ TEST(TriangleMeshTest, MathematicalCopyDoesNotBorrowOwnedAppearance) {
 
     // Assert
     EXPECT_EQ(RayFirstHitStatus::Hit, status);
-    EXPECT_EQ(copied, boundary.geometry);
+    EXPECT_EQ(copied, boundary.getGeometry());
     delete copied;
 }
 

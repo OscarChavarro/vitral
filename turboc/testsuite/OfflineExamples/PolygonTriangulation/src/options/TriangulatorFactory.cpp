@@ -8,13 +8,13 @@
 #include "options/TriangulatorFactory.h"
 
 const CommandLineChoice TriangulatorFactory::METHODS[] = {
-    {"monotone", 0, "Seidel's monotone decomposition"},
-    {"earclipping", 1, "Bridges to the holes, and then ear clipping"},
-    {"delaunay", 2, "Constrained Delaunay triangulation"},
-    {"conforming", 3, "Splits boundary edges until all triangles are Delaunay"},
-    {"gabriel", 4, "Splits boundary edges until their diametral circles are empty"},
-    {"refined", 5, "Splits boundary edges evenly, then Delaunay refinement"},
-    {"optimized", 6, "refined followed by Lloyd smoothing"}
+    CommandLineChoice("monotone", 0, "Seidel's monotone decomposition"),
+    CommandLineChoice("earclipping", 1, "Bridges to the holes, and then ear clipping"),
+    CommandLineChoice("delaunay", 2, "Constrained Delaunay triangulation"),
+    CommandLineChoice("conforming", 3, "Splits boundary edges until all triangles are Delaunay"),
+    CommandLineChoice("gabriel", 4, "Splits boundary edges until their diametral circles are empty"),
+    CommandLineChoice("refined", 5, "Splits boundary edges evenly, then Delaunay refinement"),
+    CommandLineChoice("optimized", 6, "refined followed by Lloyd smoothing")
 };
 
 const CommandLineChoice*

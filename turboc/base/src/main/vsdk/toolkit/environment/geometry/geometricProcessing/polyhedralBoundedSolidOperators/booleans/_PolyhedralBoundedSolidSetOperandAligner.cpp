@@ -107,7 +107,7 @@ BOOLEAN Aligner::align(PolyhedralBoundedSolid* solidA,
     for ( i = 0; i < solidB->getVerticesList().size(); i++ ) {
         _PolyhedralBoundedSolidVertex* vertex =
             solidB->getVerticesList().get(i);
-        vertex->position = vertex->position.add(displacement);
+        vertex->setPosition(vertex->getPosition().add(displacement));
     }
     outDisplacement = displacement;
     return TRUE;
@@ -117,12 +117,12 @@ BOOLEAN Aligner::align(PolyhedralBoundedSolid* solidA,
 BOOLEAN Aligner::firstVertex(_PolyhedralBoundedSolidFace* face,
     Vector3Dd& out)
 {
-    if ( face->boundariesList.size() < 1 ||
-         face->boundariesList.get(0)->boundaryStartHalfEdge == 0 ) {
+    if ( face->getBoundariesList().size() < 1 ||
+         face->getBoundariesList().get(0)->getBoundaryStartHalfEdge() == 0 ) {
         return FALSE;
     }
-    out = face->boundariesList.get(0)->boundaryStartHalfEdge
-        ->startingVertex->position;
+    out = face->getBoundariesList().get(0)->getBoundaryStartHalfEdge()
+        ->getStartingVertex()->getPosition();
     return TRUE;
 }
 

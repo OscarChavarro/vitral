@@ -86,7 +86,7 @@ BOOLEAN CameraControllerOrbiter::processKeyPressedEvent(const KeyEvent& keyEvent
 {
     double angleStep = angleStepForFov(camera->getFov());
 
-    switch ( keyEvent.keycode ) {
+    switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_UP:
         return orbitAroundPointOfInterest(0, -angleStep);
       case KeyEvent::KEY_DOWN:
@@ -128,7 +128,7 @@ BOOLEAN CameraControllerOrbiter::processKeyPressedEvent(const KeyEvent& keyEvent
         return FALSE;
 
       default:
-        return changeViewVolumeWithKey(camera, keyEvent.keycode);
+        return changeViewVolumeWithKey(camera, keyEvent.getKeycode());
     }
 }
 

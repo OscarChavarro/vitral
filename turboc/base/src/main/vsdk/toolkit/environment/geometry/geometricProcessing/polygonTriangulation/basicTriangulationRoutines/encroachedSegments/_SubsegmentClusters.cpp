@@ -33,7 +33,7 @@ _SubsegmentClusters::Cluster::
 indexOf(const VertexHandle v) const
 {
   for(long i = 0; i < members.size(); ++i) {
-    if(members.get(i).vertex == v)
+    if(members.get(i).getVertex() == v)
       return i;
   }
   return -1;
@@ -47,7 +47,7 @@ setReduced(const VertexHandle v, const BOOLEAN b)
   if(i < 0)
     members.add(Member(v, b));
   else
-    members.get(i).reduced = b;
+    members.get(i).setReduced(b);
 }
 
 BOOLEAN
@@ -55,7 +55,7 @@ _SubsegmentClusters::Cluster::
 areAllMembersReduced() const
 {
   for(long i = 0; i < members.size(); ++i) {
-    if(!members.get(i).reduced)
+    if(!members.get(i).isReduced())
       return FALSE;
   }
   return TRUE;
@@ -83,32 +83,31 @@ updateCluster(Cluster& c, long it, VertexHandle va,
 
   const long vbIndex = c.indexOf(vb);
   if(vbIndex >= 0)
-    c.members.remove(vbIndex);
+    c.getMembers().remove(vbIndex);
   c.setReduced(vm, reduction);
 
   if(!reduction) {
-    for(long i = 0; i < c.members.size(); ++i)
-      c.members.get(i).reduced = FALSE;
+    for(long i = 0; i < c.getMembers().size(); ++i)
+      c.getMembers().get(i).setReduced(FALSE);
   }
 
-  if(vb==c.smallestAngle.first)
-    c.smallestAngle.first = vm;
-  if(vb==c.smallestAngle.second)
-    c.smallestAngle.second = vm;
+  if(vb==c.getSmallestAngle().getFirst())
+    c.getSmallestAngle().setFirst(vm);
+  if(vb==c.getSmallestAngle().getSecond())
+    c.getSmallestAngle().setSecond(vm);
 
   double l = _PlanarConstructions::squaredDistance(va->point(),vm->point());
-  if(l<c.minimumSquaredLength)
-    c.minimumSquaredLength = l;
+  if(l<c.getMinimumSquaredLength())
+    c.setMinimumSquaredLength(l);
 
   if(!c.isReduced() && c.areAllMembersReduced())
-    c.reduced = TRUE;
+    c.setReduced(TRUE);
 
   // "Because all the subsegments in the cluster have the same length, r_min depends upon the
   // smallest angle in the subsegment cluster" (section [SHEW2000].6). It is half of the distance
   // between the ends of the two edges that form that angle.
   if(c.isReduced())
-    c.squaredRmin =
-        _PlanarConstructions::squaredDistance(c.smallestAngle.first->point(), c.smallestAngle.second->point()) / 4;
+    c.setSquaredRmin(_PlanarConstructions::squaredDistance(c.getSmallestAngle().getFirst()->point(), c.getSmallestAngle().getSecond()->point()) / 4);
   clusterMap.get(va).add(c);
 }
 
@@ -206,17 +205,16 @@ constructCluster(VertexHandle v,
                  const ConstrainedEdgeCirculator& end,
                  Cluster c)
 {
-  if(c.members.isEmpty())
+  if(c.getMembers().isEmpty())
     {
-      c.reduced = FALSE;
+      c.setReduced(FALSE);
       // c.squaredRmin is not initialized because
       // reduced=false!
-      c.minimumSquaredLength =
-        _PlanarConstructions::squaredDistance(v->point(), target(begin)->point());
+      c.setMinimumSquaredLength(_PlanarConstructions::squaredDistance(v->point(), target(begin)->point()));
       ConstrainedEdgeCirculator second(begin);
       ++second;
-      c.smallestAngle.first = target(begin);
-      c.smallestAngle.second = target(second);
+      c.getSmallestAngle().setFirst(target(begin));
+      c.getSmallestAngle().setSecond(target(second));
     }
 
   const BOOLEAN allEdgesInCluster = (begin == end); // tell if all incident edges
@@ -224,9 +222,9 @@ constructCluster(VertexHandle v,
   const Point& vp = v->point();
 
   double greatestCosine =
-    squaredCosineOfAngleTimes4(c.smallestAngle.first->point(),
+    squaredCosineOfAngleTimes4(c.getSmallestAngle().getFirst()->point(),
                                v->point(),
-                               c.smallestAngle.second->point());
+                               c.getSmallestAngle().getSecond()->point());
 
   BOOLEAN oneFullLoopIsNeeded = allEdgesInCluster;
 
@@ -238,8 +236,7 @@ constructCluster(VertexHandle v,
     c.setReduced(target(circ), FALSE);
     double l = _PlanarConstructions::squaredDistance(vp,
                                         target(circ)->point());
-    c.minimumSquaredLength =
-      c.minimumSquaredLength < l ? c.minimumSquaredLength : l;
+    c.setMinimumSquaredLength(c.getMinimumSquaredLength() < l ? c.getMinimumSquaredLength() : l);
 
     if(circ!=end || oneFullLoopIsNeeded)
     {
@@ -250,8 +247,8 @@ constructCluster(VertexHandle v,
       if(cosine>greatestCosine)
       {
         greatestCosine = cosine;
-        c.smallestAngle.first = target(circ);
-        c.smallestAngle.second = target(next);
+        c.getSmallestAngle().setFirst(target(circ));
+        c.getSmallestAngle().setSecond(target(next));
       }
     }
 

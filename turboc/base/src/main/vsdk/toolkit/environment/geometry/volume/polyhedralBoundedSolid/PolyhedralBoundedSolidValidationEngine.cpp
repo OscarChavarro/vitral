@@ -234,11 +234,11 @@ BOOLEAN PolyhedralBoundedSolidValidationEngine::areGeometricallyIdentical(
     long int n = a->getVerticesList().size();
     ArrayList<BOOLEAN> matched(Collections<BOOLEAN>::nCopies(n, FALSE));
     for ( i = 0; i < n; i++ ) {
-        Vector3Dd pa = a->getVerticesList().get(i)->position;
+        Vector3Dd pa = a->getVerticesList().get(i)->getPosition();
         BOOLEAN found = FALSE;
         for ( long int j = 0; j < n; j++ ) {
             if ( matched.get(j) ) continue;
-            Vector3Dd pb = b->getVerticesList().get(j)->position;
+            Vector3Dd pb = b->getVerticesList().get(j)->getPosition();
             if ( fabs(pa.x() - pb.x()) <= tolerance
                  && fabs(pa.y() - pb.y()) <= tolerance
                  && fabs(pa.z() - pb.z()) <= tolerance ) {

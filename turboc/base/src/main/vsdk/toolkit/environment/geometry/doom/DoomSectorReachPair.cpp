@@ -54,10 +54,10 @@ Vector2Dd DoomSectorReachPair::calculateSectorCenter(const DoomMap &map, const D
         {
             const Vector2Dd &a = polygon.get(i);
             const Vector2Dd &b = polygon.get((i + 1) % polygon.size());
-            const double cross = a.x * b.y - b.x * a.y;
+            const double cross = a.x() * b.y() - b.x() * a.y();
             area += cross;
-            x += (a.x + b.x) * cross;
-            y += (a.y + b.y) * cross;
+            x += (a.x() + b.x()) * cross;
+            y += (a.y() + b.y()) * cross;
         }
     }
     if (Math::abs(area) > 1.0e-9)
@@ -104,5 +104,5 @@ DoomMapVertexColumn DoomSectorReachPair::columnOf(long sector, const Vector2Dd &
     ArrayList<long> heights;
 
     heights.add(height);
-    return DoomMapVertexColumn(sector, Vector2Di(Math::round(center.x), Math::round(center.y)), heights);
+    return DoomMapVertexColumn(sector, Vector2Di(Math::round(center.x()), Math::round(center.y())), heights);
 }

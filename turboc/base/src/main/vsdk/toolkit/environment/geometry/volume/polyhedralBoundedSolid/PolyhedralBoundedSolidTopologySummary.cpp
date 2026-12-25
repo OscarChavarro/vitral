@@ -19,17 +19,17 @@
 
 static _PolyhedralBoundedSolidFace* faceOf(_PolyhedralBoundedSolidHalfEdge* halfEdge)
 {
-    if ( halfEdge == NULL || halfEdge->parentLoop == NULL ) {
+    if ( halfEdge == NULL || halfEdge->getParentLoop() == NULL ) {
         return NULL;
     }
-    return halfEdge->parentLoop->parentFace;
+    return halfEdge->getParentLoop()->getParentFace();
 }
 
 static void collectVertex(_PolyhedralBoundedSolidHalfEdge* halfEdge,
                    TreeSet<_PolyhedralBoundedSolidVertex*>& vertices)
 {
-    if ( halfEdge != NULL && halfEdge->startingVertex != NULL ) {
-        vertices.add(halfEdge->startingVertex);
+    if ( halfEdge != NULL && halfEdge->getStartingVertex() != NULL ) {
+        vertices.add(halfEdge->getStartingVertex());
     }
 }
 
@@ -38,12 +38,12 @@ static void collectFaceVertices(_PolyhedralBoundedSolidFace* face,
 {
     long i;
     long j;
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
+    for ( i = 0; i < face->getBoundariesList().size(); i++ ) {
         for ( j = 0;
-              j < face->boundariesList.get(i)->halfEdgesList.size();
+              j < face->getBoundariesList().get(i)->getHalfEdgesList().size();
               j++ ) {
             collectVertex(
-                face->boundariesList.get(i)->halfEdgesList.get(j),
+                face->getBoundariesList().get(i)->getHalfEdgesList().get(j),
                 vertices);
         }
     }
@@ -163,8 +163,8 @@ PolyhedralBoundedSolidTopologySummary::PolyhedralBoundedSolidTopologySummary(
     int invalidAdjacencies = 0;
     for ( i = 0; i < edgeCount; i++ ) {
         _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(i);
-        const int* leftIndex = faceIndexes.get(faceOf(edge->leftHalf));
-        const int* rightIndex = faceIndexes.get(faceOf(edge->rightHalf));
+        const int* leftIndex = faceIndexes.get(faceOf(edge->getLeftHalf()));
+        const int* rightIndex = faceIndexes.get(faceOf(edge->getRightHalf()));
         if ( leftIndex == NULL || rightIndex == NULL ) {
             invalidAdjacencies++;
             continue;
@@ -209,15 +209,15 @@ PolyhedralBoundedSolidTopologySummary::PolyhedralBoundedSolidTopologySummary(
         BOOLEAN closed = TRUE;
 
         for ( f = 0; f < faces.size(); f++ ) {
-            adjustedFaceTerm += 2 - (int)faces.get(f)->boundariesList.size();
+            adjustedFaceTerm += 2 - (int)faces.get(f)->getBoundariesList().size();
             collectFaceVertices(faces.get(f), shellVertices);
         }
         totalAdjustedFaceTerm += adjustedFaceTerm;
 
         for ( i = 0; i < (int)solid->getEdgesList().size(); i++ ) {
             _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(i);
-            _PolyhedralBoundedSolidFace* leftFace = faceOf(edge->leftHalf);
-            _PolyhedralBoundedSolidFace* rightFace = faceOf(edge->rightHalf);
+            _PolyhedralBoundedSolidFace* leftFace = faceOf(edge->getLeftHalf());
+            _PolyhedralBoundedSolidFace* rightFace = faceOf(edge->getRightHalf());
             BOOLEAN touchesShell = faceSet.contains(leftFace) ||
                 faceSet.contains(rightFace);
             if ( !touchesShell ) {
@@ -229,8 +229,8 @@ PolyhedralBoundedSolidTopologySummary::PolyhedralBoundedSolidTopologySummary(
                  !faceSet.contains(rightFace) ) {
                 closed = FALSE;
             }
-            collectVertex(edge->leftHalf, shellVertices);
-            collectVertex(edge->rightHalf, shellVertices);
+            collectVertex(edge->getLeftHalf(), shellVertices);
+            collectVertex(edge->getRightHalf(), shellVertices);
         }
 
         int chi = (int)shellVertices.size() - (int)shellEdges.size() +

@@ -92,7 +92,7 @@ public:
    * `_EncroachedSubsegmentsLevelBaseWithClusters`).
    */
   class Cluster {
-  public:
+  private:
     BOOLEAN reduced ; ///< Is the cluster reduced?
 
     /// the two vertices defining the smallest angle in the cluster.
@@ -106,18 +106,27 @@ public:
     double squaredRmin; // squaredRmin has no meaning if reduced=false
     double minimumSquaredLength; ///< Of the edges of the cluster.
 
+  public:
     /** Vertex of the cluster. */
     class Member {
-    public:
+    private:
       VertexHandle vertex;
       BOOLEAN reduced; ///< Has the corresponding segment already been split?
 
+    public:
       // Only used by ArrayList
       Member() : vertex(NULL), reduced(FALSE) {}
       Member(VertexHandle v, BOOLEAN b) : vertex(v), reduced(b) {}
+
+      const VertexHandle &getVertex() const { return vertex; }
+      void setVertex(const VertexHandle &value) { vertex = value; }
+      BOOLEAN isReduced() const { return reduced; }
+      void setReduced(BOOLEAN value) { reduced = value; }
     };
+  private:
     ArrayList<_SubsegmentClusters::Cluster::Member> members;
 
+  public:
     Cluster() : reduced(FALSE), squaredRmin(0), minimumSquaredLength(0) {}
 
     /** Position of `v` among the members, or -1 if it is not one of them. */
@@ -131,6 +140,16 @@ public:
     BOOLEAN isReduced() const {
       return reduced;
     }
+
+    void setReduced(BOOLEAN value) { reduced = value; }
+    const _HandlePair<_DelaunayMeshVertexBase2*, _DelaunayMeshVertexBase2*> &getSmallestAngle() const { return smallestAngle; }
+    _HandlePair<_DelaunayMeshVertexBase2*, _DelaunayMeshVertexBase2*> &getSmallestAngle() { return smallestAngle; }
+    double getSquaredRmin() const { return squaredRmin; }
+    void setSquaredRmin(double value) { squaredRmin = value; }
+    double getMinimumSquaredLength() const { return minimumSquaredLength; }
+    void setMinimumSquaredLength(double value) { minimumSquaredLength = value; }
+    const ArrayList<_SubsegmentClusters::Cluster::Member> &getMembers() const { return members; }
+    ArrayList<_SubsegmentClusters::Cluster::Member> &getMembers() { return members; }
   };
 private:
   /** \name Clusters associated types */
@@ -214,7 +233,7 @@ private:
 
   VertexHandle target(const EdgeCirculator& ec) const
   {
-    return ec->first->vertex(triangulation.ccw(ec->second));
+    return ec->getFirst()->vertex(triangulation.ccw(ec->getSecond()));
   }
 }; // end class Clusters
 

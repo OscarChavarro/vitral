@@ -263,8 +263,8 @@ class MemoryIncludeResolver : public MgfIncludeResolver {
     PersistenceElement *open(const String &name) {
         long i;
         for ( i = 0; i < files.size(); i++ ) {
-            if ( name.equals(files.get(i).name) ) {
-                const String &text = files.get(i).text;
+            if ( name.equals(files.get(i).getName()) ) {
+                const String &text = files.get(i).getText();
                 return FilePersistenceElement::ofBytes((const unsigned char *)(text.c_str()), text.length());
             }
         }
@@ -281,9 +281,9 @@ MgfReaderTestSupport::read(const ArrayList<MgfTestFile> &files) {
 MgfSceneRecord *
 MgfReaderTestSupport::read(const ArrayList<MgfTestFile> &files, const MgfReaderConfiguration &configuration) {
     MemoryIncludeResolver resolver(files);
-    PersistenceElement *scene = resolver.open(files.get(0).name);
+    PersistenceElement *scene = resolver.open(files.get(0).getName());
     MgfSceneRecord *record = new MgfSceneRecord();
-    MgfReader::read(scene, files.get(0).name, &resolver, configuration, record);
+    MgfReader::read(scene, files.get(0).getName(), &resolver, configuration, record);
     delete scene;
     return record;
 }

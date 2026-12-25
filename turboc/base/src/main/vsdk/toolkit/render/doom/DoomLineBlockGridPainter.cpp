@@ -126,8 +126,8 @@ void DoomLineBlockGridPainter::paintBlocks(Gizmo3DDrawList *out, const DoomLineB
         const Bounds2Di bounds = grid.getBlockBounds(blocks.get(i));
         const Vector2Dd minimum(bounds.getMinimum().x(), bounds.getMinimum().y());
         const Vector2Dd maximum(bounds.getMaximum().x(), bounds.getMaximum().y());
-        addQuadrilateral(&triangles, height, minimum, Vector2Dd(maximum.x, minimum.y), maximum,
-                         Vector2Dd(minimum.x, maximum.y));
+        addQuadrilateral(&triangles, height, minimum, Vector2Dd(maximum.x(), minimum.y()), maximum,
+                         Vector2Dd(minimum.x(), maximum.y()));
     }
     addAll(out, &triangles, CYAN, BLOCK_VEIL_OPACITY);
     for (i = 0; i < blocks.size(); i++)
@@ -514,18 +514,18 @@ void DoomLineBlockGridPainter::addFrame(ArrayList<Vector3Dd> *triangles, const B
 void DoomLineBlockGridPainter::addSquare(ArrayList<Vector3Dd> *triangles, const Vector2Dd &center, double half,
                                          double height)
 {
-    addQuadrilateral(triangles, height, Vector2Dd(center.x - half, center.y - half),
-                     Vector2Dd(center.x + half, center.y - half), Vector2Dd(center.x + half, center.y + half),
-                     Vector2Dd(center.x - half, center.y + half));
+    addQuadrilateral(triangles, height, Vector2Dd(center.x() - half, center.y() - half),
+                     Vector2Dd(center.x() + half, center.y() - half), Vector2Dd(center.x() + half, center.y() + half),
+                     Vector2Dd(center.x() - half, center.y() + half));
 }
 
 void DoomLineBlockGridPainter::addQuadrilateral(ArrayList<Vector3Dd> *triangles, double height, const Vector2Dd &a,
                                                 const Vector2Dd &b, const Vector2Dd &c, const Vector2Dd &d)
 {
-    triangles->add(Vector3Dd(a.x, a.y, height));
-    triangles->add(Vector3Dd(b.x, b.y, height));
-    triangles->add(Vector3Dd(c.x, c.y, height));
-    triangles->add(Vector3Dd(a.x, a.y, height));
-    triangles->add(Vector3Dd(c.x, c.y, height));
-    triangles->add(Vector3Dd(d.x, d.y, height));
+    triangles->add(Vector3Dd(a.x(), a.y(), height));
+    triangles->add(Vector3Dd(b.x(), b.y(), height));
+    triangles->add(Vector3Dd(c.x(), c.y(), height));
+    triangles->add(Vector3Dd(a.x(), a.y(), height));
+    triangles->add(Vector3Dd(c.x(), c.y(), height));
+    triangles->add(Vector3Dd(d.x(), d.y(), height));
 }

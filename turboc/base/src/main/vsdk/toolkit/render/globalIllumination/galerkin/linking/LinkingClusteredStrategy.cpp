@@ -31,11 +31,11 @@ LinkingClusteredStrategy::createInitialLinks(
     switch ( role ) {
         case RECEIVER:
             receiverElement = element;
-            sourceElement = galerkinState->topCluster;
+            sourceElement = galerkinState->getTopCluster();
             break;
         case SOURCE:
             sourceElement = element;
-            receiverElement = galerkinState->topCluster;
+            receiverElement = galerkinState->getTopCluster();
             break;
         default:
             Logger::reportMessage("LinkingClusteredStrategy", Logger::FATAL_ERROR, "createInitialLinkWithTopCluster", "Invalid role");
@@ -124,7 +124,7 @@ LinkingClusteredStrategy::createInitialLinks(
 
     // Store interactions with the source patch for the progressive radiosity method
     // and with the receiving patch for gathering methods
-    if ( galerkinState->galerkinIterationMethod == SOUTH_WELL ) {
+    if ( galerkinState->getGalerkinIterationMethod() == SOUTH_WELL ) {
         sourceElement->addInteraction(newLink);
     } else {
         receiverElement->addInteraction(newLink);

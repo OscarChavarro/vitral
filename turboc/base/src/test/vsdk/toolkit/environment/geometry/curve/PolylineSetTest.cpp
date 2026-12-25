@@ -63,10 +63,10 @@ TEST(PolylineSetTest, RaysHitTheCapsulesAroundTheSegments) {
 
     // Assert
     ASSERT_EQ(RayFirstHitStatus::Hit, status);
-    EXPECT_NEAR(2.9, boundary.t, TOLERANCE);
-    EXPECT_EQ(0, boundary.surfaceIndex);
-    EXPECT_EQ(&lines, boundary.geometry);
-    EXPECT_NEAR(0, hit.normal.subtract(Vector3Dd(0, 0, 1)).length(), TOLERANCE);
+    EXPECT_NEAR(2.9, boundary.getT(), TOLERANCE);
+    EXPECT_EQ(0, boundary.getSurfaceIndex());
+    EXPECT_EQ(&lines, boundary.getGeometry());
+    EXPECT_NEAR(0, hit.getNormal().subtract(Vector3Dd(0, 0, 1)).length(), TOLERANCE);
     EXPECT_EQ(2 + 4 + 1, lines.getSegmentCount());
 
     // Past the end of a segment its half sphere is hit; beyond the radius, nothing
@@ -77,8 +77,8 @@ TEST(PolylineSetTest, RaysHitTheCapsulesAroundTheSegments) {
     // The single point is a sphere, surface index 6
     EXPECT_EQ(RayFirstHitStatus::Hit, lines.queryFirstHit(Ray::fromAffine(Vector3Dd(9, 9, 0), Vector3Dd(0, 0, 1)),
         RayCrossingQuery(0, 100), NULL, &boundary));
-    EXPECT_NEAR(8.9, boundary.t, TOLERANCE);
-    EXPECT_EQ(6, boundary.surfaceIndex);
+    EXPECT_NEAR(8.9, boundary.getT(), TOLERANCE);
+    EXPECT_EQ(6, boundary.getSurfaceIndex());
 }
 
 TEST(PolylineSetTest, CrossingsAreTheBoundariesOfTheUnion) {
@@ -100,7 +100,7 @@ TEST(PolylineSetTest, CrossingsAreTheBoundariesOfTheUnion) {
     EXPECT_EQ(0, crossings.surfaceIndices.get(0));
     ASSERT_EQ(RayFirstHitStatus::Hit, lines.querySurfaceDetail(Ray::fromAffine(Vector3Dd(-1, 0, 0), Vector3Dd(1, 0, 0)),
         RayBoundary(3.1, &lines, FALSE, crossings.surfaceIndices.get(1)), &detail));
-    EXPECT_NEAR(0, detail.normal.subtract(Vector3Dd(1, 0, 0)).length(), TOLERANCE);
+    EXPECT_NEAR(0, detail.getNormal().subtract(Vector3Dd(1, 0, 0)).length(), TOLERANCE);
 }
 
 TEST(PolylineSetTest, BoundsIncludeThePickRadius) {
@@ -189,7 +189,7 @@ TEST(PolylineSetTest, FacesWithAreaStillNeedAPlaneWhenFacesWithoutAreaAreAccepte
     ASSERT_NE(NULL, solid);
     ASSERT_NE(NULL, bent);
     _PolyhedralBoundedSolidVertex* corner = bent->getVerticesList().get(0);
-    corner->position = corner->position.add(Vector3Dd(0.25, 0.25, 0.25));
+    corner->setPosition(corner->getPosition().add(Vector3Dd(0.25, 0.25, 0.25)));
 
     // Action and assert: the flag changes nothing for faces with area
     EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, TRUE));

@@ -19,8 +19,8 @@ deleteMesh(Md2Mesh *mesh)
     if ( mesh == NULL ) {
         return;
     }
-    for ( i = 0; i < mesh->skins.size(); i++ ) {
-        delete mesh->skins.get(i);
+    for ( i = 0; i < mesh->getSkins().size(); i++ ) {
+        delete mesh->getSkins().get(i);
     }
     delete mesh;
 }

@@ -21,7 +21,7 @@ int PianoTypingKeys::findSemitone(const KeyEvent &e)
 {
     const String lower(LOWER_OCTAVE);
     const String upper(UPPER_OCTAVE);
-    const char letter = letterOf(e.keycode);
+    const char letter = letterOf(e.getKeycode());
 
     if (letter == ' ')
     {

@@ -64,30 +64,30 @@ PolyhedralBoundedSolidRepair::remakeEmanatingHalfEdgeReferences(
 
     for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
         _PolyhedralBoundedSolidVertex* v = solid->getVerticesList().get(i);
-        _PolyhedralBoundedSolidHalfEdge* he = v->emanatingHalfEdge;
-        if ( he == NULL || he->startingVertex != v ||
-             he->parentLoop == NULL ||
-             !he->parentLoop->halfEdgesList.contains(he) ) {
+        _PolyhedralBoundedSolidHalfEdge* he = v->getEmanatingHalfEdge();
+        if ( he == NULL || he->getStartingVertex() != v ||
+             he->getParentLoop() == NULL ||
+             !he->getParentLoop()->getHalfEdgesList().contains(he) ) {
             relinked++;
         }
-        v->emanatingHalfEdge = NULL;
+        v->setEmanatingHalfEdge(NULL);
     }
 
     for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        for ( j = 0; j < face->boundariesList.size(); j++ ) {
+        for ( j = 0; j < face->getBoundariesList().size(); j++ ) {
             _PolyhedralBoundedSolidLoop* loop;
             _PolyhedralBoundedSolidHalfEdge* he;
             _PolyhedralBoundedSolidHalfEdge* heStart;
 
-            loop = face->boundariesList.get(j);
-            he = loop->boundaryStartHalfEdge;
+            loop = face->getBoundariesList().get(j);
+            he = loop->getBoundaryStartHalfEdge();
             if ( he == NULL ) {
                 continue;
             }
             heStart = he;
             do {
-                he->startingVertex->emanatingHalfEdge = he;
+                he->getStartingVertex()->setEmanatingHalfEdge(he);
                 he = he->next();
                 if ( he == NULL ) {
                     break;
@@ -97,7 +97,7 @@ PolyhedralBoundedSolidRepair::remakeEmanatingHalfEdgeReferences(
     }
 
     for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
-        if ( solid->getVerticesList().get(i)->emanatingHalfEdge == NULL ) {
+        if ( solid->getVerticesList().get(i)->getEmanatingHalfEdge() == NULL ) {
             solid->getVerticesList().remove(i);
             relinked--;
             removed++;

@@ -112,15 +112,15 @@ TEST(CommandLineHelpFormatterTest, ConfigurationReadsBackToTheSameValues) {
     EXPECT_EQ(againResult.getStatus(), CommandLineParseResult::OK);
     EXPECT_EQ(again.general.gamma.getValue(), 0.30000000000000004);
     EXPECT_EQ(again.general.seed.getValue(), -3L);
-    EXPECT_EQ(again.general.whitePoint.getValue().y, 0.2);
+    EXPECT_EQ(again.general.whitePoint.getValue().y(), 0.2);
     EXPECT_EQ(again.general.method.getValue(), 1);
     EXPECT_EQ(again.pathTracing.samplesPerPixel.getValue(), 16);
 }
 
 
 const CommandLineChoice LONG_CHOICES[] = {
-    {"short", 0, "A choice with a description that does not fit in the line of the help, so it is wrapped"},
-    {"a-longer-name", 1, "Fits"}
+    CommandLineChoice("short", 0, "A choice with a description that does not fit in the line of the help, so it is wrapped"),
+    CommandLineChoice("a-longer-name", 1, "Fits")
 };
 
 class LongChoiceOptions : public CommandLineOptionGroup {
@@ -159,8 +159,8 @@ TEST(CommandLineHelpFormatterTest, ChoiceDescriptionsAreWrapped) {
 
 
 const CommandLineChoice VERY_LONG_CHOICES[] = {
-    {"a-name-so-long-that-its-description-would-not-fit", 0, "Described under its name, wrapped at the width of the help like any other text"},
-    {"short", 1, ""}
+    CommandLineChoice("a-name-so-long-that-its-description-would-not-fit", 0, "Described under its name, wrapped at the width of the help like any other text"),
+    CommandLineChoice("short", 1, "")
 };
 
 class VeryLongChoiceOptions : public CommandLineOptionGroup {
@@ -200,8 +200,8 @@ TEST(CommandLineHelpFormatterTest, ChoiceDescriptionsGoUnderVeryLongNames) {
 
 
 const CommandLineChoice REQUIRED_CHOICES[] = {
-    {"one", 0, ""},
-    {"two", 1, ""}
+    CommandLineChoice("one", 0, ""),
+    CommandLineChoice("two", 1, "")
 };
 
 class RequiredHelpOptions : public CommandLineOptionGroup {

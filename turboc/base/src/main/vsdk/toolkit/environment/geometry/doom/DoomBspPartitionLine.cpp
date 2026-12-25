@@ -28,8 +28,8 @@ DoomBspPartitionLine *DoomBspPartitionLine::clip(const DoomBspNode &node, const 
                          Math::hypot((double)(maximum.x() - minimum.x()), (double)(maximum.y() - minimum.y())) + 1.0;
 
     PolygonVertex ends[2];
-    ends[0] = vertexAt(origin.x() - reach * unit.x, origin.y() - reach * unit.y);
-    ends[1] = vertexAt(origin.x() + reach * unit.x, origin.y() + reach * unit.y);
+    ends[0] = vertexAt(origin.x() - reach * unit.x(), origin.y() - reach * unit.y());
+    ends[1] = vertexAt(origin.x() + reach * unit.x(), origin.y() + reach * unit.y());
     HomogeneousHalfSpace sides[4];
     sides[0] = HomogeneousHalfSpace(-1.0, 0.0, 0.0, (double)minimum.x());
     sides[1] = HomogeneousHalfSpace(1.0, 0.0, 0.0, (double)-maximum.x());
@@ -49,7 +49,7 @@ DoomBspPartitionLine *DoomBspPartitionLine::clip(const DoomBspNode &node, const 
     {
         const PolygonVertex &vertex = clipped.getVertex(i);
         const Vector2Dd point(vertex.getSx() / vertex.getSw(), vertex.getSy() / vertex.getSw());
-        const double distance = (point.x - origin.x()) * unit.x + (point.y - origin.y()) * unit.y;
+        const double distance = (point.x() - origin.x()) * unit.x() + (point.y() - origin.y()) * unit.y();
         if (i == 0 || distance < firstDistance)
         {
             firstDistance = distance;

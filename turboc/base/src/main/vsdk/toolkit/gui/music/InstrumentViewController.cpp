@@ -296,7 +296,7 @@ BOOLEAN InstrumentViewController::processMouseWheelEvent(const MouseEvent &e)
 
 BOOLEAN InstrumentViewController::processKeyPressedEvent(const KeyEvent &e)
 {
-    switch (e.keycode)
+    switch (e.getKeycode())
     {
     case KeyEvent::KEY_LEFT:
         view.moveTypingOctave(-1);

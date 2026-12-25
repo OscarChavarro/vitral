@@ -38,14 +38,14 @@ void
 _EncroachedSubsegmentsLevelVisitor::
 beforeConflicts(const Edge& e, const Point&)
 {
-  const FaceHandle fh = e.first;
-  const int edgeIndex = e.second;
+  const FaceHandle fh = e.getFirst();
+  const int edgeIndex = e.getSecond();
 
   _EncroachedSubsegmentsLevelBase::SplitSubsegment subsegment;
-  subsegment.startVertex = fh->vertex(_TriangulationCwCcw2::cw (edgeIndex));
-  subsegment.endVertex = fh->vertex(_TriangulationCwCcw2::ccw(edgeIndex));
-  subsegment.isRightInDomain = fh->isInDomain();
-  subsegment.isLeftInDomain = fh->neighbor(edgeIndex)->isInDomain();
+  subsegment.setStartVertex(fh->vertex(_TriangulationCwCcw2::cw (edgeIndex)));
+  subsegment.setEndVertex(fh->vertex(_TriangulationCwCcw2::ccw(edgeIndex)));
+  subsegment.setRightInDomain(fh->isInDomain());
+  subsegment.setLeftInDomain(fh->neighbor(edgeIndex)->isInDomain());
   edgesMesher.setSplitSubsegment(subsegment);
 }
 
@@ -55,8 +55,8 @@ beforeInsertion(const Edge&, const Point& p, Zone& z)
 {
   const FaceHandle noFace = NULL;
   facesMesher.beforeInsertionImpl(noFace, p, z);
-  if(z.locateType == _Triangulation2::VERTEX) {
-    zoneFaces = z.faces;
+  if(z.getLocateType() == _Triangulation2::VERTEX) {
+    zoneFaces = z.getFaces();
   } else {
     zoneFaces.clear();
   }
@@ -74,7 +74,7 @@ afterInsertion(const VertexHandle& v)
   // a matching function for isEdge
   FaceHandle fh = NULL;
 
-  tr.isEdge(subsegment.startVertex, v, fh, dummy);
+  tr.isEdge(subsegment.getStartVertex(), v, fh, dummy);
   // set fh to the face at the right of [va,v]
 
   _TriangulationDsFaceCirculator2 fc = tr.incidentFaces(v, fh), fcbegin(fc);
@@ -82,13 +82,13 @@ afterInsertion(const VertexHandle& v)
   // [va,v]
   do {
     if( !tr.isInfinite(fc) )
-      fc->setInDomain(subsegment.isRightInDomain);
+      fc->setInDomain(subsegment.isRightInDomain());
     ++fc;
-  } while ( fc->vertex(tr.ccw(fc->index(v))) != subsegment.endVertex );
+  } while ( fc->vertex(tr.ccw(fc->index(v))) != subsegment.getEndVertex() );
   // we are now at the left of [va,vb]
   do {
     if( !tr.isInfinite(fc) )
-      fc->setInDomain(subsegment.isLeftInDomain);
+      fc->setInDomain(subsegment.isLeftInDomain());
     ++fc;
   } while ( fc != fcbegin );
 

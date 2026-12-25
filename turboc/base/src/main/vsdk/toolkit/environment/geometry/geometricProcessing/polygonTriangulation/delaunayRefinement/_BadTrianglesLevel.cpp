@@ -55,14 +55,18 @@ conflictsZoneImpl(const Point& p, const FaceHandle& fh)
 {
   Zone zone;
 
-  zone.locatedFace = triangulationRefImpl().locate(p, zone.locateType, zone.locatedIndex, fh);
+  _Triangulation2::LocateType locateType = _Triangulation2::FACE;
+  int locatedIndex = 0;
+  zone.setLocatedFace(triangulationRefImpl().locate(p, locateType, locatedIndex, fh));
+  zone.setLocateType(locateType);
+  zone.setLocatedIndex(locatedIndex);
 
-  zone.parentFace = fh;
+  zone.setParentFace(fh);
 
   triangulationRefImpl().
     getConflictsAndBoundary(p,
-                            zone.faces,
-                            zone.boundaryEdges,
+                            zone.getFaces(),
+                            zone.getBoundaryEdges(),
                             fh
                             );
   return zone;
@@ -84,12 +88,12 @@ beforeInsertionImpl(const FaceHandle&, const Point&,
                     Zone& zone)
 {
   /** @todo Perhaps this function is useless. */
-  for(long i = 0; i < zone.faces.size(); ++i)
+  for(long i = 0; i < zone.getFaces().size(); ++i)
     {
-      const FaceHandle fh = zone.faces.get(i);
+      const FaceHandle fh = zone.getFaces().get(i);
       if(fh->isInDomain() )
         removeBadTriangle(fh);
-      if(zone.locateType != _Triangulation2::VERTEX) {
+      if(zone.getLocateType() != _Triangulation2::VERTEX) {
         fh->setInDomain(FALSE);
       }
     }
@@ -99,10 +103,10 @@ _BadTrianglesLevelBase::VertexHandle
 _BadTrianglesLevelBase::
 insertImpl(const Point& p, Zone& zone)
 {
-  if( zone.locateType == _Triangulation2::VERTEX )
-    return zone.locatedFace->vertex(zone.locatedIndex);
+  if( zone.getLocateType() == _Triangulation2::VERTEX )
+    return zone.getLocatedFace()->vertex(zone.getLocatedIndex());
   VertexHandle v = triangulationRefImpl().
-    starHole(p, zone.boundaryEdges, zone.faces);
+    starHole(p, zone.getBoundaryEdges(), zone.getFaces());
   return v;
 }
 

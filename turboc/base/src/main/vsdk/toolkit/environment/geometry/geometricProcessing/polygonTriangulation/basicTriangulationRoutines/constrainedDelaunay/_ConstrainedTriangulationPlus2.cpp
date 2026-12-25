@@ -126,8 +126,8 @@ insertSubconstraint(VertexHandle vaa,
 
   while(! stack.isEmpty()){
     const VertexPair constraint = stack.pop();
-    vaa = constraint.first;
-    vbb = constraint.second;
+    vaa = constraint.getFirst();
+    vbb = constraint.getSecond();
     VertexHandle vi = NULL;
 
     FaceHandle fr = NULL;

@@ -259,25 +259,25 @@ public:
     {
         long i;
 
-        if ( e.operation == PERSISTENCE_OP_READ ) {
-            reads[e.dataType]++;
+        if ( e.getOperation() == PERSISTENCE_OP_READ ) {
+            reads[e.getDataType()]++;
         }
-        else if ( e.operation == PERSISTENCE_OP_LABEL_START ) {
-            for ( i = 0; i < labelNames.size() && !labelNames.get(i).equals(e.labelName); i++ ) {
+        else if ( e.getOperation() == PERSISTENCE_OP_LABEL_START ) {
+            for ( i = 0; i < labelNames.size() && !labelNames.get(i).equals(e.getLabelName()); i++ ) {
             }
             if ( i == labelNames.size() ) {
-                labelNames.add(e.labelName);
+                labelNames.add(e.getLabelName());
                 labelCounts.add(0L);
             }
             labelCounts.get(i)++;
         }
-        else if ( e.operation == PERSISTENCE_OP_SEEK ) {
+        else if ( e.getOperation() == PERSISTENCE_OP_SEEK ) {
             seeks++;
         }
-        else if ( e.operation == PERSISTENCE_OP_SKIP ) {
+        else if ( e.getOperation() == PERSISTENCE_OP_SKIP ) {
             skips++;
         }
-        if ( e.hasError ) {
+        if ( e.hasError() ) {
             errors++;
         }
         last = e;
@@ -310,18 +310,18 @@ public:
         int depth;
         int i;
 
-        if ( e.operation != PERSISTENCE_OP_LABEL_START ) {
+        if ( e.getOperation() != PERSISTENCE_OP_LABEL_START ) {
             return;
         }
-        depth = e.parentLabelId < 0 ? 0 : depths.get(e.parentLabelId) + 1;
-        while ( depths.size() <= e.labelId ) {
+        depth = e.getParentLabelId() < 0 ? 0 : depths.get(e.getParentLabelId()) + 1;
+        while ( depths.size() <= e.getLabelId() ) {
             depths.add(0);
         }
-        depths.get(e.labelId) = depth;
+        depths.get(e.getLabelId()) = depth;
         for ( i = 0; i < depth; i++ ) {
             text += "  ";
         }
-        text += e.labelName + ":" + e.labelType + "@" + String::valueOf(e.offset);
+        text += e.getLabelName() + ":" + e.getLabelType() + "@" + String::valueOf(e.getOffset());
         labels.add(text);
     }
 };
@@ -341,16 +341,16 @@ TEST(Md2PersistenceTest, given_sampleModel_when_reading_then_hasItsFramesAndComm
 
     // Assert
     ASSERT_TRUE(read);
-    EXPECT_EQ(365L, mesh.numVertices);
-    EXPECT_EQ(2L * 307, mesh.texCoords.size());
-    EXPECT_EQ(2L * 634, mesh.triangles.size());
-    EXPECT_EQ(198L, mesh.frameVertices.size());
-    EXPECT_EQ(198L, mesh.frameNames.size());
-    EXPECT_EQ(32L, mesh.glCmdVertIndexStrip.size());
-    EXPECT_EQ(208L, mesh.glCmdTexCoordsFan.size());
-    ASSERT_EQ(1L, mesh.skins.size());
-    EXPECT_TRUE(mesh.skins.get(0) != NULL);
-    delete mesh.skins.get(0);
+    EXPECT_EQ(365L, mesh.getNumVertices());
+    EXPECT_EQ(2L * 307, mesh.getTexCoords().size());
+    EXPECT_EQ(2L * 634, mesh.getTriangles().size());
+    EXPECT_EQ(198L, mesh.getFrameVertices().size());
+    EXPECT_EQ(198L, mesh.getFrameNames().size());
+    EXPECT_EQ(32L, mesh.getGlCmdVertIndexStrip().size());
+    EXPECT_EQ(208L, mesh.getGlCmdTexCoordsFan().size());
+    ASSERT_EQ(1L, mesh.getSkins().size());
+    EXPECT_TRUE(mesh.getSkins().get(0) != NULL);
+    delete mesh.getSkins().get(0);
 }
 
 TEST(Md2PersistenceTest, given_sampleModel_when_readingMonitored_then_reportsEachFieldOnce)
@@ -373,8 +373,8 @@ TEST(Md2PersistenceTest, given_sampleModel_when_readingMonitored_then_reportsEac
     delete file;
 
     // Assert
-    long commands = mesh.glCmdVertIndexStrip.size() + mesh.glCmdVertIndexFan.size();
-    long commandVertices = verticesOf(mesh.glCmdVertIndexStrip) + verticesOf(mesh.glCmdVertIndexFan);
+    long commands = mesh.getGlCmdVertIndexStrip().size() + mesh.getGlCmdVertIndexFan().size();
+    long commandVertices = verticesOf(mesh.getGlCmdVertIndexStrip()) + verticesOf(mesh.getGlCmdVertIndexFan());
     int type;
     EXPECT_TRUE(read);
     EXPECT_EQ(3583L, commands + 3 * commandVertices + 1);
@@ -412,8 +412,8 @@ TEST(Md2PersistenceTest, given_sampleModel_when_readingMonitored_then_reportsEac
     EXPECT_EQ(6L, events.seeks);
     EXPECT_EQ(0L, events.skips);
     EXPECT_EQ(0L, events.errors);
-    EXPECT_TRUE(events.last.operation == PERSISTENCE_OP_CLOSE);
-    EXPECT_EQ(320236L, events.last.offset);
+    EXPECT_TRUE(events.last.getOperation() == PERSISTENCE_OP_CLOSE);
+    EXPECT_EQ(320236L, events.last.getOffset());
 }
 
 TEST(Md2PersistenceTest, given_smallModel_when_readingMonitored_then_labelsNestEachPart)
@@ -479,36 +479,36 @@ TEST(Md2PersistenceTest, given_smallModel_when_reading_then_decodesEachPart)
 
     // Assert
     ASSERT_TRUE(read);
-    ASSERT_EQ(1L, mesh.skinNames.size());
-    EXPECT_STREQ("models/skin.pcx", mesh.skinNames.get(0).c_str());
-    ASSERT_EQ(4L, mesh.texCoords.size());
-    EXPECT_TRUE(mesh.texCoords.get(0) == -0.25f && mesh.texCoords.get(1) == 0.5f &&
-                mesh.texCoords.get(2) == 1 && mesh.texCoords.get(3) == 2);
-    ASSERT_EQ(2L, mesh.triangles.size());
+    ASSERT_EQ(1L, mesh.getSkinNames().size());
+    EXPECT_STREQ("models/skin.pcx", mesh.getSkinNames().get(0).c_str());
+    ASSERT_EQ(4L, mesh.getTexCoords().size());
+    EXPECT_TRUE(mesh.getTexCoords().get(0) == -0.25f && mesh.getTexCoords().get(1) == 0.5f &&
+                mesh.getTexCoords().get(2) == 1 && mesh.getTexCoords().get(3) == 2);
+    ASSERT_EQ(2L, mesh.getTriangles().size());
     // 65535 keeps its 16 bits in the 16 bit int of Turbo C++
-    EXPECT_TRUE(sameInts(mesh.triangles.get(0), 0, 1, (int)65535L));
-    EXPECT_EQ(65535U, (unsigned int)mesh.triangles.get(0).get(2));
-    EXPECT_TRUE(sameInts(mesh.triangles.get(1), 1, 0, 1));
-    ASSERT_EQ(1L, mesh.frameNames.size());
-    EXPECT_STREQ("stand01", mesh.frameNames.get(0).c_str());
-    ASSERT_EQ(6L, mesh.frameVertices.get(0).size());
+    EXPECT_TRUE(sameInts(mesh.getTriangles().get(0), 0, 1, (int)65535L));
+    EXPECT_EQ(65535U, (unsigned int)mesh.getTriangles().get(0).get(2));
+    EXPECT_TRUE(sameInts(mesh.getTriangles().get(1), 1, 0, 1));
+    ASSERT_EQ(1L, mesh.getFrameNames().size());
+    EXPECT_STREQ("stand01", mesh.getFrameNames().get(0).c_str());
+    ASSERT_EQ(6L, mesh.getFrameVertices().get(0).size());
     for ( i = 0; i < 6; i++ ) {
-        EXPECT_TRUE(mesh.frameVertices.get(0).get(i) == frameVertices[i]);
+        EXPECT_TRUE(mesh.getFrameVertices().get(0).get(i) == frameVertices[i]);
     }
-    ASSERT_EQ(2L, mesh.frameNormalIndices.get(0).size());
-    EXPECT_EQ(7, mesh.frameNormalIndices.get(0).get(0));
-    EXPECT_EQ(161, mesh.frameNormalIndices.get(0).get(1));
-    ASSERT_EQ(4L, mesh.glCmdTexCoordsStrip.get(0).size());
+    ASSERT_EQ(2L, mesh.getFrameNormalIndices().get(0).size());
+    EXPECT_EQ(7, mesh.getFrameNormalIndices().get(0).get(0));
+    EXPECT_EQ(161, mesh.getFrameNormalIndices().get(0).get(1));
+    ASSERT_EQ(4L, mesh.getGlCmdTexCoordsStrip().get(0).size());
     for ( i = 0; i < 4; i++ ) {
-        EXPECT_TRUE(mesh.glCmdTexCoordsStrip.get(0).get(i) == stripTexCoords[i]);
+        EXPECT_TRUE(mesh.getGlCmdTexCoordsStrip().get(0).get(i) == stripTexCoords[i]);
     }
-    ASSERT_EQ(2L, mesh.glCmdVertIndexStrip.get(0).size());
-    EXPECT_EQ(0, mesh.glCmdVertIndexStrip.get(0).get(0));
-    EXPECT_EQ(1, mesh.glCmdVertIndexStrip.get(0).get(1));
-    ASSERT_EQ(1L, mesh.glCmdVertIndexFan.get(0).size());
-    EXPECT_EQ(1, mesh.glCmdVertIndexFan.get(0).get(0));
-    ASSERT_EQ(1L, mesh.skins.size());
-    EXPECT_TRUE(mesh.skins.get(0) == NULL);
+    ASSERT_EQ(2L, mesh.getGlCmdVertIndexStrip().get(0).size());
+    EXPECT_EQ(0, mesh.getGlCmdVertIndexStrip().get(0).get(0));
+    EXPECT_EQ(1, mesh.getGlCmdVertIndexStrip().get(0).get(1));
+    ASSERT_EQ(1L, mesh.getGlCmdVertIndexFan().get(0).size());
+    EXPECT_EQ(1, mesh.getGlCmdVertIndexFan().get(0).get(0));
+    ASSERT_EQ(1L, mesh.getSkins().size());
+    EXPECT_TRUE(mesh.getSkins().get(0) == NULL);
 }
 
 TEST(Md2PersistenceTest, given_modelWithoutSkins_when_readingAMissingTexture_then_usesATestPattern)
@@ -524,11 +524,11 @@ TEST(Md2PersistenceTest, given_modelWithoutSkins_when_readingAMissingTexture_the
 
     // Assert
     ASSERT_TRUE(read);
-    EXPECT_EQ(0L, mesh.skinNames.size());
-    ASSERT_EQ(1L, mesh.skins.size());
-    ASSERT_TRUE(mesh.skins.get(0) != NULL);
-    EXPECT_EQ(64, mesh.skins.get(0)->getXSize());
-    delete mesh.skins.get(0);
+    EXPECT_EQ(0L, mesh.getSkinNames().size());
+    ASSERT_EQ(1L, mesh.getSkins().size());
+    ASSERT_TRUE(mesh.getSkins().get(0) != NULL);
+    EXPECT_EQ(64, mesh.getSkins().get(0)->getXSize());
+    delete mesh.getSkins().get(0);
 }
 
 TEST(Md2PersistenceTest, given_otherFiles_when_reading_then_answersFalse)
@@ -598,12 +598,12 @@ TEST(Md2PersistenceTest, given_aFanThenAStrip_when_read_then_theOrderOfTheComman
 
     // Assert
     EXPECT_TRUE(read);
-    ASSERT_EQ(2L, mesh.glCmdIsStrip.size());
-    EXPECT_FALSE(mesh.glCmdIsStrip.get(0));
-    EXPECT_TRUE(mesh.glCmdIsStrip.get(1));
-    EXPECT_EQ(1L, mesh.glCmdVertIndexFan.size());
-    ASSERT_EQ(1L, mesh.glCmdVertIndexStrip.size());
-    EXPECT_TRUE(sameInts(mesh.glCmdVertIndexStrip.get(0), 0, 1, 2));
+    ASSERT_EQ(2L, mesh.getGlCmdIsStrip().size());
+    EXPECT_FALSE(mesh.getGlCmdIsStrip().get(0));
+    EXPECT_TRUE(mesh.getGlCmdIsStrip().get(1));
+    EXPECT_EQ(1L, mesh.getGlCmdVertIndexFan().size());
+    ASSERT_EQ(1L, mesh.getGlCmdVertIndexStrip().size());
+    EXPECT_TRUE(sameInts(mesh.getGlCmdVertIndexStrip().get(0), 0, 1, 2));
 }
 
 VITRAL_TEST_MAIN()

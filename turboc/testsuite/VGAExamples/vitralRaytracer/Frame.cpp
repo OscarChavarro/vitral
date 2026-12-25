@@ -23,12 +23,12 @@ Frame::render(const SceneList *scenes, int width, int height, int text, int para
         snprintf(error, errorSize, "not enough memory for a %dx%d image", width, height);
         return 0;
     }
-    if (palette->count == 256) {
-        vga_setpalvec(0, 256, (int *)palette->rgb);
+    if (palette->getCount() == 256) {
+        vga_setpalvec(0, 256, (int *)palette->getRgb());
     }
     char path[SceneList::PATH_SIZE];
     scenes->path(path);
-    ScreenProgress progress(width, height, (int)palette->count - 1, text);
+    ScreenProgress progress(width, height, (int)palette->getCount() - 1, text);
     valid = RaytracerRenderer::render(path, width, height, parallel, rgb, &progress, seconds, error, errorSize);
     return valid;
 }

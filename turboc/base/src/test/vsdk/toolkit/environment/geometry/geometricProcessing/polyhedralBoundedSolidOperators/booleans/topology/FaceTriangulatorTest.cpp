@@ -28,10 +28,10 @@ static PolyhedralBoundedSolid* withBentTop(const CellSolid& cells)
 
     for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
         _PolyhedralBoundedSolidVertex* v = solid->getVerticesList().get(i);
-        Vector3Dd p = v->position;
+        Vector3Dd p = v->getPosition();
         if ( p.z() > 0.5 ) {
-            v->position = Vector3Dd(p.x(), p.y(),
-                p.z() + 0.01 * p.x() * p.y());
+            v->setPosition(Vector3Dd(p.x(), p.y(),
+                p.z() + 0.01 * p.x() * p.y()));
         }
     }
     return solid;
@@ -60,13 +60,13 @@ static double areaOfTriangles(PolyhedralBoundedSolid* solid)
 
     for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidLoop* loop =
-            solid->getPolygonsList().get(i)->boundariesList.get(0);
-        if ( loop->halfEdgesList.size() != 3 ) {
+            solid->getPolygonsList().get(i)->getBoundariesList().get(0);
+        if ( loop->getHalfEdgesList().size() != 3 ) {
             continue;
         }
-        Vector3Dd p = loop->halfEdgesList.get(0)->startingVertex->position;
-        Vector3Dd q = loop->halfEdgesList.get(1)->startingVertex->position;
-        Vector3Dd r = loop->halfEdgesList.get(2)->startingVertex->position;
+        Vector3Dd p = loop->getHalfEdgesList().get(0)->getStartingVertex()->getPosition();
+        Vector3Dd q = loop->getHalfEdgesList().get(1)->getStartingVertex()->getPosition();
+        Vector3Dd r = loop->getHalfEdgesList().get(2)->getStartingVertex()->getPosition();
         double twice = q.subtract(p).crossProduct(r.subtract(p)).z();
         EXPECT_GT(twice, 0.0);
         area += twice / 2.0;

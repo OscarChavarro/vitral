@@ -441,8 +441,8 @@ BOOLEAN
 PlanarFace::parameters(const Vector3Dd &point, double *u, double *v) const {
     Vector2Dd uv;
     const BOOLEAN inside = numberOfVertices == 3 ? triangleParameters(point, &uv) : quadrilateralParameters(point, &uv);
-    *u = uv.x;
-    *v = uv.y;
+    *u = uv.x();
+    *v = uv.y();
     return inside;
 }
 

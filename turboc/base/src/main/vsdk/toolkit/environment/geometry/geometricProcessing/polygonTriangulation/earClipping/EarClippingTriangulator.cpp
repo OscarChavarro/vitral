@@ -27,13 +27,13 @@ static double maxValue(double a, double b)
 static double cross(const _IndexedVertex &a, const _IndexedVertex &b,
     const _IndexedVertex &c)
 {
-    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    return (b.getX() - a.getX()) * (c.getY() - a.getY()) - (b.getY() - a.getY()) * (c.getX() - a.getX());
 }
 
 static double squaredDistance(const _IndexedVertex &a, const _IndexedVertex &b)
 {
-    const double dx = a.x - b.x;
-    const double dy = a.y - b.y;
+    const double dx = a.getX() - b.getX();
+    const double dy = a.getY() - b.getY();
     return dx * dx + dy * dy;
 }
 
@@ -61,8 +61,8 @@ static BOOLEAN segmentsIntersectProperly(const _IndexedVertex &a, const _Indexed
 
     if (Cpp98Support::abs(abC) <= EPSILON && Cpp98Support::abs(abD) <= EPSILON &&
         Cpp98Support::abs(cdA) <= EPSILON && Cpp98Support::abs(cdB) <= EPSILON) {
-        return rangesOverlap(a.x, b.x, c.x, d.x) &&
-            rangesOverlap(a.y, b.y, c.y, d.y);
+        return rangesOverlap(a.getX(), b.getX(), c.getX(), d.getX()) &&
+            rangesOverlap(a.getY(), b.getY(), c.getY(), d.getY());
     }
 
     return ((abC > EPSILON && abD < -EPSILON) ||
@@ -79,14 +79,14 @@ static BOOLEAN segmentCrossesAnyEdge(const _IndexedVertex &a, const _IndexedVert
         const _IndexedVertex &edgeEnd = boundary.get((i + 1) % boundary.size());
 
         if (!_FilledRegionFinder::samePoint(a, edgeStart) && !_FilledRegionFinder::samePoint(b, edgeStart) &&
-            _FilledRegionFinder::pointOnSegment(edgeStart.x, edgeStart.y, a, b)) {
+            _FilledRegionFinder::pointOnSegment(edgeStart.getX(), edgeStart.getY(), a, b)) {
             return TRUE;
         }
 
         if (allowedVertexIndex >= 0) {
             const _IndexedVertex &allowed = boundary.get(allowedVertexIndex);
-            if (edgeStart.originalIndex == allowed.originalIndex ||
-                edgeEnd.originalIndex == allowed.originalIndex) {
+            if (edgeStart.getOriginalIndex() == allowed.getOriginalIndex() ||
+                edgeEnd.getOriginalIndex() == allowed.getOriginalIndex()) {
                 continue;
             }
         }
@@ -114,9 +114,9 @@ static int findRightmostVertexIndex(const ArrayList<_IndexedVertex> &contour)
     _IndexedVertex bestVertex = contour.get(0);
     for (size_t i = 1; i < (size_t)(contour.size()); i++) {
         const _IndexedVertex &candidate = contour.get(i);
-        if (candidate.x > bestVertex.x + EPSILON ||
-            (Cpp98Support::abs(candidate.x - bestVertex.x) <= EPSILON &&
-                candidate.y < bestVertex.y)) {
+        if (candidate.getX() > bestVertex.getX() + EPSILON ||
+            (Cpp98Support::abs(candidate.getX() - bestVertex.getX()) <= EPSILON &&
+                candidate.getY() < bestVertex.getY())) {
             bestVertex = candidate;
             bestIndex = (int)(i);
         }
@@ -127,9 +127,9 @@ static int findRightmostVertexIndex(const ArrayList<_IndexedVertex> &contour)
 static BOOLEAN hasRepeatedVertex(const _IndexedVertex &a, const _IndexedVertex &b,
     const _IndexedVertex &c)
 {
-    return a.originalIndex == b.originalIndex ||
-        b.originalIndex == c.originalIndex ||
-        a.originalIndex == c.originalIndex;
+    return a.getOriginalIndex() == b.getOriginalIndex() ||
+        b.getOriginalIndex() == c.getOriginalIndex() ||
+        a.getOriginalIndex() == c.getOriginalIndex();
 }
 
 static BOOLEAN pointInTriangle(const _IndexedVertex &a, const _IndexedVertex &b,
@@ -216,9 +216,9 @@ static BOOLEAN earClipSimplePolygon(const ArrayList<_IndexedVertex> &polygon,
             }
 
             EarClippingTriangulator::Triangle triangle;
-            triangle.add(previous.originalIndex);
-            triangle.add(current.originalIndex);
-            triangle.add(next.originalIndex);
+            triangle.add(previous.getOriginalIndex());
+            triangle.add(current.getOriginalIndex());
+            triangle.add(next.getOriginalIndex());
             output.add(triangle);
 
             work.remove((long)(i));
@@ -236,9 +236,9 @@ static BOOLEAN earClipSimplePolygon(const ArrayList<_IndexedVertex> &polygon,
         !hasRepeatedVertex(work.get(0), work.get(1), work.get(2)) &&
         Cpp98Support::abs(cross(work.get(0), work.get(1), work.get(2))) > EPSILON) {
         EarClippingTriangulator::Triangle triangle;
-        triangle.add(work.get(0).originalIndex);
-        triangle.add(work.get(1).originalIndex);
-        triangle.add(work.get(2).originalIndex);
+        triangle.add(work.get(0).getOriginalIndex());
+        triangle.add(work.get(1).getOriginalIndex());
+        triangle.add(work.get(2).getOriginalIndex());
         output.add(triangle);
         return TRUE;
     }
@@ -255,9 +255,9 @@ static int findRightmostHoleIndex(
     for (size_t holeIndex = 1; holeIndex < (size_t)(holes.size()); holeIndex++) {
         const _IndexedVertex &candidate =
             holes.get(holeIndex).get(findRightmostVertexIndex(holes.get(holeIndex)));
-        if (candidate.x > bestVertex.x + EPSILON ||
-            (Cpp98Support::abs(candidate.x - bestVertex.x) <= EPSILON &&
-                candidate.y < bestVertex.y)) {
+        if (candidate.getX() > bestVertex.getX() + EPSILON ||
+            (Cpp98Support::abs(candidate.getX() - bestVertex.getX()) <= EPSILON &&
+                candidate.getY() < bestVertex.getY())) {
             bestVertex = candidate;
             bestHoleIndex = (int)(holeIndex);
         }
@@ -319,8 +319,8 @@ static int findVisibleBridgeVertex(const ArrayList<_IndexedVertex> &polygon,
             continue;
         }
 
-        const double midX = (holeVertex.x + polygonVertex.x) * 0.5;
-        const double midY = (holeVertex.y + polygonVertex.y) * 0.5;
+        const double midX = (holeVertex.getX() + polygonVertex.getX()) * 0.5;
+        const double midY = (holeVertex.getY() + polygonVertex.getY()) * 0.5;
         if (!_FilledRegionFinder::containsPoint(polygon, midX, midY)) {
             continue;
         }

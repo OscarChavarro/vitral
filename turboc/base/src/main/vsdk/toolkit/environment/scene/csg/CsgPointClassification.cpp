@@ -168,7 +168,7 @@ GeometryContainment::Value CsgPointClassification::classifyExpression(const CsgE
         if (result!=GeometryContainment::Inside && result!=GeometryContainment::Outside &&
             result!=GeometryContainment::Boundary) { candidate.clear(); candidateProof.clear(); candidateAttribution.clear(); }
         CsgPointCandidate stored;
-        stored.result=result; stored.witness=candidate; stored.proof=candidateProof; stored.attribution=candidateAttribution;
+        stored.setResult(result); stored.setWitness(candidate); stored.setProof(candidateProof); stored.setAttribution(candidateAttribution);
         if (!candidates.add(stored)) { path.remove(path.size()-1); return GeometryContainment::Indeterminate; }
     }
     // A certified sibling can supply a classification for an equivalent view.
@@ -177,26 +177,26 @@ GeometryContainment::Value CsgPointClassification::classifyExpression(const CsgE
     for (i =0;i<count;++i) {
         CsgPointCandidate& target=candidates.get(i);
         const CsgOperandView* destination=expression.getOperand(i);
-        if ((target.result!=GeometryContainment::Unsupported && target.result!=GeometryContainment::Indeterminate) || !destination) continue;
+        if ((target.getResult()!=GeometryContainment::Unsupported && target.getResult()!=GeometryContainment::Indeterminate) || !destination) continue;
         const CsgExpression* destinationChild=destination->getChildExpression();
         if (destinationChild ? (!destination->isStructuralTraversalSafe() || !destinationChild->isStructuralTraversalSafe()) : !destination->getGeometry()) continue;
         for (long int j=0;j<count;++j) {
             const CsgOperandView* source=expression.getOperand(j);
             const CsgPointCandidate& known=candidates.get(j);
-            if (i==j || !source || (known.result!=GeometryContainment::Inside && known.result!=GeometryContainment::Outside &&
-                 known.result!=GeometryContainment::Boundary) || !known.proof.isAvailable() ||
+            if (i==j || !source || (known.getResult()!=GeometryContainment::Inside && known.getResult()!=GeometryContainment::Outside &&
+                 known.getResult()!=GeometryContainment::Boundary) || !known.getProof().isAvailable() ||
                 !destination->isSameSolid(*source) || !source->isSameSolid(*destination)) continue;
             const CsgExpression* sourceChild=source->getChildExpression();
             if (sourceChild ? (!source->isStructuralTraversalSafe() || !sourceChild->isStructuralTraversalSafe()) : !source->getGeometry()) continue;
             CsgPointWitness sourceView,recipient;
             if (!sourceView.prepend(source) || !recipient.prepend(destination)) break;
-            target.proof=known.proof;
-            if (!target.proof.add(CsgPointEvidence(sourceView,recipient,point,tolerance))) { target.proof.clear(); break; }
-            target.result=known.result;
+            target.setProof(known.getProof());
+            if (!target.getProof().add(CsgPointEvidence(sourceView,recipient,point,tolerance))) { target.getProof().clear(); break; }
+            target.setResult(known.getResult());
             if (!destinationChild) {
-                target.witness=recipient;
-                if (target.result==GeometryContainment::Boundary) {
-                    target.attribution.begin(); target.attribution.add(recipient);
+                target.setWitness(recipient);
+                if (target.getResult()==GeometryContainment::Boundary) {
+                    target.getAttribution().begin(); target.getAttribution().add(recipient);
                 }
             }
             break;
@@ -204,10 +204,10 @@ GeometryContainment::Value CsgPointClassification::classifyExpression(const CsgE
     }
     for (i =0;i<count;++i) {
         const CsgOperandView* operand=expression.getOperand(i);
-        GeometryContainment::Value result=candidates.get(i).result;
-        CsgPointWitness candidate=candidates.get(i).witness;
-        CsgPointProof candidateProof=candidates.get(i).proof;
-        CsgPointAttribution candidateAttribution=candidates.get(i).attribution;
+        GeometryContainment::Value result=candidates.get(i).getResult();
+        CsgPointWitness candidate=candidates.get(i).getWitness();
+        CsgPointProof candidateProof=candidates.get(i).getProof();
+        CsgPointAttribution candidateAttribution=candidates.get(i).getAttribution();
         if (i == 0) { first = result; firstWitness=candidate; firstProof=candidateProof; firstAttribution=candidateAttribution; }
         BOOLEAN samePriorBoundary=FALSE, matchesFirst=FALSE;
         for (long int j=0;j<i;++j) {
@@ -300,8 +300,8 @@ GeometryContainment::Value CsgPointClassification::classifyContainment(const Csg
     if (!Double::isFinite(point.x()) || !Double::isFinite(point.y()) ||
         !Double::isFinite(point.z()) || !Double::isFinite(tolerance) || tolerance<0)
         return GeometryContainment::InvalidInput;
-    workspace.path.clear();
-    workspace.results.clear();
+    workspace.getPath().clear();
+    workspace.getResults().clear();
     return containmentOfExpression(expression,point,tolerance,workspace);
 }
 
@@ -311,14 +311,14 @@ GeometryContainment::Value CsgPointClassification::classifyOperandContainment(co
     if (!Double::isFinite(point.x()) || !Double::isFinite(point.y()) ||
         !Double::isFinite(point.z()) || !Double::isFinite(tolerance) || tolerance<0)
         return GeometryContainment::InvalidInput;
-    workspace.path.clear();
-    workspace.results.clear();
+    workspace.getPath().clear();
+    workspace.getResults().clear();
     return containmentOfOperand(&operand,point,tolerance,workspace);
 }
 
 void CsgPointClassification::truncate(CsgPointWorkspace& workspace, long int resultCount)
 {
-    while (workspace.results.size()>resultCount) workspace.results.remove(workspace.results.size()-1);
+    while (workspace.getResults().size()>resultCount) workspace.getResults().remove(workspace.getResults().size()-1);
 }
 
 // Mirrors the operand step of classifyExpression.
@@ -385,22 +385,22 @@ GeometryContainment::Value CsgPointClassification::containmentOfOperand(const Cs
 GeometryContainment::Value CsgPointClassification::containmentOfExpression(const CsgExpression& expression,
     const Vector3Dd& point, double tolerance, CsgPointWorkspace& workspace)
 { long int i;
-    if (workspace.path.contains(&expression)) return GeometryContainment::InvalidInput;
+    if (workspace.getPath().contains(&expression)) return GeometryContainment::InvalidInput;
     const long int count=expression.getOperandCount();
     const CsgOperation::Value operation=expression.getOperation();
     if (count<=0 || (operation!=CsgOperation::UNION && operation!=CsgOperation::INTERSECTION &&
         operation!=CsgOperation::DIFFERENCE)) return GeometryContainment::InvalidInput;
-    if (!workspace.path.add(&expression)) return GeometryContainment::Indeterminate;
-    const long int base=workspace.results.size();
+    if (!workspace.getPath().add(&expression)) return GeometryContainment::Indeterminate;
+    const long int base=workspace.getResults().size();
     for (i =0;i<count;++i) {
         const GeometryContainment::Value result=containmentOfOperand(expression.getOperand(i),point,tolerance,workspace);
-        if (!workspace.results.add(result)) {
+        if (!workspace.getResults().add(result)) {
             truncate(workspace,base);
-            workspace.path.remove(workspace.path.size()-1);
+            workspace.getPath().remove(workspace.getPath().size()-1);
             return GeometryContainment::Indeterminate;
         }
     }
-    ArrayList<GeometryContainment::Value>& results=workspace.results;
+    ArrayList<GeometryContainment::Value>& results=workspace.getResults();
     for (i =0;i<count;++i) {
         const GeometryContainment::Value target=results.get(base+i);
         const CsgOperandView* destination=expression.getOperand(i);
@@ -450,7 +450,7 @@ GeometryContainment::Value CsgPointClassification::containmentOfExpression(const
         hasInvalid |= result==GeometryContainment::InvalidInput;
     }
     truncate(workspace,base);
-    workspace.path.remove(workspace.path.size()-1);
+    workspace.getPath().remove(workspace.getPath().size()-1);
     if (hasInvalid) return GeometryContainment::InvalidInput;
     if (hasConflict) return GeometryContainment::Indeterminate;
     if (subtractsSelf) return GeometryContainment::Outside;

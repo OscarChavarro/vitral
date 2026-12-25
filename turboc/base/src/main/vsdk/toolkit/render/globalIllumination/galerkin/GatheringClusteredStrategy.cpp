@@ -55,37 +55,37 @@ GatheringClusteredStrategy::doGatheringIteration(GalerkinState *galerkinState, c
             double potentialIncrement = galerkinState->getDirectPotentials()->get(patch) - top->getDirectPotential();
             GatheringClusteredStrategy::updateClusterDirectPotential(top, potentialIncrement);
         }
-        GatheringClusteredStrategy::updatePotential(galerkinState->topCluster);
+        GatheringClusteredStrategy::updatePotential(galerkinState->getTopCluster());
     }
 
-    System::out.printf("Galerkin (clustered) iteration %i\n", galerkinState->iterationNumber);
+    System::out.printf("Galerkin (clustered) iteration %i\n", galerkinState->getIterationNumber());
 
     // Initial linking stage is replaced by the creation of a self-link between
     // the whole scene and itself
-    if ( galerkinState->iterationNumber <= 1 ) {
-        LinkingClusteredStrategy::createInitialLinks(galerkinState->topCluster, RECEIVER, galerkinState);
+    if ( galerkinState->getIterationNumber() <= 1 ) {
+        LinkingClusteredStrategy::createInitialLinks(galerkinState->getTopCluster(), RECEIVER, galerkinState);
     }
 
-    double userErrorThreshold = galerkinState->relLinkErrorThreshold;
+    double userErrorThreshold = galerkinState->getRelLinkErrorThreshold();
 
     // Refines and computes light transport over the refined links
-    HierarchicalRefinementStrategy::refineInteractions(galerkinState->topCluster, galerkinState, epsilon);
+    HierarchicalRefinementStrategy::refineInteractions(galerkinState->getTopCluster(), galerkinState, epsilon);
 
     // TODO: This makes galerkinState non const. Check if this can be changed
-    galerkinState->relLinkErrorThreshold = ((double)(userErrorThreshold));
+    galerkinState->setRelLinkErrorThreshold(((double)(userErrorThreshold)));
 
     // Push received radiance down the hierarchy to the leaf elements, where
     // it is multiplied with the reflectivity and the self-emitted radiance added,
     // and finally pulls back up for a consistent multi-resolution representation
     // of radiance over all levels
-    GalerkinBasis::pushPullRadiance(galerkinState->topCluster, galerkinState, epsilon);
+    GalerkinBasis::pushPullRadiance(galerkinState->getTopCluster(), galerkinState, epsilon);
 
-    if ( galerkinState->importanceDriven ) {
-        GatheringStrategy::pushPullPotential(galerkinState->topCluster, 0.0, galerkinState->getDirectPotentials());
+    if ( galerkinState->getImportanceDriven() ) {
+        GatheringStrategy::pushPullPotential(galerkinState->getTopCluster(), 0.0, galerkinState->getDirectPotentials());
     }
 
     // No visualisation with ambient term for gathering radiosity algorithms
-    galerkinState->ambientRadiance = ColorRgb(0.0, 0.0, 0.0);
+    galerkinState->setAmbientRadiance(ColorRgb(0.0, 0.0, 0.0));
 
     // The radiance of every face may have changed
     galerkinState->setRadianceChanged(TRUE);

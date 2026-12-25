@@ -97,8 +97,8 @@ double CameraControllerWalkerTest::RecordingWalker::getYaw() const
 KeyEvent CameraControllerWalkerTest::key(long keycode, long modifierMask)
 {
     KeyEvent event;
-    event.keycode = keycode;
-    event.modifierMask = modifierMask;
+    event.setKeycode(keycode);
+    event.setModifierMask(modifierMask);
     return event;
 }
 

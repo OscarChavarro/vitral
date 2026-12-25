@@ -89,22 +89,22 @@ operator()(_DelaunayMeshFaceBase2* fh,
       }
     }
 
-  q.relativeSize = 0;
+  q.setRelativeSize(0);
   if( squaredSizeBound != 0 )
     {
-      q.relativeSize = maximumSquaredLength / squaredSizeBound;
+      q.setRelativeSize(maximumSquaredLength / squaredSizeBound);
         // normalized by size bound to deal
         // with size field
       if( q.size() > 1 )
         {
-          q.squaredSine = 1; // (do not compute sine)
+          q.setSquaredSine(1); // (do not compute sine)
           return OVERSIZED;
         }
     }
 
   double area = 2*_PlanarConstructions::signedArea(pa, pb, pc);
 
-  q.squaredSine = (area * area) / (maximumSquaredLength * secondMaximumSquaredLength); // (sine)
+  q.setSquaredSine((area * area) / (maximumSquaredLength * secondMaximumSquaredLength)); // (sine)
 
   if( q.sine() < minimumSquaredSine )
     return SKINNY;

@@ -80,7 +80,7 @@ RaytracerDisplay::showImage(const unsigned char *rgb, int width, int height, int
         *vgaSeconds = elapsedSeconds(started, finished);
         return 1;
     }
-    if (standard->count > 256) {
+    if (standard->getCount() > 256) {
         timespec started;
         clock_gettime(CLOCK_MONOTONIC, &started);
         drawTrueColor(rgb, width, height);
@@ -95,7 +95,7 @@ RaytracerDisplay::showImage(const unsigned char *rgb, int width, int height, int
     if (ok) {
         Dithering::Palette optimized;
         const Dithering::Palette *palette = standard;
-        if (RaytracerPalette::usesOptimizedPalette(colorMode) && standard->count == 256) {
+        if (RaytracerPalette::usesOptimizedPalette(colorMode) && standard->getCount() == 256) {
             if (Dithering::optimizePalette(rgb, (unsigned)width, (unsigned)height, 256, &optimized)) {
                 palette = &optimized;
             }
@@ -108,8 +108,8 @@ RaytracerDisplay::showImage(const unsigned char *rgb, int width, int height, int
             shown->custom = palette == &optimized;
             timespec started;
             clock_gettime(CLOCK_MONOTONIC, &started);
-            if (palette->count == 256) {
-                vga_setpalvec(0, 256, (int *)palette->rgb);
+            if (palette->getCount() == 256) {
+                vga_setpalvec(0, 256, (int *)palette->getRgb());
             }
             int last = -1;
             for (int y = 0; y < height; y++) {

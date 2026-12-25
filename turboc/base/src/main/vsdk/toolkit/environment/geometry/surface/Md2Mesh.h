@@ -8,13 +8,21 @@ class Image;
 class TriangleMesh;
 
 class _AnimationInfo {
-public:
+private:
     String name;
     short start;
     short end;
 
+public:
     _AnimationInfo();
     _AnimationInfo(const _AnimationInfo& ai);
+
+    const String &getName() const { return name; }
+    void setName(const String &value) { name = value; }
+    short getStart() const { return start; }
+    void setStart(short value) { start = value; }
+    short getEnd() const { return end; }
+    void setEnd(short value) { end = value; }
 };
 
 /**
@@ -25,7 +33,7 @@ cpp port), since `int` has 16 bits on Turbo C++ and the identifier and the
 offsets of a file do not fit in it.
 */
 class Md2Mesh {
-public:
+private:
     long ident;
     long version;
     long skinWidth;
@@ -99,36 +107,114 @@ public:
     String getAnimationName(short index);
 
     static const float anorms[162][3];
+
+    long getIdent() const { return ident; }
+    void setIdent(long value) { ident = value; }
+    long getVersion() const { return version; }
+    void setVersion(long value) { version = value; }
+    long getSkinWidth() const { return skinWidth; }
+    void setSkinWidth(long value) { skinWidth = value; }
+    long getSkinHeight() const { return skinHeight; }
+    void setSkinHeight(long value) { skinHeight = value; }
+    long getFrameSize() const { return frameSize; }
+    void setFrameSize(long value) { frameSize = value; }
+    long getNumSkins() const { return numSkins; }
+    void setNumSkins(long value) { numSkins = value; }
+    long getNumVertices() const { return numVertices; }
+    void setNumVertices(long value) { numVertices = value; }
+    long getNumTexCoords() const { return numTexCoords; }
+    void setNumTexCoords(long value) { numTexCoords = value; }
+    long getNumTriangles() const { return numTriangles; }
+    void setNumTriangles(long value) { numTriangles = value; }
+    long getNumGlCommands() const { return numGlCommands; }
+    void setNumGlCommands(long value) { numGlCommands = value; }
+    long getNumFrames() const { return numFrames; }
+    void setNumFrames(long value) { numFrames = value; }
+    long getOffsetSkins() const { return offsetSkins; }
+    void setOffsetSkins(long value) { offsetSkins = value; }
+    long getOffsetTexCoords() const { return offsetTexCoords; }
+    void setOffsetTexCoords(long value) { offsetTexCoords = value; }
+    long getOffsetTriangles() const { return offsetTriangles; }
+    void setOffsetTriangles(long value) { offsetTriangles = value; }
+    long getOffsetFrames() const { return offsetFrames; }
+    void setOffsetFrames(long value) { offsetFrames = value; }
+    long getOffsetGlCommands() const { return offsetGlCommands; }
+    void setOffsetGlCommands(long value) { offsetGlCommands = value; }
+    long getOffsetEnd() const { return offsetEnd; }
+    void setOffsetEnd(long value) { offsetEnd = value; }
+    const ArrayList<String> &getSkinNames() const { return skinNames; }
+    ArrayList<String> &getSkinNames() { return skinNames; }
+    const ArrayList<Image*> &getSkins() const { return skins; }
+    ArrayList<Image*> &getSkins() { return skins; }
+    const ArrayList<String> &getFrameNames() const { return frameNames; }
+    ArrayList<String> &getFrameNames() { return frameNames; }
+    const ArrayList< ArrayList<float> > &getFrameVertices() const { return frameVertices; }
+    ArrayList< ArrayList<float> > &getFrameVertices() { return frameVertices; }
+    const ArrayList< ArrayList<short> > &getFrameNormalIndices() const { return frameNormalIndices; }
+    ArrayList< ArrayList<short> > &getFrameNormalIndices() { return frameNormalIndices; }
+    const ArrayList< ArrayList<float> > &getGlCmdTexCoordsStrip() const { return glCmdTexCoordsStrip; }
+    ArrayList< ArrayList<float> > &getGlCmdTexCoordsStrip() { return glCmdTexCoordsStrip; }
+    const ArrayList< ArrayList<int> > &getGlCmdVertIndexStrip() const { return glCmdVertIndexStrip; }
+    ArrayList< ArrayList<int> > &getGlCmdVertIndexStrip() { return glCmdVertIndexStrip; }
+    const ArrayList< ArrayList<float> > &getGlCmdTexCoordsFan() const { return glCmdTexCoordsFan; }
+    ArrayList< ArrayList<float> > &getGlCmdTexCoordsFan() { return glCmdTexCoordsFan; }
+    const ArrayList< ArrayList<int> > &getGlCmdVertIndexFan() const { return glCmdVertIndexFan; }
+    ArrayList< ArrayList<int> > &getGlCmdVertIndexFan() { return glCmdVertIndexFan; }
+    const ArrayList<BOOLEAN> &getGlCmdIsStrip() const { return glCmdIsStrip; }
+    ArrayList<BOOLEAN> &getGlCmdIsStrip() { return glCmdIsStrip; }
+    const ArrayList<float> &getTexCoords() const { return texCoords; }
+    ArrayList<float> &getTexCoords() { return texCoords; }
+    void setTexCoords(const ArrayList<float> &value) { texCoords = value; }
+    const ArrayList< ArrayList<int> > &getTriangles() const { return triangles; }
+    ArrayList< ArrayList<int> > &getTriangles() { return triangles; }
 };
 
 // Compressed vertex
 class _md2Vertex {
-public:
+private:
     unsigned char v[3];
     unsigned char normalIndex;
+
+public:
+    const unsigned char *getV() const { return v; }
+    unsigned char getNormalIndex() const { return normalIndex; }
 };
 
 // Texture coords
 class _md2TexCoord {
-public:
+private:
     short s;
     short t;
+
+public:
+    short getS() const { return s; }
+    short getT() const { return t; }
 };
 
 // Triangle info
 class _md2Triangle {
-public:
+private:
     short vertex[3];
     short st[3];
+
+public:
+    const short *getVertex() const { return vertex; }
+    const short *getSt() const { return st; }
 };
 
 // Model frame
 class _md2Frame {
-public:
+private:
     float scale[3];
     float translate[3];
     unsigned char name[16];
     ArrayList<_md2Vertex> verts;
+
+public:
+    const float *getScale() const { return scale; }
+    const float *getTranslate() const { return translate; }
+    const unsigned char *getName() const { return name; }
+    const ArrayList<_md2Vertex> &getVerts() const { return verts; }
 };
 
 #endif

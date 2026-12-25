@@ -10,12 +10,12 @@ _PolyhedralBoundedSolidEdge::_PolyhedralBoundedSolidEdge()
 
 int _PolyhedralBoundedSolidEdge::getEndingVertexId() const
 {
-    if ( leftHalf == 0 || leftHalf->startingVertex == 0 ) return -1;
-    return leftHalf->startingVertex->id;
+    if ( leftHalf == 0 || leftHalf->getStartingVertex() == 0 ) return -1;
+    return leftHalf->getStartingVertex()->getId();
 }
 
 int _PolyhedralBoundedSolidEdge::getStartingVertexId() const
 {
-    if ( rightHalf == 0 || rightHalf->startingVertex == 0 ) return -1;
-    return rightHalf->startingVertex->id;
+    if ( rightHalf == 0 || rightHalf->getStartingVertex() == 0 ) return -1;
+    return rightHalf->getStartingVertex()->getId();
 }

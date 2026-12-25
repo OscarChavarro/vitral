@@ -66,8 +66,8 @@ TEST(TriangleMeshGroupTest, MeshHierarchyHitsMatchLinearLoop) {
         EXPECT_EQ(found0 != FALSE, hit0.getTriangleIndex() >= 0);
         if (found0) {
             hits++;
-            EXPECT_EQ(hit0.point, hit1.point);
-            EXPECT_EQ(hit0.normal, hit1.normal);
+            EXPECT_EQ(hit0.getPoint(), hit1.getPoint());
+            EXPECT_EQ(hit0.getNormal(), hit1.getNormal());
         }
     }
     EXPECT_GT(hits, 300);

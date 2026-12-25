@@ -24,11 +24,11 @@ class LabelTexts : public PersistenceEventSink
 
     virtual void accept(const PersistenceEvent &event)
     {
-        if (event.operation == PERSISTENCE_OP_LABEL_END && event.hasValue)
+        if (event.getOperation() == PERSISTENCE_OP_LABEL_END && event.hasValue())
         {
-            String text = event.labelName;
+            String text = event.getLabelName();
             text += ": ";
-            text += event.value;
+            text += event.getValue();
             texts.add(text);
         }
     }

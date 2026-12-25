@@ -44,12 +44,12 @@ insert(const FaceHandle& face, const Quality& quality)
   Entry* entry = new Entry(face, quality);
   entry->positionNode = byPosition.add(entry, PositionLess());
   _TreapNode<_BadTriangleQueue::Entry*>* next = byPosition.next(entry->positionNode);
-  if(next == NULL || quality < next->value->quality)
+  if(next == NULL || quality < next->getValue()->quality)
     entry->qualityNode = byQuality.add(entry, IsWorse());
-  else if(next->value->quality < quality)
+  else if(next->getValue()->quality < quality)
     entry->qualityNode = byQuality.add(entry, IsNotBetter());
   else
-    entry->qualityNode = byQuality.addBefore(entry, next->value->qualityNode);
+    entry->qualityNode = byQuality.addBefore(entry, next->getValue()->qualityNode);
   entries.get(face) = entry;
 }
 

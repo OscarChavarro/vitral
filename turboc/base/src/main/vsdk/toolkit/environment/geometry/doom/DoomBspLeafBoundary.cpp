@@ -48,8 +48,8 @@ Vector2Dd DoomBspLeafBoundary::getCenter() const
     }
     for (i = 0; i < corners.size(); i++)
     {
-        x += corners.get(i).x;
-        y += corners.get(i).y;
+        x += corners.get(i).x();
+        y += corners.get(i).y();
     }
     return Vector2Dd(x / corners.size(), y / corners.size());
 }
@@ -105,6 +105,6 @@ BOOLEAN DoomBspLeafBoundary::isOnLine(const Vector2Dd &point, const Vector2Di &o
     {
         return FALSE;
     }
-    const double cross = direction.x() * (point.y - origin.y()) - direction.y() * (point.x - origin.x());
+    const double cross = direction.x() * (point.y() - origin.y()) - direction.y() * (point.x() - origin.x());
     return Math::abs(cross) / length <= ON_LINE;
 }

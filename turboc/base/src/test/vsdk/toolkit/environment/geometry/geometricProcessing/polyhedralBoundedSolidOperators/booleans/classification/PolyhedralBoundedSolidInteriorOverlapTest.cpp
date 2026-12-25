@@ -265,8 +265,8 @@ turned(const PrismPolygon& xy, double angle, double dx, double dy)
     long i;
 
     for ( i = 0; i < xy.size(); i++ ) {
-        out.add(Vector2Dd(c * xy.get(i).x - s * xy.get(i).y + dx,
-            s * xy.get(i).x + c * xy.get(i).y + dy));
+        out.add(Vector2Dd(c * xy.get(i).x() - s * xy.get(i).y() + dx,
+            s * xy.get(i).x() + c * xy.get(i).y() + dy));
     }
     return out;
 }
@@ -279,7 +279,7 @@ support(const PrismPolygon& xy, double direction)
     long i;
 
     for ( i = 0; i < xy.size(); i++ ) {
-        double value = xy.get(i).x * cos(direction) + xy.get(i).y * sin(direction);
+        double value = xy.get(i).x() * cos(direction) + xy.get(i).y() * sin(direction);
         if ( value > best ) {
             best = value;
         }
@@ -290,8 +290,8 @@ support(const PrismPolygon& xy, double direction)
 static double
 side(const Vector2Dd& from, const Vector2Dd& to, const Vector2Dd& p)
 {
-    return (to.x - from.x) * (p.y - from.y) -
-        (to.y - from.y) * (p.x - from.x);
+    return (to.x() - from.x()) * (p.y() - from.y()) -
+        (to.y() - from.y()) * (p.x() - from.x());
 }
 
 /** Area of the intersection of two convex polygons (Sutherland-Hodgman). */
@@ -316,8 +316,8 @@ intersectionArea(const PrismPolygon& subject, const PrismPolygon& clip)
             }
             if ( (sp > 0 && sq < 0) || (sp < 0 && sq > 0) ) {
                 double t = sp / (sp - sq);
-                next.add(Vector2Dd(p.x + t * (q.x - p.x),
-                    p.y + t * (q.y - p.y)));
+                next.add(Vector2Dd(p.x() + t * (q.x() - p.x()),
+                    p.y() + t * (q.y() - p.y())));
             }
         }
         polygon = next;

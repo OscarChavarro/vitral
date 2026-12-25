@@ -342,7 +342,7 @@ BOOLEAN SimpleBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
             return FALSE;
         }
         if ( requestedDetailMask != RayHit::DETAIL_NONE ) {
-            outHit->objectPoint = outHit->point;
+            outHit->setObjectPoint(outHit->getPoint());
             outHit->setMaterialIndex(0);
         }
         return TRUE;
@@ -469,17 +469,17 @@ void SimpleBody::doExtraInformationWithAffinePlacement(const Ray& ray, double t,
     const Ray localRay(origin, rawDirection, t*length);
     geometry->doExtraInformation(localRay, t*length, hit);
     if (hit->needsPoint()) {
-        hit->objectPoint = hit->point;
-        hit->point = forward.multiply(hit->point);
+        hit->setObjectPoint(hit->getPoint());
+        hit->setPoint(forward.multiply(hit->getPoint()));
     }
     if (hit->needsNormal()) {
-        const Vector3Dd n = hit->normal;
-        hit->normal = Vector3Dd(
+        const Vector3Dd n = hit->getNormal();
+        hit->setNormal(Vector3Dd(
             inverse.get(0,0)*n.x()+inverse.get(1,0)*n.y()+inverse.get(2,0)*n.z(),
             inverse.get(0,1)*n.x()+inverse.get(1,1)*n.y()+inverse.get(2,1)*n.z(),
-            inverse.get(0,2)*n.x()+inverse.get(1,2)*n.y()+inverse.get(2,2)*n.z()).normalized();
+            inverse.get(0,2)*n.x()+inverse.get(1,2)*n.y()+inverse.get(2,2)*n.z()).normalized());
     }
-    if (hit->needsTangent()) hit->tangent = forward.withoutTranslation().multiply(hit->tangent).normalized();
+    if (hit->needsTangent()) hit->setTangent(forward.withoutTranslation().multiply(hit->getTangent()).normalized());
     hit->setMaterialIndex(0);
     hit->setRay(ray.withT(t));
 }
@@ -525,18 +525,18 @@ BOOLEAN SimpleBody::doIntersectionWithTranslationOnly(
             outHit->setHitDistance(localHitT);
         }
         if ( outHit->needsPoint() ) {
-            outHit->objectPoint = hit->point;
-            outHit->point = hit->point.add(position);
+            outHit->setObjectPoint(hit->getPoint());
+            outHit->setPoint(hit->getPoint().add(position));
         }
         if ( outHit->needsNormal() ) {
-            outHit->normal = hit->normal;
+            outHit->setNormal(hit->getNormal());
         }
         if ( outHit->needsTextureCoordinates() ) {
-            outHit->u = hit->u;
-            outHit->v = hit->v;
+            outHit->setU(hit->getU());
+            outHit->setV(hit->getV());
         }
         if ( outHit->needsTangent() ) {
-            outHit->tangent = hit->tangent;
+            outHit->setTangent(hit->getTangent());
         }
         outHit->setMaterialIndex(0);
     }
@@ -612,28 +612,28 @@ void SimpleBody::doExtraInformation(const Ray&, double, RayHit* outData) const
     geometry->doExtraInformation(localRay, localT, outData);
 
     if ( outData->needsPoint() ) {
-        outData->objectPoint = outData->point;
+        outData->setObjectPoint(outData->getPoint());
         Vector3Dd worldPoint = rotation.multiply(Vector3Dd(
-            outData->point.x() * scale.x(),
-            outData->point.y() * scale.y(),
-            outData->point.z() * scale.z())).add(position);
-        outData->point = worldPoint;
+            outData->getPoint().x() * scale.x(),
+            outData->getPoint().y() * scale.y(),
+            outData->getPoint().z() * scale.z())).add(position);
+        outData->setPoint(worldPoint);
     }
 
     if ( outData->needsNormal() ) {
         Vector3Dd worldNormal = rotation.multiply(Vector3Dd(
-            outData->normal.x() * inverseScale.x(),
-            outData->normal.y() * inverseScale.y(),
-            outData->normal.z() * inverseScale.z())).normalized();
-        outData->normal = worldNormal;
+            outData->getNormal().x() * inverseScale.x(),
+            outData->getNormal().y() * inverseScale.y(),
+            outData->getNormal().z() * inverseScale.z())).normalized();
+        outData->setNormal(worldNormal);
     }
 
     if ( outData->needsTangent() ) {
         Vector3Dd worldTangent = rotation.multiply(Vector3Dd(
-            outData->tangent.x() * scale.x(),
-            outData->tangent.y() * scale.y(),
-            outData->tangent.z() * scale.z())).normalized();
-        outData->tangent = worldTangent;
+            outData->getTangent().x() * scale.x(),
+            outData->getTangent().y() * scale.y(),
+            outData->getTangent().z() * scale.z())).normalized();
+        outData->setTangent(worldTangent);
     }
 
     outData->setMaterialIndex(0);

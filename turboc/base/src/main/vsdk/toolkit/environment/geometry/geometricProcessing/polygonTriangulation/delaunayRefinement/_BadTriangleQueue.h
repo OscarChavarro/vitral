@@ -107,8 +107,8 @@ public:
   // be the ones that it had when it was inserted.
   void erase(const FaceHandle& face);
 
-  const FaceHandle& front() const { return byQuality.first()->value->face; }
-  const Quality& frontQuality() const { return byQuality.first()->value->quality; }
+  const FaceHandle& front() const { return byQuality.first()->getValue()->face; }
+  const Quality& frontQuality() const { return byQuality.first()->getValue()->quality; }
 
   void popFront()
   {

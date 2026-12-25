@@ -12,15 +12,15 @@ const char *const RaytracingOfflineOptions::DEFAULT_OUTPUT_FILE_NAME = "./output
 
 // Values are the codes of TriangleMeshAccelerationMethodUtil::fromCode, names those of its name()
 const CommandLineChoice RaytracingOfflineOptions::MESH_ACCELERATION_METHODS[] = {
-    {"bruteforce", 0, "No acceleration structure: every triangle is tested"},
-    {"wald2007", 1, "Binned SAH bounding volume hierarchy"},
-    {"voxel", 2, "Uniform grid (RenderPark's voxel grid)"}
+    CommandLineChoice("bruteforce", 0, "No acceleration structure: every triangle is tested"),
+    CommandLineChoice("wald2007", 1, "Binned SAH bounding volume hierarchy"),
+    CommandLineChoice("voxel", 2, "Uniform grid (RenderPark's voxel grid)")
 };
 
 // Values are the bits of IndirectIlluminationModelUtil, names those of its name()
 const CommandLineChoice RaytracingOfflineOptions::INDIRECT_ILLUMINATION_MODELS[] = {
-    {"constantAmbient", 1, "Ambient coefficient of the material times the ambient lights"},
-    {"none", 0, "No indirect illumination: only the direct lights"}
+    CommandLineChoice("constantAmbient", 1, "Ambient coefficient of the material times the ambient lights"),
+    CommandLineChoice("none", 0, "No indirect illumination: only the direct lights")
 };
 
 RaytracingOfflineOptions::RaytracingOfflineOptions():

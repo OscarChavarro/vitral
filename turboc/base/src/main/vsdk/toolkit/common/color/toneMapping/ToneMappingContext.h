@@ -16,6 +16,7 @@ class ToneMappingContext {
         GAMMA_TABLE_SIZE = (1 << 12) + 1
     };
 
+  private:
     // Fixed radiance rescaling before tone mapping
     double brightnessAdjust; // Brightness adjustment factor
     double powBrightnessAdjust; // pow(2, brightnessAdjust)
@@ -36,6 +37,7 @@ class ToneMappingContext {
     // tables of their own
     double *gammaTab[3];
 
+  public:
     ToneMappingContext(double epsilon);
     ToneMappingContext(const ToneMappingContext &other);
     ToneMappingContext &operator=(const ToneMappingContext &other);
@@ -58,6 +60,26 @@ class ToneMappingContext {
 
     void allocateGammaTables();
     void copyGammaTables(const ToneMappingContext &other);
+
+  public:
+    double getBrightnessAdjust() const { return brightnessAdjust; }
+    void setBrightnessAdjust(double value) { brightnessAdjust = value; }
+    double getPowBrightnessAdjust() const { return powBrightnessAdjust; }
+    void setPowBrightnessAdjust(double value) { powBrightnessAdjust = value; }
+    ToneMapAdaptationMethod getStaticAdaptationMethod() const { return staticAdaptationMethod; }
+    void setStaticAdaptationMethod(ToneMapAdaptationMethod value) { staticAdaptationMethod = value; }
+    double getRealWorldAdaptionLuminance() const { return realWorldAdaptionLuminance; }
+    void setRealWorldAdaptionLuminance(double value) { realWorldAdaptionLuminance = value; }
+    double getReferenceLuminance() const { return referenceLuminance; }
+    void setReferenceLuminance(double value) { referenceLuminance = value; }
+    double getMaximumDisplayLuminance() const { return maximumDisplayLuminance; }
+    void setMaximumDisplayLuminance(double value) { maximumDisplayLuminance = value; }
+    double getMaximumDisplayContrast() const { return maximumDisplayContrast; }
+    void setMaximumDisplayContrast(double value) { maximumDisplayContrast = value; }
+    const ColorRgb &getGamma() const { return gamma; }
+    void setGamma(const ColorRgb &value) { gamma = value; }
+    double getGammaTab(int channel, int index) const { return gammaTab[channel][index]; }
+    void setGammaTab(int channel, int index, double value) { gammaTab[channel][index] = value; }
 };
 
 #endif

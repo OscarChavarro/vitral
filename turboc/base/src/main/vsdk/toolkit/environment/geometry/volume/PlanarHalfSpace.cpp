@@ -93,8 +93,7 @@ PolyhedralBoundedSolid* PlanarHalfSpace::exportToPolyhedralBoundedSolid(
     PolyhedralBoundedSolid* solid = box.exportToPolyhedralBoundedSolid();
     long int i;
     for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
-        solid->getVerticesList().get(i)->position =
-            frame.multiply(solid->getVerticesList().get(i)->position);
+        solid->getVerticesList().get(i)->setPosition(frame.multiply(solid->getVerticesList().get(i)->getPosition()));
     }
     return solid;
 }
@@ -190,7 +189,7 @@ RayFirstHitStatus::Value PlanarHalfSpace::queryFirstHit(const Ray& ray, const Ra
     RayBoundary planeBoundary;
     const RayFirstHitStatus::Value status = plane.queryFirstHit(ray, query, hit,
         boundary ? &planeBoundary : (RayBoundary*)NULL);
-    if (status == RayFirstHitStatus::Hit && boundary) *boundary = RayBoundary(planeBoundary.t, this);
+    if (status == RayFirstHitStatus::Hit && boundary) *boundary = RayBoundary(planeBoundary.getT(), this);
     return status;
 }
 
@@ -198,10 +197,10 @@ RayFirstHitStatus::Value PlanarHalfSpace::querySurfaceDetail(const Ray& ray,
     const RayBoundary& boundary, RayHit* hit) const
 {
     if (hit) hit->clear();
-    if (!hit || boundary.geometry != this || !Double::isFinite(boundary.t))
+    if (!hit || boundary.getGeometry() != this || !Double::isFinite(boundary.getT()))
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
-    return plane.querySurfaceDetail(ray, RayBoundary(boundary.t, &plane, boundary.normalReversed), hit);
+    return plane.querySurfaceDetail(ray, RayBoundary(boundary.getT(), &plane, boundary.isNormalReversed()), hit);
 }
 
 RayCrossingSupport::Value PlanarHalfSpace::emitRayCrossings(const Ray& ray,
@@ -226,10 +225,10 @@ RaySolidQueryStatus::Value PlanarHalfSpace::classifyRay(const Ray& ray,
     const RayCrossingQuery& query, RaySolidClassification& result) const
 {
     result.clear();
-    if (Double::isNaN(query.minT) || Double::isNaN(query.maxT) || query.minT >= query.maxT)
+    if (Double::isNaN(query.getMinT()) || Double::isNaN(query.getMaxT()) || query.getMinT() >= query.getMaxT())
         return RaySolidQueryStatus::InvalidInput;
     const RayCrossingQuery full(Double::NEGATIVE_INFINITY, Double::POSITIVE_INFINITY,
-        query.minimumChordSquared, query.minimumExteriorApproach);
+        query.getMinimumChordSquared(), query.getMinimumExteriorApproach());
     RayHit hit(RayHit::DETAIL_NONE, FALSE);
     const RayFirstHitStatus::Value status = plane.queryFirstHit(ray, full, &hit);
     if (status == RayFirstHitStatus::Unsupported) return RaySolidQueryStatus::Unsupported;
@@ -238,7 +237,7 @@ RaySolidQueryStatus::Value PlanarHalfSpace::classifyRay(const Ray& ray,
     if (status == RayFirstHitStatus::Miss) {
         const double value = plane.pointDistance(ray.getOrigin());
         if (!Double::isFinite(value) || value == 0) return RaySolidQueryStatus::Indeterminate;
-        return result.insideSegments.add(value < 0) ? RaySolidQueryStatus::Supported :
+        return result.getInsideSegments().add(value < 0) ? RaySolidQueryStatus::Supported :
             RaySolidQueryStatus::Indeterminate;
     }
     const Vector3Dd normal(plane.getA(), plane.getB(), plane.getC());
@@ -247,10 +246,10 @@ RaySolidQueryStatus::Value PlanarHalfSpace::classifyRay(const Ray& ray,
     if (!Double::isFinite(slope) || slope == 0 || !Double::isFinite(t))
         return RaySolidQueryStatus::Indeterminate;
     const BOOLEAN before = slope > 0;
-    const BOOLEAN initial = query.minT <= t ? before : (BOOLEAN)!before;
-    if (!result.insideSegments.add(initial)) return RaySolidQueryStatus::Indeterminate;
-    if (t >= query.minT && t <= query.maxT) {
-        if (!result.boundaries.add(RaySolidBoundary(t, this)) || !result.insideSegments.add(!before)) {
+    const BOOLEAN initial = query.getMinT() <= t ? before : (BOOLEAN)!before;
+    if (!result.getInsideSegments().add(initial)) return RaySolidQueryStatus::Indeterminate;
+    if (t >= query.getMinT() && t <= query.getMaxT()) {
+        if (!result.getBoundaries().add(RaySolidBoundary(t, this)) || !result.getInsideSegments().add(!before)) {
             result.clear(); return RaySolidQueryStatus::Indeterminate;
         }
     }

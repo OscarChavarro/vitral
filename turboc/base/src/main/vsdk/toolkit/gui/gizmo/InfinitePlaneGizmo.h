@@ -17,13 +17,19 @@ public:
     static const ColorRgb DEFAULT_FRAME_COLOR;
 
     class PlaneSnapshot {
-    public:
+    private:
         InfinitePlane plane;
         Vector3Dd point;
         Vector3Dd normal;
 
+    public:
         PlaneSnapshot();
         PlaneSnapshot(const InfinitePlane& plane, const Vector3Dd& point, const Vector3Dd& normal);
+
+        const InfinitePlane &getPlane() const { return plane; }
+        InfinitePlane &getPlane() { return plane; }
+        const Vector3Dd &getPoint() const { return point; }
+        const Vector3Dd &getNormal() const { return normal; }
     };
 
     InfinitePlaneGizmo();

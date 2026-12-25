@@ -36,7 +36,7 @@ TriangleElement::TriangleElement(
     }
     const Vector2Dd ab = b.subtract(a);
     const Vector2Dd ac = c.subtract(a);
-    area = 0.5 * Math::abs(ab.x * ac.y - ab.y * ac.x);
+    area = 0.5 * Math::abs(ab.x() * ac.y() - ab.y() * ac.x());
     for ( i = 0; i < MAXIMUM_CHILDREN; i++ ) {
         children[i] = NULL;
     }
@@ -120,7 +120,7 @@ TriangleElement::contains(const Vector2Dd &point, double tolerance) const {
         const Vector2Dd &q = planeVertex[(i + 1) % 3];
         const Vector2Dd edge = q.subtract(p);
         const Vector2Dd toPoint = point.subtract(p);
-        const double cross = edge.x * toPoint.y - edge.y * toPoint.x;
+        const double cross = edge.x() * toPoint.y() - edge.y() * toPoint.x();
         if ( cross < -tolerance * edge.length() ) {
             return FALSE;
         }

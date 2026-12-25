@@ -16,9 +16,9 @@ TEST(KeyEventTest, given_newEvent_when_created_then_hasNoKeyNoCharacterAndNoModi
     KeyEvent event;
 
     // Assert
-    EXPECT_EQ(event.keycode, (int)(KeyEvent::KEY_NONE));
-    EXPECT_EQ((int)(event.unicodeId), (int)(KeyEvent::KEY_NONE));
-    EXPECT_EQ(event.modifierMask, 0);
+    EXPECT_EQ(event.getKeycode(), (int)(KeyEvent::KEY_NONE));
+    EXPECT_EQ((int)(event.getUnicodeId()), (int)(KeyEvent::KEY_NONE));
+    EXPECT_EQ(event.getModifierMask(), 0);
 }
 
 TEST(KeyEventTest, given_keyCodes_when_namingThem_then_giveTheNamesOfTheirConstants)

@@ -207,7 +207,7 @@ void Torus::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) con
 
     Vector3Dd p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
     if (outHit->needsPoint()) {
-        outHit->point = p;
+        outHit->setPoint(p);
     }
 
     if (outHit->needsNormal() || outHit->needsTextureCoordinates() || outHit->needsTangent()) {
@@ -218,19 +218,19 @@ void Torus::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) con
             4*y*sum - 8*majorRadius*majorRadius*y,
             4*z*sum);
         Vector3Dd n = grad.normalized();
-        if (outHit->needsNormal()) outHit->normal = n;
+        if (outHit->needsNormal()) outHit->setNormal(n);
 
         if (outHit->needsTextureCoordinates()) {
             double theta = atan2(y, x);
             double ring = sqrt(x*x + y*y);
             double phi = atan2(z, ring - majorRadius);
-            outHit->u = (theta + M_PI) / (2.0 * M_PI);
-            outHit->v = (phi + M_PI) / (2.0 * M_PI);
+            outHit->setU((theta + M_PI) / (2.0 * M_PI));
+            outHit->setV((phi + M_PI) / (2.0 * M_PI));
         }
 
         if (outHit->needsTangent()) {
             double theta = atan2(y, x);
-            outHit->tangent = Vector3Dd(-sin(theta), cos(theta), 0);
+            outHit->setTangent(Vector3Dd(-sin(theta), cos(theta), 0));
         }
     }
 }
@@ -285,8 +285,7 @@ PolyhedralBoundedSolid* Torus::buildPolyhedralBoundedSolid(
     R = R.axisRotation(-M_PI/2.0, 1, 0, 0);
     M = T.multiply(R);
     for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
-        solid->getVerticesList().get(i)->position =
-            M.multiply(solid->getVerticesList().get(i)->position);
+        solid->getVerticesList().get(i)->setPosition(M.multiply(solid->getVerticesList().get(i)->getPosition()));
     }
 
     //- Rotational sweep of face 1 about the Z axis -------------------
@@ -302,7 +301,7 @@ PolyhedralBoundedSolid* Torus::buildPolyhedralBoundedSolid(
     _PolyhedralBoundedSolidFace* headFace = solid->findFace(2);
     _PolyhedralBoundedSolidFace* tailFace = solid->findFace(1);
     PolyhedralBoundedSolidEulerOperators::lkfmrh(solid, headFace, tailFace);
-    PolyhedralBoundedSolidTopologyEditing::loopGlue(solid, headFace->id);
+    PolyhedralBoundedSolidTopologyEditing::loopGlue(solid, headFace->getId());
     PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
 
     return solid;

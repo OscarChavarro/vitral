@@ -59,7 +59,7 @@ assertValidPieceOnSide(PolyhedralBoundedSolid* piece,
     for ( i = 0; i < piece->getVerticesList().size(); i++ ) {
         // vertex side
         EXPECT_GE(side * plane.pointDistance(
-            piece->getVerticesList().get(i)->position), -TOLERANCE);
+            piece->getVerticesList().get(i)->getPosition()), -TOLERANCE);
     }
     return Oracle::solidVolume(piece);
 }

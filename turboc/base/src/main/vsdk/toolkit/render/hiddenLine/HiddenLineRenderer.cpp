@@ -163,12 +163,12 @@ static InfinitePlane* getWorldContainingPlane(
 
     Vector3Dd pointOnFace;
     BOOLEAN foundPoint = FALSE;
-    for (long int i = 0; i < face->boundariesList.size() && !foundPoint; ++i) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
+    for (long int i = 0; i < face->getBoundariesList().size() && !foundPoint; ++i) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
         _PolyhedralBoundedSolidHalfEdge* he =
-            loop != 0 ? loop->boundaryStartHalfEdge : 0;
-        if (he != 0 && he->startingVertex != 0) {
-            pointOnFace = he->startingVertex->position;
+            loop != 0 ? loop->getBoundaryStartHalfEdge() : 0;
+        if (he != 0 && he->getStartingVertex() != 0) {
+            pointOnFace = he->getStartingVertex()->getPosition();
             foundPoint = TRUE;
         }
     }
@@ -223,19 +223,19 @@ static int isFaceVisibleFromCameraTransformed(
     }
 
     Vector3Dd cameraPosition = camera->getPosition();
-    for (long int i = 0; i < face->boundariesList.size(); ++i) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        if (loop == 0 || loop->boundaryStartHalfEdge == 0) {
+    for (long int i = 0; i < face->getBoundariesList().size(); ++i) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        if (loop == 0 || loop->getBoundaryStartHalfEdge() == 0) {
             continue;
         }
-        _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* heStart = he;
         do {
             he = he->next();
-            if (he == 0 || he->startingVertex == 0) {
+            if (he == 0 || he->getStartingVertex() == 0) {
                 break;
             }
-            Vector3Dd p = transformToWorld(body, he->startingVertex->position);
+            Vector3Dd p = transformToWorld(body, he->getStartingVertex()->getPosition());
             Vector3Dd t = p.subtract(cameraPosition).multiply(-1).normalized();
             if (t.dotProduct(n) > 0.0) {
                 return 1;
@@ -259,9 +259,9 @@ static void buildCache(
     }
 
     HiddenLineQuerySolid querySolid;
-    querySolid.body = body;
-    querySolid.solid = solid;
-    querySolid.ownsSolid = ownsSolid;
+    querySolid.setBody(body);
+    querySolid.setSolid(solid);
+    querySolid.setOwnsSolid(ownsSolid);
     solids.add(querySolid);
 
     Vector3Dd prevEnd;
@@ -270,24 +270,24 @@ static void buildCache(
 
     for (long int i = 0; i < edges.size(); ++i) {
         _PolyhedralBoundedSolidEdge* edge = edges.get(i);
-        if (edge == 0 || edge->leftHalf == 0 || edge->rightHalf == 0 ||
-            edge->leftHalf->startingVertex == 0 ||
-            edge->rightHalf->startingVertex == 0) {
+        if (edge == 0 || edge->getLeftHalf() == 0 || edge->getRightHalf() == 0 ||
+            edge->getLeftHalf()->getStartingVertex() == 0 ||
+            edge->getRightHalf()->getStartingVertex() == 0) {
             continue;
         }
 
-        _PolyhedralBoundedSolidFace* face1 = edge->leftHalf->parentLoop != 0 ?
-            edge->leftHalf->parentLoop->parentFace : 0;
-        _PolyhedralBoundedSolidFace* face2 = edge->rightHalf->parentLoop != 0 ?
-            edge->rightHalf->parentLoop->parentFace : 0;
+        _PolyhedralBoundedSolidFace* face1 = edge->getLeftHalf()->getParentLoop() != 0 ?
+            edge->getLeftHalf()->getParentLoop()->getParentFace() : 0;
+        _PolyhedralBoundedSolidFace* face2 = edge->getRightHalf()->getParentLoop() != 0 ?
+            edge->getRightHalf()->getParentLoop()->getParentFace() : 0;
         if (face1 == 0 || face2 == 0) {
             continue;
         }
 
         Vector3Dd startPosition =
-            transformToWorld(body, edge->leftHalf->startingVertex->position);
+            transformToWorld(body, edge->getLeftHalf()->getStartingVertex()->getPosition());
         Vector3Dd endPosition =
-            transformToWorld(body, edge->rightHalf->startingVertex->position);
+            transformToWorld(body, edge->getRightHalf()->getStartingVertex()->getPosition());
         BOOLEAN f1 = isFaceVisibleFromCameraTransformed(face1, body, camera) >= 0;
         BOOLEAN f2 = isFaceVisibleFromCameraTransformed(face2, body, camera) >= 0;
 
@@ -333,7 +333,7 @@ static int computeMidpointQuantitativeInvisibility(
     for (long int i = 0; i < solids.size(); ++i) {
         // As Java, through the body: its own world to object transform
         // (and the quantitative invisibility of its own geometry)
-        SimpleBody* body = solids.get(i).body;
+        SimpleBody* body = solids.get(i).getBody();
         if (body == 0) {
             continue;
         }
@@ -390,7 +390,7 @@ static void addContourCrossings(
         ray = ray.withDirection(ray.getDirection().normalized());
         Intersection* hit = Triangle::doIntersectionWithTriangle(
             ray, sp1a, sp1b, sp1c);
-        if (hit != 0 && hit->t < t0) {
+        if (hit != 0 && hit->getT() < t0) {
             InfinitePlane plane(cl->start, cl->end, sp2c);
             Ray edgeRay(inEdge.start, inEdge.direction.normalized());
             Ray* planeHit = plane.doIntersectionFirstHit(edgeRay);
@@ -468,8 +468,8 @@ static void addSolidPiercings(
     long j;
 
     for (i = 0; i < solids.size(); i++) {
-        SimpleBody* body = solids.get(i).body;
-        PolyhedralBoundedSolid* brep = solids.get(i).solid;
+        SimpleBody* body = solids.get(i).getBody();
+        PolyhedralBoundedSolid* brep = solids.get(i).getSolid();
         if (body == 0 || brep == 0) {
             continue;
         }
@@ -647,19 +647,19 @@ int HiddenLineRenderer::isFaceVisibleFromCamera(
     }
 
     Vector3Dd cameraPosition = camera->getPosition();
-    for (long int i = 0; i < face->boundariesList.size(); ++i) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        if (loop == 0 || loop->boundaryStartHalfEdge == 0) {
+    for (long int i = 0; i < face->getBoundariesList().size(); ++i) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        if (loop == 0 || loop->getBoundaryStartHalfEdge() == 0) {
             continue;
         }
-        _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* heStart = he;
         do {
             he = he->next();
-            if (he == 0 || he->startingVertex == 0) {
+            if (he == 0 || he->getStartingVertex() == 0) {
                 break;
             }
-            Vector3Dd p = he->startingVertex->position;
+            Vector3Dd p = he->getStartingVertex()->getPosition();
             Vector3Dd t = p.subtract(cameraPosition).multiply(-1).normalized();
             if (t.dotProduct(n) > 0.0) {
                 return 1;
@@ -781,8 +781,8 @@ void HiddenLineRenderer::runAppelAlgorithm(
     }
 
     for (i = 0; i < querySolids.size(); ++i) {
-        if (querySolids.get(i).solid != 0) {
-            querySolids.get(i).solid->beginVisibilityQueries();
+        if (querySolids.get(i).getSolid() != 0) {
+            querySolids.get(i).getSolid()->beginVisibilityQueries();
         }
     }
 
@@ -806,12 +806,12 @@ void HiddenLineRenderer::runAppelAlgorithm(
     }
 
     for (i = 0; i < querySolids.size(); ++i) {
-        if (querySolids.get(i).solid != 0) {
-            querySolids.get(i).solid->endVisibilityQueries();
+        if (querySolids.get(i).getSolid() != 0) {
+            querySolids.get(i).getSolid()->endVisibilityQueries();
         }
-        if (querySolids.get(i).ownsSolid) {
-            delete querySolids.get(i).solid;
-            querySolids.get(i).solid = 0;
+        if (querySolids.get(i).isOwnsSolid()) {
+            delete querySolids.get(i).getSolid();
+            querySolids.get(i).setSolid(0);
         }
     }
 }

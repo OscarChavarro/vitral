@@ -68,21 +68,21 @@ initMesh(Md2Mesh &mesh)
     static const int fan[] = {1, 3, 4};
     static const float zeros[] = {0, 0, 0, 0, 0, 0, 0, 0};
 
-    mesh.frameNames.add(String("run1"));
-    mesh.frameNames.add(String("run2"));
-    mesh.frameVertices.add(floats(frame0, 15));
-    mesh.frameVertices.add(floats(frame1, 15));
-    mesh.frameNormalIndices.add(shorts(0, 5));
-    mesh.frameNormalIndices.add(shorts(1, 5));
-    mesh.numTriangles = 1;
-    mesh.triangles.add(ints(vertices, 3));
-    mesh.triangles.add(ints(texCoords, 3));
-    mesh.glCmdIsStrip.add(TRUE);
-    mesh.glCmdVertIndexStrip.add(ints(strip, 4));
-    mesh.glCmdTexCoordsStrip.add(floats(zeros, 8));
-    mesh.glCmdIsStrip.add(FALSE);
-    mesh.glCmdVertIndexFan.add(ints(fan, 3));
-    mesh.glCmdTexCoordsFan.add(floats(zeros, 6));
+    mesh.getFrameNames().add(String("run1"));
+    mesh.getFrameNames().add(String("run2"));
+    mesh.getFrameVertices().add(floats(frame0, 15));
+    mesh.getFrameVertices().add(floats(frame1, 15));
+    mesh.getFrameNormalIndices().add(shorts(0, 5));
+    mesh.getFrameNormalIndices().add(shorts(1, 5));
+    mesh.setNumTriangles(1);
+    mesh.getTriangles().add(ints(vertices, 3));
+    mesh.getTriangles().add(ints(texCoords, 3));
+    mesh.getGlCmdIsStrip().add(TRUE);
+    mesh.getGlCmdVertIndexStrip().add(ints(strip, 4));
+    mesh.getGlCmdTexCoordsStrip().add(floats(zeros, 8));
+    mesh.getGlCmdIsStrip().add(FALSE);
+    mesh.getGlCmdVertIndexFan().add(ints(fan, 3));
+    mesh.getGlCmdTexCoordsFan().add(floats(zeros, 6));
     mesh.setFrameTimeSeg(0.25f);
     mesh.setElapsedTimeSeg(0.125f);
 }
@@ -209,8 +209,8 @@ TEST(Md2ViewerSelectionGeometryTest, given_aModelWithoutFrames_when_built_then_t
     // 1. Arrange
     Md2Mesh mesh;
     static const int strip[] = {0, 1, 2};
-    mesh.glCmdIsStrip.add(TRUE);
-    mesh.glCmdVertIndexStrip.add(ints(strip, 3));
+    mesh.getGlCmdIsStrip().add(TRUE);
+    mesh.getGlCmdVertIndexStrip().add(ints(strip, 3));
 
     // Action
     Md2ViewerSelectionGeometry *geometry = Md2ViewerSelectionGeometry::build(&mesh, command(0));

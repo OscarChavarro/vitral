@@ -59,19 +59,19 @@ static void expectContacts(const CellSolid& a, const CellSolid& b,
     EXPECT_EQ(vertexOfAOnFace, (long)found.sonva().size());
     EXPECT_EQ(vertexOfBOnFace, (long)found.sonvb().size());
     for ( i = 0; i < (long)found.sonvv().size(); i++ ) {
-        _PolyhedralBoundedSolidVertex* va = found.sonvv().get(i).va;
-        _PolyhedralBoundedSolidVertex* vb = found.sonvv().get(i).vb;
+        _PolyhedralBoundedSolidVertex* va = found.sonvv().get(i).getVa();
+        _PolyhedralBoundedSolidVertex* vb = found.sonvv().get(i).getVb();
         addOnce(vertices, va);
         addOnce(vertices, vb);
-        EXPECT_EQ(va->position.x(), vb->position.x());
-        EXPECT_EQ(va->position.y(), vb->position.y());
-        EXPECT_EQ(va->position.z(), vb->position.z());
+        EXPECT_EQ(va->getPosition().x(), vb->getPosition().x());
+        EXPECT_EQ(va->getPosition().y(), vb->getPosition().y());
+        EXPECT_EQ(va->getPosition().z(), vb->getPosition().z());
     }
     for ( i = 0; i < (long)found.sonva().size(); i++ ) {
-        addOnce(vertices, found.sonva().get(i).v);
+        addOnce(vertices, found.sonva().get(i).getV());
     }
     for ( i = 0; i < (long)found.sonvb().size(); i++ ) {
-        addOnce(vertices, found.sonvb().get(i).v);
+        addOnce(vertices, found.sonvb().get(i).getV());
     }
     delete solidA;
     delete solidB;

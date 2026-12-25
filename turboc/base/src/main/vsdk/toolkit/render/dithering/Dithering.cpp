@@ -7,10 +7,10 @@ public:
     unsigned count;
     int pal[256 * 3];
     unsigned short *cache[32];
-    DitheringFinder(const Dithering::Palette &palette) : count(palette.count) {
+    DitheringFinder(const Dithering::Palette &palette) : count(palette.getCount()) {
         unsigned i;
         for (i = 0; i < count * 3; i++) {
-            int v = palette.rgb[i] & 63;
+            int v = palette.getRgb()[i] & 63;
             pal[i] = (v << 2) | (v >> 4);
         }
         for (i = 0; i < 32; i++) cache[i] = 0;
@@ -67,11 +67,11 @@ void Dithering::orderedRgb565(unsigned char DITHERING_HUGE *rgb, unsigned width,
 BOOLEAN Dithering::convert(Method method, const unsigned char DITHERING_HUGE *rgb, unsigned width, unsigned height,
                             const Palette &palette, unsigned char DITHERING_HUGE *indices) {
     unsigned x, y, c, levels, spread;
-    if (!rgb || !indices || !palette.count || palette.count > MAX_COLORS ||
+    if (!rgb || !indices || !palette.getCount() || palette.getCount() > MAX_COLORS ||
         (method != Nearest && method != Ordered && method != FloydSteinberg)) return FALSE;
     DitheringFinder finder(palette);
     levels = 2;
-    while ((unsigned long)levels * levels * levels < palette.count) levels++;
+    while ((unsigned long)levels * levels * levels < palette.getCount()) levels++;
     spread = 255 / (levels - 1);
     if (method != FloydSteinberg) {
         for (y = 0; y < height; y++) for (x = 0; x < width; x++) {
@@ -190,7 +190,7 @@ BOOLEAN Dithering::optimizePalette(const unsigned char DITHERING_HUGE *rgb, unsi
         ditheringMeasure(entries, box); ditheringMeasure(entries, upper);
     }
     if (ok) {
-        out->count = colors;
+        out->setCount(colors);
         for (b = 0; b < colors; b++) {
             double sum[3] = {0, 0, 0};
             if (b < boxCount) {
@@ -199,8 +199,8 @@ BOOLEAN Dithering::optimizePalette(const unsigned char DITHERING_HUGE *rgb, unsi
                     DitheringEntry &e = ditheringEntry(entries, i);
                     unsigned v = ditheringChannel(e, c); sum[c] += (double)((v << 3) | (v >> 2)) * e.count;
                 }
-                for (c = 0; c < 3; c++) out->rgb[b * 3 + c] = (int)(sum[c] / box.pixels) >> 2;
-            } else for (c = 0; c < 3; c++) out->rgb[b * 3 + c] = boxCount ? out->rgb[c] : 0;
+                for (c = 0; c < 3; c++) out->getRgb()[b * 3 + c] = (int)(sum[c] / box.pixels) >> 2;
+            } else for (c = 0; c < 3; c++) out->getRgb()[b * 3 + c] = boxCount ? out->getRgb()[c] : 0;
         }
     }
     free(boxes);

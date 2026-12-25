@@ -638,7 +638,7 @@ void PianoRollController::moveInTime(double seconds)
 
 BOOLEAN PianoRollController::processKeyPressedEvent(const KeyEvent &e)
 {
-    switch (e.keycode)
+    switch (e.getKeycode())
     {
     case KeyEvent::KEY_SPACE:
         playOrPause();

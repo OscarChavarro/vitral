@@ -21,8 +21,8 @@ static DoomBspNode node(long x, long y, long dx, long dy)
 
 static void expectPoint(const Vector2Dd &point, double expectedX, double expectedY)
 {
-    EXPECT_NEAR(point.x, expectedX, EPS);
-    EXPECT_NEAR(point.y, expectedY, EPS);
+    EXPECT_NEAR(point.x(), expectedX, EPS);
+    EXPECT_NEAR(point.y(), expectedY, EPS);
 }
 
 TEST(DoomBspPartitionLineTest, VerticalLineCrossesTheWindow)

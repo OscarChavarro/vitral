@@ -16,7 +16,7 @@ without `typename` (unknown to legacy compilers).
 */
 template<class T>
 class _FutureState {
-public:
+private:
     pthread_mutex_t mutex;
     pthread_cond_t cond;
     BOOLEAN done;
@@ -24,6 +24,7 @@ public:
     String errorMessage;
     T value;
 
+public:
     // `value` is only read once `done` is set (gcc 2.7.2 rejects a `value()`
     // initializer when T is a pointer or a class without constructors)
     _FutureState() : done(FALSE), failed(FALSE), errorMessage() {
@@ -35,6 +36,19 @@ public:
         pthread_cond_destroy(&cond);
         pthread_mutex_destroy(&mutex);
     }
+
+    const pthread_mutex_t &getMutex() const { return mutex; }
+    pthread_mutex_t &getMutex() { return mutex; }
+    const pthread_cond_t &getCond() const { return cond; }
+    pthread_cond_t &getCond() { return cond; }
+    BOOLEAN isDone() const { return done; }
+    void setDone(BOOLEAN value) { done = value; }
+    BOOLEAN isFailed() const { return failed; }
+    void setFailed(BOOLEAN value) { failed = value; }
+    const String &getErrorMessage() const { return errorMessage; }
+    void setErrorMessage(const String &value) { errorMessage = value; }
+    const T &getValue() const { return value; }
+    void setValue(const T &value) { this->value = value; }
 };
 
 /**
@@ -60,9 +74,9 @@ public:
     */
     BOOLEAN isDone() const
     {
-        pthread_mutex_lock(&state_->mutex);
-        BOOLEAN done = state_->done;
-        pthread_mutex_unlock(&state_->mutex);
+        pthread_mutex_lock(&state_->getMutex());
+        BOOLEAN done = state_->isDone();
+        pthread_mutex_unlock(&state_->getMutex());
         return done;
     }
 
@@ -72,14 +86,14 @@ public:
     */
     T get()
     {
-        pthread_mutex_lock(&state_->mutex);
-        while ( !state_->done ) {
-            pthread_cond_wait(&state_->cond, &state_->mutex);
+        pthread_mutex_lock(&state_->getMutex());
+        while ( !state_->isDone() ) {
+            pthread_cond_wait(&state_->getCond(), &state_->getMutex());
         }
-        BOOLEAN failed = state_->failed;
-        String message = state_->errorMessage;
-        T value = state_->value;
-        pthread_mutex_unlock(&state_->mutex);
+        BOOLEAN failed = state_->isFailed();
+        String message = state_->getErrorMessage();
+        T value = state_->getValue();
+        pthread_mutex_unlock(&state_->getMutex());
 
         if ( failed ) {
             if ( message.isEmpty() ) message = String("Task execution failed");

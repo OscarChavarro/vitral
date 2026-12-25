@@ -58,7 +58,7 @@ OpenGL1DebuggerHudRenderer::animationMessage() const
     if ( selectedAnimation > totalAnimations ) {
         selectedAnimation = totalAnimations;
     }
-    if ( mesh->numFrames > 0 ) {
+    if ( mesh->getNumFrames() > 0 ) {
         animationName = mesh->getAnimationName(mesh->getCurrentAnimationInd());
     }
     return String("Selected animation [1, 2]: ") + String::valueOf(selectedAnimation) + "/" +

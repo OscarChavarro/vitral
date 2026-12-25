@@ -76,8 +76,8 @@ struct HudVertexLabelGroup {
             PolyhedralBoundedSolidDebugHUDPainter::VERTEX_LABEL_GROUPING_PIXELS;
 
         for ( long i = 0; i < (long)vertices.size(); i++ ) {
-            if ( distanceSquared3D(vertices.get(i)->position,
-                 vertex->position) <= spatialToleranceSquared ) {
+            if ( distanceSquared3D(vertices.get(i)->getPosition(),
+                 vertex->getPosition()) <= spatialToleranceSquared ) {
                 return TRUE;
             }
             if ( distanceSquared2D(projectedPositions.get(i),
@@ -139,7 +139,7 @@ static ArrayList<HudVertexLabelGroup> buildVertexGroups(
         _PolyhedralBoundedSolidVertex* vertex = solid->getVerticesList().get(i);
         Vector3Dd projectedPosition;
 
-        if ( !projectVertexToViewport(vertex->position, camera,
+        if ( !projectVertexToViewport(vertex->getPosition(), camera,
                  viewportWidth, viewportHeight, projectedPosition) ) {
             continue;
         }
@@ -168,20 +168,20 @@ static ArrayList<Vector3Dd> collectProjectedFaceVertices(
     ArrayList<Vector3Dd> projected;
     TreeSet<int> visitedVertexIds;
 
-    for ( long i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        if ( loop == NULL || loop->boundaryStartHalfEdge == NULL ) {
+    for ( long i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        if ( loop == NULL || loop->getBoundaryStartHalfEdge() == NULL ) {
             continue;
         }
 
-        _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* he = start;
         do {
-            _PolyhedralBoundedSolidVertex* vertex = he->startingVertex;
+            _PolyhedralBoundedSolidVertex* vertex = he->getStartingVertex();
             if ( vertex != NULL &&
-                 visitedVertexIds.add(vertex->id) ) {
+                 visitedVertexIds.add(vertex->getId()) ) {
                 Vector3Dd projectedVertex;
-                if ( projectVertexToViewport(vertex->position, camera,
+                if ( projectVertexToViewport(vertex->getPosition(), camera,
                          viewportWidth, viewportHeight, projectedVertex) ) {
                     projected.add(projectedVertex);
                 }
@@ -200,8 +200,8 @@ static BOOLEAN isVertexLabelVisible(_PolyhedralBoundedSolidVertex* vertex,
     }
 
     Ray visibilityRay(camera->getPosition(),
-        vertex->position.subtract(camera->getPosition()));
-    double vertexRayT = vertex->position.subtract(visibilityRay.getOrigin())
+        vertex->getPosition().subtract(camera->getPosition()));
+    double vertexRayT = vertex->getPosition().subtract(visibilityRay.getOrigin())
         .dotProduct(visibilityRay.getDirection());
     if ( vertexRayT <= VSDK::EPSILON ) {
         return TRUE;
@@ -211,7 +211,7 @@ static BOOLEAN isVertexLabelVisible(_PolyhedralBoundedSolidVertex* vertex,
         PolyhedralBoundedSolidNumericPolicy::forSolid(solid);
     Vector3Dd closestPointOnRay = visibilityRay.getOrigin().add(
         visibilityRay.getDirection().multiply(vertexRayT));
-    if ( closestPointOnRay.subtract(vertex->position).length() >=
+    if ( closestPointOnRay.subtract(vertex->getPosition()).length() >=
          numericContext.bigEpsilon() ) {
         return TRUE;
     }
@@ -266,7 +266,7 @@ static String buildVertexIdsLabel(
         if ( i > 0 ) {
             label += ", ";
         }
-        label += String::valueOf(vertices.get(i)->id);
+        label += String::valueOf(vertices.get(i)->getId());
     }
     return label;
 }
@@ -311,7 +311,7 @@ void PolyhedralBoundedSolidDebugHUDPainter::paintSelectedFaceLabel(
     Vector3Dd projectedMidpoint = averageProjectedPosition(projectedVertices);
     out->addOverlayLabel(roundToInt(projectedMidpoint.x()),
         roundToInt(projectedMidpoint.y()),
-        String::valueOf(face->id),
+        String::valueOf(face->getId()),
         FACE_LABEL_COLOR, fontSize, Gizmo2DDrawList::Alignment::LOWER_LEFT);
 }
 

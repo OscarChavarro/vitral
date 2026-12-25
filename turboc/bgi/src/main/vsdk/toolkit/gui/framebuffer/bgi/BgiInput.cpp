@@ -137,14 +137,14 @@ BgiInput::readMouse()
         }
     }
     FramebufferEvent event;
-    event.mouse.setX(x);
-    event.mouse.setY(y);
+    event.getMouse().setX(x);
+    event.getMouse().setY(y);
     if ( x != lastX || y != lastY ) {
         lastX = x;
         lastY = y;
         cursor.moveTo(x, y);
-        event.type = FramebufferEvent::MouseMoved;
-        event.mouse.setModifiers(modifiers);
+        event.setType(FramebufferEvent::MouseMoved);
+        event.getMouse().setModifiers(modifiers);
         push(event);
     }
     for ( i = 0; i < 3; i++ ) {
@@ -152,10 +152,10 @@ BgiInput::readMouse()
         if ( (buttons ^ now) & bit ) {
             BOOLEAN down = (now & bit) != 0;
             modifiers = down ? modifiers | buttonMask(i + 1) : modifiers & ~buttonMask(i + 1);
-            event.type = down ? FramebufferEvent::MousePressed : FramebufferEvent::MouseReleased;
-            event.mouse.setButton(i + 1);
-            event.mouse.setModifiers(modifiers);
-            event.mouse.setClicks(down ? 1 : 0);
+            event.setType(down ? FramebufferEvent::MousePressed : FramebufferEvent::MouseReleased);
+            event.getMouse().setButton(i + 1);
+            event.getMouse().setModifiers(modifiers);
+            event.getMouse().setClicks(down ? 1 : 0);
             push(event);
         }
     }
@@ -255,25 +255,25 @@ BgiInput::readKey(KeyEvent &event)
     event = KeyEvent();
     if ( scan == 0xE0 ) {
         // The keys of the numeric keypad that have a character.
-        event.keycode = c == '\r' ? (int)KeyEvent::KEY_NUMENTER : keyFor(c);
-        event.unicodeId = (char)c;
+        event.setKeycode(c == '\r' ? (int)KeyEvent::KEY_NUMENTER : keyFor(c));
+        event.setUnicodeId((char)c);
         return TRUE;
     }
     if ( c == 0 || c == 0xE0 ) {
         int modifiers = 0;
         char letter = 0;
-        event.keycode = extendedKey(scan, modifiers, letter);
-        event.modifierMask = modifiers;
-        event.unicodeId = letter;
+        event.setKeycode(extendedKey(scan, modifiers, letter));
+        event.setModifierMask(modifiers);
+        event.setUnicodeId(letter);
         return TRUE;
     }
     if ( c >= 1 && c <= 26 && c != '\t' && c != '\n' && c != '\r' && c != '\b' ) {
-        event.keycode = KeyEvent::KEY_a + (c - 1);
-        event.modifierMask = KeyEvent::MASK_CTRL;
+        event.setKeycode(KeyEvent::KEY_a + (c - 1));
+        event.setModifierMask(KeyEvent::MASK_CTRL);
         return TRUE;
     }
-    event.keycode = keyFor(c);
-    event.unicodeId = (char)c;
+    event.setKeycode(keyFor(c));
+    event.setUnicodeId((char)c);
     return TRUE;
 }
 
@@ -290,8 +290,11 @@ BgiInput::waitEvent(FramebufferEvent &event)
             queued--;
             return TRUE;
         }
-        if ( readKey(event.key) ) {
-            event.type = FramebufferEvent::KeyPressed;
+        KeyEvent key = event.getKey();
+        BOOLEAN pressed = readKey(key);
+        event.setKey(key);
+        if ( pressed ) {
+            event.setType(FramebufferEvent::KeyPressed);
             return TRUE;
         }
         if ( connected && attached ) {

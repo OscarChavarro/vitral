@@ -78,8 +78,8 @@ void Md2Mesh::returnStartEndAnim(short inIndex, short outStartEnd[2])
         outStartEnd[1] = 0;
         return;
     }
-    outStartEnd[0] = aniInfos.get(inIndex).start;
-    outStartEnd[1] = aniInfos.get(inIndex).end;
+    outStartEnd[0] = aniInfos.get(inIndex).getStart();
+    outStartEnd[1] = aniInfos.get(inIndex).getEnd();
 }
 
 void Md2Mesh::returnStartEndAnim(const String& inNameAnim, short outStartEnd[2])
@@ -94,8 +94,8 @@ void Md2Mesh::returnStartEndAnim(const String& inNameAnim, short outStartEnd[2])
     }
     _AnimationInfo* ai = getAniInfo(inNameAnim);
     if (ai != 0) {
-        outStartEnd[0] = ai->start;
-        outStartEnd[1] = ai->end;
+        outStartEnd[0] = ai->getStart();
+        outStartEnd[1] = ai->getEnd();
     }
     else {
         outStartEnd[0] = 0;
@@ -122,7 +122,7 @@ String Md2Mesh::getAnimationName(short index)
     if (safeIndex >= (int)aniInfos.size()) {
         safeIndex = (int)aniInfos.size() - 1;
     }
-    return aniInfos.get(safeIndex).name;
+    return aniInfos.get(safeIndex).getName();
 }
 
 _AnimationInfo* Md2Mesh::getAniInfo(const String& nameAnim)
@@ -132,7 +132,7 @@ _AnimationInfo* Md2Mesh::getAniInfo(const String& nameAnim)
         needle = needle.substring(0, needle.length()-1);
     }
     for (size_t i = 0; i < (size_t)aniInfos.size(); i++) {
-        if (aniInfos.get(i).name.equals(needle)) {
+        if (aniInfos.get(i).getName().equals(needle)) {
             return &aniInfos.get(i);
         }
     }
@@ -143,7 +143,7 @@ void Md2Mesh::fillAniInfo()
 {
     aniInfos.clear();
     _AnimationInfo aniInfoT;
-    aniInfoT.name = "12345678901234567890";
+    aniInfoT.setName("12345678901234567890");
 
     short i = 0;
     for (i = 0; i < (short)frameNames.size(); i++) {
@@ -164,19 +164,19 @@ void Md2Mesh::fillAniInfo()
         }
         fName = fName.substring(0, (size_t)(pos + 1));
 
-        if (!fName.equals(aniInfoT.name)) {
+        if (!fName.equals(aniInfoT.getName())) {
             if (i != 0) {
-                aniInfoT.end = (short)(i - 1);
+                aniInfoT.setEnd((short)(i - 1));
                 aniInfos.add(aniInfoT);
             }
             aniInfoT = _AnimationInfo();
-            aniInfoT.name = fName;
-            aniInfoT.start = i;
+            aniInfoT.setName(fName);
+            aniInfoT.setStart(i);
         }
     }
 
     if (frameNames.size() > 0) {
-        aniInfoT.end = (short)(i - 1);
+        aniInfoT.setEnd((short)(i - 1));
         aniInfos.add(aniInfoT);
     }
     maxAnimationInd = (short)(aniInfos.size() == 0 ? 0 : (aniInfos.size() - 1));

@@ -7,7 +7,7 @@
 #include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DContourWA.h"
 class _Polygon2DWA {
-public:
+private:
     ArrayList<_Polygon2DContourWA*> loops;
 
 private:
@@ -23,6 +23,9 @@ public:
     void addVertex(double x, double y, double r, double g, double b);
     void addVertex(double x, double y);
     void nextLoop();
+
+    const ArrayList<_Polygon2DContourWA*> &getLoops() const { return loops; }
+    ArrayList<_Polygon2DContourWA*> &getLoops() { return loops; }
 };
 
 #endif

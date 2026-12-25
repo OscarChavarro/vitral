@@ -7,10 +7,21 @@
 
 /// A label open in a `MonitoredPersistenceElement`, in a stack linked downwards
 struct MonitoredPersistenceOpenLabel {
+private:
     PersistenceLabel *label;
     PersistenceLabel *inner;
     long start;
     MonitoredPersistenceOpenLabel *below;
+
+public:
+    PersistenceLabel *getLabel() const { return label; }
+    void setLabel(PersistenceLabel *value) { label = value; }
+    PersistenceLabel *getInner() const { return inner; }
+    void setInner(PersistenceLabel *value) { inner = value; }
+    long getStart() const { return start; }
+    void setStart(long value) { start = value; }
+    MonitoredPersistenceOpenLabel *getBelow() const { return below; }
+    void setBelow(MonitoredPersistenceOpenLabel *value) { below = value; }
 };
 
 /**

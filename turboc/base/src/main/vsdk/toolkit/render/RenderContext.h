@@ -6,12 +6,13 @@
 class Shader;
 
 class RenderContext {
-public:
+private:
     BOOLEAN localLightingEnabled;
     BOOLEAN textureEnabled;
     BOOLEAN bumpMappingEnabled;
     Shader* localShader;
 
+public:
     RenderContext(
         BOOLEAN localLightingEnabled,
         BOOLEAN textureEnabled,
@@ -23,6 +24,11 @@ public:
           localShader(localShader)
     {
     }
+
+    BOOLEAN isLocalLightingEnabled() const { return localLightingEnabled; }
+    BOOLEAN isTextureEnabled() const { return textureEnabled; }
+    BOOLEAN isBumpMappingEnabled() const { return bumpMappingEnabled; }
+    Shader *getLocalShader() const { return localShader; }
 };
 
 #endif

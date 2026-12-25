@@ -71,12 +71,12 @@ TEST(TriangleMeshSurfaceDataTest, InterpolatesTheVertexDataForAnyOrientation) {
         // Assert
         ASSERT_TRUE(frontHit);
         ASSERT_TRUE(backHit);
-        EXPECT_NEAR(15.0, front.u, EPSILON);
-        EXPECT_NEAR(120.0, front.v, EPSILON);
-        EXPECT_NEAR(15.0, back.u, EPSILON);
-        EXPECT_NEAR(120.0, back.v, EPSILON);
-        EXPECT_NEAR(0.0, front.normal.subtract(normal).length(), EPSILON);
-        EXPECT_NEAR(0.0, back.normal.add(normal).length(), EPSILON);
+        EXPECT_NEAR(15.0, front.getU(), EPSILON);
+        EXPECT_NEAR(120.0, front.getV(), EPSILON);
+        EXPECT_NEAR(15.0, back.getU(), EPSILON);
+        EXPECT_NEAR(120.0, back.getV(), EPSILON);
+        EXPECT_NEAR(0.0, front.getNormal().subtract(normal).length(), EPSILON);
+        EXPECT_NEAR(0.0, back.getNormal().add(normal).length(), EPSILON);
     }
 }
 

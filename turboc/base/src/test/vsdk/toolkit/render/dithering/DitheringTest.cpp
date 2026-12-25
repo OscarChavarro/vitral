@@ -19,7 +19,7 @@ hashPalette(const Dithering::Palette &palette, unsigned count)
 {
     unsigned long hash = 2166136261UL;
     unsigned i;
-    for (i = 0; i < count * 3U; i++) hash = ((hash ^ (unsigned)palette.rgb[i]) * 16777619UL) & 0xffffffffUL;
+    for (i = 0; i < count * 3U; i++) hash = ((hash ^ (unsigned)palette.getRgb()[i]) * 16777619UL) & 0xffffffffUL;
     return hash;
 }
 

@@ -26,19 +26,19 @@ void QuadMesh::setName(const String& inName)
 
 void QuadMesh::getVertexAt(int i, Vertex& vertex) const
 {
-    vertex.position = Vector3Dd(vertexPositions.get(3*i), vertexPositions.get(3*i+1), vertexPositions.get(3*i+2));
+    vertex.setPosition(Vector3Dd(vertexPositions.get(3*i), vertexPositions.get(3*i+1), vertexPositions.get(3*i+2)));
     if ((int)vertexNormals.size() >= (i+1)*3) {
         vertex.normal = Vector3Dd(vertexNormals.get(3*i), vertexNormals.get(3*i+1), vertexNormals.get(3*i+2));
     }
     if ((int)vertexBinormals.size() >= (i+1)*3) {
-        vertex.binormal = Vector3Dd(vertexBinormals.get(3*i), vertexBinormals.get(3*i+1), vertexBinormals.get(3*i+2));
+        vertex.setBinormal(Vector3Dd(vertexBinormals.get(3*i), vertexBinormals.get(3*i+1), vertexBinormals.get(3*i+2)));
     }
     if ((int)vertexTangents.size() >= (i+1)*3) {
-        vertex.tangent = Vector3Dd(vertexTangents.get(3*i), vertexTangents.get(3*i+1), vertexTangents.get(3*i+2));
+        vertex.setTangent(Vector3Dd(vertexTangents.get(3*i), vertexTangents.get(3*i+1), vertexTangents.get(3*i+2)));
     }
     if ((int)vertexUvs.size() >= (i+1)*2) {
-        vertex.u = vertexUvs.get(2*i);
-        vertex.v = vertexUvs.get(2*i+1);
+        vertex.setU(vertexUvs.get(2*i));
+        vertex.setV(vertexUvs.get(2*i+1));
     }
 }
 
@@ -71,9 +71,9 @@ void QuadMesh::setVertexes(const ArrayList<Vertex>& vertexes)
     initVertexNormalsArray();
     for (int i = 0; i < (int)vertexes.size(); i++) {
         Vertex v = vertexes.get(i);
-        vertexPositions.get(3*i) = v.position.x();
-        vertexPositions.get(3*i+1) = v.position.y();
-        vertexPositions.get(3*i+2) = v.position.z();
+        vertexPositions.get(3*i) = v.getPosition().x();
+        vertexPositions.get(3*i+1) = v.getPosition().y();
+        vertexPositions.get(3*i+2) = v.getPosition().z();
         vertexNormals.get(3*i) = v.normal.x();
         vertexNormals.get(3*i+1) = v.normal.y();
         vertexNormals.get(3*i+2) = v.normal.z();
@@ -88,27 +88,27 @@ void QuadMesh::initQuadArrays(int n)
 
 void QuadMesh::setVertexAt(int i, const Vertex& vertex)
 {
-    vertexPositions.get(3*i) = vertex.position.x();
-    vertexPositions.get(3*i+1) = vertex.position.y();
-    vertexPositions.get(3*i+2) = vertex.position.z();
+    vertexPositions.get(3*i) = vertex.getPosition().x();
+    vertexPositions.get(3*i+1) = vertex.getPosition().y();
+    vertexPositions.get(3*i+2) = vertex.getPosition().z();
     if ((int)vertexNormals.size() >= (i+1)*3) {
         vertexNormals.get(3*i) = vertex.normal.x();
         vertexNormals.get(3*i+1) = vertex.normal.y();
         vertexNormals.get(3*i+2) = vertex.normal.z();
     }
     if ((int)vertexBinormals.size() >= (i+1)*3) {
-        vertexBinormals.get(3*i) = vertex.binormal.x();
-        vertexBinormals.get(3*i+1) = vertex.binormal.y();
-        vertexBinormals.get(3*i+2) = vertex.binormal.z();
+        vertexBinormals.get(3*i) = vertex.getBinormal().x();
+        vertexBinormals.get(3*i+1) = vertex.getBinormal().y();
+        vertexBinormals.get(3*i+2) = vertex.getBinormal().z();
     }
     if ((int)vertexTangents.size() >= (i+1)*3) {
-        vertexTangents.get(3*i) = vertex.tangent.x();
-        vertexTangents.get(3*i+1) = vertex.tangent.y();
-        vertexTangents.get(3*i+2) = vertex.tangent.z();
+        vertexTangents.get(3*i) = vertex.getTangent().x();
+        vertexTangents.get(3*i+1) = vertex.getTangent().y();
+        vertexTangents.get(3*i+2) = vertex.getTangent().z();
     }
     if ((int)vertexUvs.size() >= (i+1)*2) {
-        vertexUvs.get(2*i) = vertex.u;
-        vertexUvs.get(2*i+1) = vertex.v;
+        vertexUvs.get(2*i) = vertex.getU();
+        vertexUvs.get(2*i+1) = vertex.getV();
     }
 }
 

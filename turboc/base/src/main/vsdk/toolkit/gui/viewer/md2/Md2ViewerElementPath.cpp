@@ -43,14 +43,14 @@ Md2ViewerElementPath::parse(const String &elementName, const String &type, const
         return NULL;
     }
     if ( element(names, indices, "triangles", "triangle", &index, &rest) ) {
-        if ( index >= mesh->numTriangles || 2L * index + 1 >= mesh->triangles.size() ) {
+        if ( index >= mesh->getNumTriangles() || 2L * index + 1 >= mesh->getTriangles().size() ) {
             return NULL;
         }
         return new Md2ViewerSelection(Md2ViewerSelectionKind::TRIANGLE, index,
                                       corner(names, indices, rest), elementName, type);
     }
     if ( element(names, indices, "glCommands", "glCommand", &index, &rest) &&
-         index < mesh->glCmdIsStrip.size() ) {
+         index < mesh->getGlCmdIsStrip().size() ) {
         return new Md2ViewerSelection(Md2ViewerSelectionKind::GL_COMMAND, index, -1,
                                       elementName, type);
     }

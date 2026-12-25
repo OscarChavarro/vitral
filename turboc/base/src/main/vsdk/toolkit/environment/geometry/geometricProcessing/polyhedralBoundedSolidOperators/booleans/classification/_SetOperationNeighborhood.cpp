@@ -21,17 +21,17 @@
 
 _SetOperationNeighborhood::_SetOperationNeighborhood(
     _PolyhedralBoundedSolidVertex* vertex, FaceNormals& faceNormals)
-    : position(vertex->position), face(NULL)
+    : position(vertex->getPosition()), face(NULL)
 {
-    _PolyhedralBoundedSolidHalfEdge* he = vertex->emanatingHalfEdge;
+    _PolyhedralBoundedSolidHalfEdge* he = vertex->getEmanatingHalfEdge();
     int i;
 
     do {
         spokes.add(he);
         spokeVectors.add(vectorOf(he));
-        normals.add(unitNormal(he->parentLoop->parentFace, faceNormals));
+        normals.add(unitNormal(he->getParentLoop()->getParentFace(), faceNormals));
         he = he->mirrorHalfEdge()->next();
-    } while ( he != vertex->emanatingHalfEdge );
+    } while ( he != vertex->getEmanatingHalfEdge() );
 
     for ( i = 0; i < spokes.size(); i++ ) {
         Vector3Dd own = onPlane(spokeVectors.get(i), normals.get(i));
@@ -61,8 +61,8 @@ _SetOperationNeighborhood::_SetOperationNeighborhood(
 Vector3Dd _SetOperationNeighborhood::vectorOf(
     _PolyhedralBoundedSolidHalfEdge* he)
 {
-    return he->next()->startingVertex->position.subtract(
-        he->startingVertex->position);
+    return he->next()->getStartingVertex()->getPosition().subtract(
+        he->getStartingVertex()->getPosition());
 }
 
 Vector3Dd _SetOperationNeighborhood::unitNormal(
@@ -76,7 +76,7 @@ Vector3Dd _SetOperationNeighborhood::unitNormal(
     if ( !face->hasContainingPlane() ) {
         String message =
             String("Boolean operation found face ") +
-            Cpp98Support::toString(face->id) +
+            Cpp98Support::toString(face->getId()) +
             " without a plane at a contact point";
         throw SolidOperationFailedException(message);
     }
@@ -120,13 +120,13 @@ int _SetOperationNeighborhood::nextSector(int i) const
 _PolyhedralBoundedSolidFace* _SetOperationNeighborhood::faceOfSector(
     int i) const
 {
-    return face != NULL ? face : spokes.get(i)->parentLoop->parentFace;
+    return face != NULL ? face : spokes.get(i)->getParentLoop()->getParentFace();
 }
 
 _PolyhedralBoundedSolidVertex* _SetOperationNeighborhood::spokeEnd(
     int i) const
 {
-    return spokes.get(i)->next()->startingVertex;
+    return spokes.get(i)->next()->getStartingVertex();
 }
 
 double _SetOperationNeighborhood::angleOfSector(int sector) const

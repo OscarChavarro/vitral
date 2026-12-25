@@ -34,11 +34,14 @@ value in this fixed size tuple, so the lists of them need no allocation.
 */
 class _WeilerAthertonTuple
 {
-public:
+private:
     double v[4];
 
+public:
     static _WeilerAthertonTuple of(double a, double b, double c = 0.0,
                                    double d = 0.0);
+
+    const double *getV() const { return v; }
 };
 
 /**
@@ -51,7 +54,7 @@ solution is owned by the `_WeilerAthertonArena` of the call (see
 */
 class _WeilerAthertonArea : public RenderingElement
 {
-public:
+private:
     Polygon2D* polygon;
     double minX;
     double minY;
@@ -62,9 +65,18 @@ public:
     /// Length of all the contours
     double perimeter;
 
+public:
     _WeilerAthertonArea(Polygon2D* polygon);
 
     BOOLEAN overlapsBox(const _WeilerAthertonArea* other) const;
+
+    Polygon2D *getPolygon() const { return polygon; }
+    double getMinX() const { return minX; }
+    double getMinY() const { return minY; }
+    double getMaxX() const { return maxX; }
+    double getMaxY() const { return maxY; }
+    double getArea() const { return area; }
+    double getPerimeter() const { return perimeter; }
 };
 
 /**
@@ -75,7 +87,7 @@ original polygon, not the pieces left of it after previous clips.
 */
 class _WeilerAthertonSourcePolygon : public RenderingElement
 {
-public:
+private:
     /// Area of the polygon on the x-y plane of the viewing space
     _WeilerAthertonArea* templateArea;
     /// Plane of the polygon in the viewing space, as depth =
@@ -96,9 +108,31 @@ public:
     /// subdivision (itself if it was not clipped)
     _WeilerAthertonSourcePolygon* original;
 
+public:
     _WeilerAthertonSourcePolygon();
 
     double depthAt(double x, double y) const;
+
+    _WeilerAthertonArea *getTemplateArea() const { return templateArea; }
+    void setTemplateArea(_WeilerAthertonArea *value) { templateArea = value; }
+    double getDepthSlopeX() const { return depthSlopeX; }
+    void setDepthSlopeX(double value) { depthSlopeX = value; }
+    double getDepthSlopeY() const { return depthSlopeY; }
+    void setDepthSlopeY(double value) { depthSlopeY = value; }
+    double getDepthOffset() const { return depthOffset; }
+    void setDepthOffset(double value) { depthOffset = value; }
+    double getNearestDepth() const { return nearestDepth; }
+    void setNearestDepth(double value) { nearestDepth = value; }
+    SimpleBody *getBody() const { return body; }
+    void setBody(SimpleBody *value) { body = value; }
+    _PolyhedralBoundedSolidFace *getFace() const { return face; }
+    void setFace(_PolyhedralBoundedSolidFace *value) { face = value; }
+    InfinitePlane *getWorldPlane() const { return worldPlane; }
+    void setWorldPlane(InfinitePlane *value) { worldPlane = value; }
+    BOOLEAN isComplete() const { return complete; }
+    void setComplete(BOOLEAN value) { complete = value; }
+    _WeilerAthertonSourcePolygon *getOriginal() const { return original; }
+    void setOriginal(_WeilerAthertonSourcePolygon *value) { original = value; }
 };
 
 /**
@@ -107,12 +141,16 @@ elements of the inside and outside lists of [WEIL1977].216, figure 2.
 */
 class _WeilerAthertonPiece : public RenderingElement
 {
-public:
+private:
     _WeilerAthertonArea* area;
     _WeilerAthertonSourcePolygon* source;
 
+public:
     _WeilerAthertonPiece(_WeilerAthertonArea* area,
                          _WeilerAthertonSourcePolygon* source);
+
+    _WeilerAthertonArea *getArea() const { return area; }
+    _WeilerAthertonSourcePolygon *getSource() const { return source; }
 };
 
 /**
@@ -123,14 +161,20 @@ source face.
 */
 class _WeilerAthertonLitFace : public RenderingElement
 {
-public:
+private:
     /// The whole face is visible from the light
     BOOLEAN whole;
     /// Otherwise, the lit regions: each one a list of contours (main
     /// contours and holes), each contour a list of points
     ArrayList<ArrayList<ArrayList<Vector3Dd> > > regions;
 
+public:
     _WeilerAthertonLitFace();
+
+    BOOLEAN isWhole() const { return whole; }
+    void setWhole(BOOLEAN value) { whole = value; }
+    const ArrayList<ArrayList<ArrayList<Vector3Dd> > > &getRegions() const { return regions; }
+    ArrayList<ArrayList<ArrayList<Vector3Dd> > > &getRegions() { return regions; }
 };
 
 /**
@@ -173,12 +217,16 @@ shares the same unmodified list among the parts lit by the same lights).
 */
 class _WeilerAthertonShadedPart : public RenderingElement
 {
-public:
+private:
     _WeilerAthertonArea* area;
     ArrayList<Light*> lights;
 
+public:
     _WeilerAthertonShadedPart(_WeilerAthertonArea* area,
                               const ArrayList<Light*>& lights);
+
+    _WeilerAthertonArea *getArea() const { return area; }
+    const ArrayList<Light*> &getLights() const { return lights; }
 };
 
 /**
@@ -318,7 +366,7 @@ public:
         VisiblePolygon(const VisiblePolygon& other);
         VisiblePolygon& operator=(const VisiblePolygon& other);
 
-    public:
+    private:
         /// Visible area, on the x-y plane of the normalized device coordinates
         /// of the camera (from <-1, -1> at the lower left corner of the view
         /// to <1, 1> at its upper right corner). Main contours are
@@ -334,9 +382,17 @@ public:
         /// shadows were not computed
         ArrayList<Light*>* lights;
 
+    public:
         VisiblePolygon(Polygon2D* area, _WeilerAthertonSourcePolygon* source,
                        const ArrayList<Light*>* lights);
         virtual ~VisiblePolygon();
+
+        Polygon2D *getArea() const { return area; }
+        void setArea(Polygon2D *value) { area = value; }
+        SimpleBody *getBody() const { return body; }
+        _PolyhedralBoundedSolidFace *getFace() const { return face; }
+        InfinitePlane *getWorldPlane() const { return worldPlane; }
+        ArrayList<Light*> *getLights() const { return lights; }
     };
 
 private:

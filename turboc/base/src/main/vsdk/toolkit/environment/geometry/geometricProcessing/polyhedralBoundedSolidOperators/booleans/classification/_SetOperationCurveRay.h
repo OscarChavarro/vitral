@@ -40,6 +40,7 @@ public:
         ACROSS_TWO_FACES = 2
     };
 
+private:
     /** Contact point and unit direction. */
     Vector3Dd position;
     Vector3Dd direction;
@@ -73,8 +74,32 @@ public:
     /** Faces crossed, for segments of kind `ACROSS_TWO_FACES`. */
     _PolyhedralBoundedSolidFace* face[2];
 
+public:
     _SetOperationCurveRay(const Vector3Dd& position,
         const Vector3Dd& direction);
+
+    const Vector3Dd &getPosition() const { return position; }
+    const Vector3Dd &getDirection() const { return direction; }
+    const int *getPlace() const { return place; }
+    int *getPlace() { return place; }
+    const BOOLEAN *getAlongSpoke() const { return alongSpoke; }
+    BOOLEAN *getAlongSpoke() { return alongSpoke; }
+    const double *getAngle() const { return angle; }
+    double *getAngle() { return angle; }
+    const BOOLEAN *getInsideBefore() const { return insideBefore; }
+    BOOLEAN *getInsideBefore() { return insideBefore; }
+    const BOOLEAN *getInsideAfter() const { return insideAfter; }
+    BOOLEAN *getInsideAfter() { return insideAfter; }
+    int getSegmentKind() const { return segmentKind; }
+    void setSegmentKind(int value) { segmentKind = value; }
+    int getSegmentId1() const { return segmentId1; }
+    void setSegmentId1(int value) { segmentId1 = value; }
+    int getSegmentId2() const { return segmentId2; }
+    void setSegmentId2(int value) { segmentId2 = value; }
+    _PolyhedralBoundedSolidHalfEdge *const *getEnd() const { return end; }
+    _PolyhedralBoundedSolidHalfEdge **getEnd() { return end; }
+    _PolyhedralBoundedSolidFace *const *getFace() const { return face; }
+    _PolyhedralBoundedSolidFace **getFace() { return face; }
 };
 
 #endif

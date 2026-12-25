@@ -294,19 +294,19 @@ public:
     {
         long i;
 
-        if ( e.operation == PERSISTENCE_OP_LABEL_START ) {
-            for ( i = 0; i < labelNames.size() && !labelNames.get(i).equals(e.labelName); i++ ) {
+        if ( e.getOperation() == PERSISTENCE_OP_LABEL_START ) {
+            for ( i = 0; i < labelNames.size() && !labelNames.get(i).equals(e.getLabelName()); i++ ) {
             }
             if ( i == labelNames.size() ) {
-                labelNames.add(e.labelName);
+                labelNames.add(e.getLabelName());
                 labelCounts.add(0L);
             }
             labelCounts.get(i)++;
         }
-        else if ( e.operation == PERSISTENCE_OP_SKIP ) {
+        else if ( e.getOperation() == PERSISTENCE_OP_SKIP ) {
             skips++;
         }
-        if ( e.hasError ) {
+        if ( e.hasError() ) {
             errors++;
         }
         last = e;
@@ -340,19 +340,19 @@ public:
         int depth;
         int i;
 
-        if ( e.operation != PERSISTENCE_OP_LABEL_START ) {
+        if ( e.getOperation() != PERSISTENCE_OP_LABEL_START ) {
             return;
         }
-        depth = e.parentLabelId < 0 ? 0 : depths.get(e.parentLabelId) + 1;
-        while ( depths.size() <= e.labelId ) {
+        depth = e.getParentLabelId() < 0 ? 0 : depths.get(e.getParentLabelId()) + 1;
+        while ( depths.size() <= e.getLabelId() ) {
             depths.add(0);
         }
-        depths.get(e.labelId) = depth;
+        depths.get(e.getLabelId()) = depth;
         for ( i = 0; i < depth; i++ ) {
             text += "  ";
         }
-        type = e.labelType.substring(e.labelType.lastIndexOf('.') + 1);
-        text += e.labelName + ":" + type + "@" + String::valueOf(e.offset);
+        type = e.getLabelType().substring(e.getLabelType().lastIndexOf('.') + 1);
+        text += e.getLabelName() + ":" + type + "@" + String::valueOf(e.getOffset());
         labels.add(text);
     }
 };
@@ -713,8 +713,8 @@ TEST(Reader3dsTest, given_sampleFile_when_readingMonitored_then_labelsEachElemen
     EXPECT_EQ(0L, events.labelCount("texCoords"));
     EXPECT_TRUE(events.skips > 0);
     EXPECT_EQ(0L, events.errors);
-    EXPECT_TRUE(events.last.operation == PERSISTENCE_OP_CLOSE);
-    EXPECT_EQ(121492L, events.last.offset);
+    EXPECT_TRUE(events.last.getOperation() == PERSISTENCE_OP_CLOSE);
+    EXPECT_EQ(121492L, events.last.getOffset());
 }
 
 TEST(Reader3dsTest, given_smallFile_when_readingMonitored_then_labelsNestEachChunk)

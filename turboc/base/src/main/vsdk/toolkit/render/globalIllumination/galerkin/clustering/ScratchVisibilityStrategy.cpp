@@ -90,7 +90,7 @@ Create a scratch software renderer for various operations on clusters
 */
 void
 ScratchVisibilityStrategy::scratchInit(GalerkinState *galerkinState) {
-    galerkinState->scratchVisibilityWorkspace = new ScratchVisibilityWorkspace(galerkinState->scratchFrameBufferSize);
+    galerkinState->setScratchVisibilityWorkspace(new ScratchVisibilityWorkspace(galerkinState->getScratchFrameBufferSize()));
 }
 
 /**
@@ -98,9 +98,9 @@ Terminates scratch rendering
 */
 void
 ScratchVisibilityStrategy::scratchTerminate(GalerkinState *galerkinState) {
-    if ( galerkinState->scratchVisibilityWorkspace != NULL ) {
-        delete galerkinState->scratchVisibilityWorkspace;
-        galerkinState->scratchVisibilityWorkspace = NULL;
+    if ( galerkinState->getScratchVisibilityWorkspace() != NULL ) {
+        delete galerkinState->getScratchVisibilityWorkspace();
+        galerkinState->setScratchVisibilityWorkspace(NULL);
     }
 }
 
@@ -180,7 +180,7 @@ ScratchVisibilityStrategy::scratchRadiance(const ScratchVisibilityWorkspace *scr
         for ( int x = viewport.getMinX(); x <= viewport.getMaxX(); x++ ) {
             const GalerkinElement *element = scratch.getSample(x, y);
             if ( element != NULL ) {
-                if ( galerkinState->galerkinIterationMethod == GAUSS_SEIDEL ||
+                if ( galerkinState->getGalerkinIterationMethod() == GAUSS_SEIDEL ||
                      galerkinState->isJacobi() ) {
                     rad[0] += element->getRadiance()[0].getR();
                     rad[1] += element->getRadiance()[0].getG();

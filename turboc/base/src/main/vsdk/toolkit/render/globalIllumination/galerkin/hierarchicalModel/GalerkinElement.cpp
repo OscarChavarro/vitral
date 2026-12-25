@@ -274,7 +274,7 @@ GalerkinElement::reAllocCoefficients() {
         // We always use a constant basis on cluster elements
         localBasisSize = 1;
     } else {
-        switch ( galerkinState->basisType ) {
+        switch ( galerkinState->getBasisType() ) {
             case GALERKIN_CONSTANT:
                 localBasisSize = 1;
                 break;
@@ -288,7 +288,7 @@ GalerkinElement::reAllocCoefficients() {
                 localBasisSize = 10;
                 break;
             default:
-                Logger::reportMessage("GalerkinElement", Logger::FATAL_ERROR, "galerkinElementReAllocCoefficients", String("Invalid basis type ") + String::valueOf((int)galerkinState->basisType));
+                Logger::reportMessage("GalerkinElement", Logger::FATAL_ERROR, "galerkinElementReAllocCoefficients", String("Invalid basis type ") + String::valueOf((int)galerkinState->getBasisType()));
         }
     }
     if ( localBasisSize > table->getCoefficientsPerElement() ) {
@@ -303,7 +303,7 @@ GalerkinElement::reAllocCoefficients() {
     ColorRgb *receivedRadiance = getReceivedRadiance();
     ColorRgbMath::arrayClear(receivedRadiance + keptBasisSize, localBasisSize - keptBasisSize);
 
-    if ( galerkinState->galerkinIterationMethod == SOUTH_WELL ) {
+    if ( galerkinState->getGalerkinIterationMethod() == SOUTH_WELL ) {
         if ( isCluster() ) {
             // A new cleared array, as the previous one was replaced by a cleared one
             table->setHasUnShotRadiance(number, FALSE);
@@ -365,7 +365,7 @@ GalerkinElement::regularSubDivide(double epsilon) {
         child->setPotential(getPotential());
         child->setDirectPotential(getDirectPotential());
 
-        if ( galerkinState->galerkinIterationMethod == SOUTH_WELL ) {
+        if ( galerkinState->getGalerkinIterationMethod() == SOUTH_WELL ) {
             GalerkinBasis::push(this, getUnShotRadiance(), child, child->getUnShotRadiance(), epsilon);
             child->setUnShotPotential(getUnShotPotential());
         }
@@ -485,32 +485,32 @@ GalerkinElement::vertices(Vector3Dd *p) const {
         if ( getTransformToParent() != NULL ) {
             uv = topTrans.transformPoint(uv);
         }
-        p[0] = face.uniformPointAt(uv.x, uv.y);
+        p[0] = face.uniformPointAt(uv.x(), uv.y());
 
         uv = Vector2Dd(1.0, 0.0);
         if ( getTransformToParent() != NULL ) {
             uv = topTrans.transformPoint(uv);
         }
-        p[1] = face.uniformPointAt(uv.x, uv.y);
+        p[1] = face.uniformPointAt(uv.x(), uv.y());
 
         if ( face.getNumberOfVertices() == 4 ) {
             uv = Vector2Dd(1.0, 1.0);
             if ( getTransformToParent() != NULL ) {
                 uv = topTrans.transformPoint(uv);
             }
-            p[2] = face.uniformPointAt(uv.x, uv.y);
+            p[2] = face.uniformPointAt(uv.x(), uv.y());
 
             uv = Vector2Dd(0.0, 1.0);
             if ( getTransformToParent() != NULL ) {
                 uv = topTrans.transformPoint(uv);
             }
-            p[3] = face.uniformPointAt(uv.x, uv.y);
+            p[3] = face.uniformPointAt(uv.x(), uv.y());
         } else {
             uv = Vector2Dd(0.0, 1.0);
             if ( getTransformToParent() != NULL ) {
                 uv = topTrans.transformPoint(uv);
             }
-            p[2] = face.uniformPointAt(uv.x, uv.y);
+            p[2] = face.uniformPointAt(uv.x(), uv.y());
             p[3] = Vector3Dd(0.0, 0.0, 0.0);
         }
 
@@ -538,9 +538,9 @@ GalerkinElement::vertexRadiances(ColorRgb *radiances) const {
         radiances[3] = GalerkinBasis::radianceAtPoint(this, getRadiance(), 0.0, 1.0);
     }
 
-    if ( galerkinState->useAmbientRadiance ) {
+    if ( galerkinState->getUseAmbientRadiance() ) {
         const ColorRgb &reflectivity = galerkinState->getFaces()->getRd(faceIndex);
-        const ColorRgb &ambientRadiance = galerkinState->ambientRadiance;
+        const ColorRgb &ambientRadiance = galerkinState->getAmbientRadiance();
         const ColorRgb ambient(reflectivity.getR() * ambientRadiance.getR(),
                                reflectivity.getG() * ambientRadiance.getG(),
                                reflectivity.getB() * ambientRadiance.getB());

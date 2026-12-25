@@ -25,9 +25,9 @@ int MonotoneDecompositionTriangulator::stage1PrepareAndOrder(
         contourSizes.add((int)(contour.size()));
         for (long j = 0; j < contour.size(); j++) {
             const _IndexedVertex &vertex = contour.get(j);
-            originalIndices.add(vertex.originalIndex);
-            vertices.add(vertex.x);
-            vertices.add(vertex.y);
+            originalIndices.add(vertex.getOriginalIndex());
+            vertices.add(vertex.getX());
+            vertices.add(vertex.getY());
         }
     }
 
@@ -42,7 +42,7 @@ void MonotoneDecompositionTriangulator::stage2BootStrap(int numVertices) const {
     // Reset insertion flags and generate the randomized segment ordering used
     // by Stage-3 insertion.
     for (int i = 1; i <= numVertices; ++i) {
-        _Construct::segmentAt(i).hasBeenInserted = FALSE;
+        _Construct::segmentAt(i).setInserted(FALSE);
     }
     _RandomSegmentOrder::generateRandomOrdering(numVertices);
 }

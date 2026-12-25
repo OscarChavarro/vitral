@@ -18,6 +18,7 @@ public:
     static const Class CLASS;
     virtual const Class *getClass() const;
 
+private:
     ArrayList<_Polygon2DContour*> loops;
 
 private:
@@ -50,6 +51,9 @@ public:
 
     BinaryTreeNode<_Polygon2DContour*>* getHeadNode();
     void setHeadNode(BinaryTreeNode<_Polygon2DContour*>* headNode);
+
+    const ArrayList<_Polygon2DContour*> &getLoops() const { return loops; }
+    ArrayList<_Polygon2DContour*> &getLoops() { return loops; }
 };
 
 #endif

@@ -33,7 +33,7 @@ String SplitterOracleFuzz::check(PolyhedralBoundedSolid* base,
 
     for ( i = 0; i < base->getVerticesList().size(); i++ ) {
         double d = plane.pointDistance(
-            base->getVerticesList().get(i)->position);
+            base->getVerticesList().get(i)->getPosition());
         if ( d < min ) {
             min = d;
         }
@@ -74,7 +74,7 @@ String SplitterOracleFuzz::check(PolyhedralBoundedSolid* base,
             }
             for ( i = 0; i < piece->getVerticesList().size(); i++ ) {
                 if ( side * plane.pointDistance(piece->getVerticesList()
-                         .get(i)->position) < -TOLERANCE ) {
+                         .get(i)->getPosition()) < -TOLERANCE ) {
                     sides = FALSE;
                 }
             }

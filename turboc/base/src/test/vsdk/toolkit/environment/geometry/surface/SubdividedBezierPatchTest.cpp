@@ -50,11 +50,11 @@ TEST(SubdividedBezierPatchTest, EverySubdivisionApproachesTheBezierSurface) {
             // Assert
             ASSERT_EQ(status, RayFirstHitStatus::Hit);
             const double exact = patch.evaluate(x/3, y/3).z();
-            EXPECT_NEAR(hit.point.z(), exact, 0.02);
+            EXPECT_NEAR(hit.getPoint().z(), exact, 0.02);
             // Normals face the u x v side, here +z; the PovRay smooth
             // interpolation can tilt them far from the surface normal.
-            EXPECT_GT(hit.normal.z(), kinds[k] == BezierPatchSubdivision::SmoothGrid ? 0.0 : 0.5);
-            EXPECT_NEAR(hit.normal.length(), 1, 1e-9);
+            EXPECT_GT(hit.getNormal().z(), kinds[k] == BezierPatchSubdivision::SmoothGrid ? 0.0 : 0.5);
+            EXPECT_NEAR(hit.getNormal().length(), 1, 1e-9);
         }
     }
 }

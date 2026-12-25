@@ -20,7 +20,7 @@ ChoiceListOption::ChoiceListOption(
 int
 ChoiceListOption::findChoice(const String &name) const {
     for ( int i = 0; i < choiceCount; i++ ) {
-        if ( name.equals(choices[i].name) ) {
+        if ( name.equals(choices[i].getName()) ) {
             return i;
         }
     }
@@ -48,16 +48,16 @@ ChoiceListOption::parseValues(const String *texts, CommandLineDiagnostics &diagn
                 if ( i > 0 ) {
                     problem.append(", ");
                 }
-                problem.append(choices[i].name);
+                problem.append(choices[i].getName());
             }
             reportValueError(diagnostics, problem.toString());
             return FALSE;
         }
-        if ( parsed.contains(choices[index].value) ) {
+        if ( parsed.contains(choices[index].getValue()) ) {
             reportValueError(diagnostics, String("'") + name + "' is given twice");
             return FALSE;
         }
-        parsed.add(choices[index].value);
+        parsed.add(choices[index].getValue());
         begin = comma + 1;
     }
     values = parsed;
@@ -95,8 +95,8 @@ ChoiceListOption::appendCurrentValue(StringBuilder &out) const {
             out.append(',');
         }
         for ( int j = 0; j < choiceCount; j++ ) {
-            if ( choices[j].value == values.get(i) ) {
-                out.append(choices[j].name);
+            if ( choices[j].getValue() == values.get(i) ) {
+                out.append(choices[j].getName());
                 break;
             }
         }

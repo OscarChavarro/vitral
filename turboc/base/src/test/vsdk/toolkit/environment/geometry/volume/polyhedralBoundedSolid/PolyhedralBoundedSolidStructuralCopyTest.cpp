@@ -44,13 +44,13 @@ checkCorpusSolid(CsgSampleCorpus sample, int which)
             copy->getVerticesList().get(i));
         // C++ port note: the positions are values, so "not the same
         // object" is the distinct address of each vertex member
-        EXPECT_NE(&source->getVerticesList().get(i)->position,
-            &copy->getVerticesList().get(i)->position);
-        EXPECT_EQ(source->getVerticesList().get(i)->id,
-            copy->getVerticesList().get(i)->id);
+        EXPECT_NE(&source->getVerticesList().get(i)->getPosition(),
+            &copy->getVerticesList().get(i)->getPosition());
+        EXPECT_EQ(source->getVerticesList().get(i)->getId(),
+            copy->getVerticesList().get(i)->getId());
     }
     for ( i = 0; i < source->getPolygonsList().size(); i++ ) {
-        EXPECT_EQ(copy, copy->getPolygonsList().get(i)->parentSolid);
+        EXPECT_EQ(copy, copy->getPolygonsList().get(i)->getParentSolid());
     }
     delete copy;
     PolyhedralBoundedSolidTestFixtures::dispose(pair);
@@ -89,13 +89,13 @@ TEST(PolyhedralBoundedSolidStructuralCopyTest, given_copy_when_sourceIsChanged_t
 
     // Action
     for ( i = 0; i < source->getVerticesList().size(); i++ ) {
-        source->getVerticesList().get(i)->position = source->getVerticesList()
-            .get(i)->position.multiply(3.0);
+        source->getVerticesList().get(i)->setPosition(source->getVerticesList()
+            .get(i)->getPosition().multiply(3.0));
     }
     _PolyhedralBoundedSolidHalfEdge* broken = source->getPolygonsList()
-        .get(0)->boundariesList.get(0)->halfEdgesList.get(0);
-    _PolyhedralBoundedSolidVertex* keep = broken->startingVertex;
-    broken->startingVertex = NULL;
+        .get(0)->getBoundariesList().get(0)->getHalfEdgesList().get(0);
+    _PolyhedralBoundedSolidVertex* keep = broken->getStartingVertex();
+    broken->setStartingVertex(NULL);
 
     const BOOLEAN valid = Validation::validateStrict(copy, &message);
 
@@ -105,7 +105,7 @@ TEST(PolyhedralBoundedSolidStructuralCopyTest, given_copy_when_sourceIsChanged_t
     EXPECT_TRUE(valid);
 
     // C++ port note: the vertex is put back so the source can be deleted
-    broken->startingVertex = keep;
+    broken->setStartingVertex(keep);
     delete copy;
     PolyhedralBoundedSolidTestFixtures::dispose(pair);
 }

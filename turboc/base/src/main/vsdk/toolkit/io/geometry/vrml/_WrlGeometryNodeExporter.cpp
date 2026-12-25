@@ -51,8 +51,8 @@ _WrlGeometryNodeExporter::numbersOf(const ArrayList<Vector2Dd> &vectors)
 {
     ArrayList<double> numbers;
     for ( long i = 0; i < vectors.size(); i++ ) {
-        numbers.add(vectors.get(i).x);
-        numbers.add(vectors.get(i).y);
+        numbers.add(vectors.get(i).x());
+        numbers.add(vectors.get(i).y());
     }
     return numbers;
 }
@@ -219,8 +219,8 @@ _WrlGeometryNodeExporter::meshNode(Geometry *geometry)
             }
             if ( polygons->hasUvs() ) {
                 Vector2Dd t = polygons->getUv(v);
-                uvs.add(t.x);
-                uvs.add(t.y);
+                uvs.add(t.x());
+                uvs.add(t.y());
             }
         }
         for ( int f = 0; f < polygons->getFaceCount(); f++ ) {
@@ -391,7 +391,7 @@ _WrlGeometryNodeExporter::indexOf(const _PolyhedralBoundedSolidVertex *vertex, A
         return *known;
     }
     int index = (int)points->size();
-    points->add(vertex->position);
+    points->add(vertex->getPosition());
     indexes->put(vertex, index);
     return index;
 }
@@ -408,22 +408,22 @@ _WrlGeometryNodeExporter::addBrepPolygons(PolyhedralBoundedSolid *solid, ArrayLi
     HashMap<const _PolyhedralBoundedSolidVertex *, int> indexes;
     for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace *face = solid->getPolygonsList().get(i);
-        if ( face->boundariesList.size() == 0 || !face->hasContainingPlane() ) {
+        if ( face->getBoundariesList().size() == 0 || !face->hasContainingPlane() ) {
             continue;
         }
-        if ( face->boundariesList.size() > 1 ) {
+        if ( face->getBoundariesList().size() > 1 ) {
             addTriangulatedFace(face, points, faces, &indexes);
             continue;
         }
-        _PolyhedralBoundedSolidHalfEdge *start = face->boundariesList.get(0)->boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge *start = face->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge *current = start;
         ArrayList<int> polygon;
         do {
-            if ( current == NULL || current->startingVertex == NULL ) {
+            if ( current == NULL || current->getStartingVertex() == NULL ) {
                 polygon.clear();
                 break;
             }
-            polygon.add(indexOf(current->startingVertex, points, &indexes));
+            polygon.add(indexOf(current->getStartingVertex(), points, &indexes));
             current = current->next();
         } while ( current != start );
         if ( polygon.size() >= 3 ) {
@@ -443,23 +443,23 @@ _WrlGeometryNodeExporter::addTriangulatedFace(_PolyhedralBoundedSolidFace *face,
         Vector3Dd(1, 0, 0) : (fabs(n.y()) <= fabs(n.z()) ? Vector3Dd(0, 1, 0) : Vector3Dd(0, 0, 1));
     Vector3Dd u = reference.crossProduct(n).normalized();
     Vector3Dd v = n.crossProduct(u);
-    Vector3Dd origin = face->boundariesList.get(0)->boundaryStartHalfEdge->startingVertex->position;
+    Vector3Dd origin = face->getBoundariesList().get(0)->getBoundaryStartHalfEdge()->getStartingVertex()->getPosition();
 
     Polygon2D polygon;
     ArrayList<int> ids;
-    for ( long l = 0; l < face->boundariesList.size(); l++ ) {
+    for ( long l = 0; l < face->getBoundariesList().size(); l++ ) {
         if ( l > 0 ) {
             polygon.nextLoop();
         }
-        _PolyhedralBoundedSolidHalfEdge *start = face->boundariesList.get(l)->boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge *start = face->getBoundariesList().get(l)->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge *current = start;
         do {
-            if ( current == NULL || current->startingVertex == NULL ) {
+            if ( current == NULL || current->getStartingVertex() == NULL ) {
                 return;
             }
-            Vector3Dd d = current->startingVertex->position.subtract(origin);
+            Vector3Dd d = current->getStartingVertex()->getPosition().subtract(origin);
             polygon.addVertex(d.dotProduct(u), d.dotProduct(v));
-            ids.add(indexOf(current->startingVertex, points, indexes));
+            ids.add(indexOf(current->getStartingVertex(), points, indexes));
             current = current->next();
         } while ( current != start );
     }
@@ -468,7 +468,7 @@ _WrlGeometryNodeExporter::addTriangulatedFace(_PolyhedralBoundedSolidFace *face,
     for ( long k = triangulation.getInputVertexCount(); k < triangulation.getVertexCount(); k++ ) {
         const Vector2Dd &added = triangulation.getVertex(k);
         ids.add((int)points->size());
-        points->add(origin.add(u.multiply(added.x)).add(v.multiply(added.y)));
+        points->add(origin.add(u.multiply(added.x())).add(v.multiply(added.y())));
     }
     for ( long t = 0; t < triangulation.getTriangleCount(); t++ ) {
         ArrayList<int> triangle;

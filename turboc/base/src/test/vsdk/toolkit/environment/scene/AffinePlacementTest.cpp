@@ -96,14 +96,14 @@ TEST(AffinePlacementTest, ExplicitShearDrivesQueriesRenderingAndEditing) {
     ASSERT_EQ(AffinePlacementStatus::Valid,placed);
     EXPECT_FALSE(body.supportsDecomposedPlacement());
     ASSERT_EQ(RaySolidQueryStatus::Supported,classified);
-    ASSERT_EQ(2,classification.boundaries.size());
-    EXPECT_NEAR(2,classification.boundaries.get(0).t,1e-12);
+    ASSERT_EQ(2,classification.getBoundaries().size());
+    EXPECT_NEAR(2,classification.getBoundaries().get(0).getT(),1e-12);
     ASSERT_TRUE(hitFound);
     ASSERT_NE(NULL,hit.getRay());
     EXPECT_NEAR(2,hit.getRay()->getT(),1e-12);
-    EXPECT_NEAR(1,hit.point.x(),1e-12);
-    EXPECT_NEAR(-0.8944271909999159,hit.normal.x(),1e-12);
-    EXPECT_NEAR(0.4472135954999579,hit.normal.y(),1e-12);
+    EXPECT_NEAR(1,hit.getPoint().x(),1e-12);
+    EXPECT_NEAR(-0.8944271909999159,hit.getNormal().x(),1e-12);
+    EXPECT_NEAR(0.4472135954999579,hit.getNormal().y(),1e-12);
     EXPECT_EQ(GeometryContainment::Inside,exactCenter);
     EXPECT_EQ(GeometryContainment::Inside,tolerantCenter);
 

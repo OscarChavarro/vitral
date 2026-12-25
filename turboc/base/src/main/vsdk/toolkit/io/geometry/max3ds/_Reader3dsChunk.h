@@ -67,12 +67,14 @@ public:
     /// The label type of the chunks, as Java names the class
     static const char *TYPE;
 
+private:
     PersistenceElement *data;
     /// The identifier, from 0 to 0xFFFF (Turbo C++ has a 16-bit int)
     long id;
     /// The position after the chunk, within the chunk that holds it
     long end;
 
+public:
     _Reader3dsChunk();
 
     /**
@@ -100,6 +102,10 @@ public:
 
     /// Skips the bytes of the chunk that are still to be read
     int skipRest() const;
+
+    PersistenceElement *getData() const { return data; }
+    long getId() const { return id; }
+    long getEnd() const { return end; }
 };
 
 #endif

@@ -77,19 +77,19 @@ static Vertex vertexOf(const _ReaderObjVertex& corner, const Matrix4x4d& yUpToZU
                        const ArrayList<Vector3Dd>& positions, const ArrayList<Vector3Dd>& normals,
                        const ArrayList<Vector3Dd>& textureCoordinates)
 {
-    int position = _ReaderObjVertex::resolve(corner.position, (int)positions.size());
+    int position = _ReaderObjVertex::resolve(corner.getPosition(), (int)positions.size());
     Vertex result(yUpToZUp.multiply(positions.get(position < 0 ? 0 : position)));
-    int normal = _ReaderObjVertex::resolve(corner.normal, (int)normals.size());
+    int normal = _ReaderObjVertex::resolve(corner.getNormal(), (int)normals.size());
     if ( normal < 0 ) {
         result.setNormal(Vector3Dd(0, 0, 0));
     }
     else {
         result.setNormal(yUpToZUp.multiply(normals.get(normal)));
     }
-    int uv = _ReaderObjVertex::resolve(corner.textureCoordinate, (int)textureCoordinates.size());
+    int uv = _ReaderObjVertex::resolve(corner.getTextureCoordinate(), (int)textureCoordinates.size());
     if ( uv >= 0 ) {
-        result.u = textureCoordinates.get(uv).x();
-        result.v = textureCoordinates.get(uv).y();
+        result.setU(textureCoordinates.get(uv).x());
+        result.setV(textureCoordinates.get(uv).y());
     }
     return result;
 }

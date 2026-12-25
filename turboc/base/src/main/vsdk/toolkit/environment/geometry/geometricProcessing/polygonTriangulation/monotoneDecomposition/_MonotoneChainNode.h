@@ -4,14 +4,24 @@
 #include "vsdk/toolkit/common/VSDK.h"
 
 class _MonotoneChainNode {
-  public:
+  private:
     int vertexIndex;
     int nextNodeIndex;
     int previousNodeIndex;
-    BOOLEAN isMarked;
+    BOOLEAN marked;
 
+  public:
     _MonotoneChainNode() : vertexIndex(0), nextNodeIndex(0),
-        previousNodeIndex(0), isMarked(FALSE) {}
+        previousNodeIndex(0), marked(FALSE) {}
+
+    int getVertexIndex() const { return vertexIndex; }
+    void setVertexIndex(int value) { vertexIndex = value; }
+    int getNextNodeIndex() const { return nextNodeIndex; }
+    void setNextNodeIndex(int value) { nextNodeIndex = value; }
+    int getPreviousNodeIndex() const { return previousNodeIndex; }
+    void setPreviousNodeIndex(int value) { previousNodeIndex = value; }
+    BOOLEAN isMarked() const { return marked; }
+    void setMarked(BOOLEAN value) { marked = value; }
 };
 
 #endif

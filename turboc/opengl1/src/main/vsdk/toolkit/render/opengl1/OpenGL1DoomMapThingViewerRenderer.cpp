@@ -1,3 +1,5 @@
+#include "vsdk/toolkit/common/VSDK.h"
+
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
 #include <math.h>
 
@@ -6,22 +8,22 @@
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThingCategory.h"
 #include "vsdk/toolkit/physics/doom/DoomPlayerMotion.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1DoomMapThingRenderer.h"
-#include "viewer/DoomMapThingViewer.h"
+#include "vsdk/toolkit/render/opengl1/OpenGL1DoomMapThingViewerRenderer.h"
 
-const double DoomMapThingViewer::PLAYER_SIZE = 192.0;
-const double DoomMapThingViewer::THING_SIZE = 64.0;
+const double OpenGL1DoomMapThingViewerRenderer::PLAYER_SIZE = 192.0;
+const double OpenGL1DoomMapThingViewerRenderer::THING_SIZE = 64.0;
 
-DoomMapThingViewer::DoomMapThingViewer()
+OpenGL1DoomMapThingViewerRenderer::OpenGL1DoomMapThingViewerRenderer()
     : playerPainter(PLAYER_SIZE), thingPainter(THING_SIZE), things(NULL), floors(), selected()
 {
 }
 
-long DoomMapThingViewer::thingCount() const
+long OpenGL1DoomMapThingViewerRenderer::thingCount() const
 {
     return things == NULL ? 0 : things->size();
 }
 
-void DoomMapThingViewer::setMap(const DoomMap &map, const ArrayList<DoomMapThing> &inThings)
+void OpenGL1DoomMapThingViewerRenderer::setMap(const DoomMap &map, const ArrayList<DoomMapThing> &inThings)
 {
     long i;
 
@@ -33,7 +35,7 @@ void DoomMapThingViewer::setMap(const DoomMap &map, const ArrayList<DoomMapThing
     selected.clear();
 }
 
-long DoomMapThingViewer::floorHeightAt(const DoomMap &map, const Vector2Di &point)
+long OpenGL1DoomMapThingViewerRenderer::floorHeightAt(const DoomMap &map, const Vector2Di &point)
 {
     const long sector = map.getLeafSector(map.leafAt(point));
 
@@ -43,7 +45,7 @@ long DoomMapThingViewer::floorHeightAt(const DoomMap &map, const Vector2Di &poin
     return map.getSectors().get(sector).getFloorHeight();
 }
 
-void DoomMapThingViewer::selectAllThings()
+void OpenGL1DoomMapThingViewerRenderer::selectAllThings()
 {
     long i;
 
@@ -53,7 +55,7 @@ void DoomMapThingViewer::selectAllThings()
     }
 }
 
-void DoomMapThingViewer::selectThing(long index)
+void OpenGL1DoomMapThingViewerRenderer::selectThing(long index)
 {
     selected.clear();
     if ( index >= 0 && index < thingCount() ) {
@@ -61,17 +63,17 @@ void DoomMapThingViewer::selectThing(long index)
     }
 }
 
-void DoomMapThingViewer::unselectAllThings()
+void OpenGL1DoomMapThingViewerRenderer::unselectAllThings()
 {
     selected.clear();
 }
 
-long DoomMapThingViewer::getSelectedThingCount() const
+long OpenGL1DoomMapThingViewerRenderer::getSelectedThingCount() const
 {
     return selected.size();
 }
 
-void DoomMapThingViewer::draw(Camera *camera, const DoomPlayerMotion *player, BOOLEAN overTheScene)
+void OpenGL1DoomMapThingViewerRenderer::draw(Camera *camera, const DoomPlayerMotion *player, BOOLEAN overTheScene)
 {
     const double pi = acos(-1.0);
     long i;
@@ -101,7 +103,7 @@ void DoomMapThingViewer::draw(Camera *camera, const DoomPlayerMotion *player, BO
     }
 }
 
-void DoomMapThingViewer::dispose()
+void OpenGL1DoomMapThingViewerRenderer::dispose()
 {
     OpenGL1DoomMapThingRenderer::release();
 }

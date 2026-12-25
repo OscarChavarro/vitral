@@ -19,7 +19,7 @@ angleAt(const Vector2Dd& apex, const Vector2Dd& a, const Vector2Dd& b)
 {
     const Vector2Dd u = a.subtract(apex);
     const Vector2Dd v = b.subtract(apex);
-    return Math::toDegrees(atan2(Math::abs(u.x * v.y - u.y * v.x), u.x * v.x + u.y * v.y));
+    return Math::toDegrees(atan2(Math::abs(u.x() * v.y() - u.y() * v.x()), u.x() * v.x() + u.y() * v.y()));
 }
 
 PolygonTriangulationQuality

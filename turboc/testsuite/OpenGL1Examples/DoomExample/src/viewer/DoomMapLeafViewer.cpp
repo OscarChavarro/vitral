@@ -170,10 +170,10 @@ void DoomMapLeafViewer::lookFromAbove(Camera *camera, const Vector3Dd &minimum, 
     }
     for ( i = 0; i < boundary->getEdgeCount(); i++ ) {
         const Vector2Dd &corner = boundary->getEdgeStart(i);
-        lowX = Math::min(lowX, corner.x);
-        lowY = Math::min(lowY, corner.y);
-        highX = Math::max(highX, corner.x);
-        highY = Math::max(highY, corner.y);
+        lowX = Math::min(lowX, corner.x());
+        lowY = Math::min(lowY, corner.y());
+        highX = Math::max(highX, corner.x());
+        highY = Math::max(highY, corner.y());
     }
     DoomViewerPlanView::frame(camera,
         Vector3Dd(lowX - LEAF_MARGIN, lowY - LEAF_MARGIN, minimum.z()),

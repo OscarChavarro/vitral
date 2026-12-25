@@ -79,7 +79,7 @@ BOOLEAN RayGizmoInteractionTechniques::processKeyPressedEvent(const KeyEvent& ev
         return FALSE;
     }
     active = gizmo->isVisible();
-    if ( isActivationKey(event) || event.keycode == KeyEvent::KEY_NUM5 ) {
+    if ( isActivationKey(event) || event.getKeycode() == KeyEvent::KEY_NUM5 ) {
         setActive(!active);
         return TRUE;
     }
@@ -116,7 +116,7 @@ void RayGizmoInteractionTechniques::setRay(const Ray* ray)
 
 BOOLEAN RayGizmoInteractionTechniques::processNumericPadCommand(const KeyEvent& event)
 {
-    switch ( event.keycode ) {
+    switch ( event.getKeycode() ) {
       case KeyEvent::KEY_NUM4:
         origin = origin.add(Vector3Dd(-ORIGIN_STEP, 0, 0));
         return TRUE;
@@ -163,7 +163,7 @@ BOOLEAN RayGizmoInteractionTechniques::processNumericPadCommand(const KeyEvent& 
 BOOLEAN RayGizmoInteractionTechniques::isActivationKey(const KeyEvent& event) const
 {
     for ( long i = 0; i < activationKeys.size(); i++ ) {
-        if ( event.keycode == activationKeys.get(i) ) {
+        if ( event.getKeycode() == activationKeys.get(i) ) {
             return TRUE;
         }
     }

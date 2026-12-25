@@ -151,34 +151,34 @@ const ArrayList<ProjectedPolygon*>& ProjectedSurfacesViewBuilder::buildView(
         ArrayList<Light*> noLights;
         for ( i = 0; i < visible.size(); i++ ) {
             HiddenSurfaceRenderer::VisiblePolygon* polygon = visible.get(i);
-            ArrayList<Light*>& reaching = polygon->lights != NULL ?
-                *polygon->lights : noLights;
+            ArrayList<Light*>& reaching = polygon->getLights() != NULL ?
+                *polygon->getLights() : noLights;
             _ProjectedSurfacesColorKey* key = NULL;
             for ( j = 0; j < colors.size(); j++ ) {
-                if ( colors.get(j)->face == polygon->face &&
-                     colors.get(j)->body == polygon->body &&
-                     sameLights(colors.get(j)->lights, reaching) ) {
+                if ( colors.get(j)->getFace() == polygon->getFace() &&
+                     colors.get(j)->getBody() == polygon->getBody() &&
+                     sameLights(colors.get(j)->getLights(), reaching) ) {
                     key = colors.get(j);
                     break;
                 }
             }
             if ( key == NULL ) {
                 key = new _ProjectedSurfacesColorKey();
-                key->face = polygon->face;
-                key->body = polygon->body;
-                key->lights.addAll(reaching);
-                if ( polygon->lights != NULL ) {
-                    key->color = shadeFace(polygon, scene, camera,
-                                           *polygon->lights);
+                key->setFace(polygon->getFace());
+                key->setBody(polygon->getBody());
+                key->getLights().addAll(reaching);
+                if ( polygon->getLights() != NULL ) {
+                    key->setColor(shadeFace(polygon, scene, camera,
+                                           *polygon->getLights()));
                 }
                 else {
-                    key->color = shadeFace(polygon, scene, camera, lights);
+                    key->setColor(shadeFace(polygon, scene, camera, lights));
                 }
                 colors.add(key);
             }
-            polygons.add(new ProjectedPolygon(polygon->area, key->color));
+            polygons.add(new ProjectedPolygon(polygon->getArea(), key->getColor()));
             // The area now belongs to the projected polygon
-            polygon->area = NULL;
+            polygon->setArea(NULL);
             delete polygon;
         }
         for ( j = 0; j < colors.size(); j++ ) {
@@ -222,12 +222,12 @@ ColorRgb ProjectedSurfacesViewBuilder::shadeFace(
     HiddenSurfaceRenderer::VisiblePolygon* polygon, Scene* scene,
     Camera* camera, ArrayList<Light*>& lights)
 {
-    SimpleMaterial* material = polygon->body->getMaterial();
+    SimpleMaterial* material = polygon->getBody()->getMaterial();
     // C++ port note: a copy of the default material of the scene, used
     // when the body has none
     SimpleMaterial defaultMaterial(Scene::defaultMaterial());
-    Vector3Dd normal = polygon->worldPlane->getNormal();
-    Vector3Dd center = faceCenter(polygon->face, polygon->body);
+    Vector3Dd normal = polygon->getWorldPlane()->getNormal();
+    Vector3Dd center = faceCenter(polygon->getFace(), polygon->getBody());
     Vector3Dd toEye;
 
     (void)scene;
@@ -240,7 +240,7 @@ ColorRgb ProjectedSurfacesViewBuilder::shadeFace(
     else {
         toEye = camera->getPosition().subtract(center).normalized();
     }
-    if ( polygon->lights == NULL && lights.isEmpty() ) {
+    if ( polygon->getLights() == NULL && lights.isEmpty() ) {
         // Without lights, a light at the eye
         double factor = Math::abs(normal.dotProduct(toEye));
         ColorRgb diffuse = material->getDiffuse();
@@ -250,13 +250,13 @@ ColorRgb ProjectedSurfacesViewBuilder::shadeFace(
     }
 
     RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, FALSE);
-    hit.point = center;
-    hit.normal = normal;
+    hit.setPoint(center);
+    hit.setNormal(normal);
     ArrayList<SimpleBody*> noBodies;
     const PreparedSimpleScene noScene(noBodies);
     const SurfaceAppearance surface(material);
     ColorRgb color = shader.shadeLocal(&hit, toEye.x(), toEye.y(), toEye.z(),
-        lights, noScene, surface, &workspace).color;
+        lights, noScene, surface, &workspace).getColor();
     return ColorRgb(clamp(color.r()), clamp(color.g()), clamp(color.b()));
 }
 
@@ -272,20 +272,20 @@ Vector3Dd ProjectedSurfacesViewBuilder::faceCenter(
     int n = 0;
     long i;
 
-    for ( i = 0; i < face->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
-        if ( loop == NULL || loop->boundaryStartHalfEdge == NULL ) {
+    for ( i = 0; i < face->getBoundariesList().size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
+        if ( loop == NULL || loop->getBoundaryStartHalfEdge() == NULL ) {
             continue;
         }
-        _PolyhedralBoundedSolidHalfEdge* he = loop->boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge* heStart = he;
         do {
-            if ( he == NULL || he->startingVertex == NULL ) {
+            if ( he == NULL || he->getStartingVertex() == NULL ) {
                 break;
             }
-            x += he->startingVertex->position.x();
-            y += he->startingVertex->position.y();
-            z += he->startingVertex->position.z();
+            x += he->getStartingVertex()->getPosition().x();
+            y += he->getStartingVertex()->getPosition().y();
+            z += he->getStartingVertex()->getPosition().z();
             n++;
             he = he->next();
         } while ( he != heStart );

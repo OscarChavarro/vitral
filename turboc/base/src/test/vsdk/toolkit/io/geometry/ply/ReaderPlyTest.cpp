@@ -164,9 +164,9 @@ TEST(ReaderPlyTest, given_polygons_when_reading_then_makesFansAndDropsOutOfRange
 
     // Assert
     ASSERT_NE(result, (ReaderPlyResult*)0);
-    EXPECT_EQ(result->pointCloud.size(), 4);
-    EXPECT_DOUBLE_EQ(result->pointCloud.get(2).z(), 1.0);
-    EXPECT_TRUE(hasIndexes(result->triangleMesh, expected, 6));
+    EXPECT_EQ(result->getPointCloud().size(), 4);
+    EXPECT_DOUBLE_EQ(result->getPointCloud().get(2).z(), 1.0);
+    EXPECT_TRUE(hasIndexes(result->getTriangleMesh(), expected, 6));
     delete result;
 }
 
@@ -191,10 +191,10 @@ TEST(ReaderPlyTest, given_asciiWithOtherProperties_when_reading_then_usesOnlyPos
 
     // Assert
     ASSERT_NE(result, (ReaderPlyResult*)0);
-    EXPECT_EQ(result->pointCloud.size(), 4);
-    EXPECT_TRUE(isPoint(result->pointCloud.get(2), 1, 1, 0));
-    EXPECT_TRUE(isPoint(result->pointCloud.get(3), 0, 1, 0));
-    TriangleMesh* mesh = result->triangleMesh;
+    EXPECT_EQ(result->getPointCloud().size(), 4);
+    EXPECT_TRUE(isPoint(result->getPointCloud().get(2), 1, 1, 0));
+    EXPECT_TRUE(isPoint(result->getPointCloud().get(3), 0, 1, 0));
+    TriangleMesh* mesh = result->getTriangleMesh();
     ASSERT_NE(mesh, (TriangleMesh*)0);
     EXPECT_TRUE(hasIndexes(mesh, expected, 6));
     EXPECT_STREQ(mesh->getName().c_str(), "PLY mesh");
@@ -221,11 +221,11 @@ TEST(ReaderPlyTest, given_binaryFiles_when_reading_then_decodesEachTypeInBothByt
 
         // Assert
         ASSERT_NE(result, (ReaderPlyResult*)0);
-        ASSERT_EQ(result->pointCloud.size(), 5);
+        ASSERT_EQ(result->getPointCloud().size(), 5);
         for ( i = 0; i < 5; i++ ) {
-            EXPECT_TRUE(isPoint(result->pointCloud.get(i), i, i * 0.5, -i * 0.25));
+            EXPECT_TRUE(isPoint(result->getPointCloud().get(i), i, i * 0.5, -i * 0.25));
         }
-        EXPECT_TRUE(hasIndexes(result->triangleMesh, expected, 9));
+        EXPECT_TRUE(hasIndexes(result->getTriangleMesh(), expected, 9));
         delete result;
     }
 }
@@ -248,11 +248,11 @@ TEST(ReaderPlyTest, given_noUsableFaces_when_reading_then_hasOnlyThePointCloud)
     // Assert
     ASSERT_NE(pointsResult, (ReaderPlyResult*)0);
     ASSERT_NE(outOfRangeResult, (ReaderPlyResult*)0);
-    EXPECT_EQ(pointsResult->pointCloud.size(), 2);
-    EXPECT_TRUE(isPoint(pointsResult->pointCloud.get(1), 4, 5, 6));
-    EXPECT_EQ(pointsResult->triangleMesh, (TriangleMesh*)0);
-    EXPECT_EQ(outOfRangeResult->pointCloud.size(), 3);
-    EXPECT_EQ(outOfRangeResult->triangleMesh, (TriangleMesh*)0);
+    EXPECT_EQ(pointsResult->getPointCloud().size(), 2);
+    EXPECT_TRUE(isPoint(pointsResult->getPointCloud().get(1), 4, 5, 6));
+    EXPECT_EQ(pointsResult->getTriangleMesh(), (TriangleMesh*)0);
+    EXPECT_EQ(outOfRangeResult->getPointCloud().size(), 3);
+    EXPECT_EQ(outOfRangeResult->getTriangleMesh(), (TriangleMesh*)0);
     delete pointsResult;
     delete outOfRangeResult;
 }

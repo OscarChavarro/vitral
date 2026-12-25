@@ -15,12 +15,23 @@ public:
     enum Change { ChangeNone, ChangeDone, ChangeFailed };
 
     class Screen {
-    public:
+    private:
         int mode;
         int width;
         int height;
         long colors;
         int bitsPerPixel;
+
+    public:
+        int getMode() const { return mode; }
+        void setMode(int value) { mode = value; }
+        int getWidth() const { return width; }
+        void setWidth(int value) { width = value; }
+        int getHeight() const { return height; }
+        void setHeight(int value) { height = value; }
+        void setColors(long value) { colors = value; }
+        int getBitsPerPixel() const { return bitsPerPixel; }
+        void setBitsPerPixel(int value) { bitsPerPixel = value; }
     };
 
     BgiModes(const char *driverPath);
@@ -51,7 +62,7 @@ public:
 
     BOOLEAN enter(int mode);
     const Screen &screen() const { return shown; }
-    int current() const { return shown.mode; }
+    int current() const { return shown.getMode(); }
     BOOLEAN inGraphics() const { return graphics; }
     Change step(int step);
     // Back to the text mode.
