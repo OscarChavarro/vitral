@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "java/io/ByteArrayOutputStream.h"
+#include "java/io/IOException.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/MonitoredPersistenceElement.h"
@@ -29,6 +30,24 @@ class LabelTexts : public PersistenceEventSink
         {
             texts.add(event.labelName + ": " + event.value);
         }
+    }
+};
+
+/// Counts the labels that start and end
+class LabelBalance : public PersistenceEventSink
+{
+  public:
+    int started;
+    int ended;
+
+    LabelBalance() : started(0), ended(0)
+    {
+    }
+
+    void accept(const PersistenceEvent &event) override
+    {
+        started += event.operation == PERSISTENCE_OP_LABEL_START ? 1 : 0;
+        ended += event.operation == PERSISTENCE_OP_LABEL_END ? 1 : 0;
     }
 };
 
@@ -267,4 +286,91 @@ TEST_F(MusPersistenceTest, ConvertsTheMusicOfDoom)
     // Assert
     EXPECT_GT(music, 0);
     EXPECT_EQ(music, converted);
+}
+
+TEST_F(MusPersistenceTest, ConvertsTheControllersAndTheWheel)
+{
+    // Arrange: the wheel at its center, all the sounds off (10), the controllers reset (14), the volume (3) with 8
+    // bits and the program (0)
+    const unsigned char events[] = { 0x20, 128, 0x30, 10, 0x30, 14, 0x40, 3, 200, 0x40, 0, 25, 0x60 };
+    MusPersistence reader;
+
+    // Action
+    MidiSequence *sequence = read(reader, musOf(events, sizeof(events)));
+
+    // Assert: after all the notes off of the first use of the channel; the controllers 120, 121 and 7 of MIDI
+    ASSERT_NE(nullptr, sequence);
+    const unsigned char expected[] = { 0x00, 0xB0, 0x7B, 0x00, 0x00, 0xE0, 0x00, 0x40, 0x00, 0xB0, 0x78, 0x00,
+                                       0x00, 0xB0, 0x79, 0x00, 0x00, 0xB0, 0x07, 0x7F, 0x00, 0xC0, 25,
+                                       0x00, 0xFF, 0x2F, 0x00 };
+    expectTrack(*sequence, expected, sizeof(expected));
+    delete sequence;
+}
+
+TEST_F(MusPersistenceTest, RejectsWrongControllersAndEventsCutAtTheEnd)
+{
+    // Arrange: system controllers out of 10 to 14, a controller with a value over 9, then a velocity, a delay, its
+    // second byte and the value of a controller that are missing
+    const unsigned char scores[][3] = { { 0x30, 9, 0x60 }, { 0x30, 15, 0x60 }, { 0x40, 10, 0 }, { 0x10, 0x80 | 60, 0 },
+                                        { 0x90, 60, 0 }, { 0x90, 60, 0x81 }, { 0x40, 3, 0 } };
+    const int lengths[] = { 3, 3, 3, 2, 2, 3, 2 };
+    MusPersistence reader;
+
+    for (int i = 0; i < 7; i++)
+    {
+        // Action
+        MidiSequence *sequence = read(reader, musOf(scores[i], lengths[i]));
+
+        // Assert
+        EXPECT_EQ(nullptr, sequence) << "score " << i;
+        delete sequence;
+    }
+}
+
+TEST_F(MusPersistenceTest, ALumpThatEndsBeforeItsLengthIsReported)
+{
+    // Arrange: 2 instruments and a key with its velocity and a delay of two bytes
+    const unsigned char data[] = { 'M', 'U', 'S', 0x1A, 6, 0, 20, 0, 1, 0, 0, 0, 2, 0, 0, 0, 30, 0, 135, 0,
+                                   0x90, 0x80 | 60, 100, 0x81, 0x00, 0x60 };
+    const int length = static_cast<int>(sizeof(data));
+
+    for (int size = 1; size <= length; size++)
+    {
+        FilePersistenceElement *in = FilePersistenceElement::ofBytes(data, size);
+        LabelBalance labels;
+        MonitoredPersistenceElement *monitor = new MonitoredPersistenceElement(in, &labels);
+        MusPersistence reader;
+        bool reported = false;
+
+        // Action
+        try
+        {
+            MidiSequence *sequence = reader.importMus(*monitor, length);
+            EXPECT_NE(nullptr, sequence) << "size " << size;
+            delete sequence;
+        }
+        catch (const java::IOException &)
+        {
+            reported = true;
+        }
+        delete monitor;
+        delete in;
+
+        // Assert: every label that started has ended
+        EXPECT_EQ(size < length, reported) << "size " << size;
+        EXPECT_GT(labels.started, 0) << "size " << size;
+        EXPECT_EQ(labels.started, labels.ended) << "size " << size;
+    }
+}
+
+TEST_F(MusPersistenceTest, ANegativeLengthIsReported)
+{
+    // Arrange
+    const unsigned char data[] = { 'M' };
+    FilePersistenceElement *in = FilePersistenceElement::ofBytes(data, 1);
+    MusPersistence reader;
+
+    // Action and assert
+    EXPECT_THROW(reader.importMus(*in, -1), java::IOException);
+    delete in;
 }

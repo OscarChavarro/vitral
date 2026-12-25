@@ -343,4 +343,38 @@ class ParametricBiCubicPatchTest
         contour.addPoint(contour.getPoint(0), ParametricCurve.HERMITE);
         return contour;
     }
+
+    @Test
+    void given_aRay_when_onlyTheDetailIsAsked_then_itIsTheOneOfTheHit()
+    {
+        // 1. Arrange
+        ParametricBiCubicPatch patch = new ParametricBiCubicPatch();
+        Vector3Dd[][] points = new Vector3Dd[4][4];
+        for ( int i = 0; i < 16; i++ ) {
+            points[i / 4][i % 4] = new Vector3Dd(i / 4 / 3.0, i % 4 / 3.0, 0);
+        }
+        patch.buildBezierPatch(points);
+        Ray ray = new Ray(new Vector3Dd(0.3, 0.6, 2), new Vector3Dd(0, 0, -1));
+        Ray missing = new Ray(new Vector3Dd(3, 0.6, 2), new Vector3Dd(0, 0, -1));
+        RayHit detail = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
+        RayHit missingDetail = new RayHit(RayHit.DETAIL_POINT, false);
+        RayHit distance = new RayHit(RayHit.DETAIL_NONE, false);
+
+        // Action
+        patch.doExtraInformation(ray, 2, detail);
+        patch.doExtraInformation(missing, 2, missingDetail);
+        boolean isHit = patch.doIntersectionFirstHit(ray, distance);
+        Ray hit = patch.doIntersectionFirstHit(ray);
+        Ray noHit = patch.doIntersectionFirstHit(missing);
+
+        // Assert
+        assertThat(detail.point.subtract(new Vector3Dd(0.3, 0.6, 0)).length()).isLessThan(1e-6);
+        assertThat(Math.abs(detail.normal.z())).isCloseTo(1, org.assertj.core.api.Assertions.within(1e-6));
+        // Without a hit, the point of the ray
+        assertThat(missingDetail.point.subtract(new Vector3Dd(3, 0.6, 0)).length()).isLessThan(EPS);
+        assertThat(isHit).isTrue();
+        assertThat(distance.getHitDistance()).isCloseTo(2, org.assertj.core.api.Assertions.within(1e-6));
+        assertThat(hit.getT()).isCloseTo(2, org.assertj.core.api.Assertions.within(1e-6));
+        assertThat(noHit).isNull();
+    }
 }

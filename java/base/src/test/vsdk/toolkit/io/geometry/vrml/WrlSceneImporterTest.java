@@ -29,6 +29,8 @@ import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAPixel;
 import vsdk.toolkit.media.image.RGBPixel;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -551,5 +553,156 @@ class WrlSceneImporterTest
         assertThat(bodies.size()).as(String.valueOf(diagnosticsText(diagnostics))).isEqualTo(1);
         assertThat(diagnostics.size()).as(String.valueOf(diagnosticsText(diagnostics))).isEqualTo(0);
         expectNear(placed(bodies.get(0), new Vector3Dd(1, 1, 1)), zUp(-8 + 0.615111, -3 + 0.615111, 2 + 0.615112));
+    }
+
+    @Test
+    void ReportsTheGeometryDataThatCanNotBeUsed()
+    {
+        String[][] cases = {
+            { "IndexedFaceSet { coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] } coordIndex [ 0 1 -1 0 1 9 -1 ] }", "0",
+                "line 2: warning: 2 faces with fewer than 3 vertices or indexes out of range are dropped\nline 2: warning: IndexedFaceSet without valid faces is not imported\n" },
+            { "IndexedFaceSet { coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] } coordIndex [ 0 1 2 ] color Color { color [ 1 0 0 ] } colorIndex [ 0 5 0 ] }", "1",
+                "line 2: warning: normal, color or texture coordinate indexes out of range are ignored\n" },
+            { "ElevationGrid { xDimension 2 zDimension 2 height [ 0 1 2 ] }", "0",
+                "line 2: warning: ElevationGrid whose height, color, normal or texCoord sizes do not match the grid is not imported\n" },
+            { "IndexedLineSet { coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] } coordIndex [ 0 9 -1 ] }", "0",
+                "line 2: warning: IndexedLineSet polylines with fewer than 2 points or indexes out of range are dropped: 1\nline 2: warning: IndexedLineSet without valid polylines is not imported\n" },
+            { "IndexedLineSet { coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] } coordIndex [ 0 1 -1 ] color Color { color [ 1 0 0 ] } colorIndex [ 0 5 -1 ] }", "1",
+                "line 2: warning: IndexedLineSet colorIndex out of range: those points are white\n" },
+            { "PointSet { }", "0",
+                "line 2: warning: PointSet without points is not imported\n" },
+            { "PointSet { coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] } color Color { color [ 1 0 0 ] } }", "1",
+                "line 2: warning: PointSet with fewer colors than points: its colors are left out\n" },
+            { "PointSet { coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] } color Color { color [ 1 0 0, 0 1 0, 0 0 1, 1 1 1 ] } }", "1",
+                "" },
+            { "Text { string \"hello\" }", "0",
+                "line 2: warning: Text is not imported yet\n" }
+        };
+        for ( String[] each : cases ) {
+            SimpleScene scene = new SimpleScene();
+            ArrayList<WrlDiagnostic> diagnostics = importText(
+                "#VRML V2.0 utf8\nShape { geometry " + each[0] + " }\n", scene);
+            assertThat(String.valueOf(scene.getSimpleBodies().size())).as(each[0]).isEqualTo(each[1]);
+            assertThat(diagnosticsText(diagnostics)).as(each[0]).isEqualTo(each[2]);
+        }
+    }
+
+    @Test
+    void KeepsColorsAndTextureCoordinatesOfTriangles()
+    {
+        SimpleScene scene = new SimpleScene();
+        ArrayList<WrlDiagnostic> diagnostics = importText(
+            "#VRML V2.0 utf8\n"
+            + "Shape { geometry IndexedFaceSet {\n"
+            + "  coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] }\n"
+            + "  coordIndex [ 0 1 2 -1 ]\n"
+            + "  color Color { color [ 1 0 0, 0 1 0, 0 0 1 ] }\n"
+            + "  texCoord TextureCoordinate { point [ 0 0, 0.5 0, 0 0.25 ] }\n"
+            + "} }\n", scene);
+        assertThat(scene.getSimpleBodies()).as(diagnosticsText(diagnostics)).hasSize(1);
+        TriangleMesh mesh = (TriangleMesh)scene.getSimpleBodies().get(0).getGeometry();
+        assertThat(mesh.getVertexColors()).containsExactly(1, 0, 0, 0, 1, 0, 0, 0, 1);
+        assertThat(mesh.getVertexUvs()).containsExactly(0, 0, 0.5, 0, 0, 0.25);
+    }
+
+    @Test
+    void CornersOfTheSameColorShareTheCopyOfAPoint()
+    {
+        SimpleScene scene = new SimpleScene();
+        ArrayList<WrlDiagnostic> diagnostics = importText(
+            "#VRML V2.0 utf8\n"
+            + "Shape { geometry IndexedLineSet {\n"
+            + "  coord Coordinate { point [ 0 0 0, 1 0 0, 2 0 0 ] }\n"
+            + "  coordIndex [ 0 1 -1 2 1 -1 0 1 -1 ]\n"
+            + "  color Color { color [ 1 0 0, 0 1 0 ] }\n"
+            + "  colorIndex [ 0 0 -1 1 1 -1 0 1 -1 ]\n"
+            + "} }\n", scene);
+        assertThat(scene.getSimpleBodies()).as(diagnosticsText(diagnostics)).hasSize(1);
+        PolylineSet lines = (PolylineSet)scene.getSimpleBodies().get(0).getGeometry();
+        // Point 1 is red and green: one copy, used by the last two polylines
+        assertThat(lines.getPoints()).hasSize(4);
+        assertThat(lines.getPolylines().get(0).get(1)).isEqualTo(1);
+        assertThat(lines.getPolylines().get(1).get(1)).isEqualTo(3);
+        assertThat(lines.getPolylines().get(2).get(1)).isEqualTo(3);
+    }
+
+    @Test
+    void PixelTexturesOfOneAndTwoComponentsAreGray()
+    {
+        SimpleScene scene = new SimpleScene();
+        ArrayList<WrlDiagnostic> diagnostics = importText(
+            "#VRML V2.0 utf8\n"
+            + "Shape { appearance Appearance { material Material { } texture PixelTexture { image 1 2 1 0x20 0x40 } }\n"
+            + "  geometry Sphere { } }\n"
+            + "Shape { appearance Appearance { material Material { } texture PixelTexture { image 1 1 2 0x8033 } }\n"
+            + "  geometry Sphere { } }\n"
+            + "Shape { appearance Appearance { material Material { } texture PixelTexture { } }\n"
+            + "  geometry Sphere { } }\n", scene);
+        assertThat(scene.getSimpleBodies()).as(diagnosticsText(diagnostics)).hasSize(3);
+        assertThat(diagnostics).as(diagnosticsText(diagnostics)).isEmpty();
+        // SFImage starts at the lower left; the top row of a VITRAL image is the first
+        Image gray = scene.getSimpleBodies().get(0).getTexture();
+        assertThat(gray).isNotNull();
+        RGBPixel pixel = new RGBPixel();
+        gray.getPixelRgb(0, 1, pixel);
+        assertThat(pixel.r & 0xFF).isEqualTo(0x20);
+        assertThat(pixel.b & 0xFF).isEqualTo(0x20);
+        gray.getPixelRgb(0, 0, pixel);
+        assertThat(pixel.g & 0xFF).isEqualTo(0x40);
+        RGBAImageUncompressed withAlpha = (RGBAImageUncompressed)scene.getSimpleBodies().get(1).getTexture();
+        assertThat(withAlpha).isNotNull();
+        RGBAPixel texel = new RGBAPixel();
+        withAlpha.getPixelRgba(0, 0, texel);
+        assertThat(texel.r & 0xFF).isEqualTo(0x80);
+        assertThat(texel.g & 0xFF).isEqualTo(0x80);
+        assertThat(texel.b & 0xFF).isEqualTo(0x80);
+        assertThat(texel.a & 0xFF).isEqualTo(0x33);
+        // The default image, 0 0 0, has no pixels
+        assertThat(scene.getSimpleBodies().get(2).getTexture()).isNull();
+    }
+
+    @Test
+    void ReportsTheTextureFeaturesThatAreNotApplied()
+    {
+        SimpleScene scene = new SimpleScene();
+        ArrayList<WrlDiagnostic> diagnostics = importText(
+            "#VRML V2.0 utf8\n"
+            + "Shape { appearance Appearance { textureTransform TextureTransform { scale 2 2 }\n"
+            + "  texture DEF T PixelTexture { repeatS FALSE image 1 1 1 0x20 } }\n"
+            + "  geometry Box { } }\n"
+            + "Shape { appearance Appearance { material Material { } texture USE T }\n"
+            + "  geometry IndexedFaceSet { coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] } coordIndex [ 0 1 2 ] } }\n",
+            scene);
+        assertThat(scene.getSimpleBodies()).hasSize(2);
+        assertThat(diagnosticsText(diagnostics))
+            .contains("line 2: warning: TextureTransform is not applied\n")
+            .contains("line 3: warning: texture clamping (repeatS or repeatT FALSE) is not applied\n")
+            .contains("line 2: warning: an unlit texture is imported as a lit diffuse one\n")
+            .contains("line 4: warning: Box takes its texture with VITRAL's texture coordinates, "
+                + "which differ from VRML's\n")
+            .contains("line 6: warning: IndexedFaceSet without texCoord has no texture coordinates: "
+                + "VRML's default mapping is not generated yet\n");
+        assertThat(diagnostics).hasSize(5);
+    }
+
+    @Test
+    void OnlyTheFirstBackgroundAndTheLightsThatAreOnAreImported()
+    {
+        SimpleScene scene = new SimpleScene();
+        ArrayList<WrlDiagnostic> diagnostics = importText(
+            "#VRML V2.0 utf8\n"
+            + "PointLight { on FALSE }\n"
+            + "PointLight { location 1 2 3 }\n"
+            + "Background { skyColor [ 1 0 0, 0 0 1 ] skyAngle 1.5 frontUrl \"front.png\" }\n"
+            + "Background { skyColor 0 1 0 }\n"
+            + "Inline { url \"other.wrl\" }\n", scene);
+        assertThat(scene.getLights()).hasSize(1);
+        expectNear(scene.getLights().get(0).getPosition(), zUp(1, 2, 3));
+        assertThat(scene.getActiveBackground()).isNotNull();
+        expectColor(scene.getActiveBackground().colorInDireccion(new Vector3Dd(0, 0, 1)), 1, 0, 0);
+        assertThat(diagnosticsText(diagnostics)).isEqualTo(
+            "line 4: warning: the sky and ground gradients of Background give only the first sky color\n"
+            + "line 4: warning: a Background panorama with fewer than six images is left out\n"
+            + "line 6: warning: Inline is left out: there is no resource provider\n");
     }
 }

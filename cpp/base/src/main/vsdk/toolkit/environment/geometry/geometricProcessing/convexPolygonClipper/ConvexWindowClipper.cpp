@@ -16,7 +16,9 @@ Note that original algorithm is available at
 https://github.com/erich666/GraphicsGems/tree/master/gems/PolyScan
 */
 
+#include "java/lang/String.h"
 #include "java/lang/System.h"
+#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/ConvexWindowClipper.h"
 
 /**
@@ -30,7 +32,7 @@ ConvexWindowClipper::signedMeasure(const PolygonVertex &vertex, const Homogeneou
 }
 
 /**
-Stops the program when q, of ScreenPolygon::MAXIMUM_SIDES_PER_POLYGON
+Throws VSDKFatalException when q, of ScreenPolygon::MAXIMUM_SIDES_PER_POLYGON
 vertices, has no room for one more. Clipping a convex polygon against a plane
 adds at most one vertex, but an input that leaves no room for it, or one that
 is not convex, would otherwise write past the end of q.
@@ -40,7 +42,8 @@ ConvexWindowClipper::checkRoomForVertex(int numberOfVertices) {
     if ( numberOfVertices >= ScreenPolygon::MAXIMUM_SIDES_PER_POLYGON ) {
         java::System::err.printf("ConvexWindowClipper: too many vertices: %d (max=%d)\n",
             numberOfVertices + 1, ScreenPolygon::MAXIMUM_SIDES_PER_POLYGON);
-        java::System::exit(1);
+        throw VSDKFatalException(java::String::format("ConvexWindowClipper: too many vertices: %d (max=%d)",
+            numberOfVertices + 1, ScreenPolygon::MAXIMUM_SIDES_PER_POLYGON));
     }
 }
 

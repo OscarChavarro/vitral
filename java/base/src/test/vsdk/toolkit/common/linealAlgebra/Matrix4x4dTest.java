@@ -426,4 +426,45 @@ class Matrix4x4dTest
             .hasMessageContaining("determinant");
         assertThatThrownBy(dependent::invert).isInstanceOf(VSDKFatalException.class);
     }
+
+    @Test
+    void given_matrix_when_written_then_thereIsALinePerRow()
+    {
+        // 1. Arrange
+        final Matrix4x4d matrix = new Matrix4x4d().withVal(0, 1, 2.5).withVal(3, 2, -1.0);
+
+        // Action
+        final String text = matrix.toString();
+
+        // Assert
+        assertThat(text).isEqualTo("\n------------------------------\n1.00 2.50 0.00 0.00 \n0.00 1.00 0.00 0.00 \n"
+            + "0.00 0.00 1.00 0.00 \n0.00 0.00 -1.00 1.00 \n------------------------------\n");
+    }
+
+    @Test
+    void given_equalMatrices_when_hashed_then_theyHaveTheSameCode()
+    {
+        // 1. Arrange
+        final Matrix4x4d first = new Matrix4x4d().withVal(0, 1, 2.5).withVal(3, 2, -1.0);
+        final Matrix4x4d second = new Matrix4x4d().withVal(0, 1, 2.5).withVal(3, 2, -1.0);
+
+        // Action / Assert
+        assertThat(first.hashCode()).isEqualTo(second.hashCode());
+        assertThat(first.hashCode()).isNotEqualTo(new Matrix4x4d().hashCode());
+        assertThat(first.hashCode()).isNotEqualTo(second.withVal(3, 3, 7.0).hashCode());
+    }
+
+    /// A point moves with the translation of the last row; a direction does not
+    @Test
+    void given_rowVector_when_transformed_then_onlyPointsAreTranslated()
+    {
+        // 1. Arrange
+        final Matrix4x4d matrix = new Matrix4x4d().withVal(0, 1, 2.0).withVal(3, 0, 10.0).withVal(3, 1, 20.0)
+            .withVal(3, 2, 30.0);
+        final Vector3Dd v = new Vector3Dd(1, 2, 3);
+
+        // Action / Assert
+        assertThat(matrix.transformPoint(v)).isEqualTo(new Vector3Dd(11, 24, 33));
+        assertThat(matrix.transformDirection(v)).isEqualTo(new Vector3Dd(1, 4, 3));
+    }
 }

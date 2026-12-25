@@ -197,14 +197,20 @@ export class BinnedSahSpatialIndex extends SpatialIndex {
             }
         }
 
-        // An unbounded primitive gets an empty box: the hierarchy never reaches it
+        // The hierarchy has only the bounded primitives, each with its id
         const boundedBoxes = new ArrayList<number>();
+        const boundedPrimitives = new ArrayList<number>();
         for (let i = 0; i < this.numberOfPrimitives; i++) {
-            for (let k = 0; k < 6; k++) {
-                boundedBoxes.add(this.unbounded[i] !== 0 ? (k < 3 ? 1.0 : -1.0) : boxes.get(6 * i + k));
+            if (this.unbounded[i] !== 0) {
+                continue;
             }
+            for (let k = 0; k < 6; k++) {
+                boundedBoxes.add(boxes.get(6 * i + k));
+            }
+            boundedPrimitives.add(i);
         }
         this.hierarchy.build(boundedBoxes, maximumLeafSize);
+        this.hierarchy.renumberPrimitives(boundedPrimitives);
     }
 
     /**

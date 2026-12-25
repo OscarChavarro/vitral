@@ -76,22 +76,8 @@ double GeometryMetadata::doMinskowskiDistance(
         return java::Double::MAX_VALUE;
     }
 
-    int avLength = 0;
-    int bvLength = 0;
-
-    for (int i = 0; i < 1024; i++) {
-        if (av[i] == 0 && i > 0) {
-            avLength = i;
-            break;
-        }
-    }
-
-    for (int i = 0; i < 1024; i++) {
-        if (bv[i] == 0 && i > 0) {
-            bvLength = i;
-            break;
-        }
-    }
+    int avLength = a->getFeatureVectorSize();
+    int bvLength = b->getFeatureVectorSize();
 
     if (avLength != bvLength) {
         delete[] av;

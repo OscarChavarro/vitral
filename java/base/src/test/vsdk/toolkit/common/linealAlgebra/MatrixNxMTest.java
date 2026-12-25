@@ -251,4 +251,45 @@ class MatrixNxMTest
         assertThat(original.multiply(identity)).isEqualTo(original);
         assertThat(identity.multiply(original)).isEqualTo(original);
     }
+
+    @Test
+    void given_matrix_when_written_then_thereIsALinePerRow()
+    {
+        // 1. Arrange
+        final MatrixNxM matrix = new MatrixNxM(2, 3).withVal(0, 1, 2.5).withVal(1, 2, -1.0);
+
+        // Action
+        final String text = matrix.toString();
+
+        // Assert
+        assertThat(text).isEqualTo("\n------------------------------\n  - Matrix of 2 rows by 3 columns\n"
+            + "1.00 2.50 0.00 \n0.00 1.00 -1.00 \n------------------------------\n");
+    }
+
+    @Test
+    void given_largeMatrix_when_written_then_theTextIsComplete()
+    {
+        // 1. Arrange
+        final MatrixNxM matrix = new MatrixNxM(80, 80);
+
+        // Action
+        final String text = matrix.toString();
+
+        // Assert: 80 lines of 80 values of 5 characters, and the 3 lines around them
+        assertThat(text).endsWith("------------------------------\n");
+        assertThat(text).hasSize(80 * (80 * 5 + 1) + 1 + 2 * 31 + 36);
+    }
+
+    @Test
+    void given_equalMatrices_when_hashed_then_theyHaveTheSameCode()
+    {
+        // 1. Arrange
+        final MatrixNxM first = new MatrixNxM(2, 3).withVal(0, 1, 2.5);
+        final MatrixNxM second = new MatrixNxM(2, 3).withVal(0, 1, 2.5);
+
+        // Action / Assert
+        assertThat(first.hashCode()).isEqualTo(second.hashCode());
+        assertThat(first.hashCode()).isNotEqualTo(new MatrixNxM(2, 3).hashCode());
+        assertThat(new MatrixNxM(2, 3).hashCode()).isNotEqualTo(new MatrixNxM(3, 2).hashCode());
+    }
 }

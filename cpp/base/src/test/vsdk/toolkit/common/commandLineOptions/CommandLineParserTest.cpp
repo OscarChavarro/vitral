@@ -1,9 +1,13 @@
+#include <string>
 #include <gtest/gtest.h>
 
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineHelpFormatter.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineSampleOptions.h"
+#include "java/lang/Long.h"
+#include "java/lang/StringBuilder.h"
+#include "vsdk/toolkit/gui/feedback/ConsoleCapture.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.h"
 
 namespace {
@@ -760,4 +764,82 @@ TEST(CommandLineParserTest, LegacyOptionsInTheHelpAndTheConfiguration) {
     EXPECT_TRUE(text.contains(java::String("  -turbo [PERCENT]\n")));
     EXPECT_STREQ(configuration.toString().c_str(),
         "files \\\n    -file 'a b.wad' c.wad \\\n    -- \\\n    operand\n");
+}
+
+TEST(CommandLineValueParserTest, SignsAsStrtolAcceptsThem) {
+    // Arrange
+    long value = 0;
+
+    // Act / Assert
+    EXPECT_TRUE(CommandLineValueParser::parseLong("+5", &value));
+    EXPECT_EQ(5L, value);
+    EXPECT_FALSE(CommandLineValueParser::parseLong("-", &value));
+    EXPECT_FALSE(CommandLineValueParser::parseLong("+-5", &value));
+    EXPECT_FALSE(CommandLineValueParser::parseLong("9223372036854775808", &value));
+    EXPECT_TRUE(CommandLineValueParser::parseLong("-9223372036854775808", &value));
+    EXPECT_EQ(+java::Long::MIN_VALUE, value);
+}
+
+TEST(CommandLineParserTest, ReportOutcomeWritesTheHelpAndTheConfiguration) {
+    // Arrange
+    SampleProgram help(false);
+    const char *helpArguments[] = {"--help"};
+    SampleProgram configuration(false);
+    const char *configurationArguments[] = {"--print-configuration", "--title-text=it's", "scene.mgf"};
+    const CommandLineParseResult helpResult = parseSample(help, helpArguments, 1);
+    const CommandLineParseResult configurationResult = parseSample(configuration, configurationArguments, 3);
+    java::StringBuilder helpText;
+    CommandLineHelpFormatter::appendHelp(help.parser, helpText);
+    int helpExit = -1;
+    int configurationExit = -1;
+    bool helpStops = false;
+    bool configurationStops = false;
+
+    // Act
+    const std::string helpOutput = outputOf([&]() {
+        helpStops = CommandLineParser::reportOutcome(help.parser, helpResult, &helpExit);
+    });
+    const std::string configurationOutput = outputOf([&]() {
+        configurationStops =
+            CommandLineParser::reportOutcome(configuration.parser, configurationResult, &configurationExit);
+    });
+
+    // Assert
+    EXPECT_TRUE(helpStops);
+    EXPECT_EQ(0, helpExit);
+    EXPECT_EQ(helpText.toString().c_str(), helpOutput);
+    EXPECT_TRUE(configurationStops);
+    EXPECT_EQ(0, configurationExit);
+    EXPECT_EQ(0u, configurationOutput.find("sample "));
+    EXPECT_NE(std::string::npos, configurationOutput.find("--title-text 'it'\\''s'"));
+    EXPECT_NE(std::string::npos, configurationOutput.find("scene.mgf"));
+}
+
+TEST(CommandLineParserTest, ValuesWhereNoneIsTakenAndUnknownNamesWithValues) {
+    // Arrange
+    SampleProgram program(false);
+    const char *arguments[] = {"--no-backface-culling=yes", "--widht=5", "scene.mgf"};
+
+    // Act
+    const CommandLineParseResult result = parseSample(program, arguments, 3);
+
+    // Assert
+    EXPECT_EQ(CommandLineParseResult::ERROR_FOUND, result.getStatus());
+    EXPECT_TRUE(hasMessageContaining(result, "option '--no-backface-culling' takes no value"));
+    EXPECT_TRUE(hasMessageContaining(result, "unknown option '--widht'; did you mean '--width'?"));
+}
+
+TEST(CommandLineParserTest, EmptyTextIsQuotedInTheConfiguration) {
+    // Arrange
+    SampleProgram program(false);
+    const char *arguments[] = {"--print-configuration", "--title-text=", "scene.mgf"};
+    const CommandLineParseResult result = parseSample(program, arguments, 3);
+    java::StringBuilder text;
+
+    // Act
+    CommandLineHelpFormatter::appendConfiguration(program.parser, result, text);
+
+    // Assert
+    EXPECT_TRUE(text.toString().contains("--title-text ''"));
+    EXPECT_STREQ("general", program.general.getName().c_str());
 }

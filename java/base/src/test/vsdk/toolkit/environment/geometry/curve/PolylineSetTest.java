@@ -215,4 +215,71 @@ class PolylineSetTest
         assertThat(PolyhedralBoundedSolidValidationEngine.validateIntermediate(bent, true)).isFalse();
         assertThat(PolyhedralBoundedSolidValidationEngine.validateIntermediate(bent, false)).isFalse();
     }
+
+    @Test
+    void given_aHit_when_askingItsExtraInformation_then_itIsTheSame()
+    {
+        // 1. Arrange
+        PolylineSet lines = sample(0.1);
+        Ray ray = Ray.fromAffine(new Vector3Dd(1, 0.05, 3), new Vector3Dd(0, 0, -1));
+        RayHit hit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
+        RayHit extra = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
+        RayBoundary boundary = new RayBoundary();
+        assertThat(lines.queryFirstHit(ray, new RayCrossingQuery(0, 100), hit, boundary))
+            .isEqualTo(RayFirstHitStatus.Hit);
+
+        // Action
+        lines.doExtraInformation(ray, boundary.t, extra);
+
+        // Assert
+        assertThat(hit.point.subtract(extra.point).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(hit.normal.subtract(extra.normal).length()).isCloseTo(0.0, within(TOLERANCE));
+        // On the cylinder of radius 0.1 around the x axis
+        assertThat(new Vector3Dd(0, hit.point.y(), hit.point.z()).length()).isCloseTo(0.1, within(TOLERANCE));
+    }
+
+    @Test
+    void given_polylines_when_copied_then_theCopyIsTheSameSet()
+    {
+        // 1. Arrange
+        PolylineSet lines = sample(0.5);
+
+        // Action
+        PolylineSet copy = (PolylineSet)lines.copyGeometry();
+
+        // Assert
+        assertThat(copy).isNotSameAs(lines);
+        assertThat(copy.isValid()).isTrue();
+        assertThat(copy.getSegmentCount()).isEqualTo(lines.getSegmentCount());
+        assertThat(copy.getMinMax()).containsExactly(
+            new double[] {-0.5, -0.5, -0.5, 9.5, 9.5, 9.5}, within(TOLERANCE));
+    }
+
+    @Test
+    void given_anEmptyLineOrAPointAtInfinity_when_created_then_itIsNotValid()
+    {
+        // 1. Arrange
+        int[] indexes = {0, 1};
+        ArrayList<Vector3Dd> points = new ArrayList<Vector3Dd>();
+        points.add(new Vector3Dd(0, 0, 0));
+        points.add(new Vector3Dd(1, 0, 0));
+        ArrayList<Vector3Dd> infinitePoints = new ArrayList<Vector3Dd>();
+        infinitePoints.add(new Vector3Dd(0, 0, 0));
+        infinitePoints.add(new Vector3Dd(Double.POSITIVE_INFINITY, 0, 0));
+        ArrayList<ArrayList<Integer> > polylines = new ArrayList<ArrayList<Integer> >();
+        polylines.add(line(indexes, 2));
+        ArrayList<ArrayList<Integer> > withEmptyLine = new ArrayList<ArrayList<Integer> >();
+        withEmptyLine.add(line(indexes, 2));
+        withEmptyLine.add(line(indexes, 0));
+
+        // Action
+        PolylineSet valid = new PolylineSet(points, polylines, new ArrayList<ColorRgb>(), true, 0.1);
+        PolylineSet emptyLine = new PolylineSet(points, withEmptyLine, new ArrayList<ColorRgb>(), true, 0.1);
+        PolylineSet infinite = new PolylineSet(infinitePoints, polylines, new ArrayList<ColorRgb>(), true, 0.1);
+
+        // Assert
+        assertThat(valid.isValid()).isTrue();
+        assertThat(emptyLine.isValid()).isFalse();
+        assertThat(infinite.isValid()).isFalse();
+    }
 }

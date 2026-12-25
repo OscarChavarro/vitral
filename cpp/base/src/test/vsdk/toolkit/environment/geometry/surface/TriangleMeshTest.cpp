@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
+#include "java/lang/Double.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/common/memoryManagement/ArrayAllocator.h"
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
@@ -9,6 +12,7 @@
 #include "vsdk/toolkit/environment/geometry/element/Triangle.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 
 static void addVertex(java::ArrayList<double> &positions, double x, double y, double z)
 {
@@ -259,4 +263,195 @@ TEST(TriangleMeshTest, MathematicalCopyDoesNotBorrowOwnedAppearance) {
     EXPECT_EQ(RayFirstHitStatus::Hit, status);
     EXPECT_EQ(copied, boundary.geometry);
     delete copied;
+}
+
+namespace {
+
+class CountingAllocator : public ArrayAllocator {
+  public:
+    long int doubles;
+    long int integers;
+
+    CountingAllocator() : doubles(0), integers(0) {}
+    void allocateFloat64(java::ArrayList<double> &outArray, long int length) override
+    {
+        doubles += length;
+        HeapArrayAllocator::getInstance()->allocateFloat64(outArray, length);
+    }
+    void allocateFloat32(java::ArrayList<float> &outArray, long int length) override
+    {
+        HeapArrayAllocator::getInstance()->allocateFloat32(outArray, length);
+    }
+    void allocateInt32(java::ArrayList<int> &outArray, long int length) override
+    {
+        integers += length;
+        HeapArrayAllocator::getInstance()->allocateInt32(outArray, length);
+    }
+    void allocateUint8(java::ArrayList<char> &outArray, long int length) override
+    {
+        HeapArrayAllocator::getInstance()->allocateUint8(outArray, length);
+    }
+    void allocateUint32(java::ArrayList<unsigned int> &outArray, long int length) override
+    {
+        HeapArrayAllocator::getInstance()->allocateUint32(outArray, length);
+    }
+    void allocateUint8Buffer(java::ArrayList<char> &outArray, long int length) override
+    {
+        HeapArrayAllocator::getInstance()->allocateUint8Buffer(outArray, length);
+    }
+};
+
+}
+
+TEST(TriangleMeshTest, given_aMesh_when_itsAllocatorChanges_then_itsArraysMoveWithTheirValues) {
+    // 1. Arrange
+    TriangleMesh mesh;
+    CountingAllocator allocator;
+    java::ArrayList<double> positions;
+    java::ArrayList<int> indexes;
+    buildGrid(4, positions, indexes);
+    mesh.getVertexPositions() = positions;
+    mesh.getTriangleIndexes() = indexes;
+    mesh.initVertexUvsArray();
+
+    // Action
+    mesh.setArrayAllocator(&allocator);
+
+    // Assert
+    EXPECT_EQ(&allocator, mesh.getArrayAllocator());
+    EXPECT_EQ(positions.size() + 2*mesh.getNumVertices(), allocator.doubles);
+    EXPECT_EQ(indexes.size(), allocator.integers);
+    ASSERT_EQ(positions.size(), mesh.getVertexPositions().size());
+    ASSERT_EQ(indexes.size(), mesh.getTriangleIndexes().size());
+    for ( long int i = 0; i < positions.size(); i++ ) {
+        ASSERT_EQ(positions.get(i), mesh.getVertexPositions().get(i));
+    }
+    for ( long int i = 0; i < indexes.size(); i++ ) {
+        ASSERT_EQ(indexes.get(i), mesh.getTriangleIndexes().get(i));
+    }
+
+    // Action
+    mesh.initVertexNormalsArray();
+
+    // Assert
+    EXPECT_EQ(positions.size()*2 + 2*mesh.getNumVertices(), allocator.doubles);
+}
+
+TEST(TriangleMeshTest, given_aMesh_when_prepared_then_itsSizeGrowsUntilTheStructureIsReleased) {
+    // 1. Arrange
+    TriangleMesh mesh;
+    java::ArrayList<double> positions;
+    java::ArrayList<int> indexes;
+    const int emptySize = mesh.getSizeInBytes();
+    buildGrid(4, positions, indexes);
+    mesh.getVertexPositions() = positions;
+    mesh.getTriangleIndexes() = indexes;
+    const bool isPreparedAtFirst = mesh.isPrepared();
+    const int arraysSize = mesh.getSizeInBytes();
+
+    // Action
+    mesh.calculateNormals();
+    mesh.prepareAccelerationStructure(TriangleMeshAccelerationMethod::WALD2007_BINNED_SAH);
+    const int preparedSize = mesh.getSizeInBytes();
+    const bool isPrepared = mesh.isPrepared();
+    mesh.releaseAccelerationStructure();
+
+    // Assert
+    EXPECT_FALSE(isPreparedAtFirst);
+    EXPECT_TRUE(isPrepared);
+    EXPECT_TRUE(mesh.isPrepared());
+    // Doubles of 8 bytes and integers of 4
+    EXPECT_EQ(emptySize + 8*positions.size() + 4*indexes.size(), arraysSize);
+    const long int normals = mesh.getVertexNormals().size() + mesh.getTriangleNormals().size();
+    EXPECT_EQ(arraysSize + 8*normals, mesh.getSizeInBytes());
+    EXPECT_GT(preparedSize, mesh.getSizeInBytes());
+}
+
+TEST(TriangleMeshTest, given_texturesAndRanges_when_readByIndex_then_onlyTheValidOnesAreGiven) {
+    // 1. Arrange
+    TriangleMesh mesh;
+    RGBImageUncompressed first;
+    RGBImageUncompressed second;
+    java::ArrayList<Image*> textures;
+    java::ArrayList< java::ArrayList<int> > ranges;
+    java::ArrayList<int> range;
+    textures.add(&first);
+    textures.add(nullptr);
+    range.add(7);
+    range.add(1);
+    ranges.add(range);
+    mesh.setTextures(textures);
+    mesh.setTextureRanges(ranges);
+    mesh.setMaterialRanges(ranges);
+    mesh.initVertexPositionsArray(3);
+
+    // Action
+    mesh.setTextureAt(1, &second);
+
+    // Assert
+    EXPECT_EQ(&first, mesh.getTextureAt(0));
+    EXPECT_EQ(&second, mesh.getTextureAt(1));
+    EXPECT_EQ(2, mesh.getTextures().size());
+    EXPECT_EQ(7, mesh.getTextureRangeAt(0).get(0));
+    EXPECT_EQ(1, mesh.getTextureRangeAt(0).get(1));
+    EXPECT_EQ(7, mesh.getMaterialRangeAt(0).get(0));
+    EXPECT_EQ(1, mesh.getTextureRanges().size());
+    // Nothing is selected at first
+    ASSERT_EQ(3, mesh.getVertexSelections().size());
+    for ( int i = 0; i < 3; i++ ) {
+        EXPECT_FALSE(mesh.getVertexSelections().get(i));
+    }
+}
+
+TEST(TriangleMeshTest, given_wrongArrays_when_askingTheBounds_then_theyAreIndeterminate) {
+    // 1. Arrange
+    TriangleMesh mesh;
+    GeometryBounds whole;
+    GeometryBounds notFinite;
+    GeometryBounds wrongIndex;
+    GeometryBounds withoutTriangles;
+    java::ArrayList<double> positions;
+    java::ArrayList<int> indexes;
+    buildGrid(2, positions, indexes);
+    mesh.getVertexPositions() = positions;
+    mesh.getTriangleIndexes() = indexes;
+
+    // Action
+    mesh.getBounds(whole);
+    mesh.getVertexPositions().set(3*indexes.get(0), java::Double::POSITIVE_INFINITY);
+    mesh.getBounds(notFinite);
+    mesh.getVertexPositions() = positions;
+    mesh.getTriangleIndexes().set(1, mesh.getNumVertices());
+    mesh.getBounds(wrongIndex);
+    mesh.initTriangleArrays(0);
+    mesh.getBounds(withoutTriangles);
+
+    // Assert
+    EXPECT_EQ(GeometryBounds::Kind::Finite, whole.getKind());
+    EXPECT_EQ(GeometryBounds::Kind::Indeterminate, notFinite.getKind());
+    EXPECT_EQ(GeometryBounds::Kind::Indeterminate, wrongIndex.getKind());
+    EXPECT_EQ(GeometryBounds::Kind::Empty, withoutTriangles.getKind());
+}
+
+TEST(TriangleMeshTest, given_aRay_when_onlyTheRayIsAsked_then_itEndsAtTheHit) {
+    // 1. Arrange
+    TriangleMesh mesh;
+    java::ArrayList<double> positions;
+    java::ArrayList<int> indexes;
+    buildGrid(10, positions, indexes);
+    mesh.getVertexPositions() = positions;
+    mesh.getTriangleIndexes() = indexes;
+    const Ray ray(Vector3Dd(0.31, -0.27, 2), Vector3Dd(0, 0, -1));
+    RayHit hit;
+    ASSERT_TRUE(mesh.doIntersectionFirstHit(ray, &hit));
+
+    // Action
+    Ray *found = mesh.doIntersectionFirstHit(ray);
+    Ray *missed = mesh.doIntersectionFirstHit(Ray(Vector3Dd(50, 0, 2), Vector3Dd(0, 0, -1)));
+
+    // Assert
+    ASSERT_NE(nullptr, found);
+    EXPECT_EQ(hit.getHitDistance(), found->getT());
+    EXPECT_EQ(nullptr, missed);
+    delete found;
 }

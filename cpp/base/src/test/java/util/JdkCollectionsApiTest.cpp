@@ -5,6 +5,9 @@
 #include "java/util/Collections.h"
 #include "java/util/PriorityQueue.txx"
 #include "java/util/TreeMap.txx"
+#include "java/util/NoSuchElementException.h"
+#include "java/util/StringTokenizer.h"
+#include "java/util/TreeSet.h"
 #include "java/util/TreeSet.txx"
 
 TEST(JdkCollectionsApiTest, NCopiesGivesNEqualElements)
@@ -64,4 +67,78 @@ TEST(JdkCollectionsApiTest, SwapExchangesTwoPositions)
     // Assert
     EXPECT_EQ(3, list.get(0));
     EXPECT_EQ(1, list.get(2));
+}
+
+TEST(JdkCollectionsApiTest, ReverseExchangesTheEnds)
+{
+    // 1. Arrange
+    java::ArrayList<int> odd;
+    java::ArrayList<int> even;
+    java::ArrayList<int> empty;
+    for ( int i = 0; i < 5; i++ ) {
+        odd.add(i);
+    }
+    even.add(1);
+    even.add(2);
+
+    // Action
+    java::Collections::reverse(odd);
+    java::Collections::reverse(even);
+    java::Collections::reverse(empty);
+
+    // Assert
+    for ( int i = 0; i < 5; i++ ) {
+        EXPECT_EQ(4 - i, odd.get(i));
+    }
+    EXPECT_EQ(2, even.get(0));
+    EXPECT_EQ(1, even.get(1));
+    EXPECT_EQ(0, empty.size());
+}
+
+TEST(JdkCollectionsApiTest, ListsAreEqualByTheirElements)
+{
+    // 1. Arrange
+    java::ArrayList<int> first;
+    java::ArrayList<int> second;
+    first.add(1);
+    first.add(2);
+    second.add(1);
+
+    // Action / Assert
+    EXPECT_FALSE(first.equals(second));
+    second.add(3);
+    EXPECT_FALSE(first.equals(second));
+    second.set(1, 2);
+    EXPECT_TRUE(first.equals(second));
+}
+
+TEST(JdkCollectionsApiTest, CopyOfATreeSetIsIndependent)
+{
+    // 1. Arrange
+    java::TreeSet<int> original;
+    original.add(3);
+    original.add(1);
+
+    // Action
+    java::TreeSet<int> copy(original);
+    original.add(9);
+
+    // Assert
+    EXPECT_EQ(2, copy.size());
+    EXPECT_EQ(3, copy.last());
+    EXPECT_EQ(9, original.last());
+    EXPECT_THROW(java::TreeSet<int>().last(), java::NoSuchElementException);
+}
+
+TEST(JdkCollectionsApiTest, TokenizerWithoutTokens)
+{
+    // 1. Arrange
+    java::StringTokenizer tokenizer(" a,b ", " ,");
+
+    // Action / Assert
+    EXPECT_STREQ("a", tokenizer.nextToken().c_str());
+    EXPECT_STREQ("b", tokenizer.nextToken().c_str());
+    EXPECT_FALSE(tokenizer.hasMoreTokens());
+    // Java throws NoSuchElementException here; C++ gives an empty text
+    EXPECT_TRUE(tokenizer.nextToken().isEmpty());
 }

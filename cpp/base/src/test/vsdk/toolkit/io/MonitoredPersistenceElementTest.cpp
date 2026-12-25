@@ -1,3 +1,4 @@
+#include <functional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -226,5 +227,368 @@ TEST(MonitoredPersistenceElementTest, given_aProducerThread_when_drainingTheQueu
     EXPECT_EQ(0, lines.indexOf("{\"sequence\":0,\"operation\":\"READ\",\"dataType\":\"UINT8\""));
     EXPECT_EQ(lines.length() - 1, lines.lastIndexOf('\n'));
     EXPECT_NE(-1, lines.indexOf("\"offset\":19,\"length\":1,\"value\":\"7\""));
+    delete bytes;
+}
+
+/// The writes of every type, with its value, after which the data have 70 bytes
+static void
+writeEveryType(PersistenceElement *out)
+{
+    const unsigned char data[] = {1, 2, 3};
+    EXPECT_EQ(PERSISTENCE_OK, out->writeInt8(-5));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeInt16LE(-300));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeInt16BE(258));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeInt32LE(-70000));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeInt32BE(16909060));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeInt64LE(-5000000000LL));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeInt64BE(1234567890123LL));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeFloat32LE(1.5F));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeFloat32BE(-0.25F));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeFloat64LE(2.5));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeFloat64BE(-1024.125));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeBoolean(true));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeBoolean(false));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeAsciiString("ab"));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeUtf8String("cd"));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeAsciiLine("ef"));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeUtf8Line("gh"));
+    EXPECT_EQ(PERSISTENCE_OK, out->writeBytes(data, 0, 3));
+    EXPECT_EQ(PERSISTENCE_OK, out->flush());
+}
+
+static std::vector<std::string>
+eventsOfEveryType(const std::string &operation)
+{
+    const char *texts[] = {
+        "INT8 NOT_APPLICABLE 0+1 value=-5",
+        "INT16 LITTLE_ENDIAN 1+2 value=-300",
+        "INT16 BIG_ENDIAN 3+2 value=258",
+        "INT32 LITTLE_ENDIAN 5+4 value=-70000",
+        "INT32 BIG_ENDIAN 9+4 value=16909060",
+        "INT64 LITTLE_ENDIAN 13+8 value=-5000000000",
+        "INT64 BIG_ENDIAN 21+8 value=1234567890123",
+        "FLOAT32 LITTLE_ENDIAN 29+4 value=1.5",
+        "FLOAT32 BIG_ENDIAN 33+4 value=-0.25",
+        "FLOAT64 LITTLE_ENDIAN 37+8 value=2.5",
+        "FLOAT64 BIG_ENDIAN 45+8 value=-1024.125",
+        "BOOLEAN NOT_APPLICABLE 53+1 value=true",
+        "BOOLEAN NOT_APPLICABLE 54+1 value=false",
+        "ASCII_STRING NOT_APPLICABLE 55+3 value=ab",
+        "UTF8_STRING NOT_APPLICABLE 58+3 value=cd",
+        "ASCII_LINE NOT_APPLICABLE 61+3 value=ef",
+        "UTF8_LINE NOT_APPLICABLE 64+3 value=gh",
+        "BYTES NOT_APPLICABLE 67+3 value="};
+    std::vector<std::string> events;
+    for ( size_t i = 0; i < sizeof(texts) / sizeof(texts[0]); i++ ) {
+        events.push_back(std::to_string(i) + " " + operation + " " + texts[i] + " label=-1/-1");
+    }
+    return events;
+}
+
+TEST(MonitoredPersistenceElementTest, given_valuesOfEveryType_when_writingAndReadingThem_then_reportsTheirTypesWidthsAndValues)
+{
+    // 1. Arrange
+    EventList writes;
+    EventList reads;
+    java::ByteArrayOutputStream bytes;
+    FilePersistenceElement file(&bytes);
+    MonitoredPersistenceElement out(&file, &writes);
+    int number = 0;
+    long long number64 = 0;
+    float real32 = 0;
+    double real64 = 0;
+    bool flag = false;
+    java::String text;
+    unsigned char data[3] = {0, 0, 0};
+
+    // Action
+    writeEveryType(&out);
+    FilePersistenceElement *source = FilePersistenceElement::ofBytes(bytes.toByteArray(), bytes.size());
+    MonitoredPersistenceElement in(source, &reads);
+
+    // Assert
+    EXPECT_EQ(PERSISTENCE_OK, in.readInt8(&number));
+    EXPECT_EQ(-5, number);
+    EXPECT_EQ(PERSISTENCE_OK, in.readInt16LE(&number));
+    EXPECT_EQ(-300, number);
+    EXPECT_EQ(PERSISTENCE_OK, in.readInt16BE(&number));
+    EXPECT_EQ(258, number);
+    EXPECT_EQ(PERSISTENCE_OK, in.readInt32LE(&number));
+    EXPECT_EQ(-70000, number);
+    EXPECT_EQ(PERSISTENCE_OK, in.readInt32BE(&number));
+    EXPECT_EQ(16909060, number);
+    EXPECT_EQ(PERSISTENCE_OK, in.readInt64LE(&number64));
+    EXPECT_EQ(-5000000000LL, number64);
+    EXPECT_EQ(PERSISTENCE_OK, in.readInt64BE(&number64));
+    EXPECT_EQ(1234567890123LL, number64);
+    EXPECT_EQ(PERSISTENCE_OK, in.readFloat32LE(&real32));
+    EXPECT_EQ(1.5F, real32);
+    EXPECT_EQ(PERSISTENCE_OK, in.readFloat32BE(&real32));
+    EXPECT_EQ(-0.25F, real32);
+    EXPECT_EQ(PERSISTENCE_OK, in.readFloat64LE(&real64));
+    EXPECT_EQ(2.5, real64);
+    EXPECT_EQ(PERSISTENCE_OK, in.readFloat64BE(&real64));
+    EXPECT_EQ(-1024.125, real64);
+    EXPECT_EQ(PERSISTENCE_OK, in.readBoolean(&flag));
+    EXPECT_TRUE(flag);
+    EXPECT_EQ(PERSISTENCE_OK, in.readBoolean(&flag));
+    EXPECT_FALSE(flag);
+    EXPECT_EQ(PERSISTENCE_OK, in.readAsciiString(&text));
+    EXPECT_STREQ("ab", text.c_str());
+    EXPECT_EQ(PERSISTENCE_OK, in.readUtf8String(&text));
+    EXPECT_STREQ("cd", text.c_str());
+    EXPECT_EQ(PERSISTENCE_OK, in.readAsciiLine(&text));
+    EXPECT_STREQ("ef", text.c_str());
+    EXPECT_EQ(PERSISTENCE_OK, in.readUtf8Line(&text));
+    EXPECT_STREQ("gh", text.c_str());
+    EXPECT_EQ(PERSISTENCE_OK, in.readBytes(data, 0, 3));
+    EXPECT_EQ(3, data[2]);
+    EXPECT_EQ(eventsOfEveryType("WRITE"), describeAll(writes));
+    EXPECT_EQ(eventsOfEveryType("READ"), describeAll(reads));
+    delete source;
+}
+
+TEST(MonitoredPersistenceElementTest, given_unsignedNumbersAndTokens_when_readingThem_then_reportsTheirValues)
+{
+    // 1. Arrange
+    const unsigned char data[] = {0xff, 0xff, 0xff, 0xff, 0x80, 0, 0, 1, 'x', 'y', ';', 'z', ','};
+    const unsigned char separators[] = {',', ';'};
+    EventList list;
+    FilePersistenceElement *bytes = FilePersistenceElement::ofBytes(data, 13);
+    MonitoredPersistenceElement in(bytes, &list);
+    unsigned int little = 0;
+    unsigned int big = 0;
+    java::String first;
+    java::String second;
+
+    // Action
+    in.readUInt32LE(&little);
+    in.readUInt32BE(&big);
+    in.readAsciiToken(separators, 2, &first);
+    in.readAsciiToken(separators, 2, &second);
+
+    // Assert
+    EXPECT_EQ(4294967295U, little);
+    EXPECT_EQ(2147483649U, big);
+    EXPECT_STREQ("xy", first.c_str());
+    EXPECT_STREQ("z", second.c_str());
+    std::vector<std::string> expected = {
+        "0 READ UINT32 LITTLE_ENDIAN 0+4 value=4294967295 label=-1/-1",
+        "1 READ UINT32 BIG_ENDIAN 4+4 value=2147483649 label=-1/-1",
+        "2 READ ASCII_TOKEN NOT_APPLICABLE 8+3 value=xy label=-1/-1",
+        "3 READ ASCII_TOKEN NOT_APPLICABLE 11+2 value=z label=-1/-1"};
+    EXPECT_EQ(expected, describeAll(list));
+    delete bytes;
+}
+
+TEST(MonitoredPersistenceElementTest, given_dataAtTheirEnd_when_readingEveryType_then_reportsEachErrorAndGivesItBack)
+{
+    // 1. Arrange
+    const unsigned char nothing[1] = {0};
+    EventList list;
+    FilePersistenceElement *bytes = FilePersistenceElement::ofBytes(nothing, 0);
+    MonitoredPersistenceElement in(bytes, &list);
+    int number = 0;
+    unsigned int unsignedNumber = 0;
+    long long number64 = 0;
+    float real32 = 0;
+    double real64 = 0;
+    bool flag = false;
+    unsigned char data[1] = {0};
+    java::String text;
+    struct Read {
+        const char *type;
+        std::function<int()> run;
+    };
+    const Read reads[] = {
+        {"INT8 NOT_APPLICABLE", [&]() { return in.readInt8(&number); }},
+        {"UINT8 NOT_APPLICABLE", [&]() { return in.readUInt8(&number); }},
+        {"INT16 LITTLE_ENDIAN", [&]() { return in.readInt16LE(&number); }},
+        {"INT16 BIG_ENDIAN", [&]() { return in.readInt16BE(&number); }},
+        {"UINT16 LITTLE_ENDIAN", [&]() { return in.readUInt16LE(&number); }},
+        {"UINT16 BIG_ENDIAN", [&]() { return in.readUInt16BE(&number); }},
+        {"INT32 LITTLE_ENDIAN", [&]() { return in.readInt32LE(&number); }},
+        {"INT32 BIG_ENDIAN", [&]() { return in.readInt32BE(&number); }},
+        {"UINT32 LITTLE_ENDIAN", [&]() { return in.readUInt32LE(&unsignedNumber); }},
+        {"UINT32 BIG_ENDIAN", [&]() { return in.readUInt32BE(&unsignedNumber); }},
+        {"INT64 LITTLE_ENDIAN", [&]() { return in.readInt64LE(&number64); }},
+        {"INT64 BIG_ENDIAN", [&]() { return in.readInt64BE(&number64); }},
+        {"FLOAT32 LITTLE_ENDIAN", [&]() { return in.readFloat32LE(&real32); }},
+        {"FLOAT32 BIG_ENDIAN", [&]() { return in.readFloat32BE(&real32); }},
+        {"FLOAT64 LITTLE_ENDIAN", [&]() { return in.readFloat64LE(&real64); }},
+        {"FLOAT64 BIG_ENDIAN", [&]() { return in.readFloat64BE(&real64); }},
+        {"BOOLEAN NOT_APPLICABLE", [&]() { return in.readBoolean(&flag); }},
+        {"BYTES NOT_APPLICABLE", [&]() { return in.readBytes(data, 0, 1); }},
+        {"FIXED_ASCII_STRING NOT_APPLICABLE", [&]() { return in.readFixedSizeAsciiString(1, &text); }},
+        {"ASCII_STRING NOT_APPLICABLE", [&]() { return in.readAsciiString(&text); }},
+        {"UTF8_STRING NOT_APPLICABLE", [&]() { return in.readUtf8String(&text); }},
+        {"ASCII_LINE NOT_APPLICABLE", [&]() { return in.readAsciiLine(&text); }},
+        {"UTF8_LINE NOT_APPLICABLE", [&]() { return in.readUtf8Line(&text); }},
+        {"NONE NOT_APPLICABLE", [&]() { return in.skip(1); }},
+        {"NONE NOT_APPLICABLE", [&]() { return in.seek(1); }}};
+    std::vector<std::string> expected;
+
+    // Action / Assert
+    for ( const Read &read : reads ) {
+        expected.push_back(std::to_string(expected.size()) + " ERROR " + read.type + " 0+0 label=-1/-1 error");
+        EXPECT_EQ(PERSISTENCE_END_OF_STREAM, read.run()) << read.type;
+    }
+    EXPECT_EQ(expected, describeAll(list));
+    EXPECT_STREQ("PERSISTENCE_END_OF_STREAM", list.events[0].error.c_str());
+    delete bytes;
+}
+
+TEST(MonitoredPersistenceElementTest, given_anElementForReading_when_writingEveryType_then_reportsEachErrorAndGivesItBack)
+{
+    // 1. Arrange
+    EventList list;
+    FilePersistenceElement *bytes = FilePersistenceElement::ofBytes(SAMPLE, 20);
+    MonitoredPersistenceElement out(bytes, &list);
+    struct Write {
+        const char *type;
+        std::function<int()> run;
+    };
+    const Write writes[] = {
+        {"INT8 NOT_APPLICABLE", [&]() { return out.writeInt8(1); }},
+        {"INT16 LITTLE_ENDIAN", [&]() { return out.writeInt16LE(1); }},
+        {"INT16 BIG_ENDIAN", [&]() { return out.writeInt16BE(1); }},
+        {"INT32 LITTLE_ENDIAN", [&]() { return out.writeInt32LE(1); }},
+        {"INT32 BIG_ENDIAN", [&]() { return out.writeInt32BE(1); }},
+        {"INT64 LITTLE_ENDIAN", [&]() { return out.writeInt64LE(1); }},
+        {"INT64 BIG_ENDIAN", [&]() { return out.writeInt64BE(1); }},
+        {"FLOAT32 LITTLE_ENDIAN", [&]() { return out.writeFloat32LE(1); }},
+        {"FLOAT32 BIG_ENDIAN", [&]() { return out.writeFloat32BE(1); }},
+        {"FLOAT64 LITTLE_ENDIAN", [&]() { return out.writeFloat64LE(1); }},
+        {"FLOAT64 BIG_ENDIAN", [&]() { return out.writeFloat64BE(1); }},
+        {"BOOLEAN NOT_APPLICABLE", [&]() { return out.writeBoolean(true); }},
+        {"BYTES NOT_APPLICABLE", [&]() { return out.writeBytes(SAMPLE, 0, 1); }},
+        {"ASCII_STRING NOT_APPLICABLE", [&]() { return out.writeAsciiString("a"); }},
+        {"UTF8_STRING NOT_APPLICABLE", [&]() { return out.writeUtf8String("a"); }},
+        {"ASCII_LINE NOT_APPLICABLE", [&]() { return out.writeAsciiLine("a"); }},
+        {"UTF8_LINE NOT_APPLICABLE", [&]() { return out.writeUtf8Line("a"); }}};
+    std::vector<std::string> expected;
+
+    // Action / Assert
+    for ( const Write &write : writes ) {
+        expected.push_back(std::to_string(expected.size()) + " ERROR " + write.type + " 0+0 label=-1/-1 error");
+        EXPECT_EQ(PERSISTENCE_IO_ERROR, write.run()) << write.type;
+    }
+    EXPECT_EQ(expected, describeAll(list));
+    EXPECT_STREQ("PERSISTENCE_IO_ERROR", list.events[0].error.c_str());
+    delete bytes;
+}
+
+TEST(MonitoredPersistenceElementTest, given_seeksThatFail_when_monitored_then_nameTheirStatus)
+{
+    // 1. Arrange
+    EventList list;
+    java::ByteArrayOutputStream bytes;
+    FilePersistenceElement file(&bytes);
+    MonitoredPersistenceElement out(&file, &list);
+    long size = 0;
+
+    // Action
+    const int withoutPositions = out.seek(0);
+    const int negative = out.seek(-1);
+    const int withoutPlace = out.position(nullptr);
+    const int lengthStatus = out.length(&size);
+
+    // Assert
+    EXPECT_EQ(PERSISTENCE_NOT_SEEKABLE, withoutPositions);
+    EXPECT_EQ(PERSISTENCE_INVALID_ARGUMENT, negative);
+    EXPECT_EQ(PERSISTENCE_INVALID_ARGUMENT, withoutPlace);
+    EXPECT_EQ(PERSISTENCE_OK, lengthStatus);
+    EXPECT_EQ(-1, size);
+    EXPECT_FALSE(out.isSeekable());
+    EXPECT_EQ(&file, out.getInner());
+    ASSERT_EQ(2u, list.events.size());
+    EXPECT_STREQ("PERSISTENCE_NOT_SEEKABLE", list.events[0].error.c_str());
+    EXPECT_STREQ("PERSISTENCE_INVALID_ARGUMENT", list.events[1].error.c_str());
+}
+
+TEST(MonitoredPersistenceElementTest, given_aLongText_when_monitored_then_reportsItsFirstCharacters)
+{
+    // 1. Arrange
+    const std::string text = std::string(60, 'a') + "bcdefgh";
+    EventList list;
+    java::ByteArrayOutputStream bytes;
+    FilePersistenceElement file(&bytes);
+    MonitoredPersistenceElement out(&file, &list);
+
+    // Action
+    out.writeAsciiString(text.c_str());
+
+    // Assert
+    ASSERT_EQ(1u, list.events.size());
+    EXPECT_EQ(68, list.events[0].length);
+    EXPECT_EQ(std::string(60, 'a') + "bcde", list.events[0].value.c_str());
+    EXPECT_EQ(68, bytes.size());
+}
+
+TEST(MonitoredPersistenceElementTest, given_openLabels_when_destroyingTheMonitor_then_reportsNothingMore)
+{
+    // 1. Arrange
+    EventList list;
+    FilePersistenceElement *bytes = FilePersistenceElement::ofBytes(SAMPLE, 20);
+    MonitoredPersistenceElement *in = new MonitoredPersistenceElement(bytes, &list);
+    in->startLabel("Header", "header");
+    in->startLabel("Body", "body");
+
+    // Action
+    delete in;
+
+    // Assert
+    EXPECT_EQ(2u, list.events.size());
+    delete bytes;
+}
+
+TEST(MonitoredPersistenceElementTest, given_controlCharactersAndLabels_when_writtenAsJson_then_areEscaped)
+{
+    // 1. Arrange
+    PersistenceEvent label;
+    label.sequence = 5;
+    label.operation = PERSISTENCE_OP_LABEL_END;
+    label.offset = 1;
+    label.length = 2;
+    label.labelId = 7;
+    label.labelType = "a\\b";
+    label.labelName = "\r\t\x01";
+    label.hasError = true;
+    label.error = "implicitly closed";
+
+    // Action
+    const java::String json = label.toJson();
+
+    // Assert
+    EXPECT_STREQ("{\"sequence\":5,\"operation\":\"LABEL_END\",\"dataType\":\"NONE\","
+                 "\"byteOrder\":\"NOT_APPLICABLE\",\"offset\":1,\"length\":2,\"labelId\":7,\"parentLabelId\":-1,"
+                 "\"labelType\":\"a\\\\b\",\"labelName\":\"\\r\\t\\u0001\",\"error\":\"implicitly closed\"}",
+                 json.c_str());
+}
+
+TEST(MonitoredPersistenceElementTest, given_aQueue_when_polling_then_givesTheOldestEventUntilItIsEmpty)
+{
+    // 1. Arrange
+    ConcurrentPersistenceEventQueue queue;
+    FilePersistenceElement *bytes = FilePersistenceElement::ofBytes(SAMPLE, 20);
+    MonitoredPersistenceElement in(bytes, &queue);
+    int value = 0;
+    in.readUInt8(&value);
+    in.readUInt8(&value);
+    PersistenceEvent event;
+
+    // Action
+    const bool first = queue.poll(&event);
+    const long firstOffset = event.offset;
+    const bool second = queue.poll(&event);
+    const long secondOffset = event.offset;
+    const bool third = queue.poll(&event);
+
+    // Assert
+    EXPECT_TRUE(first);
+    EXPECT_EQ(0, firstOffset);
+    EXPECT_TRUE(second);
+    EXPECT_EQ(1, secondOffset);
+    EXPECT_FALSE(third);
     delete bytes;
 }

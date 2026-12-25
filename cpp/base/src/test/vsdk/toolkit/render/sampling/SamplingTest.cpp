@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/render/sampling/MultipleImportanceSampling.h"
 #include "vsdk/toolkit/render/sampling/PathVertex.h"
 #include "vsdk/toolkit/render/sampling/WeightedChoice.h"
@@ -48,4 +49,28 @@ TEST(SamplingTest, given_aVertexReached_when_goingBack_then_densitiesUseTheSameG
     EXPECT_DOUBLE_EQ(0.05, vertex.pdfFromPrev);
     // With one direction density for both ways, only the cosine changes
     EXPECT_DOUBLE_EQ(PathVertex::areaDensity(0.5, 0.8, 4.0), vertex.previousAreaDensity(0.5, 0.4));
+}
+
+TEST(SamplingTest, given_aChoice_when_cleared_then_onlyTheNewWeightsCount)
+{
+    // 1. Arrange
+    WeightedChoice choice;
+    choice.add(5.0);
+    choice.add(7.0);
+    double x = 0.75;
+    double probability = 0.0;
+
+    // Action
+    choice.clear();
+    const int cleared = choice.size();
+    choice.add(2.0);
+    const int chosen = choice.sample(&x, &probability);
+
+    // Assert
+    EXPECT_EQ(0, cleared);
+    EXPECT_EQ(1, choice.size());
+    EXPECT_EQ(2.0, choice.getTotal());
+    EXPECT_EQ(0, chosen);
+    EXPECT_DOUBLE_EQ(1.0, probability);
+    EXPECT_DOUBLE_EQ(0.75, x);
 }

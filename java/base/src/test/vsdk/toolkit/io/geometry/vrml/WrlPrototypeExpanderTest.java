@@ -293,4 +293,62 @@ class WrlPrototypeExpanderTest
         }
         assertThat(depthError).as(String.valueOf(diagnosticsText(diagnostics))).isTrue();
     }
+
+    @Test
+    void LibraryThatIsNotVrmlGivesWayToTheNextUrl()
+    {
+        MemoryProvider provider = new MemoryProvider();
+        provider.put("old.wrl", "#VRML V1.0 ascii\nSphere { }\n");
+        provider.put("good.wrl", "#VRML V2.0 utf8\nPROTO Ball [ field SFFloat r 1 ] {\n"
+            + "Shape { geometry Sphere { radius 2 radius IS r } } }\n");
+        WrlDocument document = readText(
+            "#VRML V2.0 utf8\n"
+            + "EXTERNPROTO Ball [ field SFFloat r field SFColor paint ] [ \"old.wrl\" \"good.wrl\" ]\n"
+            + "Ball { r 3 }\n");
+        ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
+        WrlDocument expanded = WrlPrototypeExpander.expand(document, "main.wrl", provider, diagnostics);
+        assertThat(expanded.getRootNodes()).as(diagnosticsText(diagnostics)).hasSize(1);
+        assertThat(diagnosticsText(diagnostics))
+            .contains("line 3: warning: old.wrl is not read as VRML 97 (line 1: error: unsupported header ")
+            .contains("line 3: warning: EXTERNPROTO Ball declares paint, which its PROTO does not declare "
+                + "the same way\n");
+    }
+
+    @Test
+    void ReportsTheProblemsOfALibraryOnTheLineOfItsInstance()
+    {
+        MemoryProvider provider = new MemoryProvider();
+        provider.put("twice.wrl", "#VRML V2.0 utf8\nPROTO Ball [ ] {\nSphere { radius 1\nradius 2 } }\n");
+        WrlDocument document = readText(
+            "#VRML V2.0 utf8\n"
+            + "EXTERNPROTO Ball [ ] \"twice.wrl\"\n"
+            + "Shape { geometry Ball { } }\n");
+        ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
+        WrlPrototypeExpander.expand(document, "main.wrl", provider, diagnostics);
+        assertThat(diagnosticsText(diagnostics)).isEqualTo("line 3: warning: in \"twice.wrl\", line 4: "
+            + "field radius is written twice; the last value is used\n");
+    }
+
+    @Test
+    void RoutesInsideANodeAreKept()
+    {
+        WrlDocument document = readText(
+            "#VRML V2.0 utf8\n"
+            + "DEF clock TimeSensor { }\n"
+            + "DEF mover PositionInterpolator { }\n"
+            + "Group { ROUTE clock.fraction_changed TO mover.set_fraction }\n");
+        ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
+        WrlDocument expanded = WrlPrototypeExpander.expand(document, "main.wrl", null, diagnostics);
+        String before = write(document);
+        assertThat(diagnosticsText(diagnostics)).isEmpty();
+        ArrayList<WrlNode> roots = expanded.getRootNodes();
+        assertThat(roots).hasSize(3);
+        assertThat(roots.get(2).getStatementCount()).isEqualTo(1);
+        WrlRoute route = roots.get(2).getStatement(0).getRoute();
+        // Between the copies of the nodes
+        assertThat(route.getFromNode()).isSameAs(roots.get(0));
+        assertThat(route.getToNode()).isSameAs(roots.get(1));
+        assertThat(write(expanded)).isEqualTo(before);
+        assertThat(before).contains("ROUTE clock.fraction_changed TO mover.set_fraction");
+    }
 }

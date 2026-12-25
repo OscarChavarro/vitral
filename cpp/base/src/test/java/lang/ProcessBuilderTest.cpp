@@ -1,5 +1,9 @@
+#include <memory>
 #include <gtest/gtest.h>
 #include "java/lang/Process.h"
+#include "java/io/IOException.h"
+#include "java/lang/IllegalThreadStateException.h"
+#include "java/lang/Thread.h"
 #include "java/lang/ProcessBuilder.h"
 
 TEST(ProcessBuilderTest, PipesBothStandardStreams)
@@ -57,4 +61,85 @@ TEST(ProcessBuilderTest, ExitValueOfTheCommand)
     // Assert
     EXPECT_EQ(3, exitCode);
     delete process;
+}
+
+TEST(ProcessBuilderTest, EmptyCommandIsRejected)
+{
+    // Action / Assert
+    EXPECT_THROW(java::ProcessBuilder("").start(), java::IOException);
+}
+
+TEST(ProcessBuilderTest, ExitValueOfARunningProcessThrows)
+{
+    // 1. Arrange
+    java::ProcessBuilder builder("cat");
+    builder.redirectInput(java::ProcessBuilder::Redirect::PIPE);
+    builder.redirectOutput(java::ProcessBuilder::Redirect::PIPE);
+    const std::unique_ptr<java::Process> process(builder.start());
+
+    // Action / Assert
+    // It waits for its input
+    EXPECT_THROW(process->exitValue(), java::IllegalThreadStateException);
+    process->getOutputStream()->flush();
+    process->getOutputStream()->close();
+    EXPECT_EQ(0, process->waitFor());
+    EXPECT_EQ(0, process->exitValue());
+}
+
+TEST(ProcessBuilderTest, ExitValueOfAnEndedProcessDoesNotNeedWaitFor)
+{
+    // 1. Arrange
+    java::ProcessBuilder builder("exit 3");
+    const std::unique_ptr<java::Process> process(builder.start());
+    int value = -1;
+
+    // Action
+    while ( value < 0 ) {
+        try {
+            value = process->exitValue();
+        }
+        catch ( const java::IllegalThreadStateException & ) {
+            java::Thread::sleep(1);
+        }
+    }
+
+    // Assert
+    EXPECT_EQ(3, value);
+}
+
+/// As in Java, 128 plus the number of the signal
+TEST(ProcessBuilderTest, DestroyEndsTheProcess)
+{
+    // 1. Arrange
+    java::ProcessBuilder builder("exec cat");
+    builder.redirectInput(java::ProcessBuilder::Redirect::PIPE);
+    const std::unique_ptr<java::Process> process(builder.start());
+
+    // Action
+    process->destroy();
+    const int value = process->waitFor();
+    process->destroy();
+
+    // Assert
+    EXPECT_EQ(128 + 15, value);
+}
+
+TEST(ProcessBuilderTest, ReadsOfNothing)
+{
+    // 1. Arrange
+    java::ProcessBuilder builder("echo text");
+    builder.redirectOutput(java::ProcessBuilder::Redirect::PIPE);
+    const std::unique_ptr<java::Process> process(builder.start());
+    unsigned char buffer[8];
+
+    // Action
+    const int withoutLength = process->getInputStream()->read(buffer, 0, 0);
+    const int withoutBuffer = process->getInputStream()->read(nullptr, 0, 4);
+    const int first = process->getInputStream()->read();
+
+    // Assert
+    EXPECT_EQ(0, withoutLength);
+    EXPECT_EQ(-1, withoutBuffer);
+    EXPECT_EQ('t', first);
+    EXPECT_EQ(0, process->waitFor());
 }

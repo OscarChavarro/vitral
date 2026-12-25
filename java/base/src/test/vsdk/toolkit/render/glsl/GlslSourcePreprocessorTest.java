@@ -172,4 +172,49 @@ class GlslSourcePreprocessorTest
             }
         }
     }
+
+    @Test
+    void given_invalidDirectivesInModules_when_preprocessing_then_problemIsReported()
+    {
+        // 1. Arrange
+        MemorySourceReader reader = new MemorySourceReader();
+        reader.put("include.glsl", "#version 410 core\n#include common.glsl\n");
+        reader.put("twice.glsl", "#version 410 core\n#slot light vec3 lightA()\n#slot light vec3 lightB()\n");
+        reader.put("light/red.glsl", "vec3 lightA_red() { return vec3(1.0); }\n");
+        reader.put("absentModule.glsl", "#version 410 core\n#slot fog vec3 fog()\n");
+        GlslSourcePreprocessor preprocessor = new GlslSourcePreprocessor(reader);
+        GlslProgramComposition composition = new GlslProgramComposition("a", "b");
+        composition.addModule("light", "red");
+        composition.addModule("fog", "dense");
+        String[][] problems = new String[3][1];
+
+        // Action
+        preprocessor.preprocess("include.glsl", composition, problems[0], null);
+        preprocessor.preprocess("twice.glsl", composition, problems[1], null);
+        preprocessor.preprocess("absentModule.glsl", composition, problems[2], null);
+
+        // Assert
+        expectEq("Malformed #include in include.glsl:2", problems[0][0]);
+        expectEq("Slot light declared twice, again in twice.glsl:3", problems[1][0]);
+        expectEq("Shader not found: fog/dense.glsl, included from absentModule.glsl:2", problems[2][0]);
+    }
+
+    @Test
+    void given_windowsLinesWithoutTheLastEnd_when_preprocessing_then_linesEndAsInUnix()
+    {
+        // 1. Arrange
+        MemorySourceReader reader = new MemorySourceReader();
+        reader.put("main.glsl", "#version 410 core\r\n#include \"a.glsl\"\r\nvoid main() {}");
+        reader.put("a.glsl", "float a;\r\n");
+        GlslSourcePreprocessor preprocessor = new GlslSourcePreprocessor(reader);
+        GlslProgramComposition composition = new GlslProgramComposition("a", "b");
+        String[] problem = {null};
+
+        // Action
+        String source = preprocessor.preprocess("main.glsl", composition, problem, null);
+
+        // Assert
+        expectTrue(problem[0].isEmpty(), problem[0]);
+        expectEq("#version 410 core\n#line 1 1\nfloat a;\n#line 3 0\nvoid main() {}\n", source);
+    }
 }

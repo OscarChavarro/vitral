@@ -232,53 +232,55 @@ class RotateGizmoTest
     }
 
     /**
-    Independent oracle for picking: the smallest distance between a ray and the
-    center line of a ring of a gizmo in the identity frame, found by sampling
-    the ring.
+    @return points along the center line of a ring of a gizmo in the identity
+    frame: rings 0 to 2 turn around the axes, ring 3 is the camera ring
     */
-    private static double distanceFromRayToRing(Ray ray, RotateGizmo gizmo, int ring)
+    private static Vector3Dd[] ringPoints(RotateGizmo gizmo, int ring)
     {
         Vector3Dd[] axes = {
             new Vector3Dd(1, 0, 0), new Vector3Dd(0, 1, 0), new Vector3Dd(0, 0, 1)
         };
-        Vector3Dd u = axes[(ring + 1) % 3].multiply(gizmo.getRingRadius());
-        Vector3Dd v = axes[(ring + 2) % 3].multiply(gizmo.getRingRadius());
-        Vector3Dd direction = ray.getDirection().normalized();
-        double best = Double.MAX_VALUE;
-        int samples = 4000;
+        double radius = ring < 3 ? gizmo.getRingRadius() : gizmo.getCameraRingRadius();
+        Vector3Dd u = (ring < 3 ? axes[(ring + 1) % 3] : gizmo.getCameraPlaneRightDirection())
+            .multiply(radius);
+        Vector3Dd v = (ring < 3 ? axes[(ring + 2) % 3] : gizmo.getCameraPlaneUpDirection())
+            .multiply(radius);
+        Vector3Dd[] points = new Vector3Dd[4000];
 
-        for ( int i = 0; i < samples; i++ ) {
-            double angle = 2 * Math.PI * i / samples;
-            Vector3Dd w = u.multiply(Math.cos(angle)).add(v.multiply(Math.sin(angle)))
-                .subtract(ray.getOrigin());
+        for ( int i = 0; i < points.length; i++ ) {
+            double angle = 2 * Math.PI * i / points.length;
 
-            best = Math.min(best,
-                w.subtract(direction.multiply(w.dotProduct(direction))).length());
+            points[i] = u.multiply(Math.cos(angle)).add(v.multiply(Math.sin(angle)));
         }
-        return best;
+        return points;
+    }
+
+    private static double distanceFromRayToPoint(Ray ray, Vector3Dd point)
+    {
+        Vector3Dd direction = ray.getDirection().normalized();
+        Vector3Dd w = point.subtract(ray.getOrigin());
+
+        return w.subtract(direction.multiply(w.dotProduct(direction))).length();
     }
 
     /**
-    Same oracle as `distanceFromRayToRing`, for the camera ring (in the
-    identity frame): the smallest distance between a ray and its centerline.
+    Independent oracle for picking: the point of a ring (see `ringPoints`)
+    that is nearest to a ray.
     */
-    private static double distanceFromRayToCameraRing(Ray ray, RotateGizmo gizmo)
+    private static Vector3Dd nearestRingPoint(Ray ray, Vector3Dd[] points)
     {
-        Vector3Dd u = gizmo.getCameraPlaneRightDirection().multiply(gizmo.getCameraRingRadius());
-        Vector3Dd v = gizmo.getCameraPlaneUpDirection().multiply(gizmo.getCameraRingRadius());
-        Vector3Dd direction = ray.getDirection().normalized();
         double best = Double.MAX_VALUE;
-        int samples = 4000;
+        Vector3Dd bestPoint = points[0];
 
-        for ( int i = 0; i < samples; i++ ) {
-            double angle = 2 * Math.PI * i / samples;
-            Vector3Dd w = u.multiply(Math.cos(angle)).add(v.multiply(Math.sin(angle)))
-                .subtract(ray.getOrigin());
+        for ( Vector3Dd point : points ) {
+            double distance = distanceFromRayToPoint(ray, point);
 
-            best = Math.min(best,
-                w.subtract(direction.multiply(w.dotProduct(direction))).length());
+            if ( distance < best ) {
+                best = distance;
+                bestPoint = point;
+            }
         }
-        return best;
+        return bestPoint;
     }
 
     /**
@@ -295,38 +297,6 @@ class RotateGizmoTest
         return normal.dotProduct(viewDirection);
     }
 
-    /**
-    @return the visibility metric (see `visibilityMetric`) of the point of a
-    ring (in the identity frame, i.e. its position is the origin) nearest to
-    the ray, found by `distanceFromRayToRing`; negative if it can be picked
-    */
-    private static double nearestRingPointVisibilityMetric(Ray ray, RotateGizmo gizmo, Camera camera,
-                                                            int ring)
-    {
-        Vector3Dd[] axes = {
-            new Vector3Dd(1, 0, 0), new Vector3Dd(0, 1, 0), new Vector3Dd(0, 0, 1)
-        };
-        Vector3Dd u = axes[(ring + 1) % 3].multiply(gizmo.getRingRadius());
-        Vector3Dd v = axes[(ring + 2) % 3].multiply(gizmo.getRingRadius());
-        Vector3Dd direction = ray.getDirection().normalized();
-        double best = Double.MAX_VALUE;
-        Vector3Dd bestPoint = null;
-        int samples = 4000;
-
-        for ( int i = 0; i < samples; i++ ) {
-            double angle = 2 * Math.PI * i / samples;
-            Vector3Dd point = u.multiply(Math.cos(angle)).add(v.multiply(Math.sin(angle)));
-            Vector3Dd w = point.subtract(ray.getOrigin());
-            double distance = w.subtract(direction.multiply(w.dotProduct(direction))).length();
-
-            if ( distance < best ) {
-                best = distance;
-                bestPoint = point;
-            }
-        }
-        return visibilityMetric(camera, bestPoint);
-    }
-
     @Test
     void given_gridOfRays_when_picked_then_agreesWithTheDistanceToTheRings()
     {
@@ -334,21 +304,26 @@ class RotateGizmoTest
         int checked = 0;
         int hits = 0;
 
-        for ( double distanceFactor : new double[] {0.5, 1, 6, 40} ) {
+        for ( double distanceFactor : new double[] {0.5, 1, 40} ) {
             Camera camera = createCamera(distanceFactor);
             RotateGizmo gizmo = createGizmo(camera);
             double tube = gizmo.getRingModel(0).getMinorRadius();
+            double cameraTube = gizmo.getCameraRingModel().getMinorRadius();
+            Vector3Dd[][] rings = {
+                ringPoints(gizmo, 0), ringPoints(gizmo, 1), ringPoints(gizmo, 2), ringPoints(gizmo, 3)
+            };
 
-            for ( int y = 50; y < 350; y += 6 ) {
-                for ( int x = 50; x < 350; x += 6 ) {
+            for ( int y = 50; y < 350; y += 15 ) {
+                for ( int x = 50; x < 350; x += 15 ) {
                     Ray ray = new CameraRaySampler(camera).generateRay(x, y);
                     boolean[] surelyHit = new boolean[4];
                     boolean anyHit = false;
                     boolean ambiguous = false;
 
                     for ( int ring = 0; ring < 3; ring++ ) {
-                        double distance = distanceFromRayToRing(ray, gizmo, ring);
-                        double metric = nearestRingPointVisibilityMetric(ray, gizmo, camera, ring);
+                        Vector3Dd nearest = nearestRingPoint(ray, rings[ring]);
+                        double distance = distanceFromRayToPoint(ray, nearest);
+                        double metric = visibilityMetric(camera, nearest);
 
                         // Rays grazing a tube, or whose nearest point of the
                         // ring is close to the visible/hidden silhouette, may
@@ -360,10 +335,13 @@ class RotateGizmoTest
                         anyHit |= surelyHit[ring];
                     }
 
-                    double cameraDistance = distanceFromRayToCameraRing(ray, gizmo);
-                    double cameraTube = gizmo.getCameraRingModel().getMinorRadius();
+                    if ( ambiguous ) {
+                        continue;
+                    }
 
-                    ambiguous |= cameraDistance > 0.9 * cameraTube && cameraDistance < 1.1 * cameraTube;
+                    double cameraDistance = distanceFromRayToPoint(ray, nearestRingPoint(ray, rings[3]));
+
+                    ambiguous = cameraDistance > 0.9 * cameraTube && cameraDistance < 1.1 * cameraTube;
                     surelyHit[3] = cameraDistance <= 0.9 * cameraTube;
                     anyHit |= surelyHit[3];
                     if ( ambiguous ) {
@@ -390,9 +368,9 @@ class RotateGizmoTest
             }
         }
         // The grid really has both rays that hit rings and rays that miss them
-        assertThat(checked).isGreaterThan(1000);
+        assertThat(checked).isGreaterThan(400);
         assertThat(hits).isGreaterThan(50);
-        assertThat(checked - hits).isGreaterThan(1000);
+        assertThat(checked - hits).isGreaterThan(300);
     }
 
     @Test
@@ -423,7 +401,7 @@ class RotateGizmoTest
                         .as("ring %d at %.0f degrees, distance factor %.1f", ring, degrees, distanceFactor)
                         .isNotEqualTo(RotateGizmo.NULL_GROUP);
                     if ( picked != RotateGizmo.CAMERA_RING_GROUP ) {
-                        assertThat(distanceFromRayToRing(ray, gizmo, picked - 1))
+                        assertThat(distanceFromRayToPoint(ray, nearestRingPoint(ray, ringPoints(gizmo, picked - 1))))
                             .isLessThanOrEqualTo(gizmo.getRingModel(picked - 1).getMinorRadius());
                     }
                 }

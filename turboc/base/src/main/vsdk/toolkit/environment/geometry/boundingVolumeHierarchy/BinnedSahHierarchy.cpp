@@ -405,6 +405,14 @@ BinnedSahHierarchy::build(const ArrayList<double> &boxValues,
     freezeNodes(arrayAllocator, scratchBounds, scratchLinks, nodeBounds, nodeLinks);
 }
 
+void
+BinnedSahHierarchy::renumberPrimitives(const ArrayList<int> &primitiveIds)
+{
+    for (long int i = 0; i < primitiveOrder.size(); i++) {
+        primitiveOrder.get(i) = primitiveIds.get(primitiveOrder.get(i));
+    }
+}
+
 // C++ port note: classes of this file (in an unnamed namespace in the cpp
 // port), named after it
 

@@ -248,4 +248,125 @@ class PolygonMeshTest
         assertThat(nonManifold.isValid()).isTrue();
         assertThat(nonManifold.exportToPolyhedralBoundedSolid()).isNull();
     }
+
+    @Test
+    void given_aHit_when_askingItsDetailAgain_then_itIsTheSame()
+    {
+        // 1. Arrange
+        PolygonMesh cube = new PolygonMesh(points(CUBE_POINTS, 8), polygons(CUBE_FACES, 30));
+        Ray ray = downAt(0.25, 0.5);
+        RayHit hit = new RayHit(RayHit.DETAIL_ALL);
+        RayHit detail = new RayHit(RayHit.DETAIL_ALL);
+        RayHit extra = new RayHit(RayHit.DETAIL_ALL);
+        RayBoundary boundary = new RayBoundary();
+        assertThat(cube.queryFirstHit(ray, new RayCrossingQuery(0, 100), hit, boundary))
+            .isEqualTo(RayFirstHitStatus.Hit);
+
+        // Action
+        RayFirstHitStatus status = cube.querySurfaceDetail(ray, boundary, detail);
+        cube.doExtraInformation(ray, boundary.t, extra);
+
+        // Assert
+        assertThat(status).isEqualTo(RayFirstHitStatus.Hit);
+        assertThat(boundary.surfaceIndex).isEqualTo(1);
+        assertThat(hit.point.subtract(new Vector3Dd(0.25, 0.5, 1)).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(hit.normal.subtract(new Vector3Dd(0, 0, 1)).length()).isCloseTo(0.0, within(TOLERANCE));
+        for ( RayHit other : new RayHit[] { detail, extra } ) {
+            assertThat(other.point.subtract(hit.point).length()).isCloseTo(0.0, within(TOLERANCE));
+            assertThat(other.normal.subtract(hit.normal).length()).isCloseTo(0.0, within(TOLERANCE));
+        }
+    }
+
+    @Test
+    void given_aBoundaryWhichIsNotOfTheMesh_when_askingItsDetail_then_itIsRejected()
+    {
+        // 1. Arrange
+        PolygonMesh cube = new PolygonMesh(points(CUBE_POINTS, 8), polygons(CUBE_FACES, 30));
+        PolygonMesh other = new PolygonMesh(points(CUBE_POINTS, 8), polygons(CUBE_FACES, 30));
+        Ray ray = downAt(0.25, 0.5);
+        RayHit hit = new RayHit();
+        RayBoundary boundary = new RayBoundary();
+        assertThat(cube.queryFirstHit(ray, new RayCrossingQuery(0, 100), hit, boundary))
+            .isEqualTo(RayFirstHitStatus.Hit);
+
+        // Action
+        RayFirstHitStatus ofOtherMesh = other.querySurfaceDetail(ray, boundary, hit);
+        boundary.surfaceIndex = 6;
+        RayFirstHitStatus ofWrongFace = cube.querySurfaceDetail(ray, boundary, hit);
+        // The ray does not cross the bottom at that distance
+        boundary.surfaceIndex = 0;
+        RayFirstHitStatus ofOtherFace = cube.querySurfaceDetail(ray, boundary, hit);
+
+        // Assert
+        assertThat(ofOtherMesh).isEqualTo(RayFirstHitStatus.InvalidInput);
+        assertThat(ofWrongFace).isEqualTo(RayFirstHitStatus.InvalidInput);
+        assertThat(ofOtherFace).isEqualTo(RayFirstHitStatus.Miss);
+    }
+
+    @Test
+    void given_aQueryWithChords_when_asked_then_itIsNotSupported()
+    {
+        // 1. Arrange
+        PolygonMesh cube = new PolygonMesh(points(CUBE_POINTS, 8), polygons(CUBE_FACES, 30));
+        RayCrossingQuery query = new RayCrossingQuery(0, 100);
+        RayCrossingTestCollector crossings = new RayCrossingTestCollector();
+        query.minimumChordSquared = 0.5;
+
+        // Action
+        RayFirstHitStatus first = cube.queryFirstHit(downAt(0.5, 0.5), query, null, null);
+        RayCrossingSupport all = cube.emitRayCrossings(downAt(0.5, 0.5), query, crossings);
+
+        // Assert
+        assertThat(first).isEqualTo(RayFirstHitStatus.Unsupported);
+        assertThat(all).isEqualTo(RayCrossingSupport.Unsupported);
+        assertThat(crossings.roots).isEmpty();
+    }
+
+    @Test
+    void given_aMesh_when_copied_then_theCopyIsTheSameMesh()
+    {
+        // 1. Arrange
+        ArrayList<Vector3Dd> normals = new ArrayList<Vector3Dd>();
+        ArrayList<ColorRgb> colors = new ArrayList<ColorRgb>();
+        ArrayList<Vector2Dd> uvs = new ArrayList<Vector2Dd>();
+        for ( int i = 0; i < 8; i++ ) {
+            normals.add(new Vector3Dd(0, 0, 1));
+            colors.add(new ColorRgb(i/8.0, 0, 0));
+            uvs.add(new Vector2Dd(i, -i));
+        }
+        PolygonMesh cube =
+            new PolygonMesh(points(CUBE_POINTS, 8), polygons(CUBE_FACES, 30), normals, colors, uvs, true, true, 0.5);
+
+        // Action
+        PolygonMesh copy = (PolygonMesh)cube.copyGeometry();
+
+        // Assert
+        assertThat(copy).isNotSameAs(cube);
+        assertThat(copy.isValid()).isTrue();
+        assertThat(copy.getVertexCount()).isEqualTo(8);
+        assertThat(copy.getFaceCount()).isEqualTo(6);
+        assertThat(copy.hasNormals()).isTrue();
+        assertThat(copy.hasColors()).isTrue();
+        assertThat(copy.hasUvs()).isTrue();
+        assertThat(copy.getNormal(3).subtract(new Vector3Dd(0, 0, 1)).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(copy.getColor(3).r()).isEqualTo(0.375);
+        assertThat(copy.getUv(3).x()).isEqualTo(3);
+        assertThat(copy.getUv(3).y()).isEqualTo(-3);
+        assertThat(copy.getCreaseAngle()).isEqualTo(0.5);
+        assertThat(copy.getMinMax()).containsExactly(0, 0, 0, 1, 1, 1);
+    }
+
+    @Test
+    void given_aMeshWithoutFaces_when_askingItsBounds_then_theyAreEmpty()
+    {
+        // 1. Arrange
+        PolygonMesh empty = new PolygonMesh(points(CUBE_POINTS, 8), new ArrayList<ArrayList<Integer> >());
+        GeometryBounds bounds = new GeometryBounds();
+
+        // Action
+        empty.getBounds(bounds);
+
+        // Assert
+        assertThat(bounds.getKind()).isEqualTo(GeometryBounds.Kind.Empty);
+    }
 }

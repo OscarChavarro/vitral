@@ -130,4 +130,39 @@ class DoomDemoPersistenceTest
         assertThatThrownBy(() -> read(noMarker)).isInstanceOf(IOException.class);
         assertThatThrownBy(() -> read(nobody)).isInstanceOf(IOException.class);
     }
+
+    @Test
+    void given_lumpsThatEndTooSoon_when_read_then_fail()
+    {
+        // Arrange
+        byte[] justTheVersion = bytesOf(109);
+        byte[] withoutPlayers = bytesOf(109, 3, 1, 1, 0, 0, 0, 0, 0, 1);
+        byte[] withoutCommands = bytesOf(109, 3, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0);
+        byte[] onePlayerOfTwo = bytesOf(109, 3, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0,
+            0x19, 0, 0, 0, MARKER, 0, 0, 0, 0);
+
+        // Action and assert
+        assertThatThrownBy(() -> read(justTheVersion)).isInstanceOf(IOException.class);
+        assertThatThrownBy(() -> read(withoutPlayers)).isInstanceOf(IOException.class);
+        assertThatThrownBy(() -> read(withoutCommands)).isInstanceOf(IOException.class);
+        assertThatThrownBy(() -> read(onePlayerOfTwo)).isInstanceOf(IOException.class);
+    }
+
+    @Test
+    void given_aLengthThatTheDataDoNotHave_when_read_then_fails()
+    {
+        // Arrange: 2 of the 4 bytes of the first command, with short and long tics, and a demo of another engine
+        byte[] shortTics = bytesOf(109, 3, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0x19, 0);
+        byte[] longTics = bytesOf(DoomDemo.LONG_TICS_VERSION, 3, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0x19, 0);
+        byte[] noCommand = bytesOf(109, 3, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0);
+        byte[] otherEngine = bytesOf(202, 3);
+
+        // Action and assert
+        for ( byte[] lump : new byte[][] {shortTics, longTics, noCommand, otherEngine} ) {
+            assertThatThrownBy(() -> DoomDemoPersistence.importDemo(FilePersistenceElement.ofBytes(lump), 100))
+                .isInstanceOf(IOException.class);
+        }
+        assertThatThrownBy(() -> DoomDemoPersistence.importDemo(FilePersistenceElement.ofBytes(shortTics), 0))
+            .isInstanceOf(IOException.class);
+    }
 }

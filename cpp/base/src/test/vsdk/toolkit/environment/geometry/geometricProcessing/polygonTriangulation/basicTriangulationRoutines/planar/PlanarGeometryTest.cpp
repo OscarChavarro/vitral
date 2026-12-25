@@ -143,3 +143,62 @@ TEST(PlanarGeometryTest, crossing)
     EXPECT_TRUE(!intersects && point == Vector2Dd(5.0, 5.0))
         << "intersection: parallel segments";
 }
+
+// The answer can not depend on the order nor on the direction of the segments
+TEST(PlanarGeometryTest, given_segments_when_intersected_then_onlyASinglePointIsGiven)
+{
+    // 1. Arrange
+    // The two segments, and then the point: crossings, and ends on the other segment
+    static const double HITS[11][10] = {{0, 0, 4, 0, 0, 0, 1, 5, 0, 0}, {0, 0, 4, 0, 1, 5, 4, 0, 4, 0}, {0, 0, 4, 0, 4, 0, 5, 5, 4, 0},
+            {0, 0, 4, 0, 1, 0, 6, 3, 1, 0}, {0, 0, 4, 0, 2, 2, 6, -2, 4, 0}, {0, 0, 4, 0, 1, 0, 2, 3, 1, 0},
+            {0, 0, 4, 0, 1, 3, 2, 0, 2, 0}, {1, 0, 1, 4, 0, 2, 3, 2, 1, 2}, {0, 0, 4, 4, 0, 4, 4, 0, 2, 2},
+            {0, 0, 4, 4, 2, 0, 5, 6, 4, 4}, {0, 0, 4, 2, 1, 2, 3, 0, 2, 1}};
+    // Overlapped, equal, parallel and separated segments
+    static const double MISSES[8][8] = {{0, 0, 4, 0, 1, 0, 6, 0}, {0, 0, 4, 0, 1, 0, 3, 0}, {0, 0, 4, 0, 0, 0, 4, 0}, {0, 0, 4, 0, 0, 0, 6, 0},
+            {0, 0, 4, 0, 2, 0, 4, 0}, {0, 0, 1, 1, 2, 0, 3, 5}, {0, 0, 2, 2, 1, 2, 3, 3}, {0, 0, 4, 0, 1, 1, 2, 3}};
+
+    for (int k = 0; k < 19; ++k) {
+        const double* v = k < 11 ? HITS[k] : MISSES[k - 11];
+        const Vector2Dd p[4] = {Vector2Dd(v[0], v[1]), Vector2Dd(v[2], v[3]),
+            Vector2Dd(v[4], v[5]), Vector2Dd(v[6], v[7])};
+        for (int order = 0; order < 8; ++order) {
+            const _PlanarSegment first(p[order & 1], p[1 - (order & 1)]);
+            const _PlanarSegment second(p[2 + (order >> 1 & 1)], p[3 - (order >> 1 & 1)]);
+            Vector2Dd point(-7, -8);
+
+            // Action
+            const bool found = order < 4 ? _PlanarConstructions::intersect(first, second, point) :
+                _PlanarConstructions::intersect(second, first, point);
+
+            // Assert
+            EXPECT_EQ(k < 11, found) << k << " " << order;
+            EXPECT_NEAR(k < 11 ? v[8] : -7, point.x, 1e-15) << k << " " << order;
+            EXPECT_NEAR(k < 11 ? v[9] : -8, point.y, 1e-15) << k << " " << order;
+        }
+    }
+}
+
+TEST(PlanarGeometryTest, given_lines_when_intersected_then_theParallelAndTheFarOnesHaveNoPoint)
+{
+    // 1. Arrange
+    const _PlanarLine line(Vector2Dd(0, 0), Vector2Dd(4, 0));
+    const _PlanarLine crossing(Vector2Dd(1, 1), Vector2Dd(3, -1));
+    const _PlanarLine parallel(Vector2Dd(0, 1), Vector2Dd(4, 1));
+    const _PlanarLine almostParallel(Vector2Dd(0, 1e300), Vector2Dd(1e-10, 1e300));
+    Vector2Dd point(-7, -8);
+    Vector2Dd unchanged(-7, -8);
+
+    // Action
+    const bool isFound = _PlanarConstructions::intersect(line, crossing, point);
+    const bool isParallelFound = _PlanarConstructions::intersect(line, parallel, unchanged);
+    const bool isFarFound = _PlanarConstructions::intersect(
+        _PlanarLine(Vector2Dd(0, 0), Vector2Dd(1e-10, 1e-300)), almostParallel, unchanged);
+
+    // Assert
+    EXPECT_TRUE(isFound);
+    EXPECT_NEAR(2, point.x, 1e-15);
+    EXPECT_NEAR(0, point.y, 1e-15);
+    EXPECT_FALSE(isParallelFound);
+    EXPECT_FALSE(isFarFound);
+    EXPECT_TRUE(unchanged == Vector2Dd(-7, -8));
+}

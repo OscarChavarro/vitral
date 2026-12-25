@@ -4,10 +4,12 @@
 #include <gtest/gtest.h>
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/background/FixedBackground.h"
 #include "vsdk/toolkit/environment/background/SimpleBackground.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/geometry/curve/PolylineSet.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.h"
 #include "vsdk/toolkit/environment/geometry/point/PointCloud.h"
 #include "vsdk/toolkit/environment/geometry/surface/ElevationGridSurface.h"
 #include "vsdk/toolkit/environment/geometry/surface/ExtrusionSurface.h"
@@ -17,6 +19,8 @@
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"
 #include "vsdk/toolkit/environment/geometry/volume/Cone.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
+#include "vsdk/toolkit/environment/light/AmbientLight.h"
 #include "vsdk/toolkit/environment/light/DirectionalLight.h"
 #include "vsdk/toolkit/environment/light/PointLight.h"
 #include "vsdk/toolkit/environment/light/SpotLight.h"
@@ -27,6 +31,8 @@
 #include "vsdk/toolkit/io/geometry/vrml/WriterWrl.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlSceneExporter.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlSceneImporter.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAPixel.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/image/RGBPixel.h"
 
@@ -396,6 +402,13 @@ signedVolume(QuadMesh *mesh)
     return volume;
 }
 
+/// Where the body places a point of its geometry
+Vector3Dd
+placed(const SimpleBody *body, const Vector3Dd &local)
+{
+    return body->getAffinePlacement().multiply(local);
+}
+
 } // namespace
 
 TEST(WrlSceneExporterTest, EveryGeometryClassSurvivesARoundTrip)
@@ -756,4 +769,213 @@ TEST(WrlSceneExporterTest, TestScenesSurviveARoundTrip)
         EXPECT_EQ(original.getLights().size(), imported.getLights().size()) << names[n];
         EXPECT_EQ(original.getCameras().size(), imported.getCameras().size()) << names[n];
     }
+}
+
+TEST(WrlSceneExporterTest, EveryKindOfGeometryIsWrittenPlacedUnderAReflection)
+{
+    // The world bounds of each geometry after y -> -y
+    struct { const char *name; Geometry *geometry; Vector3Dd minimum; Vector3Dd maximum; } cases[] = {
+        { "triangles", tetrahedron(), Vector3Dd(0, -1, 0), Vector3Dd(1, 0, 1) },
+        { "quads", cube(), Vector3Dd(0, -1, 0), Vector3Dd(1, 0, 1) },
+        { "polygons", polygons(), Vector3Dd(-1, -2, 0), Vector3Dd(3, 0, 1) },
+        { "grid", grid(), Vector3Dd(0, -1, 0), Vector3Dd(1, 0, 0.25) }
+    };
+    for ( auto &each : cases ) {
+        SCOPED_TRACE(each.name);
+        SimpleScene scene;
+        addBody(&scene, each.geometry, Matrix4x4d().scale(1, -1, 1), each.name);
+        java::ArrayList<WrlDiagnostic> diagnostics;
+        std::string text = exportText(scene, &diagnostics);
+        EXPECT_TRUE(reported(diagnostics, "reflection")) << diagnosticsText(diagnostics);
+        SimpleScene imported;
+        importText(text, &imported);
+        ASSERT_EQ(imported.getSimpleBodies().size(), 1) << text;
+        // World (x, y, z) is (x, z, -y) in the file
+        expectBounds(imported.getSimpleBodies().get(0)->getGeometry(),
+            Vector3Dd(each.minimum.x(), each.minimum.z(), -each.maximum.y()),
+            Vector3Dd(each.maximum.x(), each.maximum.z(), -each.minimum.y()));
+    }
+}
+
+TEST(WrlSceneExporterTest, LinesAndPointsUnderAReflectionKeepTheirColors)
+{
+    SimpleScene scene;
+    Matrix4x4d mirror = Matrix4x4d().scale(1, -1, 1);
+    addBody(&scene, lines(), mirror, "lines");
+    addBody(&scene, cloud(), mirror, "points");
+    java::ArrayList<WrlDiagnostic> diagnostics;
+    std::string text = exportText(scene, &diagnostics);
+
+    SimpleScene imported;
+    importText(text, &imported);
+    ASSERT_EQ(imported.getSimpleBodies().size(), 2) << text;
+    PolylineSet *polylines = dynamic_cast<PolylineSet *>(imported.getSimpleBodies().get(0)->getGeometry());
+    ASSERT_NE(polylines, nullptr);
+    expectNear(placed(imported.getSimpleBodies().get(0), polylines->getPoints().get(3)), Vector3Dd(0, -1, 1));
+    EXPECT_EQ(polylines->getPolylines().size(), 2);
+    expectColorNear(polylines->getColors().get(1), ColorRgb(0, 0, 1));
+    PointCloud *points = dynamic_cast<PointCloud *>(imported.getSimpleBodies().get(1)->getGeometry());
+    ASSERT_NE(points, nullptr);
+    expectNear(placed(imported.getSimpleBodies().get(1), points->getPoints().get(1)), Vector3Dd(1, -2, 3));
+    expectColorNear(points->getColors().get(1), ColorRgb(0, 1, 0));
+}
+
+TEST(WrlSceneExporterTest, PolygonsKeepTheirNormalsAndTextureCoordinates)
+{
+    const double points[] = { 0, 0, 0, 2, 0, 0, 3, 1, 0, 1, 2, 0, -1, 1, 0 };
+    const double directions[] = { 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, -1, -1, 0, 0 };
+    java::ArrayList<java::ArrayList<int> > faces;
+    faces.add(indexes({ 0, 1, 2, 3, 4 }));
+    java::ArrayList<Vector2Dd> uvs;
+    for ( int i = 0; i < 5; i++ ) {
+        uvs.add(Vector2Dd(0.25 * i, 1.0 - 0.25 * i));
+    }
+    SimpleScene scene;
+    addBody(&scene, new PolygonMesh(vectors(points, 5), faces, vectors(directions, 5), java::ArrayList<ColorRgb>(),
+        uvs, true, true, 0.0), Matrix4x4d(), "pentagon");
+    java::ArrayList<WrlDiagnostic> diagnostics;
+    std::string text = exportText(scene, &diagnostics);
+
+    SimpleScene imported;
+    importText(text, &imported);
+    ASSERT_EQ(imported.getSimpleBodies().size(), 1) << text;
+    PolygonMesh *mesh = dynamic_cast<PolygonMesh *>(imported.getSimpleBodies().get(0)->getGeometry());
+    ASSERT_NE(mesh, nullptr) << text;
+    ASSERT_TRUE(mesh->hasNormals());
+    ASSERT_TRUE(mesh->hasUvs());
+    EXPECT_FALSE(mesh->hasColors());
+    for ( int i = 0; i < 5; i++ ) {
+        expectNear(mesh->getNormal(i), Vector3Dd(directions[3 * i], directions[3 * i + 1], directions[3 * i + 2]));
+        EXPECT_NEAR(mesh->getUv(i).x, 0.25 * i, TOLERANCE);
+        EXPECT_NEAR(mesh->getUv(i).y, 1.0 - 0.25 * i, TOLERANCE);
+    }
+}
+
+TEST(WrlSceneExporterTest, FacesWithHolesAreTriangulated)
+{
+    // A cube of side 3 with a square tunnel of side 1 through its top and bottom faces
+    Box block(Vector3Dd(0, 0, 0), Vector3Dd(3, 3, 3));
+    Box tunnel(Vector3Dd(1, 1, -1), Vector3Dd(2, 2, 4));
+    PolyhedralBoundedSolid *a = block.exportToPolyhedralBoundedSolid();
+    PolyhedralBoundedSolid *b = tunnel.exportToPolyhedralBoundedSolid();
+    PolyhedralBoundedSolid *solid =
+        PolyhedralBoundedSolidModeler::setOp(a, b, PolyhedralBoundedSolidModeler::SUBTRACT);
+    delete a;
+    delete b;
+    SimpleScene scene;
+    addBody(&scene, solid, Matrix4x4d(), "holed");
+    java::ArrayList<WrlDiagnostic> diagnostics;
+    std::string text = exportText(scene, &diagnostics);
+
+    SimpleScene imported;
+    importText(text, &imported);
+    ASSERT_EQ(imported.getSimpleBodies().size(), 1) << text;
+    PolygonMesh *mesh = dynamic_cast<PolygonMesh *>(imported.getSimpleBodies().get(0)->getGeometry());
+    ASSERT_NE(mesh, nullptr) << text;
+    // Six times the enclosed volume, 27 - 3, positive since the faces look outside
+    double volume = 0;
+    for ( int f = 0; f < mesh->getFaceCount(); f++ ) {
+        java::ArrayList<int> face = mesh->getFace(f);
+        for ( long k = 1; k + 1 < face.size(); k++ ) {
+            volume += mesh->getPosition(face.get(0)).dotProduct(
+                mesh->getPosition(face.get(k)).crossProduct(mesh->getPosition(face.get(k + 1))));
+        }
+    }
+    EXPECT_NEAR(volume, 6.0 * 24.0, 1e-6);
+}
+
+TEST(WrlSceneExporterTest, MaterialValuesOutsideVrmlAreReported)
+{
+    SimpleScene scene;
+    addBody(&scene, new Sphere(1.0), Matrix4x4d(), "ball")->setMaterial(new SimpleMaterial(SimpleMaterial()
+        .withName("paint")
+        .withAmbient(ColorRgb(1.0, 0.9, 0.8))
+        .withDiffuse(ColorRgb(0.5, 0.5, 0.5))
+        .withPhongExponent(200.0)
+        .withReflectionCoefficient(0.1)));
+    java::ArrayList<WrlDiagnostic> diagnostics;
+    std::string text = exportText(scene, &diagnostics);
+    EXPECT_TRUE(contains(text, "ambientIntensity 1\n")) << text;
+    EXPECT_TRUE(contains(text, "shininess 1\n")) << text;
+    ASSERT_EQ(diagnostics.size(), 4) << diagnosticsText(diagnostics);
+    EXPECT_TRUE(diagnostics.get(0).getMessage().equals("material paint: the ambient color is not a multiple of the "
+        "diffuse color, so ambientIntensity is their mean ratio"));
+    EXPECT_TRUE(diagnostics.get(1).getMessage().equals("material paint: ambientIntensity above 1 is written as 1"));
+    EXPECT_TRUE(diagnostics.get(2).getMessage().equals("material paint: a Phong exponent above 128 is written as 128"));
+    EXPECT_TRUE(diagnostics.get(3).getMessage().equals(
+        "material paint: reflection, refraction and transmittance are left out"));
+}
+
+TEST(WrlSceneExporterTest, WhatVrmlHasNoNodeForIsReported)
+{
+    SimpleScene scene;
+    AmbientLight *ambient = new AmbientLight(ColorRgb(0.1, 0.1, 0.1));
+    ambient->setName("everywhere");
+    scene.addLight(ambient);
+    PointLight *dark = new PointLight(Vector3Dd(1, 2, 3), ColorRgb(0, 0, 0));
+    dark->setName("dark");
+    scene.addLight(dark);
+    SpotLight *spot = new SpotLight(Vector3Dd(0, 0, 5), Vector3Dd(0, 0, 0), ColorRgb(1, 1, 1), 2.0,
+        std::cos(0.3), std::cos(0.5));
+    spot->setName("spot");
+    scene.addLight(spot);
+    Camera *plan = new Camera();
+    plan->setName("plan");
+    plan->setProjectionMode(Camera::PROJECTION_MODE_ORTHOGONAL);
+    scene.addCamera(plan);
+    SimpleBody *empty = new SimpleBody();
+    empty->setName("empty");
+    scene.addBody(empty);
+    RGBAImageUncompressed image;
+    image.init(1, 1);
+    scene.addBackground(new FixedBackground(plan, &image));
+    scene.setActiveBackgroundIndex(0);
+
+    java::ArrayList<WrlDiagnostic> diagnostics;
+    std::string text = exportText(scene, &diagnostics);
+    EXPECT_TRUE(reported(diagnostics, "light everywhere has no VRML node and is left out"));
+    EXPECT_TRUE(reported(diagnostics, "the exponent of SpotLight spot is left out"));
+    EXPECT_TRUE(reported(diagnostics,
+        "VRML 97 has no orthographic Viewpoint: camera plan is written as a perspective one"));
+    EXPECT_TRUE(reported(diagnostics, "body empty has no geometry and is left out"));
+    EXPECT_TRUE(reported(diagnostics, "only a SimpleBackground is written: the active background is left out"));
+    EXPECT_EQ(diagnostics.size(), 5) << diagnosticsText(diagnostics);
+    EXPECT_FALSE(contains(text, "Background")) << text;
+    EXPECT_FALSE(contains(text, "everywhere")) << text;
+
+    // A light without emission is a white one with intensity 0
+    SimpleScene imported;
+    importText(text, &imported);
+    ASSERT_EQ(imported.getLights().size(), 2);
+    expectColorNear(imported.getLights().get(0)->getEmission(), ColorRgb(0, 0, 0));
+    EXPECT_TRUE(contains(text, "intensity 0\n")) << text;
+}
+
+TEST(WrlSceneExporterTest, TexturesWithAlphaSurviveARoundTrip)
+{
+    SimpleScene scene;
+    RGBAImageUncompressed *image = new RGBAImageUncompressed();
+    image->init(1, 2);
+    image->putPixel(0, 0, 1, 2, 3, 4);
+    image->putPixel(0, 1, static_cast<char>(250), static_cast<char>(251), static_cast<char>(252),
+        static_cast<char>(253));
+    scene.addImage(image);
+    addBody(&scene, new Sphere(1.0), Matrix4x4d(), "ball")->setTextureReference(image);
+    java::ArrayList<WrlDiagnostic> diagnostics;
+    std::string text = exportText(scene, &diagnostics);
+    EXPECT_TRUE(contains(text, "0xFAFBFCFD")) << text;
+
+    SimpleScene imported;
+    importText(text, &imported);
+    ASSERT_EQ(imported.getSimpleBodies().size(), 1);
+    RGBAImageUncompressed *read =
+        dynamic_cast<RGBAImageUncompressed *>(imported.getSimpleBodies().get(0)->getTexture());
+    ASSERT_NE(read, nullptr) << text;
+    RGBAPixel pixel;
+    read->getPixelRgba(0, 0, &pixel);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.r), 1);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.a), 4);
+    read->getPixelRgba(0, 1, &pixel);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.g), 251);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.a), 253);
 }

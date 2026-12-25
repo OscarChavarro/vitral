@@ -4,11 +4,14 @@
 #include "java/lang/Thread.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/GeometryWorkspaceTestWorker.h"
+#include "vsdk/toolkit/environment/geometry/RayQueryWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryQueryWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
+#include "vsdk/toolkit/environment/geometry/element/RayBoundary.h"
 #include "vsdk/toolkit/environment/geometry/element/RayCrossingTestCollector.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
+#include "vsdk/toolkit/environment/geometry/element/RaySolidClassification.h"
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
 #include "vsdk/toolkit/environment/geometry/volume/Torus.h"
@@ -881,4 +884,45 @@ TEST(GeometryTest, SmallSphereNormalIsUnitAndZeroNormalUnavailable) {
     // Assert
     EXPECT_TRUE(hit.isDetailAvailabilityKnown());
     EXPECT_EQ(0, hit.getAvailableDetailMask() & RayHit::DETAIL_NORMAL);
+}
+
+// A geometry which only has its limits: the rest are the answers of Geometry
+class GeometryWithoutQueries : public Geometry {
+  public:
+    double *getMinMax() const override { return new double[6](); }
+    bool doIntersectionFirstHit(const Ray &, RayHit *) const override { return false; }
+};
+
+TEST(GeometryTest, given_aGeometryWithoutQueries_when_asked_then_nothingIsSupportedNorHit) {
+    // 1. Arrange
+    GeometryWithoutQueries geometry;
+    const Geometry &base = geometry;
+    const Ray ray(Vector3Dd(0, 0, 5), Vector3Dd(0, 0, -1));
+    const RayCrossingQuery query(0, 10);
+    RayQueryWorkspace workspace;
+    RayBoundary boundary;
+    RayHit hit;
+    GeometryBounds bounds;
+    RaySolidClassification classification;
+    hit.setHitDistance(3);
+
+    // Action
+    const RayFirstHitStatus status = base.queryFirstHit(ray, query, &hit, &boundary);
+
+    // Assert
+    EXPECT_EQ(RayFirstHitStatus::Unsupported, status);
+    EXPECT_FALSE(hit.hasHitDistance());
+    EXPECT_EQ(RayFirstHitStatus::Unsupported, base.querySurfaceDetail(ray, boundary, &hit));
+    EXPECT_EQ(RaySolidQueryStatus::Unsupported, base.classifyRay(ray, query, classification));
+    EXPECT_EQ(GeometryContainment::Unsupported, base.classifyPoint(Vector3Dd(), 0));
+    EXPECT_EQ(GeometryContainment::Unsupported, base.classifyPointCertified(Vector3Dd(), 0));
+    EXPECT_EQ(GeometryContainment::Unsupported, base.classifyBoxCertified(Vector3Dd(), Vector3Dd(1, 1, 1)));
+    EXPECT_FALSE(base.doIntersectionFirstHit(ray, &hit, &workspace));
+    EXPECT_EQ(nullptr, base.copyGeometry());
+    EXPECT_EQ(0, geometry.computeQuantitativeInvisibility(Vector3Dd(), Vector3Dd(1, 0, 0)));
+    EXPECT_EQ(static_cast<int>(Geometry::OUTSIDE), geometry.doContainmentTest(Vector3Dd(), 0));
+    base.getBounds(bounds);
+    EXPECT_EQ(GeometryBounds::Kind::Unsupported, bounds.getKind());
+    base.doExtraInformation(ray, 5, &hit);
+    EXPECT_FALSE(hit.hasHitDistance());
 }

@@ -1,5 +1,6 @@
 #include <cmath>
 #include <gtest/gtest.h>
+#include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
@@ -124,5 +125,172 @@ TEST(TriangleMeshSurfaceDataTest, GivesTheMaterialAndTextureOfTheRange) {
         EXPECT_EQ(expectedMaterials[i], hit.getMaterialIndex());
         EXPECT_TRUE(mesh.getTextureOfTriangle(hit.getTriangleIndex()) ==
             (expectedTextures[i] < 0 ? (Image *)0 : (Image *)&textures[expectedTextures[i]]));
+    }
+}
+
+static bool hitTriangle(const TriangleMesh &mesh, int triangle, RayHit *hit) {
+    return mesh.doIntersectionFirstHit(
+        Ray(Vector3Dd(triangle + 0.25, 0.25, 5), Vector3Dd(0, 0, -1)), hit);
+}
+
+static void expectVector(const Vector3Dd &expected, const Vector3Dd &actual) {
+    EXPECT_NEAR(0, expected.subtract(actual).length(), EPSILON);
+}
+
+TEST(TriangleMeshSurfaceDataTest, given_aMeshWithoutRanges_when_hit_then_itGivesItsFirstMaterialAndNoTexture) {
+    // 1. Arrange
+    SimpleMaterial materials[2];
+    RGBImageUncompressed texture;
+    java::ArrayList<SimpleMaterial*> materialList;
+    java::ArrayList<Image*> textureList;
+    TriangleMesh mesh;
+    RayHit hit;
+    buildRow(mesh, 1);
+    materialList.add(&materials[0]);
+    materialList.add(&materials[1]);
+    textureList.add(&texture);
+    mesh.setMaterials(materialList);
+    mesh.setOwnsMaterials(false);
+    mesh.setTextures(textureList);
+
+    // Action
+    const bool found = hitTriangle(mesh, 0, &hit);
+
+    // Assert
+    ASSERT_TRUE(found);
+    EXPECT_EQ(0, hit.getMaterialIndex());
+    EXPECT_EQ(nullptr, mesh.getTextureOfTriangle(hit.getTriangleIndex()));
+}
+
+TEST(TriangleMeshSurfaceDataTest, given_allTheAttributes_when_aVertexIsSet_then_itIsReadBack) {
+    // 1. Arrange
+    TriangleMesh mesh;
+    buildRow(mesh, 2);
+    mesh.initVertexNormalsArray();
+    mesh.initVertexBinormalsArray();
+    mesh.initVertexTangentsArray();
+    mesh.initVertexUvsArray();
+    Vertex in(Vector3Dd(1, 2, 3), Vector3Dd(0, 0, 1), Vector3Dd(0, 1, 0), Vector3Dd(1, 0, 0));
+    in.setU(0.25);
+    in.setV(0.75);
+    Vertex out(Vector3Dd(0, 0, 0));
+
+    // Action
+    mesh.setVertexAt(4, in);
+    mesh.getVertexAt(4, out);
+
+    // Assert
+    expectVector(in.getPosition(), out.getPosition());
+    expectVector(in.getNormal(), out.getNormal());
+    expectVector(in.getBinormal(), out.getBinormal());
+    expectVector(in.getTangent(), out.getTangent());
+    EXPECT_EQ(0.25, out.getU());
+    EXPECT_EQ(0.75, out.getV());
+}
+
+TEST(TriangleMeshSurfaceDataTest, given_onlyPositions_when_aVertexIsSet_then_theOtherAttributesAreIgnored) {
+    // 1. Arrange
+    TriangleMesh mesh;
+    buildRow(mesh, 1);
+    Vertex out(Vector3Dd(0, 0, 0), Vector3Dd(0, 1, 0), 7, 8);
+
+    // Action
+    mesh.setVertexAt(1, Vertex(Vector3Dd(1, 2, 3), Vector3Dd(0, 0, 1), 5, 6));
+    mesh.getVertexAt(1, out);
+
+    // Assert
+    expectVector(Vector3Dd(1, 2, 3), out.getPosition());
+    expectVector(Vector3Dd(0, 1, 0), out.getNormal());
+    EXPECT_EQ(7, out.getU());
+    EXPECT_EQ(8, out.getV());
+    EXPECT_TRUE(mesh.getVertexNormals().isEmpty());
+    EXPECT_TRUE(mesh.getVertexUvs().isEmpty());
+}
+
+TEST(TriangleMeshSurfaceDataTest, given_attributes_when_detached_then_theyAreNotInTheMesh) {
+    // 1. Arrange
+    TriangleMesh mesh;
+    buildRow(mesh, 1);
+    mesh.initVertexColorsArray();
+    mesh.initVertexUvsArray();
+    mesh.calculateNormals();
+    ASSERT_EQ(9, mesh.getVertexColors().size());
+    ASSERT_EQ(9, mesh.getVertexNormals().size());
+    ASSERT_EQ(6, mesh.getVertexUvs().size());
+
+    // Action
+    mesh.detachColors();
+    mesh.detachNormals();
+    mesh.detachUvs();
+
+    // Assert
+    EXPECT_TRUE(mesh.getVertexColors().isEmpty());
+    EXPECT_TRUE(mesh.getVertexNormals().isEmpty());
+    EXPECT_TRUE(mesh.getVertexUvs().isEmpty());
+}
+
+TEST(TriangleMeshSurfaceDataTest, given_aMesh_when_aTriangleIsSet_then_theQueriesUseIt) {
+    // 1. Arrange
+    TriangleMesh mesh;
+    RayHit hit;
+    buildRow(mesh, 2);
+
+    // Action
+    mesh.setTriangleAt(0, Triangle(3, 4, 5));
+    const bool found = hitTriangle(mesh, 0, &hit);
+
+    // Assert
+    EXPECT_FALSE(found);
+}
+
+TEST(TriangleMeshSurfaceDataTest, given_aMesh_when_testingContainment_then_onlyThePointsNearATriangleAreInTheLimit) {
+    // 1. Arrange
+    TriangleMesh mesh;
+    buildRow(mesh, 2);
+
+    // Action
+    const int near = mesh.doContainmentTest(Vector3Dd(1.25, 0.25, 0.05), 0.1);
+    const int far = mesh.doContainmentTest(Vector3Dd(1.25, 0.25, 0.2), 0.1);
+
+    // Assert
+    EXPECT_EQ((int)Geometry::LIMIT, near);
+    EXPECT_EQ((int)Geometry::OUTSIDE, far);
+}
+
+TEST(TriangleMeshSurfaceDataTest, given_materialsAndTextures_when_convertedToText_then_theirRangesAreListed) {
+    // 1. Arrange
+    SimpleMaterial material;
+    RGBImageUncompressed texture;
+    java::ArrayList<SimpleMaterial*> materials;
+    java::ArrayList<Image*> textures;
+    java::ArrayList< java::ArrayList<int> > materialRanges;
+    java::ArrayList< java::ArrayList<int> > textureRanges;
+    TriangleMesh plain;
+    TriangleMesh full;
+    buildRow(plain, 1);
+    buildRow(full, 2);
+    materials.add(&material);
+    textures.add(&texture);
+    addRange(materialRanges, 2, 0);
+    addRange(textureRanges, 2, 1);
+    full.setMaterials(materials);
+    full.setOwnsMaterials(false);
+    full.setMaterialRanges(materialRanges);
+    full.setTextures(textures);
+    full.setTextureRanges(textureRanges);
+
+    // Action
+    const java::String plainText = plain.toString();
+    const java::String fullText = full.toString();
+
+    // Assert
+    static const char *const PLAIN[6] = {"Number of triangles:1", "Number of vertexes:3",
+        "No materials", "No textures", "No material ranges", "No texture ranges"};
+    static const char *const FULL[4] = {"1 materials", "1 textures", ". 2 -> 0", ". 2 -> 1"};
+    for ( int i = 0; i < 6; i++ ) {
+        EXPECT_TRUE(plainText.contains(PLAIN[i])) << PLAIN[i];
+    }
+    for ( int i = 0; i < 4; i++ ) {
+        EXPECT_TRUE(fullText.contains(FULL[i])) << FULL[i];
     }
 }

@@ -119,6 +119,14 @@ class BinnedSahHierarchy {
         int maximumLeafSize = DEFAULT_MAXIMUM_LEAF_SIZE);
 
     /**
+    Names the entries of the last `build` by the caller's ids: the entry `e` of
+    the primitive order becomes `primitiveIds[e]`. For a caller that builds with
+    the boxes of only some of its primitives.
+    @param primitiveIds an id for each box given to `build`
+    */
+    void renumberPrimitives(const ArrayList<int> &primitiveIds);
+
+    /**
     Closest hit traversal: calls the visitor for the primitives of every
     leaf the ray reaches before `inOutBestT`, nearest nodes first. A node
     whose entry equals `inOutBestT` is still visited, so a visitor

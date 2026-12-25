@@ -133,3 +133,31 @@ TEST_F(MidiSequenceTest, NamesWhatGeneralMidiDefines)
     EXPECT_STREQ("channel 1: pitch bend -64",
                  MidiEvent::ofChannel(0, MidiEventCommand::PITCH_BEND, 0, 0x40, 0x3F).describe().c_str());
 }
+
+TEST_F(MidiSequenceTest, TellsWhatEachEventIs)
+{
+    // Arrange: 500000 microseconds are 0x07A120
+    java::ArrayList<int> name;
+    name.add('B');
+    name.add('a');
+    name.add('s');
+    java::ArrayList<int> tempo;
+    tempo.add(0x07);
+    tempo.add(0xA1);
+    tempo.add(0x20);
+
+    // Action and assert
+    EXPECT_STREQ("track name Bas", MidiEvent::ofMeta(0, MidiEventMetaType::TRACK_NAME, name).describe().c_str());
+    EXPECT_STREQ("tempo 500000 microseconds per quarter note",
+                 MidiEvent::ofMeta(0, MidiEventMetaType::TEMPO, tempo).describe().c_str());
+    EXPECT_STREQ("end of track",
+                 MidiEvent::ofMeta(0, MidiEventMetaType::END_OF_TRACK, java::ArrayList<int>()).describe().c_str());
+    EXPECT_STREQ("meta event 1, 3 bytes", MidiEvent::ofMetaNumber(0, 1, name).describe().c_str());
+    EXPECT_STREQ("system exclusive, 3 bytes",
+                 MidiEvent::ofSystemExclusive(0, MidiEventCommand::SYSTEM_EXCLUSIVE, name).describe().c_str());
+    EXPECT_STREQ("channel 1: note on E3, velocity 100", note(0, 0, 52, 100).describe().c_str());
+    EXPECT_STREQ("channel 3: key pressure E3, 90",
+                 MidiEvent::ofChannel(0, MidiEventCommand::KEY_PRESSURE, 2, 52, 90).describe().c_str());
+    EXPECT_STREQ("channel 16: channel pressure 80",
+                 MidiEvent::ofChannel(0, MidiEventCommand::CHANNEL_PRESSURE, 15, 80, 0).describe().c_str());
+}

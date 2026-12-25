@@ -72,4 +72,34 @@ class DoomPlanarGeometryTest
         expectEq(0, DoomPlanarGeometry.pointOnDivlineSide(FRACUNIT, -FRACUNIT, trace));
         expectEq(1, DoomPlanarGeometry.pointOnDivlineSide(FRACUNIT, FRACUNIT, trace));
     }
+
+    @Test
+    void given_pointsInAnyDirection_when_theirDistanceIsAsked_then_itIsTheEuclideanOne()
+    {
+        // 1. Arrange
+        final int[][] vectors = {{3, 4, 5}, {4, 3, 5}, {-3, 4, 5}, {-12, -5, 13}, {0, 7, 7}, {7, 0, 7}, {0, 0, 0}};
+
+        for ( int[] v : vectors ) {
+            // Action
+            final int distance = DoomPlanarGeometry.pointToDist(
+                10 * FRACUNIT, -20 * FRACUNIT, (10 + v[0]) * FRACUNIT, (-20 + v[1]) * FRACUNIT);
+
+            // Assert: the tables have 2048 slopes and 8192 angles
+            expectNear(v[2], (double)distance / FRACUNIT, 0.01);
+        }
+    }
+
+    @Test
+    void given_parallelLines_when_theirInterceptIsAsked_then_itIsZero()
+    {
+        // 1. Arrange
+        final DoomDirectedLine first = new DoomDirectedLine(0, 0, 10 * FRACUNIT, 0);
+        final DoomDirectedLine second = new DoomDirectedLine(0, 5 * FRACUNIT, -20 * FRACUNIT, 0);
+
+        // Action
+        final int fraction = DoomPlanarGeometry.interceptVector(first, second);
+
+        // Assert
+        expectEq(0, fraction);
+    }
 }

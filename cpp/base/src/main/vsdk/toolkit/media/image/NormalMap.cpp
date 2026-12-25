@@ -48,6 +48,11 @@ NormalMap::~NormalMap() {
 }
 
 bool NormalMap::init(int width, int height) {
+    // As in Java, which cannot create an array of negative size
+    if (width < 0 || height < 0) {
+        data = java::ArrayList<double>();
+        return false;
+    }
     try {
         data = java::ArrayList<double>();
         arrayAllocator->allocateFloat64(data, 3L * width * height);

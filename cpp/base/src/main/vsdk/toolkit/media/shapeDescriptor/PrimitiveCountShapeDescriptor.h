@@ -21,6 +21,10 @@ public:
 
     virtual double* getFeatureVector() const override;
 
+    virtual int getFeatureVectorSize() const override {
+        return numberOfElements;
+    }
+
     virtual void setFeatureVector(double* vector) override;
 
     java::String* toString() const;

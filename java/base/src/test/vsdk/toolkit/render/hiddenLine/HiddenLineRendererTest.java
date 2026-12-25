@@ -13,6 +13,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.SimpleTestGeometryLibrary;
 import vsdk.toolkit.environment.geometry.surface.InfinitePlane;
+import vsdk.toolkit.environment.geometry.volume.Box;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidEdge;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidFace;
@@ -23,6 +24,7 @@ import vsdk.toolkit.io.geometry.stepCad.reader.StepReader;
 import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.offset;
 import static vsdk.toolkit.GTestAssertions.vitralRepositoryRoot;
 
 /**
@@ -1061,6 +1063,63 @@ class HiddenLineRendererTest
             }
         }
         assertThat(views).hasSize(4);
+    }
+
+    @Test
+    void given_orthogonalCamera_when_classifyingTheFacesOfABox_then_onlyTheDirectionOfViewCounts()
+    {
+        // 1. Arrange: a camera that looks along +y
+        PolyhedralBoundedSolid solid = new Box(1, 1, 1).exportToPolyhedralBoundedSolid();
+        Camera camera = new Camera();
+        camera.setProjectionMode(Camera.PROJECTION_MODE_ORTHOGONAL);
+        camera.setPosition(new Vector3Dd(30, 0, 40));
+        camera.updateVectors();
+        int[] counts = new int[3];
+
+        // Action
+        for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
+            _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
+            int side = HiddenLineRenderer.isFaceVisibleFromCamera(face, camera);
+            double ny = newellNormal(transformedOuterLoop(face, new Matrix4x4d())).y();
+
+            // Assert
+            assertThat((double)side).isCloseTo(-ny, offset(1e-9));
+            counts[side + 1]++;
+        }
+        assertThat(counts).containsExactly(1, 4, 1);
+    }
+
+    @Test
+    void given_bodiesThatAreNotSolids_when_executingAppelAlgorithm_then_theyAreIgnored()
+    {
+        // 1. Arrange: a solid, alone and with a surface and a body without geometry
+        PolyhedralBoundedSolid solid = SimpleTestGeometryLibrary.createTestObjectMANT1986_1();
+        ArrayList<SimpleBody> alone = createSingleBodyScene(solid);
+        ArrayList<SimpleBody> mixed = createSingleBodyScene(solid);
+        SimpleBody surface = new SimpleBody();
+        surface.setGeometry(new InfinitePlane(0, 0, 1, -1));
+        mixed.add(surface);
+        mixed.add(new SimpleBody());
+        Calligraphic2DBuffer[] expected = {
+            new Calligraphic2DBuffer(), new Calligraphic2DBuffer(), new Calligraphic2DBuffer()};
+        Calligraphic2DBuffer[] lines = {
+            new Calligraphic2DBuffer(), new Calligraphic2DBuffer(), new Calligraphic2DBuffer()};
+
+        // Action
+        HiddenLineRenderer.executeAppelAlgorithm(alone, createFeaturedCamera(), expected[0], expected[1], expected[2]);
+        HiddenLineRenderer.executeAppelAlgorithm(mixed, createFeaturedCamera(), lines[0], lines[1], lines[2]);
+
+        // Assert
+        for ( int set = 0; set < 3; set++ ) {
+            assertThat(lines[set].getNumLines()).isEqualTo(expected[set].getNumLines());
+            double[][] saved = new double[expected[set].getNumLines()][];
+            for ( int i = 0; i < saved.length; i++ ) {
+                Vector3Dd[] line = expected[set].get2DLine(i);
+                saved[i] = new double[] {line[0].x(), line[0].y(), line[1].x(), line[1].y()};
+            }
+            assertThat(unmatchedSavedLines(saved, lines[set])).isZero();
+        }
+        assertThat(HiddenLineRenderer.edgeTypeName(-1)).isEqualTo("unknown");
     }
 
     /** The rotation Rz * Rx * Ry of the angles about z, x and y, in degrees. */

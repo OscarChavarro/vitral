@@ -388,6 +388,14 @@ BinnedSahHierarchy::build(const java::ArrayList<double> &boxValues,
     freezeNodes(arrayAllocator, scratchBounds, scratchLinks, nodeBounds, nodeLinks);
 }
 
+void
+BinnedSahHierarchy::renumberPrimitives(const java::ArrayList<int> &primitiveIds)
+{
+    for (long int i = 0; i < primitiveOrder.size(); i++) {
+        primitiveOrder.get(i) = primitiveIds.get(primitiveOrder.get(i));
+    }
+}
+
 namespace {
 
 /** Adapts a closest hit visitor, which never stops, to the shared loop */

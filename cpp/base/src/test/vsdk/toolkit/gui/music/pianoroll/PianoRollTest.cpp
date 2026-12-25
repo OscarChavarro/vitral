@@ -3,6 +3,7 @@
 #include "java/lang/Math.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
 #include "vsdk/toolkit/gui/music/pianoroll/MidiPianoRollTracks.h"
 #include "vsdk/toolkit/gui/music/pianoroll/PianoRoll.h"
@@ -124,6 +125,30 @@ void clickOn(PianoRollController &controller, PianoRollPartKind kind, int track)
 {
     const PianoRollBox box = controller.getRoll().getBox(kind, track);
     click(controller, box.getX() + 0.5 * box.getWidth(), box.getY() + 0.5 * box.getHeight());
+}
+
+KeyEvent keyOf(int keycode)
+{
+    KeyEvent e;
+    e.keycode = keycode;
+    return e;
+}
+
+MouseEvent wheelAt(double x, double y, int clicks, int modifiers)
+{
+    MouseEvent e = mouseAt(x, y);
+    e.setClicks(clicks);
+    e.setModifiers(modifiers);
+    return e;
+}
+
+/**
+Where a key of the roll starts, along the keys
+*/
+double placeOfKey(const PianoRoll &roll, int key)
+{
+    const PianoRollBox box = roll.getKeyBox(key, roll.getNotesBox());
+    return roll.isVertical() ? box.getX() : box.getY();
 }
 
 void expectPaintsInside(const PianoRoll &roll)
@@ -465,4 +490,535 @@ TEST(PianoRollTest, TheOutputGoesToASecondRowInANarrowRoll)
                 outputOfTheNarrow.getY(), 1.0e-9);
     EXPECT_TRUE(outputOfTheNarrow.getRight() < narrow.getWidth());
     EXPECT_NEAR(narrow.getRollBarBox().getBottom() + PianoRoll::RULER_HEIGHT, narrow.getNotesBox().getY(), 1.0e-9);
+}
+
+TEST(PianoRollTest, TheKeyboardPlaysAndMovesTheMusicInTheHorizontalLayout)
+{
+    // Arrange: a zoom that shows less than five seconds
+    SilentSynthesizer synthesizer;
+    FakeSoundDevice device(true);
+    MidiDeviceOutput output("test", synthesizer, device);
+    MidiPlayer player(sequence(), output);
+    PianoRoll roll = rollOf(1200.0);
+    PianoRollController controller(roll, &player);
+    roll.zoomTime(4.0, 0.0);
+    const double key = placeOfKey(roll, 60);
+
+    // Action and assert: play and pause
+    EXPECT_TRUE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_SPACE)));
+    EXPECT_TRUE(player.getState() == MidiPlayerState::PLAYING);
+    EXPECT_TRUE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_SPACE)));
+    EXPECT_TRUE(player.getState() == MidiPlayerState::PAUSED);
+
+    // A second forward and backward, which are always seen
+    EXPECT_TRUE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_RIGHT)));
+    EXPECT_NEAR(1.0, roll.getPosition(), 0.03);
+    EXPECT_NEAR(0.0, roll.getFirstSecond(), 1.0e-9);
+    roll.setFirstSecond(8.0);
+    click(controller, roll.getPlaceOf(10.0), roll.getBox(PianoRollPartKind::RULER, -1).getY() + 5.0);
+    roll.setFirstSecond(0.0);
+    EXPECT_TRUE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_LEFT)));
+    EXPECT_NEAR(9.0, roll.getPosition(), 0.03);
+    EXPECT_NEAR(roll.getPosition() - 0.5 * roll.getTimeSpan(), roll.getFirstSecond(), 1.0e-6);
+
+    // The keys, up and down
+    EXPECT_TRUE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_UP)));
+    EXPECT_NEAR(key + 40.0, placeOfKey(roll, 60), 1.0e-6);
+    EXPECT_TRUE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_DOWN)));
+    EXPECT_NEAR(key, placeOfKey(roll, 60), 1.0e-6);
+
+    // The zoom, and the start
+    const double size = roll.getSecondSize();
+    EXPECT_TRUE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_EQUALS)));
+    EXPECT_NEAR(1.25 * size, roll.getSecondSize(), 1.0e-6);
+    EXPECT_TRUE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_MINUS)));
+    EXPECT_NEAR(size, roll.getSecondSize(), 1.0e-6);
+    EXPECT_TRUE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_HOME)));
+    EXPECT_TRUE(player.getState() == MidiPlayerState::STOPPED);
+    EXPECT_NEAR(0.0, roll.getPosition(), 1.0e-9);
+    EXPECT_NEAR(0.0, roll.getFirstSecond(), 1.0e-9);
+    EXPECT_FALSE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_ESC)));
+    controller.dispose();
+}
+
+TEST(PianoRollTest, TheArrowsFollowTheVerticalLayout)
+{
+    // Arrange
+    PianoRoll roll = rollOf(700.0);
+    PianoRollController controller(roll, nullptr);
+    roll.setVertical(true);
+    const double key = placeOfKey(roll, 60);
+
+    // Action and assert: the time goes up
+    EXPECT_TRUE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_UP)));
+    EXPECT_TRUE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_UP)));
+    EXPECT_NEAR(2.0, roll.getPosition(), 1.0e-9);
+    EXPECT_TRUE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_DOWN)));
+    EXPECT_NEAR(1.0, roll.getPosition(), 1.0e-9);
+    EXPECT_NEAR(1.0, roll.getFirstSecond(), 1.0e-9);
+
+    // The keys go to the sides
+    EXPECT_TRUE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_LEFT)));
+    EXPECT_NEAR(key + 40.0, placeOfKey(roll, 60), 1.0e-6);
+    EXPECT_TRUE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_RIGHT)));
+    EXPECT_NEAR(key, placeOfKey(roll, 60), 1.0e-6);
+}
+
+TEST(PianoRollTest, WithoutAPlayerNothingSounds)
+{
+    // Arrange
+    PianoRoll roll = rollOf(1200.0);
+    PianoRollController controller(roll, nullptr);
+    roll.setOutputName("inner");
+
+    // Action
+    controller.playOrPause();
+    controller.selectOutput(0);
+    clickOn(controller, PianoRollPartKind::OUTPUT, -1);
+    controller.requestOutputs();
+    click(controller, roll.getPlaceOf(5.0), roll.getBox(PianoRollPartKind::RULER, -1).getY() + 5.0);
+    controller.update();
+    clickOn(controller, PianoRollPartKind::STOP, -1);
+    controller.dispose();
+    clickOn(controller, PianoRollPartKind::VOLUME, 0);
+    clickOn(controller, PianoRollPartKind::PAN, 0);
+    clickOn(controller, PianoRollPartKind::SOLO, 0);
+
+    // Assert: the mixer still keeps what is chosen
+    EXPECT_FALSE(controller.isAnimated());
+    EXPECT_FALSE(roll.isPlaying());
+    EXPECT_NEAR(0.0, roll.getPosition(), 1.0e-9);
+    EXPECT_EQ(0, controller.getOutputCount());
+    EXPECT_EQ(-1, controller.getSelectedOutput());
+    EXPECT_NEAR(63.5, roll.getTrack(0).getVolume(), 1.0);
+    EXPECT_NEAR(63.5, roll.getTrack(0).getPan(), 1.0);
+    EXPECT_FALSE(roll.isAudible(9));
+}
+
+TEST(PianoRollTest, TheWheelZoomsAndScrollsWhatIsUnderIt)
+{
+    // Arrange
+    PianoRoll roll = rollOf(1200.0);
+    PianoRollController controller(roll, nullptr);
+    const PianoRollBox notes = roll.getNotesBox();
+    const double x = notes.getX() + 500.0;
+    const double y = notes.getY() + 200.0;
+
+    // Action and assert: over the notes, the time that is under the pointer stays
+    const double second = roll.getSecondAt(x, y);
+    const double secondSize = roll.getSecondSize();
+    EXPECT_FALSE(controller.processMouseWheelEvent(wheelAt(x, y, 0, 0)));
+    EXPECT_TRUE(controller.processMouseWheelEvent(wheelAt(x, y, -1, 0)));
+    EXPECT_NEAR(1.25 * secondSize, roll.getSecondSize(), 1.0e-6);
+    EXPECT_NEAR(second, roll.getSecondAt(x, y), 1.0e-6);
+
+    // With Ctrl, the keys, as over the piano
+    const double keySize = roll.getKeySize();
+    const int key = roll.getKeyAt(x, y);
+    EXPECT_TRUE(controller.processMouseWheelEvent(wheelAt(x, y, -1, MouseEvent::CTRL_DOWN_MASK)));
+    EXPECT_NEAR(1.25 * keySize, roll.getKeySize(), 1.0e-6);
+    EXPECT_EQ(key, roll.getKeyAt(x, y));
+    EXPECT_TRUE(controller.processMouseWheelEvent(wheelAt(5.0, y, 1, 0)));
+    EXPECT_NEAR(keySize, roll.getKeySize(), 1.0e-6);
+
+    // The bar of the keys, and the ruler
+    const double place = placeOfKey(roll, 60);
+    EXPECT_TRUE(controller.processMouseWheelEvent(wheelAt(notes.getRight() + 5.0, y, 1, 0)));
+    EXPECT_NEAR(place - 60.0, placeOfKey(roll, 60), 1.0e-6);
+    const double first = roll.getFirstSecond();
+    EXPECT_TRUE(controller.processMouseWheelEvent(wheelAt(x, notes.getY() - 5.0, 1, 0)));
+    EXPECT_NEAR(first + 60.0 / roll.getSecondSize(), roll.getFirstSecond(), 1.0e-6);
+
+    // Not over the bar of the tracks
+    EXPECT_FALSE(controller.processMouseWheelEvent(wheelAt(700.0, 10.0, 1, 0)));
+}
+
+TEST(PianoRollTest, TheWheelMovesTheMixerThatDoesNotFit)
+{
+    // Arrange
+    PianoRoll roll = rollOf(250.0);
+    PianoRollController controller(roll, nullptr);
+    const double y = roll.getMixerPanelBox().getY() + 3.0;
+
+    // Action and assert
+    EXPECT_TRUE(controller.processMouseWheelEvent(wheelAt(3.0, y, 1, 0)));
+    EXPECT_NEAR(-60.0, roll.getStripBox(0).getX(), 1.0e-9);
+    EXPECT_TRUE(controller.processSidewaysWheel(y, -20.0));
+    EXPECT_NEAR(-40.0, roll.getStripBox(0).getX(), 1.0e-9);
+}
+
+TEST(PianoRollTest, TheSidewaysWheelMovesTheTimeOrTheKeys)
+{
+    // Arrange: the horizontal layout follows the music
+    PianoRoll roll = rollOf(700.0);
+    PianoRollController controller(roll, nullptr);
+    roll.zoomTime(4.0, 0.0);
+    roll.setPlayback(10.0, true, false);
+    const double first = roll.getFirstSecond();
+    const double y = roll.getNotesBox().getY() + 50.0;
+
+    // Action and assert: until the user takes the time
+    EXPECT_TRUE(roll.isFollowing());
+    EXPECT_TRUE(controller.processSidewaysWheel(y, 30.0));
+    EXPECT_FALSE(roll.isFollowing());
+    EXPECT_NEAR(first + 30.0 / roll.getSecondSize(), roll.getFirstSecond(), 1.0e-6);
+
+    // The vertical one has the keys at the sides, and its ruler goes up
+    roll.setPlayback(10.0, false, false);
+    roll.setVertical(true);
+    const double key = placeOfKey(roll, 60);
+    EXPECT_TRUE(controller.processSidewaysWheel(roll.getNotesBox().getY() + 50.0, 30.0));
+    EXPECT_NEAR(key - 30.0, placeOfKey(roll, 60), 1.0e-6);
+    EXPECT_TRUE(controller.processMouseWheelEvent(wheelAt(5.0, roll.getNotesBox().getY() + 50.0, -1, 0)));
+    EXPECT_NEAR(10.0 + 60.0 / roll.getSecondSize(), roll.getPosition(), 1.0e-6);
+}
+
+TEST(PianoRollTest, TheButtonsShowZoomFitAndFollow)
+{
+    // Arrange
+    PianoRoll roll = rollOf(1200.0);
+    PianoRollController controller(roll, nullptr);
+
+    // Action and assert: the empty tracks are never shown
+    clickOn(controller, PianoRollPartKind::SHOW_NONE, -1);
+    EXPECT_FALSE(roll.getTrack(0).isVisible());
+    EXPECT_FALSE(roll.getTrack(9).isVisible());
+    clickOn(controller, PianoRollPartKind::SHOW_ALL, -1);
+    EXPECT_TRUE(roll.getTrack(0).isVisible());
+    EXPECT_FALSE(roll.getTrack(1).isVisible());
+    EXPECT_TRUE(roll.getTrack(9).isVisible());
+
+    // The zooms are the inverse of each other
+    const double secondSize = roll.getSecondSize();
+    const double keySize = roll.getKeySize();
+    clickOn(controller, PianoRollPartKind::TIME_ZOOM_IN, -1);
+    EXPECT_NEAR(1.25 * secondSize, roll.getSecondSize(), 1.0e-6);
+    clickOn(controller, PianoRollPartKind::TIME_ZOOM_OUT, -1);
+    EXPECT_NEAR(secondSize, roll.getSecondSize(), 1.0e-6);
+    clickOn(controller, PianoRollPartKind::KEY_ZOOM_IN, -1);
+    EXPECT_NEAR(1.25 * keySize, roll.getKeySize(), 1.0e-6);
+    clickOn(controller, PianoRollPartKind::KEY_ZOOM_OUT, -1);
+    EXPECT_NEAR(keySize, roll.getKeySize(), 1.0e-6);
+
+    // Without the music in the view, the middle of it stays
+    roll.zoomTime(4.0, 0.0);
+    roll.setFirstSecond(10.0);
+    const double middle = 10.0 + 0.5 * roll.getTimeSpan();
+    clickOn(controller, PianoRollPartKind::TIME_ZOOM_IN, -1);
+    EXPECT_NEAR(middle, roll.getFirstSecond() + 0.5 * roll.getTimeSpan(), 1.0e-6);
+    clickOn(controller, PianoRollPartKind::FIT, -1);
+    EXPECT_NEAR(roll.getNotesBox().getWidth(), 20.0 * roll.getSecondSize(), 1.0e-6);
+
+    // The falling notes always follow the music
+    clickOn(controller, PianoRollPartKind::FOLLOW, -1);
+    EXPECT_FALSE(roll.isFollowing());
+    clickOn(controller, PianoRollPartKind::FOLLOW, -1);
+    EXPECT_TRUE(roll.isFollowing());
+    roll.setVertical(true);
+    clickOn(controller, PianoRollPartKind::FOLLOW, -1);
+    roll.setVertical(false);
+    EXPECT_TRUE(roll.isFollowing());
+}
+
+TEST(PianoRollTest, TheSlidersFollowThePointer)
+{
+    // Arrange
+    SilentSynthesizer synthesizer;
+    FakeSoundDevice device(true);
+    MidiDeviceOutput output("test", synthesizer, device);
+    MidiPlayer player(sequence(), output);
+    PianoRoll roll = rollOf(1200.0);
+    PianoRollController controller(roll, &player);
+    const PianoRollBox pan = roll.getBox(PianoRollPartKind::PAN, 9);
+    const PianoRollBox volume = roll.getBox(PianoRollPartKind::VOLUME, 0);
+
+    // Action and assert: out of the slider is its end
+    controller.processMousePressedEvent(mouseAt(pan.getX() + 3.0, pan.getY() + 5.0));
+    EXPECT_TRUE(controller.processMouseDraggedEvent(mouseAt(pan.getRight() + 50.0, 500.0)));
+    EXPECT_TRUE(controller.processMouseReleasedEvent(mouseAt(pan.getRight() + 50.0, 500.0)));
+    EXPECT_EQ(127, player.getPan(9));
+    EXPECT_EQ(127, roll.getTrack(9).getPan());
+    controller.processMousePressedEvent(mouseAt(volume.getX() + 30.0, volume.getY() + 5.0));
+    EXPECT_TRUE(controller.processMouseDraggedEvent(mouseAt(volume.getX() - 50.0, volume.getY() + 5.0)));
+    controller.processMouseReleasedEvent(mouseAt(volume.getX() - 50.0, volume.getY() + 5.0));
+    EXPECT_EQ(0, player.getVolume(0));
+
+    // The value goes back to the music
+    clickOn(controller, PianoRollPartKind::PAN_VALUE, 9);
+    EXPECT_EQ(PianoRollTrack::OF_THE_MUSIC + 0, roll.getTrack(9).getPan());
+    EXPECT_EQ(MidiPlayer::OF_THE_SEQUENCE + 0, player.getPan(9));
+    controller.dispose();
+}
+
+TEST(PianoRollTest, DraggingTheRulerHoldsTheMusic)
+{
+    // Arrange
+    SilentSynthesizer synthesizer;
+    FakeSoundDevice device(true);
+    MidiDeviceOutput output("test", synthesizer, device);
+    MidiPlayer player(sequence(), output);
+    PianoRoll roll = rollOf(1200.0);
+    PianoRollController controller(roll, &player);
+    const double y = roll.getBox(PianoRollPartKind::RULER, -1).getY() + 5.0;
+    controller.playOrPause();
+
+    // Action and assert
+    controller.processMousePressedEvent(mouseAt(roll.getPlaceOf(5.0), y));
+    EXPECT_TRUE(player.getState() == MidiPlayerState::PAUSED);
+    EXPECT_NEAR(5.0, roll.getPosition(), 0.05);
+    EXPECT_TRUE(controller.processMouseDraggedEvent(mouseAt(roll.getPlaceOf(6.0), y)));
+    EXPECT_NEAR(6.0, roll.getPosition(), 0.05);
+    EXPECT_TRUE(player.getState() == MidiPlayerState::PAUSED);
+    controller.processMouseReleasedEvent(mouseAt(roll.getPlaceOf(6.0), y));
+    EXPECT_TRUE(player.getState() == MidiPlayerState::PLAYING);
+    EXPECT_NEAR(6.0, roll.getPosition(), 0.05);
+    controller.dispose();
+}
+
+TEST(PianoRollTest, TheVerticalRulerIsClickedOrDragged)
+{
+    // Arrange
+    PianoRoll roll = rollOf(700.0);
+    PianoRollController controller(roll, nullptr);
+    roll.setVertical(true);
+    const double bottom = roll.getNotesBox().getBottom();
+
+    // Action and assert: a click goes to its second, and a drag moves the notes with it
+    click(controller, 5.0, bottom - 2.0 * roll.getSecondSize());
+    EXPECT_NEAR(2.0, roll.getPosition(), 0.5 / roll.getSecondSize());
+    const double before = roll.getPosition();
+    controller.processMousePressedEvent(mouseAt(5.0, bottom - 200.0));
+    controller.processMouseDraggedEvent(mouseAt(5.0, bottom - 160.0));
+    controller.processMouseDraggedEvent(mouseAt(5.0, bottom - 140.0));
+    controller.processMouseReleasedEvent(mouseAt(5.0, bottom - 140.0));
+    EXPECT_NEAR(before + 60.0 / roll.getSecondSize(), roll.getPosition(), 1.0e-6);
+}
+
+TEST(PianoRollTest, DraggingTheHorizontalNotesStopsFollowing)
+{
+    // Arrange
+    PianoRoll roll = rollOf(1200.0);
+    PianoRollController controller(roll, nullptr);
+    LastPicked picked;
+    controller.setListener(&picked);
+    roll.zoomTime(4.0, 0.0);
+    roll.setPlayback(10.0, true, false);
+    const double first = roll.getFirstSecond();
+    const double x = roll.getNotesBox().getX() + 500.0;
+    const double y = roll.getNotesBox().getY() + 100.0;
+
+    // Action and assert: a small motion is still a click
+    controller.processMousePressedEvent(mouseAt(x, y));
+    EXPECT_TRUE(controller.processMouseDraggedEvent(mouseAt(x - 3.0, y)));
+    EXPECT_NEAR(first, roll.getFirstSecond(), 1.0e-9);
+    EXPECT_TRUE(roll.isFollowing());
+    controller.processMouseDraggedEvent(mouseAt(x - 100.0, y));
+    EXPECT_FALSE(roll.isFollowing());
+    controller.processMouseDraggedEvent(mouseAt(x - 120.0, y));
+    EXPECT_NEAR(first + 120.0 / roll.getSecondSize(), roll.getFirstSecond(), 1.0e-6);
+    EXPECT_TRUE(controller.processMouseReleasedEvent(mouseAt(x - 120.0, y)));
+    EXPECT_EQ(-1, picked.event);
+    EXPECT_NEAR(x - 120.0, roll.getPointerX(), 1.0);
+
+    // What was released, another button and a button of the bar are not dragged
+    EXPECT_FALSE(controller.processMouseDraggedEvent(mouseAt(x, y)));
+    EXPECT_FALSE(controller.processMouseReleasedEvent(mouseAt(x, y)));
+    MouseEvent right = mouseAt(x, y);
+    right.setButton(MouseEvent::BUTTON3);
+    EXPECT_FALSE(controller.processMousePressedEvent(right));
+    const PianoRollBox play = roll.getBox(PianoRollPartKind::PLAY, -1);
+    controller.processMousePressedEvent(mouseAt(play.getX() + 5.0, play.getY() + 5.0));
+    EXPECT_FALSE(controller.processMouseDraggedEvent(mouseAt(x, y)));
+}
+
+TEST(PianoRollTest, TheThumbsReachTheEnds)
+{
+    // Arrange
+    PianoRoll roll = rollOf(1200.0);
+    PianoRollController controller(roll, nullptr);
+    roll.zoomTime(4.0, 0.0);
+    const PianoRollBox time = roll.getBox(PianoRollPartKind::TIME_SCROLL, -1);
+    const PianoRollBox keys = roll.getBox(PianoRollPartKind::KEY_SCROLL, -1);
+    const PianoRollBox thumb = roll.getThumbBox(PianoRollPartKind::KEY_SCROLL);
+    const double y = time.getY() + 5.0;
+
+    // Action and assert: a press out of the thumb brings its middle
+    controller.processMousePressedEvent(mouseAt(time.getX() + 0.5 * time.getWidth(), y));
+    const PianoRollBox moved = roll.getThumbBox(PianoRollPartKind::TIME_SCROLL);
+    EXPECT_NEAR(time.getX() + 0.5 * time.getWidth(), moved.getX() + 0.5 * moved.getWidth(), 1.0);
+    controller.processMouseDraggedEvent(mouseAt(time.getRight() + 500.0, y));
+    EXPECT_NEAR(20.0, roll.getFirstSecond() + roll.getTimeSpan(), 1.0e-6);
+    controller.processMouseReleasedEvent(mouseAt(time.getRight() + 500.0, y));
+
+    // A press in the thumb does not move it
+    const double before = placeOfKey(roll, 60);
+    const double x = keys.getX() + 5.0;
+    controller.processMousePressedEvent(mouseAt(x, thumb.getY() + 5.0));
+    EXPECT_NEAR(before, placeOfKey(roll, 60), 1.0e-6);
+    controller.processMouseDraggedEvent(mouseAt(x, 0.0));
+    EXPECT_EQ(127, roll.getHighestKey());
+    controller.processMouseDraggedEvent(mouseAt(x, 5000.0));
+    EXPECT_EQ(0, roll.getLowestKey());
+}
+
+TEST(PianoRollTest, TheMixerAndTheKeysAreDragged)
+{
+    // Arrange
+    PianoRoll narrow = rollOf(250.0);
+    PianoRollController ofTheNarrow(narrow, nullptr);
+    PianoRoll roll = rollOf(700.0);
+    PianoRollController controller(roll, nullptr);
+    const double y = narrow.getMixerPanelBox().getY() + 3.0;
+    const PianoRollBox scroll = narrow.getBox(PianoRollPartKind::MIXER_SCROLL, -1);
+
+    // Action and assert: the strips go with the pointer
+    ofTheNarrow.processMousePressedEvent(mouseAt(100.0, y));
+    EXPECT_TRUE(ofTheNarrow.processMouseDraggedEvent(mouseAt(60.0, y)));
+    ofTheNarrow.processMouseReleasedEvent(mouseAt(60.0, y));
+    EXPECT_NEAR(-40.0, narrow.getStripBox(0).getX(), 1.0e-9);
+    ofTheNarrow.processMousePressedEvent(mouseAt(100.0, scroll.getY() + 5.0));
+    ofTheNarrow.processMouseDraggedEvent(mouseAt(1000.0, scroll.getY() + 5.0));
+    EXPECT_NEAR(250.0, narrow.getStripBox(9).getRight(), 1.0e-9);
+
+    // The keys, in both layouts
+    const double key = placeOfKey(roll, 60);
+    const double middle = roll.getNotesBox().getY() + 100.0;
+    controller.processMousePressedEvent(mouseAt(5.0, middle));
+    EXPECT_TRUE(controller.processMouseDraggedEvent(mouseAt(5.0, middle + 20.0)));
+    controller.processMouseReleasedEvent(mouseAt(5.0, middle + 20.0));
+    EXPECT_NEAR(key + 20.0, placeOfKey(roll, 60), 1.0e-6);
+    roll.setVertical(true);
+    const double falling = placeOfKey(roll, 60);
+    const double piano = roll.getBox(PianoRollPartKind::KEYS, -1).getY() + 5.0;
+    controller.processMousePressedEvent(mouseAt(300.0, piano));
+    controller.processMouseDraggedEvent(mouseAt(320.0, piano));
+    EXPECT_NEAR(falling + 20.0, placeOfKey(roll, 60), 1.0e-6);
+}
+
+TEST(PianoRollTest, AMarkerIsPickedAndSelected)
+{
+    // Arrange
+    PianoRoll roll = rollOf(1200.0);
+    PianoRollController controller(roll, nullptr);
+    LastPicked picked;
+    controller.setListener(&picked);
+    const double y = roll.getBox(PianoRollPartKind::MARKERS, -1).getY() + 5.0;
+
+    // Action and assert: the change of the volume, and a place without markers
+    click(controller, roll.getPlaceOf(1.0) + 2.0, y);
+    EXPECT_EQ(1, picked.event);
+    EXPECT_EQ(1, roll.getSelectedEvent());
+    EXPECT_TRUE(roll.findPart(roll.getPlaceOf(1.5), y).getKind() == PianoRollPartKind::MARKERS);
+
+    // It is shown again when it is selected
+    roll.showAll(false);
+    EXPECT_TRUE(roll.findPart(roll.getPlaceOf(1.0), y).getKind() == PianoRollPartKind::MARKERS);
+    roll.zoomTime(4.0, 0.0);
+    roll.setFirstSecond(10.0);
+    controller.selectEvent(1);
+    EXPECT_TRUE(roll.getTrack(0).isVisible());
+    EXPECT_FALSE(roll.getTrack(9).isVisible());
+    EXPECT_NEAR(0.0, roll.getFirstSecond(), 1.0e-9);
+
+    // A note is shown in the middle of the keys, and an event without a part does not move the view
+    roll.moveNotes(0.0, 100000.0);
+    EXPECT_EQ(127, roll.getHighestKey());
+    controller.selectEvent(2);
+    EXPECT_NEAR(roll.getNotesBox().getY() + 0.5 * roll.getNotesBox().getHeight(), placeOfKey(roll, 60), 1.0e-6);
+    controller.selectEvent(99);
+    EXPECT_EQ(99, roll.getSelectedEvent());
+    EXPECT_NEAR(0.0, roll.getFirstSecond(), 1.0e-9);
+}
+
+TEST(PianoRollTest, WithoutNotesItFitsTheMiddleOfThePiano)
+{
+    // Arrange
+    PianoRoll roll = rollOf(1200.0);
+    roll.showAll(false);
+
+    // Action
+    roll.fit();
+
+    // Assert: from C2 to C6, around C4
+    EXPECT_TRUE(roll.getLowestKey() <= 36);
+    EXPECT_TRUE(roll.getHighestKey() >= 84);
+    EXPECT_NEAR(roll.getNotesBox().getY() + 0.5 * roll.getNotesBox().getHeight(),
+                placeOfKey(roll, 60) + 0.5 * roll.getKeySize(), 1.0e-6);
+}
+
+TEST(PianoRollTest, TheNoteUnderAPointerThatDoesNotMoveIsHovered)
+{
+    // Arrange: the pointer over the place where the C4 falls
+    SilentSynthesizer synthesizer;
+    FakeSoundDevice device(true);
+    MidiDeviceOutput output("test", synthesizer, device);
+    MidiPlayer player(sequence(), output);
+    PianoRoll roll = rollOf(700.0);
+    PianoRollController controller(roll, &player);
+    roll.setVertical(true);
+    const PianoRollBox notes = roll.getNotesBox();
+    controller.processMouseMovedEvent(
+        mouseAt(placeOfKey(roll, 60) + 0.5 * roll.getKeySize(), notes.getBottom() - 5.0));
+    EXPECT_TRUE(roll.getHovered().getKind() == PianoRollPartKind::NOTES);
+
+    // Action: two seconds and a half
+    controller.playOrPause();
+    device.play(130);
+    controller.update();
+
+    // Assert
+    EXPECT_TRUE(roll.getHovered().getKind() == PianoRollPartKind::NOTE);
+    EXPECT_EQ(0, roll.getHovered().getTrack());
+    EXPECT_STREQ("C4", roll.getPointerText().c_str());
+    controller.dispose();
+}
+
+TEST(PianoRollTest, DescribesItsParts)
+{
+    // Arrange
+    PianoRoll roll = rollOf(1200.0);
+    roll.setOutputName("inner");
+    const PianoRollPartKind buttons[] = {PianoRollPartKind::SHOW_ALL, PianoRollPartKind::SHOW_NONE,
+                                         PianoRollPartKind::FIT,      PianoRollPartKind::FOLLOW,
+                                         PianoRollPartKind::RULER,    PianoRollPartKind::VERTICAL_LAYOUT,
+                                         PianoRollPartKind::OUTPUT};
+    const char *const texts[] = {"show every channel of the music",
+                                 "show no channel",
+                                 "show the whole music",
+                                 "move the roll with the music while it plays",
+                                 "go to a moment of the music",
+                                 "show the notes falling to the piano",
+                                 "heard in inner: click for another output"};
+    const PianoRollPartKind parts[] = {PianoRollPartKind::MUTE, PianoRollPartKind::SOLO,
+                                       PianoRollPartKind::VOLUME_VALUE, PianoRollPartKind::PAN_VALUE,
+                                       PianoRollPartKind::TRACK, PianoRollPartKind::VOLUME};
+    const char *const ofTheParts[] = {"mute channel 1",
+                                      "hear only channel 1",
+                                      "follow the volume of the music in channel 1",
+                                      "follow the pan of the music in channel 1",
+                                      "hide channel 1: Distortion Guitar",
+                                      "channel 1: Distortion Guitar"};
+
+    // Action / Assert
+    for (int i = 0; i < 7; i++)
+    {
+        EXPECT_STREQ(texts[i], roll.describe(PianoRollPart(buttons[i], -1, -1)).c_str());
+    }
+    for (int i = 0; i < 6; i++)
+    {
+        EXPECT_STREQ(ofTheParts[i], roll.describe(PianoRollPart(parts[i], 0, -1)).c_str());
+    }
+    EXPECT_STREQ("channel 1: C4, velocity 100, at 0:02.00, for 0:01.00",
+                 roll.describe(PianoRollPart(PianoRollPartKind::NOTE, 0, 0)).c_str());
+    EXPECT_STREQ("channel 10: Acoustic Snare, velocity 100, at 0:04.00, for 0:16.00",
+                 roll.describe(PianoRollPart(PianoRollPartKind::NOTE, 9, 0)).c_str());
+    EXPECT_TRUE(roll.describe(PianoRollPart(PianoRollPartKind::MARKER, 0, 1)).endsWith(", at 0:01.00"));
+    roll.showAll(false);
+    EXPECT_STREQ("show channel 1: Distortion Guitar",
+                 roll.describe(PianoRollPart(PianoRollPartKind::TRACK, 0, -1)).c_str());
+    roll.setVertical(true);
+    EXPECT_STREQ("the notes that fall always follow the music",
+                 roll.describe(PianoRollPart(PianoRollPartKind::FOLLOW, -1, -1)).c_str());
+    EXPECT_STREQ("show the piano at the left",
+                 roll.describe(PianoRollPart(PianoRollPartKind::VERTICAL_LAYOUT, -1, -1)).c_str());
 }

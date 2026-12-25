@@ -23,5 +23,8 @@ void StopWatch::stop()
 
 double StopWatch::getElapsedRealTime() const
 {
+    if ( running ) {
+        return (double)(java::System::nanoTime() - startTime) / 1.0e9;
+    }
     return elapsedSeconds;
 }

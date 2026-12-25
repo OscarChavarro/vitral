@@ -1,3 +1,5 @@
+#include <memory>
+#include <cstring>
 #include <cstdio>
 
 #include <gtest/gtest.h>
@@ -248,4 +250,82 @@ TEST(FilesTest, readString) {
 
     // Assert
     EXPECT_TRUE(deleted2);
+}
+
+TEST(FilesTest, writeAndReadAllBytes) {
+    // 1. Arrange
+    const java::String dir = newDirectory();
+    const java::Path path = java::Path::of(dir + "/f");
+    unsigned char written[6000];
+    int length = -1;
+    for ( int i = 0; i < 6000; i++ ) {
+        written[i] = static_cast<unsigned char>(i % 251);
+    }
+
+    // Action
+    const java::Path result = java::Files::write(path, written, 6000);
+    const std::unique_ptr<unsigned char[]> read(java::Files::readAllBytes(path, &length));
+
+    // Assert
+    EXPECT_STREQ(path.toString().c_str(), result.toString().c_str());
+    ASSERT_EQ(6000, length);
+    EXPECT_EQ(0, std::memcmp(written, read.get(), 6000));
+
+    // Action
+    // The old content is lost
+    java::Files::write(path, written, 0);
+    const std::unique_ptr<unsigned char[]> empty(java::Files::readAllBytes(path, &length));
+
+    // Assert
+    EXPECT_EQ(0, length);
+
+    // Action / Assert
+    EXPECT_THROW(java::Files::readAllBytes(java::Path::of(dir + "/none"), &length), java::IOException);
+    EXPECT_THROW(java::Files::readAllBytes(java::Path::of(""), &length), java::IOException);
+    EXPECT_THROW(java::Files::write(java::Path::of(dir), written, 1), java::IOException);
+    EXPECT_THROW(java::Files::write(java::Path::of(dir + "/none/f"), written, 1), java::IOException);
+    EXPECT_TRUE(deleteIfExists(dir + "/f"));
+    EXPECT_TRUE(deleteIfExists(dir));
+}
+
+TEST(FilesTest, copy) {
+    // 1. Arrange
+    const java::String dir = newDirectory();
+    const java::Path source = java::Path::of(dir + "/source");
+    const java::Path target = java::Path::of(dir + "/target");
+    const java::Path missing = java::Path::of(dir + "/none");
+    const unsigned char first[] = {'o', 'n', 'e'};
+    const unsigned char second[] = {'t', 'w', 'o', '!'};
+    java::Files::write(source, first, 3);
+
+    // Action
+    const java::Path result = java::Files::copy(source, target);
+
+    // Assert
+    EXPECT_STREQ(target.toString().c_str(), result.toString().c_str());
+    EXPECT_STREQ("one", java::Files::readString(target).c_str());
+
+    // Action / Assert
+    java::Files::write(source, second, 4);
+    EXPECT_THROW(java::Files::copy(source, target), java::IOException);
+    EXPECT_THROW(java::Files::copy(missing, target), java::IOException);
+    EXPECT_THROW(java::Files::copy(java::Path::of(dir), missing), java::IOException);
+    EXPECT_THROW(java::Files::copy(source, java::Path::of(dir + "/none/f")), java::IOException);
+    EXPECT_STREQ("one", java::Files::readString(target).c_str());
+
+    // Action
+    java::Files::copy(source, target, java::StandardCopyOption::REPLACE_EXISTING);
+    java::Files::copy(source, source, java::StandardCopyOption::REPLACE_EXISTING);
+
+    // Assert
+    EXPECT_STREQ("two!", java::Files::readString(target).c_str());
+    EXPECT_STREQ("two!", java::Files::readString(source).c_str());
+
+    // Action / Assert
+    // The target is kept if there is nothing to copy
+    EXPECT_THROW(java::Files::copy(missing, target, java::StandardCopyOption::REPLACE_EXISTING), java::IOException);
+    EXPECT_STREQ("two!", java::Files::readString(target).c_str());
+    EXPECT_TRUE(deleteIfExists(target.toString()));
+    EXPECT_TRUE(deleteIfExists(source.toString()));
+    EXPECT_TRUE(deleteIfExists(dir));
 }

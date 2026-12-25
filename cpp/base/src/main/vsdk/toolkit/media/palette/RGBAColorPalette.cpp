@@ -96,6 +96,9 @@ ColorRgba* RGBAColorPalette::evalNearest(double t) const {
     if (t > 1.0) t = 1.0;
 
     int N = (int)colors.size();
+    if (N == 0) {
+        return new ColorRgba();
+    }
     int i = (int)(t * ((double)N));
 
     if (i < 0) i = 0;
@@ -111,6 +114,13 @@ ColorRgba* RGBAColorPalette::evalNearest(double t) const {
 ColorRgba* RGBAColorPalette::evalLinear(double t) const {
     if (t < 0.0) t = 0.0;
     if (t > 1.0) t = 1.0;
+
+    if (colors.size() == 0) {
+        return new ColorRgba();
+    }
+    if (colors.size() == 1) {
+        return getColorAt(0);
+    }
 
     // Position-aware path: exact span-boundary interpolation.
     // Zero-width pairs (a == b) mark discontinuities and are skipped to

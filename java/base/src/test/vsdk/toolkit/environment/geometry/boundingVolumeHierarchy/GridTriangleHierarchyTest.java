@@ -121,4 +121,26 @@ class GridTriangleHierarchyTest
         expectFalse(hitFound);
         expectEq(0, grid.getNodeCount());
     }
+
+    @Test
+    void given_aBuiltGrid_when_measured_then_itIsOneLevelWithTheDataOfItsTriangles()
+    {
+        // 1. Arrange
+        ArrayList<Double> positions = new ArrayList<>();
+        ArrayList<Integer> indexes = new ArrayList<>();
+        GridTriangleHierarchy empty = new GridTriangleHierarchy();
+        GridTriangleHierarchy hierarchy = new GridTriangleHierarchy();
+        buildSoup(200, positions, indexes);
+
+        // Action
+        hierarchy.build(toDoubleArray(positions), toIntArray(indexes));
+
+        // Assert
+        assertThat(empty.getDepth()).isZero();
+        assertThat(empty.getResolution()).isZero();
+        assertThat(hierarchy.getDepth()).isEqualTo(1);
+        assertThat(hierarchy.getResolution()).isGreaterThan(1);
+        // At least the box (6 doubles) of each triangle
+        assertThat(hierarchy.getSizeInBytes()).isGreaterThan(empty.getSizeInBytes() + 200*6*8);
+    }
 }

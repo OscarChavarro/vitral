@@ -30,6 +30,11 @@ void RGBAImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocator)
 }
 
 bool RGBAImageUncompressed::init(int width, int height) {
+    // As in Java, which cannot create an array of negative size
+    if (width < 0 || height < 0) {
+        data = java::ArrayList<char>();
+        return false;
+    }
     try {
         data = java::ArrayList<char>();
         getArrayAllocator()->allocateUint8Buffer(data, width * height * BYTES_PER_PIXEL);
@@ -46,6 +51,11 @@ bool RGBAImageUncompressed::init(int width, int height) {
 }
 
 bool RGBAImageUncompressed::initNoFill(int width, int height) {
+    // As in Java, which cannot create an array of negative size
+    if (width < 0 || height < 0) {
+        data = java::ArrayList<char>();
+        return false;
+    }
     if (data.size() > 0 && width == xSize && height == ySize) {
         return true;
     }

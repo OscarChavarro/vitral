@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 #include "java/lang/Exception.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/background/CubemapBackground.h"
@@ -847,4 +848,80 @@ TEST(ReaderMitSceneTest, givenMitTriangleScene_whenImported_thenMeshesAreDoubleS
     const TriangleMesh* mesh = dynamic_cast<const TriangleMesh*>(scene.getSimpleBodies().get(0)->getGeometry());
     ASSERT_NE(nullptr, mesh);
     EXPECT_TRUE(mesh->isDoubleSided());
+}
+
+TEST(ReaderMitSceneTest, given_malformedLines_when_reading_then_theErrorTellsWhatTheyRequire) {
+    // 1. Arrange
+    const char* const cases[][2] = {
+        {"patch uniform 4 4\nsphere 0 0 0 1\n", "patch blocks only hold control lines"},
+        {"poly 2\nterm 1 2\n", "term requires a coefficient and three powers"},
+        {"patch uniform 4 4\ncontrol 0 0\n", "control requires three finite coordinates"},
+        {"triangles\nv 0 0\n", "invalid triangle vertex"},
+        {"triangles\nv 0 0 0\nf 1 2 3\n", "invalid triangle face"},
+        {"box 1 0 0 0 1 1\n", "box requires ordered minimum and maximum corners"},
+        {"halfspace 0 0 0 1\n", "halfspace requires a nonzero normal and constant"},
+        {"quadric 1 1 1\n", "quadric requires ten coefficients"},
+        {"sphere 0 0 0\n", "sphere requires a center and a radius"},
+        {"light 1 1 1 directional 0 0\n", "directional light requires a direction"},
+        {"light 1 1 1\n", "light requires a color and a type"},
+        {"cylinder 0 0 0 1 1 0\n", "cylinder requires a base center, two radii and a positive height"},
+        {"torus 0 0 0 0 1\n", "torus requires a center and two positive radii"},
+        {"quads\nv 0 0\n", "invalid quad vertex"},
+        {"texture\n", "texture requires a file"},
+        {"bumpmap file.png 1\n", "bumpmap requires a file and optionally three scale factors"},
+        {"backgroundcubemap missingFolder\n", "could not read the cubemap faces"}};
+    const std::string path = testing::TempDir() + "reader_mit_error_messages.ray";
+
+    // Action / Assert
+    for (const auto& malformed : cases) {
+        FILE* file = fopen(path.c_str(), "w");
+        ASSERT_NE(nullptr, file);
+        fputs(malformed[0], file);
+        fclose(file);
+        SimpleScene scene;
+        ReaderMitScene reader;
+        std::string problem;
+        try {
+            reader.importEnvironment(path.c_str(), &scene);
+        }
+        catch (const java::Exception& e) {
+            problem = e.getMessage().c_str();
+        }
+        EXPECT_EQ(std::string("ReaderMitScene: ") + malformed[1], problem) << malformed[0];
+    }
+    std::remove(path.c_str());
+}
+
+TEST(ReaderMitSceneTest, given_noSceneOrNoFile_when_reading_then_isAnError) {
+    // 1. Arrange
+    SimpleScene scene;
+    ReaderMitScene reader;
+
+    // Action / Assert
+    EXPECT_THROW(reader.importEnvironment(
+        VITRAL_REPOSITORY_ROOT "/etc/geometry/mitscenes/object.ray", nullptr), VSDKFatalException);
+    EXPECT_THROW(reader.importEnvironment("/nonexistent/scene.ray", &scene), VSDKFatalException);
+}
+
+TEST(ReaderMitSceneTest, given_surfacesInsideAQuadsBlock_when_reading_then_eachOneHasItsMesh) {
+    // 1. Arrange
+    const std::string path = testing::TempDir() + "reader_mit_quads_surfaces.ray";
+    FILE* file = fopen(path.c_str(), "w");
+    ASSERT_NE(nullptr, file);
+    fputs("quads\nv 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nq 0 1 2 3\n"
+        "surface 1 0 0 1 1 0 1 0 0 1\nq 3 2 1 0\nend\n", file);
+    fclose(file);
+    SimpleScene scene;
+    ReaderMitScene reader;
+
+    // Action
+    reader.importEnvironment(path.c_str(), &scene);
+    std::remove(path.c_str());
+
+    // Assert
+    ASSERT_EQ(2, scene.getSimpleBodies().size());
+    EXPECT_NE(nullptr, dynamic_cast<QuadMesh*>(scene.getSimpleBodies().get(0)->getGeometry()));
+    EXPECT_NE(nullptr, dynamic_cast<QuadMesh*>(scene.getSimpleBodies().get(1)->getGeometry()));
+    EXPECT_DOUBLE_EQ(1.0, scene.getSimpleBodies().get(1)->getMaterial()->getDiffuse().r());
+    EXPECT_DOUBLE_EQ(0.0, scene.getSimpleBodies().get(1)->getMaterial()->getDiffuse().g());
 }

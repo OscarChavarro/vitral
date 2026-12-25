@@ -84,3 +84,8 @@ TEST(WindowGeometryTest, MalformedTextsAreRejected) {
     // The geometry is left as it was
     EXPECT_STREQ(geometry.toString().c_str(), "1x2");
 }
+
+TEST(WindowGeometryTest, EqualGeometriesCompareEqual) {
+    EXPECT_TRUE(parsed("400x300-0+5").equals(parsed("=400X300-0+5")));
+    EXPECT_FALSE(parsed("400x300+0+5").equals(parsed("400x300-0+5")));
+}

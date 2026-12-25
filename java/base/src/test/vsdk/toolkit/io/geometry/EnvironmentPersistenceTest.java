@@ -17,11 +17,13 @@ import vsdk.toolkit.environment.background.CubemapBackground;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.geometry.surface.TriangleMeshGroup;
 import vsdk.toolkit.environment.geometry.volume.Sphere;
+import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.media.image.Image;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static vsdk.toolkit.GTestAssertions.removeFile;
 import static vsdk.toolkit.GTestAssertions.tempDir;
 import static vsdk.toolkit.GTestAssertions.vitralRepositoryRoot;
@@ -332,5 +334,58 @@ class EnvironmentPersistenceTest
         // Assert
         assertThat(problem).contains("gzip");
         assertThat(scene.getSimpleBodies()).isEmpty();
+    }
+
+    @Test
+    void given_filesThatDoNotExist_when_importing_then_throwsWithTheirPaths()
+    {
+        String[] names = {"/nonexistent/scene.3ds", "/nonexistent/scene.wrl"};
+        for ( String name : names ) {
+            // 1. Arrange
+            SimpleScene scene = new SimpleScene();
+
+            // Action / Assert
+            assertThatThrownBy(() -> EnvironmentPersistence.importEnvironment(
+                new File(name), scene))
+                .isInstanceOf(IOException.class).hasMessageContaining(name);
+            assertThat(scene.getSimpleBodies()).isEmpty();
+        }
+    }
+
+    @Test
+    void given_aFileThatIsNotA3dsScene_when_importing_then_throwsWithItsName()
+        throws Exception
+    {
+        // 1. Arrange
+        String path = path("other.3ds");
+        writeFile(path, VRML_TRIANGLE);
+
+        // Action / Assert
+        assertThatThrownBy(() -> importFile(path))
+            .isInstanceOf(IOException.class)
+            .hasMessageContaining("_other.3ds");
+    }
+
+    @Test
+    void given_aSceneExportedAsVrml_when_importing_then_readsTheSameSphere()
+        throws Exception
+    {
+        // 1. Arrange
+        SimpleScene scene = new SimpleScene();
+        SimpleBody body = new SimpleBody();
+        body.setGeometry(new Sphere(2.5));
+        scene.getSimpleBodies().add(body);
+        String path = path("exported.wrl");
+
+        // Action
+        try ( FileOutputStream out = new FileOutputStream(path) ) {
+            EnvironmentPersistence.exportEnvironmentWrl(out, scene);
+        }
+        SimpleScene back = importFile(path);
+
+        // Assert
+        assertThat(back.getSimpleBodies()).hasSize(1);
+        Sphere sphere = (Sphere)back.getSimpleBodies().get(0).getGeometry();
+        assertThat(sphere.getRadius()).isEqualTo(2.5);
     }
 }

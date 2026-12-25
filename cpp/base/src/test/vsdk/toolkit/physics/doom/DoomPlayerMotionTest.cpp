@@ -14,6 +14,7 @@
 #include "vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.h"
 #include "vsdk/toolkit/physics/doom/DoomMapCollision.h"
 #include "vsdk/toolkit/physics/doom/DoomPlayerMotion.h"
+#include "vsdk/toolkit/physics/doom/DoomWallCrossings.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/DoomTestWads.h"
 
 /**
@@ -38,7 +39,7 @@ class DoomPlayerMotionTest : public ::testing::Test
     room (sector 0) has its floor at 0 and its ceiling at 256, the east room
     (sector 1) its floor and its ceiling at the heights given
     */
-    static DoomMap hall(int eastFloor, int eastCeiling);
+    static DoomMap hall(int eastFloor, int eastCeiling, bool withBlockMap = true);
 
     static double units(fixed_t value);
 
@@ -93,7 +94,7 @@ DoomLineBlockGrid DoomPlayerMotionTest::blockMapOf(const java::ArrayList<Vector2
     return DoomLineBlockGrid(words);
 }
 
-DoomMap DoomPlayerMotionTest::hall(int eastFloor, int eastCeiling)
+DoomMap DoomPlayerMotionTest::hall(int eastFloor, int eastCeiling, bool withBlockMap)
 {
     java::ArrayList<Vector2Di> vertices;
     vertices.add(Vector2Di(0, 0));
@@ -133,7 +134,7 @@ DoomMap DoomPlayerMotionTest::hall(int eastFloor, int eastCeiling)
                           1 | DoomBspNode::LEAF_FLAG));
     java::ArrayList<unsigned char> rejectBytes;
     return DoomMap(java::String("HALL"), DoomSkyBackground(java::String("F_SKY1"), java::String("SKY1")), vertices,
-                   sectors, sides, lines, segs, subSectors, nodes, blockMapOf(vertices, lines, 9, 9),
+                   sectors, sides, lines, segs, subSectors, nodes, withBlockMap ? blockMapOf(vertices, lines, 9, 9) : DoomLineBlockGrid(),
                    DoomSectorReachRejectionTable(2, rejectBytes));
 }
 
@@ -465,4 +466,174 @@ TEST_F(DoomPlayerMotionTest, ThePlayerOfE1M1OfTheSharewareWadNeverGoesThroughAWa
 TEST_F(DoomPlayerMotionTest, ThroughTheTwoSidedWallsThePlayerOfE1M1NeverGoesThroughAOneSidedWall)
 {
     expectThePlayerNeverGoesThroughAWall("doom.wad", true);
+}
+
+/**
+The walls crossed, with the side where the body was
+*/
+class RecordedWallCrossings : public DoomWallCrossings
+{
+  public:
+    java::ArrayList<int> walls;
+    java::ArrayList<int> sides;
+
+    void crossWall(int wall, int side) override
+    {
+        walls.add(wall);
+        sides.add(side);
+    }
+};
+
+static DoomBody bodyAt(int x, int y)
+{
+    return DoomBody(x << FixedPointDefs::FRACBITS, y << FixedPointDefs::FRACBITS, 0, DoomPlayerMotion::RADIUS,
+                    DoomPlayerMotion::HEIGHT, 0, 256 << FixedPointDefs::FRACBITS);
+}
+
+TEST_F(DoomPlayerMotionTest, given_aBodyThatGoesOverALine_when_moved_then_theCrossingsHearOfItsWallAndSide)
+{
+    // The same with the block map and with the list of all the walls
+    for (const bool withBlockMap : {true, false})
+    {
+        // Arrange
+        const DoomMap collisionMap = hall(0, 256, withBlockMap);
+        const DoomMapDynamicState collisionState(collisionMap);
+        const DoomMapCollision collision(collisionMap, collisionState);
+        DoomBody body = bodyAt(500, 520);
+        RecordedWallCrossings crossings;
+        const fixed_t y = body.getY();
+
+        // Action
+        const bool touches = collision.tryMove(body, 505 << FixedPointDefs::FRACBITS, y, &crossings);
+        const long int crossedByTouching = crossings.walls.size();
+        const bool goes = collision.tryMove(body, 520 << FixedPointDefs::FRACBITS, y, &crossings);
+        const long int crossedByGoing = crossings.walls.size();
+        const bool comesBack = collision.tryMove(body, 500 << FixedPointDefs::FRACBITS, y, &crossings);
+        const long int crossedByAll = crossings.walls.size();
+        const bool intoAWall = collision.tryMove(body, 10 << FixedPointDefs::FRACBITS, y, &crossings);
+
+        // Assert
+        EXPECT_TRUE(touches && goes && comesBack);
+        EXPECT_FALSE(intoAWall);
+        EXPECT_EQ(500 << FixedPointDefs::FRACBITS, body.getX());
+        EXPECT_EQ(0, crossedByTouching);
+        EXPECT_GT(crossedByGoing, 0);
+        EXPECT_GT(crossedByAll, crossedByGoing);
+        EXPECT_EQ(crossedByAll, crossings.walls.size());
+        for (long int i = 0; i < crossings.walls.size(); i++)
+        {
+            // The line goes to the north: the west is its left side
+            EXPECT_EQ(6, crossings.walls.get(i));
+            EXPECT_EQ(i < crossedByGoing ? 1 : 0, crossings.sides.get(i));
+        }
+    }
+}
+
+TEST_F(DoomPlayerMotionTest, given_aFloorOrCeilingThatMoves_when_theHeightIsClipped_then_theBodyFollowsIt)
+{
+    // Arrange
+    const DoomMap collisionMap = hall(0, 256);
+    DoomMapDynamicState collisionState(collisionMap);
+    const DoomMapCollision collision(collisionMap, collisionState);
+    DoomBody standing = bodyAt(256, 512);
+    DoomBody inTheAir = bodyAt(256, 512);
+    inTheAir.setZ(100 * FixedPointDefs::FRACUNIT);
+
+    // Action
+    collisionState.setFloorZ(0, 40 * FixedPointDefs::FRACUNIT);
+    collisionState.setCeilingZ(0, 120 * FixedPointDefs::FRACUNIT);
+    const bool standingFits = collision.clipHeight(standing);
+    const bool inTheAirFits = collision.clipHeight(inTheAir);
+    const fixed_t standingZ = standing.getZ();
+    collisionState.setCeilingZ(0, 95 * FixedPointDefs::FRACUNIT);
+    const bool fitsUnderALowCeiling = collision.clipHeight(standing);
+
+    // Assert: the body is 56 units high
+    EXPECT_TRUE(standingFits);
+    EXPECT_TRUE(inTheAirFits);
+    EXPECT_EQ(40 * FixedPointDefs::FRACUNIT, standingZ);
+    EXPECT_EQ((120 - 56) * FixedPointDefs::FRACUNIT, inTheAir.getZ());
+    EXPECT_FALSE(fitsUnderALowCeiling);
+}
+
+TEST_F(DoomPlayerMotionTest, given_walls_when_theirOpeningIsAsked_then_onlyTheTwoSidedOneHasIt)
+{
+    // Arrange
+    const DoomMap collisionMap = hall(16, 200);
+    const DoomMapDynamicState collisionState(collisionMap);
+    const DoomMapCollision collision(collisionMap, collisionState);
+
+    // Action / Assert
+    EXPECT_EQ(7, collision.getWallCount());
+    EXPECT_EQ((200 - 16) * FixedPointDefs::FRACUNIT, collision.getOpeningHeight(6));
+    EXPECT_EQ(0, collision.getOpeningHeight(0));
+}
+
+TEST_F(DoomPlayerMotionTest, given_aTrace_when_itCrossesTheHall_then_theWallsAreInTheOrderOfTheTrace)
+{
+    // Arrange
+    const DoomMap collisionMap = hall(0, 256);
+    const DoomMapDynamicState collisionState(collisionMap);
+    const DoomMapCollision collision(collisionMap, collisionState);
+    const fixed_t y = 512 * FixedPointDefs::FRACUNIT;
+
+    // Action: the starts are on lines of the block map (128 units)
+    const java::ArrayList<int> toTheEast =
+        collision.wallsAlong(128 * FixedPointDefs::FRACUNIT, y, 1100 * FixedPointDefs::FRACUNIT, y);
+    const java::ArrayList<int> toTheWest =
+        collision.wallsAlong(896 * FixedPointDefs::FRACUNIT, y, -100 * FixedPointDefs::FRACUNIT, y);
+    const java::ArrayList<int> inTheRoom =
+        collision.wallsAlong(100 * FixedPointDefs::FRACUNIT, y, 400 * FixedPointDefs::FRACUNIT, y);
+
+    // Assert
+    ASSERT_EQ(2, toTheEast.size());
+    EXPECT_EQ(6, toTheEast.get(0));
+    EXPECT_EQ(2, toTheEast.get(1));
+    ASSERT_EQ(2, toTheWest.size());
+    EXPECT_EQ(6, toTheWest.get(0));
+    EXPECT_EQ(5, toTheWest.get(1));
+    EXPECT_EQ(0, inTheRoom.size());
+}
+
+TEST_F(DoomPlayerMotionTest, given_aPlayerThatRuns_when_teleported_then_staysStillOnTheNewFloorForAWhile)
+{
+    // Arrange
+    const DoomMap collisionMap = hall(16, 256);
+    const DoomMapDynamicState collisionState(collisionMap);
+    const DoomMapCollision collision(collisionMap, collisionState);
+    DoomPlayerMotion player(collision, 256, 512, 0);
+    walk(player, 5, WalkCommand(RUN, 0, 0));
+
+    // Action
+    player.teleport(768 * FixedPointDefs::FRACUNIT, 256 * FixedPointDefs::FRACUNIT,
+                    LookUpTableTrigonometricDefs::ANG90);
+    const fixed_t viewZ = player.getViewZ();
+    walk(player, DoomPlayerMotion::TELEPORT_REACTION_TIME, WalkCommand(RUN, 0, 0));
+    const fixed_t yAfterTheReaction = player.getBody().getY();
+    walk(player, 1, WalkCommand(RUN, 0, 0));
+
+    // Assert
+    EXPECT_EQ(57 * FixedPointDefs::FRACUNIT, viewZ);
+    EXPECT_EQ(16 * FixedPointDefs::FRACUNIT, player.getBody().getZ());
+    EXPECT_EQ(static_cast<angle_t>(LookUpTableTrigonometricDefs::ANG90), player.getBody().getAngle());
+    EXPECT_EQ(256 * FixedPointDefs::FRACUNIT, yAfterTheReaction);
+    EXPECT_GT(player.getBody().getY(), yAfterTheReaction);
+}
+
+TEST_F(DoomPlayerMotionTest, given_aCeilingThatComesDown_when_thePlayerIsUnderIt_then_theViewStaysBelowIt)
+{
+    // Arrange
+    const DoomMap collisionMap = hall(0, 256);
+    DoomMapDynamicState collisionState(collisionMap);
+    const DoomMapCollision collision(collisionMap, collisionState);
+    DoomPlayerMotion player(collision, 256, 512, 0);
+
+    // Action
+    collisionState.setCeilingZ(0, 40 * FixedPointDefs::FRACUNIT);
+    const bool fits = player.clipHeight();
+    walk(player, 1, WalkCommand(0, 0, 0));
+
+    // Assert
+    EXPECT_FALSE(fits);
+    EXPECT_EQ((40 - 4) * FixedPointDefs::FRACUNIT, player.getViewZ());
 }

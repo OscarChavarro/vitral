@@ -148,4 +148,11 @@ class Vector2DdTest
         // Assert
         assertThat(distance).isEqualTo(5.0);
     }
+
+    @Test
+    void given_vector_when_written_then_itHasTwoDecimals()
+    {
+        // Action / Assert
+        assertThat(new Vector2Dd(1.0, 2.5).toString()).isEqualTo("<1.00, 2.50>");
+    }
 }

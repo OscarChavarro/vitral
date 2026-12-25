@@ -144,3 +144,27 @@ TEST(HeightFieldSolidTest, CertifiedBoxesAndInvalidGrids) {
     EXPECT_FALSE(outside.isValid());
     EXPECT_EQ(status, RaySolidQueryStatus::Indeterminate);
 }
+
+// C++ only: Java shares the reference where C++ assigns the value
+TEST(HeightFieldSolidTest, given_aField_when_assigned_then_itsHeightsAreCopied) {
+    // 1. Arrange
+    const HeightFieldSolid plane = HeightFieldTestFactory::createPlane();
+    HeightFieldSolid solid = HeightFieldTestFactory::createHills();
+    HeightFieldSolid* self = &solid;
+
+    // Action
+    solid = plane;
+    solid = *self;
+
+    // Assert
+    EXPECT_EQ(5, solid.getColumnCount());
+    EXPECT_EQ(5, solid.getRowCount());
+    EXPECT_TRUE(solid.hasCurrentBlocks());
+    EXPECT_DOUBLE_EQ(plane.evaluateHeight(1.3, 2.6), solid.evaluateHeight(1.3, 2.6));
+
+    // Action
+    solid.setHeight(1, 1, 7);
+
+    // Assert
+    EXPECT_DOUBLE_EQ(1.0 + 0.5 + 0.25, plane.getHeight(1, 1));
+}

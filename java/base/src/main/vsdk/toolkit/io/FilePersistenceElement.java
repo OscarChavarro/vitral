@@ -833,11 +833,11 @@ public class FilePersistenceElement implements PersistenceElement {
     {
         String text = cad == null ? "" : cad;
         byte[] arr = text.getBytes(StandardCharsets.UTF_8);
-        writeBytes(writer, arr, arr.length);
+        writeBytes(writer, arr);
 
         byte[] end = new byte[1];
         end[0] = '\0';
-        writeBytes(writer, end, 1);
+        writeBytes(writer, end);
     }
 
     public static void
@@ -845,11 +845,11 @@ public class FilePersistenceElement implements PersistenceElement {
     {
         String text = cad == null ? "" : cad;
         byte[] arr = text.getBytes(StandardCharsets.UTF_8);
-        writeBytes(writer, arr, arr.length);
+        writeBytes(writer, arr);
 
         byte[] end = new byte[1];
         end[0] = '\0';
-        writeBytes(writer, end, 1);
+        writeBytes(writer, end);
     }
 
     public static void
@@ -858,11 +858,11 @@ public class FilePersistenceElement implements PersistenceElement {
     {
         String text = cad == null ? "" : cad;
         byte[] arr = text.getBytes(StandardCharsets.UTF_8);
-        writeBytes(writer, arr, arr.length);
+        writeBytes(writer, arr);
 
         byte[] end = new byte[1];
         end[0] = '\n';
-        writeBytes(writer, end, 1);
+        writeBytes(writer, end);
     }
 
     public static void
@@ -871,11 +871,11 @@ public class FilePersistenceElement implements PersistenceElement {
     {
         String text = cad == null ? "" : cad;
         byte[] arr = text.getBytes(StandardCharsets.UTF_8);
-        writeBytes(writer, arr, arr.length);
+        writeBytes(writer, arr);
 
         byte[] end = new byte[1];
         end[0] = '\n';
-        writeBytes(writer, end, 1);
+        writeBytes(writer, end);
     }
 
     private static String duplicateCString(String text)

@@ -19,6 +19,7 @@ import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.io.geometry.stepCad.reader.StepReader;
 import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
 import vsdk.toolkit.media.calligraphic.Calligraphic3DBuffer;
+import java.text.DecimalFormatSymbols;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -616,5 +617,63 @@ class ParallelHiddenLineRendererTest
                     .isEqualTo(es.classification);
             }
         }
+    }
+
+    @Test
+    void given_configuration_when_set_then_isKeptAndTheWrongOneIsRejected()
+    {
+        // 1. Arrange
+        ParallelHiddenLineRenderer renderer = new ParallelHiddenLineRenderer(3);
+        ArrayList<SimpleBody> bodies = new ArrayList<SimpleBody>();
+        Calligraphic2DBuffer[] out = newLineSets();
+
+        // Action
+        renderer.setEdgesPerBlock(5);
+        renderer.setSchedulingSeed(77);
+
+        // Assert
+        assertThat(renderer.getNumberOfThreads()).isEqualTo(3);
+        assertThat(renderer.getEdgesPerBlock()).isEqualTo(5);
+        assertThat(renderer.getSchedulingSeed()).isEqualTo(77);
+        assertThatThrownBy(() -> renderer.setEdgesPerBlock(-1)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(renderer.getEdgesPerBlock()).isEqualTo(5);
+        assertThatThrownBy(() -> new ParallelHiddenLineRenderer(0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> renderer.executeAppelAlgorithm(bodies, null, out[0], out[1], out[2]))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> renderer.executeAppelAlgorithm(bodies, new Camera(), out[0], null, out[2]))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void given_timings_when_written_then_eachOneIsInMilliseconds()
+    {
+        // 1. Arrange
+        ParallelHiddenLineTimings timings = new ParallelHiddenLineTimings();
+        timings.setNumberOfEdges(7);
+        timings.setNumberOfBlocks(5);
+        timings.setNumberOfWorkers(3);
+        timings.setPreparationNanoseconds(1500000);
+        timings.setTransferNanoseconds(2000000);
+        timings.setEdgeProcessingNanoseconds(30000000);
+        timings.setMergeNanoseconds(4250000);
+        timings.setFreeLinesNanoseconds(5000);
+        timings.setTotalNanoseconds(42755000);
+
+        // Action
+        String text = timings.toString();
+
+        // Assert: Java writes the decimal separator of the locale
+        String expected = "edges 7, blocks 5, workers 3: preparation 1.500 ms, transfer 2.000 ms, " +
+            "edges 30.000 ms, merge 4.250 ms, free lines 0.005 ms, total 42.755 ms";
+        assertThat(text).isEqualTo(expected.replace('.', new DecimalFormatSymbols().getDecimalSeparator()));
+        assertThat(timings.getPreparationNanoseconds()).isEqualTo(1500000);
+        assertThat(timings.getTransferNanoseconds()).isEqualTo(2000000);
+        assertThat(timings.getEdgeProcessingNanoseconds()).isEqualTo(30000000);
+        assertThat(timings.getMergeNanoseconds()).isEqualTo(4250000);
+        assertThat(timings.getFreeLinesNanoseconds()).isEqualTo(5000);
+        assertThat(timings.getTotalNanoseconds()).isEqualTo(42755000);
+        timings.clear();
+        assertThat(timings.getTotalNanoseconds()).isZero();
+        assertThat(timings.getNumberOfEdges()).isZero();
     }
 }

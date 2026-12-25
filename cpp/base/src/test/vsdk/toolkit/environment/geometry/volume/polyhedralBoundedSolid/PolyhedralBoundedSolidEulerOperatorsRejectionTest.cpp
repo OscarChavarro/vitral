@@ -1,5 +1,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
+#include "vsdk/toolkit/common/VSDKFatalException.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SolidPair.h"
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.h"
@@ -86,4 +88,129 @@ TEST(PolyhedralBoundedSolidEulerOperatorsRejectionTest, AValidSplitIsAccepted) {
     EXPECT_TRUE(split);
     EXPECT_EQ(7, (int)solid->getPolygonsList().size());
     delete solid;
+}
+
+// The cases of Java's `PolyhedralBoundedSolidEulerOperatorsRejectionTest` which
+// the tests above do not cover, with its names.
+namespace {
+
+const Vector3Dd POINT(0, 0, 0);
+
+struct RejectionBox {
+    SolidPtr solid;
+    _PolyhedralBoundedSolidHalfEdge *first;
+    _PolyhedralBoundedSolidHalfEdge *other;
+    // start1-end1 is an edge of the first face, and start2-end2 of the second one
+    int face1, face2, start1, end1, start2, end2;
+
+    RejectionBox()
+        : solid(Box(1, 2, 3).exportToPolyhedralBoundedSolid()),
+          first(firstHalfEdge(solid.get(), 0)),
+          other(firstHalfEdge(solid.get(), 1)),
+          face1(solid->getPolygonsList().get(0)->id),
+          face2(solid->getPolygonsList().get(1)->id),
+          start1(first->startingVertex->id),
+          end1(first->next()->startingVertex->id),
+          start2(other->startingVertex->id),
+          end2(other->next()->startingVertex->id)
+    {
+    }
+
+    void expectUnchanged() {
+        expectUnchangedBox(solid.get());
+        EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateStrict(solid.get()));
+    }
+};
+
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsRejectionTest, given_unknownFacesOrVertices_when_mev_then_isRejected) {
+    // 1. Arrange
+    RejectionBox b;
+    PolyhedralBoundedSolid *solid = b.solid.get();
+
+    // Action / Assert
+    EXPECT_FALSE(Operators::smev(solid, NONE, b.start1, 100, POINT));
+    EXPECT_FALSE(Operators::smev(solid, b.face1, NONE, 100, POINT));
+    EXPECT_FALSE(Operators::mev(solid, NONE, b.face2, b.start1, b.end1, b.end2, 100, POINT));
+    EXPECT_FALSE(Operators::mev(solid, b.face1, NONE, b.start1, b.end1, b.end2, 100, POINT));
+    EXPECT_FALSE(Operators::mev(solid, b.face1, b.face2, b.start1, NONE, b.end2, 100, POINT));
+    EXPECT_FALSE(Operators::mev(solid, b.face1, b.face2, b.start1, b.end1, NONE, 100, POINT));
+    b.expectUnchanged();
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsRejectionTest, given_unknownFacesOrVertices_when_mef_then_isRejected) {
+    // 1. Arrange
+    RejectionBox b;
+    PolyhedralBoundedSolid *solid = b.solid.get();
+
+    // Action / Assert
+    EXPECT_FALSE(Operators::smef(solid, NONE, b.start1, b.end1, 100));
+    EXPECT_FALSE(Operators::smef(solid, b.face1, NONE, b.end1, 100));
+    EXPECT_FALSE(Operators::smef(solid, b.face1, b.start1, NONE, 100));
+    EXPECT_FALSE(Operators::mef(solid, NONE, b.face2, b.start1, b.end1, b.start2, b.end2, 100));
+    EXPECT_FALSE(Operators::mef(solid, b.face1, NONE, b.start1, b.end1, b.start2, b.end2, 100));
+    EXPECT_FALSE(Operators::mef(solid, b.face1, b.face2, b.start1, NONE, b.start2, b.end2, 100));
+    EXPECT_FALSE(Operators::mef(solid, b.face1, b.face2, b.start1, b.end1, b.start2, NONE, 100));
+    b.expectUnchanged();
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsRejectionTest, given_anEdgeBetweenTwoFacesOrUnknownOnes_when_kemr_then_isRejected) {
+    // 1. Arrange
+    RejectionBox b;
+    PolyhedralBoundedSolid *solid = b.solid.get();
+
+    // Action / Assert
+    EXPECT_FALSE(Operators::kemr(solid, b.face1, b.face2, b.start1, b.end1, b.start2, b.end2));
+    EXPECT_FALSE(Operators::kemr(solid, b.face1, b.face1, b.start1, b.end1, b.start1, b.end1));
+    EXPECT_FALSE(Operators::kemr(solid, NONE, b.face2, b.start1, b.end1, b.start2, b.end2));
+    EXPECT_FALSE(Operators::kemr(solid, b.face1, NONE, b.start1, b.end1, b.start2, b.end2));
+    EXPECT_FALSE(Operators::kemr(solid, b.face1, b.face2, b.start1, NONE, b.start2, b.end2));
+    EXPECT_FALSE(Operators::kemr(solid, b.face1, b.face2, b.start1, b.end1, b.start2, NONE));
+    EXPECT_FALSE(Operators::lkemr(solid, nullptr, b.first));
+    b.expectUnchanged();
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsRejectionTest, given_theSameFaceOrUnknownOnes_when_kfmrh_then_isRejected) {
+    // 1. Arrange
+    RejectionBox b;
+    PolyhedralBoundedSolid *solid = b.solid.get();
+    SolidPtr foreign(Box(1, 1, 1).exportToPolyhedralBoundedSolid());
+
+    // Action / Assert
+    EXPECT_FALSE(Operators::kfmrh(solid, b.face1, b.face1));
+    EXPECT_FALSE(Operators::kfmrh(solid, NONE, b.face1));
+    EXPECT_FALSE(Operators::kfmrh(solid, b.face1, NONE));
+    EXPECT_FALSE(Operators::lkfmrh(solid, solid->getPolygonsList().get(0),
+        foreign->getPolygonsList().get(0)));
+    b.expectUnchanged();
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsRejectionTest, given_unusableHalfEdges_when_theLowLevelOperatorsAreCalled_then_theSolidIsUnchanged) {
+    // 1. Arrange
+    RejectionBox b;
+    PolyhedralBoundedSolid *solid = b.solid.get();
+
+    // Action
+    Operators::lmev(solid, nullptr, b.first, 100, POINT);
+    Operators::lkev(solid, nullptr, b.first);
+    Operators::lkev(solid, b.first, b.other);
+    Operators::lkev(solid, b.first, b.first);
+    _PolyhedralBoundedSolidFace *created = Operators::lmef(solid, nullptr, b.first, 100);
+    _PolyhedralBoundedSolidFace *created2 = Operators::lmef(solid, b.first, nullptr, 100);
+
+    // Assert
+    EXPECT_EQ(nullptr, created);
+    EXPECT_EQ(nullptr, created2);
+    b.expectUnchanged();
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsRejectionTest, given_halfEdgesOfOneFaceOrOfTwoEdges_when_lkef_then_itFailsWithoutChanges) {
+    // 1. Arrange
+    RejectionBox b;
+
+    // Action / Assert
+    EXPECT_THROW(Operators::lkef(b.solid.get(), b.first, b.first), VSDKFatalException);
+    EXPECT_THROW(Operators::lkef(b.solid.get(), b.first, b.other), VSDKFatalException);
+    b.expectUnchanged();
 }

@@ -368,4 +368,114 @@ class ImagePersistenceRgbeTest
         assertThat(bytes[header + 9 + 6 + 1] & 0xFF).isEqualTo(128);
         assertThat(bytes[header + 9 + 6 + 2] & 0xFF).isEqualTo(200);
     }
+
+    private static boolean isRead(byte[] bytes) throws Exception
+    {
+        return ImagePersistenceRgbe.importRgbe(new ByteArrayInputStream(bytes)) != null;
+    }
+
+    @Test
+    void given_streamsCutAtAnyByte_when_imported_then_returnsNull() throws Exception
+    {
+        // 1. Arrange: scanlines with runs and without them, and flat ones
+        for ( int width : new int[] {5, 20} ) {
+            ByteArrayOutputStream os = new ByteArrayOutputStream();
+            assertThat(ImagePersistenceRgbe.exportRgbe(os, wideRangeImage(width, 2))).isTrue();
+            byte[] bytes = os.toByteArray();
+
+            for ( int length = 0; length <= bytes.length; length++ ) {
+                // Action
+                boolean read = isRead(Arrays.copyOf(bytes, length));
+
+                // Assert
+                assertThat(read).as("width %d, length %d", width, length).isEqualTo(length == bytes.length);
+            }
+        }
+    }
+
+    @Test
+    void given_wrongHeaders_when_imported_then_returnsNull() throws Exception
+    {
+        // 1. Arrange
+        int[] pixel = {128, 64, 32, 129};
+        String longLine = "x".repeat(1024);
+        String longestLine = "x".repeat(1023);
+
+        // Action and assert
+        assertThat(isRead(concatenate("#?RGBE\n\n-Y 1 +X 1\n", pixel))).isTrue();
+        assertThat(isRead(concatenate("#?RGBE\n" + longestLine + "\n\n-Y 1 +X 1\n", pixel))).isTrue();
+        assertThat(isRead(concatenate("#?RGBE\n" + longLine + "\n\n-Y 1 +X 1\n", pixel))).isFalse();
+        assertThat(isRead(concatenate("#?RGBE\nFORMAT=32-bit_rle_xyze\n\n-Y 1 +X 1\n", pixel))).isFalse();
+        assertThat(isRead(concatenate("#?RGBE\n\n+X 1 -Y 1\n", pixel))).isFalse();
+        assertThat(isRead(concatenate("#?RGBE\n\n-Y 1 +X 1 z\n", pixel))).isFalse();
+        assertThat(isRead(concatenate("#?RGBE\n\n-Y 1 +X 0\n", pixel))).isFalse();
+        assertThat(isRead(concatenate("#?RGBE\n\n-Y 0 +X 1\n", pixel))).isFalse();
+    }
+
+    @Test
+    void given_wrongRuns_when_imported_then_returnsNull() throws Exception
+    {
+        // 1. Arrange: a scanline of 8 pixels has 4 runs of 8 values
+        String header = "#?RGBE\n\n-Y 1 +X 8\n";
+        int[] runs = {136, 128, 136, 64, 136, 32, 136, 129};
+        int[][] starts = {
+            // Of another width; a run and 9 values that go past the end; a code without values
+            {2, 2, 0, 9}, {2, 2, 0, 8, 137, 1}, {2, 2, 0, 8, 9, 1, 2, 3, 4, 5, 6, 7, 8, 9}, {2, 2, 0, 8, 0}};
+        int[] ones = new int[64];
+        Arrays.fill(ones, 1);
+
+        // Action and assert
+        assertThat(isRead(concatenate(header, joined(new int[] {2, 2, 0, 8}, runs)))).isTrue();
+        for ( int[] start : starts ) {
+            assertThat(isRead(concatenate(header, joined(joined(start, runs), ones))))
+                .as(Arrays.toString(start)).isFalse();
+        }
+
+        // The repeat count of an old scanline goes past the end
+        assertThat(isRead(concatenate("#?RGBE\n\n-Y 1 +X 3\n",
+            new int[] {128, 64, 32, 129, 1, 1, 1, 3, 0, 0, 0, 0}))).isFalse();
+    }
+
+    private static int[] joined(int[] first, int[] second)
+    {
+        int[] out = Arrays.copyOf(first, first.length + second.length);
+        System.arraycopy(second, 0, out, first.length, second.length);
+        return out;
+    }
+
+    @Test
+    void given_aWideFlatScanline_when_imported_then_itsPixelsAreRead() throws Exception
+    {
+        // 1. Arrange: 8 pixels, the width from which a scanline can have runs, without them
+        int[] pixels = new int[32];
+        for ( int x = 0; x < 8; x++ ) {
+            pixels[4 * x] = 128 + x;
+            pixels[4 * x + 1] = 64;
+            pixels[4 * x + 2] = 32;
+            pixels[4 * x + 3] = 129;
+        }
+
+        // Action
+        RGBImageFloatUncompressed image = ImagePersistenceRgbe.importRgbe(
+            new ByteArrayInputStream(concatenate("#?RGBE\n\n-Y 1 +X 8\n", pixels)));
+
+        // Assert
+        assertThat(image).isNotNull();
+        for ( int x = 0; x < 8; x++ ) {
+            assertThat(image.getPixel(x, 0).getR()).as("pixel %d", x).isEqualTo((128.5 + x) / 128.0);
+            assertThat(image.getPixel(x, 0).getG()).as("pixel %d", x).isEqualTo(64.5 / 128.0);
+        }
+    }
+
+    @Test
+    void given_noReadableFile_when_importingThroughFrontEnd_then_returnsNull() throws Exception
+    {
+        // 1. Arrange
+        File notRgbe = Files.writeString(temporaryDirectory.resolve("not.hdr"), "P6\n").toFile();
+        File missing = temporaryDirectory.resolve("missing.hdr").toFile();
+
+        // Action and assert
+        assertThat(ImagePersistence.importRGBE(notRgbe)).isNull();
+        assertThat(ImagePersistence.importRGBE(missing)).isNull();
+    }
 }

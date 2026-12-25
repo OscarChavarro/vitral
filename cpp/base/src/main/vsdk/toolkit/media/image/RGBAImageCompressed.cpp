@@ -74,7 +74,7 @@ bool RGBAImageCompressed::initCompressed(
     char* compressedData,
     int dataSize) {
     if (width <= 0 || height <= 0 || compressedData == nullptr) {
-        data = nullptr;
+        detach();
         xSize = 0;
         ySize = 0;
         compressionFormat = COMPRESSION_UNKNOWN;
@@ -87,7 +87,7 @@ bool RGBAImageCompressed::initCompressed(
     compressionFormat = compressionFormat_;
     compressedDataSize = calculateTopLevelDataSize(width, height, compressionFormat_);
     if (dataSize < compressedDataSize) {
-        data = nullptr;
+        detach();
         xSize = 0;
         ySize = 0;
         compressionFormat = COMPRESSION_UNKNOWN;

@@ -17,6 +17,7 @@ import vsdk.toolkit.media.music.synthesis.OplRegisters;
 
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectFalse;
+import static vsdk.toolkit.GTestAssertions.expectGt;
 import static vsdk.toolkit.GTestAssertions.expectNe;
 import static vsdk.toolkit.GTestAssertions.expectNear;
 import static vsdk.toolkit.GTestAssertions.expectTrue;
@@ -177,5 +178,47 @@ class DmxInstrumentBankPersistenceTest
         expectEq("instrument=I0", texts.get(33));
         expectEq("flags=5: two voices, fixed note", texts.get(5 * count));
         expectEq("instrument=I130, percussion key 37", texts.get(131 * count - 1));
+    }
+
+    /**
+    Reads the lump from its first size bytes, checking that every label that starts ends too
+    @return true if the reader reports that the lump ends before its length
+    */
+    private static boolean isCutReported(byte[] data, int size) throws IOException
+    {
+        final int[] labels = new int[2];
+        final MonitoredPersistenceElement in = new MonitoredPersistenceElement(
+            FilePersistenceElement.ofBytes(java.util.Arrays.copyOf(data, size)), e -> {
+                labels[0] += e.operation() == PersistenceOperation.LABEL_START ? 1 : 0;
+                labels[1] += e.operation() == PersistenceOperation.LABEL_END ? 1 : 0;
+            });
+        boolean reported = false;
+        try {
+            expectNe(null, DmxInstrumentBankPersistence.importInstrumentBank(in, data.length));
+        }
+        catch ( IOException e ) {
+            reported = true;
+        }
+        expectGt(labels[0], 0, "size " + size);
+        expectEq(labels[0], labels[1], "size " + size);
+        return reported;
+    }
+
+    @Test
+    void aLumpThatEndsBeforeItsLengthIsReported() throws IOException
+    {
+        // Arrange: cut in the header, the flags of the first instrument, the operators and the offset of its first
+        // voice, its second voice, another instrument, and the names
+        final byte[] data = toArray(lumpOf("#OPL_II#", -1));
+        final int[] sizes = { 3, 9, 14, 20, 27, 40, 8 + 36 * 100 + 5, 8 + 36 * COUNT + 10, data.length - 1,
+                              data.length };
+
+        for ( int size : sizes ) {
+            // Action
+            final boolean reported = isCutReported(data, size);
+
+            // Assert
+            expectEq(size < data.length, reported, "size " + size);
+        }
     }
 }

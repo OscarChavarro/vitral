@@ -275,4 +275,30 @@ class RGBAImageCompressedTest
         // Assert
         assertThat(rgba).isNull();
     }
+
+    /// S3TC: with the first alpha not greater, four steps of fifths, 0 and 255
+    @Test
+    void given_dxt5BlockWithIncreasingAlpha_when_decompressed_then_fifthsAndTheLimits()
+    {
+        // 1. Arrange
+        byte[] block = new byte[16];
+        block[0] = 50;
+        block[1] = 100;
+        // Alpha indexes of the first eight pixels: 0 to 7, of 3 bits each
+        block[2] = (byte)0x88;
+        block[3] = (byte)0xC6;
+        block[4] = (byte)0xFA;
+        System.arraycopy(dxt1Block(0xF800, 0x001F, 0, 0), 0, block, 8, 8);
+        RGBAImageCompressed image = new RGBAImageCompressed();
+        image.initCompressed(4, 4, RGBAImageCompressed.COMPRESSION_DXT5, block);
+        int[] expected = {50, 100, 60, 70, 80, 90, 0, 255};
+
+        // Action
+        byte[] rgba = image.decompressToRgba();
+
+        // Assert
+        for ( int i = 0; i < expected.length; i++ ) {
+            assertThat(rgba[4 * i + 3] & 0xFF).as("pixel %d", i).isEqualTo(expected[i]);
+        }
+    }
 }

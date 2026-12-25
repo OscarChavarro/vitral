@@ -74,3 +74,21 @@ TEST(DoomMapThingTypeTest, given_allTheTypes_when_numbered_then_noNumberIsRepeat
     EXPECT_EQ(DoomMapThingType::UNKNOWN, types[DoomMapThingTypeUtil::COUNT - 1]);
     EXPECT_STREQ("IMP", DoomMapThingTypeUtil::name(DoomMapThingType::IMP));
 }
+
+/// C++ only: the name of the enum constant that Java gives
+TEST(DoomMapThingTypeTest, given_allTheCategories_when_named_then_theyHaveTheNamesOfJava)
+{
+    // Arrange
+    const char* const names[14] = {
+        "PLAYER_START", "DEATHMATCH_START", "TELEPORT_DESTINATION", "MONSTER", "WEAPON", "AMMUNITION", "HEALTH",
+        "ARMOR", "POWER_UP", "KEY", "OBSTACLE", "DECORATION", "GAME_CONTROL", "UNKNOWN"
+    };
+
+    for ( int i = 0; i < 14; i++ ) {
+        // Action
+        const char* name = DoomMapThingCategoryUtil::name(static_cast<DoomMapThingCategory>(i));
+
+        // Assert
+        EXPECT_STREQ(names[i], name);
+    }
+}

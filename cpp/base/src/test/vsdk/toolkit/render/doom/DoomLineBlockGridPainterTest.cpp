@@ -10,6 +10,8 @@
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.h"
 #include "vsdk/toolkit/render/doom/DoomLineBlockGridPainter.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.h"
+#include "vsdk/toolkit/render/doom/DoomBspLeafPainter.h"
+#include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
 
 /*
 C++ counterpart of Java's `DoomLineBlockGridPainterTest`: the BLOCKMAP of two
@@ -100,6 +102,30 @@ void expectRows(const java::ArrayList<java::String>& rows, std::initializer_list
         EXPECT_STREQ(rows.get(i).c_str(), row);
         i++;
     }
+}
+
+}
+
+namespace {
+
+DoomLineBlockGrid gridOf(std::initializer_list<int> lump)
+{
+    java::ArrayList<short> words;
+    for ( int word : lump ) {
+        words.add(static_cast<short>(word));
+    }
+    return DoomLineBlockGrid(words);
+}
+
+void expectLabel(const Gizmo2DDrawList::Primitive& label, const char* text, double x, double y,
+                 const ColorRgb& color)
+{
+    EXPECT_STREQ(label.getText().c_str(), text);
+    EXPECT_NEAR(label.getX(0), x + DoomLineBlockGridPainter::LABEL_GAP, 1.0) << text;
+    EXPECT_NEAR(label.getY(0), y - DoomLineBlockGridPainter::LABEL_GAP, 1.0) << text;
+    EXPECT_NEAR(label.getColor().getR(), color.getR(), EPS) << text;
+    EXPECT_NEAR(label.getColor().getG(), color.getG(), EPS) << text;
+    EXPECT_NEAR(label.getColor().getB(), color.getB(), EPS) << text;
 }
 
 }
@@ -223,4 +249,97 @@ TEST(DoomLineBlockGridPainterTest, given_lines_when_painted_then_yellowTwoSidedR
     ASSERT_EQ(selected.getPrimitives().size(), 2);
     expectColor(selected.getPrimitives().get(0), 1.0, 1.0, 0.0);
     expectColor(selected.getPrimitives().get(1), 1.0, 1.0, 1.0);
+}
+
+TEST(DoomLineBlockGridPainterTest, given_listOfManyBlocks_when_hudRowsMade_then_onlyTwoOfThemAreDescribed)
+{
+    // Arrange: 2 x 2 blocks, the last one with a list without lines
+    const DoomLineBlockGrid four = gridOf({ 0, 0, 2, 2, 8, 8, 8, 11, 0, 1, -1, 0, -1 });
+
+    // Action / Assert
+    expectRows(DoomLineBlockGridPainter::getHudRows(four, twoRooms(), -1, 0, -1), { "List 0: blocks 0, 1, 2",
+        "Block 0: column 0, row 0, (0, 0) to (128, 128), offset 8",
+        "Block 1: column 1, row 0, (128, 0) to (256, 128), offset 8", "and 1 blocks more",
+        "head 0: the engine checks the line 0 too", "one sided: 1" });
+    expectRows(DoomLineBlockGridPainter::getHudRows(four, twoRooms(), 3, -1, -1), {
+        "Block 3: column 1, row 1, (128, 128) to (256, 256), offset 11", "list 1",
+        "head 0: the engine checks the line 0 too", "no lines" });
+}
+
+TEST(DoomLineBlockGridPainterTest, given_damagedLumps_when_hudRowsMade_then_theySayWhatIsWrong)
+{
+    // Arrange: an offset past the end of the lump, and a lump without header
+    const DoomLineBlockGrid lost = gridOf({ 0, 0, 1, 1, 99, 0, -1 });
+
+    // Action / Assert
+    expectRows(DoomLineBlockGridPainter::getHudRows(lost, twoRooms(), 0, -1, -1), {
+        "Block 0: column 0, row 0, (0, 0) to (128, 128), offset 99", "the offset is out of the lists" });
+    expectRows(DoomLineBlockGridPainter::getHudRows(lost, twoRooms(), -1, 0, -1), {
+        "List 0: no block points to it", "head 0: the engine checks the line 0 too", "no lines" });
+    expectRows(DoomLineBlockGridPainter::getHudRows(gridOf({ 0, 0 }), twoRooms(), -1, -1, -1), {
+        "Block map: no header, the lump is too short" });
+    EXPECT_EQ(-1, DoomLineBlockGridPainter::getSelectedLine(lost, 9, 0));
+}
+
+TEST(DoomLineBlockGridPainterTest, given_twoRowsOfBlocks_when_painted_then_aGrayLineBetweenThemToo)
+{
+    // Arrange
+    Camera camera;
+    placePlanCamera(&camera);
+    Gizmo3DDrawList list;
+    Gizmo3DDrawList none;
+    Gizmo2DDrawList labels;
+
+    // Action
+    DoomLineBlockGridPainter::paintGrid(&list, gridOf({ 0, 0, 2, 2, 8, 8, 8, 8, 0, -1 }), 128.0, &camera);
+    DoomLineBlockGridPainter::paintGrid(&none, gridOf({}), 128.0, &camera);
+    DoomLineBlockGridPainter::paintLabels(&labels, gridOf({}), twoRooms(), integers({}), integers({ 0 }), -1, 128.0,
+        &camera);
+
+    // Assert
+    ASSERT_EQ(list.getPrimitives().size(), 2);
+    EXPECT_EQ(list.getPrimitives().get(0).getNumberOfVertices(), 2 * 6);
+    EXPECT_NEAR(list.getPrimitives().get(0).getVertex(6).y(), 128.0, DoomLineBlockGridPainter::GRID_WIDTH);
+    EXPECT_EQ(none.getPrimitives().size(), 0);
+    EXPECT_TRUE(labels.isEmpty());
+}
+
+TEST(DoomLineBlockGridPainterTest, given_blockAndItsLines_when_labeled_then_theNumbersAreAtTheirPlaces)
+{
+    // Arrange: the pixel of a point (x, y) is (200 + x, 100 - y)
+    Camera camera;
+    placePlanCamera(&camera);
+    Gizmo2DDrawList out;
+
+    // Action: the line 7 is not a line of the map
+    DoomLineBlockGridPainter::paintLabels(&out, grid(), twoRooms(), integers({ 0 }), integers({ 0, 1, 7 }), 0, 128.0,
+        &camera);
+
+    // Assert
+    const java::ArrayList<Gizmo2DDrawList::Primitive> labels = out.getPrimitivesInDrawingOrder();
+    ASSERT_EQ(labels.size(), 4);
+    expectLabel(labels.get(0), "origin (0, 0)", 200.0, 100.0, ColorRgb(1.0, 1.0, 1.0));
+    expectLabel(labels.get(1), "block 0", 200.0, 100.0, ColorRgb(0.0, 1.0, 1.0));
+    expectLabel(labels.get(2), "0", 264.0, 36.0, ColorRgb(1.0, 1.0, 1.0));
+    expectLabel(labels.get(3), "1", 232.0, 100.0, ColorRgb(1.0, 0.3, 0.25));
+}
+
+TEST(DoomLineBlockGridPainterTest, given_hud_when_painted_then_aLabelForEachRowUnderTheOther)
+{
+    // Arrange
+    Gizmo2DDrawList out;
+
+    // Action
+    DoomLineBlockGridPainter::paintHud(&out, grid(), twoRooms(), -1, -1, -1);
+
+    // Assert
+    const java::ArrayList<java::String> rows = DoomLineBlockGridPainter::getHudRows(grid(), twoRooms(), -1, -1, -1);
+    const java::ArrayList<Gizmo2DDrawList::Primitive> labels = out.getPrimitivesInDrawingOrder();
+    ASSERT_EQ(labels.size(), rows.size());
+    for ( int i = 0; i < rows.size(); i++ ) {
+        EXPECT_STREQ(labels.get(i).getText().c_str(), rows.get(i).c_str());
+        EXPECT_NEAR(labels.get(i).getX(0), 1.0 * DoomBspLeafPainter::HUD_MARGIN, EPS);
+        EXPECT_NEAR(labels.get(i).getY(0) - labels.get(0).getY(0), i * 1.0 * DoomBspLeafPainter::HUD_ROW_HEIGHT, EPS);
+    }
+    EXPECT_NEAR(labels.get(2).getColor().getB(), 0.0, EPS);
 }

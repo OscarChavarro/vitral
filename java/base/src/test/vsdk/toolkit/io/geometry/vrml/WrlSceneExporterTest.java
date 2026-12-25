@@ -10,11 +10,13 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.environment.background.FixedBackground;
 import vsdk.toolkit.environment.background.SimpleBackground;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.curve.PolylineSet;
 import vsdk.toolkit.environment.geometry.element.GeometryBounds;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.PolyhedralBoundedSolidModeler;
 import vsdk.toolkit.environment.geometry.point.PointCloud;
 import vsdk.toolkit.environment.geometry.surface.ElevationGridSurface;
 import vsdk.toolkit.environment.geometry.surface.ExtrusionSurface;
@@ -24,6 +26,8 @@ import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.geometry.volume.Box;
 import vsdk.toolkit.environment.geometry.volume.Cone;
 import vsdk.toolkit.environment.geometry.volume.Sphere;
+import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
+import vsdk.toolkit.environment.light.AmbientLight;
 import vsdk.toolkit.environment.light.DirectionalLight;
 import vsdk.toolkit.environment.light.PointLight;
 import vsdk.toolkit.environment.light.SpotLight;
@@ -32,6 +36,8 @@ import vsdk.toolkit.environment.scene.AffinePlacementStatus;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.io.FilePersistenceElement;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAPixel;
 import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.media.image.RGBPixel;
 
@@ -776,5 +782,219 @@ class WrlSceneExporterTest
             assertThat(original.getLights().size()).as(String.valueOf(names[n])).isEqualTo(imported.getLights().size());
             assertThat(original.getCameras().size()).as(String.valueOf(names[n])).isEqualTo(imported.getCameras().size());
         }
+    }
+
+    /**
+    Where the body places a point of its geometry
+    */
+    private static Vector3Dd placed(SimpleBody body, Vector3Dd local)
+    {
+        return body.getAffinePlacement().multiply(local);
+    }
+
+    @Test
+    void EveryKindOfGeometryIsWrittenPlacedUnderAReflection()
+    {
+        String[] names = { "triangles", "quads", "polygons", "grid" };
+        Geometry[] geometries = { tetrahedron(), cube(), polygons(), grid() };
+        // The world bounds of each geometry after y -> -y
+        double[][] bounds = {
+            { 0, -1, 0, 1, 0, 1 }, { 0, -1, 0, 1, 0, 1 }, { -1, -2, 0, 3, 0, 1 }, { 0, -1, 0, 1, 0, 0.25 }
+        };
+        for ( int i = 0; i < names.length; i++ ) {
+            SimpleScene scene = new SimpleScene();
+            addBody(scene, geometries[i], new Matrix4x4d().scale(1, -1, 1), names[i]);
+            ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
+            String text = exportText(scene, diagnostics);
+            assertThat(reported(diagnostics, "reflection")).as(diagnosticsText(diagnostics)).isTrue();
+            SimpleScene imported = new SimpleScene();
+            importText(text, imported);
+            assertThat(imported.getSimpleBodies()).as(text).hasSize(1);
+            // World (x, y, z) is (x, z, -y) in the file
+            expectBounds(imported.getSimpleBodies().get(0).getGeometry(),
+                new Vector3Dd(bounds[i][0], bounds[i][2], -bounds[i][4]),
+                new Vector3Dd(bounds[i][3], bounds[i][5], -bounds[i][1]));
+        }
+    }
+
+    @Test
+    void LinesAndPointsUnderAReflectionKeepTheirColors()
+    {
+        SimpleScene scene = new SimpleScene();
+        Matrix4x4d mirror = new Matrix4x4d().scale(1, -1, 1);
+        addBody(scene, lines(), mirror, "lines");
+        addBody(scene, cloud(), mirror, "points");
+        ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
+        String text = exportText(scene, diagnostics);
+
+        SimpleScene imported = new SimpleScene();
+        importText(text, imported);
+        assertThat(imported.getSimpleBodies()).as(text).hasSize(2);
+        PolylineSet polylines = (PolylineSet)imported.getSimpleBodies().get(0).getGeometry();
+        expectNear(placed(imported.getSimpleBodies().get(0), polylines.getPoints().get(3)), new Vector3Dd(0, -1, 1));
+        assertThat(polylines.getPolylines()).hasSize(2);
+        expectColorNear(polylines.getColors().get(1), new ColorRgb(0, 0, 1));
+        PointCloud points = (PointCloud)imported.getSimpleBodies().get(1).getGeometry();
+        expectNear(placed(imported.getSimpleBodies().get(1), points.getPoints().get(1)), new Vector3Dd(1, -2, 3));
+        expectColorNear(points.getColors().get(1), new ColorRgb(0, 1, 0));
+    }
+
+    @Test
+    void PolygonsKeepTheirNormalsAndTextureCoordinates()
+    {
+        double[] points = { 0, 0, 0, 2, 0, 0, 3, 1, 0, 1, 2, 0, -1, 1, 0 };
+        double[] directions = { 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, -1, -1, 0, 0 };
+        ArrayList<ArrayList<Integer> > faces = new ArrayList<ArrayList<Integer> >();
+        faces.add(indexes( 0, 1, 2, 3, 4 ));
+        ArrayList<Vector2Dd> uvs = new ArrayList<Vector2Dd>();
+        for ( int i = 0; i < 5; i++ ) {
+            uvs.add(new Vector2Dd(0.25 * i, 1.0 - 0.25 * i));
+        }
+        SimpleScene scene = new SimpleScene();
+        addBody(scene, new PolygonMesh(vectors(points, 5), faces, vectors(directions, 5), new ArrayList<ColorRgb>(),
+            uvs, true, true, 0.0), new Matrix4x4d(), "pentagon");
+        ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
+        String text = exportText(scene, diagnostics);
+
+        SimpleScene imported = new SimpleScene();
+        importText(text, imported);
+        assertThat(imported.getSimpleBodies()).as(text).hasSize(1);
+        PolygonMesh mesh = (PolygonMesh)imported.getSimpleBodies().get(0).getGeometry();
+        assertThat(mesh.hasNormals()).isTrue();
+        assertThat(mesh.hasUvs()).isTrue();
+        assertThat(mesh.hasColors()).isFalse();
+        for ( int i = 0; i < 5; i++ ) {
+            expectNear(mesh.getNormal(i),
+                new Vector3Dd(directions[3 * i], directions[3 * i + 1], directions[3 * i + 2]));
+            assertThat(mesh.getUv(i).x()).isCloseTo(0.25 * i, within(TOLERANCE));
+            assertThat(mesh.getUv(i).y()).isCloseTo(1.0 - 0.25 * i, within(TOLERANCE));
+        }
+    }
+
+    @Test
+    void FacesWithHolesAreTriangulated()
+    {
+        // A cube of side 3 with a square tunnel of side 1 through its top and bottom faces
+        PolyhedralBoundedSolid a =
+            new Box(new Vector3Dd(0, 0, 0), new Vector3Dd(3, 3, 3)).exportToPolyhedralBoundedSolid();
+        PolyhedralBoundedSolid b =
+            new Box(new Vector3Dd(1, 1, -1), new Vector3Dd(2, 2, 4)).exportToPolyhedralBoundedSolid();
+        SimpleScene scene = new SimpleScene();
+        addBody(scene, PolyhedralBoundedSolidModeler.setOp(a, b, PolyhedralBoundedSolidModeler.SUBTRACT),
+            new Matrix4x4d(), "holed");
+        ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
+        String text = exportText(scene, diagnostics);
+
+        SimpleScene imported = new SimpleScene();
+        importText(text, imported);
+        assertThat(imported.getSimpleBodies()).as(text).hasSize(1);
+        PolygonMesh mesh = (PolygonMesh)imported.getSimpleBodies().get(0).getGeometry();
+        // Six times the enclosed volume, 27 - 3, positive since the faces look outside
+        double volume = 0;
+        for ( int f = 0; f < mesh.getFaceCount(); f++ ) {
+            ArrayList<Integer> face = mesh.getFace(f);
+            for ( int k = 1; k + 1 < face.size(); k++ ) {
+                volume += mesh.getPosition(face.get(0)).dotProduct(
+                    mesh.getPosition(face.get(k)).crossProduct(mesh.getPosition(face.get(k + 1))));
+            }
+        }
+        assertThat(volume).isCloseTo(6.0 * 24.0, within(1e-6));
+    }
+
+    @Test
+    void MaterialValuesOutsideVrmlAreReported()
+    {
+        SimpleScene scene = new SimpleScene();
+        addBody(scene, new Sphere(1.0), new Matrix4x4d(), "ball").setMaterial(new SimpleMaterial()
+            .withName("paint")
+            .withAmbient(new ColorRgb(1.0, 0.9, 0.8))
+            .withDiffuse(new ColorRgb(0.5, 0.5, 0.5))
+            .withPhongExponent(200.0)
+            .withReflectionCoefficient(0.1));
+        ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
+        String text = exportText(scene, diagnostics);
+        assertThat(text).contains("ambientIntensity 1\n").contains("shininess 1\n");
+        assertThat(diagnostics).as(diagnosticsText(diagnostics)).hasSize(4);
+        assertThat(diagnostics.get(0).getMessage()).isEqualTo("material paint: the ambient color is not a multiple of the "
+            + "diffuse color, so ambientIntensity is their mean ratio");
+        assertThat(diagnostics.get(1).getMessage()).isEqualTo("material paint: ambientIntensity above 1 is written as 1");
+        assertThat(diagnostics.get(2).getMessage()).isEqualTo(
+            "material paint: a Phong exponent above 128 is written as 128");
+        assertThat(diagnostics.get(3).getMessage()).isEqualTo(
+            "material paint: reflection, refraction and transmittance are left out");
+    }
+
+    @Test
+    void WhatVrmlHasNoNodeForIsReported()
+    {
+        SimpleScene scene = new SimpleScene();
+        AmbientLight ambient = new AmbientLight(new ColorRgb(0.1, 0.1, 0.1));
+        ambient.setName("everywhere");
+        scene.addLight(ambient);
+        PointLight dark = new PointLight(new Vector3Dd(1, 2, 3), new ColorRgb(0, 0, 0));
+        dark.setName("dark");
+        scene.addLight(dark);
+        SpotLight spot = new SpotLight(new Vector3Dd(0, 0, 5), new Vector3Dd(0, 0, 0), new ColorRgb(1, 1, 1), 2.0,
+            Math.cos(0.3), Math.cos(0.5));
+        spot.setName("spot");
+        scene.addLight(spot);
+        Camera plan = new Camera();
+        plan.setName("plan");
+        plan.setProjectionMode(Camera.PROJECTION_MODE_ORTHOGONAL);
+        scene.addCamera(plan);
+        SimpleBody empty = new SimpleBody();
+        empty.setName("empty");
+        scene.addBody(empty);
+        RGBAImageUncompressed image = new RGBAImageUncompressed();
+        image.init(1, 1);
+        scene.addBackground(new FixedBackground(plan, image));
+        scene.setActiveBackgroundIndex(0);
+
+        ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
+        String text = exportText(scene, diagnostics);
+        assertThat(reported(diagnostics, "light everywhere has no VRML node and is left out")).isTrue();
+        assertThat(reported(diagnostics, "the exponent of SpotLight spot is left out")).isTrue();
+        assertThat(reported(diagnostics,
+            "VRML 97 has no orthographic Viewpoint: camera plan is written as a perspective one")).isTrue();
+        assertThat(reported(diagnostics, "body empty has no geometry and is left out")).isTrue();
+        assertThat(reported(diagnostics,
+            "only a SimpleBackground is written: the active background is left out")).isTrue();
+        assertThat(diagnostics).as(diagnosticsText(diagnostics)).hasSize(5);
+        assertThat(text).doesNotContain("Background").doesNotContain("everywhere");
+
+        // A light without emission is a white one with intensity 0
+        SimpleScene imported = new SimpleScene();
+        importText(text, imported);
+        assertThat(imported.getLights()).hasSize(2);
+        expectColorNear(imported.getLights().get(0).getEmission(), new ColorRgb(0, 0, 0));
+        assertThat(text).contains("intensity 0\n");
+    }
+
+    @Test
+    void TexturesWithAlphaSurviveARoundTrip()
+    {
+        SimpleScene scene = new SimpleScene();
+        RGBAImageUncompressed image = new RGBAImageUncompressed();
+        image.init(1, 2);
+        image.putPixel(0, 0, (byte)1, (byte)2, (byte)3, (byte)4);
+        image.putPixel(0, 1, (byte)250, (byte)251, (byte)252, (byte)253);
+        scene.addImage(image);
+        addBody(scene, new Sphere(1.0), new Matrix4x4d(), "ball").setTextureReference(image);
+        ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
+        String text = exportText(scene, diagnostics);
+        assertThat(text).contains("0xFAFBFCFD");
+
+        SimpleScene imported = new SimpleScene();
+        importText(text, imported);
+        assertThat(imported.getSimpleBodies()).hasSize(1);
+        RGBAImageUncompressed read = (RGBAImageUncompressed)imported.getSimpleBodies().get(0).getTexture();
+        assertThat(read).as(text).isNotNull();
+        RGBAPixel pixel = new RGBAPixel();
+        read.getPixelRgba(0, 0, pixel);
+        assertThat(pixel.r & 0xFF).isEqualTo(1);
+        assertThat(pixel.a & 0xFF).isEqualTo(4);
+        read.getPixelRgba(0, 1, pixel);
+        assertThat(pixel.g & 0xFF).isEqualTo(251);
+        assertThat(pixel.a & 0xFF).isEqualTo(253);
     }
 }

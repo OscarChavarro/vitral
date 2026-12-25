@@ -2,12 +2,19 @@ package vsdk.toolkit.io.music;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.media.music.synthesis.SampledInstrument;
+import vsdk.toolkit.media.music.synthesis.SampledInstrumentBank;
+import vsdk.toolkit.media.music.synthesis.SampledInstrumentMap;
 import vsdk.toolkit.media.music.synthesis.SampledRegion;
 
 import static vsdk.toolkit.GTestAssertions.expectDoubleEq;
@@ -198,5 +205,73 @@ class GusPatchPersistenceTest
         expectEq(null, read(start));
         expectEq(null, read(empty));
         expectEq(null, read(missing.toByteArray()));
+    }
+
+    private static String messageOfFiles(Path folder, String file, SampledInstrumentBank bank)
+    {
+        try {
+            GusPatchPersistence.importFiles(folder.toString(), new ArrayList<String>(List.of(file)), bank);
+        }
+        catch ( IOException e ) {
+            return e.getMessage();
+        }
+        return "";
+    }
+
+    @Test
+    void readsEachFileOfAFolderOnce(@TempDir Path folder) throws IOException
+    {
+        // Arrange
+        final ByteArrayOutputStream patch = patchOf(1);
+        addRegion(patch, 4, 0, 1, 440000, 7, 4, 1024);
+        addNumber(patch, 0, 4);
+        final byte[] bytes = patch.toByteArray();
+        Files.write(folder.resolve("piano.pat"), bytes);
+        Files.write(folder.resolve("bells.pat"), bytes);
+        Files.write(folder.resolve("cut.pat"), Arrays.copyOf(bytes, bytes.length - 1));
+        final SampledInstrumentBank bank = new SampledInstrumentBank(new SampledInstrumentMap());
+
+        // Action
+        GusPatchPersistence.importFiles(folder.toString(),
+            new ArrayList<String>(List.of("piano", "bells", "piano")), bank);
+        final String missingMessage = messageOfFiles(folder, "missing", bank);
+        final String cutMessage = messageOfFiles(folder, "cut", bank);
+
+        // Assert: the messages tell the file
+        expectEq(2, bank.getInstrumentCount());
+        expectEq("piano", bank.getFile(0));
+        expectEq("bells", bank.getFile(1));
+        expectEq("Bell", bank.getInstrument(1).getName());
+        expectFalse(bank.hasFile("cut"));
+        expectTrue(missingMessage.endsWith("missing.pat"), missingMessage);
+        expectTrue(cutMessage.endsWith("cut.pat"), cutMessage);
+    }
+
+    private static byte[] changed(byte[] bytes, int position, int... values)
+    {
+        final byte[] copy = bytes.clone();
+        for ( int i = 0; i < values.length; i++ ) {
+            copy[position + i] = (byte)values[i];
+        }
+        return copy;
+    }
+
+    @Test
+    void rejectsPatchesWithWrongSizesAndRates()
+    {
+        // Arrange: a sound with one byte more than the patch, one of a negative size, one without a rate and one
+        // without a pitch
+        final ByteArrayOutputStream patch = patchOf(1);
+        final int region = patch.size();
+        addRegion(patch, 4, 0, 1, 440000, 7, 4, 1024);
+        addNumber(patch, 0, 4);
+        final byte[] valid = patch.toByteArray();
+
+        // Action and assert
+        expectNe(null, read(valid));
+        expectEq(null, read(changed(valid, region + 8, 5)));
+        expectEq(null, read(changed(valid, region + 11, 0xFF)));
+        expectEq(null, read(changed(valid, region + 20, 0, 0)));
+        expectEq(null, read(changed(valid, region + 30, 0, 0, 0, 0)));
     }
 }

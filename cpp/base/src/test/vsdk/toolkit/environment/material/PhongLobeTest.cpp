@@ -219,3 +219,190 @@ TEST(PhongLobeTest, DiffuseTransmissionCrossesTheSurface) {
     EXPECT_NEAR(density, -independent, 1e-6);
     // RenderPark's diffuse transmission density is negative
 }
+
+
+// Cases of `java/base/src/test/vsdk/toolkit/environment/material/PhongLobeTest.java`
+
+namespace {
+
+const ColorRgb BLACK(0, 0, 0);
+const double AIR = 1.0;
+const double GLASS = 1.5;
+
+struct DensityAndSurvival {
+    double density;
+    double survival;
+};
+
+DensityAndSurvival reflectionDensity(
+    const PhongLobe &lobe, const Vector3Dd &in, const Vector3Dd &out, const Vector3Dd &normal) {
+    DensityAndSurvival result = {-1.0, -1.0};
+    lobe.reflectionDensity(in, out, normal, ScatteringComponent::ALL, &result.density, &result.survival);
+    return result;
+}
+
+DensityAndSurvival transmissionDensity(const PhongLobe &lobe, double inIndex, double outIndex,
+    const Vector3Dd &in, const Vector3Dd &out, const Vector3Dd &normal) {
+    DensityAndSurvival result = {-1.0, -1.0};
+    lobe.transmissionDensity(
+        inIndex, outIndex, in, out, normal, ScatteringComponent::ALL, &result.density, &result.survival);
+    return result;
+}
+
+void expectSame(const DensityAndSurvival &expected, const DensityAndSurvival &actual) {
+    EXPECT_EQ(expected.density, actual.density);
+    EXPECT_EQ(expected.survival, actual.survival);
+}
+
+}
+
+TEST(PhongLobeTest, given_aLobe_when_copyingIt_then_itsAttributesAreKept) {
+    // 1. Arrange
+    const PhongLobe lobe(ColorRgb(0.5, 0.25, 0.125), ColorRgb(0.1, 0.2, 0.3), 12.0);
+
+    // Action
+    const PhongLobe copy(lobe);
+
+    // Assert
+    expectColor(0.5, 0.25, 0.125, copy.getDiffuse());
+    expectColor(0.1, 0.2, 0.3, copy.getNonDiffuse());
+    EXPECT_EQ(12.0, copy.getExponent());
+    expectColor(0.6, 0.45, 0.425, copy.integrated(ScatteringComponent::ALL));
+}
+
+// The evaluation is the largest along the refracted direction: Ks (Ns + 2) / (2 pi)
+TEST(PhongLobeTest, given_aGlossyTransmission_when_evaluatingIt_then_itsPeakIsTheRefractedDirection) {
+    // 1. Arrange
+    const double exponent = 20.0;
+    const PhongLobe lobe(BLACK, ColorRgb(0.5, 0.5, 0.5), exponent);
+    const Vector3Dd in = unit(0.6, 0.0, 0.8);
+    const double sinRefracted = 0.6 / GLASS;
+    const Vector3Dd refracted = unit(-sinRefracted, 0.0, -std::sqrt(1 - sinRefracted * sinRefracted));
+
+    // Action
+    const ColorRgb peak = lobe.transmissionEvaluate(AIR, GLASS, in, refracted, UP, ScatteringComponent::ALL);
+    const ColorRgb behind = lobe.transmissionEvaluate(AIR, GLASS, in, in, UP, ScatteringComponent::ALL);
+    const ColorRgb notRequested =
+        lobe.transmissionEvaluate(AIR, GLASS, in, refracted, UP, ScatteringComponent::DIFFUSE);
+
+    // Assert
+    EXPECT_NEAR(0.5 * (exponent + 2.0) / (2.0 * M_PI), peak.getR(), 1e-9);
+    expectColor(0, 0, 0, behind);
+    expectColor(0, 0, 0, notRequested);
+}
+
+TEST(PhongLobeTest, given_aGlossyTransmission_when_samplingIt_then_theDensityIsThatOfTheDirection) {
+    // 1. Arrange
+    const double power = 0.4;
+    const PhongLobe lobe(BLACK, ColorRgb(power, power, power), 30.0);
+    const Vector3Dd in = unit(0.4, -0.3, 0.8);
+
+    for ( unsigned int i = 0; i < 256; i++ ) {
+        const double x1 = (i + 0.5) / 256.0;
+        const double x2 = radicalInverse(i);
+        double sampled = 0.0;
+        double withRoulette = 0.0;
+
+        // Action
+        const Vector3Dd out = lobe.transmissionSample(
+            AIR, GLASS, in, UP, false, ScatteringComponent::ALL, x1, x2, &sampled);
+        const Vector3Dd survivor = lobe.transmissionSample(
+            AIR, GLASS, in, UP, true, ScatteringComponent::ALL, power * x1, x2, &withRoulette);
+        const DensityAndSurvival expected = transmissionDensity(lobe, AIR, GLASS, in, out, UP);
+
+        // Assert
+        EXPECT_NEAR(expected.density, sampled, 1e-9 * (1 + expected.density));
+        EXPECT_NEAR(power, expected.survival, 1e-12);
+        EXPECT_NEAR(0.0, Vector3Dd::distance(out, survivor), 1e-6);
+        EXPECT_NEAR(power * sampled, withRoulette, 1e-6 * (1 + sampled));
+    }
+}
+
+// The diffuse part is chosen by the variates under its share of the power
+TEST(PhongLobeTest, given_aMixedTransmission_when_samplingIt_then_bothPartsAddToTheDensity) {
+    // 1. Arrange
+    const PhongLobe lobe(ColorRgb(0.3, 0.3, 0.3), ColorRgb(0.1, 0.1, 0.1), 4.0);
+    double density = 0.0;
+
+    // Action
+    const Vector3Dd out =
+        lobe.transmissionSample(AIR, AIR, UP, UP, false, ScatteringComponent::ALL, 0.3, 0.6, &density);
+
+    // Assert
+    // Without a change of medium the refracted direction is that of the light
+    const double cosine = -scatteringArithmetic::dot(out, UP);
+    const double diffuse = cosine / M_PI;
+    const double glossy = 5.0 * std::pow(cosine, 4.0) / (2.0 * M_PI);
+    EXPECT_GT(cosine, 0.0);
+    EXPECT_NEAR(0.75 * diffuse + 0.25 * glossy, density, 1e-9);
+}
+
+TEST(PhongLobeTest, given_nothingToScatter_when_samplingOrMeasuring_then_theDensityIsZero) {
+    // 1. Arrange
+    const PhongLobe black(BLACK, BLACK, 0.0);
+    const PhongLobe gray(ColorRgb(0.3, 0.3, 0.3), BLACK, 0.0);
+    const Vector3Dd down(0, 0, -1);
+    const DensityAndSurvival zero = {0.0, 0.0};
+    double nothing = 1.0;
+    double absorbed = 1.0;
+
+    // Action
+    black.transmissionSample(AIR, GLASS, UP, UP, false, ScatteringComponent::ALL, 0.1, 0.5, &nothing);
+    gray.transmissionSample(AIR, GLASS, UP, UP, true, ScatteringComponent::ALL, 0.5, 0.5, &absorbed);
+
+    // Assert
+    EXPECT_EQ(0.0, nothing);
+    EXPECT_EQ(0.0, absorbed);
+    expectSame(zero, reflectionDensity(black, UP, UP, UP));
+    expectSame(zero, reflectionDensity(gray, UP, down, UP));
+    expectSame(zero, transmissionDensity(black, AIR, GLASS, UP, down, UP));
+    // It did not cross the surface
+    expectSame(zero, transmissionDensity(gray, AIR, GLASS, UP, UP, UP));
+}
+
+// With the light on the other side of the normal, the densities are those of
+// the opposite normal, and the media are swapped
+TEST(PhongLobeTest, given_aLightBelowTheSurface_when_measuringTheDensity_then_theNormalIsTurned) {
+    // 1. Arrange
+    const PhongLobe lobe(ColorRgb(0.3, 0.3, 0.3), ColorRgb(0.2, 0.2, 0.2), 6.0);
+    const Vector3Dd down(0, 0, -1);
+    const Vector3Dd in = unit(0.2, 0.1, -0.9);
+    const Vector3Dd reflected = unit(-0.3, 0.1, -0.8);
+    const Vector3Dd transmitted = unit(-0.1, -0.1, 0.9);
+
+    // Action
+    const DensityAndSurvival reflection = reflectionDensity(lobe, in, reflected, UP);
+    const DensityAndSurvival transmission = transmissionDensity(lobe, AIR, GLASS, in, transmitted, UP);
+
+    // Assert
+    EXPECT_GT(reflection.density, 0.0);
+    expectSame(reflectionDensity(lobe, in, reflected, down), reflection);
+    expectSame(transmissionDensity(lobe, GLASS, AIR, in, transmitted, down), transmission);
+}
+
+TEST(PhongLobeTest, given_aGrazingLight_when_theGlossySampleIsBelowTheSurface_then_itsDensityIsZero) {
+    // 1. Arrange
+    const PhongLobe lobe(BLACK, ColorRgb(0.5, 0.5, 0.5), 1.0);
+    const Vector3Dd in = unit(1.0, 0.0, 0.01);
+    int below = 0;
+
+    for ( unsigned int i = 0; i < 64; i++ ) {
+        double density = -1.0;
+
+        // Action
+        const Vector3Dd out = lobe.reflectionSample(
+            in, UP, false, ScatteringComponent::ALL, (i + 0.5) / 64.0, radicalInverse(i), &density);
+
+        // Assert
+        if ( scatteringArithmetic::dot(out, UP) <= 0 ) {
+            below++;
+            EXPECT_EQ(0.0, density);
+        } else {
+            EXPECT_GT(density, 0.0);
+        }
+    }
+
+    // Assert
+    EXPECT_GE(below, 10);
+    EXPECT_LE(below, 54);
+}

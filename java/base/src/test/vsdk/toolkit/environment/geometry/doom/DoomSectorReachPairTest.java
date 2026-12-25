@@ -109,4 +109,25 @@ class DoomSectorReachPairTest
         assertThat(DoomSectorReachPair.isValid(map, 0, 2)).isFalse();
         assertThat(DoomSectorReachPair.isValid(map, -1, 0)).isFalse();
     }
+
+    /** Without the areas of the BSP tree, the center is the one of the ends of the lines of the sector */
+    @Test
+    void given_aMapWithoutLeaves_when_pairMade_then_itsCentersAreThoseOfItsLines()
+    {
+        // Arrange
+        final DoomMap rooms = DoomMapTest.twoRooms();
+        final DoomMap map = new DoomMap(rooms.getName(), rooms.getSkyBackground(), rooms.getVertices(),
+            rooms.getSectors(), rooms.getLineSides(), rooms.getLines(), new ArrayList<DoomBspLineSegment>(),
+            new ArrayList<DoomBspLeaf>(), new ArrayList<DoomBspNode>(), rooms.getLineBlockGrid(),
+            new DoomSectorReachRejectionTable(2, new ArrayList<Integer>()));
+
+        // Action
+        final DoomSectorReachPair pair = new DoomSectorReachPair(map, 0, 1);
+
+        // Assert: the only line goes from (64, 0) to (64, 128)
+        assertThat(pair.getFromCenter().x()).isCloseTo(64.0, offset(EPS));
+        assertThat(pair.getFromCenter().y()).isCloseTo(64.0, offset(EPS));
+        assertThat(pair.getToCenter().x()).isCloseTo(64.0, offset(EPS));
+        assertThat(pair.getToCenter().y()).isCloseTo(64.0, offset(EPS));
+    }
 }

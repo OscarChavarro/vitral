@@ -82,3 +82,64 @@ TEST_F(DoomPalettePersistenceTest, ALumpShorterThanAPaletteIsNotRead)
     // Assert
     EXPECT_STREQ("DoomPalettePersistence: the lump is shorter than a palette", message.c_str());
 }
+
+TEST_F(DoomPalettePersistenceTest, ReadsAllThePalettesOfALump)
+{
+    // Arrange: 2 palettes whose color i is (i, 255 - i, 10) and (i, 255 - i, 20), and 5 bytes more
+    java::ArrayList<unsigned char> bytes;
+    for (int i = 0; i < 512; i++)
+    {
+        bytes.add(static_cast<unsigned char>(i & 0xFF));
+        bytes.add(static_cast<unsigned char>(255 - (i & 0xFF)));
+        bytes.add(i < 256 ? 10 : 20);
+    }
+    for (int i = 0; i < 5; i++)
+    {
+        bytes.add(0);
+    }
+    FilePersistenceElement *in = FilePersistenceElement::ofBytes(&bytes.get(0), static_cast<int>(bytes.size()));
+
+    // Action
+    java::ArrayList<RGBColorPalette *> palettes =
+        DoomPalettePersistence::importPalettes(*in, static_cast<int>(bytes.size()));
+    delete in;
+
+    // Assert
+    ASSERT_EQ(2, palettes.size());
+    expectColor(*palettes.get(0), 7, 7, 248, 10);
+    expectColor(*palettes.get(1), 200, 200, 55, 20);
+    delete palettes.get(0);
+    delete palettes.get(1);
+}
+
+TEST_F(DoomPalettePersistenceTest, APaletteThatIsNotThereIsReported)
+{
+    // Arrange: a palette and a half
+    java::ArrayList<unsigned char> bytes;
+    for (int i = 0; i < 768 + 384; i++)
+    {
+        bytes.add(0);
+    }
+
+    for (int length : {100, 2 * 768})
+    {
+        FilePersistenceElement *in = FilePersistenceElement::ofBytes(&bytes.get(0), static_cast<int>(bytes.size()));
+
+        // Action
+        java::String message;
+        try
+        {
+            DoomPalettePersistence::importPalettes(*in, length);
+        }
+        catch (const java::IOException &e)
+        {
+            message = e.getMessage();
+        }
+        delete in;
+
+        // Assert
+        EXPECT_STREQ(length == 100 ? "DoomPalettePersistence: the lump is shorter than a palette"
+                                   : "DoomPalettePersistence: can not read the lump",
+                     message.c_str());
+    }
+}

@@ -1,8 +1,8 @@
 #include <cmath>
-#include <cstdio>
 #include <cstring>
 
 #include "java/lang/String.h"
+#include "java/lang/StringBuilder.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
@@ -166,18 +166,17 @@ double MatrixNxM::determinant() const { return LinearAlgebraEngine::determinantD
 
 java::String* MatrixNxM::toString() const
 {
-    char msg[16384];
-    int pos = 0;
-    pos += std::snprintf(msg + pos, sizeof(msg) - pos, "\n------------------------------\n");
-    pos += std::snprintf(msg + pos, sizeof(msg) - pos, "  - Matrix of %d rows by %d columns\n", numRows_, numColumns_);
+    java::StringBuilder msg;
+    msg.append("\n------------------------------\n");
+    msg.append("  - Matrix of ").append(numRows_).append(" rows by ").append(numColumns_).append(" columns\n");
     for ( int row = 0; row < numRows_; row++ ) {
         for ( int column = 0; column < numColumns_; column++ ) {
-            pos += std::snprintf(msg + pos, sizeof(msg) - pos, "%s ", VSDK::formatDouble(m_[index(row, column)]).c_str());
+            msg.append(VSDK::formatDouble(m_[index(row, column)])).append(' ');
         }
-        pos += std::snprintf(msg + pos, sizeof(msg) - pos, "\n");
+        msg.append('\n');
     }
-    std::snprintf(msg + pos, sizeof(msg) - pos, "------------------------------\n");
-    return new java::String(msg);
+    msg.append("------------------------------\n");
+    return new java::String(msg.toString());
 }
 
 bool MatrixNxM::epsilonEquals(const MatrixNxM& other) const { return epsilonEquals(other, 1e-6); }

@@ -55,3 +55,33 @@ TEST(DoomPlanarGeometryTest, InterceptVectorIsTheFractionOfTheFirstLine)
     EXPECT_EQ(0, DoomPlanarGeometry::pointOnDivlineSide(FixedPointDefs::FRACUNIT, -FixedPointDefs::FRACUNIT, &trace));
     EXPECT_EQ(1, DoomPlanarGeometry::pointOnDivlineSide(FixedPointDefs::FRACUNIT, FixedPointDefs::FRACUNIT, &trace));
 }
+
+TEST(DoomPlanarGeometryTest, given_pointsInAnyDirection_when_theirDistanceIsAsked_then_itIsTheEuclideanOne)
+{
+    // 1. Arrange
+    const int unit = FixedPointDefs::FRACUNIT;
+    const int vectors[7][3] = {{3, 4, 5}, {4, 3, 5}, {-3, 4, 5}, {-12, -5, 13}, {0, 7, 7}, {7, 0, 7}, {0, 0, 0}};
+
+    for ( int i = 0; i < 7; i++ ) {
+        // Action
+        const fixed_t distance = DoomPlanarGeometry::pointToDist(
+            10 * unit, -20 * unit, (10 + vectors[i][0]) * unit, (-20 + vectors[i][1]) * unit);
+
+        // Assert: the tables have 2048 slopes and 8192 angles
+        EXPECT_NEAR(vectors[i][2], static_cast<double>(distance) / unit, 0.01) << i;
+    }
+}
+
+TEST(DoomPlanarGeometryTest, given_parallelLines_when_theirInterceptIsAsked_then_itIsZero)
+{
+    // 1. Arrange
+    const int unit = FixedPointDefs::FRACUNIT;
+    const DoomDirectedLine first(0, 0, 10 * unit, 0);
+    const DoomDirectedLine second(0, 5 * unit, -20 * unit, 0);
+
+    // Action
+    const fixed_t fraction = DoomPlanarGeometry::interceptVector(&first, &second);
+
+    // Assert
+    EXPECT_EQ(0, fraction);
+}

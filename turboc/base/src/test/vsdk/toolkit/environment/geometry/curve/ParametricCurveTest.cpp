@@ -184,4 +184,41 @@ TEST(ParametricCurveTest, ItsSegmentsAreItsLimit) {
     }
 }
 
+TEST(ParametricCurveTest, given_consecutiveEqualPoints_when_adding_then_theyAreStoredOnce) {
+    // 1. Arrange
+    ParametricCurve curve;
+
+    // Action
+    addPoint(curve, ParametricCurve::CORNER, 1, 1);
+    addPoint(curve, ParametricCurve::CORNER, 1, 1);
+    addPoint(curve, ParametricCurve::BEZIER, 1, 1, 0, 1, 2, 1);
+    addPoint(curve, ParametricCurve::BEZIER, 1, 1, 0, 1, 2, 1 + 1.0e-7);
+    addBreak(curve);
+    addPoint(curve, ParametricCurve::CORNER, 1, 1);
+
+    // Assert
+    ASSERT_EQ(4, curve.getPointSize());
+    EXPECT_EQ((int)ParametricCurve::CORNER, curve.getPointType(0));
+    EXPECT_EQ((int)ParametricCurve::BEZIER, curve.getPointType(1));
+    EXPECT_EQ((int)ParametricCurve::BREAK, curve.getPointType(2));
+    EXPECT_EQ((int)ParametricCurve::CORNER, curve.getPointType(3));
+}
+
+TEST(ParametricCurveTest, given_consecutivePointsWithADifferentParameter_when_adding_then_allAreStored) {
+    // 1. Arrange
+    ParametricCurve curve;
+
+    // Action: always the same place, with another control, type or number of controls
+    addPoint(curve, ParametricCurve::BEZIER, 1, 1, 0, 1, 2, 1);
+    addPoint(curve, ParametricCurve::BEZIER, 1, 1, 0, 2, 2, 1);
+    addPoint(curve, ParametricCurve::BEZIER, 1, 1, 0, 2, 3, 1);
+    addPoint(curve, ParametricCurve::HERMITE, 1, 1, 0, 2, 3, 1);
+    addPoint(curve, ParametricCurve::QUAD, 1, 1, 0, 2);
+    addPoint(curve, ParametricCurve::CORNER, 1, 1);
+    addPoint(curve, ParametricCurve::CORNER, 1, 1 + 1.0e-5);
+
+    // Assert
+    EXPECT_EQ(7, curve.getPointSize());
+}
+
 VITRAL_TEST_MAIN()

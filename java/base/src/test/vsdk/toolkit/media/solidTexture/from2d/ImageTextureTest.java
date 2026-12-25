@@ -474,4 +474,30 @@ class ImageTextureTest
         assertThat(bumped.dotProduct(normal))
             .isCloseTo(Math.cos(Math.atan(2.0 * weight / 5)), within(1.0e-9));
     }
+
+    /// At the borders of the image the neighbor samples are taken from the other side
+    @Test
+    void given_bordersOfTheImage_when_bumpMap_then_heightsAreRepeated()
+    {
+        // 1. Arrange
+        final ControlledRGBAImageHDRUncompressed columns = indexRamp(1, 0);
+        columns.setUseColorFlag(false);
+        final ControlledRGBAImageHDRUncompressed rows = indexRamp(0, 2);
+        rows.setUseColorFlag(false);
+        final Vector3Dd normal = new Vector3Dd(0, 1, 0);
+
+        // Action
+        // Heights 0 (column 0), 7 (column -1) and 1 (column 1)
+        final Vector3Dd left = texture.bumpMap(
+            centerX(0), centerY(1), 0, columns, 1.0, normal, TOLERANCE);
+        // Heights 6 (row 3) and 0 (row 4)
+        final Vector3Dd bottom = texture.bumpMap(
+            centerX(3), centerY(3), 0, rows, 0.25, normal, TOLERANCE);
+
+        // Assert
+        // The plane through (0, 0, 0), (0, 7, 1) and (1, 1, 1): y = 7 z - 6 x
+        assertThat(left.y()).isCloseTo(1 / Math.sqrt(1.0 + 49 + 36), within(1.0e-9));
+        // The plane has a slope of (6 - 0) / 4
+        assertThat(bottom.y()).isCloseTo(Math.cos(Math.atan(1.5)), within(1.0e-9));
+    }
 }

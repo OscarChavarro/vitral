@@ -2,6 +2,7 @@
 #include "java/lang/Runnable.h"
 #include "java/lang/Thread.h"
 #include "java/util/ArrayList.txx"
+#include "java/lang/System.h"
 #include "java/util/concurrent/atomic/AtomicLong.h"
 
 namespace {
@@ -85,4 +86,22 @@ TEST(ThreadTest, ThreadHasTheStackThatWasAsked)
     // Assert
     EXPECT_EQ(24 * 256, user.sum.get());
     EXPECT_STREQ("stack", thread.getName().c_str());
+}
+
+TEST(ThreadTest, SleepWaitsAtLeastTheGivenTime)
+{
+    // 1. Arrange
+    const long long wall = java::System::currentTimeMillis();
+    const long long start = java::System::nanoTime();
+
+    // Action
+    java::Thread::sleep(5);
+    java::Thread::sleep(0);
+    java::Thread::sleep(-1);
+    const long long elapsed = java::System::nanoTime() - start;
+
+    // Assert
+    EXPECT_GE(elapsed, 5000000LL);
+    // After the year 2020
+    EXPECT_GT(wall, 1577836800000LL);
 }

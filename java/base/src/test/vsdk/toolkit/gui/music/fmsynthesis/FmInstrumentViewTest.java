@@ -143,6 +143,15 @@ class FmInstrumentViewTest
         controller.processMouseReleasedEvent(mouseIn(box));
     }
 
+    /**
+    What the view says of what is under the pointer in the box
+    */
+    private static String describeAt(FmInstrumentView view, InstrumentViewController controller, PianoRollBox box)
+    {
+        controller.processMouseMovedEvent(mouseIn(box));
+        return view.describe();
+    }
+
     @Test
     void findsTheKeysOfThePiano()
     {
@@ -352,5 +361,136 @@ class FmInstrumentViewTest
                 }
             }
         }
+    }
+
+    @Test
+    void describesWhatIsUnderThePointer()
+    {
+        // Arrange
+        final FmInstrumentView view = viewOf(900.0, 700.0);
+        final InstrumentViewController controller = new InstrumentViewController(view, null);
+        final String help = view.describe();
+
+        // Action and assert: the list, the piano and the wave
+        expectEq("Play with the pointer, or with the keys Z to M and Q to P; the arrows change octave and instrument",
+                     help);
+        expectTrue(controller.processMouseMovedEvent(mouseIn(view.getRowBox(3))));
+        expectEq("3  program 3", view.describe());
+        expectFalse(controller.processMouseMovedEvent(mouseIn(view.getRowBox(3))));
+        expectEq("C4, key 60", describeAt(view, controller, view.getKeyboard().getKeyBox(60)));
+        view.setWaveRate(20480);
+        expectEq("The wave that is heard, 100 ms of it", describeAt(view, controller, view.getSoundBox()));
+
+        // The diagram, with the bytes of the registers
+        expectEq("Carrier, attack, decay 0xF0: attack 15, decay 0",
+                     describeAt(view, controller,
+                                view.getFieldBox(FmInstrumentSection.CARRIER, FmInstrumentPart.ATTACK_DECAY)));
+        expectEq("Modulator: its wave, and its envelope with the key pressed for a second",
+                     describeAt(view, controller, view.getWaveBox(FmInstrumentSection.MODULATOR)));
+        expectEq("0x06: the modulator moves the carrier, feedback 3",
+                     describeAt(view, controller, view.getFeedbackBox()));
+        expectEq("The semitones from the key of the note to the one that sounds",
+                     describeAt(view, controller, view.getKeyOffsetBox()));
+        expectEq("The carrier, with its phase moved by the modulator",
+                     describeAt(view, controller, view.getWaveBox(FmInstrumentSection.VOICE)));
+        controller.processMouseMovedEvent(mouseAt(view.getDiagramBox().getX() + 1.0, view.getDiagramBox().getY() + 1.0));
+        expectEq(help, view.describe());
+
+        // The keys of the percussion
+        view.select(130, FmInstrumentPart.ofInstrument());
+        expectEq("Each key of the piano plays an instrument of the percussion", view.describe());
+        expectEq("38  percussion 3", describeAt(view, controller, view.getKeyboard().getKeyBox(38)));
+        expectEq("key 100, without an instrument",
+                     describeAt(view, controller, view.getKeyboard().getKeyBox(100)));
+    }
+
+    @Test
+    void theButtonsChangeTheKindTheInstrumentAndTheOctave()
+    {
+        // Arrange
+        final FmInstrumentView view = viewOf(900.0, 700.0);
+        final InstrumentViewController controller = new InstrumentViewController(view, null);
+        final LastPicked picked = new LastPicked();
+        controller.setListener(picked);
+
+        // Action and assert: the neighbors, until the first one
+        click(controller, view.getButtonBox(InstrumentViewPartKind.NEXT));
+        expectEq(1, picked.instrument);
+        click(controller, view.getButtonBox(InstrumentViewPartKind.PREVIOUS));
+        expectEq(0, picked.instrument);
+        picked.instrument = -1;
+        click(controller, view.getButtonBox(InstrumentViewPartKind.PREVIOUS));
+        click(controller, view.getButtonBox(InstrumentViewPartKind.PROGRAMS));
+        expectEq(-1, picked.instrument);
+
+        // The kinds
+        click(controller, view.getButtonBox(InstrumentViewPartKind.PERCUSSIONS));
+        expectEq(128, picked.instrument);
+        picked.instrument = -1;
+        click(controller, view.getButtonBox(InstrumentViewPartKind.PERCUSSIONS));
+        expectEq(-1, picked.instrument);
+        click(controller, view.getButtonBox(InstrumentViewPartKind.PROGRAMS));
+        expectEq(0, picked.instrument);
+        expectFalse(view.isPercussion());
+        view.select(500, FmInstrumentPart.ofInstrument());
+        expectEq(0, view.getInstrumentIndex());
+
+        // The octaves
+        final int octave = view.getTypingOctave();
+        click(controller, view.getButtonBox(InstrumentViewPartKind.OCTAVE_UP));
+        expectEq(octave + 12, view.getTypingOctave());
+        click(controller, view.getButtonBox(InstrumentViewPartKind.OCTAVE_DOWN));
+        expectEq(octave, view.getTypingOctave());
+        expectTrue(controller.processKeyPressedEvent(keyOf(KeyEvent.KEY_LEFT)));
+        expectEq(octave - 12, view.getTypingOctave());
+    }
+
+    @Test
+    void onlyAClickOnTheSamePartChooses()
+    {
+        // Arrange
+        final FmInstrumentView view = viewOf(900.0, 700.0);
+        final ListeningEngine engine = new ListeningEngine();
+        final InstrumentViewController controller = new InstrumentViewController(view, engine);
+        final LastPicked picked = new LastPicked();
+        controller.setListener(picked);
+        final MouseEvent right = mouseIn(view.getRowBox(3));
+        right.setButton(MouseEvent.BUTTON3);
+
+        // Action and assert: another button, and a release out of what was pressed
+        expectFalse(controller.processMousePressedEvent(right));
+        controller.processMousePressedEvent(mouseIn(view.getRowBox(3)));
+        expectFalse(controller.processMouseDraggedEvent(mouseIn(view.getRowBox(4))));
+        expectFalse(controller.processMouseReleasedEvent(mouseIn(view.getRowBox(4))));
+        expectEq(-1, picked.instrument);
+
+        // A drag in the same key plays it once
+        controller.processMousePressedEvent(mouseIn(view.getKeyboard().getKeyBox(60)));
+        expectFalse(controller.processMouseDraggedEvent(mouseIn(view.getKeyboard().getKeyBox(60))));
+        expectEq(2, engine.heard.size());
+
+        // The keys that do not play
+        expectFalse(controller.processKeyPressedEvent(keyOf(KeyEvent.KEY_ESC)));
+        expectFalse(controller.processKeyReleasedEvent(keyOf(KeyEvent.KEY_z)));
+        controller.dispose();
+        expectEq("stop", engine.heard.get(engine.heard.size() - 1));
+    }
+
+    @Test
+    void theThumbOfTheListFollowsThePointer()
+    {
+        // Arrange
+        final FmInstrumentView view = viewOf(900.0, 700.0);
+        final InstrumentViewController controller = new InstrumentViewController(view, null);
+        final PianoRollBox thumb = view.getListThumbBox();
+        final double x = thumb.getX() + 2.0;
+
+        // Action and assert: a press in the thumb does not move the list
+        controller.processMousePressedEvent(mouseAt(x, thumb.getY() + 3.0));
+        expectEq(0, view.getFirstRow());
+        expectTrue(controller.processMouseDraggedEvent(mouseAt(x, 690.0)));
+        expectEq(128 - 17, view.getFirstRow());
+        controller.processMouseDraggedEvent(mouseAt(x, 0.0));
+        expectEq(0, view.getFirstRow());
     }
 }

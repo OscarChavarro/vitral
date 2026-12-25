@@ -163,3 +163,20 @@ TEST(TangibleInterfaceGizmoMapperTest, given_noEventOrGizmo_when_mappingToAPlane
     // Assert
     EXPECT_EQ(gizmo.acquireSnapshot(), nullptr);
 }
+
+/// C++ only: Java does not check the gizmo nor the camera of a ray
+TEST(TangibleInterfaceGizmoMapperTest, given_noCameraOrGizmo_when_mappingToARay_then_nothingChanges)
+{
+    // 1. Arrange
+    Camera camera;
+    TangibleInterfaceEvent2RayGizmoMapper mapper(&camera);
+    TangibleInterfaceEvent2RayGizmoMapper withoutCamera(nullptr);
+    RayGizmo gizmo(&noIntersection, 0);
+
+    // Action
+    mapper.map(event(Vector3Dd(0, 0, 0.5), identity()), nullptr);
+    withoutCamera.map(event(Vector3Dd(0, 0, 0.5), identity()), &gizmo);
+
+    // Assert
+    EXPECT_EQ(gizmo.acquireSnapshot(), nullptr);
+}

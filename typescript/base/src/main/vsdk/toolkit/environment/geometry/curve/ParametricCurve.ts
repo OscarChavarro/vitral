@@ -238,7 +238,7 @@ export class ParametricCurve extends Curve {
             // segment is available in the curve model.
             return;
         }
-        if (this.shouldSkipConsecutiveEndpoint(point, type)) {
+        if (this.shouldSkipConsecutivePoint(point, type)) {
             return;
         }
         this.points.push(point);
@@ -275,28 +275,33 @@ export class ParametricCurve extends Curve {
         this.types.splice(position, 0, type);
     }
 
-    private shouldSkipConsecutiveEndpoint(point: Vector3Dd[] | null, type: number): boolean {
-        if (
-            type === ParametricCurve.BREAK ||
-            point === null ||
-            point.length < 1 ||
-            (point[0] ?? null) === null ||
-            this.points.length === 0
-        ) {
+    /**
+    Two consecutive equal points add nothing to the curve: a point is skipped
+    when it has the type of the previous one and the same parameters, all of
+    them within EPSILON.
+    */
+    private shouldSkipConsecutivePoint(point: Vector3Dd[] | null, type: number): boolean {
+        if (type === ParametricCurve.BREAK || point === null || point.length < 1 || this.points.length === 0) {
             return false;
         }
 
         const previousIndex: number = this.points.length - 1;
-        if (this.getListed(this.types, previousIndex) === ParametricCurve.BREAK) {
+        if (this.getListed(this.types, previousIndex) !== type) {
             return false;
         }
 
         const previousPoint: Vector3Dd[] | null = this.points[previousIndex]!;
-        if (previousPoint === null || previousPoint.length < 1 || (previousPoint[0] ?? null) === null) {
+        if (previousPoint === null || previousPoint.length !== point.length) {
             return false;
         }
-
-        return Vector3Dd.distance(previousPoint[0]!, point[0]!) < VSDK.EPSILON;
+        for (let i = 0; i < point.length; i++) {
+            const previous: Vector3Dd | null = previousPoint[i] ?? null;
+            const current: Vector3Dd | null = point[i] ?? null;
+            if (previous === null || current === null || !(previous.subtract(current).length() < VSDK.EPSILON)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public getPoint(pos: number): Vector3Dd[] | null {

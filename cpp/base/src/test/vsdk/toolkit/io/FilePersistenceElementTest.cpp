@@ -5,6 +5,8 @@
 #include <vector>
 
 #include <stdlib.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include <gtest/gtest.h>
 
@@ -13,6 +15,9 @@
 #include "java/io/FileInputStream.h"
 #include "java/io/File.h"
 #include "java/io/FileOutputStream.h"
+#include "java/io/IOException.h"
+#include "java/io/InputStream.h"
+#include "java/io/OutputStream.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "java/io/TemporaryFile.h"
 
@@ -871,4 +876,485 @@ TEST(FilePersistenceElementTest, given_libraryPath_when_verifyingLibraries_then_
     // Assert
     EXPECT_TRUE(present);
     EXPECT_FALSE(missing);
+}
+
+namespace {
+
+/// Gives some bytes, and then fails instead of ending
+class FailingInputStream : public java::InputStream {
+  private:
+    int left;
+
+  public:
+    explicit FailingInputStream(int left) : left(left) {}
+
+    int read() override {
+        if ( left-- <= 0 ) {
+            throw java::IOException("Read error");
+        }
+        return 0x41;
+    }
+
+    int read(unsigned char *buffer, int offset, int length) override {
+        if ( length <= 0 ) {
+            return 0;
+        }
+        buffer[offset] = static_cast<unsigned char>(read());
+        return 1;
+    }
+
+    void close() override {}
+};
+
+/// A stream without positions; its `skip` may refuse to advance, as Java allows
+class SequentialInputStream : public java::InputStream {
+  private:
+    int next;
+    int size;
+    bool canSkip;
+
+  public:
+    SequentialInputStream(int size, bool canSkip) : next(0), size(size), canSkip(canSkip) {}
+
+    int read() override { return next < size ? next++ : -1; }
+
+    int read(unsigned char *buffer, int offset, int length) override {
+        const int value = length <= 0 ? -1 : read();
+        if ( value < 0 ) {
+            return -1;
+        }
+        buffer[offset] = static_cast<unsigned char>(value);
+        return 1;
+    }
+
+    long skip(long count) override { return canSkip ? java::InputStream::skip(count) : 0; }
+
+    void close() override {}
+};
+
+class FailingOutputStream : public java::OutputStream {
+  public:
+    void write(int) override { throw java::IOException("Write error"); }
+    void write(const unsigned char *, int, int) override { throw java::IOException("Write error"); }
+    void flush() override { throw java::IOException("Flush error"); }
+    void close() override { throw java::IOException("Close error"); }
+};
+
+} // namespace
+
+TEST(FilePersistenceElementTest, given_invalidBuffers_when_readingOrWritingBytes_then_leavesTheDataAsTheyWere)
+{
+    // 1. Arrange
+    const unsigned char data[] = {1, 2, 3};
+    java::ByteArrayInputStream is(data, 3);
+    java::ByteArrayOutputStream os;
+    unsigned char buffer[2] = {9, 9};
+
+    // Action
+    FilePersistenceElement::readBytes(is, nullptr, 2);
+    FilePersistenceElement::readBytes(is, buffer, -1);
+    FilePersistenceElement::writeBytes(os, nullptr, 2);
+    FilePersistenceElement::writeBytes(os, data, -1);
+    FilePersistenceElement::writeBytes(os, data, 0);
+
+    // Assert
+    EXPECT_EQ(9, buffer[0]);
+    EXPECT_EQ(9, buffer[1]);
+    EXPECT_EQ(1, is.read());
+    EXPECT_EQ(0, os.size());
+    EXPECT_EQ(PERSISTENCE_INVALID_ARGUMENT, FilePersistenceElement::writeBytesChecked(os, nullptr, 1));
+    EXPECT_EQ(PERSISTENCE_INVALID_ARGUMENT, FilePersistenceElement::writeBytesChecked(os, data, -1));
+}
+
+TEST(FilePersistenceElementTest, given_failingStreams_when_transferringBytes_then_reportsTheErrorAndClearsTheMissingBytes)
+{
+    // 1. Arrange
+    FailingInputStream is(2);
+    FailingInputStream checked(2);
+    FailingInputStream lines(3);
+    FailingInputStream skipped(1);
+    FailingOutputStream os;
+    unsigned char buffer[4] = {9, 9, 9, 9};
+    int got = -1;
+    java::String line("before");
+
+    // Action
+    FilePersistenceElement::readBytes(is, buffer, 4);
+    const int readStatus = FilePersistenceElement::readBytesChecked(checked, buffer + 2, 2, &got);
+    const int failedStatus = FilePersistenceElement::readBytesChecked(checked, buffer, 1);
+    const int lineStatus = FilePersistenceElement::readAsciiLineChecked(lines, &line);
+    const int skipStatus = FilePersistenceElement::skipBytes(skipped, 2);
+
+    // Assert
+    EXPECT_EQ(0x41, buffer[0]);
+    EXPECT_EQ(0x41, buffer[1]);
+    EXPECT_EQ(PERSISTENCE_OK, readStatus);
+    EXPECT_EQ(2, got);
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, failedStatus);
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, lineStatus);
+    EXPECT_STREQ("before", line.c_str());
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, skipStatus);
+    EXPECT_NO_THROW(FilePersistenceElement::writeBytes(os, buffer, 4));
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, FilePersistenceElement::writeBytesChecked(os, buffer, 4));
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, FilePersistenceElement::flushChecked(os));
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, FilePersistenceElement::closeChecked(os));
+}
+
+TEST(FilePersistenceElementTest, given_aReadThatFailsInTheMiddle_when_readingBytes_then_fillsTheRestWithZeros)
+{
+    // 1. Arrange
+    FailingInputStream is(1);
+    unsigned char buffer[3] = {9, 9, 9};
+
+    // Action
+    FilePersistenceElement::readBytes(is, buffer, 3);
+
+    // Assert
+    EXPECT_EQ(0x41, buffer[0]);
+    EXPECT_EQ(0, buffer[1]);
+    EXPECT_EQ(0, buffer[2]);
+}
+
+TEST(FilePersistenceElementTest, given_noPlaceForTheResult_when_readingChecked_then_rejectsWithoutReading)
+{
+    // 1. Arrange
+    const unsigned char data[] = {1, 2, 3, 4};
+    java::ByteArrayInputStream is(data, 4);
+    java::ByteArrayOutputStream os;
+
+    // Action
+    const int statuses[] = {
+        FilePersistenceElement::readInt8(is, nullptr),
+        FilePersistenceElement::readUnsignedInt8(is, nullptr),
+        FilePersistenceElement::readInt16LE(is, nullptr),
+        FilePersistenceElement::readInt16BE(is, nullptr),
+        FilePersistenceElement::readUnsignedInt16LE(is, nullptr),
+        FilePersistenceElement::readUnsignedInt16BE(is, nullptr),
+        FilePersistenceElement::readInt32LE(is, nullptr),
+        FilePersistenceElement::readInt32BE(is, nullptr),
+        FilePersistenceElement::readUnsignedInt32LE(is, nullptr),
+        FilePersistenceElement::readUnsignedInt32BE(is, nullptr),
+        FilePersistenceElement::readAsciiLineChecked(is, nullptr),
+        FilePersistenceElement::tell(is, nullptr),
+        FilePersistenceElement::length(is, nullptr),
+        FilePersistenceElement::tellOutput(os, nullptr),
+        FilePersistenceElement::skipBytes(is, -1),
+        FilePersistenceElement::seekOutput(os, -1)};
+
+    // Assert
+    for ( size_t i = 0; i < sizeof(statuses) / sizeof(statuses[0]); i++ ) {
+        EXPECT_EQ(PERSISTENCE_INVALID_ARGUMENT, statuses[i]) << "call " << i;
+    }
+    EXPECT_EQ(1, is.read());
+}
+
+TEST(FilePersistenceElementTest, given_streamsWithoutPositions_when_seeking_then_onlySkipForward)
+{
+    // 1. Arrange
+    SequentialInputStream is(5, true);
+    FailingOutputStream os;
+    java::ByteArrayInputStream bytes(reinterpret_cast<const unsigned char *>("abc"), 3);
+    long where = -1;
+
+    // Action
+    const int seekStatus = FilePersistenceElement::seek(is, 1);
+    const int tellStatus = FilePersistenceElement::tell(is, &where);
+    const int lengthStatus = FilePersistenceElement::length(is, &where);
+    const int skipStatus = FilePersistenceElement::skipBytes(is, 3);
+    const int next = is.read();
+    const int endStatus = FilePersistenceElement::skipBytes(is, 3);
+
+    // Assert
+    EXPECT_EQ(PERSISTENCE_NOT_SEEKABLE, seekStatus);
+    EXPECT_EQ(PERSISTENCE_NOT_SEEKABLE, tellStatus);
+    EXPECT_EQ(PERSISTENCE_NOT_SEEKABLE, lengthStatus);
+    EXPECT_EQ(PERSISTENCE_OK, skipStatus);
+    EXPECT_EQ(3, next);
+    EXPECT_EQ(PERSISTENCE_END_OF_STREAM, endStatus);
+    EXPECT_EQ(PERSISTENCE_NOT_SEEKABLE, FilePersistenceElement::tellOutput(os, &where));
+    EXPECT_EQ(-1, where);
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, FilePersistenceElement::seek(bytes, 4));
+    EXPECT_EQ('a', bytes.read());
+}
+
+TEST(FilePersistenceElementTest, given_streamsOfFilesThatAreNotOpen_when_seeking_then_areErrors)
+{
+    // 1. Arrange
+    java::FileInputStream is("/nonexistent/vitral/file");
+    java::FileOutputStream os("/nonexistent/vitral/file");
+    long where = -1;
+
+    // Action / Assert
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, FilePersistenceElement::seek(is, 0));
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, FilePersistenceElement::tell(is, &where));
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, FilePersistenceElement::length(is, &where));
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, FilePersistenceElement::skipBytes(is, 1));
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, FilePersistenceElement::seekOutput(os, 0));
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, FilePersistenceElement::tellOutput(os, &where));
+    EXPECT_EQ(-1, where);
+}
+
+// A file that is a pipe is open, but it has neither positions nor length
+
+TEST(FilePersistenceElementTest, given_aPipe_when_seeking_then_isAnError)
+{
+    // 1. Arrange
+    int ends[2];
+    ASSERT_EQ(0, pipe(ends));
+    char readName[64];
+    char writeName[64];
+    std::snprintf(readName, sizeof(readName), "/dev/fd/%d", ends[0]);
+    std::snprintf(writeName, sizeof(writeName), "/dev/fd/%d", ends[1]);
+    java::FileInputStream is(readName);
+    java::FileOutputStream os(writeName);
+    if ( !is.getFD().valid() || !os.getFD().valid() ) {
+        close(ends[0]);
+        close(ends[1]);
+        GTEST_SKIP() << "/dev/fd is not available";
+    }
+    long where = -1;
+    FilePersistenceElement output(&os);
+
+    // Action
+    const int seekStatus = FilePersistenceElement::seek(is, 1);
+    const int tellStatus = FilePersistenceElement::tell(is, &where);
+    const int lengthStatus = FilePersistenceElement::length(is, &where);
+    const int seekOutputStatus = FilePersistenceElement::seekOutput(os, 1);
+    const int tellOutputStatus = FilePersistenceElement::tellOutput(os, &where);
+    const int outputLengthStatus = output.length(&where);
+    close(ends[0]);
+    close(ends[1]);
+
+    // Assert
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, seekStatus);
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, tellStatus);
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, lengthStatus);
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, seekOutputStatus);
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, tellOutputStatus);
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, outputLengthStatus);
+    EXPECT_EQ(-1, where);
+}
+
+TEST(FilePersistenceElementTest, given_noPlaceForTheResult_when_readingTheElement_then_rejectsWithoutReading)
+{
+    // 1. Arrange
+    const unsigned char data[] = {7, 2, 3, 4};
+    FilePersistenceElement *element = FilePersistenceElement::ofBytes(data, 4);
+    unsigned char buffer[2] = {0, 0};
+    java::String text;
+    const unsigned char separator[] = {','};
+    long position = -1;
+
+    // Action
+    const int statuses[] = {
+        element->readInt8(nullptr), element->readUInt8(nullptr),
+        element->readInt16LE(nullptr), element->readInt16BE(nullptr),
+        element->readUInt16LE(nullptr), element->readUInt16BE(nullptr),
+        element->readInt32LE(nullptr), element->readInt32BE(nullptr),
+        element->readUInt32LE(nullptr), element->readUInt32BE(nullptr),
+        element->readInt64LE(nullptr), element->readInt64BE(nullptr),
+        element->readFloat32LE(nullptr), element->readFloat32BE(nullptr),
+        element->readFloat64LE(nullptr), element->readFloat64BE(nullptr),
+        element->readBoolean(nullptr),
+        element->readBytes(nullptr, 0, 1), element->readBytes(buffer, -1, 1), element->readBytes(buffer, 0, -1),
+        element->readFixedSizeAsciiString(2, nullptr), element->readFixedSizeAsciiString(-1, &text),
+        element->readAsciiString(nullptr), element->readAsciiToken(nullptr, 1, &text),
+        element->readAsciiToken(separator, -1, &text),
+        element->writeBytes(nullptr, 0, 1), element->writeBytes(buffer, -1, 1), element->writeBytes(buffer, 0, -1),
+        element->position(nullptr), element->length(nullptr), element->seek(-1), element->skip(-1)};
+    element->position(&position);
+    delete element;
+
+    // Assert
+    for ( size_t i = 0; i < sizeof(statuses) / sizeof(statuses[0]); i++ ) {
+        EXPECT_EQ(PERSISTENCE_INVALID_ARGUMENT, statuses[i]) << "call " << i;
+    }
+    EXPECT_EQ(0, position);
+}
+
+TEST(FilePersistenceElementTest, given_anElementOfOneDirection_when_usingTheOther_then_isAnError)
+{
+    // 1. Arrange
+    const unsigned char data[] = {1, 2, 3, 4};
+    FilePersistenceElement *input = FilePersistenceElement::ofBytes(data, 4);
+    java::ByteArrayOutputStream bytes;
+    FilePersistenceElement output(&bytes);
+    PersistenceElementFiles none;
+    java::String text;
+    int value = 5;
+    long size = 0;
+
+    // Action
+    const int writeStatus = input->writeInt32LE(1);
+    const int readStatus = output.readInt8(&value);
+    const int skipStatus = output.skip(1);
+    const int tokenStatus = output.readAsciiString(&text);
+    const int flushInputStatus = input->flush();
+    const int flushOutputStatus = output.flush();
+    const int seekStatus = none.seek(0);
+    const int lengthStatus = none.length(&size);
+    delete input;
+
+    // Assert
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, writeStatus);
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, readStatus);
+    EXPECT_EQ(5, value);
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, skipStatus);
+    EXPECT_EQ(PERSISTENCE_END_OF_STREAM, tokenStatus);
+    EXPECT_EQ(PERSISTENCE_OK, flushInputStatus);
+    EXPECT_EQ(PERSISTENCE_OK, flushOutputStatus);
+    EXPECT_EQ(PERSISTENCE_IO_ERROR, seekStatus);
+    EXPECT_EQ(PERSISTENCE_OK, lengthStatus);
+    EXPECT_EQ(-1, size);
+    EXPECT_FALSE(none.isSeekable());
+}
+
+TEST(FilePersistenceElementTest, given_aFileForWriting_when_goingBack_then_overwritesAndKeepsItsLength)
+{
+    // 1. Arrange
+    TemporaryFile file;
+    FilePersistenceElement *output = FilePersistenceElement::open(file.name(), FilePersistenceElement::OPEN_WRITE);
+    ASSERT_NE(nullptr, output);
+    long size = -1;
+    int value = 0;
+
+    // Action
+    output->writeInt32BE(1);
+    output->writeInt32BE(2);
+    const int seekStatus = output->seek(0);
+    output->writeInt32BE(-3);
+    const int lengthStatus = output->length(&size);
+    const bool seekable = output->isSeekable();
+    const int closeStatus = output->close();
+    delete output;
+    FilePersistenceElement *input = FilePersistenceElement::open(file.name(), FilePersistenceElement::OPEN_READ);
+    ASSERT_NE(nullptr, input);
+
+    // Assert
+    EXPECT_EQ(PERSISTENCE_OK, seekStatus);
+    EXPECT_EQ(PERSISTENCE_OK, lengthStatus);
+    EXPECT_EQ(8, size);
+    EXPECT_TRUE(seekable);
+    EXPECT_EQ(PERSISTENCE_OK, closeStatus);
+    EXPECT_EQ(PERSISTENCE_OK, input->readInt32BE(&value));
+    EXPECT_EQ(-3, value);
+    EXPECT_EQ(PERSISTENCE_OK, input->readInt32BE(&value));
+    EXPECT_EQ(2, value);
+    delete input;
+}
+
+TEST(FilePersistenceElementTest, given_filesThatCanNotBeOpened_when_opening_then_givesNoElement)
+{
+    // 1. Arrange
+    const char *missing = "/nonexistent/vitral/file";
+
+    // Action / Assert
+    EXPECT_EQ(nullptr, FilePersistenceElement::open(nullptr, FilePersistenceElement::OPEN_READ));
+    EXPECT_EQ(nullptr, FilePersistenceElement::open(missing, FilePersistenceElement::OPEN_READ));
+    EXPECT_EQ(nullptr, FilePersistenceElement::open(missing, FilePersistenceElement::OPEN_WRITE));
+}
+
+TEST(FilePersistenceElementTest, given_aStreamWhoseSkipDoesNotAdvance_when_skipping_then_readsTheBytes)
+{
+    // 1. Arrange
+    SequentialInputStream stream(5, false);
+    FilePersistenceElement element(&stream);
+    int value = -1;
+    long position = -1;
+
+    // Action
+    const int skipStatus = element.skip(3);
+    element.readUInt8(&value);
+    const int endStatus = element.skip(4);
+    element.position(&position);
+
+    // Assert
+    EXPECT_EQ(PERSISTENCE_OK, skipStatus);
+    EXPECT_EQ(3, value);
+    EXPECT_EQ(PERSISTENCE_END_OF_STREAM, endStatus);
+    EXPECT_EQ(5, position);
+}
+
+TEST(FilePersistenceElementTest, given_theLibraryPathOfTheSystem_when_verifyingLibraries_then_usesItWithoutTheOneOfJava)
+{
+    // 1. Arrange
+    TemporaryDirectory temporary;
+    ASSERT_NE('\0', temporary.name()[0]);
+#if defined(__APPLE__)
+    const std::string file = temporary.child("libvsystem.dylib");
+#else
+    const std::string file = temporary.child("libvsystem.so");
+#endif
+    std::FILE *fd = std::fopen(file.c_str(), "w");
+    ASSERT_NE(nullptr, fd);
+    std::fclose(fd);
+    const char *javaPath = std::getenv("JAVA_LIBRARY_PATH");
+    const char *systemPath = std::getenv("LD_LIBRARY_PATH");
+    const std::string savedJavaPath = javaPath == nullptr ? "" : javaPath;
+    const std::string savedSystemPath = systemPath == nullptr ? "" : systemPath;
+    unsetenv("JAVA_LIBRARY_PATH");
+    setenv("LD_LIBRARY_PATH", temporary.name(), 1);
+
+    // Action
+    const bool present = FilePersistenceElement::verifyLibrary("vsystem");
+    const bool withoutName = FilePersistenceElement::verifyLibrary("");
+    const bool withoutText = FilePersistenceElement::verifyLibrary(nullptr);
+    if ( javaPath != nullptr ) {
+        setenv("JAVA_LIBRARY_PATH", savedJavaPath.c_str(), 1);
+    }
+    if ( systemPath == nullptr ) {
+        unsetenv("LD_LIBRARY_PATH");
+    }
+    else {
+        setenv("LD_LIBRARY_PATH", savedSystemPath.c_str(), 1);
+    }
+
+    // Assert
+    EXPECT_TRUE(present);
+    EXPECT_FALSE(withoutName);
+    EXPECT_FALSE(withoutText);
+}
+
+TEST(FilePersistenceElementTest, given_aDirectoryUnderAFile_when_checkingIt_then_isRejected)
+{
+    // 1. Arrange
+    TemporaryFile file;
+
+    // Action
+    const bool accepted = FilePersistenceElement::checkDirectory((std::string(file.name()) + "/child").c_str());
+
+    // Assert
+    EXPECT_FALSE(accepted);
+}
+
+TEST(FilePersistenceElementTest, given_aDirectoryWithoutPermissions_when_checkingIt_then_isRejected)
+{
+    // 1. Arrange
+    TemporaryDirectory temporary;
+    ASSERT_NE('\0', temporary.name()[0]);
+    const std::string locked = temporary.child("locked");
+    ASSERT_TRUE(FilePersistenceElement::checkDirectory(locked.c_str()));
+    chmod(locked.c_str(), 0500);
+    if ( access(locked.c_str(), W_OK) == 0 ) {
+        GTEST_SKIP() << "this user can write in every directory";
+    }
+
+    // Action
+    const bool accepted = FilePersistenceElement::checkDirectory(locked.c_str());
+    chmod(locked.c_str(), 0700);
+
+    // Assert
+    EXPECT_FALSE(accepted);
+}
+
+TEST(FilePersistenceElementTest, given_aFileWithoutName_when_extractingItsExtension_then_isEmpty)
+{
+    // 1. Arrange
+    const java::File file("");
+
+    // Action
+    const std::string extension = taken(PersistenceElementFiles::extractExtensionFromFile(file));
+
+    // Assert
+    EXPECT_EQ("", extension);
 }

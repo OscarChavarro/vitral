@@ -147,6 +147,15 @@ void click(InstrumentViewController &controller, const PianoRollBox &box)
     controller.processMouseReleasedEvent(mouseIn(box));
 }
 
+/**
+What the view says of what is under the pointer in the box
+*/
+java::String describeAt(FmInstrumentView &view, InstrumentViewController &controller, const PianoRollBox &box)
+{
+    controller.processMouseMovedEvent(mouseIn(box));
+    return view.describe();
+}
+
 } // namespace
 
 TEST(FmInstrumentViewTest, FindsTheKeysOfThePiano)
@@ -372,4 +381,139 @@ TEST(FmInstrumentViewTest, PaintsInsideTheSurface)
             }
         }
     }
+}
+
+TEST(FmInstrumentViewTest, DescribesWhatIsUnderThePointer)
+{
+    // Arrange
+    const FmInstrumentBank bank = bankOf();
+    FmInstrumentView view(bank, "GENMIDI");
+    view.reshape(900.0, 700.0);
+    InstrumentViewController controller(view, nullptr);
+    const java::String help = view.describe();
+
+    // Action and assert: the list, the piano and the wave
+    EXPECT_STREQ("Play with the pointer, or with the keys Z to M and Q to P; the arrows change octave and instrument",
+                 help.c_str());
+    EXPECT_TRUE(controller.processMouseMovedEvent(mouseIn(view.getRowBox(3))));
+    EXPECT_STREQ("3  program 3", view.describe().c_str());
+    EXPECT_FALSE(controller.processMouseMovedEvent(mouseIn(view.getRowBox(3))));
+    EXPECT_STREQ("C4, key 60", describeAt(view, controller, view.getKeyboard().getKeyBox(60)).c_str());
+    view.setWaveRate(20480);
+    EXPECT_STREQ("The wave that is heard, 100 ms of it", describeAt(view, controller, view.getSoundBox()).c_str());
+
+    // The diagram, with the bytes of the registers
+    EXPECT_STREQ("Carrier, attack, decay 0xF0: attack 15, decay 0",
+                 describeAt(view, controller,
+                            view.getFieldBox(FmInstrumentSection::CARRIER, FmInstrumentPart::ATTACK_DECAY)).c_str());
+    EXPECT_STREQ("Modulator: its wave, and its envelope with the key pressed for a second",
+                 describeAt(view, controller, view.getWaveBox(FmInstrumentSection::MODULATOR)).c_str());
+    EXPECT_STREQ("0x06: the modulator moves the carrier, feedback 3",
+                 describeAt(view, controller, view.getFeedbackBox()).c_str());
+    EXPECT_STREQ("The semitones from the key of the note to the one that sounds",
+                 describeAt(view, controller, view.getKeyOffsetBox()).c_str());
+    EXPECT_STREQ("The carrier, with its phase moved by the modulator",
+                 describeAt(view, controller, view.getWaveBox(FmInstrumentSection::VOICE)).c_str());
+    controller.processMouseMovedEvent(mouseAt(view.getDiagramBox().getX() + 1.0, view.getDiagramBox().getY() + 1.0));
+    EXPECT_STREQ(help.c_str(), view.describe().c_str());
+
+    // The keys of the percussion
+    view.select(130, FmInstrumentPart::ofInstrument());
+    EXPECT_STREQ("Each key of the piano plays an instrument of the percussion", view.describe().c_str());
+    EXPECT_STREQ("38  percussion 3", describeAt(view, controller, view.getKeyboard().getKeyBox(38)).c_str());
+    EXPECT_STREQ("key 100, without an instrument",
+                 describeAt(view, controller, view.getKeyboard().getKeyBox(100)).c_str());
+}
+
+TEST(FmInstrumentViewTest, TheButtonsChangeTheKindTheInstrumentAndTheOctave)
+{
+    // Arrange
+    const FmInstrumentBank bank = bankOf();
+    FmInstrumentView view(bank, "GENMIDI");
+    view.reshape(900.0, 700.0);
+    InstrumentViewController controller(view, nullptr);
+    LastPicked picked;
+    controller.setListener(&picked);
+
+    // Action and assert: the neighbors, until the first one
+    click(controller, view.getButtonBox(InstrumentViewPartKind::NEXT));
+    EXPECT_EQ(1, picked.instrument);
+    click(controller, view.getButtonBox(InstrumentViewPartKind::PREVIOUS));
+    EXPECT_EQ(0, picked.instrument);
+    picked.instrument = -1;
+    click(controller, view.getButtonBox(InstrumentViewPartKind::PREVIOUS));
+    click(controller, view.getButtonBox(InstrumentViewPartKind::PROGRAMS));
+    EXPECT_EQ(-1, picked.instrument);
+
+    // The kinds
+    click(controller, view.getButtonBox(InstrumentViewPartKind::PERCUSSIONS));
+    EXPECT_EQ(128, picked.instrument);
+    picked.instrument = -1;
+    click(controller, view.getButtonBox(InstrumentViewPartKind::PERCUSSIONS));
+    EXPECT_EQ(-1, picked.instrument);
+    click(controller, view.getButtonBox(InstrumentViewPartKind::PROGRAMS));
+    EXPECT_EQ(0, picked.instrument);
+    EXPECT_FALSE(view.isPercussion());
+    view.select(500, FmInstrumentPart::ofInstrument());
+    EXPECT_EQ(0, view.getInstrumentIndex());
+
+    // The octaves
+    const int octave = view.getTypingOctave();
+    click(controller, view.getButtonBox(InstrumentViewPartKind::OCTAVE_UP));
+    EXPECT_EQ(octave + 12, view.getTypingOctave());
+    click(controller, view.getButtonBox(InstrumentViewPartKind::OCTAVE_DOWN));
+    EXPECT_EQ(octave, view.getTypingOctave());
+    EXPECT_TRUE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_LEFT)));
+    EXPECT_EQ(octave - 12, view.getTypingOctave());
+}
+
+TEST(FmInstrumentViewTest, OnlyAClickOnTheSamePartChooses)
+{
+    // Arrange
+    const FmInstrumentBank bank = bankOf();
+    FmInstrumentView view(bank, "GENMIDI");
+    view.reshape(900.0, 700.0);
+    ListeningEngine engine;
+    InstrumentViewController controller(view, &engine);
+    LastPicked picked;
+    controller.setListener(&picked);
+    MouseEvent right = mouseIn(view.getRowBox(3));
+    right.setButton(MouseEvent::BUTTON3);
+
+    // Action and assert: another button, and a release out of what was pressed
+    EXPECT_FALSE(controller.processMousePressedEvent(right));
+    controller.processMousePressedEvent(mouseIn(view.getRowBox(3)));
+    EXPECT_FALSE(controller.processMouseDraggedEvent(mouseIn(view.getRowBox(4))));
+    EXPECT_FALSE(controller.processMouseReleasedEvent(mouseIn(view.getRowBox(4))));
+    EXPECT_EQ(-1, picked.instrument);
+
+    // A drag in the same key plays it once
+    controller.processMousePressedEvent(mouseIn(view.getKeyboard().getKeyBox(60)));
+    EXPECT_FALSE(controller.processMouseDraggedEvent(mouseIn(view.getKeyboard().getKeyBox(60))));
+    EXPECT_EQ(2, engine.heard.size());
+
+    // The keys that do not play
+    EXPECT_FALSE(controller.processKeyPressedEvent(keyOf(KeyEvent::KEY_ESC)));
+    EXPECT_FALSE(controller.processKeyReleasedEvent(keyOf(KeyEvent::KEY_z)));
+    controller.dispose();
+    EXPECT_STREQ("stop", engine.heard.get(engine.heard.size() - 1).c_str());
+}
+
+TEST(FmInstrumentViewTest, TheThumbOfTheListFollowsThePointer)
+{
+    // Arrange
+    const FmInstrumentBank bank = bankOf();
+    FmInstrumentView view(bank, "GENMIDI");
+    view.reshape(900.0, 700.0);
+    InstrumentViewController controller(view, nullptr);
+    const PianoRollBox thumb = view.getListThumbBox();
+    const double x = thumb.getX() + 2.0;
+
+    // Action and assert: a press in the thumb does not move the list
+    controller.processMousePressedEvent(mouseAt(x, thumb.getY() + 3.0));
+    EXPECT_EQ(0, view.getFirstRow());
+    EXPECT_TRUE(controller.processMouseDraggedEvent(mouseAt(x, 690.0)));
+    EXPECT_EQ(128 - 17, view.getFirstRow());
+    controller.processMouseDraggedEvent(mouseAt(x, 0.0));
+    EXPECT_EQ(0, view.getFirstRow());
 }

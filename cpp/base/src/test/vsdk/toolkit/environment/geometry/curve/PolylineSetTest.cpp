@@ -1,5 +1,6 @@
 #include <cmath>
 #include <gtest/gtest.h>
+#include "java/lang/Double.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/curve/PolylineSet.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
@@ -200,4 +201,71 @@ TEST(PolylineSetTest, FacesWithAreaStillNeedAPlaneWhenFacesWithoutAreaAreAccepte
     EXPECT_FALSE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(bent, false));
     delete solid;
     delete bent;
+}
+
+TEST(PolylineSetTest, given_aHit_when_askingItsExtraInformation_then_itIsTheSame) {
+    // 1. Arrange
+    const PolylineSet lines = sample(0.1);
+    const Ray ray = Ray::fromAffine(Vector3Dd(1, 0.05, 3), Vector3Dd(0, 0, -1));
+    RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
+    RayHit extra(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
+    RayBoundary boundary;
+    ASSERT_EQ(RayFirstHitStatus::Hit, lines.queryFirstHit(ray, RayCrossingQuery(0, 100), &hit, &boundary));
+
+    // Action
+    lines.doExtraInformation(ray, boundary.t, &extra);
+
+    // Assert
+    EXPECT_NEAR(0, hit.point.subtract(extra.point).length(), TOLERANCE);
+    EXPECT_NEAR(0, hit.normal.subtract(extra.normal).length(), TOLERANCE);
+    // On the cylinder of radius 0.1 around the x axis
+    EXPECT_NEAR(0.1, Vector3Dd(0, hit.point.y(), hit.point.z()).length(), TOLERANCE);
+}
+
+TEST(PolylineSetTest, given_polylines_when_copied_then_theCopyIsTheSameSet) {
+    // 1. Arrange
+    static const double EXPECTED[6] = {-0.5, -0.5, -0.5, 9.5, 9.5, 9.5};
+    const PolylineSet lines = sample(0.5);
+
+    // Action
+    Geometry* geometry = lines.copyGeometry();
+
+    // Assert
+    const PolylineSet* copy = dynamic_cast<const PolylineSet*>(geometry);
+    ASSERT_NE(nullptr, copy);
+    EXPECT_NE(&lines, copy);
+    EXPECT_TRUE(copy->isValid());
+    EXPECT_EQ(lines.getSegmentCount(), copy->getSegmentCount());
+    double* minMax = copy->getMinMax();
+    for ( int i = 0; i < 6; i++ ) {
+        EXPECT_NEAR(EXPECTED[i], minMax[i], TOLERANCE) << i;
+    }
+    delete[] minMax;
+    delete geometry;
+}
+
+TEST(PolylineSetTest, given_anEmptyLineOrAPointAtInfinity_when_created_then_itIsNotValid) {
+    // 1. Arrange
+    const int indexes[2] = {0, 1};
+    java::ArrayList<Vector3Dd> points;
+    points.add(Vector3Dd(0, 0, 0));
+    points.add(Vector3Dd(1, 0, 0));
+    java::ArrayList<Vector3Dd> infinitePoints;
+    infinitePoints.add(Vector3Dd(0, 0, 0));
+    infinitePoints.add(Vector3Dd(java::Double::POSITIVE_INFINITY, 0, 0));
+    java::ArrayList<java::ArrayList<int> > polylines;
+    polylines.add(line(indexes, 2));
+    java::ArrayList<java::ArrayList<int> > withEmptyLine;
+    withEmptyLine.add(line(indexes, 2));
+    withEmptyLine.add(line(indexes, 0));
+
+    // Action
+    const PolylineSet valid(points, polylines, java::ArrayList<ColorRgb>(), true, 0.1);
+    const PolylineSet emptyLine(points, withEmptyLine, java::ArrayList<ColorRgb>(), true, 0.1);
+    const PolylineSet infinite(infinitePoints, polylines, java::ArrayList<ColorRgb>(), true, 0.1);
+
+    // Assert
+    EXPECT_TRUE(valid.isValid());
+    EXPECT_FALSE(emptyLine.isValid());
+    EXPECT_FALSE(infinite.isValid());
 }

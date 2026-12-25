@@ -51,4 +51,97 @@ class DitheringTest {
         assertFalse(convertSucceeded);
         assertFalse(optimizePaletteSucceeded);
     }
+
+    /** A palette of the two extremes: black and white, with 6 bits by channel. */
+    private static Dithering.Palette blackAndWhite() {
+        Dithering.Palette palette = new Dithering.Palette();
+        palette.count = 2;
+        for (int c = 0; c < 3; c++) {
+            palette.rgb[c] = 0;
+            palette.rgb[3 + c] = 63;
+        }
+        return palette;
+    }
+
+    @Test
+    void given_imageOfFewColors_when_paletteOptimized_then_theyAreKeptWithoutErrors() {
+        // 1. Arrange: four colors that survive the reduction to 5 bits
+        int[][] colors = {{0, 0, 0}, {255, 0, 0}, {0, 255, 0}, {255, 255, 255}};
+        byte[] rgb = new byte[8 * 8 * 3];
+        for (int i = 0; i < 64; i++) {
+            for (int c = 0; c < 3; c++) {
+                rgb[3 * i + c] = (byte)colors[(i + i / 8) % 4][c];
+            }
+        }
+        Dithering.Palette palette = new Dithering.Palette();
+        byte[] indices = new byte[64];
+
+        // Action
+        assertTrue(Dithering.optimizePalette(rgb, 8, 8, 8, palette));
+
+        // Assert
+        assertEquals(8, palette.count);
+        Dithering.Method[] exact = {Dithering.Method.Nearest, Dithering.Method.FloydSteinberg};
+        for (Dithering.Method method : exact) {
+            assertTrue(Dithering.convert(method, rgb, 8, 8, palette, indices));
+            for (int i = 0; i < 64; i++) {
+                for (int c = 0; c < 3; c++) {
+                    assertEquals((rgb[3 * i + c] & 255) == 255 ? 63 : 0, palette.rgb[3 * (indices[i] & 255) + c]);
+                }
+            }
+        }
+    }
+
+    @Test
+    void given_flatGray_when_dithered_then_theMeanIsKeptAndNearestLosesIt() {
+        // 1. Arrange: a quarter of the way from black to white
+        byte[] rgb = new byte[32 * 32 * 3];
+        java.util.Arrays.fill(rgb, (byte)64);
+        byte[] indices = new byte[32 * 32];
+        Dithering.Palette palette = blackAndWhite();
+        int[] whites = new int[3];
+
+        // Action
+        for (Dithering.Method method : Dithering.Method.values()) {
+            assertTrue(Dithering.convert(method, rgb, 32, 32, palette, indices));
+            for (byte index : indices) {
+                whites[method.ordinal()] += index;
+            }
+        }
+
+        // Assert: 257 = 1024 * 64 / 255 pixels must be white
+        assertEquals(0, whites[0]);
+        assertEquals(257.0, whites[1], 16);
+        assertEquals(257.0, whites[2], 16);
+    }
+
+    @Test
+    void given_flatGray_when_convertedToRgb565_then_eachBlockOf8x8KeepsItsMean() {
+        // 1. Arrange
+        byte[] rgb = new byte[8 * 8 * 3];
+        java.util.Arrays.fill(rgb, (byte)100);
+        byte[] extremes = new byte[8 * 8 * 3];
+        for (int i = 0; i < extremes.length; i++) {
+            extremes[i] = (byte)(i % 2 == 0 ? 0 : 255);
+        }
+        byte[] original = extremes.clone();
+
+        // Action
+        Dithering.orderedRgb565(rgb, 8, 8);
+        Dithering.orderedRgb565(extremes, 8, 8);
+
+        // Assert
+        for (int c = 0; c < 3; c++) {
+            int levels = c == 1 ? 63 : 31;
+            double sum = 0;
+            for (int i = 0; i < 64; i++) {
+                int value = rgb[3 * i + c] & 255;
+                sum += value;
+                // Only the two levels around the value are used
+                assertTrue(Math.abs(value - 100) <= 255 / levels + 1);
+            }
+            assertEquals(100.0, sum / 64, 1.0);
+        }
+        assertArrayEquals(original, extremes);
+    }
 }

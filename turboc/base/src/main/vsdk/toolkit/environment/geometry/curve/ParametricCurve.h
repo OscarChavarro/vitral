@@ -75,6 +75,7 @@ private:
     ArrayList<int> types;
     int approximationSteps;
 
+    BOOLEAN shouldSkipConsecutivePoint(const ArrayList<Vector3Dd>& point, int type) const;
     BOOLEAN evaluateLinear(int nseg, double t, Vector3Dd& outPoint) const;
     BOOLEAN evaluateQuadratic(int nseg, double t, Vector3Dd& outPoint) const;
     BOOLEAN evaluateHermite(int nseg, double t, Vector3Dd& outPoint) const;

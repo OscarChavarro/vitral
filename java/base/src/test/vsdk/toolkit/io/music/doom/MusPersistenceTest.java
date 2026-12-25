@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import vsdk.toolkit.media.music.MidiTrack;
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectGt;
 import static vsdk.toolkit.GTestAssertions.expectNe;
+import static vsdk.toolkit.GTestAssertions.expectThrow;
 
 /**
 The tests of MusPersistence, with their helpers.
@@ -248,5 +250,91 @@ class MusPersistenceTest
         // Assert
         expectGt(music, 0);
         expectEq(music, converted);
+    }
+
+    @Test
+    void convertsTheControllersAndTheWheel() throws IOException
+    {
+        // Arrange: the wheel at its center, all the sounds off (10), the controllers reset (14), the volume (3) with
+        // 8 bits and the program (0)
+        final int[] events = { 0x20, 128, 0x30, 10, 0x30, 14, 0x40, 3, 200, 0x40, 0, 25, 0x60 };
+
+        // Action
+        MidiSequence sequence = read(new MusPersistence(), musOf(events, events.length));
+
+        // Assert: after all the notes off of the first use of the channel; the controllers 120, 121 and 7 of MIDI
+        expectNe(null, sequence);
+        final int[] expected = { 0x00, 0xB0, 0x7B, 0x00, 0x00, 0xE0, 0x00, 0x40, 0x00, 0xB0, 0x78, 0x00,
+                                 0x00, 0xB0, 0x79, 0x00, 0x00, 0xB0, 0x07, 0x7F, 0x00, 0xC0, 25,
+                                 0x00, 0xFF, 0x2F, 0x00 };
+        expectTrack(sequence, expected, expected.length);
+    }
+
+    @Test
+    void rejectsWrongControllersAndEventsCutAtTheEnd() throws IOException
+    {
+        // Arrange: system controllers out of 10 to 14, a controller with a value over 9, then a velocity, a delay, its
+        // second byte and the value of a controller that are missing
+        final int[][] scores = { { 0x30, 9, 0x60 }, { 0x30, 15, 0x60 }, { 0x40, 10, 0 }, { 0x10, 0x80 | 60 },
+                                 { 0x90, 60 }, { 0x90, 60, 0x81 }, { 0x40, 3 } };
+        MusPersistence reader = new MusPersistence();
+
+        for ( int i = 0; i < scores.length; i++ ) {
+            // Action
+            MidiSequence sequence = read(reader, musOf(scores[i], scores[i].length));
+
+            // Assert
+            expectEq(null, sequence, "score " + i);
+        }
+    }
+
+    /**
+    Reads the lump from its first size bytes, checking that every label that starts ends too
+    @return true if the reader reports that the lump ends before its length
+    */
+    private static boolean isCutReported(byte[] data, int size) throws IOException
+    {
+        final int[] labels = new int[2];
+        final MonitoredPersistenceElement in = new MonitoredPersistenceElement(
+            FilePersistenceElement.ofBytes(Arrays.copyOf(data, size)), e -> {
+                labels[0] += e.operation() == PersistenceOperation.LABEL_START ? 1 : 0;
+                labels[1] += e.operation() == PersistenceOperation.LABEL_END ? 1 : 0;
+            });
+        boolean reported = false;
+        try {
+            expectNe(null, new MusPersistence().importMus(in, data.length));
+        }
+        catch ( IOException e ) {
+            reported = true;
+        }
+        expectGt(labels[0], 0, "size " + size);
+        expectEq(labels[0], labels[1], "size " + size);
+        return reported;
+    }
+
+    @Test
+    void aLumpThatEndsBeforeItsLengthIsReported() throws IOException
+    {
+        // Arrange: 2 instruments and a key with its velocity and a delay of two bytes
+        final byte[] data = { 'M', 'U', 'S', 0x1A, 6, 0, 20, 0, 1, 0, 0, 0, 2, 0, 0, 0, 30, 0, (byte)135, 0,
+                              (byte)0x90, (byte)(0x80 | 60), 100, (byte)0x81, 0x00, 0x60 };
+
+        for ( int size = 1; size <= data.length; size++ ) {
+            // Action
+            final boolean reported = isCutReported(data, size);
+
+            // Assert
+            expectEq(size < data.length, reported, "size " + size);
+        }
+    }
+
+    @Test
+    void aNegativeLengthIsReported()
+    {
+        // Arrange
+        final FilePersistenceElement in = FilePersistenceElement.ofBytes(new byte[] { 'M' });
+
+        // Action and assert
+        expectThrow(IOException.class, () -> new MusPersistence().importMus(in, -1));
     }
 }

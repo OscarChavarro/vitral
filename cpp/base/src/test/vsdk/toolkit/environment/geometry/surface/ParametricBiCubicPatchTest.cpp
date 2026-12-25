@@ -1,4 +1,6 @@
 #include <cmath>
+#include <cstdio>
+#include <string>
 #include <gtest/gtest.h>
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
@@ -6,6 +8,7 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatch.h"
+#include "vsdk/toolkit/environment/geometry/surface/QuadMesh.h"
 
 /*
 Exercises the ray intersection of bicubic patches. C++ counterpart of the
@@ -225,4 +228,162 @@ TEST(ParametricBiCubicPatchTest, MinMaxOfFergusonPatchContainsTheSampledSurface)
     }
     delete[] minMax;
     delete contour;
+}
+
+TEST(ParametricBiCubicPatchTest, given_planarBilinearBezierMesh_when_evaluated_then_matchesTheTypeScriptPort) {
+    // 1. Arrange
+    ParametricBiCubicPatch patch;
+    buildPlanarBezierPatch(patch);
+
+    // Action
+    const Vector3Dd position = evaluate(patch, 0.5, 0.5);
+    const Vector3Dd tangent = patch.evaluateTangent(0.5, 0.5);
+    const Vector3Dd binormal = patch.evaluateBinormal(0.5, 0.5);
+    const Vector3Dd normal = patch.evaluateNormal(0.5, 0.5);
+
+    // Assert
+    EXPECT_NEAR(0.5, position.x(), EPS);
+    EXPECT_NEAR(0.5, position.y(), EPS);
+    EXPECT_NEAR(0.0, position.z(), EPS);
+    EXPECT_NEAR(1.0, tangent.x(), EPS);
+    EXPECT_NEAR(1.0, binormal.y(), EPS);
+    EXPECT_NEAR(1.0, normal.z(), EPS);
+}
+
+TEST(ParametricBiCubicPatchTest, given_fergusonPatch_when_evaluatedAtItsCorners_then_givesTheContourPoints) {
+    // 1. Arrange
+    // The patch created by the scene editor
+    ParametricCurve* contour = buildEditorContour();
+    ParametricBiCubicPatch patch;
+    patch.buildFergusonPatch(contour);
+
+    // Action
+    const Vector3Dd p00 = evaluate(patch, 0, 0);
+    const Vector3Dd p10 = evaluate(patch, 1, 0);
+    const Vector3Dd p11 = evaluate(patch, 1, 1);
+    const Vector3Dd p01 = evaluate(patch, 0, 1);
+
+    // Assert
+    EXPECT_LT(p00.subtract(Vector3Dd(0, 0, 0)).length(), EPS);
+    EXPECT_LT(p10.subtract(Vector3Dd(1, 0, 0)).length(), EPS);
+    EXPECT_LT(p11.subtract(Vector3Dd(1, 1, 0.4)).length(), EPS);
+    EXPECT_LT(p01.subtract(Vector3Dd(0, 1, 0)).length(), EPS);
+    delete contour;
+}
+
+TEST(ParametricBiCubicPatchTest, given_curvedPatch_when_derivativesAreEvaluated_then_matchFiniteDifferences) {
+    // 1. Arrange
+    ParametricCurve* contour = buildEditorContour();
+    ParametricBiCubicPatch patch;
+    patch.buildFergusonPatch(contour);
+    const double h = 1.0e-6;
+
+    for ( double s = 0.1; s < 1; s += 0.2 ) {
+        for ( double t = 0.1; t < 1; t += 0.2 ) {
+            // Action
+            const Vector3Dd tangent = patch.evaluateTangent(s, t);
+            const Vector3Dd binormal = patch.evaluateBinormal(s, t);
+            const Vector3Dd normal = patch.evaluateNormal(s, t);
+
+            // Assert
+            const Vector3Dd ds = evaluate(patch, s + h, t).subtract(evaluate(patch, s - h, t)).multiply(0.5/h);
+            const Vector3Dd dt = evaluate(patch, s, t + h).subtract(evaluate(patch, s, t - h)).multiply(0.5/h);
+            EXPECT_LT(tangent.subtract(ds.normalized()).length(), 1.0e-6);
+            EXPECT_LT(binormal.subtract(dt.normalized()).length(), 1.0e-6);
+            EXPECT_LT(normal.subtract(ds.crossProduct(dt).normalized()).length(), 1.0e-6);
+        }
+    }
+    delete contour;
+}
+
+TEST(ParametricBiCubicPatchTest, given_aPatch_when_exportedToQuadMesh_then_itsVerticesAreOnThePatch) {
+    // 1. Arrange
+    ParametricCurve* contour = buildEditorContour();
+    ParametricBiCubicPatch patch;
+    patch.buildFergusonPatch(contour);
+    patch.setApproximationSteps(4);
+
+    // Action
+    QuadMesh* mesh = patch.exportToQuadMesh();
+
+    // Assert
+    ASSERT_NE(nullptr, mesh);
+    const java::ArrayList<double>& positions = mesh->getVertexPositions();
+    ASSERT_EQ(3*25, positions.size());
+    EXPECT_EQ(16, mesh->getNumQuads());
+    for ( int i = 0; i <= 4; i++ ) {
+        for ( int j = 0; j <= 4; j++ ) {
+            const int k = 3*(5*i + j);
+            const Vector3Dd vertex(positions.get(k), positions.get(k+1), positions.get(k+2));
+            EXPECT_LT(vertex.subtract(evaluate(patch, i/4.0, j/4.0)).length(), EPS);
+        }
+    }
+    delete mesh;
+    delete contour;
+}
+
+TEST(ParametricBiCubicPatchTest, given_aPatchNotBuilt_when_queried_then_hasNoHitsNorControlPoints) {
+    // 1. Arrange
+    ParametricBiCubicPatch patch;
+    const Ray ray(Vector3Dd(0, 0, 1), Vector3Dd(0, 0, -1));
+    RayHit hitData;
+    Vector3Dd controlPoint;
+
+    // Action
+    Ray* hit = patch.doIntersectionFirstHit(ray);
+    const bool isHit = patch.doIntersectionFirstHit(ray, &hitData);
+    const bool hasControlPoint = patch.getBezierControlPoint(0, 0, controlPoint);
+
+    // Assert
+    EXPECT_EQ(nullptr, hit);
+    EXPECT_FALSE(isHit);
+    EXPECT_FALSE(hasControlPoint);
+}
+
+TEST(ParametricBiCubicPatchTest, given_aPatch_when_itsMatricesArePrinted_then_eachRowHasTheControlPoints) {
+    // 1. Arrange
+    ParametricBiCubicPatch patch;
+    buildPlanarBezierPatch(patch);
+
+    // Action
+    testing::internal::CaptureStdout();
+    patch.printGeometryMatrices();
+    std::fflush(stdout);
+    const std::string text = testing::internal::GetCapturedStdout();
+
+    // Assert
+    EXPECT_NE(std::string::npos, text.find(
+        "[ <0.33, 0.00, 0.00> | <0.33, 0.33, 0.00> | <0.33, 0.67, 0.00> | <0.33, 1.00, 0.00> ]\n"));
+    EXPECT_NE(std::string::npos, text.find(
+        "[ <1.00, 0.00, 0.00> | <1.00, 0.33, 0.00> | <1.00, 0.67, 0.00> | <1.00, 1.00, 0.00> ]\n"));
+}
+
+TEST(ParametricBiCubicPatchTest, given_aRay_when_onlyTheDetailIsAsked_then_itIsTheOneOfTheHit) {
+    // 1. Arrange
+    ParametricBiCubicPatch patch;
+    buildPlanarBezierPatch(patch);
+    const Ray ray(Vector3Dd(0.3, 0.6, 2), Vector3Dd(0, 0, -1));
+    const Ray missing(Vector3Dd(3, 0.6, 2), Vector3Dd(0, 0, -1));
+    RayHit detail(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
+    RayHit missingDetail(RayHit::DETAIL_POINT, false);
+    RayHit distance(RayHit::DETAIL_NONE, false);
+
+    // Action
+    patch.doExtraInformation(ray, 2, &detail);
+    patch.doExtraInformation(missing, 2, &missingDetail);
+    const bool isHit = patch.doIntersectionFirstHit(ray, &distance);
+    Ray* hit = patch.doIntersectionFirstHit(ray);
+    Ray* noHit = patch.doIntersectionFirstHit(missing);
+
+    // Assert
+    EXPECT_LT(detail.point.subtract(Vector3Dd(0.3, 0.6, 0)).length(), 1e-6);
+    EXPECT_NEAR(1, std::fabs(detail.normal.z()), 1e-6);
+    // Without a hit, the point of the ray
+    EXPECT_LT(missingDetail.point.subtract(Vector3Dd(3, 0.6, 0)).length(), EPS);
+    EXPECT_TRUE(isHit);
+    EXPECT_NEAR(2, distance.getHitDistance(), 1e-6);
+    ASSERT_NE(nullptr, hit);
+    EXPECT_NEAR(2, hit->getT(), 1e-6);
+    EXPECT_EQ(nullptr, noHit);
+    delete hit;
 }

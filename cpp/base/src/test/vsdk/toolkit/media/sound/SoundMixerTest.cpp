@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
 #include "java/lang/IllegalArgumentException.h"
+#include "java/lang/Thread.h"
+#include "java/util/concurrent/atomic/AtomicLong.h"
 #include "vsdk/toolkit/media/sound/PcmSound.h"
 #include "vsdk/toolkit/media/sound/SoundDevice.h"
 #include "vsdk/toolkit/media/sound/SoundMixer.h"
@@ -328,4 +330,25 @@ TEST_F(SoundMixerTest, givesThePeriodsAndTheVolumes)
     SoundMixer::silence(samples, 2);
     EXPECT_EQ(0, samples[1]);
     EXPECT_EQ(16383, samples[2]);
+}
+
+TEST_F(SoundMixerTest, waitsForWhoHasItsLock)
+{
+    SoundMixer mixer(quiet(2));
+    ASSERT_TRUE(mixer.open(RATE, 1024));
+    java::AtomicLong filled(0);
+    java::Runnable task([&]() {
+        short samples[2];
+        mixer.fill(samples, 1);
+        filled.set(1);
+    });
+    java::Thread device(&task);
+
+    mixer.lock();
+    device.start();
+    java::Thread::sleep(20);
+    EXPECT_EQ(0, filled.get());
+    mixer.unlock();
+    device.join();
+    EXPECT_EQ(1, filled.get());
 }

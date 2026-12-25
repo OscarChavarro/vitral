@@ -459,4 +459,43 @@ class ImagePersistenceTest
         assertThat(ImagePersistence.exportPNG_8bitIndexed(stream, withoutColors)).isFalse();
         assertThat(stream.size()).isZero();
     }
+
+    @Test
+    void given_targasCutAtAnyByte_when_importing_then_throwsImageNotRecognized() throws Exception
+    {
+        // 1. Arrange: with a text and a color map to skip, and with packets
+        byte[] plain = concatenated(targaHeader(2, 1, 2, 2, 2, 2, 24, 0), bytes(
+            'i', 'd', 9, 9, 9, 9, 9, 9,
+            3, 2, 1, 6, 5, 4,
+            9, 8, 7, 12, 11, 10));
+        byte[] packets = concatenated(targaHeader(0, 0, 10, 0, 5, 1, 32, 0x28), bytes(
+            0x82, 3, 2, 1, 128,
+            0x01, 6, 5, 4, 255, 9, 8, 7, 0));
+
+        for ( byte[] whole : new byte[][] {plain, packets} ) {
+            for ( int length = 0; length < whole.length; length++ ) {
+                File tga = file("cut.tga", Arrays.copyOf(whole, length));
+
+                // Action and assert
+                assertThatThrownBy(() -> new ImagePersistenceTarga().importRGB(tga)).as("length " + length)
+                    .isInstanceOf(ImageNotRecognizedException.class);
+                assertThatThrownBy(() -> new ImagePersistenceTarga().importRGBA(tga)).as("length " + length)
+                    .isInstanceOf(ImageNotRecognizedException.class);
+            }
+            assertThat(new ImagePersistenceTarga().importRGB(file("cut.tga", whole))).isNotNull();
+        }
+    }
+
+    @Test
+    void given_ppmsThatEndInTheirHeader_when_importing_then_throwsImageNotRecognized() throws Exception
+    {
+        for ( String text : new String[] {"", "P6\n", "P6\n2 2\n", "P6\n2 2"} ) {
+            // 1. Arrange
+            File ppm = file("header.ppm", text.getBytes(StandardCharsets.US_ASCII));
+
+            // Action and assert
+            assertThatThrownBy(() -> ImagePersistence.importRGB(ppm)).as(text)
+                .isInstanceOf(ImageNotRecognizedException.class);
+        }
+    }
 }

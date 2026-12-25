@@ -1,3 +1,4 @@
+#include <cmath>
 #include <gtest/gtest.h>
 #include "java/lang/Double.h"
 #include "java/util/ArrayList.txx"
@@ -9,6 +10,10 @@
 #include "vsdk/toolkit/environment/geometry/element/RaySolidClassification.h"
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
+#include "vsdk/toolkit/environment/geometry/volume/Prism.h"
+#include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
+#include "vsdk/toolkit/environment/geometry/volume/Tube.h"
+#include "vsdk/toolkit/environment/geometry/volume/VoxelVolume.h"
 
 TEST(BoxTest, InstancePreservesAffineParameterAndProvenance) {
     // 1. Arrange
@@ -272,4 +277,38 @@ TEST(BoxTest, ArbitraryBoundsAndParallelPolicy) {
     EXPECT_EQ(RayFirstHitStatus::Miss, status2);
     ASSERT_EQ(RayFirstHitStatus::Hit, status3);
     EXPECT_TRUE(overlap);
+}
+
+// The overloads that return a new ray; the caller deletes it
+static void expectRayOfTheHit(const Ray* hit, const Ray* miss, double t) {
+    ASSERT_NE(nullptr, hit);
+    EXPECT_NEAR(t, hit->getT(), 1e-9);
+    EXPECT_EQ(nullptr, miss);
+    delete hit;
+}
+
+TEST(BoxTest, given_aRay_when_theRayOfTheHitIsAsked_then_itHasItsDistanceOrThereIsNone) {
+    // 1. Arrange
+    const Box box(2, 2, 2);
+    const Sphere sphere(1);
+    const Tube tube(0.5, 1, 2);
+    const Prism prism(4, std::sqrt(2.0), 2);
+    VoxelVolume voxels;
+    ASSERT_TRUE(voxels.init(1, 1, 1));
+    voxels.putVoxel(0, 0, 0, (char)200);
+    const Ray ray(Vector3Dd(-5, 0, 0.5), Vector3Dd(1, 0, 0));
+    const Ray centered(Vector3Dd(-5, 0, 0), Vector3Dd(1, 0, 0));
+    const Ray beside(Vector3Dd(-5, 9, 0.5), Vector3Dd(1, 0, 0));
+
+    // Action / Assert
+    expectRayOfTheHit(box.doIntersectionFirstHit(ray), box.doIntersectionFirstHit(beside), 4);
+    expectRayOfTheHit(sphere.doIntersectionFirstHit(centered), sphere.doIntersectionFirstHit(beside), 4);
+    expectRayOfTheHit(tube.doIntersectionFirstHit(ray), tube.doIntersectionFirstHit(beside), 4);
+    expectRayOfTheHit(voxels.doIntersectionFirstHit(ray), voxels.doIntersectionFirstHit(beside), 4);
+    const Ray* prismHit = prism.doIntersectionFirstHit(ray);
+    ASSERT_NE(nullptr, prismHit);
+    EXPECT_LE(prismHit->getT(), 4 + 1e-9);
+    EXPECT_GE(prismHit->getT(), 5 - std::sqrt(2.0) - 1e-9);
+    EXPECT_EQ(nullptr, prism.doIntersectionFirstHit(beside));
+    delete prismHit;
 }

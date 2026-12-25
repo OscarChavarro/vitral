@@ -4,6 +4,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.EOFException;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -340,5 +342,132 @@ class FilePersistenceElementTest
         // Assert
         assertThat(present).isTrue();
         assertThat(missing).isFalse();
+    }
+
+    /** A stream without positions whose `skip` never advances. */
+    private static class SequentialInputStream extends InputStream
+    {
+        private final int size;
+        private int next;
+
+        SequentialInputStream(int size)
+        {
+            this.size = size;
+        }
+
+        @Override
+        public int read()
+        {
+            return next < size ? next++ : -1;
+        }
+
+        @Override
+        public long skip(long count)
+        {
+            return 0;
+        }
+    }
+
+    @Test
+    void given_anElementOfOneDirection_when_usingTheOther_then_isAnError()
+        throws Exception
+    {
+        // 1. Arrange
+        FilePersistenceElement input =
+            FilePersistenceElement.ofBytes(bytes(1, 2, 3, 4));
+        FilePersistenceElement output =
+            new FilePersistenceElement(new ByteArrayOutputStream());
+        FilePersistenceElement none = new FilePersistenceElement();
+
+        // Action / Assert
+        assertThatThrownBy(() -> input.writeInt32LE(1))
+            .isInstanceOf(IOException.class);
+        assertThatThrownBy(output::readInt8).isInstanceOf(IOException.class);
+        assertThatThrownBy(() -> output.skip(1))
+            .isInstanceOf(IOException.class);
+        assertThatThrownBy(output::readAsciiString)
+            .isInstanceOf(IOException.class);
+        assertThatThrownBy(() -> none.seek(0)).isInstanceOf(IOException.class);
+        input.flush();
+        output.flush();
+        assertThat(none.length()).isEqualTo(-1);
+        assertThat(none.isSeekable()).isFalse();
+    }
+
+    @Test
+    void given_aFileForWriting_when_goingBack_then_overwritesAndKeepsItsLength(
+        @TempDir Path temporary)
+        throws Exception
+    {
+        // 1. Arrange
+        File file = temporary.resolve("numbers").toFile();
+        FilePersistenceElement output = new FilePersistenceElement(file,
+            FilePersistenceElement.Mode.WRITE);
+
+        // Action
+        output.writeInt32BE(1);
+        output.writeInt32BE(2);
+        output.seek(0);
+        output.writeInt32BE(-3);
+        long size = output.length();
+        boolean seekable = output.isSeekable();
+        output.close();
+
+        // Assert
+        assertThat(size).isEqualTo(8);
+        assertThat(seekable).isTrue();
+        try ( FilePersistenceElement input = new FilePersistenceElement(file) ) {
+            assertThat(input.readInt32BE()).isEqualTo(-3);
+            assertThat(input.readInt32BE()).isEqualTo(2);
+        }
+    }
+
+    @Test
+    void given_aStreamWhoseSkipDoesNotAdvance_when_skipping_then_readsTheBytes()
+        throws Exception
+    {
+        // 1. Arrange
+        FilePersistenceElement element =
+            new FilePersistenceElement(new SequentialInputStream(5));
+
+        // Action
+        element.skip(3);
+        int value = element.readUInt8();
+
+        // Assert
+        assertThat(value).isEqualTo(3);
+        assertThatThrownBy(() -> element.skip(4))
+            .isInstanceOf(EOFException.class);
+        assertThat(element.position()).isEqualTo(5);
+    }
+
+    @Test
+    void given_aDirectoryUnderAFile_when_checkingIt_then_isRejected(
+        @TempDir Path temporary)
+        throws Exception
+    {
+        // 1. Arrange
+        Path file = Files.writeString(temporary.resolve("file"), "x");
+
+        // Action
+        boolean accepted = FilePersistenceElement.checkDirectory(
+            file.resolve("child").toString());
+
+        // Assert
+        assertThat(accepted).isFalse();
+    }
+
+    @Test
+    void given_aFileWithoutName_when_extractingItsExtension_then_isEmpty()
+    {
+        // 1. Arrange
+        File file = new File("");
+
+        // Action
+        String extension =
+            FilePersistenceElement.extractExtensionFromFile(file);
+
+        // Assert
+        assertThat(extension).isEmpty();
     }
 }

@@ -4,6 +4,8 @@ import java.util.ArrayList;
 
 import org.junit.jupiter.api.Test;
 
+import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleAccelerationTestSupport.TriangleAccelerationTestRandom;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleMeshAccelerationMethod;
 import vsdk.toolkit.environment.geometry.element.Ray;
@@ -16,6 +18,7 @@ import static vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.Triangle
 import static vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleAccelerationTestSupport.buildGrid;
 import static vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleAccelerationTestSupport.buildSoup;
 import static vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleAccelerationTestSupport.randomRay;
+import static org.assertj.core.api.Assertions.within;
 
 /**
 Port of
@@ -128,5 +131,105 @@ class TriangleMeshGroupTest
 
         // Assert
         assertThat(minMax).containsExactly(-14, -15, -16, -1, -2, -3);
+    }
+
+    /** Two unit triangles on the planes z = 0 and z = 1. */
+    private static ArrayList<TriangleMesh> twoTriangles()
+    {
+        ArrayList<TriangleMesh> meshes = new ArrayList<>();
+        for ( int i = 0; i < 2; i++ ) {
+            double[] positions = {0, 0, i, 1, 0, i, 0, 1, i};
+            TriangleMesh mesh = new TriangleMesh();
+            mesh.initVertexPositionsArray(3);
+            mesh.initTriangleArrays(1);
+            System.arraycopy(positions, 0, mesh.getVertexPositions(), 0, 9);
+            for ( int k = 0; k < 3; k++ ) {
+                mesh.getTriangleIndexes()[k] = k;
+            }
+            mesh.calculateNormals();
+            meshes.add(mesh);
+        }
+        return meshes;
+    }
+
+    @Test
+    void given_aPreparedGroup_when_copied_then_theCopyIsPreparedToo()
+    {
+        // 1. Arrange
+        TriangleMeshGroup group = new TriangleMeshGroup(twoTriangles());
+        group.prepareAccelerationStructures(TriangleMeshAccelerationMethod.WALD2007_BINNED_SAH);
+        Ray ray = new Ray(new Vector3Dd(0.2, 0.2, 5), new Vector3Dd(0, 0, -1));
+        double[] bounds = new double[6];
+
+        // Action
+        TriangleMeshGroup copy = new TriangleMeshGroup(group);
+        group.setMeshes(new ArrayList<>());
+
+        // Assert
+        assertThat(group.getMeshes()).isEmpty();
+        assertThat(group.getPreparedMinMax(bounds)).isFalse();
+        assertThat(copy.getMeshes()).hasSize(2);
+        assertThat(copy.getArrayAllocator()).isSameAs(group.getArrayAllocator());
+        assertThat(copy.getMeshHierarchy()).isNotNull();
+        assertThat(copy.getPreparedMinMax(bounds)).isTrue();
+        assertThat(bounds).containsExactly(0, 0, 0, 1, 1, 1);
+        RayHit hit = new RayHit();
+        assertThat(copy.doIntersectionFirstHit(ray, hit)).isTrue();
+        assertThat(hit.getMeshIndex()).isEqualTo(1);
+        assertThat(hit.getHitDistance()).isCloseTo(4, within(1e-12));
+    }
+
+    @Test
+    void given_aGroup_when_measured_then_itHasTheSizeOfItsMeshes()
+    {
+        // 1. Arrange
+        ArrayList<TriangleMesh> meshes = twoTriangles();
+        TriangleMeshGroup empty = new TriangleMeshGroup();
+        TriangleMeshGroup group = new TriangleMeshGroup();
+        group.setMeshes(meshes);
+        int meshSize = meshes.get(0).getSizeInBytes();
+
+        // Action
+        int size = group.getSizeInBytes() - empty.getSizeInBytes();
+
+        // Assert
+        // And a pointer to each one, of up to 8 bytes
+        assertThat(size).isGreaterThan(2*meshSize).isLessThanOrEqualTo(2*(meshSize + 8));
+        assertThat(group.toString()).isEqualTo("TriangleMeshGroup < #Mesh: 2 >");
+        assertThat(group.exportToTriangleMeshGroup()).isSameAs(group);
+    }
+
+    @Test
+    void given_aPoint_when_testingContainment_then_itIsInTheLimitOfAnyMesh()
+    {
+        // 1. Arrange
+        TriangleMeshGroup group = new TriangleMeshGroup(twoTriangles());
+
+        // Action / Assert
+        assertThat(group.doContainmentTest(new Vector3Dd(0.2, 0.2, 0), 0.01)).isEqualTo(Geometry.LIMIT);
+        assertThat(group.doContainmentTest(new Vector3Dd(0.2, 0.2, 1), 0.01)).isEqualTo(Geometry.LIMIT);
+        assertThat(group.doContainmentTest(new Vector3Dd(0.2, 0.2, 0.5), 0.01)).isEqualTo(Geometry.OUTSIDE);
+    }
+
+    @Test
+    void given_aHit_when_itsDetailIsAsked_then_itIsTheOneOfItsMesh()
+    {
+        // 1. Arrange
+        TriangleMeshGroup group = new TriangleMeshGroup(twoTriangles());
+        Ray ray = new Ray(new Vector3Dd(0.2, 0.3, 5), new Vector3Dd(0, 0, -1));
+        RayHit hit = new RayHit();
+        RayHit withoutMesh = new RayHit();
+        assertThat(group.doIntersectionFirstHit(ray, hit)).isTrue();
+
+        // Action
+        group.doExtraInformation(ray, 4, hit);
+        group.doExtraInformation(ray, 4, withoutMesh);
+
+        // Assert
+        assertThat(hit.getMeshIndex()).isEqualTo(1);
+        assertThat(hit.point.subtract(new Vector3Dd(0.2, 0.3, 1)).length()).isLessThan(1e-12);
+        assertThat(hit.normal.subtract(new Vector3Dd(0, 0, 1)).length()).isLessThan(1e-12);
+        assertThat(withoutMesh.getMeshIndex()).isEqualTo(1);
+        assertThat(withoutMesh.point.subtract(hit.point).length()).isLessThan(1e-12);
     }
 }

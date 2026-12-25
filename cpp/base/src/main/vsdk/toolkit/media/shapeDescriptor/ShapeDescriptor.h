@@ -19,6 +19,11 @@ public:
         return nullptr;
     }
 
+    /// @return the number of elements of `getFeatureVector` (in Java, its length)
+    virtual int getFeatureVectorSize() const {
+        return 0;
+    }
+
     virtual void setFeatureVector(double* vector) {
     }
 };

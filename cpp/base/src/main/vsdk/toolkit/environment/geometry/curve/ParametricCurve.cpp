@@ -2,6 +2,7 @@
 #include <cmath>
 
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/curve/ParametricCurve.h"
 #include "vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.h"
 static Matrix4x4d buildLinearMatrix()
@@ -96,9 +97,40 @@ int ParametricCurve::getPointType(int pos) const
     return types.get(pos);
 }
 
+/**
+Two consecutive equal points add nothing to the curve: a point is skipped when
+it has the type of the previous one and the same parameters, all of them
+within EPSILON.
+*/
+bool ParametricCurve::shouldSkipConsecutivePoint(const java::ArrayList<Vector3Dd>& point, int type) const
+{
+    if ( type == BREAK || point.size() < 1 || points.size() == 0 ) {
+        return false;
+    }
+
+    const long int previousIndex = points.size() - 1;
+    if ( types.get(previousIndex) != type ) {
+        return false;
+    }
+
+    const java::ArrayList<Vector3Dd>& previousPoint = points.get(previousIndex);
+    if ( previousPoint.size() != point.size() ) {
+        return false;
+    }
+    for ( long int i = 0; i < point.size(); i++ ) {
+        if ( !(previousPoint.get(i).subtract(point.get(i)).length() < VSDK::EPSILON) ) {
+            return false;
+        }
+    }
+    return true;
+}
+
 void ParametricCurve::addPoint(const java::ArrayList<Vector3Dd>& point, int type)
 {
     if ( type == BREAK && points.size() == 0 ) {
+        return;
+    }
+    if ( shouldSkipConsecutivePoint(point, type) ) {
         return;
     }
     points.add(point);

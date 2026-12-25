@@ -3,6 +3,7 @@
 #include <cstring>
 #include <memory>
 #include <gtest/gtest.h>
+#include "java/lang/String.h"
 #include "vsdk/toolkit/common/linealAlgebra/Complex.h"
 
 namespace {
@@ -59,4 +60,104 @@ TEST(ComplexTest, TextShowsTheSignOfTheImaginaryPart)
     std::unique_ptr<java::String> negative(Complex(1, -2).toString());
     EXPECT_NE(nullptr, std::strstr(positive->c_str(), " + "));
     EXPECT_NE(nullptr, std::strstr(negative->c_str(), " - "));
+}
+
+const double EPS = 1.0e-12;
+
+const Complex first = Complex(3.0, 4.0);
+
+const Complex second = Complex(1.0, -2.0);
+
+static void expectComplex(Complex actual, double real, double imaginary)
+{
+    EXPECT_NEAR(actual.r, real, EPS);
+    EXPECT_NEAR(actual.i, imaginary, EPS);
+}
+
+TEST(ComplexTest, given_twoNumbers_when_basicOperations_then_resultsMatchHandComputation) {
+    // Action
+    const Complex sum = first.plus(second);
+    const Complex staticSum = Complex::plus(first, second);
+    const Complex difference = first.minus(second);
+    const Complex product = first.times(second);
+    const Complex scaled = first.times(0.5);
+    const Complex quotient = first.divides(second);
+
+    // Assert
+    expectComplex(sum, 4.0, 2.0);
+    expectComplex(staticSum, 4.0, 2.0);
+    expectComplex(difference, 2.0, 6.0);
+    // (3 + 4i)(1 - 2i) = 3 - 6i + 4i + 8
+    expectComplex(product, 11.0, -2.0);
+    expectComplex(scaled, 1.5, 2.0);
+    // (3 + 4i)(1 + 2i) / 5 = (-5 + 10i) / 5
+    expectComplex(quotient, -1.0, 2.0);
+}
+
+TEST(ComplexTest, given_number_when_polarForm_then_modulusAndPhaseRebuildIt) {
+    // Action
+    const double modulus = first.abs();
+    const double phase = first.phase();
+    const double phaseOfNegativeReal = Complex(-2.0, 0.0).phase();
+    const Complex rebuilt = Complex(0.0, phase).exp().times(modulus);
+
+    // Assert
+    EXPECT_NEAR(modulus, 5.0, EPS);
+    EXPECT_NEAR(phaseOfNegativeReal, M_PI, EPS);
+    expectComplex(rebuilt, first.r, first.i);
+}
+
+TEST(ComplexTest, given_number_when_conjugatedAndInverted_then_productsAreReal) {
+    // Action
+    const Complex squaredModulus = first.times(first.conjugate());
+    const Complex unit = first.times(first.reciprocal());
+
+    // Assert
+    expectComplex(squaredModulus, 25.0, 0.0);
+    expectComplex(unit, 1.0, 0.0);
+}
+
+TEST(ComplexTest, given_imaginaryUnitTimesPi_when_exp_then_eulerIdentityHolds) {
+    // Action
+    const Complex value = Complex(0.0, M_PI).exp();
+
+    // Assert
+    expectComplex(value, -1.0, 0.0);
+}
+
+/**
+Euler: cos z = (e^iz + e^-iz) / 2 and sin z = (e^iz - e^-iz) / 2i.
+*/
+TEST(ComplexTest, given_number_when_trigonometricFunctions_then_theyFollowTheExponential) {
+    // 1. Arrange
+    const Complex z = Complex(0.7, -0.4);
+    const Complex iz = z.times(Complex(0.0, 1.0));
+    const Complex positive = iz.exp();
+    const Complex negative = iz.times(-1.0).exp();
+    const Complex expectedCosine = positive.plus(negative).times(0.5);
+    const Complex expectedSine = positive.minus(negative).divides(Complex(0.0, 2.0));
+
+    // Action
+    const Complex sine = z.sin();
+    const Complex cosine = z.cos();
+    const Complex tangent = z.tan();
+    const Complex pythagoras = sine.times(sine).plus(cosine.times(cosine));
+
+    // Assert
+    expectComplex(sine, expectedSine.r, expectedSine.i);
+    expectComplex(cosine, expectedCosine.r, expectedCosine.i);
+    expectComplex(pythagoras, 1.0, 0.0);
+    expectComplex(tangent.times(cosine), sine.r, sine.i);
+}
+
+TEST(ComplexTest, given_number_when_convertedToText_then_theSignOfTheImaginaryPartIsTheOperator) {
+    // 1. Arrange
+
+    // Action
+    const std::unique_ptr<java::String> positive(first.toString());
+    const std::unique_ptr<java::String> negative(second.toString());
+
+    // Assert
+    EXPECT_STREQ(positive->c_str(), "3.00 + 4.00i");
+    EXPECT_STREQ(negative->c_str(), "1.00 - 2.00i");
 }

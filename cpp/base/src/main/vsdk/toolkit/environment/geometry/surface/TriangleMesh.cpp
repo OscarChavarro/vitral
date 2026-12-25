@@ -326,13 +326,31 @@ bool TriangleMesh::isPrepared() const
     return structure == 0 || structure->matches(getNumVertices(), getNumTriangles());
 }
 
+/*
+In the triangle meshes the vector normal directions must be consistent with
+the triangle normal, which direction depends on triangle order (clockwise
+or counterclockwise).
+
+This method checks for inverted normals, and invert them to make it
+consistent with triangle orientation order.
+
+Note that this methods recalculate triangle surface normals.
+*/
 void TriangleMesh::reorientateNormals()
 {
-    for (long int i = 0; i < vertexNormals.size(); i++) vertexNormals.get(i) = -vertexNormals.get(i);
+    const bool withTriangleNormals = triangleNormals.size() >= triangleIndexes.size();
     for (int i = 0; i < getNumTriangles(); i++) {
-        int tmp = triangleIndexes.get(i*3+1);
-        triangleIndexes.get(i*3+1) = triangleIndexes.get(i*3+2);
-        triangleIndexes.get(i*3+2) = tmp;
+        const Vector3Dd n = faceNormal(i);
+        if (withTriangleNormals) {
+            triangleNormals.get(i*3) = n.x(); triangleNormals.get(i*3+1) = n.y(); triangleNormals.get(i*3+2) = n.z();
+        }
+        for (int corner = 0; corner < 3; corner++) {
+            const int v = triangleIndexes.get(i*3+corner);
+            const Vector3Dd vn(vertexNormals.get(v*3), vertexNormals.get(v*3+1), vertexNormals.get(v*3+2));
+            if (n.dotProduct(vn) < 0) {
+                for (int k = 0; k < 3; k++) vertexNormals.get(v*3+k) = -vertexNormals.get(v*3+k);
+            }
+        }
     }
 }
 

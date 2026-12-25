@@ -190,4 +190,41 @@ class DoomTextureLumpPersistenceTest
         }
         expectTrue(refused);
     }
+
+    @Test
+    void aPictureOfTheGuiOrOfAFontHasOnlyItself() throws IOException
+    {
+        // Arrange and action: the title of the game, and the character '!' of its font
+        final DoomTextureLump title = importTexture("TITLEPIC");
+        final DoomTextureLump character = importTexture("STCFN033");
+        if ( title == null || character == null ) {
+            Assumptions.abort(DoomTestWads.notFound("doom.wad"));
+        }
+
+        // Assert: the title covers the screen of the game
+        expectEq(DoomTextureLump.GUI, title.getKind());
+        expectFalse(title.isAnimated());
+        expectEq("TITLEPIC", title.getFrameName(0));
+        expectEq(320, title.getWidth());
+        expectEq(200, title.getHeight());
+        expectEq(DoomTextureLump.FONT, character.getKind());
+        expectEq(1, character.getFrameCount());
+        expectFalse(character.getPicture().isEmpty());
+    }
+
+    @Test
+    void aPatchOfNoAnimationHasOnlyItself() throws IOException
+    {
+        // Arrange and action
+        final DoomTextureLump texture = importTexture("DOOR2_1");
+        if ( texture == null ) {
+            Assumptions.abort(DoomTestWads.notFound("doom.wad"));
+        }
+
+        // Assert
+        expectEq(DoomTextureLump.WALL_PATCH, texture.getKind());
+        expectFalse(texture.isAnimated());
+        expectEq(1, texture.getFrameCount());
+        expectEq("DOOR2_1", texture.getFrameName(0));
+    }
 }

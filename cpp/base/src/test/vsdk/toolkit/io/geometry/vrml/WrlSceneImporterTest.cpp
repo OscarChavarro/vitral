@@ -24,6 +24,8 @@
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/vrml/ReaderWrl.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlSceneImporter.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAPixel.h"
 #include "vsdk/toolkit/media/image/RGBPixel.h"
 
 namespace {
@@ -511,4 +513,163 @@ TEST(WrlSceneImporterTest, ImportsNonUniformScales)
     ASSERT_EQ(bodies.size(), 1) << diagnosticsText(diagnostics);
     EXPECT_EQ(diagnostics.size(), 0) << diagnosticsText(diagnostics);
     expectNear(placed(bodies.get(0), Vector3Dd(1, 1, 1)), zUp(-8 + 0.615111, -3 + 0.615111, 2 + 0.615112));
+}
+
+TEST(WrlSceneImporterTest, ReportsTheGeometryDataThatCanNotBeUsed)
+{
+    const char *const cases[][3] = {
+        { "IndexedFaceSet { coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] } coordIndex [ 0 1 -1 0 1 9 -1 ] }", "0",
+            "line 2: warning: 2 faces with fewer than 3 vertices or indexes out of range are dropped\nline 2: warning: IndexedFaceSet without valid faces is not imported\n" },
+        { "IndexedFaceSet { coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] } coordIndex [ 0 1 2 ] color Color { color [ 1 0 0 ] } colorIndex [ 0 5 0 ] }", "1",
+            "line 2: warning: normal, color or texture coordinate indexes out of range are ignored\n" },
+        { "ElevationGrid { xDimension 2 zDimension 2 height [ 0 1 2 ] }", "0",
+            "line 2: warning: ElevationGrid whose height, color, normal or texCoord sizes do not match the grid is not imported\n" },
+        { "IndexedLineSet { coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] } coordIndex [ 0 9 -1 ] }", "0",
+            "line 2: warning: IndexedLineSet polylines with fewer than 2 points or indexes out of range are dropped: 1\nline 2: warning: IndexedLineSet without valid polylines is not imported\n" },
+        { "IndexedLineSet { coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] } coordIndex [ 0 1 -1 ] color Color { color [ 1 0 0 ] } colorIndex [ 0 5 -1 ] }", "1",
+            "line 2: warning: IndexedLineSet colorIndex out of range: those points are white\n" },
+        { "PointSet { }", "0",
+            "line 2: warning: PointSet without points is not imported\n" },
+        { "PointSet { coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] } color Color { color [ 1 0 0 ] } }", "1",
+            "line 2: warning: PointSet with fewer colors than points: its colors are left out\n" },
+        { "PointSet { coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] } color Color { color [ 1 0 0, 0 1 0, 0 0 1, 1 1 1 ] } }", "1",
+            "" },
+        { "Text { string \"hello\" }", "0",
+            "line 2: warning: Text is not imported yet\n" }
+    };
+    for ( const char *const *each : cases ) {
+        SCOPED_TRACE(each[0]);
+        SimpleScene scene;
+        java::ArrayList<WrlDiagnostic> diagnostics = importText(
+            std::string("#VRML V2.0 utf8\nShape { geometry ") + each[0] + " }\n", &scene);
+        EXPECT_EQ(std::to_string(scene.getSimpleBodies().size()), each[1]);
+        EXPECT_EQ(diagnosticsText(diagnostics), each[2]);
+    }
+}
+
+TEST(WrlSceneImporterTest, KeepsColorsAndTextureCoordinatesOfTriangles)
+{
+    SimpleScene scene;
+    java::ArrayList<WrlDiagnostic> diagnostics = importText(
+        "#VRML V2.0 utf8\n"
+        "Shape { geometry IndexedFaceSet {\n"
+        "  coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] }\n"
+        "  coordIndex [ 0 1 2 -1 ]\n"
+        "  color Color { color [ 1 0 0, 0 1 0, 0 0 1 ] }\n"
+        "  texCoord TextureCoordinate { point [ 0 0, 0.5 0, 0 0.25 ] }\n"
+        "} }\n", &scene);
+    ASSERT_EQ(scene.getSimpleBodies().size(), 1) << diagnosticsText(diagnostics);
+    TriangleMesh *mesh = dynamic_cast<TriangleMesh *>(scene.getSimpleBodies().get(0)->getGeometry());
+    ASSERT_NE(mesh, nullptr);
+    const double colors[] = { 1, 0, 0, 0, 1, 0, 0, 0, 1 };
+    const double uvs[] = { 0, 0, 0.5, 0, 0, 0.25 };
+    ASSERT_EQ(mesh->getVertexColors().size(), 9);
+    ASSERT_EQ(mesh->getVertexUvs().size(), 6);
+    for ( int i = 0; i < 9; i++ ) {
+        EXPECT_EQ(mesh->getVertexColors().get(i), colors[i]) << i;
+    }
+    for ( int i = 0; i < 6; i++ ) {
+        EXPECT_EQ(mesh->getVertexUvs().get(i), uvs[i]) << i;
+    }
+}
+
+TEST(WrlSceneImporterTest, CornersOfTheSameColorShareTheCopyOfAPoint)
+{
+    SimpleScene scene;
+    java::ArrayList<WrlDiagnostic> diagnostics = importText(
+        "#VRML V2.0 utf8\n"
+        "Shape { geometry IndexedLineSet {\n"
+        "  coord Coordinate { point [ 0 0 0, 1 0 0, 2 0 0 ] }\n"
+        "  coordIndex [ 0 1 -1 2 1 -1 0 1 -1 ]\n"
+        "  color Color { color [ 1 0 0, 0 1 0 ] }\n"
+        "  colorIndex [ 0 0 -1 1 1 -1 0 1 -1 ]\n"
+        "} }\n", &scene);
+    ASSERT_EQ(scene.getSimpleBodies().size(), 1) << diagnosticsText(diagnostics);
+    PolylineSet *lines = dynamic_cast<PolylineSet *>(scene.getSimpleBodies().get(0)->getGeometry());
+    ASSERT_NE(lines, nullptr);
+    // Point 1 is red and green: one copy, used by the last two polylines
+    EXPECT_EQ(lines->getPoints().size(), 4);
+    EXPECT_EQ(lines->getPolylines().get(0).get(1), 1);
+    EXPECT_EQ(lines->getPolylines().get(1).get(1), 3);
+    EXPECT_EQ(lines->getPolylines().get(2).get(1), 3);
+}
+
+TEST(WrlSceneImporterTest, PixelTexturesOfOneAndTwoComponentsAreGray)
+{
+    SimpleScene scene;
+    java::ArrayList<WrlDiagnostic> diagnostics = importText(
+        "#VRML V2.0 utf8\n"
+        "Shape { appearance Appearance { material Material { } texture PixelTexture { image 1 2 1 0x20 0x40 } }\n"
+        "  geometry Sphere { } }\n"
+        "Shape { appearance Appearance { material Material { } texture PixelTexture { image 1 1 2 0x8033 } }\n"
+        "  geometry Sphere { } }\n"
+        "Shape { appearance Appearance { material Material { } texture PixelTexture { } }\n"
+        "  geometry Sphere { } }\n", &scene);
+    ASSERT_EQ(scene.getSimpleBodies().size(), 3) << diagnosticsText(diagnostics);
+    EXPECT_EQ(diagnostics.size(), 0) << diagnosticsText(diagnostics);
+    // SFImage starts at the lower left; the top row of a VITRAL image is the first
+    Image *gray = scene.getSimpleBodies().get(0)->getTexture();
+    ASSERT_NE(gray, nullptr);
+    RGBPixel pixel;
+    gray->getPixelRgb(0, 1, &pixel);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.r), 0x20);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.b), 0x20);
+    gray->getPixelRgb(0, 0, &pixel);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.g), 0x40);
+    RGBAImageUncompressed *withAlpha =
+        dynamic_cast<RGBAImageUncompressed *>(scene.getSimpleBodies().get(1)->getTexture());
+    ASSERT_NE(withAlpha, nullptr);
+    RGBAPixel texel;
+    withAlpha->getPixelRgba(0, 0, &texel);
+    EXPECT_EQ(static_cast<unsigned char>(texel.r), 0x80);
+    EXPECT_EQ(static_cast<unsigned char>(texel.g), 0x80);
+    EXPECT_EQ(static_cast<unsigned char>(texel.b), 0x80);
+    EXPECT_EQ(static_cast<unsigned char>(texel.a), 0x33);
+    // The default image, 0 0 0, has no pixels
+    EXPECT_EQ(scene.getSimpleBodies().get(2)->getTexture(), nullptr);
+}
+
+TEST(WrlSceneImporterTest, ReportsTheTextureFeaturesThatAreNotApplied)
+{
+    SimpleScene scene;
+    java::ArrayList<WrlDiagnostic> diagnostics = importText(
+        "#VRML V2.0 utf8\n"
+        "Shape { appearance Appearance { textureTransform TextureTransform { scale 2 2 }\n"
+        "  texture DEF T PixelTexture { repeatS FALSE image 1 1 1 0x20 } }\n"
+        "  geometry Box { } }\n"
+        "Shape { appearance Appearance { material Material { } texture USE T }\n"
+        "  geometry IndexedFaceSet { coord Coordinate { point [ 0 0 0, 1 0 0, 0 1 0 ] } coordIndex [ 0 1 2 ] } }\n",
+        &scene);
+    EXPECT_EQ(scene.getSimpleBodies().size(), 2);
+    std::string text = diagnosticsText(diagnostics);
+    EXPECT_NE(text.find("line 2: warning: TextureTransform is not applied\n"), std::string::npos) << text;
+    EXPECT_NE(text.find("line 3: warning: texture clamping (repeatS or repeatT FALSE) is not applied\n"),
+        std::string::npos) << text;
+    EXPECT_NE(text.find("line 2: warning: an unlit texture is imported as a lit diffuse one\n"),
+        std::string::npos) << text;
+    EXPECT_NE(text.find("line 4: warning: Box takes its texture with VITRAL's texture coordinates, "
+        "which differ from VRML's\n"), std::string::npos) << text;
+    EXPECT_NE(text.find("line 6: warning: IndexedFaceSet without texCoord has no texture coordinates: "
+        "VRML's default mapping is not generated yet\n"), std::string::npos) << text;
+    EXPECT_EQ(diagnostics.size(), 5) << text;
+}
+
+TEST(WrlSceneImporterTest, OnlyTheFirstBackgroundAndTheLightsThatAreOnAreImported)
+{
+    SimpleScene scene;
+    java::ArrayList<WrlDiagnostic> diagnostics = importText(
+        "#VRML V2.0 utf8\n"
+        "PointLight { on FALSE }\n"
+        "PointLight { location 1 2 3 }\n"
+        "Background { skyColor [ 1 0 0, 0 0 1 ] skyAngle 1.5 frontUrl \"front.png\" }\n"
+        "Background { skyColor 0 1 0 }\n"
+        "Inline { url \"other.wrl\" }\n", &scene);
+    ASSERT_EQ(scene.getLights().size(), 1);
+    expectNear(scene.getLights().get(0)->getPosition(), zUp(1, 2, 3));
+    ASSERT_NE(scene.getActiveBackground(), nullptr);
+    expectColor(scene.getActiveBackground()->colorInDireccion(Vector3Dd(0, 0, 1)), 1, 0, 0);
+    EXPECT_EQ(diagnosticsText(diagnostics),
+        "line 4: warning: the sky and ground gradients of Background give only the first sky color\n"
+        "line 4: warning: a Background panorama with fewer than six images is left out\n"
+        "line 6: warning: Inline is left out: there is no resource provider\n");
 }

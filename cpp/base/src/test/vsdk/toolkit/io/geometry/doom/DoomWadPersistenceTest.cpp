@@ -2,6 +2,7 @@
 
 #include <cstring>
 
+#include "java/io/IOException.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/MonitoredPersistenceElement.h"
@@ -110,4 +111,145 @@ TEST(DoomWadPersistenceTest, PutsTheTablesOfThePatchesInAFolderAndReadsTheirName
                  ">>TEXTURE1:vsdk.toolkit.media.doom.DoomTextureDefinition[] "
                  ">>TEXTURE2:vsdk.toolkit.media.doom.DoomTextureDefinition[] ",
                  log.contents.c_str());
+}
+
+namespace
+{
+
+/**
+Counts the bytes read, and writes the names of the labels inside the maps
+*/
+class MapsLog : public PersistenceEventSink
+{
+  private:
+    java::ArrayList<int> maps;
+
+  public:
+    long bytesRead = 0;
+    java::String labels;
+
+    void accept(const PersistenceEvent &e) override
+    {
+        if (e.operation == PERSISTENCE_OP_READ)
+        {
+            bytesRead += e.length;
+        }
+        if (e.operation != PERSISTENCE_OP_LABEL_START)
+        {
+            return;
+        }
+        if (e.labelType.equals("map"))
+        {
+            maps.add(e.labelId);
+        }
+        else if (maps.indexOf(e.parentLabelId) >= 0 &&
+                 (e.labelName.equals(DoomWadPersistence::GEOMETRY) || e.labelName.equals(DoomWadPersistence::BSP_2D)))
+        {
+            labels = labels + e.labelName + " ";
+        }
+    }
+};
+
+}
+
+TEST(DoomWadPersistenceTest, given_aLumpOfEachKind_when_reading_then_putsThemInTheFoldersOfTheirKinds)
+{
+    // Arrange
+    const char *const names[] = {
+        "PLAYPAL", "COLORMAP", "ENDOOM", "DEMO1", "E1M1", "THINGS", "LINEDEFS", "SIDEDEFS",
+        "VERTEXES", "SEGS", "SSECTORS", "NODES", "SECTORS", "REJECT", "BLOCKMAP", "TEXTURE1",
+        "GENMIDI", "DMXGUS", "D_E1M1", "DSPISTOL", "DPPISTOL", "TITLEPIC", "STBAR", "STCFN033",
+        "S_START", "TROOA1", "S_END", "P_START", "WALL00", "P_END", "F_START", "FLOOR0", "F_END",
+        "AASHITTY" };
+    const java::ArrayList<unsigned char> wad = wadOf(names, sizeof(names) / sizeof(names[0]));
+    FilePersistenceElement *file = FilePersistenceElement::ofBytes(&wad.get(0), static_cast<int>(wad.size()));
+    ContentsLog log;
+    MonitoredPersistenceElement in(file, &log);
+
+    // Action
+    const WadDirectory directory = DoomWadPersistence::importWad(in);
+    delete file;
+
+    // Assert
+    EXPECT_EQ(34, directory.getLumpCount());
+    EXPECT_STREQ(">PLAYPAL:vsdk.toolkit.media.palette.RGBColorPalette[] "
+                 ">COLORMAP:vsdk.toolkit.media.doom.DoomColorMaps "
+                 ">GUI:guiPictures >>ENDOOM:vsdk.toolkit.media.doom.DoomTextScreen >>TITLEPIC:guiPicture "
+                 ">Demos:demos >>DEMO1:vsdk.toolkit.physics.doom.DoomDemo "
+                 ">Levels:maps >>E1M1:map "
+                 ">Patches:patchTables >>TEXTURE1:vsdk.toolkit.media.doom.DoomTextureDefinition[] "
+                 ">GENMIDI:vsdk.toolkit.media.music.synthesis.FmInstrumentBank "
+                 ">DMXGUS:gusPatches >>patches:vsdk.toolkit.media.music.synthesis.SampledInstrumentMap "
+                 ">MIDI:songs >>D_E1M1:vsdk.toolkit.media.music.MidiSequence "
+                 ">Sounds:sounds >>DSPISTOL:sound >>DPPISTOL:pcSpeakerSound "
+                 ">HUD:hudPictures >>STBAR:hudPicture "
+                 ">FONT:fontPictures >>STCFN033:fontPicture "
+                 ">Sprites:sprites >>TROOA1:sprite "
+                 ">WallTextures:wallPatches >>WALL00:wallPatch "
+                 ">FlatTextures:flats >>FLOOR0:flat "
+                 ">AASHITTY:picture >>picture:vsdk.toolkit.media.doom.DoomPicture ",
+                 log.contents.c_str());
+}
+
+TEST(DoomWadPersistenceTest, given_mapsOfOtherFormats_when_reading_then_onlyTheOnesOfDoomHaveGeometryAndBsp)
+{
+    // Arrange: a map of Doom, one of Hexen (it ends with BEHAVIOR) and a marker without its lumps
+    const char *const names[] = {
+        "E1M1", "THINGS", "LINEDEFS", "SIDEDEFS", "VERTEXES", "SEGS", "SSECTORS", "NODES", "SECTORS",
+        "REJECT", "BLOCKMAP",
+        "MAP01", "THINGS", "LINEDEFS", "SIDEDEFS", "VERTEXES", "SEGS", "SSECTORS", "NODES", "SECTORS",
+        "REJECT", "BLOCKMAP",
+        "BEHAVIOR", "MAP02" };
+    const java::ArrayList<unsigned char> wad = wadOf(names, sizeof(names) / sizeof(names[0]));
+    FilePersistenceElement *file = FilePersistenceElement::ofBytes(&wad.get(0), static_cast<int>(wad.size()));
+    MapsLog log;
+    MonitoredPersistenceElement in(file, &log);
+
+    // Action
+    DoomWadPersistence::importWad(in);
+    delete file;
+
+    // Assert
+    EXPECT_STREQ("Geometry Bsp2D ", log.labels.c_str());
+}
+
+TEST(DoomWadPersistenceTest, given_aPalette_when_reading_then_readsAllOfItsBytes)
+{
+    // Arrange: a palette of 256 colors of 3 bytes
+    const int paletteSize = 768;
+    java::ArrayList<unsigned char> wad;
+    addText(wad, "PWAD", 4);
+    addInt(wad, 1);
+    addInt(wad, HEADER_SIZE + paletteSize);
+    for (int i = 0; i < paletteSize; i++)
+    {
+        wad.add(static_cast<unsigned char>(i & 0xff));
+    }
+    addInt(wad, HEADER_SIZE);
+    addInt(wad, paletteSize);
+    addText(wad, "PLAYPAL", 8);
+    FilePersistenceElement *file = FilePersistenceElement::ofBytes(&wad.get(0), static_cast<int>(wad.size()));
+    MapsLog log;
+    MonitoredPersistenceElement in(file, &log);
+
+    // Action
+    DoomWadPersistence::importWad(in);
+    delete file;
+
+    // Assert
+    EXPECT_EQ(wad.size(), log.bytesRead);
+}
+
+TEST(DoomWadPersistenceTest, given_aDirectoryAfterTheEndOfTheFile_when_reading_then_fails)
+{
+    // Arrange
+    java::ArrayList<unsigned char> wad;
+    addText(wad, "PWAD", 4);
+    addInt(wad, 1);
+    addInt(wad, 1000);
+    FilePersistenceElement *file = FilePersistenceElement::ofBytes(&wad.get(0), static_cast<int>(wad.size()));
+
+    // Action / Assert
+    EXPECT_THROW(DoomWadPersistence::importWad(*file), java::IOException);
+    delete file;
 }

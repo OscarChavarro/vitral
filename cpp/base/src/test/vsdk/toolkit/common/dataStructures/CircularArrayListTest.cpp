@@ -8,6 +8,8 @@
 #include "java/util/concurrent/Executors.h"
 #include "java/util/concurrent/Future.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayLinkable.h"
+#include "vsdk/toolkit/common/VSDKFatalException.h"
+#include "vsdk/toolkit/common/logging/FatalErrorsAsExceptions.h"
 #include "vsdk/toolkit/common/dataStructures/CircularArrayList.h"
 
 /*
@@ -423,4 +425,29 @@ TEST(CircularArrayListTest, CursorIteratedBothWaysWrapsAround) {
     // Assert
     EXPECT_TRUE(list.get(0).equals("z"));
     EXPECT_TRUE(list.getWindow().equals("a"));
+}
+
+TEST(CircularArrayListTest, CursorOfAnEmptyListAndWrongIndexes) {
+    // 1. Arrange
+    const FatalErrorsAsExceptions exceptions;
+    CircularArrayList<int> empty;
+    CircularArrayList<int> list;
+    list.add(10);
+    list.add(20);
+
+    // Action / Assert
+    EXPECT_EQ(0, empty.next());
+    EXPECT_EQ(0, empty.previous());
+    EXPECT_EQ(0, empty.getWindow());
+    empty.removeElemAtWindow();
+    EXPECT_EQ(0, empty.size());
+
+    // Without a cursor, it starts in the head
+    EXPECT_EQ(10, list.getWindow());
+    list.locateWindowAtIndex(1);
+    list.locateWindowAtIndex(2);
+    list.locateWindowAtIndex(-1);
+    EXPECT_EQ(20, list.getWindow());
+    EXPECT_THROW(list.get(2), VSDKFatalException);
+    EXPECT_THROW(list.get(-1), VSDKFatalException);
 }

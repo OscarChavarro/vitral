@@ -1,6 +1,7 @@
 package vsdk.toolkit.environment.geometry.boundingVolumeHierarchy;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +20,7 @@ import static vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.Triangle
 import static vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleAccelerationTestSupport.randomRay;
 import static vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleAccelerationTestSupport.toDoubleArray;
 import static vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleAccelerationTestSupport.toIntArray;
+import static org.assertj.core.api.Assertions.within;
 
 /**
 Port of
@@ -178,5 +180,44 @@ class BinnedSahInstanceHierarchyTest
         expectNear(expected.x(), back.x(), 1e-12);
         expectNear(expected.y(), back.y(), 1e-12);
         expectNear(expected.z(), back.z(), 1e-12);
+    }
+
+    @Test
+    void given_instances_when_built_then_theirMatricesAndWorldBoxesAreGiven()
+    {
+        // 1. Arrange
+        // A quarter of turn around z: (x, y, z) goes to (-y, x, z)
+        final double[][] expected = {{5, 0, 0, 6, 2, 3}, {-2, 0, 0, 0, 1, 3}};
+        final ArrayList<Double> objectBoxes = new ArrayList<>();
+        final ArrayList<Matrix4x4d> objectToWorld = new ArrayList<>();
+        final BinnedSahInstanceHierarchy hierarchy = new BinnedSahInstanceHierarchy();
+        // The third box has no matrix, so it is not an instance
+        for ( int i = 0; i < 3; i++ ) {
+            objectBoxes.addAll(List.of(0.0, 0.0, 0.0, 1.0, 2.0, 3.0));
+        }
+        objectToWorld.add(new Matrix4x4d().translation(5, 0, 0));
+        objectToWorld.add(new Matrix4x4d().axisRotation(Math.PI/2, 0, 0, 1));
+        final int emptySize = hierarchy.getSizeInBytes();
+
+        // Action
+        hierarchy.build(objectBoxes, objectToWorld, 1);
+
+        // Assert
+        assertThat(hierarchy.getInstanceCount()).isEqualTo(2);
+        for ( int i = 0; i < 2; i++ ) {
+            final double[] box = new double[6];
+            hierarchy.getWorldBox(i, box);
+            // Padded, so that rounding does not hide a hit
+            assertThat(box).containsExactly(expected[i], within(1e-8));
+            for ( int k = 0; k < 3; k++ ) {
+                assertThat(box[k]).isLessThan(expected[i][k]);
+                assertThat(box[3 + k]).isGreaterThan(expected[i][3 + k]);
+            }
+            final Vector3Dd p = new Vector3Dd(0.5, -2, 7);
+            final Vector3Dd back =
+                hierarchy.getWorldToObject(i).multiply(hierarchy.getObjectToWorld(i).multiply(p));
+            assertThat(back.subtract(p).length()).isLessThan(1e-9);
+        }
+        assertThat(hierarchy.getSizeInBytes()).isGreaterThan(emptySize + 4*16*8 + 12*8);
     }
 }

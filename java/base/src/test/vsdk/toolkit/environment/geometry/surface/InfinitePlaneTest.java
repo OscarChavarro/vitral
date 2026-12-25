@@ -137,4 +137,41 @@ class InfinitePlaneTest
         assertThat(sixthHitStatus).isEqualTo(RayFirstHitStatus.Hit);
         expectDoubleEq(1, depth[0]);
     }
+
+    @Test
+    void given_aBoundary_when_itsDetailIsAsked_then_itIsTheOneOfThePlane()
+    {
+        // 1. Arrange
+        final InfinitePlane plane = new InfinitePlane(0, 0, 1, -2);
+        final InfinitePlane other = new InfinitePlane(0, 0, 1, -2);
+        final Ray ray = Ray.fromAffine(new Vector3Dd(1, 1, 6), new Vector3Dd(0, 0, -2));
+        RayBoundary boundary = new RayBoundary();
+        RayBoundary reversed = new RayBoundary();
+        RayBoundary outside = new RayBoundary();
+        RayHit hit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
+        RayHit reversedHit = new RayHit(RayHit.DETAIL_NORMAL, true);
+        final RayCrossingQuery query = new RayCrossingQuery(0, 10);
+        assertThat(plane.queryFirstHit(ray, query, null, boundary)).isEqualTo(RayFirstHitStatus.Hit);
+        plane.queryFirstHit(ray, query, null, reversed);
+        plane.queryFirstHit(ray, query, null, outside);
+        reversed.normalReversed = !boundary.normalReversed;
+        outside.t = 3;
+
+        // Action
+        final RayFirstHitStatus status = plane.querySurfaceDetail(ray, boundary, hit);
+        final RayFirstHitStatus reversedStatus = plane.querySurfaceDetail(ray, reversed, reversedHit);
+
+        // Assert
+        assertThat(status).isEqualTo(RayFirstHitStatus.Hit);
+        expectDoubleEq(2, hit.getHitDistance());
+        assertThat(hit.point.subtract(new Vector3Dd(1, 1, 2)).length()).isLessThan(1e-12);
+        expectDoubleEq(1, hit.normal.length());
+        assertThat(reversedStatus).isEqualTo(RayFirstHitStatus.Hit);
+        expectDoubleEq(2, reversedHit.getRay().getT());
+        assertThat(reversedHit.normal.add(hit.normal).length()).isLessThan(1e-12);
+        assertThat(other.querySurfaceDetail(ray, boundary, hit)).isEqualTo(RayFirstHitStatus.InvalidInput);
+        assertThat(hit.hasHitDistance()).isFalse();
+        assertThat(plane.querySurfaceDetail(ray, boundary, null)).isEqualTo(RayFirstHitStatus.InvalidInput);
+        assertThat(plane.querySurfaceDetail(ray, outside, hit)).isEqualTo(RayFirstHitStatus.Miss);
+    }
 }

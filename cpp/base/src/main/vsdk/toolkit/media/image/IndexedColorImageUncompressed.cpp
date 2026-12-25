@@ -38,6 +38,11 @@ void IndexedColorImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAll
 }
 
 bool IndexedColorImageUncompressed::init(int width, int height) {
+    // As in Java, which cannot create an array of negative size
+    if (width < 0 || height < 0) {
+        data = java::ArrayList<char>();
+        return false;
+    }
     try {
         data = java::ArrayList<char>();
         getArrayAllocator()->allocateUint8(data, width * height);
@@ -54,6 +59,11 @@ bool IndexedColorImageUncompressed::init(int width, int height) {
 }
 
 bool IndexedColorImageUncompressed::initNoFill(int width, int height) {
+    // As in Java, which cannot create an array of negative size
+    if (width < 0 || height < 0) {
+        data = java::ArrayList<char>();
+        return false;
+    }
     try {
         data = java::ArrayList<char>();
         getArrayAllocator()->allocateUint8(data, width * height);
@@ -163,7 +173,15 @@ void IndexedColorImageUncompressed::setRawImage(int width, int height, char* ima
 }
 
 IndexedColorImageUncompressed* IndexedColorImageUncompressed::clone() const {
-    IndexedColorImageUncompressed* copy = new IndexedColorImageUncompressed(colorTable);
+    // Every image deletes its palette: the copy has its own one
+    RGBColorPalette* palette = new RGBColorPalette();
+    palette->init(0);
+    for (int i = 0; i < colorTable->size(); i++) {
+        ColorRgb* color = colorTable->getColorAt(i);
+        palette->addColor(color);
+        delete color;
+    }
+    IndexedColorImageUncompressed* copy = new IndexedColorImageUncompressed(palette);
     int xxSize = getXSize();
     int yySize = getYSize();
     copy->init(xxSize, yySize);

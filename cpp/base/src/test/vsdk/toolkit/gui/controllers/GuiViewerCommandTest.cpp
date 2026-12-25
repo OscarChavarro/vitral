@@ -92,3 +92,22 @@ TEST(GuiViewerCommandTest, given_commands_when_appliedToAController_then_eachCal
     EXPECT_EQ(std::vector<std::string>({"select md2.glCommands[3] Md2GlCommand", "unselect"}),
               viewer.getCalls());
 }
+
+TEST(GuiViewerCommandTest, given_specialCharacters_when_writtenAndRead_then_theyAreEscaped)
+{
+    // 1. Arrange
+    GuiViewerCommand command = GuiViewerCommand::selectElement("a\"b\\c\nd\re\tf\x1Fg", "x");
+
+    // Action
+    java::String line = command.toString();
+    GuiViewerCommand* read = GuiViewerCommand::fromJson(line);
+
+    // Assert
+    EXPECT_STREQ("{\"command\":\"selectElement\","
+                 "\"elementName\":\"a\\\"b\\\\c\\nd\\re\\tf\\u001fg\","
+                 "\"type\":\"x\"}",
+                 line.c_str());
+    ASSERT_NE(nullptr, read);
+    EXPECT_TRUE(*read == command);
+    delete read;
+}

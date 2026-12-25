@@ -295,4 +295,12 @@ class Vector3DdTest
         // Assert
         assertThat(Math.toDegrees(theta)).isCloseTo(degrees, Offset.offset(1.0e-9));
     }
+
+    @Test
+    void given_equalVectors_when_hashed_then_theyHaveTheSameCode()
+    {
+        // Action / Assert
+        assertThat(new Vector3Dd(1, 2, 3).hashCode()).isEqualTo(new Vector3Dd(1, 2, 3).hashCode());
+        assertThat(new Vector3Dd(1, 2, 3).hashCode()).isNotEqualTo(new Vector3Dd(3, 2, 1).hashCode());
+    }
 }

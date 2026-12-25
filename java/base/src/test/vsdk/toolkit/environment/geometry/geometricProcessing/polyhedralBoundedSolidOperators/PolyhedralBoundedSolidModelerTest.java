@@ -152,4 +152,19 @@ class PolyhedralBoundedSolidModelerTest
         assertThat(solidVolume(result)).isCloseTo(expected, within(1e-9));
         assertThat(result.toString()).isEqualTo(ofCopies.toString());
     }
+
+    @Test
+    void given_aContourOfTwoPoints_when_converted_then_theSolidHasOnlyThem()
+    {
+        // 1. Arrange
+        ParametricCurve curve = new ParametricCurve();
+        addContour(curve, new double[][] {{0, 0}, {4, 0}});
+
+        // Action
+        PolyhedralBoundedSolid solid = PolyhedralBoundedSolidModeler.createBrepFromParametricCurve(curve);
+
+        // Assert
+        assertThat(solid.getVerticesList().size()).isEqualTo(2);
+        assertThat(PolyhedralBoundedSolidValidationEngine.validateStrict(solid)).isFalse();
+    }
 }

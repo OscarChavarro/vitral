@@ -34,6 +34,24 @@ class LabelTexts : public PersistenceEventSink
     }
 };
 
+/// Counts the labels that start and end
+class LabelBalance : public PersistenceEventSink
+{
+  public:
+    int started;
+    int ended;
+
+    LabelBalance() : started(0), ended(0)
+    {
+    }
+
+    void accept(const PersistenceEvent &event) override
+    {
+        started += event.operation == PERSISTENCE_OP_LABEL_START ? 1 : 0;
+        ended += event.operation == PERSISTENCE_OP_LABEL_END ? 1 : 0;
+    }
+};
+
 } // namespace
 
 /**
@@ -197,4 +215,40 @@ TEST_F(DmxInstrumentBankPersistenceTest, TellsWhatEachFieldIs)
     EXPECT_STREQ("instrument=I130, percussion key 37", labels.texts.get(131 * count - 1).c_str());
     delete monitor;
     delete in;
+}
+
+TEST_F(DmxInstrumentBankPersistenceTest, ALumpThatEndsBeforeItsLengthIsReported)
+{
+    // Arrange: cut in the header, the flags of the first instrument, the operators and the offset of its first
+    // voice, its second voice, another instrument, and the names
+    const java::ArrayList<unsigned char> bytes = lumpOf("#OPL_II#", -1);
+    const int length = static_cast<int>(bytes.size());
+    const int sizes[] = { 3, 9, 14, 20, 27, 40, 8 + 36 * 100 + 5, 8 + 36 * COUNT + 10, length - 1, length };
+
+    for (int size : sizes)
+    {
+        FilePersistenceElement *in = FilePersistenceElement::ofBytes(&bytes.get(0), size);
+        LabelBalance labels;
+        MonitoredPersistenceElement *monitor = new MonitoredPersistenceElement(in, &labels);
+        bool reported = false;
+
+        // Action
+        try
+        {
+            FmInstrumentBank *bank = DmxInstrumentBankPersistence::importInstrumentBank(*monitor, length);
+            EXPECT_NE(nullptr, bank) << "size " << size;
+            delete bank;
+        }
+        catch (const java::IOException &)
+        {
+            reported = true;
+        }
+        delete monitor;
+        delete in;
+
+        // Assert: every label that started has ended
+        EXPECT_EQ(size < length, reported) << "size " << size;
+        EXPECT_GT(labels.started, 0) << "size " << size;
+        EXPECT_EQ(labels.started, labels.ended) << "size " << size;
+    }
 }

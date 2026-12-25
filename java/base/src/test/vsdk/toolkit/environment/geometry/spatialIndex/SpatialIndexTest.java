@@ -230,6 +230,9 @@ class SpatialIndexTest
         expectTrue(a.hit);
         expectEq(1, a.primitive);
         expectDoubleEq(2.0, a.parameter);
+        // The hierarchy has only the other primitive, so that none is tested twice
+        expectEq(1, binned.getHierarchy().getPrimitiveOrder().length);
+        expectEq(0, binned.getHierarchy().getPrimitiveOrder()[0]);
     }
 
     @Test

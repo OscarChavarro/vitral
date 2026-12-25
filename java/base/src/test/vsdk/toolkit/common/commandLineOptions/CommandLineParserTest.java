@@ -6,6 +6,7 @@ import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.gui.feedback.ConsoleCapture;
 
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectFalse;
@@ -724,5 +725,69 @@ class CommandLineParserTest
             .contains("  -warp EPISODE [MAP]\n")
             .contains("  -turbo [PERCENT]\n");
         expectEq("files \\\n    -file 'a b.wad' c.wad \\\n    -- \\\n    operand\n", configuration.toString());
+    }
+
+    @Test
+    void reportOutcomeWritesTheHelpAndTheConfiguration()
+    {
+        // Arrange
+        SampleProgram help = new SampleProgram(false);
+        SampleProgram configuration = new SampleProgram(false);
+        CommandLineParseResult helpResult = help.parse("--help");
+        CommandLineParseResult configurationResult =
+            configuration.parse("--print-configuration", "--title-text=it's", "scene.mgf");
+        StringBuilder helpText = new StringBuilder();
+        CommandLineHelpFormatter.appendHelp(help.parser, helpText);
+        int[] helpExit = {-1};
+        int[] configurationExit = {-1};
+        boolean[] stops = {false, false};
+
+        // Act
+        final String helpOutput = ConsoleCapture.outputOf(
+            () -> stops[0] = CommandLineParser.reportOutcome(help.parser, helpResult, helpExit));
+        final String configurationOutput = ConsoleCapture.outputOf(
+            () -> stops[1] = CommandLineParser.reportOutcome(
+                configuration.parser, configurationResult, configurationExit));
+
+        // Assert
+        expectTrue(stops[0]);
+        expectEq(0, helpExit[0]);
+        expectEq(helpText.toString(), helpOutput);
+        expectTrue(stops[1]);
+        expectEq(0, configurationExit[0]);
+        expectTrue(configurationOutput.startsWith("sample "));
+        expectTrue(configurationOutput.contains("--title-text 'it'\\''s'"));
+        expectTrue(configurationOutput.contains("scene.mgf"));
+    }
+
+    @Test
+    void valuesWhereNoneIsTakenAndUnknownNamesWithValues()
+    {
+        // Arrange
+        SampleProgram program = new SampleProgram(false);
+
+        // Act
+        CommandLineParseResult result = program.parse("--no-backface-culling=yes", "--widht=5", "scene.mgf");
+
+        // Assert
+        expectEq(CommandLineParseResult.ParseStatus.ERROR_FOUND, result.getStatus());
+        expectTrue(hasMessageContaining(result, "option '--no-backface-culling' takes no value"));
+        expectTrue(hasMessageContaining(result, "unknown option '--widht'; did you mean '--width'?"));
+    }
+
+    @Test
+    void emptyTextIsQuotedInTheConfiguration()
+    {
+        // Arrange
+        SampleProgram program = new SampleProgram(false);
+        CommandLineParseResult result = program.parse("--print-configuration", "--title-text=", "scene.mgf");
+        StringBuilder text = new StringBuilder();
+
+        // Act
+        CommandLineHelpFormatter.appendConfiguration(program.parser, result, text);
+
+        // Assert
+        expectTrue(text.toString().contains("--title-text ''"));
+        expectEq("general", program.general.getName());
     }
 }

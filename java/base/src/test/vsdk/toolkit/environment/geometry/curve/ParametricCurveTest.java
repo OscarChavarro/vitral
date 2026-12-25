@@ -377,6 +377,39 @@ class ParametricCurveTest
     }
 
     @Test
+    void given_consecutivePointsWithEqualControls_when_adding_then_theyAreStoredOnce()
+    {
+        // 1. Arrange
+        final ParametricCurve curve = new ParametricCurve();
+
+        // Action
+        curve.addPoint(at(v(1, 1), v(0, 1), v(2, 1)), ParametricCurve.BEZIER);
+        curve.addPoint(at(v(1, 1), v(0, 1), v(2, 1 + 1.0e-7)), ParametricCurve.BEZIER);
+
+        // Assert
+        assertThat(curve.types).containsExactly(ParametricCurve.BEZIER);
+    }
+
+    @Test
+    void given_consecutivePointsWithADifferentParameter_when_adding_then_allAreStored()
+    {
+        // 1. Arrange
+        final ParametricCurve curve = new ParametricCurve();
+
+        // Action: always the same place, with another control, type or number of controls
+        curve.addPoint(at(v(1, 1), v(0, 1), v(2, 1)), ParametricCurve.BEZIER);
+        curve.addPoint(at(v(1, 1), v(0, 2), v(2, 1)), ParametricCurve.BEZIER);
+        curve.addPoint(at(v(1, 1), v(0, 2), v(3, 1)), ParametricCurve.BEZIER);
+        curve.addPoint(at(v(1, 1), v(0, 2), v(3, 1)), ParametricCurve.HERMITE);
+        curve.addPoint(at(v(1, 1), v(0, 2)), ParametricCurve.QUAD);
+        curve.addPoint(at(v(1, 1)), ParametricCurve.CORNER);
+        curve.addPoint(at(v(1, 1 + 1.0e-5)), ParametricCurve.CORNER);
+
+        // Assert
+        assertThat(curve.getPointSize()).isEqualTo(7);
+    }
+
+    @Test
     void given_incompletePoints_when_adding_then_theyAreStored()
     {
         // 1. Arrange

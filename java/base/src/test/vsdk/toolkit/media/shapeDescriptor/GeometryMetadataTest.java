@@ -118,4 +118,28 @@ class GeometryMetadataTest
         assertThat(metadata.toString()).startsWith("cow.obj").contains("2 shape descriptors")
             .contains(PrimitiveCountShapeDescriptor.class.getName());
     }
+
+    /// The whole vectors count, also after a feature that is zero in both
+    @Test
+    void given_zeroFeatures_when_doMinskowskiDistance_then_laterFeaturesCount()
+    {
+        // 1. Arrange
+        final GeometryMetadata first = new GeometryMetadata();
+        final GeometryMetadata second = new GeometryMetadata();
+        final PrimitiveCountShapeDescriptor firstCounts = new PrimitiveCountShapeDescriptor("counts");
+        final PrimitiveCountShapeDescriptor secondCounts = new PrimitiveCountShapeDescriptor("counts");
+        firstCounts.setFeature(0, 7);
+        firstCounts.setFeature(5, 2);
+        firstCounts.setFeature(4, 1);
+        secondCounts.setFeature(0, 7);
+        secondCounts.setFeature(3, 4);
+        first.getDescriptors().add(firstCounts);
+        second.getDescriptors().add(secondCounts);
+
+        // Action
+        final double distance = first.doMinskowskiDistance(second, 1, "counts");
+
+        // Assert
+        assertThat(distance).isCloseTo(7.0, within(1.0e-12));
+    }
 }

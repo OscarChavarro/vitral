@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/common/Entity.h"
 #include "vsdk/toolkit/common/EntityListener.h"
 #include "vsdk/toolkit/environment/geometry/volume/Cone.h"
+#include "java/lang/NumberFormatException.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
 
 namespace {
@@ -133,4 +134,148 @@ TEST(EntityTest, CopiesKeepSpecificationsButNotSubscribers) {
 
     // Assert
     EXPECT_EQ(0, listener.updated);
+}
+
+namespace {
+
+/// Leaves the entity at its first notification
+class LeavingListener : public EntityListener {
+public:
+    int notifications = 0;
+
+    virtual void notifyEntityEvent(const EntityEvent &event) override {
+        notifications++;
+        event.getSource()->removeEntityListener(this);
+    }
+};
+
+/// An attribute of each type that the editors know
+class EditableEntity : public Entity {
+private:
+    long count;
+    float weight;
+    double radius;
+
+public:
+    EditableEntity() : count(1), weight(1.0f), radius(1.0) {
+        addControlSpecification("long; count ;[0, 10]", &EditableEntity::getCount, &EditableEntity::setCount);
+        addControlSpecification("float;weight", &EditableEntity::getWeight, &EditableEntity::setWeight);
+        addControlSpecification("radius", &EditableEntity::getRadius, &EditableEntity::setRadius);
+    }
+
+    long getCount() const { return count; }
+    void setCount(long value) { count = value; }
+    // Not constant: this kind of accessor is supported, too
+    float getWeight() { return weight; }
+    void setWeight(float value) { weight = value; }
+    double getRadius() const { return radius; }
+    void setRadius(double value) { radius = value; }
+};
+
+}
+
+TEST(EntityTest, given_newEntity_when_queried_then_documentedDefaultsAreReturned) {
+    // 1. Arrange
+    Entity entity;
+
+    // Action
+    const int size = entity.getSizeInBytes();
+    java::ArrayList<java::String> &specifications = entity.getControlSpecifications();
+    specifications.add("double;Radius;(0, 1]");
+
+    // Assert
+    EXPECT_EQ(0, size);
+    EXPECT_EQ(&specifications, &entity.getControlSpecifications());
+    ASSERT_EQ(1, entity.getControlSpecifications().size());
+    EXPECT_STREQ("double;Radius;(0, 1]", entity.getControlSpecifications().get(0).c_str());
+    EXPECT_EQ(nullptr, entity.getControlAccessor("Radius"));
+}
+
+TEST(EntityTest, given_controlSpecifications_when_replacedAndAssigned_then_theyAreCopied) {
+    // 1. Arrange
+    Entity entity;
+    Entity assigned;
+    java::ArrayList<java::String> replacement;
+    replacement.add("int;Sides;[3, 10]");
+
+    // Action
+    entity.setControlSpecifications(replacement);
+    replacement.add("int;Other;[3, 10]");
+    assigned = entity;
+    Entity &same = assigned;
+    assigned = same;
+    entity.getControlSpecifications().clear();
+
+    // Assert
+    ASSERT_EQ(1, assigned.getControlSpecifications().size());
+    EXPECT_STREQ("int;Sides;[3, 10]", assigned.getControlSpecifications().get(0).c_str());
+    EXPECT_EQ(0, entity.getControlSpecifications().size());
+}
+
+TEST(EntityTest, given_listenerThatLeavesWhileNotified_when_updated_then_theOthersAreStillNotified) {
+    // 1. Arrange
+    Entity entity;
+    LeavingListener leaving;
+    RecordingListener staying;
+    entity.addEntityListener(&leaving);
+    entity.addEntityListener(&staying);
+
+    // Action
+    entity.update();
+    entity.update();
+
+    // Assert
+    EXPECT_EQ(1, leaving.notifications);
+    EXPECT_EQ(2, staying.updated);
+    entity.removeEntityListener(&staying);
+}
+
+TEST(EntityTest, given_removedOrUnknownListener_when_updated_then_nothingIsNotified) {
+    // 1. Arrange
+    Entity entity;
+    RecordingListener listener;
+
+    // Action
+    entity.removeEntityListener(&listener);
+    entity.addEntityListener(nullptr);
+    entity.addEntityListener(&listener);
+    entity.removeEntityListener(&listener);
+    entity.update();
+
+    // Assert
+    EXPECT_EQ(0, listener.updated);
+}
+
+/// The name of an attribute is written without the spaces around it
+TEST(EntityTest, given_controlAccessor_when_written_then_theAttributeChanges) {
+    // 1. Arrange
+    EditableEntity entity;
+    Entity other;
+    java::String text;
+    const EntityControlAccessor *count = entity.getControlAccessor("count");
+    const EntityControlAccessor *weight = entity.getControlAccessor("weight");
+    ASSERT_NE(nullptr, count);
+    ASSERT_NE(nullptr, weight);
+
+    // Action
+    const bool countWritten = count->writeValue(entity, "9000000000");
+    const bool weightWritten = weight->writeValue(entity, "0.5");
+    const bool countRead = count->readValue(entity, text);
+
+    // Assert
+    EXPECT_TRUE(countWritten);
+    EXPECT_TRUE(weightWritten);
+    EXPECT_TRUE(countRead);
+    EXPECT_STREQ("9000000000", text.c_str());
+    EXPECT_EQ(9000000000L, entity.getCount());
+    EXPECT_EQ(0.5f, entity.getWeight());
+    EXPECT_STREQ("long", count->getType());
+    EXPECT_STREQ("float", weight->getType());
+    EXPECT_EQ(12.0, count->parseValue("12"));
+    // An entity of another class does not have the attribute
+    EXPECT_FALSE(count->writeValue(other, "1"));
+    EXPECT_FALSE(count->readValue(other, text));
+    EXPECT_THROW(count->writeValue(entity, "1.5"), java::NumberFormatException);
+    // A specification without a name has no attribute
+    EXPECT_EQ(nullptr, entity.getControlAccessor("radius"));
 }

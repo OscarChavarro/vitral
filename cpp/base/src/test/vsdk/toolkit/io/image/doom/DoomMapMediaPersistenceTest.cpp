@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "java/io/IOException.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.h"
@@ -28,6 +29,12 @@ class DoomMapMediaPersistenceTest : public ::testing::Test
     A directory of lumps of the names, with no data
     */
     static WadDirectory directoryOf(const char *const *names, int count);
+
+    /**
+    The media of E1M1 in doom.wad without the lumps of the names, or null when the file is not there
+    */
+    static DoomMapMedia *importMediaWithout(const char *const *names, int count,
+                                            const java::ArrayList<java::String> &otherTextureNames);
 };
 
 DoomMapMedia *DoomMapMediaPersistenceTest::importMedia(const char *fileName, const char *mapName,
@@ -69,6 +76,46 @@ WadDirectory DoomMapMediaPersistenceTest::directoryOf(const char *const *names, 
         lumps.add(WadLump(names[i], 0, 0));
     }
     return WadDirectory("IWAD", lumps);
+}
+
+DoomMapMedia *DoomMapMediaPersistenceTest::importMediaWithout(const char *const *names, int count,
+                                                               const java::ArrayList<java::String> &otherTextureNames)
+{
+    const java::String path = DoomTestWads::pathOf("doom.wad");
+    FilePersistenceElement *in = FilePersistenceElement::open(path.c_str(), FilePersistenceElement::OPEN_READ);
+    if (in == nullptr)
+    {
+        return nullptr;
+    }
+    const WadDirectory whole = WadArchivePersistence::importDirectory(*in);
+    java::ArrayList<WadLump> lumps;
+    for (int i = 0; i < whole.getLumpCount(); i++)
+    {
+        bool kept = true;
+        for (int k = 0; k < count; k++)
+        {
+            kept = kept && !whole.getLump(i).getName().equals(names[k]);
+        }
+        if (kept)
+        {
+            lumps.add(whole.getLump(i));
+        }
+    }
+    const WadDirectory directory("IWAD", lumps);
+    DoomMapMedia *media = nullptr;
+    try
+    {
+        const DoomMap map = DoomMapPersistence::importMap(*in, directory, directory.findLump("E1M1"),
+                                                          DoomSkyBackground("F_SKY1", "SKY1"));
+        media = DoomMapMediaPersistence::importMedia(*in, directory, map, otherTextureNames);
+    }
+    catch (...)
+    {
+        delete in;
+        throw;
+    }
+    delete in;
+    return media;
 }
 
 TEST_F(DoomMapMediaPersistenceTest, TheIndexOfTheFlatsKeepsTheLastFlatOfEachName)
@@ -140,4 +187,56 @@ TEST_F(DoomMapMediaPersistenceTest, ReadsAllTheFramesOfTheAnimationsOfAMap)
     EXPECT_FALSE(second->getTexture("SLADRIP1").isEmpty());
     delete first;
     delete second;
+}
+
+TEST_F(DoomMapMediaPersistenceTest, WhatTheWadHasNotIsEmpty)
+{
+    // Arrange: WAD files without the second textures and a flat of the map, and without the names of the patches
+    java::ArrayList<java::String> others;
+    others.add("SW1BRCOM");
+    others.add("STARTAN3");
+    const char *const some[] = { "TEXTURE2", "NUKAGE3" };
+    const char *const patchNames[] = { "PNAMES" };
+
+    // Action
+    DoomMapMedia *withoutSome = importMediaWithout(some, 2, others);
+    DoomMapMedia *withoutPatches = importMediaWithout(patchNames, 1, others);
+    if (withoutSome == nullptr || withoutPatches == nullptr)
+    {
+        GTEST_SKIP() << DoomTestWads::notFound("doom.wad").c_str();
+    }
+
+    // Assert: the other textures are after the 34 of the map, without the one that it has
+    EXPECT_EQ(35, withoutSome->getTextureNames().size());
+    EXPECT_FALSE(withoutSome->getTexture("SW1BRCOM").isEmpty());
+    EXPECT_FALSE(withoutSome->getTexture("STARTAN3").isEmpty());
+    EXPECT_TRUE(withoutSome->getFlat("NUKAGE3").isEmpty());
+    EXPECT_EQ(35, countEmpty(*withoutPatches, true));
+    EXPECT_TRUE(withoutPatches->getSky().isEmpty());
+    EXPECT_FALSE(withoutPatches->getFlat("NUKAGE3").isEmpty());
+    delete withoutSome;
+    delete withoutPatches;
+}
+
+TEST_F(DoomMapMediaPersistenceTest, AWadWithoutPalettesIsReported)
+{
+    // Arrange
+    const char *const palettes[] = { "PLAYPAL" };
+
+    // Action
+    java::String message;
+    try
+    {
+        if (importMediaWithout(palettes, 1, java::ArrayList<java::String>()) == nullptr)
+        {
+            GTEST_SKIP() << DoomTestWads::notFound("doom.wad").c_str();
+        }
+    }
+    catch (const java::IOException &e)
+    {
+        message = e.getMessage();
+    }
+
+    // Assert
+    EXPECT_STREQ("DoomMapMediaPersistence: the WAD has no PLAYPAL", message.c_str());
 }

@@ -81,4 +81,47 @@ class DoomPalettePersistenceTest
         // Assert
         expectEq("DoomPalettePersistence: the lump is shorter than a palette", message);
     }
+
+    @Test
+    void readsAllThePalettesOfALump() throws IOException
+    {
+        // Arrange: 2 palettes whose color i is (i, 255 - i, 10) and (i, 255 - i, 20), and 5 bytes more
+        final byte[] bytes = new byte[2 * 768 + 5];
+        for ( int i = 0; i < 512; i++ ) {
+            bytes[3 * i] = (byte)i;
+            bytes[3 * i + 1] = (byte)(255 - (i & 0xFF));
+            bytes[3 * i + 2] = (byte)(i < 256 ? 10 : 20);
+        }
+
+        // Action
+        final ArrayList<RGBColorPalette> palettes =
+            DoomPalettePersistence.importPalettes(FilePersistenceElement.ofBytes(bytes), bytes.length);
+
+        // Assert
+        expectEq(2, palettes.size());
+        expectColor(palettes.get(0), 7, 7, 248, 10);
+        expectColor(palettes.get(1), 200, 200, 55, 20);
+    }
+
+    @Test
+    void aPaletteThatIsNotThereIsReported()
+    {
+        // Arrange: a palette and a half
+        final byte[] bytes = new byte[768 + 384];
+
+        for ( int length : new int[] { 100, 2 * 768 } ) {
+            // Action
+            String message = "";
+            try {
+                DoomPalettePersistence.importPalettes(FilePersistenceElement.ofBytes(bytes), length);
+            }
+            catch ( IOException e ) {
+                message = e.getMessage();
+            }
+
+            // Assert
+            expectEq(length == 100 ? "DoomPalettePersistence: the lump is shorter than a palette"
+                : "DoomPalettePersistence: can not read the lump", message);
+        }
+    }
 }

@@ -8,6 +8,8 @@ import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.doom.DoomMapThingCategory;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
+import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.environment.material.RendererConfiguration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.offset;
@@ -123,5 +125,80 @@ class DoomMapThingPainterTest
             area += a.x() * b.y() - b.x() * a.y();
         }
         return area / 2.0;
+    }
+
+    /** The name of a color from its hue, of one with little saturation from its lightness */
+    private static String nameOf(ColorRgb c)
+    {
+        final double r = c.getR();
+        final double g = c.getG();
+        final double b = c.getB();
+        final double high = Math.max(r, Math.max(g, b));
+        final double range = high - Math.min(r, Math.min(g, b));
+        if ( high < 0.4 ) {
+            return "dark";
+        }
+        if ( range < 0.1 ) {
+            return high > 0.95 ? "white" : "gray";
+        }
+        final double sixth = high == r ? (g - b) / range :
+            (high == g ? 2.0 + (b - r) / range : 4.0 + (r - g) / range);
+        final double hue = 60.0 * (sixth < 0.0 ? sixth + 6.0 : sixth);
+        if ( hue < 15.0 || hue > 345.0 ) {
+            return "red";
+        }
+        if ( hue < 45.0 ) {
+            return high < 0.7 ? "brown" : "orange";
+        }
+        return hue < 75.0 ? "yellow" : (hue < 160.0 ? "green" : (hue < 200.0 ? "cyan" : (hue < 270.0 ? "blue" :
+            "magenta")));
+    }
+
+    private static void expectLook(DoomMapThingCategory category, DoomMapThingShape shape, String color)
+    {
+        assertThat(DoomMapThingPainter.getShape(category)).as(category.name()).isEqualTo(shape);
+        assertThat(nameOf(DoomMapThingPainter.getColor(category))).as(category.name()).isEqualTo(color);
+    }
+
+    @Test
+    void given_eachCategory_when_drawn_then_itsShapeAndColorAreTheDocumentedOnes()
+    {
+        // Assert: the table of the documentation of DoomMapThingPainter
+        expectLook(DoomMapThingCategory.PLAYER_START, DoomMapThingShape.ARROW, "yellow");
+        expectLook(DoomMapThingCategory.DEATHMATCH_START, DoomMapThingShape.ARROW, "orange");
+        expectLook(DoomMapThingCategory.MONSTER, DoomMapThingShape.ARROW, "red");
+        expectLook(DoomMapThingCategory.TELEPORT_DESTINATION, DoomMapThingShape.STAR, "cyan");
+        expectLook(DoomMapThingCategory.HEALTH, DoomMapThingShape.CROSS, "green");
+        expectLook(DoomMapThingCategory.POWER_UP, DoomMapThingShape.CROSS, "magenta");
+        expectLook(DoomMapThingCategory.ARMOR, DoomMapThingShape.DIAMOND, "blue");
+        expectLook(DoomMapThingCategory.KEY, DoomMapThingShape.DIAMOND, "white");
+        expectLook(DoomMapThingCategory.WEAPON, DoomMapThingShape.SQUARE, "gray");
+        expectLook(DoomMapThingCategory.AMMUNITION, DoomMapThingShape.SQUARE, "brown");
+        expectLook(DoomMapThingCategory.OBSTACLE, DoomMapThingShape.OCTAGON, "gray");
+        expectLook(DoomMapThingCategory.DECORATION, DoomMapThingShape.OCTAGON, "dark");
+        expectLook(DoomMapThingCategory.GAME_CONTROL, DoomMapThingShape.TRIANGLE, "blue");
+        expectLook(DoomMapThingCategory.UNKNOWN, DoomMapThingShape.TRIANGLE, "gray");
+    }
+
+    @Test
+    void given_painter_when_asked_then_flatSurfacesWithTheLightOverTheSouthwest()
+    {
+        // Arrange
+        DoomMapThingPainter painter = new DoomMapThingPainter(SIZE);
+
+        // Action
+        final RendererConfiguration quality = painter.getQuality();
+        final Vector3Dd light = DoomMapThingPainter.getLightPosition(10.0, 20.0, 30.0);
+
+        // Assert
+        assertThat(painter.getSize()).isCloseTo(SIZE, offset(EPS));
+        assertThat(painter.getThickness()).isCloseTo(32.0, offset(EPS));
+        assertThat(quality.getShadingType()).isEqualTo(RendererConfiguration.SHADING_TYPE_FLAT);
+        assertThat(quality.isSurfacesSet()).isTrue();
+        assertThat(quality.isWiresSet()).isFalse();
+        assertThat(quality.isTextureSet()).isFalse();
+        assertThat(light.x()).isCloseTo(10.0 - 100.0, offset(EPS));
+        assertThat(light.y()).isCloseTo(20.0 - 200.0, offset(EPS));
+        assertThat(light.z()).isCloseTo(30.0 + 400.0, offset(EPS));
     }
 }

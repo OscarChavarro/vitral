@@ -1,10 +1,16 @@
 #include <gtest/gtest.h>
 
+#include <cstdio>
+#include <stdlib.h>
+#include <unistd.h>
+
 #include "java/io/IOException.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/music/GusPatchPersistence.h"
 #include "vsdk/toolkit/media/music/synthesis/SampledInstrument.h"
+#include "vsdk/toolkit/media/music/synthesis/SampledInstrumentBank.h"
+#include "vsdk/toolkit/media/music/synthesis/SampledInstrumentMap.h"
 
 /**
 The tests of GusPatchPersistence, with their helpers.
@@ -27,6 +33,14 @@ class GusPatchPersistenceTest : public ::testing::Test
                           int balance, int modes, int scale);
 
     static SampledInstrument *read(java::ArrayList<unsigned char> &bytes);
+
+    static void writeFile(const java::String &path, const java::ArrayList<unsigned char> &bytes, long size);
+
+    /**
+    Why the files can not be read, or an empty text
+    */
+    static java::String messageOfFiles(const char *folder, const java::ArrayList<java::String> &files,
+                                       SampledInstrumentBank &bank);
 };
 
 void GusPatchPersistenceTest::addNumber(java::ArrayList<unsigned char> &bytes, unsigned int value, int size)
@@ -124,6 +138,32 @@ SampledInstrument *GusPatchPersistenceTest::read(java::ArrayList<unsigned char> 
     }
     delete in;
     return instrument;
+}
+
+void GusPatchPersistenceTest::writeFile(const java::String &path, const java::ArrayList<unsigned char> &bytes,
+                                        long size)
+{
+    std::FILE *file = std::fopen(path.c_str(), "wb");
+    ASSERT_NE(nullptr, file);
+    for (long i = 0; i < size; i++)
+    {
+        std::fputc(bytes.get(i), file);
+    }
+    std::fclose(file);
+}
+
+java::String GusPatchPersistenceTest::messageOfFiles(const char *folder, const java::ArrayList<java::String> &files,
+                                                     SampledInstrumentBank &bank)
+{
+    try
+    {
+        GusPatchPersistence::importFiles(folder, files, bank);
+    }
+    catch (const java::IOException &e)
+    {
+        return e.getMessage();
+    }
+    return "";
 }
 
 TEST_F(GusPatchPersistenceTest, ReadsTheSoundsOfAPatch)
@@ -226,4 +266,80 @@ TEST_F(GusPatchPersistenceTest, RejectsWhatIsNotAPatch)
     EXPECT_EQ(nullptr, read(start));
     EXPECT_EQ(nullptr, read(empty));
     EXPECT_EQ(nullptr, read(missing));
+}
+
+TEST_F(GusPatchPersistenceTest, ReadsEachFileOfAFolderOnce)
+{
+    // Arrange
+    char folder[] = "/tmp/vitral-gus-XXXXXX";
+    ASSERT_NE(nullptr, mkdtemp(folder));
+    java::ArrayList<unsigned char> patch = patchOf(1);
+    addRegion(patch, 4, 0, 1, 440000, 7, 4, 1024);
+    addNumber(patch, 0, 4);
+    const java::String first = java::String(folder) + "/piano.pat";
+    const java::String second = java::String(folder) + "/bells.pat";
+    const java::String cut = java::String(folder) + "/cut.pat";
+    writeFile(first, patch, patch.size());
+    writeFile(second, patch, patch.size());
+    writeFile(cut, patch, patch.size() - 1);
+    SampledInstrumentBank bank{SampledInstrumentMap()};
+    java::ArrayList<java::String> names;
+    names.add("piano");
+    names.add("bells");
+    names.add("piano");
+    java::ArrayList<java::String> missing;
+    missing.add("missing");
+    java::ArrayList<java::String> cutOne;
+    cutOne.add("cut");
+
+    // Action
+    GusPatchPersistence::importFiles(folder, names, bank);
+    const java::String missingMessage = messageOfFiles(folder, missing, bank);
+    const java::String cutMessage = messageOfFiles(folder, cutOne, bank);
+    unlink(first.c_str());
+    unlink(second.c_str());
+    unlink(cut.c_str());
+    rmdir(folder);
+
+    // Assert: the messages tell the file
+    ASSERT_EQ(2, bank.getInstrumentCount());
+    EXPECT_STREQ("piano", bank.getFile(0).c_str());
+    EXPECT_STREQ("bells", bank.getFile(1).c_str());
+    EXPECT_STREQ("Bell", bank.getInstrument(1).getName().c_str());
+    EXPECT_FALSE(bank.hasFile("cut"));
+    EXPECT_TRUE(missingMessage.endsWith("/missing.pat")) << missingMessage.c_str();
+    EXPECT_TRUE(cutMessage.endsWith("/cut.pat")) << cutMessage.c_str();
+}
+
+TEST_F(GusPatchPersistenceTest, RejectsPatchesWithWrongSizesAndRates)
+{
+    // Arrange: a sound with one byte more than the patch, one of a negative size, one without a rate and one without
+    // a pitch
+    java::ArrayList<unsigned char> valid = patchOf(1);
+    const int region = static_cast<int>(valid.size());
+    addRegion(valid, 4, 0, 1, 440000, 7, 4, 1024);
+    addNumber(valid, 0, 4);
+    java::ArrayList<unsigned char> longer = valid;
+    longer.set(region + 8, 5);
+    java::ArrayList<unsigned char> negative = valid;
+    negative.set(region + 11, 0xFF);
+    java::ArrayList<unsigned char> withoutRate = valid;
+    withoutRate.set(region + 20, 0);
+    withoutRate.set(region + 21, 0);
+    java::ArrayList<unsigned char> withoutPitch = valid;
+    for (int i = 0; i < 4; i++)
+    {
+        withoutPitch.set(region + 30 + i, 0);
+    }
+
+    // Action
+    SampledInstrument *instrument = read(valid);
+
+    // Assert
+    EXPECT_NE(nullptr, instrument);
+    delete instrument;
+    EXPECT_EQ(nullptr, read(longer));
+    EXPECT_EQ(nullptr, read(negative));
+    EXPECT_EQ(nullptr, read(withoutRate));
+    EXPECT_EQ(nullptr, read(withoutPitch));
 }

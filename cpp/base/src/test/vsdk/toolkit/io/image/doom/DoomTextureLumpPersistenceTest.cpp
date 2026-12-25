@@ -209,3 +209,43 @@ TEST(DoomTextureLumpPersistenceTest, ALumpThatIsNotATextureIsRefused)
     }
     EXPECT_TRUE(refused);
 }
+
+TEST(DoomTextureLumpPersistenceTest, APictureOfTheGuiOrOfAFontHasOnlyItself)
+{
+    // Arrange and action: the title of the game, and the character '!' of its font
+    DoomTextureLump *title = importTexture("TITLEPIC");
+    DoomTextureLump *character = importTexture("STCFN033");
+    if (title == nullptr || character == nullptr)
+    {
+        GTEST_SKIP() << DoomTestWads::notFound("doom.wad").c_str();
+    }
+
+    // Assert: the title covers the screen of the game
+    EXPECT_EQ(DoomTextureLump::GUI, title->getKind());
+    EXPECT_FALSE(title->isAnimated());
+    EXPECT_STREQ("TITLEPIC", title->getFrameName(0).c_str());
+    EXPECT_EQ(320, title->getWidth());
+    EXPECT_EQ(200, title->getHeight());
+    EXPECT_EQ(DoomTextureLump::FONT, character->getKind());
+    EXPECT_EQ(1, character->getFrameCount());
+    EXPECT_FALSE(character->getPicture().isEmpty());
+    delete title;
+    delete character;
+}
+
+TEST(DoomTextureLumpPersistenceTest, APatchOfNoAnimationHasOnlyItself)
+{
+    // Arrange and action
+    DoomTextureLump *texture = importTexture("DOOR2_1");
+    if (texture == nullptr)
+    {
+        GTEST_SKIP() << DoomTestWads::notFound("doom.wad").c_str();
+    }
+
+    // Assert
+    EXPECT_EQ(DoomTextureLump::WALL_PATCH, texture->getKind());
+    EXPECT_FALSE(texture->isAnimated());
+    EXPECT_EQ(1, texture->getFrameCount());
+    EXPECT_STREQ("DOOR2_1", texture->getFrameName(0).c_str());
+    delete texture;
+}

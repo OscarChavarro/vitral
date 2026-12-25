@@ -105,3 +105,23 @@ TEST(DoomSectorReachPairTest, given_twoRooms_when_pairsChecked_then_onlyTwoDiffe
     EXPECT_FALSE(DoomSectorReachPair::isValid(map, 0, 2));
     EXPECT_FALSE(DoomSectorReachPair::isValid(map, -1, 0));
 }
+
+/// Without the areas of the BSP tree, the center is the one of the ends of the lines of the sector
+TEST(DoomSectorReachPairTest, given_aMapWithoutLeaves_when_pairMade_then_itsCentersAreThoseOfItsLines)
+{
+    // Arrange
+    const DoomMap rooms = twoRooms();
+    const DoomMap map(rooms.getName(), rooms.getSkyBackground(), rooms.getVertices(), rooms.getSectors(),
+                      rooms.getLineSides(), rooms.getLines(), java::ArrayList<DoomBspLineSegment>(),
+                      java::ArrayList<DoomBspLeaf>(), java::ArrayList<DoomBspNode>(), rooms.getLineBlockGrid(),
+                      DoomSectorReachRejectionTable(2, java::ArrayList<unsigned char>()));
+
+    // Action
+    const DoomSectorReachPair pair(map, 0, 1);
+
+    // Assert: the only line goes from (64, 0) to (64, 128)
+    EXPECT_NEAR(pair.getFromCenter().x, 64.0, EPS);
+    EXPECT_NEAR(pair.getFromCenter().y, 64.0, EPS);
+    EXPECT_NEAR(pair.getToCenter().x, 64.0, EPS);
+    EXPECT_NEAR(pair.getToCenter().y, 64.0, EPS);
+}

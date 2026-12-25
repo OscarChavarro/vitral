@@ -2,6 +2,7 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulati
 
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectTrue;
+import static vsdk.toolkit.GTestAssertions.expectNear;
 
 import org.junit.jupiter.api.Test;
 
@@ -140,5 +141,66 @@ class PlanarGeometryTest
 
         // Assert
         expectTrue(hitFound, "intersection: parallel segments");
+    }
+
+    /** The answer can not depend on the order nor on the direction of the segments. */
+    @Test
+    void given_segments_when_intersected_then_onlyASinglePointIsGiven()
+    {
+        // 1. Arrange
+        // The two segments, and then the point: crossings, and ends on the other segment
+        double[][] hits = {{0, 0, 4, 0, 0, 0, 1, 5, 0, 0}, {0, 0, 4, 0, 1, 5, 4, 0, 4, 0}, {0, 0, 4, 0, 4, 0, 5, 5, 4, 0},
+            {0, 0, 4, 0, 1, 0, 6, 3, 1, 0}, {0, 0, 4, 0, 2, 2, 6, -2, 4, 0}, {0, 0, 4, 0, 1, 0, 2, 3, 1, 0},
+            {0, 0, 4, 0, 1, 3, 2, 0, 2, 0}, {1, 0, 1, 4, 0, 2, 3, 2, 1, 2}, {0, 0, 4, 4, 0, 4, 4, 0, 2, 2},
+            {0, 0, 4, 4, 2, 0, 5, 6, 4, 4}, {0, 0, 4, 2, 1, 2, 3, 0, 2, 1}};
+        // Overlapped, equal, parallel and separated segments
+        double[][] misses = {{0, 0, 4, 0, 1, 0, 6, 0}, {0, 0, 4, 0, 1, 0, 3, 0}, {0, 0, 4, 0, 0, 0, 4, 0}, {0, 0, 4, 0, 0, 0, 6, 0},
+            {0, 0, 4, 0, 2, 0, 4, 0}, {0, 0, 1, 1, 2, 0, 3, 5}, {0, 0, 2, 2, 1, 2, 3, 3}, {0, 0, 4, 0, 1, 1, 2, 3}};
+
+        for ( int k = 0; k < 19; ++k ) {
+            double[] v = k < 11 ? hits[k] : misses[k - 11];
+            Vector2Dd[] p = {new Vector2Dd(v[0], v[1]), new Vector2Dd(v[2], v[3]),
+                new Vector2Dd(v[4], v[5]), new Vector2Dd(v[6], v[7])};
+            for ( int order = 0; order < 8; ++order ) {
+                _PlanarSegment first = new _PlanarSegment(p[order & 1], p[1 - (order & 1)]);
+                _PlanarSegment second = new _PlanarSegment(p[2 + (order >> 1 & 1)], p[3 - (order >> 1 & 1)]);
+                Vector2Dd point = new Vector2Dd(-7, -8);
+
+                // Action
+                boolean found = order < 4 ? _PlanarConstructions.intersect(first, second, point) :
+                    _PlanarConstructions.intersect(second, first, point);
+
+                // Assert
+                expectEq(k < 11, found, k + " " + order);
+                expectNear(k < 11 ? v[8] : -7, point.x, 1e-15, k + " " + order);
+                expectNear(k < 11 ? v[9] : -8, point.y, 1e-15, k + " " + order);
+            }
+        }
+    }
+
+    @Test
+    void given_lines_when_intersected_then_theParallelAndTheFarOnesHaveNoPoint()
+    {
+        // 1. Arrange
+        _PlanarLine line = new _PlanarLine(new Vector2Dd(0, 0), new Vector2Dd(4, 0));
+        _PlanarLine crossing = new _PlanarLine(new Vector2Dd(1, 1), new Vector2Dd(3, -1));
+        _PlanarLine parallel = new _PlanarLine(new Vector2Dd(0, 1), new Vector2Dd(4, 1));
+        _PlanarLine almostParallel = new _PlanarLine(new Vector2Dd(0, 1e300), new Vector2Dd(1e-10, 1e300));
+        Vector2Dd point = new Vector2Dd(-7, -8);
+        Vector2Dd unchanged = new Vector2Dd(-7, -8);
+
+        // Action
+        boolean isFound = _PlanarConstructions.intersect(line, crossing, point);
+        boolean isParallelFound = _PlanarConstructions.intersect(line, parallel, unchanged);
+        boolean isFarFound = _PlanarConstructions.intersect(
+            new _PlanarLine(new Vector2Dd(0, 0), new Vector2Dd(1e-10, 1e-300)), almostParallel, unchanged);
+
+        // Assert
+        expectTrue(isFound, "crossing");
+        expectNear(2, point.x, 1e-15, "x");
+        expectNear(0, point.y, 1e-15, "y");
+        expectTrue(!isParallelFound, "parallel");
+        expectTrue(!isFarFound, "far");
+        expectTrue(_PlanarPredicates.areEqual(unchanged, new Vector2Dd(-7, -8)), "unchanged");
     }
 }

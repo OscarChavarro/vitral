@@ -146,4 +146,50 @@ class FmSynthesizerTest
         expectEq(2, OplRegisters.waveformOf(operator));
         expectEq(0x0A, OplRegisters.flagsOf(repeated));
     }
+
+    @Test
+    void stopsOnlyTheNotesOfTheChannel()
+    {
+        final MidiEventController[] stops = { MidiEventController.ALL_NOTES_OFF, MidiEventController.ALL_SOUNDS_OFF };
+        for ( MidiEventController stop : stops ) {
+            // Arrange: a key in the channel 0, and another one in the channel 1, at the right only
+            final FmSynthesizer synthesizer = synthesizerOf(0);
+            synthesizer.processEvent(MidiEvent.ofController(0, 0, MidiEventController.PAN, 0));
+            synthesizer.processEvent(MidiEvent.ofController(0, 1, MidiEventController.PAN, 127));
+            synthesizer.processEvent(MidiEvent.ofChannel(0, MidiEventCommand.NOTE_ON, 0, 69, 127));
+            synthesizer.processEvent(MidiEvent.ofChannel(0, MidiEventCommand.NOTE_ON, 1, 69, 127));
+            final short[] before = second(synthesizer);
+
+            // Action
+            synthesizer.processEvent(MidiEvent.ofController(0, 0, stop, 0));
+            second(synthesizer);
+            final short[] after = second(synthesizer);
+
+            // Assert
+            expectGt(loudestOf(before, 0), 1000);
+            expectEq(0, loudestOf(after, 0));
+            expectGt(loudestOf(after, 1), 1000);
+        }
+    }
+
+    @Test
+    void theExpressionLowersTheVolume()
+    {
+        // Arrange
+        final FmSynthesizer synthesizer = synthesizerOf(0);
+        synthesizer.processEvent(MidiEvent.ofChannel(0, MidiEventCommand.NOTE_ON, 0, 69, 127));
+        final int whole = loudestOf(second(synthesizer), 0);
+
+        // Action
+        synthesizer.processEvent(MidiEvent.ofController(0, 0, MidiEventController.EXPRESSION, 64));
+        second(synthesizer);
+        final int softer = loudestOf(second(synthesizer), 0);
+        synthesizer.processEvent(MidiEvent.ofController(0, 0, MidiEventController.EXPRESSION, 0));
+        second(synthesizer);
+        final int silent = loudestOf(second(synthesizer), 0);
+
+        // Assert: 40 decibels for each factor of 10 are the square of the part, so a half is a quarter
+        expectNear(0.25, (double)softer / whole, 0.02);
+        expectEq(0, silent);
+    }
 }

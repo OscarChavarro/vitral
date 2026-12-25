@@ -131,6 +131,15 @@ class SampledInstrumentViewTest
         return e;
     }
 
+    /**
+    What the view says of what is under the pointer in the box
+    */
+    private static String describeAt(SampledInstrumentView view, InstrumentViewController controller, PianoRollBox box)
+    {
+        controller.processMouseMovedEvent(mouseIn(box));
+        return view.describe();
+    }
+
     @Test
     void asksForTheFilesThatItNeeds()
     {
@@ -289,5 +298,87 @@ class SampledInstrumentViewTest
                 }
             }
         }
+    }
+
+    @Test
+    void describesTheElementsOfTheDiagram()
+    {
+        // Arrange
+        final SampledInstrumentView view = viewOf(900.0, 700.0);
+        final InstrumentViewController controller = new InstrumentViewController(view, null);
+        final String envelope = "The loudness with the key pressed, and after it is released";
+        final String samples = "What was recorded, in samples of 16 bits";
+        final String tremolo = "A slow change of the loudness";
+        final String vibrato = "A slow change of the pitch";
+        final String loop = "The end of the recording, played again and again while the note is heard";
+
+        // Action and assert: the regions, and the plots
+        expectEq("Sound 1 of 2, recorded at C3", describeAt(view, controller, view.getRegionBox(0)));
+        expectEq("Sound 2 of 2, recorded at C5", describeAt(view, controller, view.getHeardBox()));
+        expectEq(samples, describeAt(view, controller, view.getSamplesBox()));
+        expectEq(loop, describeAt(view, controller, view.getLoopBox()));
+        expectEq(envelope, describeAt(view, controller, view.getEnvelopeBox()));
+        expectEq(tremolo, describeAt(view, controller, view.getTremoloBox()));
+        expectEq(vibrato, describeAt(view, controller, view.getVibratoBox()));
+
+        // The lines of text
+        expectEq("The pitch of the samples at their rate",
+                     describeAt(view, controller, view.getLineBox(SampledInstrumentView.RECORDING, 0)));
+        expectEq("The samples of a second of the recording",
+                     describeAt(view, controller, view.getLineBox(SampledInstrumentView.RECORDING, 2)));
+        expectEq("The keys that play this sound",
+                     describeAt(view, controller, view.getLineBox(SampledInstrumentView.SOUND, 2)));
+        expectEq("How the pitch changes from a key to the next one",
+                     describeAt(view, controller, view.getLineBox(SampledInstrumentView.SOUND, 3)));
+        expectEq("Where it is heard, from left to right",
+                     describeAt(view, controller, view.getLineBox(SampledInstrumentView.SOUND, 4)));
+
+        // A recording that is heard once
+        view.select(139, SampledInstrumentPart.ofInstrument());
+        expectEq("The start of the recording, which has no loop",
+                     describeAt(view, controller, view.getLoopBox()));
+    }
+
+    @Test
+    void withoutItsFileAnInstrumentHasNoDiagramNorSound()
+    {
+        // Arrange
+        final SampledInstrumentView view = viewOf(900.0, 700.0);
+        final InstrumentViewController controller = new InstrumentViewController(view, null);
+        final String help = view.describe();
+
+        // Action: the organ, whose file did not come, and the key 30, which has no file
+        view.select(2, SampledInstrumentPart.ofInstrument());
+        final String described = describeAt(view, controller, view.getSamplesBox());
+        controller.processMousePressedEvent(mouseIn(view.getKeyboard().getKeyBox(60)));
+        view.pressKey(60);
+        final boolean active = view.isMonitorActive();
+        view.releaseKey(60);
+        view.select(131, SampledInstrumentPart.ofInstrument());
+
+        // Assert
+        expectEq(help, described);
+        expectFalse(active);
+        expectTrue(view.getInstrument() == null);
+        expectTrue(view.getRegion() == null);
+        expectEq("No file plays this instrument", view.getMissingText());
+    }
+
+    @Test
+    void keepsTheFirstInstrumentOfAFileAndHasNoTabs()
+    {
+        // Arrange
+        final SampledInstrumentView view = viewOf(900.0, 700.0);
+
+        // Action
+        view.addInstrument("piano", instrumentOf(false, 1));
+        view.setTab(1);
+
+        // Assert
+        expectEq(2, view.getInstrument().getRegionCount());
+        expectEq(0, view.getTabCount());
+        expectEq(0, view.getTab());
+        expectEq("", view.getTabText(0));
+        expectTrue(view.isTabPlayed(0));
     }
 }

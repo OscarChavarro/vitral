@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import vsdk.toolkit.media.image.RGBImageUncompressed;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class RasterTileGeneratorTest
 {
@@ -87,5 +88,50 @@ class RasterTileGeneratorTest
         assertThat(tile.getHeight()).isEqualTo(5);
         assertThat(tile.getEndX()).isEqualTo(13);
         assertThat(tile.getEndY()).isEqualTo(11);
+    }
+
+    @Test
+    void given_moreThreadsThanRows_when_generatingTiles_then_eachRowIsATile()
+    {
+        // 1. Arrange
+        RGBImageUncompressed image = new RGBImageUncompressed();
+        image.init(8, 7);
+
+        // Action
+        RasterTileGenerator generator = new RasterTileGenerator(
+            RasterTileGenerationStrategy.LINEAR, image, 2, 3, 5, 4, 9);
+
+        // Assert
+        List<RasterTileArea> tiles = generator.getTiles();
+        assertThat(tiles).hasSize(4);
+        for ( int i = 0; i < 4; i++ ) {
+            assertThat(tiles.get(i).getStartX()).isEqualTo(2);
+            assertThat(tiles.get(i).getStartY()).isEqualTo(3 + i);
+            assertThat(tiles.get(i).getWidth()).isEqualTo(5);
+            assertThat(tiles.get(i).getHeight()).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void given_invalidRegions_when_created_then_theyAreRejected()
+    {
+        // 1. Arrange
+        RGBImageUncompressed image = new RGBImageUncompressed();
+        image.init(8, 7);
+
+        // Action / Assert
+        assertRejected(null, 0, 0, 8, 7, 1);
+        assertRejected(image, -1, 0, 4, 4, 1);
+        assertRejected(image, 0, 0, 0, 4, 1);
+        assertRejected(image, 5, 0, 4, 4, 1);
+        assertRejected(image, 0, 5, 4, 3, 1);
+        assertRejected(image, 0, 0, 8, 7, 0);
+    }
+
+    private static void assertRejected(RGBImageUncompressed image, int x, int y, int width, int height, int threads)
+    {
+        assertThatThrownBy(() -> new RasterTileGenerator(
+            RasterTileGenerationStrategy.LINEAR, image, x, y, width, height, threads))
+            .isInstanceOf(IllegalArgumentException.class);
     }
 }

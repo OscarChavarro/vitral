@@ -93,3 +93,96 @@ TEST(MicroFacetedMaterialTest, AlphaIsTheSquareOfTheRoughnessWhenItIsMissing) {
     EXPECT_DOUBLE_EQ(0.5, material.getRoughness());
     EXPECT_DOUBLE_EQ(0.25, material.getAlpha());
 }
+
+namespace {
+
+/// A file of materials of this process, removed at the end of its block
+class MaterialsFile {
+  private:
+    char name[40];
+
+  public:
+    explicit MaterialsFile(const char *text) : name("/tmp/vitral-microfacet-XXXXXX")
+    {
+        const int fd = mkstemp(name);
+        FILE *out = fd < 0 ? nullptr : fdopen(fd, "w");
+        if ( out != nullptr ) {
+            fputs(text, out);
+            fclose(out);
+        }
+    }
+
+    ~MaterialsFile() { unlink(name); }
+
+    const char *getName() const { return name; }
+};
+
+void expectDefaults(const MicroFacetedMaterial &material)
+{
+    const MicroFacetedMaterial defaults;
+    EXPECT_STREQ(defaults.getName().c_str(), material.getName().c_str());
+    EXPECT_EQ(defaults.getRoughness(), material.getRoughness());
+    EXPECT_EQ(defaults.getAlpha(), material.getAlpha());
+    EXPECT_EQ(defaults.getKd(), material.getKd());
+    EXPECT_EQ(defaults.getKs(), material.getKs());
+    EXPECT_EQ(defaults.getDiffuse().g(), material.getDiffuse().g());
+    EXPECT_EQ(defaults.getEta().b(), material.getEta().b());
+    EXPECT_EQ(defaults.getNdfModel(), material.getNdfModel());
+}
+
+}
+
+TEST(MicroFacetedMaterialTest, given_aFileWithoutALastNewLine_when_readingItsLastMaterial_then_itIsFound)
+{
+    // 1. Arrange
+    const MaterialsFile file("material_name,roughness\nGold,0.5\nSilver,0.25");
+
+    // Action
+    const MicroFacetedMaterial material(file.getName(), "Silver");
+
+    // Assert
+    EXPECT_EQ(0.25, material.getRoughness());
+}
+
+TEST(MicroFacetedMaterialTest, given_fieldsThatAreMissingOrEmpty_when_readingAMaterial_then_theDefaultsAreUsed)
+{
+    // 1. Arrange
+    const MicroFacetedMaterial defaults;
+    // Blank lines, carriage returns, rows without all the columns and names in another case
+    const MaterialsFile file("roughness, MATERIAL_NAME ,kd,ndf_model,eta_r\r\n\r\n0.9\r\n0.5, Gold ,,,\r\n");
+
+    // Action
+    const MicroFacetedMaterial material(file.getName(), " gOLD ");
+
+    // Assert
+    EXPECT_STREQ("Gold", material.getName().c_str());
+    EXPECT_EQ(0.5, material.getRoughness());
+    EXPECT_EQ(0.25, material.getAlpha());
+    EXPECT_EQ(defaults.getKd(), material.getKd());
+    EXPECT_EQ(defaults.getKs(), material.getKs());
+    EXPECT_EQ(defaults.getEta().r(), material.getEta().r());
+    EXPECT_EQ(defaults.getDiffuse().r(), material.getDiffuse().r());
+    EXPECT_EQ(+MicroFacetedMaterial::NDF_MODEL_BECKMANN, material.getNdfModel());
+}
+
+TEST(MicroFacetedMaterialTest, given_valuesOutOfRange_when_readingAMaterial_then_theyAreClamped)
+{
+    // 1. Arrange
+    const MaterialsFile file("material_name,roughness,alpha,kd,ks\nGold,1.5,-2,-0.1,7\n");
+
+    // Action
+    const MicroFacetedMaterial material(file.getName(), "Gold");
+
+    // Assert
+    EXPECT_EQ(1.0, material.getRoughness());
+    EXPECT_EQ(0.0, material.getAlpha());
+    EXPECT_EQ(0.0, material.getKd());
+    EXPECT_EQ(1.0, material.getKs());
+}
+
+TEST(MicroFacetedMaterialTest, given_noFileOrNoName_when_creatingAMaterial_then_itIsTheDefaultOne)
+{
+    // Action / Assert
+    expectDefaults(MicroFacetedMaterial("", "Gold"));
+    expectDefaults(MicroFacetedMaterial("materials.csv", ""));
+}

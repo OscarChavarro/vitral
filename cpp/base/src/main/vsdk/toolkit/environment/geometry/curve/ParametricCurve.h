@@ -68,6 +68,7 @@ private:
     java::ArrayList<int> types;
     int approximationSteps;
 
+    bool shouldSkipConsecutivePoint(const java::ArrayList<Vector3Dd>& point, int type) const;
     bool evaluateLinear(int nseg, double t, Vector3Dd& outPoint) const;
     bool evaluateQuadratic(int nseg, double t, Vector3Dd& outPoint) const;
     bool evaluateHermite(int nseg, double t, Vector3Dd& outPoint) const;

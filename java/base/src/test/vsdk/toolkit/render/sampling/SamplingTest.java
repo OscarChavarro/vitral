@@ -64,4 +64,29 @@ class SamplingTest
         // With one direction density for both ways, only the cosine changes
         expectDoubleEq(PathVertex.areaDensity(0.5, 0.8, 4.0), vertex.previousAreaDensity(0.5, 0.4));
     }
+
+    @Test
+    void given_aChoice_when_cleared_then_onlyTheNewWeightsCount()
+    {
+        // 1. Arrange
+        WeightedChoice choice = new WeightedChoice();
+        choice.add(5.0);
+        choice.add(7.0);
+        double[] x = {0.75};
+        double[] probability = {0.0};
+
+        // Action
+        choice.clear();
+        final int cleared = choice.size();
+        choice.add(2.0);
+        final int chosen = choice.sample(x, probability);
+
+        // Assert
+        expectEq(0, cleared);
+        expectEq(1, choice.size());
+        expectDoubleEq(2.0, choice.getTotal());
+        expectEq(0, chosen);
+        expectDoubleEq(1.0, probability[0]);
+        expectDoubleEq(0.75, x[0]);
+    }
 }

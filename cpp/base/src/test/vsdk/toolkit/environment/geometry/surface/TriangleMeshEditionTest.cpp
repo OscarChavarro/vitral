@@ -254,3 +254,57 @@ TEST(TriangleMeshEditionTest, given_aMesh_when_cloned_then_theCopyIsIndependent)
     EXPECT_TRUE(mesh.getVertexSelections().get(2));
     delete copy;
 }
+
+TEST(TriangleMeshEditionTest, given_anEmptyMesh_when_compacted_then_itIsStillEmpty) {
+    // 1. Arrange
+    TriangleMesh mesh;
+
+    // Action
+    mesh.compact();
+
+    // Assert
+    EXPECT_EQ(0, mesh.getNumVertices());
+    EXPECT_EQ(0, mesh.getNumTriangles());
+}
+
+TEST(TriangleMeshEditionTest, given_wrongNormals_when_reorientated_then_theyPointToTheSideOfTheTriangles) {
+    // 1. Arrange
+    TriangleMesh mesh;
+    buildCube(mesh);
+    java::ArrayList<double> &normals = mesh.getVertexNormals();
+    const java::ArrayList<double> expected = normals;
+    for ( int i = 0; i < normals.size(); i++ ) {
+        normals.set(i, -normals.get(i));
+    }
+
+    // Action
+    mesh.reorientateNormals();
+
+    // Assert
+    ASSERT_EQ(expected.size(), mesh.getVertexNormals().size());
+    for ( int i = 0; i < expected.size(); i++ ) {
+        EXPECT_NEAR(expected.get(i), mesh.getVertexNormals().get(i), EPSILON) << i;
+    }
+}
+
+TEST(TriangleMeshEditionTest, given_oneWrongNormal_when_reorientated_then_theOthersAndTheTrianglesDoNotChange) {
+    // 1. Arrange
+    TriangleMesh mesh;
+    buildCube(mesh);
+    const java::ArrayList<double> expected = mesh.getVertexNormals();
+    const java::ArrayList<int> triangles = mesh.getTriangleIndexes();
+    for ( int i = 9; i < 12; i++ ) {
+        mesh.getVertexNormals().set(i, -expected.get(i));
+    }
+
+    // Action
+    mesh.reorientateNormals();
+
+    // Assert
+    for ( int i = 0; i < expected.size(); i++ ) {
+        EXPECT_NEAR(expected.get(i), mesh.getVertexNormals().get(i), EPSILON) << i;
+    }
+    for ( int i = 0; i < triangles.size(); i++ ) {
+        EXPECT_EQ(triangles.get(i), mesh.getTriangleIndexes().get(i)) << i;
+    }
+}

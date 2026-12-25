@@ -75,3 +75,44 @@ TEST(StringTest, EqualsIgnoreCaseComparesTheLettersWithoutCase)
     EXPECT_STREQ("mixed_case9", java::String("MiXeD_CaSe9").toLowerCase().c_str());
     EXPECT_STREQ("MIXED_CASE9", java::String("MiXeD_CaSe9").toUpperCase().c_str());
 }
+
+TEST(StringTest, SearchesFromAPosition)
+{
+    // 1. Arrange
+    const java::String text("abcabc");
+
+    // Action / Assert
+    EXPECT_EQ(0, text.indexOf('a', -5));
+    EXPECT_EQ(3, text.indexOf('a', 1));
+    EXPECT_EQ(-1, text.indexOf('a', 4));
+    EXPECT_EQ(-1, text.indexOf('z', 0));
+    EXPECT_EQ(1, text.indexOf(java::String("bc"), -1));
+    EXPECT_EQ(4, text.indexOf(java::String("bc"), 2));
+    EXPECT_EQ(-1, text.indexOf(java::String("bc"), 7));
+    EXPECT_EQ(5, text.lastIndexOf('c', 100));
+    EXPECT_EQ(2, text.lastIndexOf('c', 4));
+    EXPECT_EQ(-1, text.lastIndexOf(java::String("a"), -1));
+}
+
+TEST(StringTest, StartsWithAtAPosition)
+{
+    // 1. Arrange
+    const java::String text("abcabc");
+
+    // Action / Assert
+    EXPECT_TRUE(text.startsWith("abc", 0));
+    EXPECT_TRUE(text.startsWith("abc", 3));
+    EXPECT_TRUE(text.startsWith("", 6));
+    EXPECT_FALSE(text.startsWith("abc", 1));
+    EXPECT_FALSE(text.startsWith("abc", 4));
+    EXPECT_FALSE(text.startsWith("", 7));
+    EXPECT_FALSE(text.startsWith("abc", -1));
+}
+
+TEST(StringTest, ValueOfNumbers)
+{
+    // Action / Assert
+    EXPECT_STREQ("18446744073709551615", java::String::valueOf(18446744073709551615ULL).c_str());
+    EXPECT_STREQ("4294967295", java::String::valueOf(4294967295UL).c_str());
+    EXPECT_STREQ("0.5", java::String::valueOf(0.5f).c_str());
+}

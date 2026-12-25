@@ -25,6 +25,10 @@ public:
 
     virtual double* getFeatureVector() const override;
 
+    virtual int getFeatureVectorSize() const override {
+        return numberOfElements * numberOfHarmonics;
+    }
+
     virtual void setFeatureVector(double* vector) override;
 
     java::String* toString() const;

@@ -107,10 +107,11 @@ translate(const char *javaRegex, java::StringBuilder &out,
                     out.append(member);
                 }
             }
-            out.append(']');
             if ( javaRegex[i] == '\0' ) {
+                // Without its end: `regcomp` rejects it, as Java does
                 break;
             }
+            out.append(']');
         }
         else if ( c == '(' ) {
             posixGroups++;

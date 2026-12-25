@@ -309,4 +309,23 @@ class TriangleMeshEditionTest
         assertThat(areaOf(mesh)).isCloseTo(24, within(EPSILON));
         assertThat(mesh.getVertexSelections()[2]).isTrue();
     }
+
+    @Test
+    void given_oneWrongNormal_when_reorientated_then_theOthersAndTheTrianglesDoNotChange()
+    {
+        // 1. Arrange
+        TriangleMesh mesh = buildCube();
+        double[] expected = mesh.getVertexNormals().clone();
+        int[] triangles = mesh.getTriangleIndexes().clone();
+        for ( int i = 9; i < 12; i++ ) {
+            mesh.getVertexNormals()[i] = -expected[i];
+        }
+
+        // Action
+        mesh.reorientateNormals();
+
+        // Assert
+        assertThat(mesh.getVertexNormals()).containsExactly(expected, within(EPSILON));
+        assertThat(mesh.getTriangleIndexes()).containsExactly(triangles);
+    }
 }

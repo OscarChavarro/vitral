@@ -158,3 +158,44 @@ TEST(GlslSourcePreprocessorTest, given_sharedLitShaders_when_composingEachIndire
         }
     }
 }
+
+TEST(GlslSourcePreprocessorTest, given_invalidDirectivesInModules_when_preprocessing_then_problemIsReported) {
+    // 1. Arrange
+    MemorySourceReader reader;
+    reader.put("include.glsl", "#version 410 core\n#include common.glsl\n");
+    reader.put("twice.glsl", "#version 410 core\n#slot light vec3 lightA()\n#slot light vec3 lightB()\n");
+    reader.put("light/red.glsl", "vec3 lightA_red() { return vec3(1.0); }\n");
+    reader.put("absentModule.glsl", "#version 410 core\n#slot fog vec3 fog()\n");
+    GlslSourcePreprocessor preprocessor(reader);
+    GlslProgramComposition composition("a", "b");
+    composition.addModule("light", "red");
+    composition.addModule("fog", "dense");
+    java::String problems[3];
+
+    // Action
+    preprocessor.preprocess("include.glsl", composition, &problems[0], 0);
+    preprocessor.preprocess("twice.glsl", composition, &problems[1], 0);
+    preprocessor.preprocess("absentModule.glsl", composition, &problems[2], 0);
+
+    // Assert
+    EXPECT_STREQ("Malformed #include in include.glsl:2", problems[0].c_str());
+    EXPECT_STREQ("Slot light declared twice, again in twice.glsl:3", problems[1].c_str());
+    EXPECT_STREQ("Shader not found: fog/dense.glsl, included from absentModule.glsl:2", problems[2].c_str());
+}
+
+TEST(GlslSourcePreprocessorTest, given_windowsLinesWithoutTheLastEnd_when_preprocessing_then_linesEndAsInUnix) {
+    // 1. Arrange
+    MemorySourceReader reader;
+    reader.put("main.glsl", "#version 410 core\r\n#include \"a.glsl\"\r\nvoid main() {}");
+    reader.put("a.glsl", "float a;\r\n");
+    GlslSourcePreprocessor preprocessor(reader);
+    GlslProgramComposition composition("a", "b");
+    java::String problem;
+
+    // Action
+    java::String source = preprocessor.preprocess("main.glsl", composition, &problem, 0);
+
+    // Assert
+    EXPECT_TRUE(problem.isEmpty()) << problem.c_str();
+    EXPECT_STREQ("#version 410 core\n#line 1 1\nfloat a;\n#line 3 0\nvoid main() {}\n", source.c_str());
+}

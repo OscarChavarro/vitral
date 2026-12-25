@@ -185,3 +185,93 @@ TEST(SolidBoundaryTessellatorTest, InvalidRequestsAndEmptyResults) {
     EXPECT_EQ(0, mesh->getNumTriangles());
     delete mesh;
 }
+
+namespace {
+
+// A ball which does not classify rays, and whose classification of points may fail
+class PointwiseBall : public SimpleBody {
+  private:
+    const bool hasPointAnswer;
+    const GeometryContainment pointAnswer;
+
+  public:
+    PointwiseBall(bool inHasPointAnswer, GeometryContainment inPointAnswer) :
+        hasPointAnswer(inHasPointAnswer), pointAnswer(inPointAnswer)
+    {
+        setGeometry(new Sphere(1.0));
+    }
+
+    RaySolidQueryStatus classifyRay(const Ray&, const RayCrossingQuery&,
+        RaySolidClassification&) const override
+    {
+        return RaySolidQueryStatus::Unsupported;
+    }
+
+    GeometryContainment classifyPoint(const Vector3Dd& point, double tolerance) const override
+    {
+        return hasPointAnswer ? pointAnswer : SimpleBody::classifyPoint(point, tolerance);
+    }
+
+    GeometryContainment classifyPointCertified(const Vector3Dd& point, double tolerance) const override
+    {
+        return hasPointAnswer && pointAnswer == GeometryContainment::Indeterminate ?
+            pointAnswer : SimpleBody::classifyPointCertified(point, tolerance);
+    }
+};
+
+GeometryBounds ballRegion()
+{
+    GeometryBounds region;
+    region.setFinite(Vector3Dd(-1.1, -1.1, -1.1), Vector3Dd(1.1, 1.1, 1.1));
+    return region;
+}
+
+}
+
+TEST(SolidBoundaryTessellatorTest, given_aBodyWithoutRayClassification_when_tessellated_then_itsPointsGiveTheSameMesh) {
+    // 1. Arrange
+    SimpleBody ball;
+    ball.setGeometry(new Sphere(1.0));
+    SolidBoundaryTessellationReport expectedReport;
+    TriangleMesh* expected = SolidBoundaryTessellator::tessellate(ball, ballRegion(), 16, expectedReport);
+    ASSERT_NE(nullptr, expected);
+
+    for ( int i = 0; i < 2; i++ ) {
+        SCOPED_TRACE(i);
+        const PointwiseBall pointwise(i == 1, GeometryContainment::Unsupported);
+        SolidBoundaryTessellationReport report;
+
+        // Action
+        TriangleMesh* mesh = SolidBoundaryTessellator::tessellate(pointwise, ballRegion(), 16, report);
+
+        // Assert
+        ASSERT_NE(nullptr, mesh);
+        EXPECT_EQ((report.nodeCounts[1] - 2)*(report.nodeCounts[2] - 2), report.pointClassifiedLines);
+        EXPECT_EQ(0, report.unknownNodes);
+        ASSERT_EQ(expected->getNumVertices(), mesh->getNumVertices());
+        ASSERT_EQ(expected->getNumTriangles(), mesh->getNumTriangles());
+        for ( int k = 0; k < 3*mesh->getNumVertices(); k++ ) {
+            ASSERT_EQ(expected->getVertexPositions().get(k), mesh->getVertexPositions().get(k));
+        }
+        for ( int k = 0; k < 3*mesh->getNumTriangles(); k++ ) {
+            ASSERT_EQ(expected->getTriangleIndexes().get(k), mesh->getTriangleIndexes().get(k));
+        }
+        delete mesh;
+    }
+    delete expected;
+}
+
+TEST(SolidBoundaryTessellatorTest, given_aBodyOfUnknownContainment_when_tessellated_then_theNodesCountAsOutside) {
+    // 1. Arrange
+    const PointwiseBall ball(true, GeometryContainment::Indeterminate);
+    SolidBoundaryTessellationReport report;
+
+    // Action
+    TriangleMesh* mesh = SolidBoundaryTessellator::tessellate(ball, ballRegion(), 8, report);
+
+    // Assert
+    ASSERT_NE(nullptr, mesh);
+    EXPECT_EQ((report.nodeCounts[0] - 2)*(report.nodeCounts[1] - 2)*(report.nodeCounts[2] - 2), report.unknownNodes);
+    EXPECT_EQ(0, mesh->getNumTriangles());
+    delete mesh;
+}

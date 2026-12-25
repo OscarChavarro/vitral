@@ -1,7 +1,9 @@
 #ifndef __SCREEN_POLYGON__
 #define __SCREEN_POLYGON__
 
+#include "java/lang/String.h"
 #include "java/lang/System.h"
+#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/PolygonVertex.h"
 
 /**
@@ -34,7 +36,8 @@ class ScreenPolygon final {
         if ( inNumberOfVertices < 0 || inNumberOfVertices > MAXIMUM_SIDES_PER_POLYGON ) {
             java::System::err.printf("ScreenPolygon: invalid number of vertices: %d (max=%d)\n",
                 inNumberOfVertices, MAXIMUM_SIDES_PER_POLYGON);
-            java::System::exit(1);
+            throw VSDKFatalException(java::String::format("ScreenPolygon: invalid number of vertices: %d (max=%d)",
+                inNumberOfVertices, MAXIMUM_SIDES_PER_POLYGON));
         }
         for ( int i = 0; i < inNumberOfVertices; i++ ) {
             vertices[i] = inVertices[i];

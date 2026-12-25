@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
@@ -221,4 +222,39 @@ TEST(BinnedSahInstanceHierarchyTest, ObjectRayKeepsWorldParameter) {
     EXPECT_NEAR(expected.x(), back.x(), 1e-12);
     EXPECT_NEAR(expected.y(), back.y(), 1e-12);
     EXPECT_NEAR(expected.z(), back.z(), 1e-12);
+}
+
+TEST(BinnedSahInstanceHierarchyTest, given_instances_when_built_then_theirMatricesAndWorldBoxesAreGiven) {
+    // 1. Arrange
+    static const double UNIT_BOX[6] = {0, 0, 0, 1, 2, 3};
+    // A quarter of turn around z: (x, y, z) goes to (-y, x, z)
+    static const double EXPECTED[2][6] = {{5, 0, 0, 6, 2, 3}, {-2, 0, 0, 0, 1, 3}};
+    java::ArrayList<double> objectBoxes;
+    java::ArrayList<Matrix4x4d> objectToWorld;
+    BinnedSahInstanceHierarchy hierarchy;
+    // The third box has no matrix, so it is not an instance
+    for (int i = 0; i < 18; i++) objectBoxes.add(UNIT_BOX[i % 6]);
+    objectToWorld.add(Matrix4x4d().translation(5, 0, 0));
+    objectToWorld.add(Matrix4x4d().axisRotation(java::Math::PI/2, 0, 0, 1));
+    const int emptySize = hierarchy.getSizeInBytes();
+
+    // Action
+    hierarchy.build(objectBoxes, objectToWorld, 1);
+
+    // Assert
+    ASSERT_EQ(2, hierarchy.getInstanceCount());
+    for (int i = 0; i < 2; i++) {
+        double box[6];
+        hierarchy.getWorldBox(i, box);
+        // Padded, so that rounding does not hide a hit
+        for (int k = 0; k < 6; k++) EXPECT_NEAR(EXPECTED[i][k], box[k], 1e-8) << i << " " << k;
+        for (int k = 0; k < 3; k++) {
+            EXPECT_LT(box[k], EXPECTED[i][k]);
+            EXPECT_GT(box[3 + k], EXPECTED[i][3 + k]);
+        }
+        const Vector3Dd p(0.5, -2, 7);
+        const Vector3Dd back = hierarchy.getWorldToObject(i).multiply(hierarchy.getObjectToWorld(i).multiply(p));
+        EXPECT_NEAR(0, back.subtract(p).length(), 1e-9);
+    }
+    EXPECT_GT(hierarchy.getSizeInBytes(), emptySize + 4*16*8 + 12*8);
 }

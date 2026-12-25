@@ -87,3 +87,58 @@ TEST(PointCloudTest, BoundsAndBrepOfIsolatedVertices) {
     EXPECT_EQ(GeometryBounds::Kind::Indeterminate, wrongBounds.getKind());
     delete solid;
 }
+
+TEST(PointCloudTest, given_aBoundaryOfTheCloud_when_askingItsDetail_then_itIsTheOneOfTheHit) {
+    // 1. Arrange
+    const PointCloud cloud(threePoints(), java::ArrayList<ColorRgb>(), 0.1);
+    const PointCloud other(threePoints(), java::ArrayList<ColorRgb>(), 0.1);
+    const Ray ray = Ray::fromAffine(Vector3Dd(4.05, 0, -3), Vector3Dd(0, 0, 1));
+    RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
+    RayHit detail(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
+    RayHit extra(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
+    RayBoundary boundary;
+    ASSERT_EQ(RayFirstHitStatus::Hit, cloud.queryFirstHit(ray, RayCrossingQuery(0, 100), &hit, &boundary));
+
+    // Action
+    const RayFirstHitStatus status = cloud.querySurfaceDetail(ray, boundary, &detail);
+    const RayFirstHitStatus ofOther = other.querySurfaceDetail(ray, boundary, &extra);
+    cloud.doExtraInformation(ray, boundary.t, &extra);
+
+    // Assert
+    EXPECT_EQ(RayFirstHitStatus::Hit, status);
+    EXPECT_EQ(RayFirstHitStatus::InvalidInput, ofOther);
+    EXPECT_NEAR(0, hit.point.subtract(detail.point).length(), TOLERANCE);
+    EXPECT_NEAR(0, hit.normal.subtract(detail.normal).length(), TOLERANCE);
+    EXPECT_NEAR(0, hit.point.subtract(extra.point).length(), TOLERANCE);
+    EXPECT_NEAR(0, hit.normal.subtract(extra.normal).length(), TOLERANCE);
+    // On the sphere of radius 0.1 around (4, 0, 0)
+    EXPECT_NEAR(0.1, hit.point.subtract(Vector3Dd(4, 0, 0)).length(), TOLERANCE);
+}
+
+TEST(PointCloudTest, given_aCloud_when_copied_then_theCopyIsTheSameCloud) {
+    // 1. Arrange
+    static const double EXPECTED[6] = {-0.5, -0.5, -0.5, 4.5, 0.5, 0.65};
+    java::ArrayList<ColorRgb> colors;
+    for ( int i = 0; i < 3; i++ ) {
+        colors.add(ColorRgb(i, 0, 0));
+    }
+    const PointCloud cloud(threePoints(), colors, 0.5);
+
+    // Action
+    Geometry* geometry = cloud.copyGeometry();
+
+    // Assert
+    const PointCloud* copy = dynamic_cast<const PointCloud*>(geometry);
+    ASSERT_NE(nullptr, copy);
+    EXPECT_NE(&cloud, copy);
+    EXPECT_TRUE(copy->isValid());
+    EXPECT_EQ(0.5, copy->getPickRadius());
+    EXPECT_EQ(3, copy->getPoints().size());
+    EXPECT_EQ(2, copy->getColors().get(2).r());
+    double* minMax = copy->getMinMax();
+    for ( int i = 0; i < 6; i++ ) {
+        EXPECT_NEAR(EXPECTED[i], minMax[i], TOLERANCE) << i;
+    }
+    delete[] minMax;
+    delete geometry;
+}

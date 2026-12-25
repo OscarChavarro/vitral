@@ -354,6 +354,9 @@ TEST(SpatialIndexTest, UnboundedPrimitivesAreAlwaysTested)
     ASSERT_TRUE(a.hit);
     EXPECT_EQ(1, a.primitive);
     EXPECT_DOUBLE_EQ(2.0, a.parameter);
+    // The hierarchy has only the other primitive, so that none is tested twice
+    ASSERT_EQ(1, binned.getHierarchy().getPrimitiveOrder().size());
+    EXPECT_EQ(0, binned.getHierarchy().getPrimitiveOrder().get(0));
 }
 
 TEST(SpatialIndexTest, EmptyIndex)

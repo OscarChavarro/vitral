@@ -165,3 +165,76 @@ TEST_F(DoomLineSideElevationTest, TheComputersOfE1M1ScrollInTheirFrontSide)
     EXPECT_FALSE(still->getParts().get(0).isScrolling());
     delete still;
 }
+
+TEST_F(DoomLineSideElevationTest, TheNamesOfTheTexturesOfE1M1AreAtTheMiddleOfTheirParts)
+{
+    // Arrange: the side 161 has STARTAN3 over and under its opening
+    const java::String path = DoomTestWads::pathOf("doom.wad");
+    FilePersistenceElement *in = FilePersistenceElement::open(path.c_str(), FilePersistenceElement::OPEN_READ);
+    if (in == nullptr)
+    {
+        GTEST_SKIP() << DoomTestWads::notFound("doom.wad").c_str();
+    }
+    const WadDirectory directory = WadArchivePersistence::importDirectory(*in);
+    const DoomMap map = DoomMapPersistence::importMap(*in, directory, directory.findLump("E1M1"),
+                                                      DoomSkyBackground("F_SKY1", "SKY1"));
+    DoomMapMedia *imagesOfTheMap = DoomMapMediaPersistence::importMedia(*in, directory, map);
+    in->close();
+    delete in;
+    elevation = DoomLineSideElevation::ofLineSide(map, *imagesOfTheMap, 161);
+    delete imagesOfTheMap;
+    ASSERT_NE(elevation, nullptr);
+    ASSERT_EQ(2, elevation->getParts().size());
+    const DoomLineSideElevationPart upperPart = elevation->getParts().get(0);
+    const DoomLineSideElevationPart lowerPart = elevation->getParts().get(1);
+    const int top = DoomLineSideElevationPainter::MARGIN + DoomLineSideElevationPainter::NAME_HEIGHT;
+
+    // Action
+    double heights[3];
+    DoomLineSideElevationPainter::calculateTextureNameHeights(*elevation, 2.0, heights);
+
+    // Assert
+    EXPECT_STREQ("STARTAN3", elevation->getTextureName(DoomMapDynamicState::UPPER).c_str());
+    EXPECT_STREQ("-", elevation->getTextureName(DoomMapDynamicState::MIDDLE).c_str());
+    EXPECT_TRUE(java::Double::isNaN(heights[DoomMapDynamicState::MIDDLE]));
+    EXPECT_NEAR(top + 2.0 * elevation->getCeiling() - (upperPart.getBottom() + upperPart.getTop()),
+                heights[DoomMapDynamicState::UPPER], 1.0e-9);
+    EXPECT_NEAR(top + 2.0 * elevation->getCeiling() - (lowerPart.getBottom() + lowerPart.getTop()),
+                heights[DoomMapDynamicState::LOWER], 1.0e-9);
+}
+
+TEST_F(DoomLineSideElevationTest, ThePartsOfEverySideOfE1M1AreInsideItsWall)
+{
+    // Arrange
+    const java::String path = DoomTestWads::pathOf("doom.wad");
+    FilePersistenceElement *in = FilePersistenceElement::open(path.c_str(), FilePersistenceElement::OPEN_READ);
+    if (in == nullptr)
+    {
+        GTEST_SKIP() << DoomTestWads::notFound("doom.wad").c_str();
+    }
+    const WadDirectory directory = WadArchivePersistence::importDirectory(*in);
+    const DoomMap map = DoomMapPersistence::importMap(*in, directory, directory.findLump("E1M1"),
+                                                      DoomSkyBackground("F_SKY1", "SKY1"));
+    DoomMapMedia *imagesOfTheMap = DoomMapMediaPersistence::importMedia(*in, directory, map);
+    in->close();
+    delete in;
+
+    // Action and assert
+    for (int i = 0; i < map.getLineSides().size(); i++)
+    {
+        const DoomLineSideElevation *side = DoomLineSideElevation::ofLineSide(map, *imagesOfTheMap, i);
+        ASSERT_NE(side, nullptr) << i;
+        for (int p = 0; p < side->getParts().size(); p++)
+        {
+            const DoomLineSideElevationPart part = side->getParts().get(p);
+            EXPECT_TRUE(part.getStart() >= -1.0e-6 && part.getEnd() <= side->getLength() + 1.0e-6) << i;
+            EXPECT_TRUE(part.getBottom() >= side->getFloor() && part.getTop() <= side->getCeiling()) << i;
+            double r[4];
+            DoomLineSideElevationPainter::calculateRectangle(*side, part, 1000, 800, r);
+            EXPECT_GE(r[0], 1000 * 0.7 - DoomLineSideElevationPainter::MARGIN - 1.0e-6) << i;
+            EXPECT_TRUE(r[2] <= 1000 - DoomLineSideElevationPainter::MARGIN + 1.0e-6 && r[3] <= 800) << i;
+        }
+        delete side;
+    }
+    delete imagesOfTheMap;
+}

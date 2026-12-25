@@ -106,3 +106,21 @@ TEST(FixedBackgroundTest, IsBlackBehindTheCamera) {
     expectBlack(behind);
     expectBlack(aside);
 }
+
+TEST(FixedBackgroundTest, given_aBackground_when_replacingItsImage_then_itIsUsed) {
+    // 1. Arrange
+    Camera camera;
+    RGBAImageUncompressed small;
+    RGBAImageUncompressed image;
+    placeCamera(camera);
+    fillGradient(small, 2, 2);
+    fillGradient(image, WIDTH, HEIGHT);
+    FixedBackground background(&camera, &small);
+
+    // Action
+    background.setImage(&image);
+
+    // Assert
+    EXPECT_EQ(&image, background.getImage());
+    EXPECT_EQ(&camera, background.getCamera());
+}

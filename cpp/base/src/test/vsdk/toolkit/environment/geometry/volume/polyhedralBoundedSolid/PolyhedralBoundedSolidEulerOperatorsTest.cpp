@@ -1,19 +1,25 @@
 #include <gtest/gtest.h>
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidTestFixtures.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SolidPair.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidEdge.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 
 /*
-C++ counterpart of the test of Java's `PolyhedralBoundedSolidEulerOperatorsTest`
-added in the range ported here (lmekr keeps the outer loop first). The rest
-of that Java suite predates the range and has no C++ counterpart yet; the
-fixture below is the Java one it needs.
+Direct regression suite for the local and same-shell Euler operators.
+
+Traceability: [MANT1988] Ch. 9.2 skeletal/local/global
+manipulations; Ch. 11.3 low-level Euler operators, including Programs
+11.5-11.8 and the inverse-operator exercises; and Ch. 11.5 high-level
+wrappers over the low-level operators.
+C++ counterpart of Java's `PolyhedralBoundedSolidEulerOperatorsTest`.
 */
 namespace {
 
@@ -59,6 +65,97 @@ _PolyhedralBoundedSolidLoop* loopThrough(_PolyhedralBoundedSolidFace* face,
         }
     }
     return nullptr;
+}
+
+SolidPtr createThreeEdgeWire()
+{
+    SolidPtr solid(createSkeletalSolid());
+    _PolyhedralBoundedSolidHalfEdge* he =
+        solid->findFace(1)->boundariesList.get(0)->boundaryStartHalfEdge;
+
+    Euler::lmev(solid.get(), he, he, 2, Vector3Dd(1.0, 0.0, 0.0));
+    he = solid->findVertex(2)->emanatingHalfEdge;
+    Euler::lmev(solid.get(), he, he, 3, Vector3Dd(1.0, 1.0, 0.0));
+    he = solid->findVertex(3)->emanatingHalfEdge;
+    Euler::lmev(solid.get(), he, he, 4, Vector3Dd(0.0, 1.0, 0.0));
+    return solid;
+}
+
+SolidPtr createUnitBox()
+{
+    return SolidPtr(PolyhedralBoundedSolidTestFixtures::createBoxSolid(
+        1.0, 1.0, 1.0, 0.0, 0.0, 0.0));
+}
+
+struct HalfEdgePair {
+    _PolyhedralBoundedSolidHalfEdge* first;
+    _PolyhedralBoundedSolidHalfEdge* second;
+};
+
+/** Two half-edges of the outer loops that leave the same vertex. */
+HalfEdgePair firstDistinctHalfEdgesStartingAtSameVertex(
+    PolyhedralBoundedSolid* solid)
+{
+    for ( int i = 0; i < solid->getPolygonsList().size(); i++ ) {
+        _PolyhedralBoundedSolidHalfEdge* startA = solid->getPolygonsList()
+            .get(i)->boundariesList.get(0)->boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge* a = startA;
+        do {
+            for ( int j = i; j < solid->getPolygonsList().size(); j++ ) {
+                _PolyhedralBoundedSolidHalfEdge* startB =
+                    solid->getPolygonsList().get(j)->boundariesList.get(0)
+                        ->boundaryStartHalfEdge;
+                _PolyhedralBoundedSolidHalfEdge* b = startB;
+                do {
+                    if ( a != b && a->startingVertex == b->startingVertex ) {
+                        return HalfEdgePair{ a, b };
+                    }
+                    b = b->next();
+                } while ( b != startB );
+            }
+            a = a->next();
+        } while ( a != startA );
+    }
+    throw java::IllegalStateException("Expected at least one split vertex.");
+}
+
+struct TopologicalSignature {
+    int faceCount;
+    int edgeCount;
+    int vertexCount;
+    java::ArrayList<int> loopsPerFace;
+    java::ArrayList<int> loopHalfEdgeCounts;
+
+    explicit TopologicalSignature(PolyhedralBoundedSolid* solid)
+        : faceCount(solid->getPolygonsList().size()),
+          edgeCount(solid->getEdgesList().size()),
+          vertexCount(solid->getVerticesList().size())
+    {
+        for ( int i = 0; i < faceCount; i++ ) {
+            _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
+            loopsPerFace.add(face->boundariesList.size());
+            for ( int j = 0; j < face->boundariesList.size(); j++ ) {
+                loopHalfEdgeCounts.add(
+                    face->boundariesList.get(j)->halfEdgesList.size());
+            }
+        }
+        loopsPerFace.sort(nullptr);
+        loopHalfEdgeCounts.sort(nullptr);
+    }
+
+    bool operator==(const TopologicalSignature& other) const
+    {
+        return faceCount == other.faceCount && edgeCount == other.edgeCount &&
+            vertexCount == other.vertexCount &&
+            loopsPerFace.equals(other.loopsPerFace) &&
+            loopHalfEdgeCounts.equals(other.loopHalfEdgeCounts);
+    }
+};
+
+void expectIntermediateValid(const SolidPtr& solid)
+{
+    EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(
+        solid.get(), false));
 }
 
 }
@@ -109,4 +206,442 @@ TEST(PolyhedralBoundedSolidEulerOperatorsTest, FaceWithTwoRingsLmekrMergesTheOut
     EXPECT_TRUE(PolyhedralBoundedSolidValidationEngine::validateIntermediate(
         solid, false));
     delete solid;
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_emptySolid_when_mvfs_then_createsSkeletalHalfEdgeStructure)
+{
+    // 1. Arrange
+    PolyhedralBoundedSolid solid;
+
+    // Action
+    Euler::mvfs(&solid, Vector3Dd(1.0, 2.0, 3.0), 7, 11);
+
+    // Assert
+    ASSERT_EQ(1, solid.getPolygonsList().size());
+    ASSERT_EQ(1, solid.getVerticesList().size());
+    EXPECT_EQ(0, solid.getEdgesList().size());
+    EXPECT_EQ(7, solid.getMaxVertexId());
+    EXPECT_EQ(11, solid.getMaxFaceId());
+    _PolyhedralBoundedSolidFace* face = solid.getPolygonsList().get(0);
+    _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(0);
+    _PolyhedralBoundedSolidHalfEdge* halfEdge = loop->boundaryStartHalfEdge;
+    EXPECT_EQ(&solid, face->parentSolid);
+    EXPECT_EQ(face, loop->parentFace);
+    EXPECT_EQ(1, loop->halfEdgesList.size());
+    EXPECT_EQ(nullptr, halfEdge->parentEdge);
+    EXPECT_EQ(loop, halfEdge->parentLoop);
+    EXPECT_EQ(solid.getVerticesList().get(0), halfEdge->startingVertex);
+    EXPECT_EQ(halfEdge, halfEdge->next());
+    EXPECT_EQ(halfEdge, halfEdge->previous());
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_skeletalSolid_when_lmevReceivesSameHalfEdge_then_createsStrut)
+{
+    // 1. Arrange
+    SolidPtr solid(createSkeletalSolid());
+    _PolyhedralBoundedSolidHalfEdge* seed =
+        solid->findFace(1)->boundariesList.get(0)->boundaryStartHalfEdge;
+
+    // Action
+    Euler::lmev(solid.get(), seed, seed, 2, Vector3Dd(1.0, 0.0, 0.0));
+
+    // Assert
+    EXPECT_EQ(1, solid->getPolygonsList().size());
+    ASSERT_EQ(1, solid->getEdgesList().size());
+    EXPECT_EQ(2, solid->getVerticesList().size());
+    EXPECT_EQ(2, solid->findFace(1)->boundariesList.get(0)->halfEdgesList.size());
+    _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(0);
+    ASSERT_NE(nullptr, edge->leftHalf);
+    ASSERT_NE(nullptr, edge->rightHalf);
+    EXPECT_EQ(edge->leftHalf->parentLoop, edge->rightHalf->parentLoop);
+    EXPECT_EQ(edge->rightHalf, edge->leftHalf->mirrorHalfEdge());
+    EXPECT_EQ(edge->leftHalf, edge->rightHalf->mirrorHalfEdge());
+    EXPECT_EQ(2, edge->rightHalf->startingVertex->id);
+    EXPECT_EQ(1, edge->leftHalf->startingVertex->id);
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_strut_when_lkevKillsItsEdge_then_returnsToSkeletalState)
+{
+    // 1. Arrange
+    SolidPtr solid(createSkeletalSolid());
+    _PolyhedralBoundedSolidHalfEdge* seed =
+        solid->findFace(1)->boundariesList.get(0)->boundaryStartHalfEdge;
+    Euler::lmev(solid.get(), seed, seed, 2, Vector3Dd(1.0, 0.0, 0.0));
+    _PolyhedralBoundedSolidEdge* edge = solid->getEdgesList().get(0);
+
+    // Action
+    Euler::lkev(solid.get(), edge->rightHalf, edge->leftHalf);
+
+    // Assert
+    EXPECT_EQ(0, solid->getEdgesList().size());
+    EXPECT_EQ(1, solid->getVerticesList().size());
+    EXPECT_EQ(1, solid->getPolygonsList().size());
+    _PolyhedralBoundedSolidLoop* loop = solid->findFace(1)->boundariesList.get(0);
+    EXPECT_EQ(1, loop->halfEdgesList.size());
+    EXPECT_EQ(nullptr, loop->boundaryStartHalfEdge->parentEdge);
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_boxVertexNeighborhood_when_lmevSplitsVertex_then_addsOneEdgeAndOneVertex)
+{
+    // 1. Arrange
+    SolidPtr solid = createUnitBox();
+    HalfEdgePair pair = firstDistinctHalfEdgesStartingAtSameVertex(solid.get());
+    int faceCount = solid->getPolygonsList().size();
+    int edgeCount = solid->getEdgesList().size();
+    int vertexCount = solid->getVerticesList().size();
+    int newVertexId = solid->getMaxVertexId() + 1;
+
+    // Action
+    Euler::lmev(solid.get(), pair.first, pair.second, newVertexId,
+        pair.first->startingVertex->position);
+
+    // Assert
+    EXPECT_EQ(faceCount, solid->getPolygonsList().size());
+    EXPECT_EQ(edgeCount + 1, solid->getEdgesList().size());
+    EXPECT_EQ(vertexCount + 1, solid->getVerticesList().size());
+    EXPECT_NE(nullptr, solid->findVertex(newVertexId));
+    expectIntermediateValid(solid);
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_openWire_when_lmefClosesLoop_then_addsOneEdgeAndOneFace)
+{
+    // 1. Arrange
+    SolidPtr solid = createThreeEdgeWire();
+    _PolyhedralBoundedSolidFace* face = solid->findFace(1);
+    int edgeCount = solid->getEdgesList().size();
+    int vertexCount = solid->getVerticesList().size();
+
+    // Action
+    _PolyhedralBoundedSolidFace* newFace = Euler::lmef(solid.get(),
+        face->findHalfEdge(4), face->findHalfEdge(1), 2);
+
+    // Assert
+    ASSERT_NE(nullptr, newFace);
+    EXPECT_EQ(2, solid->getPolygonsList().size());
+    EXPECT_EQ(edgeCount + 1, solid->getEdgesList().size());
+    EXPECT_EQ(vertexCount, solid->getVerticesList().size());
+    ASSERT_EQ(1, newFace->boundariesList.size());
+    EXPECT_GE(newFace->boundariesList.get(0)->halfEdgesList.size(), 1);
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_lmefResult_when_lkefKillsCreatedEdge_then_mergesFaces)
+{
+    // 1. Arrange
+    SolidPtr solid = createThreeEdgeWire();
+    _PolyhedralBoundedSolidFace* face = solid->findFace(1);
+    _PolyhedralBoundedSolidFace* newFace = Euler::lmef(solid.get(),
+        face->findHalfEdge(4), face->findHalfEdge(1), 2);
+    _PolyhedralBoundedSolidEdge* edgeToKill =
+        newFace->boundariesList.get(0)->boundaryStartHalfEdge->parentEdge;
+    int edgeCount = solid->getEdgesList().size();
+
+    // Action
+    Euler::lkef(solid.get(), edgeToKill->rightHalf, edgeToKill->leftHalf);
+
+    // Assert
+    EXPECT_EQ(1, solid->getPolygonsList().size());
+    EXPECT_EQ(edgeCount - 1, solid->getEdgesList().size());
+    expectIntermediateValid(solid);
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_faceWithBridgeEdge_when_lkemrKillsEdge_then_createsRing)
+{
+    // 1. Arrange
+    SolidPtr solid(createPlanarFaceWithBridgeToHoleSeed());
+    _PolyhedralBoundedSolidFace* face = solid->findFace(1);
+    int edgeCount = solid->getEdgesList().size();
+    int loopCount = face->boundariesList.size();
+
+    // Action
+    Euler::lkemr(solid.get(), face->findHalfEdge(1, 5), face->findHalfEdge(5, 1));
+
+    // Assert
+    EXPECT_EQ(edgeCount - 1, solid->getEdgesList().size());
+    EXPECT_EQ(loopCount + 1, face->boundariesList.size());
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_lkemrResult_when_lmekrConnectsLoops_then_restoresSingleLoop)
+{
+    // 1. Arrange
+    SolidPtr solid(createPlanarFaceWithBridgeToHoleSeed());
+    _PolyhedralBoundedSolidFace* face = solid->findFace(1);
+    Euler::lkemr(solid.get(), face->findHalfEdge(1, 5), face->findHalfEdge(5, 1));
+    int edgeCount = solid->getEdgesList().size();
+    ASSERT_EQ(2, face->boundariesList.size());
+
+    // Action
+    Euler::lmekr(solid.get(), face->boundariesList.get(0)->boundaryStartHalfEdge,
+        face->boundariesList.get(1)->boundaryStartHalfEdge);
+
+    // Assert
+    EXPECT_EQ(edgeCount + 1, solid->getEdgesList().size());
+    EXPECT_EQ(1, face->boundariesList.size());
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_faceWithRing_when_lringmvReordersOuterLoop_then_keepsSameFace)
+{
+    // 1. Arrange
+    SolidPtr solid(createPlanarFaceWithBridgeToHoleSeed());
+    _PolyhedralBoundedSolidFace* face = solid->findFace(1);
+    Euler::lkemr(solid.get(), face->findHalfEdge(1, 5), face->findHalfEdge(5, 1));
+    _PolyhedralBoundedSolidLoop* ring = face->boundariesList.get(1);
+
+    // Action
+    bool movedToOuter = Euler::lringmv(solid.get(), ring, face, true);
+    bool ringBecameOuter = face->boundariesList.get(0) == ring;
+    bool movedBackToInner = Euler::lringmv(solid.get(), ring, face, false);
+
+    // Assert
+    EXPECT_TRUE(movedToOuter);
+    EXPECT_TRUE(ringBecameOuter);
+    EXPECT_TRUE(movedBackToInner);
+    EXPECT_NE(ring, face->boundariesList.get(0));
+    EXPECT_EQ(face, ring->parentFace);
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_faceWithRing_when_lringmvMovesLoopToAnotherFace_then_updatesOwnership)
+{
+    // 1. Arrange
+    SolidPtr solid(createPlanarFaceWithBridgeToHoleSeed());
+    _PolyhedralBoundedSolidFace* sourceFace = solid->findFace(1);
+    _PolyhedralBoundedSolidFace* targetFace = solid->findFace(2);
+    Euler::lkemr(solid.get(), sourceFace->findHalfEdge(1, 5),
+        sourceFace->findHalfEdge(5, 1));
+    _PolyhedralBoundedSolidLoop* ring = sourceFace->boundariesList.get(1);
+    int sourceLoopCount = sourceFace->boundariesList.size();
+    int targetLoopCount = targetFace->boundariesList.size();
+
+    // Action
+    bool result = Euler::lringmv(solid.get(), ring, targetFace, false);
+
+    // Assert
+    EXPECT_TRUE(result);
+    EXPECT_EQ(sourceLoopCount - 1, sourceFace->boundariesList.size());
+    EXPECT_EQ(targetLoopCount + 1, targetFace->boundariesList.size());
+    EXPECT_EQ(targetFace, ring->parentFace);
+    EXPECT_NE(ring, targetFace->boundariesList.get(0));
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_skeletalSolid_when_kvfs_then_clearsSolid)
+{
+    // 1. Arrange
+    SolidPtr solid(createSkeletalSolid());
+
+    // Action
+    Euler::kvfs(solid.get());
+
+    // Assert
+    EXPECT_EQ(0, solid->getPolygonsList().size());
+    EXPECT_EQ(0, solid->getEdgesList().size());
+    EXPECT_EQ(0, solid->getVerticesList().size());
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_skeletalSolid_when_smev_then_delegatesToRobustLmev)
+{
+    // 1. Arrange
+    SolidPtr solid(createSkeletalSolid());
+
+    // Action
+    bool result = Euler::smev(solid.get(), 1, 1, 2, Vector3Dd(1.0, 0.0, 0.0));
+
+    // Assert
+    EXPECT_TRUE(result);
+    EXPECT_EQ(1, solid->getPolygonsList().size());
+    EXPECT_EQ(1, solid->getEdgesList().size());
+    EXPECT_EQ(2, solid->getVerticesList().size());
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_boxVertexNeighborhood_when_mev_then_splitsVertex)
+{
+    // 1. Arrange
+    SolidPtr solid = createUnitBox();
+    HalfEdgePair pair = firstDistinctHalfEdgesStartingAtSameVertex(solid.get());
+    int vertexCount = solid->getVerticesList().size();
+    int edgeCount = solid->getEdgesList().size();
+    int newVertexId = solid->getMaxVertexId() + 1;
+
+    // Action
+    bool result = Euler::mev(solid.get(),
+        pair.first->parentLoop->parentFace->id,
+        pair.second->parentLoop->parentFace->id,
+        pair.first->startingVertex->id,
+        pair.first->next()->startingVertex->id,
+        pair.second->next()->startingVertex->id,
+        newVertexId,
+        pair.first->startingVertex->position);
+
+    // Assert
+    EXPECT_TRUE(result);
+    EXPECT_EQ(vertexCount + 1, solid->getVerticesList().size());
+    EXPECT_EQ(edgeCount + 1, solid->getEdgesList().size());
+    EXPECT_NE(nullptr, solid->findVertex(newVertexId));
+    expectIntermediateValid(solid);
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_openWire_when_smef_then_closesLoop)
+{
+    // 1. Arrange
+    SolidPtr solid = createThreeEdgeWire();
+
+    // Action
+    bool result = Euler::smef(solid.get(), 1, 4, 1, 2);
+
+    // Assert
+    EXPECT_TRUE(result);
+    EXPECT_EQ(2, solid->getPolygonsList().size());
+    EXPECT_EQ(4, solid->getEdgesList().size());
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_openWire_when_mef_then_closesLoop)
+{
+    // 1. Arrange
+    SolidPtr solid = createThreeEdgeWire();
+    _PolyhedralBoundedSolidFace* face = solid->findFace(1);
+    _PolyhedralBoundedSolidHalfEdge* he1 = face->findHalfEdge(4);
+    _PolyhedralBoundedSolidHalfEdge* he2 = face->findHalfEdge(1);
+
+    // Action
+    bool result = Euler::mef(solid.get(), 1, 1,
+        he1->startingVertex->id, he1->next()->startingVertex->id,
+        he2->startingVertex->id, he2->next()->startingVertex->id, 2);
+
+    // Assert
+    EXPECT_TRUE(result);
+    EXPECT_EQ(2, solid->getPolygonsList().size());
+    EXPECT_EQ(4, solid->getEdgesList().size());
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_faceWithBridgeEdge_when_kemr_then_createsRing)
+{
+    // 1. Arrange
+    SolidPtr solid(createPlanarFaceWithBridgeToHoleSeed());
+    _PolyhedralBoundedSolidFace* face = solid->findFace(1);
+    int loopCount = face->boundariesList.size();
+
+    // Action
+    bool result = Euler::kemr(solid.get(), 1, 1, 1, 5, 5, 1);
+
+    // Assert
+    EXPECT_TRUE(result);
+    EXPECT_EQ(loopCount + 1, face->boundariesList.size());
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_twoFaces_when_kfmrh_then_secondFaceBecomesInnerLoop)
+{
+    // 1. Arrange
+    SolidPtr solid = createUnitBox();
+    _PolyhedralBoundedSolidFace* face1 = solid->getPolygonsList().get(0);
+    _PolyhedralBoundedSolidFace* face2 = solid->getPolygonsList().get(1);
+    int faceCount = solid->getPolygonsList().size();
+    // C++ note: the retired second face does not keep its loops
+    int loopCount = face1->boundariesList.size() + face2->boundariesList.size();
+
+    // Action
+    bool result = Euler::kfmrh(solid.get(), face1->id, face2->id);
+
+    // Assert
+    EXPECT_TRUE(result);
+    EXPECT_EQ(faceCount - 1, solid->getPolygonsList().size());
+    EXPECT_EQ(loopCount, face1->boundariesList.size());
+    EXPECT_EQ(nullptr, solid->findFace(face2->id));
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_boxNeighborhood_when_lmevThenLkev_then_restoresTopologicalIdentity)
+{
+    // 1. Arrange
+    SolidPtr solid = createUnitBox();
+    TopologicalSignature before(solid.get());
+    HalfEdgePair pair = firstDistinctHalfEdgesStartingAtSameVertex(solid.get());
+    int newVertexId = solid->getMaxVertexId() + 1;
+
+    // Action
+    Euler::lmev(solid.get(), pair.first, pair.second, newVertexId,
+        pair.first->startingVertex->position);
+    _PolyhedralBoundedSolidHalfEdge* newVertexHalfEdge =
+        solid->findVertex(newVertexId)->emanatingHalfEdge;
+    Euler::lkev(solid.get(), newVertexHalfEdge, newVertexHalfEdge->mirrorHalfEdge());
+
+    // Assert
+    EXPECT_TRUE(TopologicalSignature(solid.get()) == before);
+    expectIntermediateValid(solid);
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_openWire_when_lmefThenLkef_then_restoresTopologicalIdentity)
+{
+    // 1. Arrange
+    SolidPtr solid = createThreeEdgeWire();
+    TopologicalSignature before(solid.get());
+    _PolyhedralBoundedSolidFace* face = solid->findFace(1);
+
+    // Action
+    _PolyhedralBoundedSolidFace* newFace = Euler::lmef(solid.get(),
+        face->findHalfEdge(4), face->findHalfEdge(1), 2);
+    _PolyhedralBoundedSolidEdge* edgeToKill =
+        newFace->boundariesList.get(0)->boundaryStartHalfEdge->parentEdge;
+    Euler::lkef(solid.get(), edgeToKill->rightHalf, edgeToKill->leftHalf);
+
+    // Assert
+    EXPECT_TRUE(TopologicalSignature(solid.get()) == before);
+    expectIntermediateValid(solid);
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_faceWithBridge_when_lkemrThenLmekr_then_restoresTopologicalIdentity)
+{
+    // 1. Arrange
+    SolidPtr solid(createPlanarFaceWithBridgeToHoleSeed());
+    TopologicalSignature before(solid.get());
+    _PolyhedralBoundedSolidFace* face = solid->findFace(1);
+
+    // Action
+    Euler::lkemr(solid.get(), face->findHalfEdge(1, 5), face->findHalfEdge(5, 1));
+    Euler::lmekr(solid.get(), face->boundariesList.get(0)->boundaryStartHalfEdge,
+        face->boundariesList.get(1)->boundaryStartHalfEdge);
+
+    // Assert
+    EXPECT_TRUE(TopologicalSignature(solid.get()) == before);
+    expectIntermediateValid(solid);
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_twoFaces_when_lkfmrhThenLmfkrh_then_restoresTopologicalIdentity)
+{
+    // 1. Arrange
+    SolidPtr solid = createUnitBox();
+    TopologicalSignature before(solid.get());
+    _PolyhedralBoundedSolidFace* face1 = solid->getPolygonsList().get(0);
+    _PolyhedralBoundedSolidFace* face2 = solid->getPolygonsList().get(1);
+    int newFaceId = solid->getMaxFaceId() + 1;
+
+    // Action
+    Euler::lkfmrh(solid.get(), face1, face2);
+    Euler::lmfkrh(solid.get(),
+        face1->boundariesList.get(face1->boundariesList.size() - 1), newFaceId);
+
+    // Assert
+    EXPECT_TRUE(TopologicalSignature(solid.get()) == before);
+    expectIntermediateValid(solid);
+}
+
+TEST(PolyhedralBoundedSolidEulerOperatorsTest, given_skeletalSolid_when_twoStrutsThenLmef_then_createsTriangularLaminaTopology)
+{
+    // 1. Arrange
+    SolidPtr solid(createSkeletalSolid());
+    _PolyhedralBoundedSolidHalfEdge* seed =
+        solid->findFace(1)->boundariesList.get(0)->boundaryStartHalfEdge;
+
+    // Action
+    Euler::lmev(solid.get(), seed, seed, 2, Vector3Dd(1.0, 0.0, 0.0));
+    Euler::lmev(solid.get(), solid->findVertex(2)->emanatingHalfEdge,
+        solid->findVertex(2)->emanatingHalfEdge, 3, Vector3Dd(0.0, 1.0, 0.0));
+    Euler::lmef(solid.get(), solid->findFace(1)->findHalfEdge(3),
+        solid->findFace(1)->findHalfEdge(1), 2);
+
+    // Assert
+    TopologicalSignature signature(solid.get());
+    EXPECT_EQ(2, signature.faceCount);
+    EXPECT_EQ(3, signature.edgeCount);
+    EXPECT_EQ(3, signature.vertexCount);
+    ASSERT_EQ(2, signature.loopHalfEdgeCounts.size());
+    EXPECT_EQ(3, signature.loopHalfEdgeCounts.get(0));
+    EXPECT_EQ(3, signature.loopHalfEdgeCounts.get(1));
+    expectIntermediateValid(solid);
 }

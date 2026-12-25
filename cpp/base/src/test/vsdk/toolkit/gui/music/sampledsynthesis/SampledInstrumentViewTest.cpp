@@ -8,6 +8,7 @@
 #include "vsdk/toolkit/gui/music/InstrumentViewController.h"
 #include "vsdk/toolkit/gui/music/InstrumentViewListener.h"
 #include "vsdk/toolkit/gui/music/InstrumentViewPartKind.h"
+#include "vsdk/toolkit/gui/music/PianoKeyboard.h"
 #include "vsdk/toolkit/gui/music/pianoroll/PianoRollBox.h"
 #include "vsdk/toolkit/gui/music/sampledsynthesis/SampledInstrumentView.h"
 #include "vsdk/toolkit/media/music/synthesis/SampledEnvelope.h"
@@ -135,6 +136,15 @@ KeyEvent keyOf(int keycode)
     KeyEvent e;
     e.keycode = keycode;
     return e;
+}
+
+/**
+What the view says of what is under the pointer in the box
+*/
+java::String describeAt(SampledInstrumentView &view, InstrumentViewController &controller, const PianoRollBox &box)
+{
+    controller.processMouseMovedEvent(mouseIn(box));
+    return view.describe();
 }
 
 } // namespace
@@ -304,4 +314,86 @@ TEST(SampledInstrumentViewTest, PaintsInsideTheSurface)
             }
         }
     }
+}
+
+TEST(SampledInstrumentViewTest, DescribesTheElementsOfTheDiagram)
+{
+    // Arrange
+    SampledInstrumentView view(mapOf(), ".pat", "The patches");
+    fillView(view, 900.0, 700.0);
+    InstrumentViewController controller(view, nullptr);
+    const char *const envelope = "The loudness with the key pressed, and after it is released";
+    const char *const samples = "What was recorded, in samples of 16 bits";
+    const char *const tremolo = "A slow change of the loudness";
+    const char *const vibrato = "A slow change of the pitch";
+    const char *const loop = "The end of the recording, played again and again while the note is heard";
+
+    // Action and assert: the regions, and the plots
+    EXPECT_STREQ("Sound 1 of 2, recorded at C3", describeAt(view, controller, view.getRegionBox(0)).c_str());
+    EXPECT_STREQ("Sound 2 of 2, recorded at C5", describeAt(view, controller, view.getHeardBox()).c_str());
+    EXPECT_STREQ(samples, describeAt(view, controller, view.getSamplesBox()).c_str());
+    EXPECT_STREQ(loop, describeAt(view, controller, view.getLoopBox()).c_str());
+    EXPECT_STREQ(envelope, describeAt(view, controller, view.getEnvelopeBox()).c_str());
+    EXPECT_STREQ(tremolo, describeAt(view, controller, view.getTremoloBox()).c_str());
+    EXPECT_STREQ(vibrato, describeAt(view, controller, view.getVibratoBox()).c_str());
+
+    // The lines of text
+    EXPECT_STREQ("The pitch of the samples at their rate",
+                 describeAt(view, controller, view.getLineBox(SampledInstrumentView::RECORDING, 0)).c_str());
+    EXPECT_STREQ("The samples of a second of the recording",
+                 describeAt(view, controller, view.getLineBox(SampledInstrumentView::RECORDING, 2)).c_str());
+    EXPECT_STREQ("The keys that play this sound",
+                 describeAt(view, controller, view.getLineBox(SampledInstrumentView::SOUND, 2)).c_str());
+    EXPECT_STREQ("How the pitch changes from a key to the next one",
+                 describeAt(view, controller, view.getLineBox(SampledInstrumentView::SOUND, 3)).c_str());
+    EXPECT_STREQ("Where it is heard, from left to right",
+                 describeAt(view, controller, view.getLineBox(SampledInstrumentView::SOUND, 4)).c_str());
+
+    // A recording that is heard once
+    view.select(139, SampledInstrumentPart::ofInstrument());
+    EXPECT_STREQ("The start of the recording, which has no loop",
+                 describeAt(view, controller, view.getLoopBox()).c_str());
+}
+
+TEST(SampledInstrumentViewTest, WithoutItsFileAnInstrumentHasNoDiagramNorSound)
+{
+    // Arrange
+    SampledInstrumentView view(mapOf(), ".pat", "The patches");
+    fillView(view, 900.0, 700.0);
+    InstrumentViewController controller(view, nullptr);
+    const java::String help = view.describe();
+
+    // Action: the organ, whose file did not come, and the key 30, which has no file
+    view.select(2, SampledInstrumentPart::ofInstrument());
+    const java::String described = describeAt(view, controller, view.getSamplesBox());
+    controller.processMousePressedEvent(mouseIn(view.getKeyboard().getKeyBox(60)));
+    view.pressKey(60);
+    const bool active = view.isMonitorActive();
+    view.releaseKey(60);
+    view.select(131, SampledInstrumentPart::ofInstrument());
+
+    // Assert
+    EXPECT_STREQ(help.c_str(), described.c_str());
+    EXPECT_FALSE(active);
+    EXPECT_TRUE(view.getInstrument() == nullptr);
+    EXPECT_TRUE(view.getRegion() == nullptr);
+    EXPECT_STREQ("No file plays this instrument", view.getMissingText().c_str());
+}
+
+TEST(SampledInstrumentViewTest, KeepsTheFirstInstrumentOfAFileAndHasNoTabs)
+{
+    // Arrange
+    SampledInstrumentView view(mapOf(), ".pat", "The patches");
+    fillView(view, 900.0, 700.0);
+
+    // Action
+    view.addInstrument("piano", instrumentOf(false, 1));
+    view.setTab(1);
+
+    // Assert
+    EXPECT_EQ(2, view.getInstrument()->getRegionCount());
+    EXPECT_EQ(0, view.getTabCount());
+    EXPECT_EQ(0, view.getTab());
+    EXPECT_STREQ("", view.getTabText(0).c_str());
+    EXPECT_TRUE(view.isTabPlayed(0));
 }

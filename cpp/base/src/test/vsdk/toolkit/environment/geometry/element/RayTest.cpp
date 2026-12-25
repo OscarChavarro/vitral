@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include "java/lang/Double.h"
+#include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 
@@ -43,4 +44,31 @@ TEST(RayTest, ExplicitAffineConstructionPreservesLegacyConstructor) {
     EXPECT_DOUBLE_EQ(1, legacy.getDirection().x());
     EXPECT_DOUBLE_EQ(2, affine.getDirection().x());
     EXPECT_DOUBLE_EQ(0, affine.getT());
+}
+
+TEST(RayTest, given_twoRays_when_hashed_then_equalRaysHaveTheSameCode) {
+    // 1. Arrange
+    const Ray ray(Vector3Dd(1, 2, 3), Vector3Dd(0, 0, 1), 2.5);
+    const Ray same(Vector3Dd(1, 2, 3), Vector3Dd(0, 0, 1), 2.5);
+    const Ray longer(Vector3Dd(1, 2, 3), Vector3Dd(0, 0, 1), 3.5);
+
+    // Action
+    const int code = ray.hashCode();
+
+    // Assert
+    EXPECT_TRUE(ray.equals(same));
+    EXPECT_EQ(code, same.hashCode());
+    EXPECT_FALSE(ray.equals(longer));
+    EXPECT_NE(code, longer.hashCode());
+}
+
+TEST(RayTest, given_aRay_when_convertedToString_then_itsPartsAreShown) {
+    // 1. Arrange
+    const Ray ray(Vector3Dd(1, 2, 3), Vector3Dd(0, 0, 1), 2.5);
+
+    // Action
+    const java::String text = ray.toString();
+
+    // Assert
+    EXPECT_STREQ("Ray Origin: <1.00, 2.00, 3.00>; Direction: <0.00, 0.00, 1.00> T: 2.50", text.c_str());
 }

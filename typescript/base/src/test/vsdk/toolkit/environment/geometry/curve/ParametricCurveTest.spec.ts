@@ -159,4 +159,37 @@ describe("ParametricCurveTest", () => {
         // Assert
         expect(containment).toBe(isLimit ? Geometry.LIMIT : Geometry.OUTSIDE);
     });
+
+    it("stores consecutive equal points once", () => {
+        // 1. Arrange
+        const curve = new ParametricCurve();
+
+        // Action
+        curve.addPoint([v(1, 1)], ParametricCurve.CORNER);
+        curve.addPoint([v(1, 1)], ParametricCurve.CORNER);
+        curve.addPoint([v(1, 1), v(0, 1), v(2, 1)], ParametricCurve.BEZIER);
+        curve.addPoint([v(1, 1), v(0, 1), v(2, 1 + 1.0e-7)], ParametricCurve.BEZIER);
+        curve.addPoint(null, ParametricCurve.BREAK);
+        curve.addPoint([v(1, 1)], ParametricCurve.CORNER);
+
+        // Assert
+        expect(curve.getPointSize()).toBe(4);
+    });
+
+    it("stores consecutive points with a different parameter", () => {
+        // 1. Arrange
+        const curve = new ParametricCurve();
+
+        // Action: always the same place, with another control, type or number of controls
+        curve.addPoint([v(1, 1), v(0, 1), v(2, 1)], ParametricCurve.BEZIER);
+        curve.addPoint([v(1, 1), v(0, 2), v(2, 1)], ParametricCurve.BEZIER);
+        curve.addPoint([v(1, 1), v(0, 2), v(3, 1)], ParametricCurve.BEZIER);
+        curve.addPoint([v(1, 1), v(0, 2), v(3, 1)], ParametricCurve.HERMITE);
+        curve.addPoint([v(1, 1), v(0, 2)], ParametricCurve.QUAD);
+        curve.addPoint([v(1, 1)], ParametricCurve.CORNER);
+        curve.addPoint([v(1, 1 + 1.0e-5)], ParametricCurve.CORNER);
+
+        // Assert
+        expect(curve.getPointSize()).toBe(7);
+    });
 });

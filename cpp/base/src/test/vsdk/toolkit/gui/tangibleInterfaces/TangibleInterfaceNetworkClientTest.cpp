@@ -274,3 +274,58 @@ TEST(TangibleInterfaceNetworkClientTest, given_serverThatIsNotRunning_when_conne
     ASSERT_TRUE(reported);
     EXPECT_FALSE(connection.connected);
 }
+
+TEST(TangibleInterfaceNetworkClientTest, given_groupsWithUnusualFormat_when_listening_then_onlyTheCompleteOnesAreNotified)
+{
+    // 1. Arrange
+    // White space around the separators, numbers with a suffix, empty
+    // values at the end and nested groups are accepted
+    java::ArrayList<java::String> frames;
+    frames.add(frame(true, 1, "{ \"label\" : \"a\", \"position\" :\t[1.5f, 2d, 3,,], \"quaternion\" : [1,0,0,0] }"));
+    frames.add(frame(true, 1, java::String("{\"markers\":") + pose("b", "4,5,6", "1,0,0,0") + "}"));
+    // Without separator, with a text or without end instead of the list
+    frames.add(frame(true, 1, "{\"label\":\"c\",\"position\" 7,\"quaternion\":[1,0,0,0]}"));
+    frames.add(frame(true, 1, "{\"label\":\"d\",\"position\":\"7\",\"quaternion\":[1,0,0,0]}"));
+    frames.add(frame(true, 1, "{\"label\":\"e\",\"quaternion\":[1,0,0,0],\"position\":[7,8,9}"));
+    frames.add(frame(true, 1, pose("f", "7,8,9", "1,0,0,0")));
+    WebSocketServer server(frames);
+    EventList events;
+    TangibleInterfaceNetworkClient client(server.url());
+    client.addListener(&events);
+
+    // Action
+    client.run();
+    // (a client that runs is not started again)
+    client.run();
+    bool received = events.waitFor(2);
+    client.disconnect();
+
+    // Assert
+    ASSERT_TRUE(received);
+    ASSERT_EQ(events.size(), 3);
+    EXPECT_STREQ(events.get(0).getId().c_str(), "a");
+    EXPECT_TRUE(events.get(0).getPosition() == Vector3Dd(1.5, 2, 3));
+    EXPECT_STREQ(events.get(1).getId().c_str(), "b");
+    EXPECT_TRUE(events.get(1).getPosition() == Vector3Dd(4, 5, 6));
+    EXPECT_STREQ(events.get(2).getId().c_str(), "f");
+}
+
+TEST(TangibleInterfaceNetworkClientTest, given_quaternionWithAnEmptyNumber_when_listening_then_theStreamEnds)
+{
+    // 1. Arrange
+    java::ArrayList<java::String> frames;
+    frames.add(frame(true, 1, pose("bad", "1,2,3", "1, ,0,0")));
+    frames.add(frame(true, 1, pose("good", "1,2,3", "1,0,0,0")));
+    WebSocketServer server(frames);
+    EventList events;
+    TangibleInterfaceNetworkClient client(server.url());
+    client.addListener(&events);
+
+    // Action
+    client.run();
+    int opcode = server.clientOpcode();
+
+    // Assert
+    EXPECT_EQ(opcode, -1);
+    EXPECT_EQ(events.size(), 0);
+}

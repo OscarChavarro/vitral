@@ -88,6 +88,11 @@ class FixedThreadPoolExecutor : public ExecutorService, public Runnable {
         lock.lock();
         const bool first = !stopped;
         stopped = true;
+        // As in Java, the tasks that did not start never run
+        while ( !tasks.isEmpty() ) {
+            delete tasks.peekFirst();
+            tasks.removeFirst();
+        }
         workAvailable->signalAll();
         lock.unlock();
         if ( !first ) {

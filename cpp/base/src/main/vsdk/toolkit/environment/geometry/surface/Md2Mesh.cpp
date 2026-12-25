@@ -95,10 +95,7 @@ java::String Md2Mesh::getAnimationName(short index)
 
 _AnimationInfo* Md2Mesh::getAniInfo(const java::String& nameAnim)
 {
-    java::String needle = nameAnim;
-    while (!needle.isEmpty() && std::isspace((unsigned char)needle.charAt(needle.length()-1))) {
-        needle = needle.substring(0, needle.length()-1);
-    }
+    const java::String needle = nameAnim.trim();
     for (size_t i = 0; i < static_cast<size_t>(aniInfos.size()); i++) {
         if (aniInfos.get(i).name.equals(needle)) {
             return &aniInfos.get(i);
@@ -115,11 +112,7 @@ void Md2Mesh::fillAniInfo()
 
     short i = 0;
     for (i = 0; i < (short)frameNames.size(); i++) {
-        java::String fName = frameNames.get(i);
-
-        while (!fName.isEmpty() && std::isspace((unsigned char)fName.charAt(fName.length()-1))) {
-            fName = fName.substring(0, fName.length()-1);
-        }
+        java::String fName = frameNames.get(i).trim();
 
         size_t posNull = fName.indexOf('\0');
         if (posNull != static_cast<size_t>(-1)) {

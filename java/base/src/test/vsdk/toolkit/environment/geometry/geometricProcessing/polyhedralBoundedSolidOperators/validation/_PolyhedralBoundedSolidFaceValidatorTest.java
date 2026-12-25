@@ -8,6 +8,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.volume.Box;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidEulerOperators;
+import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidNumericPolicy;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidFace;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -96,5 +97,25 @@ class _PolyhedralBoundedSolidFaceValidatorTest
 
         // Assert
         assertThat(degenerate).isEqualTo(expected);
+    }
+
+    /**
+    A square of side 2 with the points (1,0) and (2,1) twice: the edges
+    without length are far from each other, and touch only their neighbours
+    */
+    @Test
+    void given_edgesWithoutLength_when_validated_then_onlyTheirDistanceToTheOthersMatters()
+    {
+        // 1. Arrange
+        _PolyhedralBoundedSolidFace face = createLamina(0, 0, 0, 1, 0, 0, 1, 0, 0, 2, 0, 0,
+            2, 1, 0, 2, 1, 0, 2, 2, 0, 0, 2, 0);
+
+        // Action
+        boolean isClose = _PolyhedralBoundedSolidFaceValidator.hasCloseNonAdjacentEdges(face,
+            PolyhedralBoundedSolidNumericPolicy.forFace(face));
+
+        // Assert
+        assertThat(isClose).isFalse();
+        assertThat(_PolyhedralBoundedSolidFaceValidator.faceArea(face)).isCloseTo(4, within(1e-9));
     }
 }

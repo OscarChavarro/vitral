@@ -104,14 +104,20 @@ BinnedSahSpatialIndex::BinnedSahSpatialIndex(
         }
     }
 
-    // An unbounded primitive gets an empty box: the hierarchy never reaches it
+    // The hierarchy has only the bounded primitives, each with its id
     ArrayList<double> boundedBoxes;
+    ArrayList<int> boundedPrimitives;
     for ( i = 0; i < numberOfPrimitives; i++ ) {
-        for ( int k = 0; k < 6; k++ ) {
-            boundedBoxes.add(unbounded.get(i) != 0 ? (k < 3 ? 1.0 : -1.0) : boxes.get(6 * i + k));
+        if ( unbounded.get(i) != 0 ) {
+            continue;
         }
+        for ( int k = 0; k < 6; k++ ) {
+            boundedBoxes.add(boxes.get(6L * i + k));
+        }
+        boundedPrimitives.add(i);
     }
     hierarchy.build(boundedBoxes, maximumLeafSize);
+    hierarchy.renumberPrimitives(boundedPrimitives);
 }
 
 BinnedSahSpatialIndex::~BinnedSahSpatialIndex()

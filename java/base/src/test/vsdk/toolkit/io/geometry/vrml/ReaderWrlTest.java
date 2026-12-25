@@ -1,5 +1,6 @@
 package vsdk.toolkit.io.geometry.vrml;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -364,5 +365,205 @@ class ReaderWrlTest
                 assertThat(text).as(String.valueOf(file + " uses " + forbidden[i])).doesNotContain(forbidden[i]);
             }
         }
+    }
+
+    @Test
+    void SyntaxErrorsStopTheReadingWithAnError()
+    {
+        String[][] cases = {
+            { "DEF { }",
+                "line 2: error: a name after DEF expected, found \"{\"\n" },
+            { "DEF a",
+                "line 2: error: a node expected, found the end of the file\n" },
+            { "DEF a \"Box\"",
+                "line 2: error: a node expected, found the string \"Box\"\n" },
+            { "USE 5",
+                "line 2: error: a name after USE expected, found \"5\"\n" },
+            { "NULL { }",
+                "line 2: error: a node expected, found \"NULL\"\n" },
+            { "Group [ ]",
+                "line 2: error: \"{\" expected after the node type, found \"[\"\n" },
+            { "Group { 5 }",
+                "line 2: error: a field of Group expected, found \"5\"\n" },
+            { "Group {\nchildren [\n",
+                "line 4: error: end of file inside a list of values\n" },
+            { "Group { children [ 5 ] }",
+                "line 2: error: a node expected, found \"5\"\n" },
+            { "Group { children 5 }",
+                "line 2: error: a node expected, found \"5\"\n" },
+            { "Group { addChildren NULL }",
+                "line 2: error: eventIn addChildren of Group can not have a value\n" },
+            { "Group { children IS 5 }",
+                "line 2: error: an interface name after IS expected, found \"5\"\n" },
+            { "Group { nothing [ 1 [ 2 ] ",
+                "line 2: error: Group has no field nothing\nline 2: error: end of file inside a skipped \"[\" block\n" },
+            { "Group { nothing [ ' ] }",
+                "line 2: error: Group has no field nothing\nline 2: error: unexpected character '''\n" },
+            { "Group { } }",
+                "line 2: error: unexpected \"}\"\n" },
+            { "'",
+                "line 2: error: unexpected character '''\n" },
+            { "Script { mustEvaluate 1 }",
+                "line 2: error: SFBool value expected (TRUE or FALSE), found \"1\"\n" },
+            { "WorldInfo { title 1 }",
+                "line 2: error: SFString value expected, found \"1\"\n" },
+            { "WorldInfo { info [ \"a\" 1 ] }",
+                "line 2: error: SFString value expected, found \"1\"\n" },
+            { "Sphere { radius TRUE }",
+                "line 2: error: SFFloat value expected, found \"TRUE\"\n" },
+            { "PixelTexture { image 1 1 TRUE }",
+                "line 2: error: SFImage value expected, found \"TRUE\"\n" },
+            { "PixelTexture { image 1 1 5 0 }",
+                "line 2: error: SFImage needs a width, a height and 0 to 4 components\n" },
+            { "PixelTexture { image 1 1 1 0.5 }",
+                "line 2: error: SFImage value expected, found \"0.5\"\n" },
+            { "Switch { whichChoice 0.5 }",
+                "line 2: error: SFInt32 value expected, found \"0.5\"\n" },
+            { "PROTO { }",
+                "line 2: error: a PROTO name expected, found \"{\"\n" },
+            { "PROTO P { }",
+                "line 2: error: \"[\" expected after the PROTO name, found \"{\"\n" },
+            { "PROTO P [ color SFFloat r 1 ] { Group { } }",
+                "line 2: error: field, exposedField, eventIn or eventOut expected, found \"color\"\n" },
+            { "PROTO P [ field 5 r 1 ] { Group { } }",
+                "line 2: error: a field type expected, found \"5\"\n" },
+            { "PROTO P [ field SFDouble r 1 ] { Group { } }",
+                "line 2: error: unknown field type SFDouble\n" },
+            { "PROTO P [ field SFFloat 5 1 ] { Group { } }",
+                "line 2: error: a field name expected, found \"5\"\n" },
+            { "PROTO P [ field SFFloat r \"1\" ] { Group { } }",
+                "line 2: error: SFFloat value expected, found the string \"1\"\n" },
+            { "PROTO P [ ] [ ]",
+                "line 2: error: \"{\" expected at the start of the PROTO body, found \"[\"\n" },
+            { "PROTO P [ ] {\nGroup { }\n",
+                "line 4: error: end of file inside a PROTO body\n" },
+            { "PROTO P [ field SFFloat r 1 ] { Script { field SFFloat s IS 5 } }",
+                "line 2: error: an interface name after IS expected, found \"5\"\n" },
+            { "EXTERNPROTO [ ] \"a.wrl\"",
+                "line 2: error: an EXTERNPROTO name expected, found \"[\"\n" },
+            { "EXTERNPROTO P \"a.wrl\"",
+                "line 2: error: \"[\" expected after the EXTERNPROTO name, found the string \"a.wrl\"\n" },
+            { "EXTERNPROTO P [ field SFDouble r ] \"a.wrl\"",
+                "line 2: error: unknown field type SFDouble\n" },
+            { "EXTERNPROTO P [ ] 5",
+                "line 2: error: SFString value expected, found \"5\"\n" },
+            { "ROUTE a b",
+                "line 2: error: \".\" expected after the node name, found \"b\"\n" }
+        };
+        for ( String[] each : cases ) {
+            ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
+            WrlDocument document = readText("#VRML V2.0 utf8\n" + each[0], diagnostics);
+            assertThat(document).as(each[0]).isNull();
+            assertThat(diagnosticsText(diagnostics)).as(each[0]).isEqualTo(each[1]);
+        }
+    }
+
+    @Test
+    void ProblemsOfOneNodeLetTheRestBeRead()
+    {
+        String[][] cases = {
+            { "Group { children [ NULL Shape { } ] }",
+                "line 2: warning: NULL in a list of nodes is ignored\n" },
+            { "Sphere {\nradius 1\nradius 2 }",
+                "line 4: warning: field radius is written twice; the last value is used\n" },
+            { "Group { nothing [ 1 [ 2 ] 3 ] children [ ] }",
+                "line 2: error: Group has no field nothing\n" },
+            { "Group { nothing TRUE children [ ] }",
+                "line 2: error: Group has no field nothing\n" },
+            { "Group { nothing USE a children [ ] }",
+                "line 2: error: Group has no field nothing\n" },
+            { "Group { nothing DEF a Group { children { } } children [ ] }",
+                "line 2: error: Group has no field nothing\n" },
+            { "Group { nothing Shape { } children [ ] }",
+                "line 2: error: Group has no field nothing\n" },
+            { "Group { nothing 1 2 \"three\" children [ ] }",
+                "line 2: error: Group has no field nothing\n" },
+            { "PROTO P [ ] { }",
+                "line 2: error: the PROTO P has no node in its body\n" },
+            { "PROTO P [ field SFFloat r 1 field SFFloat r 2 ] { Group { } }",
+                "line 2: error: the interface declares r twice\n" },
+            { "Script { exposedField SFFloat r 1 }",
+                "line 2: error: a Script can not declare an exposedField\n" },
+            { "PROTO P [ field SFFloat r 1 eventIn SFFloat set_r ] { Sphere { radius IS s } }",
+                "line 2: error: IS refers to s, which the PROTO interface does not declare\n" },
+            { "PROTO P [ field SFFloat r 1 eventIn SFFloat set_r ] { Sphere { radius IS set_r } }",
+                "line 2: error: IS can not map the field radius to the eventIn set_r\n" },
+            { "PROTO P [ field SFFloat r 1 eventIn SFFloat set_r ] { Sphere { size IS r } }",
+                "line 2: error: Sphere has no field or event size\n" },
+            { "ROUTE a.x TO b.y",
+                "line 2: error: ROUTE from the undefined node a\nline 2: error: ROUTE to the undefined node b\n" },
+            { "DEF a Group { } DEF b Group { }\nROUTE a.x TO b.y",
+                "line 3: error: ROUTE from a.x, which is not an eventOut of Group\nline 3: error: ROUTE to b.y, which is not an eventIn of Group\n" }
+        };
+        for ( String[] each : cases ) {
+            ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
+            WrlDocument document = readText("#VRML V2.0 utf8\n" + each[0] + "\nDEF last Shape { }\n", diagnostics);
+            assertThat(document).as(each[0]).isNotNull();
+            assertThat(diagnosticsText(diagnostics)).as(each[0]).isEqualTo(each[1]);
+            // The reading goes on after the problem
+            ArrayList<WrlNode> roots = document.getRootNodes();
+            assertThat(roots).as(each[0]).isNotEmpty();
+            assertThat(roots.get(roots.size() - 1).getDefName()).as(each[0]).isEqualTo("last");
+        }
+    }
+
+    @Test
+    void StatementsInsideANodeBodyAreRead()
+    {
+        ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
+        WrlDocument document = readText(
+            "#VRML V2.0 utf8\n" +
+            "DEF clock TimeSensor { }\n" +
+            "DEF mover PositionInterpolator { }\n" +
+            "Group {\n" +
+            "  PROTO Ball [ ] { Sphere { } }\n" +
+            "  EXTERNPROTO Far [ ] \"far.wrl\"\n" +
+            "  ROUTE clock.fraction_changed TO mover.set_fraction\n" +
+            "  children Shape { geometry Ball { } }\n" +
+            "}\n", diagnostics);
+        assertThat(document).as(diagnosticsText(diagnostics)).isNotNull();
+        assertThat(diagnosticsText(diagnostics)).isEmpty();
+        WrlNode group = document.getRootNodes().get(2);
+        assertThat(group.getStatementCount()).isEqualTo(3);
+        assertThat(group.getStatement(0).getPrototype().isExternal()).isFalse();
+        assertThat(group.getStatement(1).getPrototype().isExternal()).isTrue();
+        assertThat(group.getStatement(2).getRoute()).isNotNull();
+        WrlNode shape = group.getValue("children").getNode(0);
+        assertThat(shape.getValue("geometry").getNode(0).getTypeName()).isEqualTo("Ball");
+    }
+
+    @Test
+    void ScriptFieldsMappedToAnInterfaceSurviveARoundTrip()
+    {
+        ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
+        WrlDocument document = readText(
+            "#VRML V2.0 utf8\n"
+            + "PROTO Door [ field SFFloat speed 2 eventIn SFTime open ] {\n"
+            + "  Script { url \"door.js\" field SFFloat rate IS speed eventIn SFTime start IS open }\n"
+            + "}\n", diagnostics);
+        assertThat(document).as(diagnosticsText(diagnostics)).isNotNull();
+        assertThat(diagnosticsText(diagnostics)).isEmpty();
+        String text = write(document);
+        assertThat(text).contains("rate IS speed").contains("start IS open");
+        document = readText(text, diagnostics);
+        assertThat(document).as(diagnosticsText(diagnostics)).isNotNull();
+        assertThat(write(document)).isEqualTo(text);
+    }
+
+    @Test
+    void DataWithoutKnownLengthIsReadByteByByte() throws IOException
+    {
+        // More than one block of the tokenizer
+        StringBuilder text = new StringBuilder("#VRML V2.0 utf8\nWorldInfo { info [\n");
+        for ( int i = 0; i < 3000; i++ ) {
+            text.append("\"line\"\n");
+        }
+        text.append("] }\n");
+        FilePersistenceElement source = new FilePersistenceElement(
+            new ByteArrayInputStream(text.toString().getBytes(StandardCharsets.UTF_8)));
+        ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
+        WrlDocument document = ReaderWrl.readDocument(source, diagnostics);
+        assertThat(document).as(diagnosticsText(diagnostics)).isNotNull();
+        assertThat(document.getRootNodes().get(0).getValue("info").getStringCount()).isEqualTo(3000);
     }
 }

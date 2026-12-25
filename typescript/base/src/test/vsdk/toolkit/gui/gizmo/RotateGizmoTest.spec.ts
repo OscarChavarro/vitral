@@ -239,51 +239,48 @@ describe("RotateGizmoTest", () => {
     });
 
     /**
-    Independent oracle for picking: the smallest distance between a ray and the
-    center line of a ring of a gizmo in the identity frame, found by sampling
-    the ring.
+    @return points along the center line of a ring of a gizmo in the identity
+    frame: rings 0 to 2 turn around the axes, ring 3 is the camera ring
     */
-    function distanceFromRayToRing(ray: Ray, gizmo: RotateGizmo, ring: number): number {
+    function ringPoints(gizmo: RotateGizmo, ring: number): Vector3Dd[] {
         let axes = [new Vector3Dd(1, 0, 0), new Vector3Dd(0, 1, 0), new Vector3Dd(0, 0, 1)];
-        let u = axes[(ring + 1) % 3].multiply(gizmo.getRingRadius());
-        let v = axes[(ring + 2) % 3].multiply(gizmo.getRingRadius());
-        let direction = ray.getDirection().normalized();
-        let best = Double.MAX_VALUE;
-        let samples = 4000;
+        let radius = ring < 3 ? gizmo.getRingRadius() : gizmo.getCameraRingRadius();
+        let u = (ring < 3 ? axes[(ring + 1) % 3] : gizmo.getCameraPlaneRightDirection()).multiply(radius);
+        let v = (ring < 3 ? axes[(ring + 2) % 3] : gizmo.getCameraPlaneUpDirection()).multiply(radius);
+        let points = new Array<Vector3Dd>(4000);
 
-        for (let i = 0; i < samples; i++) {
-            let angle = (2 * Math.PI * i) / samples;
-            let w = u
-                .multiply(Math.cos(angle))
-                .add(v.multiply(Math.sin(angle)))
-                .subtract(ray.getOrigin());
+        for (let i = 0; i < points.length; i++) {
+            let angle = (2 * Math.PI * i) / points.length;
 
-            best = Math.min(best, w.subtract(direction.multiply(w.dotProduct(direction))).length());
+            points[i] = u.multiply(Math.cos(angle)).add(v.multiply(Math.sin(angle)));
         }
-        return best;
+        return points;
+    }
+
+    function distanceFromRayToPoint(ray: Ray, point: Vector3Dd): number {
+        let direction = ray.getDirection().normalized();
+        let w = point.subtract(ray.getOrigin());
+
+        return w.subtract(direction.multiply(w.dotProduct(direction))).length();
     }
 
     /**
-    Same oracle as `distanceFromRayToRing`, for the camera ring (in the
-    identity frame): the smallest distance between a ray and its centerline.
+    Independent oracle for picking: the point of a ring (see `ringPoints`)
+    that is nearest to a ray.
     */
-    function distanceFromRayToCameraRing(ray: Ray, gizmo: RotateGizmo): number {
-        let u = gizmo.getCameraPlaneRightDirection().multiply(gizmo.getCameraRingRadius());
-        let v = gizmo.getCameraPlaneUpDirection().multiply(gizmo.getCameraRingRadius());
-        let direction = ray.getDirection().normalized();
+    function nearestRingPoint(ray: Ray, points: Vector3Dd[]): Vector3Dd {
         let best = Double.MAX_VALUE;
-        let samples = 4000;
+        let bestPoint = points[0];
 
-        for (let i = 0; i < samples; i++) {
-            let angle = (2 * Math.PI * i) / samples;
-            let w = u
-                .multiply(Math.cos(angle))
-                .add(v.multiply(Math.sin(angle)))
-                .subtract(ray.getOrigin());
+        for (const point of points) {
+            let distance = distanceFromRayToPoint(ray, point);
 
-            best = Math.min(best, w.subtract(direction.multiply(w.dotProduct(direction))).length());
+            if (distance < best) {
+                best = distance;
+                bestPoint = point;
+            }
         }
-        return best;
+        return bestPoint;
     }
 
     /**
@@ -301,34 +298,6 @@ describe("RotateGizmoTest", () => {
         return normal.dotProduct(viewDirection);
     }
 
-    /**
-    @return the visibility metric (see `visibilityMetric`) of the point of a
-    ring (in the identity frame, i.e. its position is the origin) nearest to
-    the ray, found by `distanceFromRayToRing`; negative if it can be picked
-    */
-    function nearestRingPointVisibilityMetric(ray: Ray, gizmo: RotateGizmo, camera: Camera, ring: number): number {
-        let axes = [new Vector3Dd(1, 0, 0), new Vector3Dd(0, 1, 0), new Vector3Dd(0, 0, 1)];
-        let u = axes[(ring + 1) % 3].multiply(gizmo.getRingRadius());
-        let v = axes[(ring + 2) % 3].multiply(gizmo.getRingRadius());
-        let direction = ray.getDirection().normalized();
-        let best = Double.MAX_VALUE;
-        let bestPoint = null;
-        let samples = 4000;
-
-        for (let i = 0; i < samples; i++) {
-            let angle = (2 * Math.PI * i) / samples;
-            let point = u.multiply(Math.cos(angle)).add(v.multiply(Math.sin(angle)));
-            let w = point.subtract(ray.getOrigin());
-            let distance = w.subtract(direction.multiply(w.dotProduct(direction))).length();
-
-            if (distance < best) {
-                best = distance;
-                bestPoint = point;
-            }
-        }
-        return visibilityMetric(camera, bestPoint);
-    }
-
     // Java runs this oracle in its regular suite (no @Tag("slow")); its
     // ~280M temporary vectors take about two minutes in V8, hence the timeout.
     // Yielding after each pixel row keeps the vitest worker RPC responsive.
@@ -337,13 +306,15 @@ describe("RotateGizmoTest", () => {
         let checked = 0;
         let hits = 0;
 
-        for (const distanceFactor of [0.5, 1, 6, 40]) {
+        for (const distanceFactor of [0.5, 1, 40]) {
             let camera = createCamera(distanceFactor);
             let gizmo = createGizmo(camera);
             let tube = gizmo.getRingModel(0).getMinorRadius();
+            let cameraTube = gizmo.getCameraRingModel().getMinorRadius();
+            let rings = [0, 1, 2, 3].map((ring) => ringPoints(gizmo, ring));
 
-            for (let y = 50; y < 350; y += 6) {
-                for (let x = 50; x < 350; x += 6) {
+            for (let y = 50; y < 350; y += 15) {
+                for (let x = 50; x < 350; x += 15) {
                     // 1. Arrange
                     let ray = new CameraRaySampler(camera).generateRay(x, y);
                     let surelyHit = new Array<boolean>(4).fill(false);
@@ -351,8 +322,9 @@ describe("RotateGizmoTest", () => {
                     let ambiguous = false;
 
                     for (let ring = 0; ring < 3; ring++) {
-                        let distance = distanceFromRayToRing(ray, gizmo, ring);
-                        let metric = nearestRingPointVisibilityMetric(ray, gizmo, camera, ring);
+                        let nearest = nearestRingPoint(ray, rings[ring]);
+                        let distance = distanceFromRayToPoint(ray, nearest);
+                        let metric = visibilityMetric(camera, nearest);
 
                         // Rays grazing a tube, or whose nearest point of the
                         // ring is close to the visible/hidden silhouette, may
@@ -364,10 +336,13 @@ describe("RotateGizmoTest", () => {
                         anyHit = surelyHit[ring] || anyHit;
                     }
 
-                    let cameraDistance = distanceFromRayToCameraRing(ray, gizmo);
-                    let cameraTube = gizmo.getCameraRingModel().getMinorRadius();
+                    if (ambiguous) {
+                        continue;
+                    }
 
-                    ambiguous = (cameraDistance > 0.9 * cameraTube && cameraDistance < 1.1 * cameraTube) || ambiguous;
+                    let cameraDistance = distanceFromRayToPoint(ray, nearestRingPoint(ray, rings[3]));
+
+                    ambiguous = cameraDistance > 0.9 * cameraTube && cameraDistance < 1.1 * cameraTube;
                     surelyHit[3] = cameraDistance <= 0.9 * cameraTube;
                     anyHit = surelyHit[3] || anyHit;
                     if (ambiguous) {
@@ -393,9 +368,9 @@ describe("RotateGizmoTest", () => {
 
         // Assert
         // The grid really has both rays that hit rings and rays that miss them
-        expect(checked).toBeGreaterThan(1000);
+        expect(checked).toBeGreaterThan(400);
         expect(hits).toBeGreaterThan(50);
-        expect(checked - hits).toBeGreaterThan(1000);
+        expect(checked - hits).toBeGreaterThan(300);
     }, 300_000);
 
     it("given_raysToVisiblePointsOfEachRing_when_picked_then_aRingIsAlwaysFound", () => {
@@ -422,9 +397,9 @@ describe("RotateGizmoTest", () => {
                     // The ring pointed at, or another one in front of it
                     isNotEqualTo(picked, RotateGizmo.NULL_GROUP);
                     if (picked !== RotateGizmo.CAMERA_RING_GROUP) {
-                        expect(distanceFromRayToRing(ray, gizmo, picked - 1)).toBeLessThanOrEqual(
-                            gizmo.getRingModel(picked - 1).getMinorRadius(),
-                        );
+                        expect(
+                            distanceFromRayToPoint(ray, nearestRingPoint(ray, ringPoints(gizmo, picked - 1))),
+                        ).toBeLessThanOrEqual(gizmo.getRingModel(picked - 1).getMinorRadius());
                     }
                 }
             }

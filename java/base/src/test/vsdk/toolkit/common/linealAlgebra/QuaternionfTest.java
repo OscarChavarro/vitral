@@ -156,4 +156,12 @@ class QuaternionfTest
         assertThat(original.epsilonEquals(original.withDirection(new Vector3Df(1.0f, 2.0f, 3.1f))))
             .isFalse();
     }
+
+    @Test
+    void given_quaternion_when_written_then_bothPartsAreShown()
+    {
+        // Action / Assert
+        assertThat(new Quaternionf(new Vector3Df(1.0f, 2.5f, -3.0f), 4.0f).toString())
+            .isEqualTo("<1.00, 2.50, -3.00> / 4.00");
+    }
 }

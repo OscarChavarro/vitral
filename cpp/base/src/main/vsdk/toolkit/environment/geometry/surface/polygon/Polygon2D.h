@@ -20,6 +20,10 @@ private:
 
     static bool isPointOnSegment(const Vertex2D& p, const Vertex2D& a, const Vertex2D& b);
     static bool isContourInsideContour(const java::ArrayList<Vertex2D>& contour, const java::ArrayList<Vertex2D>& container);
+    static BinaryTreeNode<_Polygon2DContour*>* findContainingContourNode(
+        _Polygon2DContour* contour, BinaryTreeNode<_Polygon2DContour*>* node, int& level);
+    static void insertListInBinaryTree(
+        const java::ArrayList<_Polygon2DContour*>& list, BinaryTreeNode<_Polygon2DContour*>* root);
 
 public:
     Polygon2D();

@@ -87,9 +87,40 @@ int ParametricCurve::getPointType(int pos) const
     return types.get(pos);
 }
 
+/**
+Two consecutive equal points add nothing to the curve: a point is skipped when
+it has the type of the previous one and the same parameters, all of them
+within EPSILON.
+*/
+BOOLEAN ParametricCurve::shouldSkipConsecutivePoint(const ArrayList<Vector3Dd>& point, int type) const
+{
+    if ( type == BREAK || point.size() < 1 || points.size() == 0 ) {
+        return FALSE;
+    }
+
+    const long int previousIndex = points.size() - 1;
+    if ( types.get(previousIndex) != type ) {
+        return FALSE;
+    }
+
+    const ArrayList<Vector3Dd>& previousPoint = points.get(previousIndex);
+    if ( previousPoint.size() != point.size() ) {
+        return FALSE;
+    }
+    for ( long int i = 0; i < point.size(); i++ ) {
+        if ( !(previousPoint.get(i).subtract(point.get(i)).length() < VSDK::EPSILON) ) {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
 void ParametricCurve::addPoint(const ArrayList<Vector3Dd>& point, int type)
 {
     if ( type == BREAK && points.size() == 0 ) {
+        return;
+    }
+    if ( shouldSkipConsecutivePoint(point, type) ) {
         return;
     }
     points.add(point);

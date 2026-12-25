@@ -30,6 +30,7 @@
 #include "vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.h"
 #include "vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.h"
 #include "vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRenderer.h"
+#include "java/lang/IllegalArgumentException.h"
 
 namespace {
 
@@ -710,4 +711,60 @@ TEST(ParallelHiddenLineRendererTest, DisposalDuringARenderingLeavesItCompleteOrF
     renderParallel(renderer, scene, camera, again);
     renderer.dispose();
     expectSameLineSets("after the disposal", expected, again);
+}
+
+TEST(ParallelHiddenLineRendererTest, given_configuration_when_set_then_isKeptAndTheWrongOneIsRejected)
+{
+    // 1. Arrange
+    ParallelHiddenLineRenderer renderer(3);
+    java::ArrayList<SimpleBody*> bodies;
+    LineSets out;
+    const Camera camera;
+
+    // Action
+    renderer.setEdgesPerBlock(5);
+    renderer.setSchedulingSeed(77);
+
+    // Assert
+    EXPECT_EQ(3, renderer.getNumberOfThreads());
+    EXPECT_EQ(5, renderer.getEdgesPerBlock());
+    EXPECT_EQ(77, renderer.getSchedulingSeed());
+    EXPECT_THROW(renderer.setEdgesPerBlock(-1), java::IllegalArgumentException);
+    EXPECT_EQ(5, renderer.getEdgesPerBlock());
+    EXPECT_THROW(ParallelHiddenLineRenderer(0), java::IllegalArgumentException);
+    EXPECT_THROW(renderer.executeAppelAlgorithm(bodies, 0, &out.lines[0], &out.lines[1], &out.lines[2]),
+        java::IllegalArgumentException);
+    EXPECT_THROW(renderer.executeAppelAlgorithm(bodies, &camera, &out.lines[0], 0, &out.lines[2]),
+        java::IllegalArgumentException);
+}
+
+TEST(ParallelHiddenLineRendererTest, given_timings_when_written_then_eachOneIsInMilliseconds)
+{
+    // 1. Arrange
+    ParallelHiddenLineTimings timings;
+    timings.setNumberOfEdges(7);
+    timings.setNumberOfBlocks(5);
+    timings.setNumberOfWorkers(3);
+    timings.setPreparationNanoseconds(1500000);
+    timings.setTransferNanoseconds(2000000);
+    timings.setEdgeProcessingNanoseconds(30000000);
+    timings.setMergeNanoseconds(4250000);
+    timings.setFreeLinesNanoseconds(5000);
+    timings.setTotalNanoseconds(42755000);
+
+    // Action
+    const java::String text = timings.toString();
+
+    // Assert
+    EXPECT_STREQ("edges 7, blocks 5, workers 3: preparation 1.500 ms, transfer 2.000 ms, edges 30.000 ms, "
+        "merge 4.250 ms, free lines 0.005 ms, total 42.755 ms", text.c_str());
+    EXPECT_EQ(1500000, timings.getPreparationNanoseconds());
+    EXPECT_EQ(2000000, timings.getTransferNanoseconds());
+    EXPECT_EQ(30000000, timings.getEdgeProcessingNanoseconds());
+    EXPECT_EQ(4250000, timings.getMergeNanoseconds());
+    EXPECT_EQ(5000, timings.getFreeLinesNanoseconds());
+    EXPECT_EQ(42755000, timings.getTotalNanoseconds());
+    timings.clear();
+    EXPECT_EQ(0, timings.getTotalNanoseconds());
+    EXPECT_EQ(0, timings.getNumberOfEdges());
 }

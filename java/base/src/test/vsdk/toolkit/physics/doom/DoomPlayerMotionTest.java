@@ -34,6 +34,7 @@ import vsdk.toolkit.io.geometry.doom.wad.WadDirectory;
 import vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPoint;
 import vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometric;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectGe;
 import static vsdk.toolkit.GTestAssertions.expectGt;
@@ -98,6 +99,11 @@ class DoomPlayerMotionTest
     */
     static DoomMap hall(int eastFloor, int eastCeiling)
     {
+        return hall(eastFloor, eastCeiling, true);
+    }
+
+    static DoomMap hall(int eastFloor, int eastCeiling, boolean withBlockMap)
+    {
         ArrayList<Vector2Di> vertices = new ArrayList<Vector2Di>();
         vertices.add(new Vector2Di(0, 0));
         vertices.add(new Vector2Di(512, 0));
@@ -134,7 +140,8 @@ class DoomPlayerMotionTest
             1 | DoomBspNode.LEAF_FLAG));
         ArrayList<Integer> rejectBytes = new ArrayList<Integer>();
         return new DoomMap("HALL", new DoomSkyBackground("F_SKY1", "SKY1"), vertices, sectors, sides, lines, segs,
-            subSectors, nodes, blockMapOf(vertices, lines, 9, 9), new DoomSectorReachRejectionTable(2, rejectBytes));
+            subSectors, nodes, withBlockMap ? blockMapOf(vertices, lines, 9, 9) : new DoomLineBlockGrid(),
+            new DoomSectorReachRejectionTable(2, rejectBytes));
     }
 
     static double units(int value)
@@ -475,5 +482,160 @@ class DoomPlayerMotionTest
     void throughTheTwoSidedWallsThePlayerOfE1M1NeverGoesThroughAOneSidedWall() throws IOException
     {
         expectThePlayerNeverGoesThroughAWall("doom.wad", true);
+    }
+
+    private static DoomBody bodyAt(int x, int y)
+    {
+        return new DoomBody(x << FRACBITS, y << FRACBITS, 0, DoomPlayerMotion.RADIUS, DoomPlayerMotion.HEIGHT, 0,
+            256 << FRACBITS);
+    }
+
+    @Test
+    void given_aBodyThatGoesOverALine_when_moved_then_theCrossingsHearOfItsWallAndSide()
+    {
+        // The same with the block map and with the list of all the walls
+        for ( boolean withBlockMap : new boolean[] { true, false } ) {
+            // Arrange
+            final DoomMap collisionMap = hall(0, 256, withBlockMap);
+            final DoomMapDynamicState collisionState = new DoomMapDynamicState(collisionMap);
+            final DoomMapCollision collision = new DoomMapCollision(collisionMap, collisionState);
+            DoomBody body = bodyAt(500, 520);
+            ArrayList<Integer> walls = new ArrayList<Integer>();
+            ArrayList<Integer> sides = new ArrayList<Integer>();
+            DoomWallCrossings crossings = (wall, side) -> {
+                walls.add(wall);
+                sides.add(side);
+            };
+            final int y = body.getY();
+
+            // Action
+            final boolean touches = collision.tryMove(body, 505 << FRACBITS, y, crossings);
+            final int crossedByTouching = walls.size();
+            final boolean goes = collision.tryMove(body, 520 << FRACBITS, y, crossings);
+            final int crossedByGoing = walls.size();
+            final boolean comesBack = collision.tryMove(body, 500 << FRACBITS, y, crossings);
+            final int crossedByAll = walls.size();
+            final boolean intoAWall = collision.tryMove(body, 10 << FRACBITS, y, crossings);
+
+            // Assert
+            assertThat(touches && goes && comesBack).isTrue();
+            assertThat(intoAWall).isFalse();
+            assertThat(body.getX()).isEqualTo(500 << FRACBITS);
+            assertThat(crossedByTouching).isZero();
+            assertThat(crossedByGoing).isGreaterThan(0);
+            assertThat(crossedByAll).isGreaterThan(crossedByGoing);
+            assertThat(walls).hasSize(crossedByAll);
+            for ( int i = 0; i < walls.size(); i++ ) {
+                // The line goes to the north: the west is its left side
+                assertThat(walls.get(i)).isEqualTo(6);
+                assertThat(sides.get(i)).isEqualTo(i < crossedByGoing ? 1 : 0);
+            }
+        }
+    }
+
+    @Test
+    void given_aFloorOrCeilingThatMoves_when_theHeightIsClipped_then_theBodyFollowsIt()
+    {
+        // Arrange
+        final DoomMap collisionMap = hall(0, 256);
+        final DoomMapDynamicState collisionState = new DoomMapDynamicState(collisionMap);
+        final DoomMapCollision collision = new DoomMapCollision(collisionMap, collisionState);
+        DoomBody standing = bodyAt(256, 512);
+        DoomBody inTheAir = bodyAt(256, 512);
+        inTheAir.setZ(100 * FRACUNIT);
+
+        // Action
+        collisionState.setFloorZ(0, 40 * FRACUNIT);
+        collisionState.setCeilingZ(0, 120 * FRACUNIT);
+        final boolean standingFits = collision.clipHeight(standing);
+        final boolean inTheAirFits = collision.clipHeight(inTheAir);
+        final int standingZ = standing.getZ();
+        collisionState.setCeilingZ(0, 95 * FRACUNIT);
+        final boolean fitsUnderALowCeiling = collision.clipHeight(standing);
+
+        // Assert: the body is 56 units high
+        assertThat(standingFits).isTrue();
+        assertThat(inTheAirFits).isTrue();
+        assertThat(standingZ).isEqualTo(40 * FRACUNIT);
+        assertThat(inTheAir.getZ()).isEqualTo((120 - 56) * FRACUNIT);
+        assertThat(fitsUnderALowCeiling).isFalse();
+    }
+
+    @Test
+    void given_walls_when_theirOpeningIsAsked_then_onlyTheTwoSidedOneHasIt()
+    {
+        // Arrange
+        final DoomMap collisionMap = hall(16, 200);
+        final DoomMapDynamicState collisionState = new DoomMapDynamicState(collisionMap);
+        final DoomMapCollision collision = new DoomMapCollision(collisionMap, collisionState);
+
+        // Action / Assert
+        assertThat(collision.getWallCount()).isEqualTo(7);
+        assertThat(collision.getOpeningHeight(6)).isEqualTo((200 - 16) * FRACUNIT);
+        assertThat(collision.getOpeningHeight(0)).isZero();
+    }
+
+    @Test
+    void given_aTrace_when_itCrossesTheHall_then_theWallsAreInTheOrderOfTheTrace()
+    {
+        // Arrange
+        final DoomMap collisionMap = hall(0, 256);
+        final DoomMapDynamicState collisionState = new DoomMapDynamicState(collisionMap);
+        final DoomMapCollision collision = new DoomMapCollision(collisionMap, collisionState);
+        final int y = 512 * FRACUNIT;
+
+        // Action: the starts are on lines of the block map (128 units)
+        final ArrayList<Integer> toTheEast = collision.wallsAlong(128 * FRACUNIT, y, 1100 * FRACUNIT, y);
+        final ArrayList<Integer> toTheWest = collision.wallsAlong(896 * FRACUNIT, y, -100 * FRACUNIT, y);
+        final ArrayList<Integer> inTheRoom = collision.wallsAlong(100 * FRACUNIT, y, 400 * FRACUNIT, y);
+
+        // Assert
+        assertThat(toTheEast).containsExactly(6, 2);
+        assertThat(toTheWest).containsExactly(6, 5);
+        assertThat(inTheRoom).isEmpty();
+    }
+
+    @Test
+    void given_aPlayerThatRuns_when_teleported_then_staysStillOnTheNewFloorForAWhile()
+    {
+        // Arrange
+        final DoomMap collisionMap = hall(16, 256);
+        final DoomMapDynamicState collisionState = new DoomMapDynamicState(collisionMap);
+        final DoomMapCollision collision = new DoomMapCollision(collisionMap, collisionState);
+        DoomPlayerMotion player = new DoomPlayerMotion(collision, 256, 512, 0);
+        walk(player, 5, new WalkCommand(RUN, 0, 0));
+
+        // Action
+        player.teleport(768 * FRACUNIT, 256 * FRACUNIT, ANG90);
+        final int viewZ = player.getViewZ();
+        walk(player, DoomPlayerMotion.TELEPORT_REACTION_TIME, new WalkCommand(RUN, 0, 0));
+        final int yAfterTheReaction = player.getBody().getY();
+        walk(player, 1, new WalkCommand(RUN, 0, 0));
+
+        // Assert
+        assertThat(viewZ).isEqualTo(57 * FRACUNIT);
+        assertThat(player.getBody().getZ()).isEqualTo(16 * FRACUNIT);
+        assertThat(player.getBody().getAngle()).isEqualTo(ANG90);
+        assertThat(yAfterTheReaction).isEqualTo(256 * FRACUNIT);
+        assertThat(player.getBody().getY()).isGreaterThan(yAfterTheReaction);
+    }
+
+    @Test
+    void given_aCeilingThatComesDown_when_thePlayerIsUnderIt_then_theViewStaysBelowIt()
+    {
+        // Arrange
+        final DoomMap collisionMap = hall(0, 256);
+        final DoomMapDynamicState collisionState = new DoomMapDynamicState(collisionMap);
+        final DoomMapCollision collision = new DoomMapCollision(collisionMap, collisionState);
+        DoomPlayerMotion player = new DoomPlayerMotion(collision, 256, 512, 0);
+
+        // Action
+        collisionState.setCeilingZ(0, 40 * FRACUNIT);
+        final boolean fits = player.clipHeight();
+        walk(player, 1, new WalkCommand(0, 0, 0));
+
+        // Assert
+        assertThat(fits).isFalse();
+        assertThat(player.getViewZ()).isEqualTo((40 - 4) * FRACUNIT);
     }
 }

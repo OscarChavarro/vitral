@@ -116,6 +116,8 @@ public final class Quaternionf extends FundamentalEntity
     @Override
     public String toString()
     {
-        return direction + " / " + VSDK.formatDouble(magnitude);
+        // `Vector3Df` has no text of its own
+        return "<" + VSDK.formatDouble(direction.x()) + ", " + VSDK.formatDouble(direction.y()) + ", "
+            + VSDK.formatDouble(direction.z()) + "> / " + VSDK.formatDouble(magnitude);
     }
 }

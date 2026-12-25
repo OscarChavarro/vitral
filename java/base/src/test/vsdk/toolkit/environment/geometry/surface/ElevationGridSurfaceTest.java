@@ -143,4 +143,77 @@ class ElevationGridSurfaceTest
         assertThat(wrong.getPolygonCount()).isEqualTo(0);
         assertThat(bounds.getKind()).isEqualTo(GeometryBounds.Kind.Indeterminate);
     }
+
+    @Test
+    void given_aGridWithAllItsData_when_copied_then_theCopyHasTheSameData()
+    {
+        // 1. Arrange
+        ArrayList<Vector3Dd> normals = new ArrayList<Vector3Dd>();
+        ArrayList<ColorRgb> colors = new ArrayList<ColorRgb>();
+        ArrayList<Vector2Dd> textureCoordinates = new ArrayList<Vector2Dd>();
+        for ( int i = 0; i < 9; i++ ) {
+            normals.add(new Vector3Dd(0, 1, 0));
+            textureCoordinates.add(new Vector2Dd(i % 3, i / 3));
+        }
+        for ( int i = 0; i < 4; i++ ) {
+            colors.add(new ColorRgb(0.25*i, 0, 1));
+        }
+        ElevationGridSurface grid = new ElevationGridSurface(3, 3, 1, 2, values(PLANE, 9), normals, true, colors,
+            false, textureCoordinates, false, true, 0.5);
+
+        // Action
+        ElevationGridSurface same = (ElevationGridSurface)grid.copyGeometry();
+
+        // Assert
+        assertThat(same).isNotSameAs(grid);
+        assertThat(same.isValid()).isTrue();
+        assertThat(same.getXDimension()).isEqualTo(3);
+        assertThat(same.getZDimension()).isEqualTo(3);
+        assertThat(same.getXSpacing()).isEqualTo(1);
+        assertThat(same.getZSpacing()).isEqualTo(2);
+        assertThat(same.getHeight(1, 2)).isEqualTo(3);
+        assertThat(same.getHeights()).hasSize(9);
+        assertThat(same.getNormals()).hasSize(9);
+        assertThat(same.isNormalPerVertex()).isTrue();
+        assertThat(same.getColors()).hasSize(4);
+        assertThat(same.getColors().get(3).r()).isEqualTo(0.75);
+        assertThat(same.isColorPerVertex()).isFalse();
+        assertThat(same.getTextureCoordinates()).hasSize(9);
+        assertThat(same.isCcw()).isFalse();
+        assertThat(same.isSolid()).isTrue();
+        assertThat(same.getCreaseAngle()).isEqualTo(0.5);
+        // The texture coordinates given are interpolated in the hits
+        RayHit hit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_UV, false);
+        assertThat(same.queryFirstHit(downAt(1.25, 1), new RayCrossingQuery(0, 100), hit, null))
+            .isEqualTo(RayFirstHitStatus.Hit);
+        assertThat(hit.u).isCloseTo(1.25, within(TOLERANCE));
+        assertThat(hit.v).isCloseTo(0.5, within(TOLERANCE));
+    }
+
+    @Test
+    void given_aBoundary_when_itsDetailIsAsked_then_onlyItsSurfaceAnswers()
+    {
+        // 1. Arrange
+        ElevationGridSurface plane = new ElevationGridSurface(3, 3, 1, 1, values(PLANE, 9));
+        ElevationGridSurface other = new ElevationGridSurface(3, 3, 1, 1, values(PLANE, 9));
+        Ray ray = downAt(1.25, 0.5);
+        RayBoundary boundary = new RayBoundary();
+        RayHit hit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
+        RayHit extra = new RayHit(RayHit.DETAIL_POINT, false);
+        assertThat(plane.queryFirstHit(ray, new RayCrossingQuery(0, 100), null, boundary))
+            .isEqualTo(RayFirstHitStatus.Hit);
+
+        // Action
+        RayFirstHitStatus status = plane.querySurfaceDetail(ray, boundary, hit);
+        plane.doExtraInformation(ray, boundary.t, extra);
+        double[] minMax = plane.getMinMax();
+
+        // Assert
+        assertThat(status).isEqualTo(RayFirstHitStatus.Hit);
+        assertThat(hit.point.subtract(new Vector3Dd(1.25, 1.75, 0.5)).length()).isLessThan(TOLERANCE);
+        assertThat(extra.point.subtract(hit.point).length()).isLessThan(TOLERANCE);
+        assertThat(minMax).containsExactly(new double[] {0, 0, 0, 2, 4, 2}, within(TOLERANCE));
+        assertThat(other.querySurfaceDetail(ray, boundary, hit)).isEqualTo(RayFirstHitStatus.InvalidInput);
+        assertThat(hit.hasHitDistance()).isFalse();
+    }
 }

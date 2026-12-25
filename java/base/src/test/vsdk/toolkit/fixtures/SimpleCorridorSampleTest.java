@@ -75,4 +75,22 @@ class SimpleCorridorSampleTest
             SimpleCorridorSample.ROOM_FLOOR_OFFSET, offset(EPS));
         assertThat(e.subtract(d).crossProduct(f.subtract(d)).z()).isLessThan(0);
     }
+
+    @Test
+    void given_defaultCorridor_when_reading_then_itsTilesMeasureOneUnit()
+    {
+        // Action
+        SimpleCorridorSample corridor = new SimpleCorridorSample();
+
+        // Assert
+        assertThat(corridor.getWidth()).isEqualTo(6.0);
+        assertThat(corridor.getWidthTiles()).isEqualTo(6);
+        assertThat(corridor.getLength()).isEqualTo(20.0);
+        assertThat(corridor.getLengthTiles()).isEqualTo(20);
+        assertThat(corridor.getHeight()).isEqualTo(4.0);
+        assertThat(corridor.getHeightTiles()).isEqualTo(4);
+        // The space between tiles leaves the first one at half of it from
+        // the wall, as the painted floor shows
+        assertThat(corridor.getInterSpace()).isEqualTo(0.05);
+    }
 }

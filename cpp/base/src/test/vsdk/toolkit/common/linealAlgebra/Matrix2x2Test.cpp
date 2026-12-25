@@ -1,3 +1,4 @@
+#include <cstring>
 #include <gtest/gtest.h>
 #include "vsdk/toolkit/common/linealAlgebra/Matrix2x2.h"
 
@@ -56,4 +57,34 @@ TEST(Matrix2x2Test, MultiplyComposes) {
     EXPECT_EQ(composed.x, stepwise.x);
     EXPECT_EQ(composed.y, stepwise.y);
     EXPECT_TRUE(product == a);
+}
+
+TEST(Matrix2x2Test, given_transform_when_compared_then_everyCoefficientCounts) {
+    // 1. Arrange
+    const double c[] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
+    const Matrix2x2 original = Matrix2x2(c[0], c[1], c[2], c[3], c[4], c[5]);
+
+    // Action
+    const Matrix2x2 copy = Matrix2x2(original);
+
+    // Assert
+    EXPECT_EQ(copy, original);
+    EXPECT_EQ(original, original);
+    for ( int i = 0; i < 6; i++ ) {
+        double d[6];
+        std::memcpy(d, c, sizeof(d));
+        d[i] = -1.0;
+        EXPECT_FALSE(Matrix2x2(d[0], d[1], d[2], d[3], d[4], d[5]) == original);
+    }
+}
+
+TEST(Matrix2x2Test, given_negativeZeros_when_compared_then_theyEqualTheZeros) {
+    // 1. Arrange
+    const Matrix2x2 positive = Matrix2x2(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+
+    // Action
+    const Matrix2x2 negative = Matrix2x2(1.0, -0.0, -0.0, 1.0, -0.0, -0.0);
+
+    // Assert
+    EXPECT_EQ(negative, positive);
 }

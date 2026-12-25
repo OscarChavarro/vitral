@@ -209,4 +209,67 @@ class TangibleInterfaceNetworkClientTest
         // Assert
         assertThat(connected.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)).isFalse();
     }
+
+    @Test
+    void given_groupsWithUnusualFormat_when_listening_then_onlyTheCompleteOnesAreNotified()
+        throws Exception
+    {
+        // 1. Arrange
+        // White space around the separators, numbers with a suffix, empty
+        // values at the end and nested groups are accepted
+        List<byte[]> frames = new ArrayList<>();
+        frames.add(frame(true, 1,
+            "{ \"label\" : \"a\", \"position\" :\t[1.5f, 2d, 3,,], \"quaternion\" : [1,0,0,0] }"));
+        frames.add(frame(true, 1, "{\"markers\":" + pose("b", "4,5,6", "1,0,0,0") + "}"));
+        // Without separator, with a text or without end instead of the list
+        frames.add(frame(true, 1, "{\"label\":\"c\",\"position\" 7,\"quaternion\":[1,0,0,0]}"));
+        frames.add(frame(true, 1, "{\"label\":\"d\",\"position\":\"7\",\"quaternion\":[1,0,0,0]}"));
+        frames.add(frame(true, 1, "{\"label\":\"e\",\"quaternion\":[1,0,0,0],\"position\":[7,8,9}"));
+        frames.add(frame(true, 1, pose("f", "7,8,9", "1,0,0,0")));
+        BlockingQueue<TangibleInterfaceEvent> events = new LinkedBlockingQueue<>();
+
+        try ( WebSocketServer server = new WebSocketServer(frames) ) {
+            TangibleInterfaceNetworkClient client = new TangibleInterfaceNetworkClient(server.url());
+            client.addListener(events::add);
+
+            // Action
+            client.run();
+            TangibleInterfaceEvent a = events.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            TangibleInterfaceEvent b = events.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            TangibleInterfaceEvent f = events.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            client.disconnect();
+
+            // Assert
+            assertThat(a.getId()).isEqualTo("a");
+            assertThat(a.getPosition()).isEqualTo(new Vector3Dd(1.5, 2, 3));
+            assertThat(b.getId()).isEqualTo("b");
+            assertThat(b.getPosition()).isEqualTo(new Vector3Dd(4, 5, 6));
+            assertThat(f.getId()).isEqualTo("f");
+            assertThat(events).isEmpty();
+        }
+    }
+
+    @Test
+    void given_quaternionWithAnEmptyNumber_when_listening_then_theStreamEnds()
+        throws Exception
+    {
+        // 1. Arrange
+        List<byte[]> frames = new ArrayList<>();
+        frames.add(frame(true, 1, pose("bad", "1,2,3", "1, ,0,0")));
+        frames.add(frame(true, 1, pose("good", "1,2,3", "1,0,0,0")));
+        BlockingQueue<TangibleInterfaceEvent> events = new LinkedBlockingQueue<>();
+
+        try ( WebSocketServer server = new WebSocketServer(frames) ) {
+            TangibleInterfaceNetworkClient client = new TangibleInterfaceNetworkClient(server.url());
+            client.addListener(events::add);
+
+            // Action
+            client.run();
+            int opcode = server.clientOpcode();
+
+            // Assert
+            assertThat(opcode).isEqualTo(-1);
+            assertThat(events).isEmpty();
+        }
+    }
 }

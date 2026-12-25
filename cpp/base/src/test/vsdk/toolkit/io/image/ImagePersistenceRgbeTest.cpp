@@ -1,6 +1,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <stdlib.h>
+#include <string>
+#include <unistd.h>
 #include <vector>
 #include <gtest/gtest.h>
 #include "java/io/File.h"
@@ -293,4 +296,119 @@ TEST(ImagePersistenceRgbeTest, FrontEndRoundTripsFiles) {
     expectRgbeClose(*image, *imported);
     delete imported;
     delete image;
+}
+
+namespace {
+
+std::vector<unsigned char> rgbeOf(const std::string &header, const std::vector<unsigned char> &pixels) {
+    std::vector<unsigned char> bytes(header.begin(), header.end());
+    bytes.insert(bytes.end(), pixels.begin(), pixels.end());
+    return bytes;
+}
+
+bool isRead(const std::vector<unsigned char> &bytes) {
+    MemoryInputStream is(bytes);
+    RGBImageFloatUncompressed *image = ImagePersistenceRgbe::importRgbe(is);
+    const bool read = image != nullptr;
+    delete image;
+    return read;
+}
+
+}
+
+TEST(ImagePersistenceRgbeTest, given_streamsCutAtAnyByte_when_imported_then_returnsNull) {
+    // 1. Arrange: scanlines with runs and without them, and flat ones
+    for ( int width : {5, 20} ) {
+        RGBImageFloatUncompressed *image = wideRangeImage(width, 2);
+        MemoryOutputStream os;
+        ASSERT_TRUE(ImagePersistenceRgbe::exportRgbe(os, image));
+        delete image;
+
+        for ( size_t length = 0; length <= os.bytes.size(); length++ ) {
+            // Action
+            const bool read = isRead(std::vector<unsigned char>(os.bytes.begin(),
+                                                                os.bytes.begin() + static_cast<long>(length)));
+
+            // Assert
+            EXPECT_EQ(length == os.bytes.size(), read) << "width " << width << ", length " << length;
+        }
+    }
+}
+
+TEST(ImagePersistenceRgbeTest, given_wrongHeaders_when_imported_then_returnsNull) {
+    // 1. Arrange
+    const std::vector<unsigned char> pixel = {128, 64, 32, 129};
+    const std::string longLine(1024, 'x');
+    const std::string longestLine(1023, 'x');
+
+    // Action and assert
+    EXPECT_TRUE(isRead(rgbeOf("#?RGBE\n\n-Y 1 +X 1\n", pixel)));
+    EXPECT_TRUE(isRead(rgbeOf("#?RGBE\n" + longestLine + "\n\n-Y 1 +X 1\n", pixel)));
+    EXPECT_FALSE(isRead(rgbeOf("#?RGBE\n" + longLine + "\n\n-Y 1 +X 1\n", pixel)));
+    EXPECT_FALSE(isRead(rgbeOf("#?RGBE\nFORMAT=32-bit_rle_xyze\n\n-Y 1 +X 1\n", pixel)));
+    EXPECT_FALSE(isRead(rgbeOf("#?RGBE\n\n+X 1 -Y 1\n", pixel)));
+    EXPECT_FALSE(isRead(rgbeOf("#?RGBE\n\n-Y 1 +X 1 z\n", pixel)));
+    EXPECT_FALSE(isRead(rgbeOf("#?RGBE\n\n-Y 1 +X 0\n", pixel)));
+    EXPECT_FALSE(isRead(rgbeOf("#?RGBE\n\n-Y 0 +X 1\n", pixel)));
+}
+
+TEST(ImagePersistenceRgbeTest, given_wrongRuns_when_imported_then_returnsNull) {
+    // 1. Arrange: a scanline of 8 pixels has 4 runs of 8 values
+    const std::string header = "#?RGBE\n\n-Y 1 +X 8\n";
+    const std::vector<unsigned char> runs = {136, 128, 136, 64, 136, 32, 136, 129};
+    const std::vector<std::vector<unsigned char>> starts = {
+        // Of another width; a run and 9 values that go past the end; a code without values
+        {2, 2, 0, 9}, {2, 2, 0, 8, 137, 1}, {2, 2, 0, 8, 9, 1, 2, 3, 4, 5, 6, 7, 8, 9}, {2, 2, 0, 8, 0}};
+
+    // Action and assert
+    std::vector<unsigned char> valid = {2, 2, 0, 8};
+    valid.insert(valid.end(), runs.begin(), runs.end());
+    EXPECT_TRUE(isRead(rgbeOf(header, valid)));
+    for ( std::vector<unsigned char> pixels : starts ) {
+        pixels.insert(pixels.end(), runs.begin(), runs.end());
+        pixels.insert(pixels.end(), 64, 1);
+        EXPECT_FALSE(isRead(rgbeOf(header, pixels))) << static_cast<int>(pixels[3]) << " " << static_cast<int>(pixels[4]);
+    }
+
+    // The repeat count of an old scanline goes past the end
+    EXPECT_FALSE(isRead(rgbeOf("#?RGBE\n\n-Y 1 +X 3\n", {128, 64, 32, 129, 1, 1, 1, 3, 0, 0, 0, 0})));
+}
+
+TEST(ImagePersistenceRgbeTest, given_aWideFlatScanline_when_imported_then_itsPixelsAreRead) {
+    // 1. Arrange: 8 pixels, the width from which a scanline can have runs, without them
+    std::vector<unsigned char> pixels;
+    for ( int x = 0; x < 8; x++ ) {
+        pixels.insert(pixels.end(), {static_cast<unsigned char>(128 + x), 64, 32, 129});
+    }
+    const std::vector<unsigned char> bytes = rgbeOf("#?RGBE\n\n-Y 1 +X 8\n", pixels);
+    MemoryInputStream is(bytes);
+
+    // Action
+    RGBImageFloatUncompressed *image = ImagePersistenceRgbe::importRgbe(is);
+
+    // Assert
+    ASSERT_NE(nullptr, image);
+    for ( int x = 0; x < 8; x++ ) {
+        EXPECT_DOUBLE_EQ((128.5 + x) / 128.0, image->getPixel(x, 0).getR()) << "pixel " << x;
+        EXPECT_DOUBLE_EQ(64.5 / 128.0, image->getPixel(x, 0).getG()) << "pixel " << x;
+    }
+    delete image;
+}
+
+TEST(ImagePersistenceRgbeTest, given_noReadableFile_when_importingThroughFrontEnd_then_returnsNull) {
+    // 1. Arrange
+    char name[] = "/tmp/vitral-rgbe-XXXXXX";
+    const int fd = mkstemp(name);
+    ASSERT_GE(fd, 0);
+    ASSERT_EQ(3, write(fd, "P6\n", 3));
+    close(fd);
+
+    // Action
+    RGBImageFloatUncompressed *notRgbe = ImagePersistence::importRGBE(java::File(name));
+    std::remove(name);
+    RGBImageFloatUncompressed *missing = ImagePersistence::importRGBE(java::File(name));
+
+    // Assert
+    EXPECT_EQ(nullptr, notRgbe);
+    EXPECT_EQ(nullptr, missing);
 }

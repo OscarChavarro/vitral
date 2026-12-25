@@ -67,7 +67,7 @@ TextureUtils::initializeNoise(int numberOfWaves)
 {
     Vector3Dd point;
 
-    proceduralNoise->initialize();
+    getProceduralNoise().initialize();
 
     frequencyInstance.clear();
     waveSourcesInstance.clear();

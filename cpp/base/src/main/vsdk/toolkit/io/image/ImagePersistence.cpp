@@ -450,6 +450,12 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
                 break;
             }
 
+            // The header ends before its last line: not a valid image
+            if (lineStr[0] == '\0' && fis.available() == 0) {
+                xSize = 0;
+                break;
+            }
+
             if (strcmp(lineStr, "255") == 0) {
                 exit = true;
             }

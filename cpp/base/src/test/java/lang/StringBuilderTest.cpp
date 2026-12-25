@@ -110,3 +110,16 @@ TEST(StringBuilderTest, StringBuilderAppendsValuesAsJava)
     // Assert
     EXPECT_STREQ("[1,2.0,0.5,true,-7]", sb.toString().c_str());
 }
+
+TEST(StringBuilderTest, AppendsUnsignedValuesAndIgnoresMissingTexts)
+{
+    // 1. Arrange
+    java::StringBuilder builder;
+
+    // Action
+    builder.append(4294967295U).append(' ').append(4294967296UL).append(' ').append(18446744073709551615ULL);
+    builder.append(static_cast<const char *>(nullptr)).append("text", 1, 0);
+
+    // Assert
+    EXPECT_STREQ("4294967295 4294967296 18446744073709551615", builder.toString().c_str());
+}

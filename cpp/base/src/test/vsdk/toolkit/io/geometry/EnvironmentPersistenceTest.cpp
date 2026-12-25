@@ -3,6 +3,7 @@
 #include <unistd.h>
 #include <gtest/gtest.h>
 #include "java/io/File.h"
+#include "java/io/FileOutputStream.h"
 #include "java/io/IOException.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
@@ -238,3 +239,78 @@ TEST(EnvironmentPersistenceTest, given_truncatedGzipVrmlFile_when_importing_then
     EXPECT_EQ(scene.getSimpleBodies().size(), 0);
 }
 #endif
+
+TEST(EnvironmentPersistenceTest, given_filesThatDoNotExist_when_importing_then_throwsWithTheirPaths)
+{
+    const char* const names[] = { "/nonexistent/scene.3ds", "/nonexistent/scene.wrl" };
+    for ( const char* name : names ) {
+        // 1. Arrange
+        SimpleScene scene;
+        java::String problem;
+
+        // Action
+        try {
+            EnvironmentPersistence::importEnvironment(java::File(name), &scene);
+        }
+        catch ( const java::IOException& e ) {
+            problem = e.getMessage();
+        }
+
+        // Assert
+        EXPECT_GE(problem.indexOf(name), 0) << problem.c_str();
+        EXPECT_EQ(scene.getSimpleBodies().size(), 0);
+    }
+}
+
+TEST(EnvironmentPersistenceTest, given_aFileThatIsNotA3dsScene_when_importing_then_throwsWithItsName)
+{
+    // 1. Arrange
+    std::string path = ::testing::TempDir() + "environment_" +
+        std::to_string(::getpid()) + "_other.3ds";
+    FILE* out = std::fopen(path.c_str(), "w");
+    ASSERT_NE(out, nullptr);
+    std::fputs(VRML_TRIANGLE, out);
+    std::fclose(out);
+    SimpleScene scene;
+    java::String problem;
+
+    // Action
+    try {
+        EnvironmentPersistence::importEnvironment(java::File(path.c_str()), &scene);
+    }
+    catch ( const java::IOException& e ) {
+        problem = e.getMessage();
+    }
+    std::remove(path.c_str());
+
+    // Assert
+    EXPECT_GE(problem.indexOf("_other.3ds"), 0) << problem.c_str();
+    EXPECT_EQ(scene.getSimpleBodies().size(), 0);
+}
+
+TEST(EnvironmentPersistenceTest, given_aSceneExportedAsVrml_when_importing_then_readsTheSameSphere)
+{
+    // 1. Arrange
+    SimpleScene scene;
+    SimpleBody* body = new SimpleBody();
+    body->setGeometry(new Sphere(2.5));
+    scene.getSimpleBodies().add(body);
+    std::string path = ::testing::TempDir() + "environment_" +
+        std::to_string(::getpid()) + "_exported.wrl";
+    SimpleScene back;
+
+    // Action
+    {
+        java::FileOutputStream out(path.c_str());
+        EnvironmentPersistence::exportEnvironmentWrl(out, &scene);
+        out.close();
+    }
+    EnvironmentPersistence::importEnvironment(java::File(path.c_str()), &back);
+    std::remove(path.c_str());
+
+    // Assert
+    ASSERT_EQ(back.getSimpleBodies().size(), 1);
+    Sphere* sphere = dynamic_cast<Sphere*>(back.getSimpleBodies().get(0)->getGeometry());
+    ASSERT_NE(sphere, nullptr);
+    EXPECT_EQ(sphere->getRadius(), 2.5);
+}

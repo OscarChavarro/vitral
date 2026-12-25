@@ -46,3 +46,33 @@ TEST(DoomDemoPlaybackTest, given_demo_when_played_then_commandsOfThePlayerOfTheV
     EXPECT_EQ(2, playback.getTic());
     EXPECT_TRUE(playback.isFinished());
 }
+
+TEST(DoomDemoPlaybackTest, given_demoWithOptions_when_read_then_eachOptionIsTheOneGiven)
+{
+    // Arrange
+    const bool playing[DoomDemo::MAXIMUM_PLAYERS] = {true, false, false, true};
+    const DoomDemo demo(110, 4, 2, 7, 1, true, false, true, 3, playing, java::ArrayList<DoomTicCommand>());
+    const DoomDemo fastDemo(110, 4, 2, 7, 0, false, true, false, 0, playing, java::ArrayList<DoomTicCommand>());
+
+    // Action
+    const DoomDemoPlayback playback(&demo);
+
+    // Assert
+    EXPECT_EQ(&demo, playback.getDemo());
+    EXPECT_EQ(110, demo.getVersion());
+    EXPECT_EQ(4, demo.getSkill());
+    EXPECT_EQ(2, demo.getEpisode());
+    EXPECT_EQ(7, demo.getMap());
+    EXPECT_EQ(1, demo.getDeathmatch());
+    EXPECT_TRUE(demo.isRespawn());
+    EXPECT_FALSE(demo.isFast());
+    EXPECT_TRUE(demo.isNoMonsters());
+    EXPECT_FALSE(fastDemo.isRespawn());
+    EXPECT_TRUE(fastDemo.isFast());
+    EXPECT_FALSE(fastDemo.isNoMonsters());
+    EXPECT_EQ(3, demo.getConsolePlayer());
+    EXPECT_EQ(2, demo.getPlayerCount());
+    EXPECT_FALSE(demo.isPlaying(1));
+    EXPECT_TRUE(demo.isPlaying(3));
+    EXPECT_EQ(0, demo.getTicCount());
+}

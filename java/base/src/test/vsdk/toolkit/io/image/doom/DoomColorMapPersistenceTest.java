@@ -78,4 +78,23 @@ class DoomColorMapPersistenceTest
         // Assert
         expectEq(null, maps);
     }
+
+    @Test
+    void aLumpThatEndsBeforeItsLengthIsReported()
+    {
+        // Arrange: a map and a half
+        final FilePersistenceElement in = FilePersistenceElement.ofBytes(toArray(lumpOf(256 + 128)));
+
+        // Action
+        String message = "";
+        try {
+            DoomColorMapPersistence.importColorMaps(in, 2 * 256);
+        }
+        catch ( IOException e ) {
+            message = e.getMessage();
+        }
+
+        // Assert
+        expectEq("DoomColorMapPersistence: can not read the lump", message);
+    }
 }

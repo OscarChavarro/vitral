@@ -92,14 +92,20 @@ public final class BinnedSahSpatialIndex extends SpatialIndex {
             }
         }
 
-        // An unbounded primitive gets an empty box: the hierarchy never reaches it
+        // The hierarchy has only the bounded primitives, each with its id
         ArrayList<Double> boundedBoxes = new ArrayList<>();
+        ArrayList<Integer> boundedPrimitives = new ArrayList<>();
         for ( int i = 0; i < numberOfPrimitives; i++ ) {
-            for ( int k = 0; k < 6; k++ ) {
-                boundedBoxes.add(unbounded.get(i) ? (k < 3 ? 1.0 : -1.0) : boxes.get(6 * i + k));
+            if ( unbounded.get(i) ) {
+                continue;
             }
+            for ( int k = 0; k < 6; k++ ) {
+                boundedBoxes.add(boxes.get(6 * i + k));
+            }
+            boundedPrimitives.add(i);
         }
         hierarchy.build(boundedBoxes, maximumLeafSize);
+        hierarchy.renumberPrimitives(boundedPrimitives);
     }
 
     @Override

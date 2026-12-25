@@ -1,6 +1,10 @@
 #include <gtest/gtest.h>
 
 #include "java/io/ByteArrayInputStream.h"
+#include "java/io/BufferedInputStream.h"
+#include "java/io/BufferedOutputStream.h"
+#include "java/io/InputStream.h"
+#include "java/io/InputStreamReader.h"
 #include "java/io/ByteArrayOutputStream.h"
 
 TEST(ByteArrayStreamsTest, inputReadsWithoutCopying)
@@ -90,4 +94,132 @@ TEST(ByteArrayStreamsTest, outputGrows)
 
     // Assert
     EXPECT_EQ(0, os.size());
+}
+
+TEST(ByteArrayStreamsTest, inputLimits)
+{
+    // 1. Arrange
+    unsigned char bytes[] = {1, 2, 3};
+    unsigned char buffer[4] = {};
+    java::ByteArrayInputStream input(bytes, 3);
+
+    // Action / Assert
+    EXPECT_TRUE(input.markSupported());
+    EXPECT_EQ(0, input.read(buffer, 0, 0));
+    EXPECT_EQ(-1, input.read(nullptr, 0, 1));
+    EXPECT_EQ(0, input.skip(-2));
+    EXPECT_EQ(1, input.skip(1));
+    EXPECT_EQ(2, input.read());
+    EXPECT_EQ(1, input.skip(10));
+    EXPECT_EQ(-1, input.read());
+}
+
+TEST(ByteArrayStreamsTest, outputIgnoresMissingBytes)
+{
+    // 1. Arrange
+    java::ByteArrayOutputStream output;
+    const unsigned char bytes[] = {1, 2, 3};
+
+    // Action
+    output.write(nullptr, 0, 3);
+    output.write(bytes, 1, 0);
+    output.write(bytes, 1, 2);
+    output.dispose();
+
+    // Assert
+    ASSERT_EQ(2, output.size());
+    EXPECT_EQ(2, static_cast<unsigned char>(output.toByteArray()[0]));
+    EXPECT_EQ(3, static_cast<unsigned char>(output.toByteArray()[1]));
+}
+
+namespace {
+
+/// A stream of numbers 0, 1, 2, ... that only defines what a stream has to
+class CountingStream : public java::InputStream {
+  private:
+    int next;
+    int end;
+
+  public:
+    bool isClosed;
+
+    explicit CountingStream(int inEnd) : next(0), end(inEnd), isClosed(false) {}
+    int read() override { return next < end ? next++ & 0xff : -1; }
+    int read(unsigned char *buffer, int offset, int length) override
+    {
+        int i = 0;
+        while ( i < length && next < end ) {
+            buffer[offset + i++] = static_cast<unsigned char>(next++);
+        }
+        return i == 0 && length > 0 ? -1 : i;
+    }
+    void close() override { isClosed = true; }
+};
+
+}
+
+TEST(ByteArrayStreamsTest, defaultMethodsOfAnInputStream)
+{
+    // 1. Arrange
+    CountingStream input(10000);
+
+    // Action
+    const long first = input.skip(5000);
+    const int next = input.read();
+    const long last = input.skip(100000);
+
+    // Assert
+    EXPECT_EQ(5000, first);
+    EXPECT_EQ(5000 & 0xff, next);
+    EXPECT_EQ(10000 - 5001, last);
+    EXPECT_EQ(0, input.available());
+    input.dispose();
+    EXPECT_TRUE(input.isClosed);
+}
+
+TEST(ByteArrayStreamsTest, readerOverAStream)
+{
+    // 1. Arrange
+    CountingStream input(3);
+    java::InputStreamReader reader(input);
+
+    // Action
+    const int first = reader.read();
+    const int second = reader.read();
+    reader.close();
+
+    // Assert
+    EXPECT_EQ(0, first);
+    EXPECT_EQ(1, second);
+    EXPECT_TRUE(input.isClosed);
+}
+
+TEST(ByteArrayStreamsTest, bufferedStreamsUseTheirStream)
+{
+    // 1. Arrange
+    java::ByteArrayOutputStream bytes;
+    java::BufferedOutputStream output(&bytes);
+    java::BufferedOutputStream withoutStream(nullptr);
+    java::BufferedInputStream withoutInput(nullptr);
+    const unsigned char values[] = {7, 8, 9};
+    unsigned char buffer[3];
+
+    // Action
+    output.write(6);
+    output.write(values, 1, 2);
+    output.flush();
+    output.close();
+    output.write(1);
+    withoutStream.write(1);
+    withoutStream.write(values, 0, 3);
+    withoutStream.flush();
+    withoutStream.close();
+
+    // Assert
+    EXPECT_EQ(-1, withoutInput.read());
+    EXPECT_EQ(-1, withoutInput.read(buffer, 0, 3));
+    ASSERT_GE(bytes.size(), 3);
+    EXPECT_EQ(6, static_cast<unsigned char>(bytes.toByteArray()[0]));
+    EXPECT_EQ(8, static_cast<unsigned char>(bytes.toByteArray()[1]));
+    EXPECT_EQ(9, static_cast<unsigned char>(bytes.toByteArray()[2]));
 }

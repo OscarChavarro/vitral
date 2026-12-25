@@ -1,5 +1,7 @@
 #include <cmath>
+#include <memory>
 #include <gtest/gtest.h>
+#include "vsdk/toolkit/environment/geometry/volume/BrepMeasures.h"
 #include "vsdk/toolkit/environment/geometry/volume/Cone.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
@@ -181,4 +183,85 @@ TEST(ConeTest, ExportsTheOpenSideWithTheApexBelow) {
     EXPECT_NEAR(0.0, brepVolume(solid, &maximumZ), EPSILON);
     EXPECT_NEAR(3.0, maximumZ, EPSILON);
     delete solid;
+}
+
+// The following cases have the names of those of Java's ConeTest.
+static bool missesFrom(const Cone &cone, const Vector3Dd &origin, const Vector3Dd &direction) {
+    RayHit hit;
+    return !cone.doIntersectionFirstHit(Ray(origin, direction), &hit);
+}
+
+TEST(ConeTest, given_aRayStartingInside_when_intersected_then_hitsWhereItGoesOut) {
+    for ( int i = 0; i < CASES; i++ ) {
+        // 1. Arrange
+        Cone cone(RADII[i][0], RADII[i][1], 2);
+        const double radius = (RADII[i][0] + RADII[i][1]) / 2;
+        RayHit hit;
+
+        // Action
+        const bool hasHit = cone.doIntersectionFirstHit(
+            Ray(Vector3Dd(0, 0, 1), Vector3Dd(0, 1, 0)), &hit);
+
+        // Assert
+        ASSERT_TRUE(hasHit);
+        expectNear(hit.point, Vector3Dd(0, radius, 1));
+        EXPECT_GT(hit.normal.y(), 0);
+    }
+}
+
+TEST(ConeTest, given_raysWhichPassBeside_when_intersected_then_noneHits) {
+    // 1. Arrange
+    Cone cone(1, 0.5, 2);
+
+    // Action / Assert
+    EXPECT_TRUE(missesFrom(cone, Vector3Dd(5, 0, 2.1), Vector3Dd(-1, 0, 0)));
+    EXPECT_TRUE(missesFrom(cone, Vector3Dd(5, 0, -0.1), Vector3Dd(-1, 0, 0)));
+    EXPECT_TRUE(missesFrom(cone, Vector3Dd(0.9, 5, 1), Vector3Dd(0, -1, 0)));
+    EXPECT_TRUE(missesFrom(cone, Vector3Dd(5, 0, 1), Vector3Dd(1, 0, 0)));
+    EXPECT_TRUE(missesFrom(cone, Vector3Dd(1.5, 0, 5), Vector3Dd(0, 0, -1)));
+    EXPECT_EQ(nullptr, cone.doIntersectionFirstHit(
+        Ray(Vector3Dd(5, 0, 1), Vector3Dd(1, 0, 0))));
+}
+
+TEST(ConeTest, given_anyRadii_when_exportedWithoutCaps_then_theLaminaHasNoVolume) {
+    const double radii[3][2] = {{2, 1}, {2, 0}, {0, 2}};
+    for ( int i = 0; i < 3; i++ ) {
+        // 1. Arrange
+        Cone cone(radii[i][0], radii[i][1], 3);
+
+        // Action
+        std::unique_ptr<PolyhedralBoundedSolid> solid(
+            cone.exportToPolyhedralBoundedSolid(12, 1, false));
+
+        // Assert
+        BrepMeasures measures(solid.get());
+        std::unique_ptr<double[]> minMax(cone.getMinMax());
+        EXPECT_EQ(24, solid->getPolygonsList().size());
+        EXPECT_NEAR(0, measures.volume, 1e-9);
+        for ( int j = 0; j < 6; j++ ) {
+            EXPECT_NEAR(minMax[j], measures.minMax[j], 1e-9) << "bound " << j;
+        }
+    }
+}
+
+TEST(ConeTest, given_aHit_when_theExtraInformationIsAsked_then_itIsTheSameHit) {
+    // 1. Arrange
+    Cone cone(1, 1, 1);
+    cone.setBottomRadius(2);
+    cone.setTopRadius(1);
+    cone.setHeight(2);
+    const Ray ray(Vector3Dd(5, 0, 1), Vector3Dd(-1, 0, 0));
+
+    // Action
+    std::unique_ptr<Ray> hitRay(cone.doIntersectionFirstHit(ray));
+    ASSERT_NE(nullptr, hitRay);
+    RayHit detail;
+    cone.doExtraInformation(ray, hitRay->getT(), &detail);
+
+    // Assert
+    EXPECT_EQ(2, cone.getBottomRadius());
+    EXPECT_EQ(1, cone.getTopRadius());
+    EXPECT_EQ(2, cone.getHeight());
+    EXPECT_NEAR(3.5, hitRay->getT(), EPSILON);
+    expectNear(detail.point, Vector3Dd(1.5, 0, 1));
 }

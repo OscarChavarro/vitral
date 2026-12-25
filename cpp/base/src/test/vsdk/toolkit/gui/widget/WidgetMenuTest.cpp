@@ -119,3 +119,20 @@ TEST(WidgetMenuTest, given_menuTree_when_printingIt_then_indentsEachLevel)
         "     - MenuItem \"last.ray\"\n");
     EXPECT_STREQ(open.toString().c_str(), " - MenuItem \"Open\"\n");
 }
+
+TEST(WidgetMenuTest, given_unicodeCodes_when_settingANameWithThem_then_eachOneIsItsCharacter)
+{
+    // 1. Arrange
+    const char* codedNames[] = {"#0041BC", "#20AC 5", "#20ac", "#00F1u"};
+    const char* names[] = {"ABC", "\xe2\x82\xac 5", "\xe2\x82\xac", "\xc3\xb1u"};
+
+    for ( int i = 0; i < 4; i++ ) {
+        WidgetMenuItem item(nullptr);
+
+        // Action
+        item.setName(codedNames[i]);
+
+        // Assert
+        EXPECT_STREQ(item.getName().c_str(), names[i]) << codedNames[i];
+    }
+}

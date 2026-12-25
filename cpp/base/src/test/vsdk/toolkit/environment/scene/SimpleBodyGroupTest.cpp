@@ -63,6 +63,31 @@ TEST(SimpleBodyGroupTest, given_aNewGroup_when_read_then_isEmptyAndPlacedAtTheOr
     EXPECT_EQ(-1, distance);
 }
 
+TEST(SimpleBodyGroupTest, given_aPlacement_when_set_then_theTransformationScalesRotatesAndTranslates)
+{
+    // 1. Arrange
+    SimpleBodyGroup group;
+    Matrix4x4d quarterTurn = Matrix4x4d().axisRotation(java::Math::PI / 2, 0, 0, 1);
+
+    // Action
+    group.setName("wheels");
+    group.setScale(Vector3Dd(2, 1, 1));
+    group.setRotation(quarterTurn.withTranslation(Vector3Dd(7, 7, 7)));
+    group.setRotationInverse(quarterTurn.inverse());
+    group.setPosition(Vector3Dd(0, 0, 5));
+    Vector3Dd moved = group.getTransformationMatrix().multiply(Vector3Dd(1, 0, 0));
+
+    // Assert
+    EXPECT_STREQ("wheels", java::String(group.getName()).c_str());
+    EXPECT_EQ(0, group.getScale().subtract(Vector3Dd(2, 1, 1)).length());
+    EXPECT_EQ(0, group.getPosition().subtract(Vector3Dd(0, 0, 5)).length());
+    // The translation of the rotation matrix is discarded
+    EXPECT_EQ(0, group.getRotation().extractTranslation().length());
+    EXPECT_LT(group.getRotationInverse().multiply(Vector3Dd(0, 1, 0))
+        .subtract(Vector3Dd(1, 0, 0)).length(), TOLERANCE);
+    EXPECT_LT(moved.subtract(Vector3Dd(0, 2, 5)).length(), TOLERANCE);
+}
+
 TEST(SimpleBodyGroupTest, given_bodiesPlacedInsideTheGroup_when_intersected_then_hitsThemWhereTheyAre)
 {
     // 1. Arrange

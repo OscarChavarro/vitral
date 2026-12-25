@@ -95,3 +95,25 @@ TEST(DoomTextureCompositionPersistenceTest, ATextureThatTheLumpHasNotIsNotRead)
     // Assert
     EXPECT_STREQ("DoomTextureCompositionPersistence: TEXTURE1 has no texture 125", message.c_str());
 }
+
+TEST(DoomTextureCompositionPersistenceTest, ALumpThatTheWadHasNotIsReported)
+{
+    if (!hasDoomWad())
+    {
+        GTEST_SKIP() << DoomTestWads::notFound("doom.wad").c_str();
+    }
+
+    // Action
+    java::String message;
+    try
+    {
+        delete importComposition("TEXTURE9", 0);
+    }
+    catch (const java::IOException &e)
+    {
+        message = e.getMessage();
+    }
+
+    // Assert
+    EXPECT_STREQ("DoomTextureCompositionPersistence: the WAD has no lump TEXTURE9", message.c_str());
+}

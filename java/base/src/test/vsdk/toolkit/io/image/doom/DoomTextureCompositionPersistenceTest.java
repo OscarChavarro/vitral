@@ -70,4 +70,20 @@ class DoomTextureCompositionPersistenceTest
         // Assert
         expectEq("DoomTextureCompositionPersistence: TEXTURE1 has no texture 125", message);
     }
+
+    @Test
+    void aLumpThatTheWadHasNotIsReported()
+    {
+        // Action
+        String message = "";
+        try {
+            importComposition("TEXTURE9", 0);
+        }
+        catch ( IOException e ) {
+            message = e.getMessage();
+        }
+
+        // Assert
+        expectEq("DoomTextureCompositionPersistence: the WAD has no lump TEXTURE9", message);
+    }
 }

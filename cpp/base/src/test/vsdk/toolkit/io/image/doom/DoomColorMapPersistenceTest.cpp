@@ -73,3 +73,25 @@ TEST_F(DoomColorMapPersistenceTest, ALumpWithoutAWholeMapIsNotRead)
     // Assert
     EXPECT_EQ(nullptr, maps);
 }
+
+TEST_F(DoomColorMapPersistenceTest, ALumpThatEndsBeforeItsLengthIsReported)
+{
+    // Arrange: a map and a half
+    const java::ArrayList<unsigned char> bytes = lumpOf(256 + 128);
+    FilePersistenceElement *in = FilePersistenceElement::ofBytes(&bytes.get(0), static_cast<int>(bytes.size()));
+
+    // Action
+    java::String message;
+    try
+    {
+        delete DoomColorMapPersistence::importColorMaps(*in, 2 * 256);
+    }
+    catch (const java::IOException &e)
+    {
+        message = e.getMessage();
+    }
+    delete in;
+
+    // Assert
+    EXPECT_STREQ("DoomColorMapPersistence: can not read the lump", message.c_str());
+}

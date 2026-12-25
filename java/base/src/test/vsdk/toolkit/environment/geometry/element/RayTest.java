@@ -7,6 +7,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import static vsdk.toolkit.GTestAssertions.expectDoubleEq;
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
 Port of
@@ -53,5 +54,35 @@ class RayTest
         expectDoubleEq(1, legacy.getDirection().x());
         expectDoubleEq(2, affine.getDirection().x());
         expectDoubleEq(0, affine.getT());
+    }
+
+    @Test
+    void given_twoRays_when_hashed_then_equalRaysHaveTheSameCode()
+    {
+        // 1. Arrange
+        Ray ray = new Ray(new Vector3Dd(1, 2, 3), new Vector3Dd(0, 0, 1), 2.5);
+        Ray same = new Ray(new Vector3Dd(1, 2, 3), new Vector3Dd(0, 0, 1), 2.5);
+        Ray longer = new Ray(new Vector3Dd(1, 2, 3), new Vector3Dd(0, 0, 1), 3.5);
+
+        // Action
+        int code = ray.hashCode();
+
+        // Assert
+        assertThat(ray).isEqualTo(same).isNotEqualTo(longer);
+        assertThat(same.hashCode()).isEqualTo(code);
+        assertThat(longer.hashCode()).isNotEqualTo(code);
+    }
+
+    @Test
+    void given_aRay_when_convertedToString_then_itsPartsAreShown()
+    {
+        // 1. Arrange
+        Ray ray = new Ray(new Vector3Dd(1, 2, 3), new Vector3Dd(0, 0, 1), 2.5);
+
+        // Action
+        String text = ray.toString();
+
+        // Assert
+        assertThat(text).isEqualTo("Ray Origin: <1.00, 2.00, 3.00>; Direction: <0.00, 0.00, 1.00> T: 2.50");
     }
 }

@@ -279,3 +279,69 @@ TEST(WrlPrototypeExpanderTest, ResolvesNestedLibrariesAndStopsEndlessOnes)
     EXPECT_TRUE(depthError) << diagnosticsText(diagnostics);
     delete expanded;
 }
+
+TEST(WrlPrototypeExpanderTest, LibraryThatIsNotVrmlGivesWayToTheNextUrl)
+{
+    MemoryProvider provider;
+    provider.put("old.wrl", "#VRML V1.0 ascii\nSphere { }\n");
+    provider.put("good.wrl", "#VRML V2.0 utf8\nPROTO Ball [ field SFFloat r 1 ] {\n"
+        "Shape { geometry Sphere { radius 2 radius IS r } } }\n");
+    WrlDocument *document = readText(
+        "#VRML V2.0 utf8\n"
+        "EXTERNPROTO Ball [ field SFFloat r field SFColor paint ] [ \"old.wrl\" \"good.wrl\" ]\n"
+        "Ball { r 3 }\n");
+    ASSERT_NE(document, nullptr);
+    java::ArrayList<WrlDiagnostic> diagnostics;
+    WrlDocument *expanded = WrlPrototypeExpander::expand(*document, "main.wrl", &provider, &diagnostics);
+    delete document;
+    ASSERT_EQ(expanded->getRootNodes().size(), 1) << diagnosticsText(diagnostics);
+    std::string text = diagnosticsText(diagnostics);
+    EXPECT_NE(text.find("line 3: warning: old.wrl is not read as VRML 97 (line 1: error: unsupported header "),
+        std::string::npos) << text;
+    EXPECT_NE(text.find("line 3: warning: EXTERNPROTO Ball declares paint, which its PROTO does not declare "
+        "the same way\n"), std::string::npos) << text;
+    delete expanded;
+}
+
+TEST(WrlPrototypeExpanderTest, ReportsTheProblemsOfALibraryOnTheLineOfItsInstance)
+{
+    MemoryProvider provider;
+    provider.put("twice.wrl", "#VRML V2.0 utf8\nPROTO Ball [ ] {\nSphere { radius 1\nradius 2 } }\n");
+    WrlDocument *document = readText(
+        "#VRML V2.0 utf8\n"
+        "EXTERNPROTO Ball [ ] \"twice.wrl\"\n"
+        "Shape { geometry Ball { } }\n");
+    ASSERT_NE(document, nullptr);
+    java::ArrayList<WrlDiagnostic> diagnostics;
+    WrlDocument *expanded = WrlPrototypeExpander::expand(*document, "main.wrl", &provider, &diagnostics);
+    delete document;
+    EXPECT_EQ(diagnosticsText(diagnostics), "line 3: warning: in \"twice.wrl\", line 4: field radius is written "
+        "twice; the last value is used\n");
+    delete expanded;
+}
+
+TEST(WrlPrototypeExpanderTest, RoutesInsideANodeAreKept)
+{
+    WrlDocument *document = readText(
+        "#VRML V2.0 utf8\n"
+        "DEF clock TimeSensor { }\n"
+        "DEF mover PositionInterpolator { }\n"
+        "Group { ROUTE clock.fraction_changed TO mover.set_fraction }\n");
+    ASSERT_NE(document, nullptr);
+    java::ArrayList<WrlDiagnostic> diagnostics;
+    WrlDocument *expanded = WrlPrototypeExpander::expand(*document, "main.wrl", nullptr, &diagnostics);
+    std::string before = write(*document);
+    delete document;
+    EXPECT_EQ(diagnosticsText(diagnostics), "");
+    java::ArrayList<const WrlNode *> roots = expanded->getRootNodes();
+    ASSERT_EQ(roots.size(), 3);
+    ASSERT_EQ(roots.get(2)->getStatementCount(), 1);
+    const WrlRoute *route = roots.get(2)->getStatement(0).getRoute();
+    ASSERT_NE(route, nullptr);
+    // Between the copies of the nodes
+    EXPECT_EQ(route->getFromNode(), roots.get(0));
+    EXPECT_EQ(route->getToNode(), roots.get(1));
+    EXPECT_EQ(write(*expanded), before);
+    EXPECT_NE(before.find("ROUTE clock.fraction_changed TO mover.set_fraction"), std::string::npos) << before;
+    delete expanded;
+}

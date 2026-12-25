@@ -123,4 +123,27 @@ class MidiSequenceTest
         expectEq("channel 1: pitch bend -64",
             MidiEvent.ofChannel(0, MidiEventCommand.PITCH_BEND, 0, 0x40, 0x3F).describe());
     }
+
+    @Test
+    void tellsWhatEachEventIs()
+    {
+        // Arrange: 500000 microseconds are 0x07A120
+        final int[] name = { 'B', 'a', 's' };
+        final int[] tempo = { 0x07, 0xA1, 0x20 };
+
+        // Action and assert
+        expectEq("track name Bas", MidiEvent.ofMeta(0, MidiEventMetaType.TRACK_NAME, name).describe());
+        expectEq("tempo 500000 microseconds per quarter note",
+            MidiEvent.ofMeta(0, MidiEventMetaType.TEMPO, tempo).describe());
+        expectEq("end of track",
+            MidiEvent.ofMeta(0, MidiEventMetaType.END_OF_TRACK, new int[0]).describe());
+        expectEq("meta event 1, 3 bytes", MidiEvent.ofMetaNumber(0, 1, name).describe());
+        expectEq("system exclusive, 3 bytes",
+            MidiEvent.ofSystemExclusive(0, MidiEventCommand.SYSTEM_EXCLUSIVE, name).describe());
+        expectEq("channel 1: note on E3, velocity 100", note(0, 0, 52, 100).describe());
+        expectEq("channel 3: key pressure E3, 90",
+            MidiEvent.ofChannel(0, MidiEventCommand.KEY_PRESSURE, 2, 52, 90).describe());
+        expectEq("channel 16: channel pressure 80",
+            MidiEvent.ofChannel(0, MidiEventCommand.CHANNEL_PRESSURE, 15, 80, 0).describe());
+    }
 }

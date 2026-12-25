@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/io/File.h"
+#include "java/io/InputStream.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/vrml/ReaderWrl.h"
@@ -349,4 +350,239 @@ TEST(ReaderWrlTest, PackageUsesNoFileOrStreamCalls)
             EXPECT_EQ(text.find(forbidden[i]), std::string::npos) << file << " uses " << forbidden[i];
         }
     }
+}
+
+TEST(ReaderWrlTest, SyntaxErrorsStopTheReadingWithAnError)
+{
+    const char *const cases[][2] = {
+        { "DEF { }",
+            "line 2: error: a name after DEF expected, found \"{\"\n" },
+        { "DEF a",
+            "line 2: error: a node expected, found the end of the file\n" },
+        { "DEF a \"Box\"",
+            "line 2: error: a node expected, found the string \"Box\"\n" },
+        { "USE 5",
+            "line 2: error: a name after USE expected, found \"5\"\n" },
+        { "NULL { }",
+            "line 2: error: a node expected, found \"NULL\"\n" },
+        { "Group [ ]",
+            "line 2: error: \"{\" expected after the node type, found \"[\"\n" },
+        { "Group { 5 }",
+            "line 2: error: a field of Group expected, found \"5\"\n" },
+        { "Group {\nchildren [\n",
+            "line 4: error: end of file inside a list of values\n" },
+        { "Group { children [ 5 ] }",
+            "line 2: error: a node expected, found \"5\"\n" },
+        { "Group { children 5 }",
+            "line 2: error: a node expected, found \"5\"\n" },
+        { "Group { addChildren NULL }",
+            "line 2: error: eventIn addChildren of Group can not have a value\n" },
+        { "Group { children IS 5 }",
+            "line 2: error: an interface name after IS expected, found \"5\"\n" },
+        { "Group { nothing [ 1 [ 2 ] ",
+            "line 2: error: Group has no field nothing\nline 2: error: end of file inside a skipped \"[\" block\n" },
+        { "Group { nothing [ ' ] }",
+            "line 2: error: Group has no field nothing\nline 2: error: unexpected character '''\n" },
+        { "Group { } }",
+            "line 2: error: unexpected \"}\"\n" },
+        { "'",
+            "line 2: error: unexpected character '''\n" },
+        { "Script { mustEvaluate 1 }",
+            "line 2: error: SFBool value expected (TRUE or FALSE), found \"1\"\n" },
+        { "WorldInfo { title 1 }",
+            "line 2: error: SFString value expected, found \"1\"\n" },
+        { "WorldInfo { info [ \"a\" 1 ] }",
+            "line 2: error: SFString value expected, found \"1\"\n" },
+        { "Sphere { radius TRUE }",
+            "line 2: error: SFFloat value expected, found \"TRUE\"\n" },
+        { "PixelTexture { image 1 1 TRUE }",
+            "line 2: error: SFImage value expected, found \"TRUE\"\n" },
+        { "PixelTexture { image 1 1 5 0 }",
+            "line 2: error: SFImage needs a width, a height and 0 to 4 components\n" },
+        { "PixelTexture { image 1 1 1 0.5 }",
+            "line 2: error: SFImage value expected, found \"0.5\"\n" },
+        { "Switch { whichChoice 0.5 }",
+            "line 2: error: SFInt32 value expected, found \"0.5\"\n" },
+        { "PROTO { }",
+            "line 2: error: a PROTO name expected, found \"{\"\n" },
+        { "PROTO P { }",
+            "line 2: error: \"[\" expected after the PROTO name, found \"{\"\n" },
+        { "PROTO P [ color SFFloat r 1 ] { Group { } }",
+            "line 2: error: field, exposedField, eventIn or eventOut expected, found \"color\"\n" },
+        { "PROTO P [ field 5 r 1 ] { Group { } }",
+            "line 2: error: a field type expected, found \"5\"\n" },
+        { "PROTO P [ field SFDouble r 1 ] { Group { } }",
+            "line 2: error: unknown field type SFDouble\n" },
+        { "PROTO P [ field SFFloat 5 1 ] { Group { } }",
+            "line 2: error: a field name expected, found \"5\"\n" },
+        { "PROTO P [ field SFFloat r \"1\" ] { Group { } }",
+            "line 2: error: SFFloat value expected, found the string \"1\"\n" },
+        { "PROTO P [ ] [ ]",
+            "line 2: error: \"{\" expected at the start of the PROTO body, found \"[\"\n" },
+        { "PROTO P [ ] {\nGroup { }\n",
+            "line 4: error: end of file inside a PROTO body\n" },
+        { "PROTO P [ field SFFloat r 1 ] { Script { field SFFloat s IS 5 } }",
+            "line 2: error: an interface name after IS expected, found \"5\"\n" },
+        { "EXTERNPROTO [ ] \"a.wrl\"",
+            "line 2: error: an EXTERNPROTO name expected, found \"[\"\n" },
+        { "EXTERNPROTO P \"a.wrl\"",
+            "line 2: error: \"[\" expected after the EXTERNPROTO name, found the string \"a.wrl\"\n" },
+        { "EXTERNPROTO P [ field SFDouble r ] \"a.wrl\"",
+            "line 2: error: unknown field type SFDouble\n" },
+        { "EXTERNPROTO P [ ] 5",
+            "line 2: error: SFString value expected, found \"5\"\n" },
+        { "ROUTE a b",
+            "line 2: error: \".\" expected after the node name, found \"b\"\n" }
+    };
+    for ( const char *const *each : cases ) {
+        SCOPED_TRACE(each[0]);
+        java::ArrayList<WrlDiagnostic> diagnostics;
+        WrlDocument *document = readText(std::string("#VRML V2.0 utf8\n") + each[0], &diagnostics);
+        EXPECT_EQ(document, nullptr);
+        EXPECT_EQ(diagnosticsText(diagnostics), each[1]);
+        delete document;
+    }
+}
+
+TEST(ReaderWrlTest, ProblemsOfOneNodeLetTheRestBeRead)
+{
+    const char *const cases[][2] = {
+        { "Group { children [ NULL Shape { } ] }",
+            "line 2: warning: NULL in a list of nodes is ignored\n" },
+        { "Sphere {\nradius 1\nradius 2 }",
+            "line 4: warning: field radius is written twice; the last value is used\n" },
+        { "Group { nothing [ 1 [ 2 ] 3 ] children [ ] }",
+            "line 2: error: Group has no field nothing\n" },
+        { "Group { nothing TRUE children [ ] }",
+            "line 2: error: Group has no field nothing\n" },
+        { "Group { nothing USE a children [ ] }",
+            "line 2: error: Group has no field nothing\n" },
+        { "Group { nothing DEF a Group { children { } } children [ ] }",
+            "line 2: error: Group has no field nothing\n" },
+        { "Group { nothing Shape { } children [ ] }",
+            "line 2: error: Group has no field nothing\n" },
+        { "Group { nothing 1 2 \"three\" children [ ] }",
+            "line 2: error: Group has no field nothing\n" },
+        { "PROTO P [ ] { }",
+            "line 2: error: the PROTO P has no node in its body\n" },
+        { "PROTO P [ field SFFloat r 1 field SFFloat r 2 ] { Group { } }",
+            "line 2: error: the interface declares r twice\n" },
+        { "Script { exposedField SFFloat r 1 }",
+            "line 2: error: a Script can not declare an exposedField\n" },
+        { "PROTO P [ field SFFloat r 1 eventIn SFFloat set_r ] { Sphere { radius IS s } }",
+            "line 2: error: IS refers to s, which the PROTO interface does not declare\n" },
+        { "PROTO P [ field SFFloat r 1 eventIn SFFloat set_r ] { Sphere { radius IS set_r } }",
+            "line 2: error: IS can not map the field radius to the eventIn set_r\n" },
+        { "PROTO P [ field SFFloat r 1 eventIn SFFloat set_r ] { Sphere { size IS r } }",
+            "line 2: error: Sphere has no field or event size\n" },
+        { "ROUTE a.x TO b.y",
+            "line 2: error: ROUTE from the undefined node a\nline 2: error: ROUTE to the undefined node b\n" },
+        { "DEF a Group { } DEF b Group { }\nROUTE a.x TO b.y",
+            "line 3: error: ROUTE from a.x, which is not an eventOut of Group\nline 3: error: ROUTE to b.y, which is not an eventIn of Group\n" }
+    };
+    for ( const char *const *each : cases ) {
+        SCOPED_TRACE(each[0]);
+        java::ArrayList<WrlDiagnostic> diagnostics;
+        WrlDocument *document = readText(std::string("#VRML V2.0 utf8\n") + each[0] + "\nDEF last Shape { }\n",
+            &diagnostics);
+        ASSERT_NE(document, nullptr) << diagnosticsText(diagnostics);
+        EXPECT_EQ(diagnosticsText(diagnostics), each[1]);
+        // The reading goes on after the problem
+        java::ArrayList<const WrlNode *> roots = document->getRootNodes();
+        ASSERT_GE(roots.size(), 1);
+        EXPECT_TRUE(roots.get(roots.size() - 1)->getDefName().equals("last"));
+        delete document;
+    }
+}
+
+TEST(ReaderWrlTest, StatementsInsideANodeBodyAreRead)
+{
+    java::ArrayList<WrlDiagnostic> diagnostics;
+    WrlDocument *document = readText(
+        "#VRML V2.0 utf8\n"
+        "DEF clock TimeSensor { }\n"
+        "DEF mover PositionInterpolator { }\n"
+        "Group {\n"
+        "  PROTO Ball [ ] { Sphere { } }\n"
+        "  EXTERNPROTO Far [ ] \"far.wrl\"\n"
+        "  ROUTE clock.fraction_changed TO mover.set_fraction\n"
+        "  children Shape { geometry Ball { } }\n"
+        "}\n", &diagnostics);
+    ASSERT_NE(document, nullptr) << diagnosticsText(diagnostics);
+    EXPECT_EQ(diagnosticsText(diagnostics), "");
+    const WrlNode *group = document->getRootNodes().get(2);
+    ASSERT_EQ(group->getStatementCount(), 3);
+    EXPECT_EQ(group->getStatement(0).getKind(), WRL_PROTO_STATEMENT);
+    EXPECT_FALSE(group->getStatement(0).getPrototype()->isExternal());
+    EXPECT_EQ(group->getStatement(1).getKind(), WRL_PROTO_STATEMENT);
+    EXPECT_TRUE(group->getStatement(1).getPrototype()->isExternal());
+    EXPECT_EQ(group->getStatement(2).getKind(), WRL_ROUTE_STATEMENT);
+    const WrlNode *shape = group->getValue("children").getNode(0);
+    EXPECT_TRUE(shape->getValue("geometry").getNode(0)->getTypeName().equals("Ball"));
+    delete document;
+}
+
+TEST(ReaderWrlTest, ScriptFieldsMappedToAnInterfaceSurviveARoundTrip)
+{
+    java::ArrayList<WrlDiagnostic> diagnostics;
+    WrlDocument *document = readText(
+        "#VRML V2.0 utf8\n"
+        "PROTO Door [ field SFFloat speed 2 eventIn SFTime open ] {\n"
+        "  Script { url \"door.js\" field SFFloat rate IS speed eventIn SFTime start IS open }\n"
+        "}\n", &diagnostics);
+    ASSERT_NE(document, nullptr) << diagnosticsText(diagnostics);
+    EXPECT_EQ(diagnosticsText(diagnostics), "");
+    std::string text = write(*document);
+    delete document;
+    EXPECT_NE(text.find("rate IS speed"), std::string::npos) << text;
+    EXPECT_NE(text.find("start IS open"), std::string::npos) << text;
+    document = readText(text, &diagnostics);
+    ASSERT_NE(document, nullptr) << diagnosticsText(diagnostics);
+    EXPECT_EQ(write(*document), text);
+    delete document;
+}
+
+namespace {
+
+/// A stream as those of a network: without position nor length
+class SequentialTextStream : public java::InputStream {
+  private:
+    const std::string &text;
+    size_t next;
+
+  public:
+    explicit SequentialTextStream(const std::string &inText) : text(inText), next(0) {}
+
+    int read() override { return next < text.size() ? static_cast<unsigned char>(text[next++]) : -1; }
+
+    int read(unsigned char *buffer, int offset, int length) override {
+        const int value = length > 0 ? read() : -1;
+        if ( value < 0 ) {
+            return -1;
+        }
+        buffer[offset] = static_cast<unsigned char>(value);
+        return 1;
+    }
+
+    void close() override {}
+};
+
+}
+
+TEST(ReaderWrlTest, DataWithoutKnownLengthIsReadByteByByte)
+{
+    // More than one block of the tokenizer
+    std::string text = "#VRML V2.0 utf8\nWorldInfo { info [\n";
+    for ( int i = 0; i < 3000; i++ ) {
+        text += "\"line\"\n";
+    }
+    text += "] }\n";
+    SequentialTextStream input(text);
+    FilePersistenceElement source(&input);
+    ASSERT_FALSE(source.isSeekable());
+    java::ArrayList<WrlDiagnostic> diagnostics;
+    WrlDocument *document = ReaderWrl::readDocument(&source, &diagnostics);
+    ASSERT_NE(document, nullptr) << diagnosticsText(diagnostics);
+    EXPECT_EQ(document->getRootNodes().get(0)->getValue("info").getStringCount(), 3000);
+    delete document;
 }

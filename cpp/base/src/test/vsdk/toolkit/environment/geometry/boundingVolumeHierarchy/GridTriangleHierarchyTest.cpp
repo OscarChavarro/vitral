@@ -199,3 +199,23 @@ TEST(GridTriangleHierarchyTest, EmptyMeshMisses) {
     EXPECT_FALSE(hitFound);
     EXPECT_EQ(0, grid.getNodeCount());
 }
+
+TEST(GridTriangleHierarchyTest, given_aBuiltGrid_when_measured_then_itIsOneLevelWithTheDataOfItsTriangles) {
+    // 1. Arrange
+    java::ArrayList<double> positions;
+    java::ArrayList<int> indexes;
+    GridTriangleHierarchy empty;
+    GridTriangleHierarchy hierarchy;
+    buildSoup(200, positions, indexes);
+
+    // Action
+    hierarchy.build(positions, indexes);
+
+    // Assert
+    EXPECT_EQ(0, empty.getDepth());
+    EXPECT_EQ(0, empty.getResolution());
+    EXPECT_EQ(1, hierarchy.getDepth());
+    EXPECT_GT(hierarchy.getResolution(), 1);
+    // At least the box (6 doubles) of each triangle
+    EXPECT_GT(hierarchy.getSizeInBytes(), empty.getSizeInBytes() + 200*6*8);
+}

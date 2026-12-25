@@ -204,3 +204,21 @@ TEST(JdkQueuesApiTest, ArrayDequeAndPriorityQueueIterators)
     EXPECT_EQ(9, sum);
     EXPECT_EQ(1, peeked);
 }
+
+/// Java gives null for an empty queue; C++ gives the default value
+TEST(JdkQueuesApiTest, PriorityQueueLimits)
+{
+    // 1. Arrange
+    java::PriorityQueue<int> queue(0);
+
+    // Action / Assert
+    EXPECT_EQ(0, queue.peek());
+    EXPECT_EQ(0, queue.poll());
+    EXPECT_EQ(0, queue.size());
+    for ( int i = 30; i > 0; i-- ) {
+        EXPECT_TRUE(queue.add(i));
+    }
+    for ( int i = 1; i <= 30; i++ ) {
+        EXPECT_EQ(i, queue.poll());
+    }
+}

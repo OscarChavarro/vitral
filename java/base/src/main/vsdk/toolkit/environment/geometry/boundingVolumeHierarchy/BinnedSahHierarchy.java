@@ -384,6 +384,19 @@ public class BinnedSahHierarchy {
         freezeNodes();
     }
 
+    /**
+    Names the entries of the last `build` by the caller's ids: the entry `e` of
+    the primitive order becomes `primitiveIds[e]`. For a caller that builds with
+    the boxes of only some of its primitives.
+    @param primitiveIds an id for each box given to `build`
+    */
+    public void renumberPrimitives(ArrayList<Integer> primitiveIds)
+    {
+        for ( int i = 0; i < primitiveOrder.length; i++ ) {
+            primitiveOrder[i] = primitiveIds.get(primitiveOrder[i]);
+        }
+    }
+
     /** The built nodes, from the scratch to arrays of the allocator of the
     exact size: the arrays are the stored hierarchy, not a buffer */
     private void freezeNodes()

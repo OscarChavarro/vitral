@@ -1,10 +1,13 @@
 #include <gtest/gtest.h>
+#include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.h"
+#include "vsdk/toolkit/environment/material/SimpleMaterial.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 
 namespace {
 
@@ -163,4 +166,166 @@ TEST(TriangleMeshGroupTest, MeshHierarchyHitsMatchLinearLoop) {
 
     // Assert
     EXPECT_TRUE(accelerated.getMeshHierarchy() == 0);
+}
+
+TEST(TriangleMeshGroupTest, given_negativeCoordinates_when_askingTheBox_then_itContainsOnlyTheMeshes) {
+    // 1. Arrange
+    static const double EXPECTED[6] = {-14, -15, -16, -1, -2, -3};
+    TriangleMeshGroup group;
+    for ( int i = 0; i < 2; i++ ) {
+        TriangleMesh mesh;
+        mesh.initVertexPositionsArray(2);
+        for ( int k = 0; k < 6; k++ ) {
+            mesh.getVertexPositions().set(k, -10.0*i - 1 - k);
+        }
+        group.addMesh(mesh);
+    }
+
+    // Action
+    double *minMax = group.getMinMax();
+
+    // Assert
+    for ( int i = 0; i < 6; i++ ) {
+        EXPECT_EQ(EXPECTED[i], minMax[i]) << i;
+    }
+    delete[] minMax;
+}
+
+// Two unit triangles on the planes z = 0 and z = 1
+static void addTwoTriangles(java::ArrayList<TriangleMesh> &meshes) {
+    for ( int i = 0; i < 2; i++ ) {
+        static const double POSITIONS[9] = {0, 0, 0, 1, 0, 0, 0, 1, 0};
+        TriangleMesh mesh;
+        mesh.initVertexPositionsArray(3);
+        mesh.initTriangleArrays(1);
+        for ( int k = 0; k < 9; k++ ) {
+            mesh.getVertexPositions().set(k, POSITIONS[k] + (k % 3 == 2 ? i : 0));
+        }
+        for ( int k = 0; k < 3; k++ ) {
+            mesh.getTriangleIndexes().set(k, k);
+        }
+        mesh.calculateNormals();
+        meshes.add(mesh);
+    }
+}
+
+TEST(TriangleMeshGroupTest, given_aPreparedGroup_when_copied_then_theCopyIsPreparedToo) {
+    // 1. Arrange
+    java::ArrayList<TriangleMesh> meshes;
+    addTwoTriangles(meshes);
+    TriangleMeshGroup group(meshes);
+    group.prepareAccelerationStructures(TriangleMeshAccelerationMethod::WALD2007_BINNED_SAH);
+    const Ray ray(Vector3Dd(0.2, 0.2, 5), Vector3Dd(0, 0, -1));
+    double bounds[6];
+
+    // Action
+    TriangleMeshGroup copy(group);
+    group.setMeshes(java::ArrayList<TriangleMesh>());
+
+    // Assert
+    static const double EXPECTED[6] = {0, 0, 0, 1, 1, 1};
+    EXPECT_EQ(0, group.getMeshes().size());
+    EXPECT_FALSE(group.getPreparedMinMax(bounds));
+    ASSERT_EQ(2, copy.getMeshes().size());
+    EXPECT_EQ(group.getArrayAllocator(), copy.getArrayAllocator());
+    ASSERT_TRUE(copy.getMeshHierarchy() != nullptr);
+    ASSERT_TRUE(copy.getPreparedMinMax(bounds));
+    for ( int i = 0; i < 6; i++ ) {
+        EXPECT_EQ(EXPECTED[i], bounds[i]) << i;
+    }
+    RayHit hit;
+    ASSERT_TRUE(copy.doIntersectionFirstHit(ray, &hit));
+    EXPECT_EQ(1, hit.getMeshIndex());
+    EXPECT_NEAR(4, hit.getHitDistance(), 1e-12);
+}
+
+TEST(TriangleMeshGroupTest, given_aGroup_when_measured_then_itHasTheSizeOfItsMeshes) {
+    // 1. Arrange
+    java::ArrayList<TriangleMesh> meshes;
+    addTwoTriangles(meshes);
+    TriangleMeshGroup empty;
+    TriangleMeshGroup group;
+    group.setMeshes(meshes);
+    const int meshSize = meshes.get(0).getSizeInBytes();
+
+    // Action
+    const int size = group.getSizeInBytes() - empty.getSizeInBytes();
+
+    // Assert
+    // And a pointer to each one, of up to 8 bytes
+    EXPECT_GT(size, 2*meshSize);
+    EXPECT_LE(size, 2*(meshSize + 8));
+    EXPECT_STREQ("TriangleMeshGroup < #Mesh: 2 >", group.toString().c_str());
+    EXPECT_EQ(&group, group.exportToTriangleMeshGroup());
+}
+
+TEST(TriangleMeshGroupTest, given_aPoint_when_testingContainment_then_itIsInTheLimitOfAnyMesh) {
+    // 1. Arrange
+    java::ArrayList<TriangleMesh> meshes;
+    addTwoTriangles(meshes);
+    TriangleMeshGroup group(meshes);
+
+    // Action / Assert
+    EXPECT_EQ(static_cast<int>(Geometry::LIMIT), group.doContainmentTest(Vector3Dd(0.2, 0.2, 0), 0.01));
+    EXPECT_EQ(static_cast<int>(Geometry::LIMIT), group.doContainmentTest(Vector3Dd(0.2, 0.2, 1), 0.01));
+    EXPECT_EQ(static_cast<int>(Geometry::OUTSIDE), group.doContainmentTest(Vector3Dd(0.2, 0.2, 0.5), 0.01));
+}
+
+TEST(TriangleMeshGroupTest, given_aHit_when_itsDetailIsAsked_then_itIsTheOneOfItsMesh) {
+    // 1. Arrange
+    java::ArrayList<TriangleMesh> meshes;
+    addTwoTriangles(meshes);
+    TriangleMeshGroup group(meshes);
+    const Ray ray(Vector3Dd(0.2, 0.3, 5), Vector3Dd(0, 0, -1));
+    RayHit hit;
+    RayHit withoutMesh;
+    ASSERT_TRUE(group.doIntersectionFirstHit(ray, &hit));
+
+    // Action
+    group.doExtraInformation(ray, 4, &hit);
+    group.doExtraInformation(ray, 4, &withoutMesh);
+
+    // Assert
+    EXPECT_EQ(1, hit.getMeshIndex());
+    EXPECT_LT(hit.point.subtract(Vector3Dd(0.2, 0.3, 1)).length(), 1e-12);
+    EXPECT_LT(hit.normal.subtract(Vector3Dd(0, 0, 1)).length(), 1e-12);
+    EXPECT_EQ(1, withoutMesh.getMeshIndex());
+    EXPECT_LT(withoutMesh.point.subtract(hit.point).length(), 1e-12);
+}
+
+TEST(TriangleMeshGroupTest, given_sharedResources_when_theGroupOwnsThem_then_eachOneIsDeletedOnce) {
+    // 1. Arrange
+    static int numberOfDeletions;
+    class CountedMaterial : public SimpleMaterial {
+      public:
+        ~CountedMaterial() override { numberOfDeletions++; }
+    };
+    class CountedImage : public RGBImageUncompressed {
+      public:
+        ~CountedImage() override { numberOfDeletions++; }
+    };
+    numberOfDeletions = 0;
+    java::ArrayList<SimpleMaterial*> materials;
+    java::ArrayList<Image*> textures;
+    materials.add(new CountedMaterial());
+    materials.add(nullptr);
+    textures.add(new CountedImage());
+    textures.add(nullptr);
+    TriangleMeshGroup *group = new TriangleMeshGroup();
+    for ( int i = 0; i < 2; i++ ) {
+        TriangleMesh mesh;
+        mesh.setMaterials(materials);
+        mesh.setTextures(textures);
+        group->addMesh(mesh);
+    }
+
+    // Action
+    group->takeOwnershipOfMeshResources();
+    group->takeOwnershipOfMeshResources();
+    const int before = numberOfDeletions;
+    delete group;
+
+    // Assert
+    EXPECT_EQ(0, before);
+    EXPECT_EQ(2, numberOfDeletions);
 }

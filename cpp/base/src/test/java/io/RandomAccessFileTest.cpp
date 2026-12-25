@@ -3,6 +3,8 @@
 #include "java/io/IOException.h"
 #include "java/io/RandomAccessFile.h"
 #include "java/lang/IllegalArgumentException.h"
+#include "java/io/File.h"
+#include "java/lang/IndexOutOfBoundsException.h"
 #include "java/io/TemporaryFile.h"
 
 TEST(RandomAccessFileTest, missingFileInReadMode)
@@ -132,4 +134,59 @@ TEST(RandomAccessFileTest, readWriteMode)
         EXPECT_EQ(2, f.length());
         EXPECT_EQ(2, f.getFilePointer());
     }
+}
+
+TEST(RandomAccessFileTest, invalidArgumentsAndReadMode)
+{
+    // 1. Arrange
+    TemporaryFile temporary;
+    const unsigned char bytes[] = {1, 2, 3, 4};
+    unsigned char buffer[4];
+    temporary.write(bytes, 4);
+    java::RandomAccessFile file(temporary.name(), "r");
+
+    // Action / Assert
+    EXPECT_THROW(file.read(nullptr, 0, 1), java::IndexOutOfBoundsException);
+    EXPECT_THROW(file.read(buffer, -1, 1), java::IndexOutOfBoundsException);
+    EXPECT_THROW(file.read(buffer, 0, -1), java::IndexOutOfBoundsException);
+    EXPECT_EQ(0, file.read(buffer, 0, 0));
+    EXPECT_EQ(0, file.skipBytes(0));
+    EXPECT_EQ(0, file.skipBytes(-3));
+    EXPECT_THROW(file.write(bytes, 0, 1), java::IOException);
+    EXPECT_THROW(file.write(1), java::IOException);
+    EXPECT_THROW(file.setLength(1), java::IOException);
+    EXPECT_EQ(4, file.length());
+}
+
+TEST(RandomAccessFileTest, readWriteModeCreatesTheFile)
+{
+    // 1. Arrange
+    TemporaryFile temporary;
+    const unsigned char bytes[] = {1, 2, 3, 4};
+    std::remove(temporary.name());
+    java::RandomAccessFile file(temporary.name(), "rw");
+
+    // Action
+    file.write(bytes, 1, 3);
+    file.write(bytes, 0, 0);
+
+    // Assert
+    EXPECT_EQ(3, file.length());
+    EXPECT_THROW(file.write(nullptr, 0, 1), java::IndexOutOfBoundsException);
+    EXPECT_THROW(file.write(bytes, -1, 1), java::IndexOutOfBoundsException);
+    EXPECT_THROW(file.setLength(-1), java::IOException);
+    file.close();
+    EXPECT_TRUE(java::File(temporary.name()).exists());
+}
+
+/// A directory can be opened but not read; /dev/full does not accept bytes
+TEST(RandomAccessFileTest, errorsOfTheSystem)
+{
+    // 1. Arrange
+    java::RandomAccessFile full("/dev/full", "rw");
+    unsigned char block[70000] = {};
+
+    // Action / Assert
+    EXPECT_THROW(full.write(block, 0, 70000), java::IOException);
+    EXPECT_THROW(full.setLength(10), java::IOException);
 }

@@ -580,4 +580,31 @@ class Matrix4x4fTest
         }
         assertThat(inverse.get(3, 3)).isCloseTo(1.0f, Offset.offset(1.0e-3f));
     }
+
+    @Test
+    void given_matrix_when_written_then_thereIsALinePerRow()
+    {
+        // 1. Arrange
+        final Matrix4x4f matrix = new Matrix4x4f().withVal(0, 1, 2.5f).withVal(3, 2, -1.0f);
+
+        // Action
+        final String text = matrix.toString();
+
+        // Assert
+        assertThat(text).isEqualTo("\n------------------------------\n1.00 2.50 0.00 0.00 \n0.00 1.00 0.00 0.00 \n"
+            + "0.00 0.00 1.00 0.00 \n0.00 0.00 -1.00 1.00 \n------------------------------\n");
+    }
+
+    @Test
+    void given_equalMatrices_when_hashed_then_theyHaveTheSameCode()
+    {
+        // 1. Arrange
+        final Matrix4x4f first = new Matrix4x4f().withVal(0, 1, 2.5f).withVal(3, 2, -1.0f);
+        final Matrix4x4f second = new Matrix4x4f().withVal(0, 1, 2.5f).withVal(3, 2, -1.0f);
+
+        // Action / Assert
+        assertThat(first.hashCode()).isEqualTo(second.hashCode());
+        assertThat(first.hashCode()).isNotEqualTo(new Matrix4x4f().hashCode());
+        assertThat(first.hashCode()).isNotEqualTo(second.withVal(3, 3, 7.0f).hashCode());
+    }
 }

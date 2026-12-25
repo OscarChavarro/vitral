@@ -1,3 +1,4 @@
+#include <cmath>
 #include <gtest/gtest.h>
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
@@ -7,7 +8,12 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/SimpleTestGeometryLibrary.h"
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidPredicates.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidTestFixtures.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.h"
 
 /*
 Exercises `PolyhedralBoundedSolid::doContainmentTest`, as the
@@ -74,5 +80,72 @@ TEST(PolyhedralBoundedSolidPredicatesTest, PointInTheNotchOfANonConvexSolidIsOut
     EXPECT_EQ(containment2, Geometry::INSIDE);
     EXPECT_EQ(containment3, Geometry::INSIDE);
     EXPECT_EQ(containment4, Geometry::LIMIT);
+    delete solid;
+}
+
+TEST(PolyhedralBoundedSolidPredicatesTest, isPointInside_matches12BoxGroundTruth) {
+    // 1. Arrange
+    // The object of APPE1967 is the union of 12 boxes: center, half size
+    const double boxes[12][6] = {
+        {0.5, 0.1, 0.1, 0.5, 0.1, 0.1}, {0.5, 0.9, 0.1, 0.5, 0.1, 0.1},
+        {0.1, 0.5, 0.1, 0.1, 0.5, 0.1}, {0.9, 0.5, 0.1, 0.1, 0.5, 0.1},
+        {0.1, 0.5, 0.1, 0.1, 0.5, 0.1}, {0.1, 0.5, 0.9, 0.1, 0.5, 0.1},
+        {0.1, 0.1, 0.5, 0.1, 0.1, 0.5}, {0.1, 0.9, 0.5, 0.1, 0.1, 0.5},
+        {0.3, 0.5, 0.5, 0.3, 0.1, 0.1}, {0.5, 0.5, 0.5, 0.1, 0.1, 0.5},
+        {0.7, 0.5, 0.9, 0.3, 0.1, 0.1}, {0.9, 0.5, 0.9, 0.1, 0.5, 0.1}
+    };
+    PolyhedralBoundedSolid* solid =
+        SimpleTestGeometryLibrary::createTestObjectAPPE1967_3();
+    int tested = 0;
+
+    for ( int i = 0; i < 21 * 21 * 21; i++ ) {
+        const double p[3] = { i / 441 / 20.0, i / 21 % 21 / 20.0, i % 21 / 20.0 };
+        bool nearBoundary = false;
+        bool expected = false;
+        for ( const double (&b)[6] : boxes ) {
+            bool inside = true;
+            for ( int axis = 0; axis < 3; axis++ ) {
+                double beyond = std::fabs(p[axis] - b[axis]) - b[3 + axis];
+                // Points of the surfaces are ambiguous
+                nearBoundary = nearBoundary || std::fabs(beyond) < 0.01;
+                inside = inside && beyond <= 0;
+            }
+            expected = expected || inside;
+        }
+        if ( nearBoundary ) {
+            continue;
+        }
+        tested++;
+
+        // Action
+        bool inside = PolyhedralBoundedSolidPredicates::isPointInside(solid,
+            Vector3Dd(p[0], p[1], p[2]));
+
+        // Assert
+        EXPECT_EQ(expected, inside) << p[0] << ", " << p[1] << ", " << p[2];
+    }
+    EXPECT_GT(tested, 0);
+    delete solid;
+}
+
+// C++ only: Java's version of these queries throws with such a solid
+TEST(PolyhedralBoundedSolidPredicatesTest, given_aFaceWithoutBoundary_when_queried_then_thereIsNoAnswer)
+{
+    // 1. Arrange
+    PolyhedralBoundedSolid* solid = PolyhedralBoundedSolidTestFixtures::createBoxSolid(1, 1, 1, 0, 0, 0);
+    _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(0);
+    _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(0);
+    _PolyhedralBoundedSolidHalfEdge* start = loop->boundaryStartHalfEdge;
+
+    // Action
+    loop->boundaryStartHalfEdge = nullptr;
+    _PolyhedralBoundedSolidHalfEdge* between = loop->halfEdgeVertices(1, 2);
+    _PolyhedralBoundedSolidHalfEdge* first = loop->firstHalfEdgeAtVertex(1);
+    loop->boundaryStartHalfEdge = start;
+
+    // Assert
+    EXPECT_EQ(nullptr, between);
+    EXPECT_EQ(nullptr, first);
+    EXPECT_EQ(nullptr, solid->cachedFacePlane(-1));
     delete solid;
 }

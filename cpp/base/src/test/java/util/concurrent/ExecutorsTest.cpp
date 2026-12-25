@@ -1,6 +1,10 @@
+#include <memory>
 #include <gtest/gtest.h>
 #include "java/lang/Throwable.h"
 #include "java/util/ArrayList.txx"
+#include "java/lang/Runnable.h"
+#include "java/lang/Thread.h"
+#include "java/util/concurrent/atomic/AtomicLong.h"
 #include "java/util/concurrent/Executors.h"
 
 /**
@@ -103,4 +107,87 @@ TEST(ExecutorsTest, TheFactoryMakesTheThreads)
     EXPECT_THROW(executor->submit(new ExecutorsTestTask(1)).get(), java::ExecutionException);
 
     delete executor;
+}
+
+namespace {
+
+/// Throws something that is not an exception of Java
+class ForeignFailure : public java::Callable<int> {
+  public:
+    int call() override { throw 5; }
+};
+
+/// Tells that it has started, and waits until it can end
+class WaitingTask : public java::Callable<int> {
+  private:
+    java::AtomicLong *started;
+    java::AtomicLong *canEnd;
+
+  public:
+    WaitingTask(java::AtomicLong *inStarted, java::AtomicLong *inCanEnd) : started(inStarted), canEnd(inCanEnd) {}
+
+    int call() override
+    {
+        started->set(1);
+        while ( canEnd->get() == 0 ) {
+            java::Thread::sleep(1);
+        }
+        return 7;
+    }
+};
+
+}
+
+TEST(ExecutorsTest, AnyFailureEndsTheFuture)
+{
+    // 1. Arrange
+    const std::unique_ptr<java::ExecutorService> executor(java::Executors::newFixedThreadPool(1));
+
+    // Action
+    java::Future<int> future = executor->submit<int>(new ForeignFailure());
+
+    // Assert
+    EXPECT_THROW(future.get(), java::ExecutionException);
+    EXPECT_TRUE(future.isDone());
+}
+
+TEST(ExecutorsTest, ShutdownNowCancelsTheWaitingTasks)
+{
+    // 1. Arrange
+    java::AtomicLong started(0);
+    java::AtomicLong canEnd(0);
+    std::unique_ptr<java::ExecutorService> executor(java::Executors::newFixedThreadPool(1));
+    java::Future<int> running = executor->submit<int>(new WaitingTask(&started, &canEnd));
+    while ( started.get() == 0 ) {
+        java::Thread::sleep(1);
+    }
+    java::Future<int> waiting = executor->submit<int>(new WaitingTask(&started, &canEnd));
+    java::Runnable release = [&]() {
+        java::Thread::sleep(5);
+        canEnd.set(1);
+    };
+    java::Thread releaser(&release);
+    releaser.start();
+
+    // Action
+    executor->shutdownNow();
+    releaser.join();
+
+    // Assert
+    EXPECT_EQ(7, running.get());
+    EXPECT_THROW(waiting.get(), java::ExecutionException);
+    // An executor that has ended does not take more tasks
+    EXPECT_THROW(executor->submit<int>(new ForeignFailure()).get(), java::ExecutionException);
+}
+
+TEST(ExecutorsTest, AtomicLongGivesThePreviousValue)
+{
+    // 1. Arrange
+    java::AtomicLong value(5);
+
+    // Action / Assert
+    EXPECT_EQ(5, value.getAndIncrement());
+    EXPECT_EQ(6, value.getAndAdd(4));
+    EXPECT_EQ(10, value.getAndSet(-1));
+    EXPECT_EQ(-1, value.get());
 }

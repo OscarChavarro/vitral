@@ -166,3 +166,48 @@ TEST_F(FmSynthesizerTest, TheRegistersOfAnOperatorComeBack)
     EXPECT_EQ(2, OplRegisters::waveformOf(source));
     EXPECT_EQ(0x0A, OplRegisters::flagsOf(repeated));
 }
+
+TEST_F(FmSynthesizerTest, StopsOnlyTheNotesOfTheChannel)
+{
+    const MidiEventController stops[] = { MidiEventController::ALL_NOTES_OFF, MidiEventController::ALL_SOUNDS_OFF };
+    for (MidiEventController stop : stops)
+    {
+        // Arrange: a key in the channel 0, and another one in the channel 1, at the right only
+        FmSynthesizer synthesizer(bankOf(0));
+        synthesizer.processEvent(MidiEvent::ofController(0, 0, MidiEventController::PAN, 0));
+        synthesizer.processEvent(MidiEvent::ofController(0, 1, MidiEventController::PAN, 127));
+        synthesizer.processEvent(MidiEvent::ofChannel(0, MidiEventCommand::NOTE_ON, 0, 69, 127));
+        synthesizer.processEvent(MidiEvent::ofChannel(0, MidiEventCommand::NOTE_ON, 1, 69, 127));
+        const java::ArrayList<short> before = second(synthesizer);
+
+        // Action
+        synthesizer.processEvent(MidiEvent::ofController(0, 0, stop, 0));
+        second(synthesizer);
+        const java::ArrayList<short> after = second(synthesizer);
+
+        // Assert
+        EXPECT_GT(loudestOf(before, 0), 1000);
+        EXPECT_EQ(0, loudestOf(after, 0));
+        EXPECT_GT(loudestOf(after, 1), 1000);
+    }
+}
+
+TEST_F(FmSynthesizerTest, TheExpressionLowersTheVolume)
+{
+    // Arrange
+    FmSynthesizer synthesizer(bankOf(0));
+    synthesizer.processEvent(MidiEvent::ofChannel(0, MidiEventCommand::NOTE_ON, 0, 69, 127));
+    const int whole = loudestOf(second(synthesizer), 0);
+
+    // Action
+    synthesizer.processEvent(MidiEvent::ofController(0, 0, MidiEventController::EXPRESSION, 64));
+    second(synthesizer);
+    const int softer = loudestOf(second(synthesizer), 0);
+    synthesizer.processEvent(MidiEvent::ofController(0, 0, MidiEventController::EXPRESSION, 0));
+    second(synthesizer);
+    const int silent = loudestOf(second(synthesizer), 0);
+
+    // Assert: 40 decibels for each factor of 10 are the square of the part, so a half is a quarter
+    EXPECT_NEAR(0.25, static_cast<double>(softer) / whole, 0.02);
+    EXPECT_EQ(0, silent);
+}

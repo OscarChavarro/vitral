@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/color/ColorRgb.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayBoundary.h"
@@ -128,4 +130,77 @@ TEST(ElevationGridSurfaceTest, ExportsALaminaAndRejectsWrongSizes) {
     EXPECT_EQ(0, wrong.getPolygonCount());
     EXPECT_EQ(GeometryBounds::Kind::Indeterminate, bounds.getKind());
     delete solid;
+}
+
+TEST(ElevationGridSurfaceTest, given_aGridWithAllItsData_when_copied_then_theCopyHasTheSameData) {
+    // 1. Arrange
+    java::ArrayList<Vector3Dd> normals;
+    java::ArrayList<ColorRgb> colors;
+    java::ArrayList<Vector2Dd> textureCoordinates;
+    for ( int i = 0; i < 9; i++ ) {
+        normals.add(Vector3Dd(0, 1, 0));
+        textureCoordinates.add(Vector2Dd(i % 3, i / 3));
+    }
+    for ( int i = 0; i < 4; i++ ) {
+        colors.add(ColorRgb(0.25*i, 0, 1));
+    }
+    const ElevationGridSurface grid(3, 3, 1, 2, values(PLANE, 9), normals, true, colors, false,
+        textureCoordinates, false, true, 0.5);
+
+    // Action
+    Geometry* copy = grid.copyGeometry();
+
+    // Assert
+    const ElevationGridSurface* same = dynamic_cast<const ElevationGridSurface*>(copy);
+    ASSERT_NE(nullptr, same);
+    EXPECT_TRUE(same->isValid());
+    EXPECT_EQ(3, same->getXDimension());
+    EXPECT_EQ(3, same->getZDimension());
+    EXPECT_EQ(1, same->getXSpacing());
+    EXPECT_EQ(2, same->getZSpacing());
+    EXPECT_EQ(3, same->getHeight(1, 2));
+    EXPECT_EQ(9, same->getHeights().size());
+    EXPECT_EQ(9, same->getNormals().size());
+    EXPECT_TRUE(same->isNormalPerVertex());
+    ASSERT_EQ(4, same->getColors().size());
+    EXPECT_EQ(0.75, same->getColors().get(3).r());
+    EXPECT_FALSE(same->isColorPerVertex());
+    ASSERT_EQ(9, same->getTextureCoordinates().size());
+    EXPECT_FALSE(same->isCcw());
+    EXPECT_TRUE(same->isSolid());
+    EXPECT_EQ(0.5, same->getCreaseAngle());
+    // The texture coordinates given are interpolated in the hits
+    RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_UV, false);
+    ASSERT_EQ(RayFirstHitStatus::Hit, same->queryFirstHit(downAt(1.25, 1), RayCrossingQuery(0, 100), &hit));
+    EXPECT_NEAR(1.25, hit.u, TOLERANCE);
+    EXPECT_NEAR(0.5, hit.v, TOLERANCE);
+    delete copy;
+}
+
+TEST(ElevationGridSurfaceTest, given_aBoundary_when_itsDetailIsAsked_then_onlyItsSurfaceAnswers) {
+    // 1. Arrange
+    const ElevationGridSurface plane(3, 3, 1, 1, values(PLANE, 9));
+    const ElevationGridSurface other(3, 3, 1, 1, values(PLANE, 9));
+    const Ray ray = downAt(1.25, 0.5);
+    RayBoundary boundary;
+    RayHit hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false);
+    RayHit extra(RayHit::DETAIL_POINT, false);
+    ASSERT_EQ(RayFirstHitStatus::Hit, plane.queryFirstHit(ray, RayCrossingQuery(0, 100), nullptr, &boundary));
+
+    // Action
+    const RayFirstHitStatus status = plane.querySurfaceDetail(ray, boundary, &hit);
+    plane.doExtraInformation(ray, boundary.t, &extra);
+    double* minMax = plane.getMinMax();
+
+    // Assert
+    static const double EXPECTED[6] = {0, 0, 0, 2, 4, 2};
+    ASSERT_EQ(RayFirstHitStatus::Hit, status);
+    EXPECT_LT(hit.point.subtract(Vector3Dd(1.25, 1.75, 0.5)).length(), TOLERANCE);
+    EXPECT_LT(extra.point.subtract(hit.point).length(), TOLERANCE);
+    for ( int i = 0; i < 6; i++ ) {
+        EXPECT_NEAR(EXPECTED[i], minMax[i], TOLERANCE) << i;
+    }
+    EXPECT_EQ(RayFirstHitStatus::InvalidInput, other.querySurfaceDetail(ray, boundary, &hit));
+    EXPECT_FALSE(hit.hasHitDistance());
+    delete[] minMax;
 }

@@ -144,3 +144,40 @@ TEST(DoomDemoPersistenceTest, given_otherEngineOrNoMarkerOrNobody_when_read_then
     EXPECT_THROW(delete read(noMarker), java::IOException);
     EXPECT_THROW(delete read(nobody), java::IOException);
 }
+
+TEST(DoomDemoPersistenceTest, given_lumpsThatEndTooSoon_when_read_then_fail)
+{
+    // Arrange
+    java::ArrayList<unsigned char> justTheVersion = bytesOf({109});
+    java::ArrayList<unsigned char> withoutPlayers = bytesOf({109, 3, 1, 1, 0, 0, 0, 0, 0, 1});
+    java::ArrayList<unsigned char> withoutCommands = bytesOf({109, 3, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0});
+    java::ArrayList<unsigned char> onePlayerOfTwo = bytesOf({109, 3, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0,
+        0x19, 0, 0, 0, MARKER, 0, 0, 0, 0});
+
+    // Action and assert
+    EXPECT_THROW(delete read(justTheVersion), java::IOException);
+    EXPECT_THROW(delete read(withoutPlayers), java::IOException);
+    EXPECT_THROW(delete read(withoutCommands), java::IOException);
+    EXPECT_THROW(delete read(onePlayerOfTwo), java::IOException);
+}
+
+TEST(DoomDemoPersistenceTest, given_aLengthThatTheDataDoNotHave_when_read_then_fails)
+{
+    // Arrange: 2 of the 4 bytes of the first command, with short and long tics, and a demo of another engine
+    java::ArrayList<unsigned char> shortTics = bytesOf({109, 3, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0x19, 0});
+    java::ArrayList<unsigned char> longTics = bytesOf({DoomDemo::LONG_TICS_VERSION, 3, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0,
+        0, 0x19, 0});
+    java::ArrayList<unsigned char> noCommand = bytesOf({109, 3, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0});
+    java::ArrayList<unsigned char> otherEngine = bytesOf({202, 3});
+    java::ArrayList<unsigned char>* lumps[] = {&shortTics, &longTics, &noCommand, &otherEngine};
+
+    // Action and assert
+    for ( java::ArrayList<unsigned char>* lump : lumps ) {
+        FilePersistenceElement* in = FilePersistenceElement::ofBytes(&lump->get(0), static_cast<int>(lump->size()));
+        EXPECT_THROW(delete DoomDemoPersistence::importDemo(*in, 100), java::IOException);
+        delete in;
+    }
+    FilePersistenceElement* in = FilePersistenceElement::ofBytes(&shortTics.get(0), 1);
+    EXPECT_THROW(delete DoomDemoPersistence::importDemo(*in, 0), java::IOException);
+    delete in;
+}

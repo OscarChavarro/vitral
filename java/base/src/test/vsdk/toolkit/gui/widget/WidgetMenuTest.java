@@ -119,4 +119,22 @@ class WidgetMenuTest
             "     - MenuItem \"last.ray\"\n");
         assertThat(open.toString()).isEqualTo(" - MenuItem \"Open\"\n");
     }
+
+    @Test
+    void given_unicodeCodes_when_settingANameWithThem_then_eachOneIsItsCharacter()
+    {
+        // 1. Arrange
+        String[] codedNames = {"#0041BC", "#20AC 5", "#20ac", "#00F1u"};
+        String[] names = {"ABC", "\u20ac 5", "\u20ac", "\u00f1u"};
+
+        for ( int i = 0; i < 4; i++ ) {
+            WidgetMenuItem item = new WidgetMenuItem(null);
+
+            // Action
+            item.setName(codedNames[i]);
+
+            // Assert
+            assertThat(item.getName()).as(codedNames[i]).isEqualTo(names[i]);
+        }
+    }
 }

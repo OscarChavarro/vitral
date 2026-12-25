@@ -93,4 +93,57 @@ class PointCloudTest
         assertThat(wrongColors.isValid()).isFalse();
         assertThat(wrongBounds.getKind()).isEqualTo(GeometryBounds.Kind.Indeterminate);
     }
+
+    @Test
+    void given_aBoundaryOfTheCloud_when_askingItsDetail_then_itIsTheOneOfTheHit()
+    {
+        // 1. Arrange
+        PointCloud cloud = new PointCloud(threePoints(), new ArrayList<ColorRgb>(), 0.1);
+        PointCloud other = new PointCloud(threePoints(), new ArrayList<ColorRgb>(), 0.1);
+        Ray ray = Ray.fromAffine(new Vector3Dd(4.05, 0, -3), new Vector3Dd(0, 0, 1));
+        RayHit hit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
+        RayHit detail = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
+        RayHit extra = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
+        RayBoundary boundary = new RayBoundary();
+        assertThat(cloud.queryFirstHit(ray, new RayCrossingQuery(0, 100), hit, boundary))
+            .isEqualTo(RayFirstHitStatus.Hit);
+
+        // Action
+        RayFirstHitStatus status = cloud.querySurfaceDetail(ray, boundary, detail);
+        RayFirstHitStatus ofOther = other.querySurfaceDetail(ray, boundary, extra);
+        cloud.doExtraInformation(ray, boundary.t, extra);
+
+        // Assert
+        assertThat(status).isEqualTo(RayFirstHitStatus.Hit);
+        assertThat(ofOther).isEqualTo(RayFirstHitStatus.InvalidInput);
+        assertThat(hit.point.subtract(detail.point).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(hit.normal.subtract(detail.normal).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(hit.point.subtract(extra.point).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(hit.normal.subtract(extra.normal).length()).isCloseTo(0.0, within(TOLERANCE));
+        // On the sphere of radius 0.1 around (4, 0, 0)
+        assertThat(hit.point.subtract(new Vector3Dd(4, 0, 0)).length()).isCloseTo(0.1, within(TOLERANCE));
+    }
+
+    @Test
+    void given_aCloud_when_copied_then_theCopyIsTheSameCloud()
+    {
+        // 1. Arrange
+        ArrayList<ColorRgb> colors = new ArrayList<ColorRgb>();
+        for ( int i = 0; i < 3; i++ ) {
+            colors.add(new ColorRgb(i, 0, 0));
+        }
+        PointCloud cloud = new PointCloud(threePoints(), colors, 0.5);
+
+        // Action
+        PointCloud copy = (PointCloud)cloud.copyGeometry();
+
+        // Assert
+        assertThat(copy).isNotSameAs(cloud);
+        assertThat(copy.isValid()).isTrue();
+        assertThat(copy.getPickRadius()).isEqualTo(0.5);
+        assertThat(copy.getPoints()).hasSize(3);
+        assertThat(copy.getColors().get(2).r()).isEqualTo(2);
+        assertThat(copy.getMinMax()).containsExactly(
+            new double[] {-0.5, -0.5, -0.5, 4.5, 0.5, 0.65}, within(TOLERANCE));
+    }
 }

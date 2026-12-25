@@ -18,6 +18,16 @@ class DmxPcSpeakerPersistenceTest : public ::testing::Test
     static java::ArrayList<unsigned char> lumpOf(int format, int declared, int tones);
 
     static PcSpeakerSound *read(const java::ArrayList<unsigned char> &bytes);
+
+    /**
+    The first bytes of a lump
+    */
+    static java::ArrayList<unsigned char> startOf(const java::ArrayList<unsigned char> &bytes, int size);
+
+    /**
+    The position after reading the lump, followed by bytes of another lump
+    */
+    static long positionAfter(const java::ArrayList<unsigned char> &bytes);
 };
 
 java::ArrayList<unsigned char> DmxPcSpeakerPersistenceTest::lumpOf(int format, int declared, int tones)
@@ -40,6 +50,31 @@ PcSpeakerSound *DmxPcSpeakerPersistenceTest::read(const java::ArrayList<unsigned
     PcSpeakerSound *sound = DmxPcSpeakerPersistence::importSound(*in, static_cast<int>(bytes.size()));
     delete in;
     return sound;
+}
+
+java::ArrayList<unsigned char> DmxPcSpeakerPersistenceTest::startOf(const java::ArrayList<unsigned char> &bytes, int size)
+{
+    java::ArrayList<unsigned char> start;
+    for (int i = 0; i < size; i++)
+    {
+        start.add(bytes.get(i));
+    }
+    return start;
+}
+
+long DmxPcSpeakerPersistenceTest::positionAfter(const java::ArrayList<unsigned char> &bytes)
+{
+    java::ArrayList<unsigned char> file = bytes;
+    for (int i = 0; i < 8; i++)
+    {
+        file.add(0xEE);
+    }
+    FilePersistenceElement *in = FilePersistenceElement::ofBytes(&file.get(0), static_cast<int>(file.size()));
+    delete DmxPcSpeakerPersistence::importSound(*in, static_cast<int>(bytes.size()));
+    long position = -1;
+    in->position(&position);
+    delete in;
+    return position;
 }
 
 TEST_F(DmxPcSpeakerPersistenceTest, ReadsTheDeclaredTones)
@@ -71,4 +106,31 @@ TEST_F(DmxPcSpeakerPersistenceTest, DoesNotReadWhatDmxDoesNotPlay)
     // Assert
     EXPECT_EQ(nullptr, fromDigitized);
     EXPECT_EQ(nullptr, fromCut);
+}
+
+TEST_F(DmxPcSpeakerPersistenceTest, DoesNotReadALumpShorterThanTheHeader)
+{
+    // Arrange: the format, without the number of tones
+    const java::ArrayList<unsigned char> bytes = startOf(lumpOf(0, 0, 0), 2);
+
+    // Action
+    PcSpeakerSound *sound = read(bytes);
+
+    // Assert
+    EXPECT_EQ(nullptr, sound);
+}
+
+TEST_F(DmxPcSpeakerPersistenceTest, ReadsEveryByteOfTheLumpAndNoneAfterIt)
+{
+    // Arrange: a sound with extra bytes, one cut, one of another format, and a lump shorter than the header
+    const java::ArrayList<unsigned char> lumps[] = { lumpOf(0, 3, 5), lumpOf(0, 6, 5), lumpOf(3, 3, 5), startOf(lumpOf(0, 3, 5), 3) };
+
+    for (const java::ArrayList<unsigned char> &lump : lumps)
+    {
+        // Action
+        const long after = positionAfter(lump);
+
+        // Assert
+        EXPECT_EQ(static_cast<long>(lump.size()), after);
+    }
 }

@@ -93,4 +93,21 @@ class GuiViewerCommandTest
         assertThat(viewer.getCalls()).containsExactly(
             "select md2.glCommands[3] Md2GlCommand", "unselect");
     }
+
+    @Test
+    void given_specialCharacters_when_writtenAndRead_then_theyAreEscaped()
+    {
+        // 1. Arrange
+        GuiViewerCommand command = GuiViewerCommand.selectElement("a\"b\\c\nd\re\tf\037g", "x");
+
+        // Action
+        String line = command.toString();
+        GuiViewerCommand read = GuiViewerCommand.fromJson(line);
+
+        // Assert
+        assertThat(line).isEqualTo("{\"command\":\"selectElement\"," +
+            "\"elementName\":\"a\\\"b\\\\c\\nd\\re\\tf\\u001fg\"," +
+            "\"type\":\"x\"}");
+        assertThat(read).isEqualTo(command);
+    }
 }

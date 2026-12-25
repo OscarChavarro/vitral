@@ -1,6 +1,9 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/geometry/element/Ray.h"
+#include "vsdk/toolkit/environment/geometry/element/RayHit.h"
+#include "vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.h"
 #include "vsdk/toolkit/environment/geometry/curve/ParametricCurve.h"
 
 static const double EPSILON = 1.0e-12;
@@ -181,4 +184,246 @@ TEST(ParametricCurveTest, ItsSegmentsAreItsLimit) {
         // Assert
         EXPECT_EQ(cases[i][2] > 0 ? (int)Geometry::LIMIT : (int)Geometry::OUTSIDE, containment);
     }
+}
+
+static Vector3Dd v(double x, double y) {
+    return Vector3Dd(x, y, 0);
+}
+
+static java::ArrayList<Vector3Dd> at(const Vector3Dd &p) {
+    java::ArrayList<Vector3Dd> point;
+    point.add(p);
+    return point;
+}
+
+TEST(ParametricCurveTest, given_aCorner_when_evaluating_then_itInterpolatesTheSegment) {
+    // 1. Arrange
+    static const double CASES[3][3] = {{0, 1, 1}, {0.25, 1.5, 2}, {1, 3, 5}};
+    ParametricCurve curve;
+    addPoint(curve, ParametricCurve::CORNER, 1, 1);
+    addPoint(curve, ParametricCurve::CORNER, 3, 5);
+
+    for ( int i = 0; i < 3; i++ ) {
+        Vector3Dd point;
+
+        // Action
+        const bool evaluated = curve.evaluate(1, CASES[i][0], point);
+
+        // Assert
+        ASSERT_TRUE(evaluated);
+        expectPoint(point, CASES[i][1], CASES[i][2]);
+    }
+}
+
+TEST(ParametricCurveTest, given_aBsplineWithFewPoints_when_sampling_then_itIsEmpty) {
+    // 1. Arrange
+    ParametricCurve curve;
+    Vector3Dd point;
+    addPoint(curve, ParametricCurve::UNRBSPLINE, 0, 0);
+    addPoint(curve, ParametricCurve::UNRBSPLINE, 1, 0);
+    addPoint(curve, ParametricCurve::UNRBSPLINE, 2, 1);
+
+    // Action
+    const bool evaluated = curve.evaluate(2, 0.5, point);
+    const java::ArrayList<Vector3Dd> polyline = curve.calculatePoints(2, false);
+
+    // Assert
+    EXPECT_FALSE(evaluated);
+    EXPECT_TRUE(polyline.isEmpty());
+}
+
+TEST(ParametricCurveTest, given_aTypeWithoutEvaluation_when_sampling_then_itIsEmpty) {
+    // 1. Arrange
+    static const int TYPES[3] = {
+        ParametricCurve::BREAK, ParametricCurve::NUNRBSPLINE, ParametricCurve::CATMULLROM};
+
+    for ( int i = 0; i < 3; i++ ) {
+        ParametricCurve curve;
+        Vector3Dd point;
+        addPoint(curve, ParametricCurve::CORNER, 0, 0);
+        addPoint(curve, TYPES[i], 1, 0);
+
+        // Action
+        const bool evaluated = curve.evaluate(1, 0.5, point);
+        const java::ArrayList<Vector3Dd> polyline = curve.calculatePoints(1, false);
+
+        // Assert
+        EXPECT_FALSE(evaluated) << TYPES[i];
+        EXPECT_TRUE(polyline.isEmpty()) << TYPES[i];
+    }
+}
+
+TEST(ParametricCurveTest, given_aCurveSegment_when_sampling_then_itHasTheApproximationSteps) {
+    // 1. Arrange
+    ParametricCurve curve;
+    addQuadratic(curve);
+    const int initialSteps = curve.getApproximationSteps();
+    curve.setApproximationSteps(4);
+
+    // Action
+    const java::ArrayList<Vector3Dd> polyline = curve.calculatePoints(1, false);
+
+    // Assert
+    EXPECT_EQ(50, initialSteps);
+    EXPECT_EQ(4, curve.getApproximationSteps());
+    ASSERT_EQ(5, polyline.size());
+    expectPoint(polyline.get(0), 0, 0);
+    expectPoint(polyline.get(2), 1, 1);
+    expectPoint(polyline.get(4), 2, 0);
+}
+
+TEST(ParametricCurveTest, given_aCorner_when_sampling_then_itIsDividedOnlyIfAsked) {
+    // 1. Arrange
+    ParametricCurve curve;
+    addPoint(curve, ParametricCurve::CORNER, 0, 0);
+    addPoint(curve, ParametricCurve::CORNER, 4, 4);
+    curve.setApproximationSteps(4);
+
+    for ( int i = 0; i < 2; i++ ) {
+        // Action
+        const java::ArrayList<Vector3Dd> polyline = curve.calculatePoints(1, i == 1);
+
+        // Assert
+        ASSERT_EQ(i == 1 ? 5 : 2, polyline.size());
+        expectPoint(polyline.get(0), 0, 0);
+        expectPoint(polyline.get(polyline.size() - 1), 4, 4);
+    }
+}
+
+TEST(ParametricCurveTest, given_aQuadratic_when_gettingMinMax_then_itIsTheOneOfTheCurveAndNotOfItsControls) {
+    // 1. Arrange
+    static const double EXPECTED[6] = {0, 0, 0, 2, 1, 0};
+    ParametricCurve curve;
+    addQuadratic(curve);
+
+    // Action
+    double *minMax = curve.getMinMax();
+
+    // Assert
+    for ( int i = 0; i < 6; i++ ) {
+        EXPECT_NEAR(EXPECTED[i], minMax[i], EPSILON) << i;
+    }
+    delete[] minMax;
+}
+
+TEST(ParametricCurveTest, given_aSegmentOfOnePoint_when_testingContainment_then_itIsThatPoint) {
+    // 1. Arrange
+    ParametricCurve curve;
+    addPoint(curve, ParametricCurve::CORNER, 1, 1);
+    curve.addPointAt(at(v(1, 1)), ParametricCurve::CORNER, 1);
+
+    // Action
+    const int near = curve.doContainmentTest(v(1, 1.05), 0.1);
+    const int far = curve.doContainmentTest(v(1, 1.5), 0.1);
+
+    // Assert
+    EXPECT_EQ((int)Geometry::LIMIT, near);
+    EXPECT_EQ((int)Geometry::OUTSIDE, far);
+}
+
+TEST(ParametricCurveTest, given_aBrokenCurve_when_exportingLines_then_thePiecesAreNotJoined) {
+    // 1. Arrange
+    ParametricCurve curve;
+    addQuadratic(curve);
+    addBreak(curve);
+    addPoint(curve, ParametricCurve::CORNER, 10, 0);
+    addPoint(curve, ParametricCurve::CORNER, 12, 0);
+    curve.setApproximationSteps(3);
+
+    // Action
+    Calligraphic3DBuffer *lines = curve.exportToCalligraphic3DBuffer();
+
+    // Assert
+    EXPECT_EQ(4, lines->getNumLines());
+    delete lines;
+}
+
+TEST(ParametricCurveTest, given_anEmptyCurve_when_addingABreak_then_itIsIgnored) {
+    // 1. Arrange
+    ParametricCurve curve;
+
+    // Action
+    addBreak(curve);
+    curve.addPointAt(java::ArrayList<Vector3Dd>(), ParametricCurve::BREAK, 0);
+    addPoint(curve, ParametricCurve::CORNER, 1, 1);
+    addBreak(curve);
+    addPoint(curve, ParametricCurve::CORNER, 1, 1);
+
+    // Assert
+    ASSERT_EQ(3, curve.getPointSize());
+    EXPECT_EQ((int)ParametricCurve::CORNER, curve.getPointType(0));
+    EXPECT_EQ((int)ParametricCurve::BREAK, curve.getPointType(1));
+    EXPECT_EQ((int)ParametricCurve::CORNER, curve.getPointType(2));
+}
+
+TEST(ParametricCurveTest, given_consecutiveEqualPoints_when_adding_then_theyAreStoredOnce) {
+    // 1. Arrange
+    ParametricCurve curve;
+
+    // Action
+    addPoint(curve, ParametricCurve::CORNER, 1, 1);
+    addPoint(curve, ParametricCurve::CORNER, 1, 1);
+    addPoint(curve, ParametricCurve::BEZIER, 1, 1, 0, 1, 2, 1);
+    addPoint(curve, ParametricCurve::BEZIER, 1, 1, 0, 1, 2, 1 + 1.0e-7);
+    addBreak(curve);
+    addPoint(curve, ParametricCurve::CORNER, 1, 1);
+
+    // Assert
+    ASSERT_EQ(4, curve.getPointSize());
+    EXPECT_EQ(ParametricCurve::CORNER, curve.getPointType(0));
+    EXPECT_EQ(ParametricCurve::BEZIER, curve.getPointType(1));
+    EXPECT_EQ(ParametricCurve::BREAK, curve.getPointType(2));
+    EXPECT_EQ(ParametricCurve::CORNER, curve.getPointType(3));
+}
+
+TEST(ParametricCurveTest, given_consecutivePointsWithADifferentParameter_when_adding_then_allAreStored) {
+    // 1. Arrange
+    ParametricCurve curve;
+
+    // Action: always the same place, with another control, type or number of controls
+    addPoint(curve, ParametricCurve::BEZIER, 1, 1, 0, 1, 2, 1);
+    addPoint(curve, ParametricCurve::BEZIER, 1, 1, 0, 2, 2, 1);
+    addPoint(curve, ParametricCurve::BEZIER, 1, 1, 0, 2, 3, 1);
+    addPoint(curve, ParametricCurve::HERMITE, 1, 1, 0, 2, 3, 1);
+    addPoint(curve, ParametricCurve::QUAD, 1, 1, 0, 2);
+    addPoint(curve, ParametricCurve::CORNER, 1, 1);
+    addPoint(curve, ParametricCurve::CORNER, 1, 1 + 1.0e-5);
+
+    // Assert
+    EXPECT_EQ(7, curve.getPointSize());
+}
+
+TEST(ParametricCurveTest, given_aCurve_when_editingItsPoints_then_theyChange) {
+    // 1. Arrange
+    ParametricCurve curve;
+    addQuadratic(curve);
+
+    // Action
+    curve.addPointAt(at(v(1, 1)), ParametricCurve::CORNER, 1);
+    curve.setPointAt(at(v(7, 7)), 0);
+    curve.removePoint(2);
+
+    // Assert
+    ASSERT_EQ(2, curve.getPointSize());
+    expectPoint(*curve.getPoint(0), 7, 7);
+    expectPoint(*curve.getPoint(1), 1, 1);
+    EXPECT_EQ((int)ParametricCurve::CORNER, curve.getPointType(0));
+    EXPECT_EQ((int)ParametricCurve::CORNER, curve.getPointType(1));
+}
+
+// A curve is infinitely thin
+TEST(ParametricCurveTest, given_aCurve_when_intersectingARay_then_thereIsNoHit) {
+    // 1. Arrange
+    ParametricCurve curve;
+    RayHit hitData;
+    addQuadratic(curve);
+    const Ray ray(v(-1, 0), v(1, 0));
+
+    // Action
+    const bool hit = curve.doIntersectionFirstHit(ray, &hitData);
+    Ray *hitRay = curve.doIntersectionFirstHit(ray);
+
+    // Assert
+    EXPECT_FALSE(hit);
+    EXPECT_EQ(nullptr, hitRay);
 }

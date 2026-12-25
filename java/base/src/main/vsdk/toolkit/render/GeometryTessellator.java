@@ -715,7 +715,8 @@ public final class GeometryTessellator
     public static TriangleArrayBuilder.TriangleArrays tessellateTriangleMesh(
         TriangleMesh mesh, boolean doubleSided, boolean withTangentFrames)
     {
-        if ( mesh.getVertexPositions() == null || mesh.getTriangleIndexes() == null ) {
+        if ( mesh.getVertexPositions() == null || mesh.getVertexPositions().length == 0 ||
+             mesh.getTriangleIndexes() == null || mesh.getTriangleIndexes().length == 0 ) {
             return null;
         }
         TriangleArrayBuilder builder = new TriangleArrayBuilder(

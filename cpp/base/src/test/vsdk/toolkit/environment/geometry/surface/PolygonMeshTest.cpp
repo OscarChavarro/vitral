@@ -229,3 +229,121 @@ TEST(PolygonMeshTest, InvalidAndNonManifoldMeshesAreReported) {
     EXPECT_TRUE(nonManifold.isValid());
     EXPECT_EQ(nullptr, nonManifold.exportToPolyhedralBoundedSolid());
 }
+
+TEST(PolygonMeshTest, given_aHit_when_askingItsDetailAgain_then_itIsTheSame) {
+    // 1. Arrange
+    const PolygonMesh cube(points(CUBE_POINTS, 8), polygons(CUBE_FACES, 30));
+    const Ray ray = downAt(0.25, 0.5);
+    RayHit hit(RayHit::DETAIL_ALL);
+    RayHit detail(RayHit::DETAIL_ALL);
+    RayHit extra(RayHit::DETAIL_ALL);
+    RayBoundary boundary;
+    ASSERT_EQ(RayFirstHitStatus::Hit, cube.queryFirstHit(ray, RayCrossingQuery(0, 100), &hit, &boundary));
+
+    // Action
+    const RayFirstHitStatus status = cube.querySurfaceDetail(ray, boundary, &detail);
+    cube.doExtraInformation(ray, boundary.t, &extra);
+
+    // Assert
+    EXPECT_EQ(RayFirstHitStatus::Hit, status);
+    EXPECT_EQ(1, boundary.surfaceIndex);
+    EXPECT_NEAR(0, hit.point.subtract(Vector3Dd(0.25, 0.5, 1)).length(), TOLERANCE);
+    EXPECT_NEAR(0, hit.normal.subtract(Vector3Dd(0, 0, 1)).length(), TOLERANCE);
+    EXPECT_NEAR(0, detail.point.subtract(hit.point).length(), TOLERANCE);
+    EXPECT_NEAR(0, detail.normal.subtract(hit.normal).length(), TOLERANCE);
+    EXPECT_NEAR(0, extra.point.subtract(hit.point).length(), TOLERANCE);
+    EXPECT_NEAR(0, extra.normal.subtract(hit.normal).length(), TOLERANCE);
+}
+
+TEST(PolygonMeshTest, given_aBoundaryWhichIsNotOfTheMesh_when_askingItsDetail_then_itIsRejected) {
+    // 1. Arrange
+    const PolygonMesh cube(points(CUBE_POINTS, 8), polygons(CUBE_FACES, 30));
+    const PolygonMesh other(points(CUBE_POINTS, 8), polygons(CUBE_FACES, 30));
+    const Ray ray = downAt(0.25, 0.5);
+    RayHit hit;
+    RayBoundary good;
+    ASSERT_EQ(RayFirstHitStatus::Hit, cube.queryFirstHit(ray, RayCrossingQuery(0, 100), &hit, &good));
+    RayBoundary wrongFace(good);
+    RayBoundary otherFace(good);
+    wrongFace.surfaceIndex = 6;
+    // The ray does not cross the bottom at that distance
+    otherFace.surfaceIndex = 0;
+
+    // Action
+    const RayFirstHitStatus ofOtherMesh = other.querySurfaceDetail(ray, good, &hit);
+    const RayFirstHitStatus ofWrongFace = cube.querySurfaceDetail(ray, wrongFace, &hit);
+    const RayFirstHitStatus ofOtherFace = cube.querySurfaceDetail(ray, otherFace, &hit);
+
+    // Assert
+    EXPECT_EQ(RayFirstHitStatus::InvalidInput, ofOtherMesh);
+    EXPECT_EQ(RayFirstHitStatus::InvalidInput, ofWrongFace);
+    EXPECT_EQ(RayFirstHitStatus::Miss, ofOtherFace);
+}
+
+TEST(PolygonMeshTest, given_aQueryWithChords_when_asked_then_itIsNotSupported) {
+    // 1. Arrange
+    const PolygonMesh cube(points(CUBE_POINTS, 8), polygons(CUBE_FACES, 30));
+    RayCrossingQuery query(0, 100);
+    RayCrossingTestCollector crossings;
+    query.minimumChordSquared = 0.5;
+
+    // Action
+    const RayFirstHitStatus first = cube.queryFirstHit(downAt(0.5, 0.5), query, nullptr);
+    const RayCrossingSupport all = cube.emitRayCrossings(downAt(0.5, 0.5), query, crossings);
+
+    // Assert
+    EXPECT_EQ(RayFirstHitStatus::Unsupported, first);
+    EXPECT_EQ(RayCrossingSupport::Unsupported, all);
+    EXPECT_EQ(0, crossings.roots.size());
+}
+
+TEST(PolygonMeshTest, given_aMesh_when_copied_then_theCopyIsTheSameMesh) {
+    // 1. Arrange
+    static const double EXPECTED[6] = {0, 0, 0, 1, 1, 1};
+    java::ArrayList<Vector3Dd> normals;
+    java::ArrayList<ColorRgb> colors;
+    java::ArrayList<Vector2Dd> uvs;
+    for ( int i = 0; i < 8; i++ ) {
+        normals.add(Vector3Dd(0, 0, 1));
+        colors.add(ColorRgb(i/8.0, 0, 0));
+        uvs.add(Vector2Dd(i, -i));
+    }
+    const PolygonMesh cube(points(CUBE_POINTS, 8), polygons(CUBE_FACES, 30), normals, colors, uvs, true, true, 0.5);
+
+    // Action
+    Geometry* geometry = cube.copyGeometry();
+
+    // Assert
+    const PolygonMesh* copy = dynamic_cast<const PolygonMesh*>(geometry);
+    ASSERT_NE(nullptr, copy);
+    EXPECT_NE(&cube, copy);
+    EXPECT_TRUE(copy->isValid());
+    EXPECT_EQ(8, copy->getVertexCount());
+    EXPECT_EQ(6, copy->getFaceCount());
+    EXPECT_TRUE(copy->hasNormals());
+    EXPECT_TRUE(copy->hasColors());
+    EXPECT_TRUE(copy->hasUvs());
+    EXPECT_NEAR(0, copy->getNormal(3).subtract(Vector3Dd(0, 0, 1)).length(), TOLERANCE);
+    EXPECT_EQ(0.375, copy->getColor(3).r());
+    EXPECT_EQ(3, copy->getUv(3).x);
+    EXPECT_EQ(-3, copy->getUv(3).y);
+    EXPECT_EQ(0.5, copy->getCreaseAngle());
+    double* minMax = copy->getMinMax();
+    for ( int i = 0; i < 6; i++ ) {
+        EXPECT_EQ(EXPECTED[i], minMax[i]) << i;
+    }
+    delete[] minMax;
+    delete geometry;
+}
+
+TEST(PolygonMeshTest, given_aMeshWithoutFaces_when_askingItsBounds_then_theyAreEmpty) {
+    // 1. Arrange
+    const PolygonMesh empty(points(CUBE_POINTS, 8), java::ArrayList<java::ArrayList<int> >());
+    GeometryBounds bounds;
+
+    // Action
+    empty.getBounds(bounds);
+
+    // Assert
+    EXPECT_EQ(GeometryBounds::Kind::Empty, bounds.getKind());
+}

@@ -73,3 +73,20 @@ TEST(SimpleCorridorSampleTest, given_defaultCorridor_when_painted_then_floorTile
         SimpleCorridorSample::ROOM_FLOOR_OFFSET, EPS);
     EXPECT_LT(e.subtract(d).crossProduct(f.subtract(d)).z(), 0);
 }
+
+TEST(SimpleCorridorSampleTest, given_defaultCorridor_when_reading_then_itsTilesMeasureOneUnit)
+{
+    // Action
+    SimpleCorridorSample corridor;
+
+    // Assert
+    EXPECT_EQ(corridor.getWidth(), 6.0);
+    EXPECT_EQ(corridor.getWidthTiles(), 6);
+    EXPECT_EQ(corridor.getLength(), 20.0);
+    EXPECT_EQ(corridor.getLengthTiles(), 20);
+    EXPECT_EQ(corridor.getHeight(), 4.0);
+    EXPECT_EQ(corridor.getHeightTiles(), 4);
+    // The space between tiles leaves the first one at half of it from the
+    // wall, as the painted floor shows
+    EXPECT_EQ(corridor.getInterSpace(), 0.05);
+}

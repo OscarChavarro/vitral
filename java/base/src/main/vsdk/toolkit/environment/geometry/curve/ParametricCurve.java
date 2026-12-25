@@ -203,7 +203,7 @@ public class ParametricCurve extends Curve {
             // segment is available in the curve model.
             return;
         }
-        if ( shouldSkipConsecutiveEndpoint(point, type) ) {
+        if ( shouldSkipConsecutivePoint(point, type) ) {
             return;
         }
         points.add(point);
@@ -238,25 +238,33 @@ public class ParametricCurve extends Curve {
         types.add(position, Integer.valueOf(type));
     }
 
-    private boolean shouldSkipConsecutiveEndpoint(Vector3Dd[] point, int type)
+    /**
+    Two consecutive equal points add nothing to the curve: a point is skipped
+    when it has the type of the previous one and the same parameters, all of
+    them within EPSILON.
+    */
+    private boolean shouldSkipConsecutivePoint(Vector3Dd[] point, int type)
     {
-        if ( type == BREAK || point == null || point.length < 1 || point[0] == null ||
-             points.isEmpty() ) {
+        if ( type == BREAK || point == null || point.length < 1 || points.isEmpty() ) {
             return false;
         }
 
-        int previousIndex = points.size() - 1;
-        if ( types.get(previousIndex).intValue() == BREAK ) {
+        final int previousIndex = points.size() - 1;
+        if ( types.get(previousIndex).intValue() != type ) {
             return false;
         }
 
-        Vector3Dd[] previousPoint = points.get(previousIndex);
-        if ( previousPoint == null || previousPoint.length < 1 ||
-             previousPoint[0] == null ) {
+        final Vector3Dd[] previousPoint = points.get(previousIndex);
+        if ( previousPoint == null || previousPoint.length != point.length ) {
             return false;
         }
-
-        return Vector3Dd.distance(previousPoint[0], point[0]) < VSDK.EPSILON;
+        for ( int i = 0; i < point.length; i++ ) {
+            if ( previousPoint[i] == null || point[i] == null ||
+                 !(previousPoint[i].subtract(point[i]).length() < VSDK.EPSILON) ) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public Vector3Dd[] getPoint(int pos) {

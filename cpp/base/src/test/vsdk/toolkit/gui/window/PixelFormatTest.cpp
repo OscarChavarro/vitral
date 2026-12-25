@@ -21,3 +21,10 @@ TEST(PixelFormatTest, given_theOtherByteOrder_when_mappingAColor_then_itsBytesAr
     EXPECT_EQ(0x00F8U, PixelFormat(2, true, 0xF800U, 0x07E0U, 0x001FU).mapColor(0xFF0000U));
     EXPECT_TRUE(PixelFormat().isEmpty());
 }
+
+TEST(PixelFormatTest, given_aChannelWithoutMask_when_mappingAColor_then_itIsLeftOut)
+{
+    const PixelFormat withoutGreen(4, false, 0xFF0000U, 0U, 0x0000FFU);
+    EXPECT_FALSE(withoutGreen.isRgb888());
+    EXPECT_EQ(0x120056U, withoutGreen.mapColor(0x123456U));
+}

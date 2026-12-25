@@ -19,10 +19,18 @@ class LookUpTableSine {
 
 /**
 Returns sin(2*pi*fraction) for fraction in [0, 1), via table lookup.
+Other fractions give the first or the last value of the table.
 */
 inline double LookUpTableSine::eval(double fraction) const
 {
-    return table[(int)(fraction * SIZE)];
+    int index = (int)(fraction * SIZE);
+    if ( index < 0 ) {
+        index = 0;
+    }
+    else if ( index >= SIZE ) {
+        index = SIZE - 1;
+    }
+    return table[index];
 }
 
 #endif

@@ -13,6 +13,7 @@ Polygon2D::Polygon2D() : currentLoop(nullptr), headNode(nullptr) { nextLoop(); }
 Polygon2D::~Polygon2D()
 {
     for (long int i = 0; i < loops.size(); i++) delete loops.get(i);
+    setHeadNode(nullptr);
 }
 
 void Polygon2D::addVertex(double x, double y, double r, double g, double b) { currentLoop->addVertex(x,y,r,g,b); }
@@ -132,7 +133,6 @@ void Polygon2D::doExtraInformation(const Ray& inRay, double intT, RayHit* outDat
 }
 
 BinaryTreeNode<_Polygon2DContour*>* Polygon2D::getHeadNode() { return headNode; }
-void Polygon2D::setHeadNode(BinaryTreeNode<_Polygon2DContour*>* node) { headNode = node; }
 
 bool Polygon2D::isPointOnSegment(const Vertex2D& p, const Vertex2D& a, const Vertex2D& b)
 {
@@ -170,20 +170,87 @@ bool Polygon2D::isContourInsideContour(const java::ArrayList<Vertex2D>& contour,
     return false;
 }
 
+static void deleteTree(BinaryTreeNode<_Polygon2DContour*>* node)
+{
+    while (node != nullptr) {
+        BinaryTreeNode<_Polygon2DContour*>* sibling = node->getSibling();
+        deleteTree(node->getChild());
+        delete node;
+        node = sibling;
+    }
+}
+
+void Polygon2D::setHeadNode(BinaryTreeNode<_Polygon2DContour*>* node)
+{
+    if (node != headNode) deleteTree(headNode);
+    headNode = node;
+}
+
+BinaryTreeNode<_Polygon2DContour*>* Polygon2D::findContainingContourNode(
+    _Polygon2DContour* contour, BinaryTreeNode<_Polygon2DContour*>* node, int& level)
+{
+    level = 0;
+    BinaryTreeNode<_Polygon2DContour*>* child = node->getChild();
+    while (child != nullptr) {
+        if (isContourInsideContour(contour->vertices, child->getData()->vertices)) {
+            node = child;
+            ++level;
+            child = node->getChild();
+        }
+        else child = child->getSibling();
+    }
+    return node;
+}
+
+void Polygon2D::insertListInBinaryTree(
+    const java::ArrayList<_Polygon2DContour*>& list, BinaryTreeNode<_Polygon2DContour*>* root)
+{
+    int level;
+    BinaryTreeNode<_Polygon2DContour*>* container = findContainingContourNode(list.get(0), root, level);
+
+    for (long int i = 0; i < list.size(); ++i) {
+        _Polygon2DContour* contour = list.get(i);
+        BinaryTreeNode<_Polygon2DContour*>* node = new BinaryTreeNode<_Polygon2DContour*>(contour);
+        ++level;
+        // The contours of the even levels are the holes
+        if (level % 2 == 0) contour->setExteriorContour(container->getData());
+        // Indicates that the contour is in the binary tree
+        contour->fleetingFlag = true;
+        BinaryTreeNode<_Polygon2DContour*>* last = container->getChild();
+        if (last == nullptr) container->setChild(node);
+        else {
+            while (last->getSibling() != nullptr) last = last->getSibling();
+            last->setSibling(node);
+        }
+        container = node;
+    }
+}
+
 void Polygon2D::classifyContourHoles()
 {
-    for (long int i = 0; i < loops.size(); ++i) loops.get(i)->setExteriorContour(0);
-    BinaryTreeNode<_Polygon2DContour*>* root = new BinaryTreeNode<_Polygon2DContour*>(0);
-    setHeadNode(root);
     for (long int i = 0; i < loops.size(); ++i) {
-        _Polygon2DContour* a = loops.get(i);
-        for (long int j = 0; j < loops.size(); ++j) {
-            if (i == j) continue;
-            _Polygon2DContour* b = loops.get(j);
-            if (isContourInsideContour(a->vertices, b->vertices)) {
-                a->setExteriorContour(b);
-                break;
+        loops.get(i)->fleetingFlag = false;
+        // The contour could be a hole in a previous classification
+        loops.get(i)->setExteriorContour(nullptr);
+    }
+    // The head node contains no data
+    setHeadNode(new BinaryTreeNode<_Polygon2DContour*>(nullptr));
+    for (long int i = 0; i < loops.size(); ++i) {
+        _Polygon2DContour* contour = loops.get(i);
+        // Already in the tree, with one of the contours it contains
+        if (contour->fleetingFlag) continue;
+        java::ArrayList<_Polygon2DContour*> containers;
+        containers.add(contour);
+        for (long int j = i + 1; j < loops.size(); ++j) {
+            _Polygon2DContour* other = loops.get(j);
+            if (!other->fleetingFlag && isContourInsideContour(contour->vertices, other->vertices)) {
+                containers.add(other);
             }
         }
+        // From the outer one to the inner one
+        containers.sort([](_Polygon2DContour* const& a, _Polygon2DContour* const& b) -> int {
+            return b->compareTo(a);
+        });
+        insertListInBinaryTree(containers, headNode);
     }
 }
